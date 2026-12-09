@@ -1,0 +1,138 @@
+# Комплект для теста вертикального среза на PS Vita
+
+Дата: 2026-12-09. Комплект состоит из VPK приложения и ZIP с **двумя**
+лицензионными ресурсами из локальной GOG-установки. Игровые данные не включаются
+ни в VPK, ни в Git.
+
+## Артефакты
+
+| Файл | Размер | SHA-256 |
+|---|---:|---|
+| `.local/vita-test/srhd_vita_slice.vpk` | 848 187 B | `83e022c008642ed861d0927877d84c442b1d18fe09d71e4daaf8c9920a5f89e3` |
+| `.local/vita-test/srhd-vita-test-data.zip` | 207 222 330 B | `ec4e589918ecf1c12ec26116fa1d36fcc5ed24eb0f06c6c0081994ed0b353764` |
+
+Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
+Внутри ZIP: `DATA/mainmenu.pkg` (SHA-256 исходника
+`b1eef6673e617a44303eb0b7aabad4d8e7b7573beb95ca5efaa69dfb8fb2fee0`),
+`DATA/scripts.pkg` и `README.txt`. Больше ничего.
+
+Состав VPK (проверено `unzip -l`): `sce_sys/param.sfo`, `eboot.bin`,
+`shaders/srhd_{sprite_v,texture_f,clear_v,clear_f}.gxp`. **Никаких exe/ассетов
+Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers GXM Slice`.
+
+## Установка на Vita
+
+1. Скопировать `srhd_vita_slice.vpk` на Vita (USB/ftp/карта) и установить
+   VitaShell'ом. Для GXM-дисплея нужна штатная прошивка 3.65+ с
+   `vs0:sys/external/libpgf.suprx` — на реальной Vita она системная.
+2. Распаковать `srhd-vita-test-data.zip` так, чтобы получился путь:
+
+   ```text
+   ux0:data/srhd/DATA/mainmenu.pkg
+   ux0:data/srhd/DATA/scripts.pkg
+   ```
+
+   Не переименовывать: приложение читает `<root>/DATA/mainmenu.pkg` и
+   `<root>/DATA/scripts.pkg`, где `<root>` по умолчанию `ux0:data/srhd`
+   (можно переопределить переменной `SRHD_GOG_ROOT`, но на Vita проще оставить
+   значение по умолчанию).
+3. Запустить `Space Rangers GXM Slice`. Ожидаемые записи в
+   `ux0:data/srhd/srhd-slice.log`:
+
+   ```text
+   reading package
+   decoding resource
+   decode: 40x704 stride 160 bytes 112640 checksum 4023632054_3519354986
+   running game script
+   script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
+   loading script definition
+   script definition: version 6 vars 5 stars 1 places 0 items 0 groups 1 relations 0 states 1 dialogs 1 messages 7 answers 7 init_code 0 turn_code 1
+   scanning script containers
+   script container: MS_Begin.scr version 6 vars 137 stars 0 places 0 items 0 groups 7 states 0 dialogs 0 messages 0 answers 0   (×40, по одному на файл)
+   script containers: files 40 ok 40 failed 0 vars 1375 stars 44 places 15 items 18 groups 94 states 137 dialogs 214 messages 795 answers 893 code_bytes 683090
+   running mission scripts
+   script variable declared: MS_Begin_GoSB   (порядок и число зависят от контейнеров)
+   mission script: MS_Begin.scr ships 7 stars 2 states 13/15 codes 99/108 tips 6 sounds 0 dialog 105 calls 67
+   mission script: MS_Blazer.scr ships 1 stars 2 states 0/1 codes 73/79 tips 0 sounds 0 dialog 94 calls 23
+   mission script: MS_Keller.scr ships 2 stars 2 states 1/2 codes 154/166 tips 0 sounds 0 dialog 202 calls 21
+   mission script: MS_PB.scr ships 1 stars 1 states 0/1 codes 22/23 tips 0 sounds 2 dialog 28 calls 0
+   mission script: MS_SB1.scr ships 1 stars 1 states 0/0 codes 0/0 tips 0 sounds 0 dialog 0 calls 0
+   mission script: MS_SB2.scr ships 1 stars 1 states 0/1 codes 10/11 tips 0 sounds 0 dialog 12 calls 0
+   mission script: MS_Terron.scr ships 1 stars 2 states 1/2 codes 66/74 tips 0 sounds 0 dialog 95 calls 8
+   mission scripts: files 7 ok 7 failed 0 stars 11 states 15/22 codes 424/461 tips 6 sounds 2 dialog 536 calls 119
+   entering frame loop
+   exited cleanly
+   ```
+
+4. Нажать `START` для выхода. Дополнительно создаются:
+   - `ux0:data/srhd/srhd-slice-image.ppm` — декодированный ресурс (P6, 40×704,
+     BGRA→RGB); на ПК можно сконвертировать в PNG;
+   - `ux0:data/srhd/srhd-slice-perf.txt` и `.csv` — метрики загрузки, decode,
+     frame p50/p95, CPU-времени и heap (см. `docs/c2-performance-baseline.md`).
+
+### Автоматический прогон
+
+Если создать `ux0:data/srhd/srhd-perf-frames.txt` с числом (например `600`),
+приложение само выйдет после этого числа кадров — удобно для замеров без ввода.
+Удалить файл для ручного режима.
+
+## Ожидаемые контрольные значения
+
+- `mainmenu.pkg` → entry `DATA/FormMain3/MicroText.gi`: 4 737 байт → 40×704,
+  stride 160, 112 640 байт BGRA8888.
+- `scripts.pkg` → entry `DATA/Script/MS_PB.scr`: 4 122 байта → контейнер
+  script-definition version 6 (5 переменных, 1 звезда, 1 группа, 1 состояние,
+  1 диалог, 7 сообщений, 7 ответов; `turn_code` непустой).
+- FNV-1a decoded pixels: `4023632054_3519354986`
+  (десятичное `17281368086586660970`) — совпадает с host и Vita3K.
+- Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
+  холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
+  baseline, а не норма.
+
+## Диагностика
+
+- `error: Could not open package: ux0:data/srhd/DATA/mainmenu.pkg` — ZIP
+  распакован не в тот каталог или файл не скопирован.
+- `error: texture upload failed` / чёрный экран — проверьте наличие шейдеров
+  в VPK и поддержку GXM прошивкой; в Vita3K нужен сконфигурированный профиль
+  с firmware 3.74.
+- `decode: ... checksum` отличается от контрольного — не совпала версия
+  `mainmenu.pkg` (нужен build `2025-10-13`, SHA-256 `Rangers.exe`
+  `83300344…29ed98`).
+- Нет записей в логе — приложение не запустилось; проверьте title ID и установку.
+
+## Проверка логов и метрик
+
+Скопированные с Vita `srhd-slice.log` и `srhd-slice-perf.{txt,csv}` можно проверить
+автоматически:
+
+```sh
+python3 port/cpp/tools/verify_vita_run.py --data-root <каталог с логами>
+```
+
+Скрипт сверяет последовательность сообщений, контрольный хеш декодирования,
+количество кадров, процентили и соответствие CSV; при успехе печатает JSON
+со статусом `PASS`.
+
+## Воспроизводимая сборка
+
+Из Linux/WSL с VitaSDK и `psp2cgc`:
+
+```sh
+export SRHD_GOG_ROOT="/mnt/c/Program Files (x86)/GOG Galaxy/Games/Space Rangers HD A War Apart"
+export VITASDK=/usr/local/vitasdk
+export PSP2CGC=/home/ing156/projects/maxPayne2VitaPC/local/sony-sdk/bin/psp2cgc
+./port/cpp/tools/package-vita-test.sh
+```
+
+Скрипт собирает VPK, копирует его в `.local/vita-test/`, создаёт ZIP с
+`DATA/mainmenu.pkg` и `DATA/scripts.pkg` и обновляет `SHA256SUMS`. Хэши могут
+отличаться при изменении исходников/компилятора — сверяйте по фактическому
+`SHA256SUMS`.
+
+## Лицензии
+
+`srhd-vita-test-data.zip` содержит лицензионный игровой файл и предназначен
+только для локального теста владельцем игры: не публиковать, не добавлять в Git
+и не распространять. VPK содержит только собственный код и шейдеры;
+сторонние лицензии перечислены в `docs/third-party.md` и `NOTICE.md`.

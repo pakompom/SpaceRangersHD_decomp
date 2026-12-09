@@ -1,0 +1,78 @@
+# Приёмка: текущее состояние
+
+Дата: 2026-12-09. Документ сводит доказательства по всем рубежам плана и явно
+перечисляет открытые пункты. Логи предыдущего Vita3K-прогона принимаются как
+валидные входные данные для дальнейших тестов.
+
+## Сводка по рубежам
+
+| Рубеж | Статус | Доказательство |
+|---|---|---|
+| A1 release baseline | готово | `docs/source-baseline.md`: `730bdf6`, worktree, SHA-256 `Rangers.exe`/`okgf.dll`, отказ `reference/*.json` main для release-сверки |
+| A2 формат `.gi` | готово | `docs/gi-format-analysis.md`: layout по смещениям, реальные форматы 0/1/2/3, карта okgf |
+| A3 GXM audit | готово | `docs/gxm-integration-audit.md`: game-agnostic ядро, `psp2cgc` smoke `.gxp` |
+| A4 карта логики | готово | `docs/game-logic-port-map.md`: граф `uses`, L0–L20, контракты, дыры |
+| A5 `.pkg` reader | готово | host-тесты, реальные `mainmenu/forms/common.pkg`, Vita-компиляция |
+| A6 vendor okgf | готово | `7f41bc64…`, LICENSE/BSD, host+Vita static, `docs/third-party.md` |
+| A7 атрибуция | готово | `NOTICE.md`, `LICENSE` расширен на `port/cpp/` |
+| B1/B2/B3 | готово | 3/3 базовых тестов на тот момент + Vita `.gxp`; `docs/slice-contract.md` |
+| C1 интеграция | готово (emulator) | VPK, реальный decode, PPM-дамп, `START` exit; `docs/vita3k-slice-test.md` |
+| C2 производительность | частично | emulator-only p50/p95, load, decode, heap; `docs/c2-performance-baseline.md` |
+| D1–D7 | data-only готово | отчёты `docs/d1…d7-*.md` |
+| D8 (NextDay/combat schedule) | частично | `docs/d8-next-day-status.md` |
+| D9 (runtime save/restore) | готово на синтетике | `docs/d9-runtime-restore-status.md` |
+| D10 (оставшиеся шаги хода) | частично | `docs/d10-next-day-remaining-status.md` |
+| D11 (скриптовый движок) | подмножество | `docs/d11-script-status.md` |
+| D12 (массивы/`for`) | подмножество | `docs/d12-script-arrays-status.md` |
+| D13 (функции/исключения) | подмножество | `docs/d13-script-functions-status.md` |
+| D14 (script host) | подмножество | `docs/d14-script-host-status.md` |
+| D15 (script в слайсе) | выполнено | `docs/d15-slice-script-status.md`, Vita3K-прогон |
+| D16 (`.scr` контейнер) | выполнено | `docs/d16-script-definition-status.md`, `scr_tests`, Vita3K-прогон |
+| D17 (`script fun`) | выполнено | `docs/d17-script-fun-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D18 (состояния `.scr`) | выполнено | `docs/d18-script-states-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D19 (товары/руины) | выполнено | `docs/d19-goods-ruins-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D20 (корпус `.scr`) | выполнено | `docs/d20-script-corpus-status.md`, Vita3K-прогон |
+| D21 (прогон миссий) | выполнено | `docs/d21-mission-run-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D22 (модель объектов) | выполнено | `docs/d22-object-model-status.md`, `script_fun_tests`, Vita3K-прогон |
+
+## Приёмка по логам Vita3K
+
+- Источник: `ux0:data/srhd/srhd-slice.log` и `srhd-slice-perf.{txt,csv}` из профиля
+  `local/vita-tools/vita3k-wsl/profile/`.
+- Проверка `port/cpp/tools/verify_vita_run.py --data-root ...` → `PASS`:
+  - последовательность `reading package → decoding resource → decode →
+    running game script → script: … → loading script definition →
+    script definition: … → scanning script containers → 40 × script container →
+    script containers: files 40 ok 40 → running mission scripts →
+    объявленные переменные и 7 × `mission script:` / `mission script failed:` →
+    mission scripts: files 7 ok 7 failed 0 → entering frame loop →
+    exited cleanly`;
+  - decode `40x704`, stride 160, 112 640 байт, FNV-1a `4023632054_3519354986` — совпадает с host/Vita3K;
+  - 60 кадров, frame p50/p95 16 668/16 769 мкс, heap peak 145 312 байт;
+  - число строк CSV совпадает с `frames`.
+- Комплект для физической Vita: `docs/vita-test-kit.md`, VPK и ZIP в `.local/vita-test/`.
+
+## Открытые пункты
+
+1. **C1 на железе** — визуальный кадр framebuffer-а и BGRA→GXM цвет; в WSLg
+   скриншот SDL-окна недоступен. Логи подтверждают загрузку `.gxp` и отсутствие
+   ошибок GXM/present, но не цвет пикселей.
+2. **C2 на железе** — GPU-тайминг через `sceGxmNotificationRegion` уже работает
+   в Vita3K (p50/p95 869/3 200 мкс), но требует повтора на физической Vita;
+   остаются audio underruns, долгий прогон и фиксированные firmware/частоты.
+3. **PC-reference сверка** — реальные `.sav`/`.qmm`/`robotcomplate.dat` в этой среде
+   не найдены; все тесты D синтетические. Оригинальный `okgf.dll` доступен как бинарник,
+   но `mingw`-компилятора для вызова его экспортов нет — поведенческая сверка
+   с DLL не выполнена.
+4. **Играбельность** — `TGalaxy.NextDay`/`TStar.NextDay` портированы частично
+   (D8); восстановление состояния между запусками проверено на синтетике (D9).
+   Рендер сцен, скрипты/ассеты и симуляция `matrixgame.dll` не портированы.
+   Пакет D остаётся data-only контрактами, не игровым процессом.
+5. **Поставка** — финальный VPK и инструкция готовы, но коммит всех изменений
+   не создавался; требуется решение пользователя.
+
+## Следующие действия
+
+Сначала устранить п.1–2 на физической Vita с комплектом из `docs/vita-test-kit.md`;
+затем п.3 (достать reference-файлы/-windows toolchain) и только после этого
+считать порт принятым по полному игровому маршруту.

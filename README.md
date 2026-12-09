@@ -42,6 +42,10 @@ Install the [prerequisites](docs/development.md#setup), then run:
 Setup downloads and prepares the Delphi toolchain. Verification checks the whole
 executable against the original SHA-256. Game data comes from your installed game.
 
+[PS Vita port roadmap](docs/vita-port-roadmap.md) ·
+[Native C++/GXM plan](docs/native-cpp-gxm-plan.md) ·
+[Agent execution plan](docs/agent-execution-plan.md) ·
+[FPC port analysis (historical)](docs/fpc-port-analysis.md) ·
 [Development and progress reports](docs/development.md) ·
 [Pascal annotations](docs/declarations.md)
 
