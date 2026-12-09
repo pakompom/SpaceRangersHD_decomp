@@ -1,0 +1,219 @@
+#include "srhd/game/config/micro_module.hpp"
+#include "srhd/resources/config_tree.hpp"
+
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+
+using srhd::game::config::EquipmentBonusKind;
+using srhd::game::config::kEquipmentBonusNames;
+using srhd::game::config::load_micro_module_templates;
+using srhd::game::config::MicroModuleTemplate;
+using srhd::resources::ConfigTree;
+
+int failures = 0;
+
+void check(bool condition, const std::string& description) {
+  if (!condition) {
+    ++failures;
+    std::fprintf(stderr, "FAIL: %s\n", description.c_str());
+  }
+}
+
+std::size_t bonus_index(EquipmentBonusKind kind) noexcept {
+  return static_cast<std::size_t>(kind);
+}
+
+// A MicroModuls block whose name sorts after "0" only through its digits, so
+// the loader has to key on ExtractDigitsToIntW and not on the name.  The Middle
+// block repeats Name, which ReadMicroModuleParam joins with #13#10.
+ConfigTree make_language() {
+  ConfigTree tree;
+  tree.parse_text(
+      R"(MicroModuls {
+        10~ {
+          Name = Middle
+          Name = Middle2
+          Priority = 50
+          Special = 1
+          CustomTag = MiddleTag
+          bonSpeed = 20
+          bonRadar = 400
+        }
+        2~ {
+          Name = First
+          bonExtraAkrinEff = 200
+          bonExtraAkrinPenalty = -100
+        }
+        100~ {
+          Name = Last
+          Text = one
+          Text = two
+        }
+      })");
+  return tree;
+}
+
+void test_empty() {
+  const ConfigTree empty;
+  check(load_micro_module_templates(empty).empty(),
+        "a tree without MicroModuls yields no templates");
+
+  ConfigTree without;
+  without.parse_text("Other {\n  Name = x\n}\n");
+  check(load_micro_module_templates(without).empty(),
+        "a tree with other blocks yields no templates");
+}
+
+void test_sorts_by_config_number() {
+  const std::vector<MicroModuleTemplate> templates =
+      load_micro_module_templates(make_language());
+  check(templates.size() == 3, "every MicroModuls block becomes a template");
+  if (templates.size() != 3) {
+    return;
+  }
+  check(templates[0].config_number == 2 && templates[0].config_name == "2",
+        "the smallest config number sorts first");
+  check(templates[1].config_number == 10 && templates[1].config_name == "10",
+        "10 sorts after 2 and before 100");
+  check(templates[2].config_number == 100 && templates[2].config_name == "100",
+        "100 sorts last, not between 2 and 10");
+}
+
+void test_defaults() {
+  const std::vector<MicroModuleTemplate> templates =
+      load_micro_module_templates(make_language());
+  if (templates.size() != 3) {
+    return;
+  }
+  const MicroModuleTemplate& first = templates[0];
+  check(first.priority == 100, "Priority defaults to 100");
+  check(!first.special_only, "a missing Special is not special");
+  check(first.custom_tag.empty(), "a missing CustomTag is empty");
+  check(first.name == "First", "Name is read");
+  check(first.stat_bonus[bonus_index(EquipmentBonusKind::kSpeed)] == 0,
+        "an absent bonus is zero");
+  check(first.stat_bonus[bonus_index(EquipmentBonusKind::kNull)] == 0,
+        "bonNull is zero too");
+
+  const MicroModuleTemplate& special = templates[1];
+  check(special.special_only, "Special = 1 makes the template special");
+  check(special.priority == 50, "Priority is read");
+  check(special.custom_tag == "MiddleTag", "CustomTag is read");
+  check(special.name.rfind("Middle", 0) == 0,
+        "the special template keeps its name");
+  check(special.stat_bonus[bonus_index(EquipmentBonusKind::kSpeed)] == 20,
+        "bonSpeed is read");
+  check(special.stat_bonus[bonus_index(EquipmentBonusKind::kRadar)] == 400,
+        "bonRadar is read");
+}
+
+void test_repeated_parameters_join() {
+  const std::vector<MicroModuleTemplate> templates =
+      load_micro_module_templates(make_language());
+  if (templates.size() != 3) {
+    return;
+  }
+  check(templates[1].name == "Middle\r\nMiddle2",
+        "a repeated Name joins with #13#10 like ReadMicroModuleParam");
+  check(templates[2].name == "Last", "a single Name is left alone");
+}
+
+void test_akrin_bonus_scaling() {
+  const std::vector<MicroModuleTemplate> templates =
+      load_micro_module_templates(make_language());
+  if (templates.size() != 3) {
+    return;
+  }
+  const MicroModuleTemplate& first = templates[0];
+  check(
+      first.stat_bonus[bonus_index(EquipmentBonusKind::kExtraAkrinEff)] == 20000,
+      "bonExtraAkrinEff scales by 100 like the Akrin branch of the loader");
+  check(first.stat_bonus[bonus_index(EquipmentBonusKind::kExtraAkrinPenalty)] ==
+            -10000,
+        "bonExtraAkrinPenalty scales by 100 and keeps its sign");
+  check(first.stat_bonus[bonus_index(EquipmentBonusKind::kSpeed)] == 0,
+        "the other bonuses are read with StrToInt, not scaled");
+}
+
+void test_bonus_names() {
+  check(kEquipmentBonusNames.size() == 43, "EquipmentBonusNames has 43 rows");
+  check(kEquipmentBonusNames[bonus_index(EquipmentBonusKind::kHull)] ==
+            "bonHull",
+        "EquipmentBonusNames[0] is bonHull");
+  check(kEquipmentBonusNames[bonus_index(EquipmentBonusKind::kSlotScanner)] ==
+            "bonSlotScaner",
+        "EquipmentBonusNames[14] keeps the original Scaner spelling");
+  check(kEquipmentBonusNames[bonus_index(EquipmentBonusKind::kExtraAkrinEff)] ==
+            "bonExtraAkrinEff",
+        "EquipmentBonusNames[29] is bonExtraAkrinEff");
+  check(kEquipmentBonusNames[bonus_index(EquipmentBonusKind::kNull)] ==
+            "bonNull",
+        "EquipmentBonusNames[42] is bonNull");
+}
+
+void test_real_language_dat() {
+  const char* root = std::getenv("SRHD_GOG_ROOT");
+  if (root == nullptr) {
+    std::printf("real Lang.dat: SRHD_GOG_ROOT is not set, skipped\n");
+    return;
+  }
+  ConfigTree language;
+  try {
+    language.load_from_encrypted_dat_file(
+        (std::filesystem::path(root) / "CFG" / "Eng" / "Lang.dat").string());
+  } catch (const std::exception& error) {
+    std::printf("real Lang.dat skipped: %s\n", error.what());
+    return;
+  }
+  const std::vector<MicroModuleTemplate> templates =
+      load_micro_module_templates(language);
+  std::printf("real Lang.dat: %zu micro module templates\n", templates.size());
+  check(templates.size() == 274, "the shipped Lang.dat carries 274 modules");
+  if (templates.size() != 274) {
+    return;
+  }
+  const MicroModuleTemplate& upper = templates[0];
+  check(upper.config_number == 0 && upper.config_name == "0",
+        "the first template is block 0");
+  check(upper.name == "Upper", "block 0 is named Upper");
+  check(upper.priority == 80, "block 0 has priority 80");
+  check(!upper.special_only, "block 0 is not special");
+  check(upper.stat_bonus[bonus_index(EquipmentBonusKind::kRadar)] == 400,
+        "Upper grants 400 radar");
+  check(upper.stat_bonus[bonus_index(EquipmentBonusKind::kSpeed)] == 20,
+        "Upper grants 20 speed");
+
+  std::size_t special = 0;
+  std::size_t tagged = 0;
+  for (const MicroModuleTemplate& template_info : templates) {
+    special += template_info.special_only ? 1 : 0;
+    tagged += template_info.custom_tag.empty() ? 0 : 1;
+  }
+  std::printf("real Lang.dat: %zu special, %zu custom tagged\n", special,
+              tagged);
+  check(special == 195, "195 shipped modules are special");
+  check(tagged == 11, "11 shipped modules carry a CustomTag");
+}
+
+} // namespace
+
+int main() {
+  test_empty();
+  test_sorts_by_config_number();
+  test_defaults();
+  test_repeated_parameters_join();
+  test_akrin_bonus_scaling();
+  test_bonus_names();
+  test_real_language_dat();
+
+  if (failures == 0) {
+    std::printf("micro_module_tests: all checks passed\n");
+  }
+  return failures == 0 ? 0 : 1;
+}

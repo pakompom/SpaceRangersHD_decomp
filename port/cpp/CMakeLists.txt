@@ -181,11 +181,20 @@ target_include_directories(srhd_game_script_scr PUBLIC include)
 target_compile_features(srhd_game_script_scr PUBLIC cxx_std_17)
 target_compile_options(srhd_game_script_scr PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(srhd_game_config STATIC
+  src/game/config/micro_module.cpp
+)
+target_include_directories(srhd_game_config PUBLIC include)
+target_compile_features(srhd_game_config PUBLIC cxx_std_17)
+target_link_libraries(srhd_game_config PUBLIC srhd_resources)
+target_compile_options(srhd_game_config PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_game_script_fun STATIC
   src/game/script_fun/script_fun.cpp
 )
 target_include_directories(srhd_game_script_fun PUBLIC include)
 target_compile_features(srhd_game_script_fun PUBLIC cxx_std_17)
+target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config)
 target_compile_options(srhd_game_script_fun PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_script_host STATIC
@@ -267,6 +276,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(models_tests PRIVATE srhd_game_models)
   target_compile_options(models_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME models_tests COMMAND models_tests)
+
+  add_executable(micro_module_tests tests/game/config/micro_module_tests.cpp)
+  target_link_libraries(micro_module_tests PRIVATE srhd_game_config)
+  target_compile_options(micro_module_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME micro_module_tests COMMAND micro_module_tests)
 
   add_executable(galaxy_tests tests/game/galaxy/galaxy_tests.cpp)
   target_link_libraries(galaxy_tests PRIVATE srhd_game_galaxy)

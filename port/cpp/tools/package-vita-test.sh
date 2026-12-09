@@ -9,6 +9,7 @@ root="$(cd "$(dirname "$0")/../../.." && pwd)"
 build_dir="${BUILD_DIR:-/tmp/srhd-vita-build}"
 out_dir="$root/.local/vita-test"
 pkg="$SRHD_GOG_ROOT/DATA/mainmenu.pkg"
+lang="$SRHD_GOG_ROOT/CFG/Eng/Lang.dat"
 
 cmake -S "$root/port/cpp" -B "$build_dir" \
   -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
@@ -19,21 +20,28 @@ cmake --build "$build_dir" -j4
 mkdir -p "$out_dir"
 cp "$build_dir/srhd_vita_slice.vpk" "$out_dir/srhd_vita_slice.vpk"
 
-python3 - "$pkg" "$out_dir/srhd-vita-test-data.zip" <<'PY'
+python3 - "$pkg" "$lang" "$out_dir/srhd-vita-test-data.zip" <<'PY'
 import sys
 import zipfile
 
-source, target = sys.argv[1], sys.argv[2]
+source, lang, target = sys.argv[1], sys.argv[2], sys.argv[3]
 scripts = source.replace("mainmenu.pkg", "scripts.pkg")
 with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
-    archive.write(source, "DATA/mainmenu.pkg")
-    archive.write(scripts, "DATA/scripts.pkg")
+    # Fixed timestamps keep the archive reproducible across GOG file mtimes.
+    for path, name in ((source, "DATA/mainmenu.pkg"),
+                       (scripts, "DATA/scripts.pkg"),
+                       (lang, "CFG/Eng/Lang.dat")):
+        info = zipfile.ZipInfo(name, date_time=(2025, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_STORED
+        with open(path, "rb") as handle:
+            archive.writestr(info, handle.read())
     readme = zipfile.ZipInfo("README.txt", date_time=(2025, 1, 1, 0, 0, 0))
     readme.compress_type = zipfile.ZIP_STORED
     archive.writestr(
         readme,
-        "Copy DATA/mainmenu.pkg and DATA/scripts.pkg to ux0:/data/srhd/DATA/\n"
-        "on the Vita. No executable or other game files are included.\n",
+        "Copy DATA/mainmenu.pkg, DATA/scripts.pkg and CFG/Eng/Lang.dat to\n"
+        "ux0:/data/srhd/ on the Vita. No executable or other game files are\n"
+        "included.\n",
     )
 PY
 

@@ -3,11 +3,13 @@
 #include <psp2/kernel/sysmem.h>
 
 #include "srhd/assets/gi_decoder.hpp"
+#include "srhd/game/config/micro_module.hpp"
 #include "srhd/game/runtime/galaxy_runtime.hpp"
 #include "srhd/game/script/scr.hpp"
 #include "srhd/game/script_fun/script_fun.hpp"
 #include "srhd/game/script_host/script_host.hpp"
 #include "srhd/package_reader.hpp"
+#include "srhd/resources/config_tree.hpp"
 #include "srhd/render/gxm_renderer.hpp"
 #include "srhd/script/error.hpp"
 #include "srhd/script/lexer.hpp"
@@ -119,6 +121,8 @@ struct MissionRunStats {
 bool run_container_scripts(const srhd::PackageReader& scripts,
                            const std::string& name,
                            std::uint32_t turn,
+                           const std::vector<srhd::game::config::MicroModuleTemplate>&
+                               micro_modules,
                            MissionRunStats& stats) {
   static const char* const kQuestFlags[] = {
       "dFlyQuestBegin", "dJumpQuestBegin", "dKillQuestBegin",
@@ -130,6 +134,10 @@ bool run_container_scripts(const srhd::PackageReader& scripts,
 
   srhd::game::script_fun::ScriptFunState fun;
   fun.turn = turn;
+  // The MicroModuls table a real run carries; the mission containers call no
+  // Bonus* builtin, so this is state the slice ships rather than state a
+  // mission reads.
+  fun.micro_module_templates = micro_modules;
   for (std::size_t index = 0; index < definition.groups.size(); ++index) {
     const auto ship = fun.AddShip(definition.groups[index].name,
                                   static_cast<std::int32_t>(index));
@@ -441,6 +449,33 @@ int main() {
     const std::uint64_t decode_us = sceKernelGetProcessTimeWide() - decode_start_us;
     dump_decoded_image(image);
 
+  // D27: the localization data the game loads at startup.  GR_Main.pas:2590
+  // reads CFG/<Lang>/Lang.dat into LanguageDataConfig and
+  // LoadMicroModuleConfiguration (aConst.pas:2582) turns its MicroModuls block
+  // into the TMicroModuleInfo table.  The slice bundles the English file only;
+  // a missing or broken file leaves the table empty rather than failing the run,
+  // which is what a script without any Bonus* call sees anyway.
+  std::vector<srhd::game::config::MicroModuleTemplate> micro_modules;
+  {
+    log_message("loading language configuration");
+    const std::uint64_t config_start_us = sceKernelGetProcessTimeWide();
+    try {
+      srhd::resources::ConfigTree language;
+      language.load_from_encrypted_dat_file(data_root + "/CFG/Eng/Lang.dat");
+      micro_modules =
+          srhd::game::config::load_micro_module_templates(language);
+      log_printf("language configuration: checksum %d blocks %u micro modules %u",
+                 language.checksum_ok() ? 1 : 0,
+                 static_cast<unsigned int>(language.block_count()),
+                 static_cast<unsigned int>(micro_modules.size()));
+    } catch (const std::exception& error) {
+      log_printf("language configuration failed: %s", error.what());
+    }
+    log_printf("language configuration us %s",
+               u64_string(sceKernelGetProcessTimeWide() - config_start_us)
+                   .c_str());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;
@@ -615,7 +650,8 @@ int main() {
         MissionRunStats stats;
         try {
           run_container_scripts(scripts, name,
-                                runtime.turn_state.current_turn, stats);
+                                runtime.turn_state.current_turn, micro_modules,
+                                stats);
         } catch (const srhd::script::ScriptError& error) {
           ++failed;
           log_printf("mission script failed: %s %s", name.c_str(),

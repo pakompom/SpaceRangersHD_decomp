@@ -293,7 +293,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 контейнеры корабля и привязка предмета к скрипту —
 [`docs/d25-ship-container-status.md`](d25-ship-container-status.md),
 планета, магазин, хранилище и состояние предмета —
-[`docs/d26-planet-shop-storage-status.md`](d26-planet-shop-storage-status.md):
+[`docs/d26-planet-shop-storage-status.md`](d26-planet-shop-storage-status.md),
+конфигурация микро-модулей `CFG/<Lang>/Lang.dat` и группа `Bonus*` —
+[`docs/d27-micro-module-config-status.md`](d27-micro-module-config-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

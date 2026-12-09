@@ -1,6 +1,6 @@
 # Комплект для теста вертикального среза на PS Vita
 
-Дата: 2026-12-09. Комплект состоит из VPK приложения и ZIP с **двумя**
+Дата: 2026-12-09. Комплект состоит из VPK приложения и ZIP с **тремя**
 лицензионными ресурсами из локальной GOG-установки. Игровые данные не включаются
 ни в VPK, ни в Git.
 
@@ -8,13 +8,15 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 885 424 B | `fc6c17885e6e2a89abcde2421c705ede20ea85a7458e735c464d3944065c7f13` |
-| `.local/vita-test/srhd-vita-test-data.zip` | 207 222 330 B | `ec4e589918ecf1c12ec26116fa1d36fcc5ed24eb0f06c6c0081994ed0b353764` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 934 352 B | `ecf0bf6706b2f74071d432aef0058264f24a5bfe0288f5a16dabde1b5db70bd3` |
+| `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
 Внутри ZIP: `DATA/mainmenu.pkg` (SHA-256 исходника
 `b1eef6673e617a44303eb0b7aabad4d8e7b7573beb95ca5efaa69dfb8fb2fee0`),
-`DATA/scripts.pkg` и `README.txt`. Больше ничего.
+`DATA/scripts.pkg`, `CFG/Eng/Lang.dat` (867 016 B, SHA-256
+`bf870591e96e0f57451b4bac829c43d866972ba093fddd9045ad131b1a99c435`)
+и `README.txt`. Больше ничего.
 
 Состав VPK (проверено `unzip -l`): `sce_sys/param.sfo`, `eboot.bin`,
 `shaders/srhd_{sprite_v,texture_f,clear_v,clear_f}.gxp`. **Никаких exe/ассетов
@@ -30,12 +32,14 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    ```text
    ux0:data/srhd/DATA/mainmenu.pkg
    ux0:data/srhd/DATA/scripts.pkg
+   ux0:data/srhd/CFG/Eng/Lang.dat
    ```
 
-   Не переименовывать: приложение читает `<root>/DATA/mainmenu.pkg` и
-   `<root>/DATA/scripts.pkg`, где `<root>` по умолчанию `ux0:data/srhd`
-   (можно переопределить переменной `SRHD_GOG_ROOT`, но на Vita проще оставить
-   значение по умолчанию).
+   Не переименовывать: приложение читает `<root>/DATA/mainmenu.pkg`,
+   `<root>/DATA/scripts.pkg` и `<root>/CFG/Eng/Lang.dat`, где `<root>` по
+   умолчанию `ux0:data/srhd` (можно переопределить переменной `SRHD_GOG_ROOT`,
+   но на Vita проще оставить значение по умолчанию). Язык в слайсе зашит —
+   `Eng`; файл `Rus/Lang.dat` в комплект не входит.
 3. Запустить `Space Rangers GXM Slice`. Ожидаемые записи в
    `ux0:data/srhd/srhd-slice.log`:
 
@@ -43,6 +47,9 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    reading package
    decoding resource
    decode: 40x704 stride 160 bytes 112640 checksum 4023632054_3519354986
+   loading language configuration
+   language configuration: checksum 1 blocks 74 micro modules 274
+   language configuration us 476212
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition
@@ -85,6 +92,12 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
   1 диалог, 7 сообщений, 7 ответов; `turn_code` непустой).
 - FNV-1a decoded pixels: `4023632054_3519354986`
   (десятичное `17281368086586660970`) — совпадает с host и Vita3K.
+- `CFG/Eng/Lang.dat` → контрольная сумма `.dat` сходится, 74 корневых блока,
+  из них `MicroModuls` с 274 подблоками; таблица микро-модулей на это даёт
+  274 записи, 195 специальных и 11 с `CustomTag`.
+- Время строки `language configuration us …` в логе плавает от запуска к
+  запуску; `verify_vita_run.py` сверяет только её форму, а суммарная цена
+  загрузки видна в `load_us` perf-отчёта.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.
@@ -93,6 +106,9 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 
 - `error: Could not open package: ux0:data/srhd/DATA/mainmenu.pkg` — ZIP
   распакован не в тот каталог или файл не скопирован.
+- `language configuration failed: Could not open file:
+  ux0:data/srhd/CFG/Eng/Lang.dat` — не скопирован файл конфигурации; слайс в
+  этом случае не падает, а продолжает прогон с пустой таблицей микро-модулей.
 - `error: texture upload failed` / чёрный экран — проверьте наличие шейдеров
   в VPK и поддержку GXM прошивкой; в Vita3K нужен сконфигурированный профиль
   с firmware 3.74.
@@ -126,13 +142,13 @@ export PSP2CGC=/home/ing156/projects/maxPayne2VitaPC/local/sony-sdk/bin/psp2cgc
 ```
 
 Скрипт собирает VPK, копирует его в `.local/vita-test/`, создаёт ZIP с
-`DATA/mainmenu.pkg` и `DATA/scripts.pkg` и обновляет `SHA256SUMS`. Хэши могут
-отличаться при изменении исходников/компилятора — сверяйте по фактическому
-`SHA256SUMS`.
+`DATA/mainmenu.pkg`, `DATA/scripts.pkg` и `CFG/Eng/Lang.dat` и обновляет
+`SHA256SUMS`. Хэши могут отличаться при изменении
+исходников/компилятора — сверяйте по фактическому `SHA256SUMS`.
 
 ## Лицензии
 
-`srhd-vita-test-data.zip` содержит лицензионный игровой файл и предназначен
+`srhd-vita-test-data.zip` содержит лицензионные игровые файлы и предназначен
 только для локального теста владельцем игры: не публиковать, не добавлять в Git
 и не распространять. VPK содержит только собственный код и шейдеры;
 сторонние лицензии перечислены в `docs/third-party.md` и `NOTICE.md`.

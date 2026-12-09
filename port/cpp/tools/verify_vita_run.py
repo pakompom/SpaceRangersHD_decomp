@@ -10,6 +10,14 @@ EXPECTED_CHECKSUM = "4023632054_3519354986"
 
 CONTAINER_MARKER = "scanning script containers"
 MISSION_MARKER = "running mission scripts"
+# D27 gave the slice the localization data: GR_Main.pas:2590 reads
+# CFG/<Lang>/Lang.dat and LoadMicroModuleConfiguration (aConst.pas:2582) turns
+# its MicroModuls block into the TMicroModuleInfo table.
+CONFIG_MARKER = "loading language configuration"
+CONFIG_SUMMARY = "language configuration: checksum 1 blocks 74 micro modules 274"
+# The configuration cost moves with the emulator, so the verifier checks its
+# shape rather than its value; load_us in the perf report carries the total.
+CONFIG_US_LINE = re.compile(r"^language configuration us [0-9]+$")
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -27,6 +35,9 @@ EXPECTED_HEAD = [
     "reading package",
     "decoding resource",
     "decode: 40x704 stride 160 bytes 112640 checksum " + EXPECTED_CHECKSUM,
+    CONFIG_MARKER,
+    CONFIG_SUMMARY,
+    CONFIG_US_LINE,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",
@@ -152,8 +163,17 @@ def check_log(path):
         ):
             errors.append("mission totals mismatch: " + mission_totals)
 
-    if head != EXPECTED_HEAD:
-        errors.append("unexpected log head: " + repr(head))
+    if len(head) != len(EXPECTED_HEAD):
+        errors.append("unexpected log head length: " + repr(head))
+    else:
+        for actual, expected in zip(head, EXPECTED_HEAD):
+            if isinstance(expected, re.Pattern):
+                if expected.match(actual) is None:
+                    errors.append("unexpected log head line: " + repr(actual))
+                    break
+            elif actual != expected:
+                errors.append("unexpected log head line: " + repr(actual))
+                break
     if tail != EXPECTED_TAIL:
         errors.append("unexpected log tail: " + repr(tail))
     return errors

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "srhd/game/config/micro_module.hpp"
 #include "srhd/script/builtins.hpp"
 
 #include <array>
@@ -497,6 +498,14 @@ class ScriptFunState {
       u"Food", u"Medicine", u"Technics", u"Luxury", u"Minerals", u"Alcohol",
       u"Arms", u"Narcotics"};
   std::vector<std::u16string> ship_type_names;
+
+  // D27 configuration.  MicroModuleTemplates of source/game/aConst.pas:1510,
+  // the MicroModuls blocks of CFG/<Lang>/Lang.dat that
+  // LoadMicroModuleConfiguration (aConst.pas:2582) turns into TMicroModuleInfo
+  // records.  It stays empty until a caller loads the localization data, which
+  // is what a run without CFG gives: BonusCount answers 0 and every FindBonus*
+  // answers -1.  game::config::load_micro_module_templates fills it.
+  std::vector<game::config::MicroModuleTemplate> micro_module_templates;
 
   // GetPlayer.RuinsProxy / GetPlayer.RuinsSavedDockedTo; both ship ids,
   // 0 = nil.  GetShipRuins answers with the saved docking for the proxy.

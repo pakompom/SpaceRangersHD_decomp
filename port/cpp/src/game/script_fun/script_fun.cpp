@@ -272,6 +272,18 @@ int container_index(const std::vector<std::uint32_t>& items,
                               : static_cast<int>(found - items.begin());
 }
 
+// MicroModuleTemplates[index] behind the range check every SF_Bonus* applies.
+// The original indexes the dynamic array unguarded in SF_BonusCustomTag and
+// SF_BonusValue, which reads past its end; the port raises instead.
+const game::config::MicroModuleTemplate* micro_module_at(
+    const ScriptFunState& state, int index, const std::string& name) {
+  if (index < 0 ||
+      static_cast<std::size_t>(index) >= state.micro_module_templates.size()) {
+    throw ScriptError("Error.Script " + name + " - number out of range");
+  }
+  return &state.micro_module_templates[static_cast<std::size_t>(index)];
+}
+
 // TCountableItem.CanMerge (source/game/aItem.pas $745E2C): a stack absorbs
 // another only when both are countable, they are not the same record, they
 // carry the same ItemType, they carry the same DominatorSeries when they are
@@ -298,8 +310,9 @@ bool countable_can_merge(const ScriptItemObject& first,
 // alone, the stack count adds up, the weight is re-derived from the unit size
 // and the price simply adds up.  TCountableItem.GetUnitSize reads
 // Items.CustomCountables.<Name>.UnitSize from the language configuration and
-// falls back to one, which is the value the port models - it reads no
-// configuration - so the merged weight is the merged count.
+// falls back to one, which is the value the port models - D27 loads that
+// configuration for MicroModuls, but the CustomCountables block stays unread -
+// so the merged weight is the merged count.
 void countable_merge(ScriptItemObject& destination,
                      const ScriptItemObject& source) {
   destination.quantity += source.quantity;
@@ -3689,6 +3702,152 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
         item->handle, static_cast<float>(av[5].as_float()),
         static_cast<float>(av[6].as_float())});
     av[0] = Value::from_int(index);
+  });
+
+  // D27 micro module configuration.  MicroModuleTemplates is the MicroModuls
+  // table of CFG/<Lang>/Lang.dat, loaded by
+  // game::config::load_micro_module_templates; the ten builtins below are the
+  // read-only accessors SF_BonusCount..SF_BonusCustomTag of
+  // source/script/aScriptFun.pas.  CreateEquipmentWithSpecial,
+  // SpecialToEquipment, ModuleToEquipment, BuildListOfMMByPriority,
+  // ShipImproveItems, ItemImprovement and BonusText need TEquipment and the
+  // localized description and land with the next group.
+
+  // SF_BonusCount: MicroModuleTemplateCount, and the only member of the family
+  // the original declares without an argument check.
+  registry.add("BonusCount", [&state](BuiltinArgumentList& av) {
+    record_call(state, "BonusCount");
+    av[0] = Value::from_int(
+        static_cast<int>(state.micro_module_templates.size()));
+  });
+
+  // SF_BonusPriority: the Priority of a template, 100 when the configuration
+  // leaves it out.
+  registry.add("BonusPriority", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BonusPriority");
+    record_call(state, "BonusPriority");
+    const auto* template_info =
+        micro_module_at(state, arg_int(av[1]), "BonusPriority");
+    av[0] = Value::from_int(template_info->priority);
+  });
+
+  // SF_BonusIsSpecial: Ord(MicroModuleTemplates[i].SpecialOnly), the Special
+  // parameter of the block.
+  registry.add("BonusIsSpecial", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BonusIsSpecial");
+    record_call(state, "BonusIsSpecial");
+    const auto* template_info =
+        micro_module_at(state, arg_int(av[1]), "BonusIsSpecial");
+    av[0] = Value::from_int(template_info->special_only ? 1 : 0);
+  });
+
+  // SF_BonusName: the Name of a template.
+  registry.add("BonusName", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BonusName");
+    record_call(state, "BonusName");
+    const auto* template_info =
+        micro_module_at(state, arg_int(av[1]), "BonusName");
+    av[0] = Value::from_string(template_info->name);
+  });
+
+  // SF_BonusNumInCfg: the configuration block name, which is the numeric key
+  // the templates sort by.  A -1 answers the empty string, which is how the
+  // scripts ask for "no module".
+  registry.add("BonusNumInCfg", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BonusNumInCfg");
+    record_call(state, "BonusNumInCfg");
+    av[0] = Value::from_string(std::string{});
+    const int index = arg_int(av[1]);
+    if (index == -1) {
+      return;
+    }
+    const auto* template_info =
+        micro_module_at(state, index, "BonusNumInCfg");
+    av[0] = Value::from_string(template_info->config_name);
+  });
+
+  // SF_BonusValue: StatBonuses[TEquipmentBonusKind(bonus)].  The two Akrin
+  // kinds are stored scaled by 100, so the configuration value 200 reads back
+  // as 20000; the loader keeps that scaling.
+  registry.add("BonusValue", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "BonusValue");
+    record_call(state, "BonusValue");
+    const auto* template_info =
+        micro_module_at(state, arg_int(av[1]), "BonusValue");
+    const int kind = arg_int(av[2]);
+    if (kind < 0 ||
+        static_cast<std::size_t>(kind) >=
+            game::config::kEquipmentBonusKindCount) {
+      throw ScriptError("Error.Script BonusValue - bonus out of range");
+    }
+    av[0] = Value::from_int(
+        template_info->stat_bonus[static_cast<std::size_t>(kind)]);
+  });
+
+  // SF_FindBonusByName: the index of the first template whose Name matches, or
+  // -1.  The comparison is over UTF-8 on both sides, which is what the WideString
+  // comparison of the original decides.
+  registry.add("FindBonusByName", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "FindBonusByName");
+    record_call(state, "FindBonusByName");
+    av[0] = Value::from_int(-1);
+    const std::string name = arg_text(av[1]);
+    for (std::size_t index = 0;
+         index < state.micro_module_templates.size(); ++index) {
+      if (state.micro_module_templates[index].name == name) {
+        av[0] = Value::from_int(static_cast<int>(index));
+        return;
+      }
+    }
+  });
+
+  // SF_FindBonusByCustomTag: the Occurrence-th template carrying the tag, 0-based,
+  // or -1 when there is none.  The counter only decrements, so an occurrence past
+  // the end of the list answers -1 like a missing tag does.
+  registry.add("FindBonusByCustomTag", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "FindBonusByCustomTag");
+    record_call(state, "FindBonusByCustomTag");
+    av[0] = Value::from_int(-1);
+    const std::string tag = arg_text(av[1]);
+    int occurrence = argument_count(av) > 1 ? arg_int(av[2]) : 0;
+    for (std::size_t index = 0;
+         index < state.micro_module_templates.size(); ++index) {
+      if (state.micro_module_templates[index].custom_tag != tag) {
+        continue;
+      }
+      if (occurrence == 0) {
+        av[0] = Value::from_int(static_cast<int>(index));
+        return;
+      }
+      --occurrence;
+    }
+  });
+
+  // SF_FindBonusByNameInCfg: the index of the first template whose configuration
+  // block name matches, or -1.
+  registry.add("FindBonusByNameInCfg", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "FindBonusByNameInCfg");
+    record_call(state, "FindBonusByNameInCfg");
+    av[0] = Value::from_int(-1);
+    const std::string config_name = arg_text(av[1]);
+    for (std::size_t index = 0;
+         index < state.micro_module_templates.size(); ++index) {
+      if (state.micro_module_templates[index].config_name == config_name) {
+        av[0] = Value::from_int(static_cast<int>(index));
+        return;
+      }
+    }
+  });
+
+  // SF_BonusCustomTag: the CustomTag parameter of the template's block.  The
+  // original re-reads LanguageDataConfig here; the loader already joined every
+  // occurrence the same way, so the record answers it.
+  registry.add("BonusCustomTag", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BonusCustomTag");
+    record_call(state, "BonusCustomTag");
+    const auto* template_info =
+        micro_module_at(state, arg_int(av[1]), "BonusCustomTag");
+    av[0] = Value::from_string(template_info->custom_tag);
   });
 
   return registry;

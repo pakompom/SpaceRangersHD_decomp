@@ -1,5 +1,7 @@
+#include "srhd/game/config/micro_module.hpp"
 #include "srhd/game/script/scr.hpp"
 #include "srhd/game/script_fun/script_fun.hpp"
+#include "srhd/resources/config_tree.hpp"
 #include "srhd/script/error.hpp"
 #include "srhd/script/program.hpp"
 
@@ -2847,6 +2849,139 @@ void test_item_state_builtins() {
               "GetNodesFromShip records its calls");
 }
 
+// A MicroModuls fixture whose block names sort differently from the order they
+// are written in, so the tests also cover the LoadMicroModuleConfiguration sort.
+srhd::resources::ConfigTree make_micro_language() {
+  srhd::resources::ConfigTree language;
+  language.parse_text(
+      "MicroModuls {\n"
+      "  100~ {\n"
+      "    Name = Last\n"
+      "    Priority = 7\n"
+      "    bonExtraAkrinEff = 200\n"
+      "    bonExtraAkrinPenalty = -100\n"
+      "  }\n"
+      "  10~ {\n"
+      "    Name = Middle\n"
+      "    Priority = 50\n"
+      "    Special = 1\n"
+      "    CustomTag = Shared\n"
+      "    bonSpeed = 20\n"
+      "  }\n"
+      "  2~ {\n"
+      "    Name = First\n"
+      "    CustomTag = Shared\n"
+      "  }\n"
+      "}\n");
+  return language;
+}
+
+void test_micro_module_builtins() {
+  ScriptFunState state;
+  make_state(state);
+  state.micro_module_templates = srhd::game::config::load_micro_module_templates(
+      make_micro_language());
+  Program program = make_program(
+      "n = BonusCount();\n"
+      "p = BonusPriority(0);\n"
+      "s = BonusIsSpecial(0);\n"
+      "nm = BonusName(0);\n"
+      "cn = BonusNumInCfg(0);\n"
+      "cn2 = BonusNumInCfg(-1);\n"
+      "v = BonusValue(2, 2);\n"
+      "v2 = BonusValue(2, 29);\n"
+      "v3 = BonusValue(2, 30);\n"
+      "v4 = BonusValue(1, 2);\n"
+      "f1 = FindBonusByName('Middle');\n"
+      "f2 = FindBonusByName('Nope');\n"
+      "f3 = FindBonusByCustomTag('Shared');\n"
+      "f4 = FindBonusByCustomTag('Shared', 1);\n"
+      "f5 = FindBonusByCustomTag('Shared', 2);\n"
+      "f6 = FindBonusByCustomTag('Missing');\n"
+      "f7 = FindBonusByNameInCfg('100');\n"
+      "f8 = FindBonusByNameInCfg('7');\n"
+      "t = BonusCustomTag(0);\n"
+      "t2 = BonusCustomTag(2);\n",
+      state);
+  declare(program, {"n", "p", "s", "nm", "cn", "cn2", "v", "v2", "v3", "v4",
+                    "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "t", "t2"});
+  program.run();
+
+  // The sort puts block 2 first, block 10 second and block 100 last, whatever
+  // order the configuration writes them in.
+  check_equal(program.variable("n").as_int(), 3,
+              "BonusCount answers the template count");
+  check_equal(program.variable("p").as_int(), 100,
+              "BonusPriority answers the default for a block without Priority");
+  check_equal(program.variable("s").as_int(), 0,
+              "BonusIsSpecial answers 0 for a block without Special");
+  check_text(program.variable("nm").as_string(), "First",
+             "BonusName answers the name of the first sorted template");
+  check_text(program.variable("cn").as_string(), "2",
+             "BonusNumInCfg answers the configuration block name");
+  check_text(program.variable("cn2").as_string(), "",
+             "BonusNumInCfg(-1) answers the empty string");
+  check_equal(program.variable("v").as_int(), 0,
+              "BonusValue answers 0 for a bonus the block does not set");
+  check_equal(program.variable("v2").as_int(), 20000,
+              "BonusValue answers the Akrin efficiency scaled by 100");
+  check_equal(program.variable("v3").as_int(), -10000,
+              "BonusValue answers the Akrin penalty scaled and signed");
+  check_equal(program.variable("v4").as_int(), 20,
+              "BonusValue reads bonSpeed");
+  check_equal(program.variable("f1").as_int(), 1,
+              "FindBonusByName finds the middle template");
+  check_equal(program.variable("f2").as_int(), -1,
+              "FindBonusByName answers -1 for an unknown name");
+  check_equal(program.variable("f3").as_int(), 0,
+              "FindBonusByCustomTag answers the first tagged template");
+  check_equal(program.variable("f4").as_int(), 1,
+              "the occurrence argument steps through the tagged templates");
+  check_equal(program.variable("f5").as_int(), -1,
+              "an occurrence past the last tag answers -1");
+  check_equal(program.variable("f6").as_int(), -1,
+              "an unknown tag answers -1");
+  check_equal(program.variable("f7").as_int(), 2,
+              "FindBonusByNameInCfg finds the block by its name");
+  check_equal(program.variable("f8").as_int(), -1,
+              "FindBonusByNameInCfg answers -1 for a name that is no block");
+  check_text(program.variable("t").as_string(), "Shared",
+             "BonusCustomTag answers the tag of the template");
+  check_text(program.variable("t2").as_string(), "",
+             "BonusCustomTag answers the empty string without a tag");
+
+  Program bad_index = make_program("v = BonusName(3);\n", state);
+  declare(bad_index, {"v"});
+  check(throws_script_error(bad_index),
+        "BonusName raises for an index past the table");
+  Program bad_kind = make_program("v = BonusValue(0, 43);\n", state);
+  declare(bad_kind, {"v"});
+  check(throws_script_error(bad_kind),
+        "BonusValue raises for a bonus kind past TEquipmentBonusKind");
+  Program bad_arity = make_program("v = BonusPriority();\n", state);
+  declare(bad_arity, {"v"});
+  check(throws_script_error(bad_arity), "BonusPriority raises on a bad arity");
+  check_equal(state.CallCount("BonusName"), 2, "BonusName records its calls");
+  check_equal(state.CallCount("FindBonusByCustomTag"), 4,
+              "FindBonusByCustomTag records its calls");
+  check_equal(state.CallCount("BonusCount"), 1, "BonusCount records its calls");
+
+  // A run without the localization data gets an empty table, which is what the
+  // slice does until a caller loads CFG/<Lang>/Lang.dat.
+  ScriptFunState bare;
+  make_state(bare);
+  Program empty = make_program(
+      "n = BonusCount();\n"
+      "f = FindBonusByName('Middle');\n",
+      bare);
+  declare(empty, {"n", "f"});
+  empty.run();
+  check_equal(empty.variable("n").as_int(), 0,
+              "BonusCount answers 0 without a configuration");
+  check_equal(empty.variable("f").as_int(), -1,
+              "FindBonusByName answers -1 without a configuration");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -3136,6 +3271,7 @@ int main() {
   test_ship_containers();
   test_planet_shop_storage();
   test_item_state_builtins();
+  test_micro_module_builtins();
   test_array_builtins();
 
   if (failures != 0) {
