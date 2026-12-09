@@ -18,6 +18,14 @@ CONFIG_SUMMARY = "language configuration: checksum 1 blocks 74 micro modules 274
 # The configuration cost moves with the emulator, so the verifier checks its
 # shape rather than its value; load_us in the perf report carries the total.
 CONFIG_US_LINE = re.compile(r"^language configuration us [0-9]+$")
+# D28 gave the slice the BuildListOfMMByPriority/BonusText pair the plot
+# scripts use.  PC_part1.scr, PC_part3.scr and PC_fem_rangers.scr call the
+# first one as a statement and read the list back through the second, so the
+# slice runs that shape against the real table to keep the write-back honest.
+REWARD_MARKER = "building reward list"
+REWARD_SUMMARY = ("reward list: count 79 text Level three micromodule. "
+                  "Builds up engine and radar power via enhancements to "
+                  "energy conversion.\\r\\n")
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -38,6 +46,8 @@ EXPECTED_HEAD = [
     CONFIG_MARKER,
     CONFIG_SUMMARY,
     CONFIG_US_LINE,
+    REWARD_MARKER,
+    REWARD_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

@@ -1,10 +1,13 @@
 #include "srhd/game/config/micro_module.hpp"
 
+#include "srhd/core/text.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -185,6 +188,13 @@ std::vector<MicroModuleTemplate> load_micro_module_templates(
         extract_digits_to_int(read_param(block, "Special")) != 0;
     template_info.name = read_param(block, "Name");
     template_info.custom_tag = read_param(block, "CustomTag");
+    template_info.text = read_param(block, "Text");
+    template_info.ex_text = read_param(block, "ExText");
+    template_info.separated_numbers =
+        extract_digits_to_int(read_param(block, "SeparatedNumbers")) != 0;
+    template_info.racial_restriction =
+        extract_digits_to_int(read_param(block, "RacialRestriction")) != 0;
+    template_info.color = read_param(block, "Color");
     const std::string priority = read_param(block, "Priority");
     if (!priority.empty()) {
       template_info.priority = parse_int(priority, "Priority");
@@ -205,6 +215,104 @@ std::vector<MicroModuleTemplate> load_micro_module_templates(
     result.push_back(std::move(template_info));
   }
   return result;
+}
+
+std::string localized_color_text(std::string_view text,
+                                 std::string_view player_name) {
+  // FindTextPosW('<', Result) > 0: a text without a tag carries none of them.
+  if (text.find('<') == std::string_view::npos) {
+    return std::string(text);
+  }
+  std::string result(text);
+  result = core::replace_all(result, "<br>", "\r\n");
+  result = core::replace_all(result, "<ll>", "\r\n \r\n");
+  if (!player_name.empty()) {
+    result = core::replace_all(result, "<Player>",
+                               core::wrap_text_in_color(player_name,
+                                                        "<color=255,240,100>"));
+  }
+  result = core::replace_all(result, "<clr>", "<color=255,240,100>");
+  result = core::replace_all(result, "<clrEnd>", "</color>");
+  return result;
+}
+
+std::string micro_module_info_text(const MicroModuleTemplate& template_info,
+                                   std::string_view color_tag,
+                                   std::string_view player_name) {
+  std::string result =
+      localized_color_text(template_info.text, player_name);
+  for (std::size_t kind = 0; kind < kEquipmentBonusKindCount; ++kind) {
+    const std::string token = "<" + std::string(kEquipmentBonusNames[kind]) + ">";
+    const std::int32_t value = template_info.stat_bonus[kind];
+    const bool is_akrin =
+        kind == static_cast<std::size_t>(EquipmentBonusKind::kExtraAkrinEff) ||
+        kind == static_cast<std::size_t>(
+            EquipmentBonusKind::kExtraAkrinPenalty);
+    if (is_akrin && value == 0) {
+      result = core::replace_text_token(result, token, "--", color_tag);
+      continue;
+    }
+    if (is_akrin) {
+      // The Akrin bonuses are stored scaled by 100 and print as a decimal
+      // fraction, exactly as aConst.pas:5247 does with mod/div.
+      const std::int32_t magnitude = value < 0 ? -value : value;
+      const std::int32_t fraction = magnitude % 100;
+      const std::int32_t whole = magnitude / 100;
+      std::string text = value < 0 ? "-" : "+";
+      text += std::to_string(whole);
+      if (fraction != 0) {
+        text += "." + std::to_string(fraction);
+      }
+      result = core::replace_text_token(result, token, text, color_tag);
+      continue;
+    }
+    if (value > 0) {
+      result = core::replace_text_token(result, token, "+" + std::to_string(value),
+                                        color_tag);
+    } else if (value < 0) {
+      result = core::replace_text_token(result, token, std::to_string(value),
+                                        color_tag);
+    } else {
+      result = core::replace_text_token(result, token, "--", color_tag);
+    }
+  }
+  return result;
+}
+
+std::string micro_module_text_color_tag(const MicroModuleTemplate& template_info) {
+  if (!template_info.color.empty()) {
+    return "<color=" + template_info.color + ">";
+  }
+  return "<color=255,167,84>";
+}
+
+std::string micro_module_bonus_text(const MicroModuleTemplate& template_info,
+                                    int count, std::string_view player_name) {
+  std::string text = localized_color_text(template_info.ex_text, player_name);
+  if (text.empty()) {
+    return text;
+  }
+  const std::string highlight = "<color=255,240,100>";
+  text = core::replace_text_token(text, "<ExCount>", std::to_string(count),
+                                  highlight);
+  if (!template_info.separated_numbers) {
+    return text;
+  }
+  for (std::size_t kind = 0; kind < kEquipmentBonusKindCount; ++kind) {
+    const std::string token =
+        "<" + std::string(kEquipmentBonusNames[kind]) + ">";
+    const std::int32_t value = count * template_info.stat_bonus[kind];
+    if (value > 0) {
+      text = core::replace_text_token(text, token, "+" + std::to_string(value),
+                                      highlight);
+    } else if (value < 0) {
+      text = core::replace_text_token(text, token, std::to_string(value),
+                                      highlight);
+    } else {
+      text = core::replace_text_token(text, token, "--", highlight);
+    }
+  }
+  return text;
 }
 
 } // namespace srhd::game::config

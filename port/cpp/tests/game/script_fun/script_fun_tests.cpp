@@ -2851,6 +2851,8 @@ void test_item_state_builtins() {
 
 // A MicroModuls fixture whose block names sort differently from the order they
 // are written in, so the tests also cover the LoadMicroModuleConfiguration sort.
+// The 200 block sorts last, so the D28 additions do not move the indices the
+// D27 assertions read.
 srhd::resources::ConfigTree make_micro_language() {
   srhd::resources::ConfigTree language;
   language.parse_text(
@@ -2866,11 +2868,20 @@ srhd::resources::ConfigTree make_micro_language() {
       "    Priority = 50\n"
       "    Special = 1\n"
       "    CustomTag = Shared\n"
+      "    Color = 1,2,3\n"
+      "    SeparatedNumbers = 1\n"
+      "    ExText = <ExCount> x <bonSpeed>\n"
       "    bonSpeed = 20\n"
       "  }\n"
       "  2~ {\n"
       "    Name = First\n"
       "    CustomTag = Shared\n"
+      "    Text = <clr>First<clrEnd> <bonSpeed>\n"
+      "  }\n"
+      "  200~ {\n"
+      "    Name = Far\n"
+      "    Priority = 10\n"
+      "    RacialRestriction = 1\n"
       "  }\n"
       "}\n");
   return language;
@@ -2907,9 +2918,9 @@ void test_micro_module_builtins() {
                     "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "t", "t2"});
   program.run();
 
-  // The sort puts block 2 first, block 10 second and block 100 last, whatever
-  // order the configuration writes them in.
-  check_equal(program.variable("n").as_int(), 3,
+  // The sort puts block 2 first, block 10 second, block 100 third and the 200
+  // block last, whatever order the configuration writes them in.
+  check_equal(program.variable("n").as_int(), 4,
               "BonusCount answers the template count");
   check_equal(program.variable("p").as_int(), 100,
               "BonusPriority answers the default for a block without Priority");
@@ -2950,7 +2961,7 @@ void test_micro_module_builtins() {
   check_text(program.variable("t2").as_string(), "",
              "BonusCustomTag answers the empty string without a tag");
 
-  Program bad_index = make_program("v = BonusName(3);\n", state);
+  Program bad_index = make_program("v = BonusName(4);\n", state);
   declare(bad_index, {"v"});
   check(throws_script_error(bad_index),
         "BonusName raises for an index past the table");
@@ -2980,6 +2991,101 @@ void test_micro_module_builtins() {
               "BonusCount answers 0 without a configuration");
   check_equal(empty.variable("f").as_int(), -1,
               "FindBonusByName answers -1 without a configuration");
+}
+
+// SF_BuildListOfMMByPriority and SF_BonusText, the pair the mission scripts use
+// to fill a rewards array and render it: the first picks the templates whose
+// Priority falls inside a band, the second turns an index back into localized
+// text.
+void test_micro_module_text_builtins() {
+  ScriptFunState state;
+  make_state(state);
+  state.micro_module_templates = srhd::game::config::load_micro_module_templates(
+      make_micro_language());
+  Program program = make_program(
+      "n = BuildListOfMMByPriority(list, 0, 100);\n"
+      "i0 = list[0];\n"
+      "i1 = list[1];\n"
+      "n2 = BuildListOfMMByPriority(list, 100, 0);\n"
+      "j0 = list[0];\n"
+      "j1 = list[1];\n"
+      "n3 = BuildListOfMMByPriority(list, 0, 100, 0);\n"
+      "k1 = list[1];\n"
+      "n4 = BuildListOfMMByPriority(list, 51, 99);\n"
+      "e0 = list[0];\n"
+      "t = BonusText(0);\n"
+      "t2 = BonusText(1, 3);\n"
+      "t3 = BonusText(9);\n"
+      "t4 = BonusText(-1);\n",
+      state);
+  declare(program, {"n", "i0", "i1", "n2", "j0", "j1", "n3", "k1", "n4", "e0",
+                    "t", "t2", "t3", "t4", "list"});
+  program.run();
+
+  // Sorted order is First(2), Middle(10), Last(100), Far(200).  Middle is
+  // special and Far carries a racial restriction, so a default call answers the
+  // two remaining templates.
+  check_equal(program.variable("n").as_int(), 2,
+              "BuildListOfMMByPriority counts the templates inside the band");
+  check_equal(program.variable("i0").as_int(), 0,
+              "the first reward is the First template");
+  check_equal(program.variable("i1").as_int(), 2,
+              "the second reward is the Last template");
+  check_equal(program.variable("n2").as_int(), 2,
+              "reversed band arguments are swapped, not rejected");
+  check_equal(program.variable("j0").as_int(), 0,
+              "the swapped call fills the same list");
+  check_equal(program.variable("j1").as_int(), 2,
+              "the swapped call fills the same list");
+  check_equal(program.variable("n3").as_int(), 3,
+              "ExcludeRacial = 0 keeps the racial template");
+  check_equal(program.variable("k1").as_int(), 2,
+              "the racial template lands after the non-special ones");
+  check_equal(program.variable("n4").as_int(), 0,
+              "an empty band answers a count of 0");
+  check(program.variable("e0").is_empty(),
+        "the single element of an empty band is an empty value");
+
+  check_text(program.variable("t").as_string(),
+             "<color=255,240,100>First</color> "
+             "<color=255,240,100>--</color>",
+             "BonusText expands the Text block and an absent bonus reads --");
+  check_text(program.variable("t2").as_string(),
+             "<color=1,2,3><color=255,240,100>3</color> x "
+             "<color=255,240,100>+60</color></color>",
+             "BonusText with a count scales ExText and wraps it in the block "
+             "colour");
+  check_text(program.variable("t3").as_string(), "",
+             "BonusText answers the empty string for an index past the table");
+  check_text(program.variable("t4").as_string(), "",
+             "BonusText answers the empty string for a negative index");
+  check_equal(state.CallCount("BuildListOfMMByPriority"), 4,
+              "BuildListOfMMByPriority records its calls");
+  check_equal(state.CallCount("BonusText"), 4, "BonusText records its calls");
+
+  Program bad_arity = make_program("t = BonusText();\n", state);
+  declare(bad_arity, {"t"});
+  check(throws_script_error(bad_arity), "BonusText raises on a bad arity");
+  Program bad_band = make_program("n = BuildListOfMMByPriority(list, 0);\n",
+                                 state);
+  declare(bad_band, {"n", "list"});
+  check(throws_script_error(bad_band),
+        "BuildListOfMMByPriority raises on a bad arity");
+
+  // A run without the localization data has no table, so the band is empty and
+  // the text answers nothing.
+  ScriptFunState bare;
+  make_state(bare);
+  Program empty = make_program(
+      "n = BuildListOfMMByPriority(list, 0, 100);\n"
+      "t = BonusText(0);\n",
+      bare);
+  declare(empty, {"n", "t", "list"});
+  empty.run();
+  check_equal(empty.variable("n").as_int(), 0,
+              "an empty table answers a count of 0");
+  check_text(empty.variable("t").as_string(), "",
+             "BonusText answers nothing without a configuration");
 }
 
 void test_array_builtins() {
@@ -3272,6 +3378,7 @@ int main() {
   test_planet_shop_storage();
   test_item_state_builtins();
   test_micro_module_builtins();
+  test_micro_module_text_builtins();
   test_array_builtins();
 
   if (failures != 0) {

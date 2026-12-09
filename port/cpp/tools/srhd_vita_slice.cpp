@@ -474,6 +474,45 @@ int main() {
     log_printf("language configuration us %s",
                u64_string(sceKernelGetProcessTimeWide() - config_start_us)
                    .c_str());
+   }
+
+  // D28: the pair the plot scripts call.  PC_part1.scr, PC_part3.scr and
+  // PC_fem_rangers.scr write BuildListOfMMByPriority(rewards, low, high) as a
+  // statement, drop the count it answers and read rewards[i] back through
+  // BonusText, so the array reaches the caller only through the builtin's own
+  // first argument.  Running that shape here keeps the write-back honest.
+  log_message("building reward list");
+  {
+    srhd::game::script_fun::ScriptFunState reward_state;
+    reward_state.micro_module_templates = micro_modules;
+    const auto reward_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(reward_state);
+    srhd::script::Program rewards(
+        "n = BuildListOfMMByPriority(rewards, 0, 100);\n"
+        "t = BonusText(rewards[0]);\n",
+        reward_builtins);
+    for (const char* name : {"rewards", "n", "t"}) {
+      rewards.variables()[name] = srhd::script::Value{};
+    }
+    rewards.run();
+
+    std::string text = rewards.variable("t").as_string();
+    std::string escaped;
+    escaped.reserve(text.size());
+    for (const char character : text) {
+      if (character == '\r') {
+        escaped += "\\r";
+      } else if (character == '\n') {
+        escaped += "\\n";
+      } else {
+        escaped += character;
+      }
+    }
+    if (escaped.size() > 100) {
+      escaped.resize(100);
+    }
+    log_printf("reward list: count %d text %s", rewards.variable("n").as_int(),
+               escaped.c_str());
   }
 
   log_message("running game script");

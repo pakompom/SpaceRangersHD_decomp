@@ -39,6 +39,7 @@
 | D25 (контейнеры корабля) | выполнено | `docs/d25-ship-container-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D26 (планета/магазин/хранилище) | выполнено | `docs/d26-planet-shop-storage-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D27 (конфигурация микро-модулей) | выполнено | `docs/d27-micro-module-config-status.md`, `micro_module_tests`, `script_fun_tests`, Vita3K-прогон |
+| D28 (текст микро-модулей) | выполнено | `docs/d28-micro-module-text-status.md`, `micro_module_tests`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
@@ -48,6 +49,7 @@
   - последовательность `reading package → decoding resource → decode →
     loading language configuration → language configuration: checksum 1
     blocks 74 micro modules 274 → language configuration us … →
+    building reward list → reward list: count 79 text … →
     running game script → script: … → loading script definition →
     script definition: … → scanning script containers → 40 × script container →
     script containers: files 40 ok 40 → running mission scripts →
@@ -55,7 +57,7 @@
     mission scripts: files 7 ok 7 failed 0 → entering frame loop →
     exited cleanly`;
   - decode `40x704`, stride 160, 112 640 байт, FNV-1a `4023632054_3519354986` — совпадает с host/Vita3K;
-  - 60 кадров, frame p50/p95 16 669/16 711 мкс, heap peak 220 184 байт;
+  - 60 кадров, frame p50/p95 16 659/16 821 мкс, heap peak 387 216 байт;
   - число строк CSV совпадает с `frames`.
 - Комплект для физической Vita: `docs/vita-test-kit.md`, VPK и ZIP в `.local/vita-test/`.
 

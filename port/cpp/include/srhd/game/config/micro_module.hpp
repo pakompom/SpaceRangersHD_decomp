@@ -84,6 +84,16 @@ struct MicroModuleTemplate {
   std::string name;               // Name parameter.
   std::string custom_tag;         // CustomTag parameter, empty when absent.
   std::array<std::int32_t, kEquipmentBonusKindCount> stat_bonus{};
+  // Text and ExText hold the joined occurrences of those parameters, exactly
+  // what ReadMicroModuleParam returns and LocalizedColorText of aConst.pas:2031
+  // would read back.  The <br>/<ll>/<clr>/<clrEnd>/<Player> expansion is not
+  // applied here; localized_color_text does it, so the record stays the raw
+  // configuration string.
+  std::string text;
+  std::string ex_text;
+  bool separated_numbers = false; // SeparatedNumbers parameter.
+  bool racial_restriction = false; // RacialRestriction parameter.
+  std::string color;              // Color parameter, empty when absent.
 };
 
 // LoadMicroModuleConfiguration of source/game/aConst.pas:2582, restricted to
@@ -96,5 +106,35 @@ struct MicroModuleTemplate {
 // ConfigNumber keep their block order.
 std::vector<MicroModuleTemplate> load_micro_module_templates(
     const resources::ConfigTree& language);
+
+// LocalizedColorText of source/game/aConst.pas:2031, the half that works on an
+// already-joined string: it expands <br>, <ll>, <Player>, <clr> and <clrEnd>,
+// and does nothing at all when the text carries no '<'.  The count-and-join
+// half belongs to the loader, which fills MicroModuleTemplate::text.
+//
+// `player_name` stands in for GetPlayer.Name; an empty name skips the <Player>
+// replacement, which is what GetPlayer = nil does.  The port has no TPlayer, so
+// callers pass the player ship's name.
+std::string localized_color_text(std::string_view text,
+                                 std::string_view player_name);
+
+// GetMicroModuleInfoText of source/game/aItem.pas:5247.  Expands every <bonXxx>
+// token of the template's Text with its configured value; the two Akrin kinds
+// are stored scaled by 100 and print as a decimal fraction, which is why the
+// loader keeps that scaling.  `color_tag` wraps each replacement.
+std::string micro_module_info_text(const MicroModuleTemplate& template_info,
+                                   std::string_view color_tag,
+                                   std::string_view player_name);
+
+// GetMicroModuleTextColorTag of source/game/aItem.pas:5316: the block's Color
+// parameter when it sets one, <color=255,167,84> otherwise.
+std::string micro_module_text_color_tag(const MicroModuleTemplate& template_info);
+
+// The description SF_BonusText builds for a stack of `count` modules: the
+// ExText block with <ExCount> and, when the block sets SeparatedNumbers, every
+// scaled bonus token.  Both blocks are absent from the shipped Eng
+// configuration, so this answers the empty string there.
+std::string micro_module_bonus_text(const MicroModuleTemplate& template_info,
+                                    int count, std::string_view player_name);
 
 } // namespace srhd::game::config

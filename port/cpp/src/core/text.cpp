@@ -122,4 +122,48 @@ std::string extract_next_delimited_part(std::string& text, char delimiter) {
   return result;
 }
 
+std::string replace_all(std::string text, std::string_view from,
+                        std::string_view to) {
+  if (from.empty()) {
+    return text;
+  }
+  std::string result;
+  result.reserve(text.size());
+  std::size_t start = 0;
+  for (;;) {
+    const std::size_t found = text.find(from, start);
+    if (found == std::string::npos) {
+      result.append(text, start, std::string::npos);
+      break;
+    }
+    result.append(text, start, found - start);
+    result.append(to);
+    start = found + from.size();
+  }
+  return result;
+}
+
+std::string wrap_text_in_color(std::string_view text,
+                               std::string_view color_tag) {
+  if (color_tag.empty() || text.empty()) {
+    return std::string(text);
+  }
+  std::string result;
+  result.reserve(color_tag.size() + text.size() + 8);
+  result.append(color_tag);
+  result.append(text);
+  result.append("</color>");
+  return result;
+}
+
+std::string replace_text_token(std::string_view text, std::string_view token,
+                               std::string_view replacement,
+                               std::string_view color_tag) {
+  std::string value(replacement);
+  if (!color_tag.empty()) {
+    value = wrap_text_in_color(value, color_tag);
+  }
+  return replace_all(std::string(text), token, value);
+}
+
 } // namespace srhd::core

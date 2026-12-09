@@ -1,5 +1,7 @@
 #include "srhd/game/script_fun/script_fun.hpp"
 
+#include "srhd/core/text.hpp"
+#include "srhd/game/config/micro_module.hpp"
 #include "srhd/script/builtins.hpp"
 #include "srhd/script/error.hpp"
 #include "srhd/script/value.hpp"
@@ -22,6 +24,10 @@ using srhd::script::Value;
 using srhd::script::ValueKind;
 using srhd::script::make_default_builtins;
 
+// ReplaceAllWideString and WrapTextInColor of source/core/aMyFunction.pas.
+using srhd::core::replace_all;
+using srhd::core::wrap_text_in_color;
+
 void append_utf8(std::string& output, std::uint32_t code) {
   if (code < 0x80u) {
     output.push_back(static_cast<char>(code));
@@ -38,34 +44,6 @@ void append_utf8(std::string& output, std::uint32_t code) {
     output.push_back(static_cast<char>(0x80u | ((code >> 6) & 0x3Fu)));
     output.push_back(static_cast<char>(0x80u | (code & 0x3Fu)));
   }
-}
-
-std::string replace_all(std::string text, const std::string& from,
-                        const std::string& to) {
-  if (from.empty()) {
-    return text;
-  }
-  std::string result;
-  std::size_t start = 0;
-  for (;;) {
-    const std::size_t found = text.find(from, start);
-    if (found == std::string::npos) {
-      result.append(text, start, std::string::npos);
-      break;
-    }
-    result.append(text, start, found - start);
-    result.append(to);
-    start = found + from.size();
-  }
-  return result;
-}
-
-std::string wrap_text_in_color(const std::string& text,
-                               const std::string& color_tag) {
-  if (color_tag.empty() || text.empty()) {
-    return text;
-  }
-  return color_tag + text + "</color>";
 }
 
 // LocalizedColorText(): expands the two colour shortcuts the mission scripts
@@ -3708,10 +3686,12 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
   // table of CFG/<Lang>/Lang.dat, loaded by
   // game::config::load_micro_module_templates; the ten builtins below are the
   // read-only accessors SF_BonusCount..SF_BonusCustomTag of
-  // source/script/aScriptFun.pas.  CreateEquipmentWithSpecial,
-  // SpecialToEquipment, ModuleToEquipment, BuildListOfMMByPriority,
-  // ShipImproveItems, ItemImprovement and BonusText need TEquipment and the
-  // localized description and land with the next group.
+  // source/script/aScriptFun.pas, and the two D28 builtins at the end of the
+  // block are SF_BuildListOfMMByPriority and SF_BonusText, the pair the
+  // mission scripts use to fill a rewards array and render it.
+  // CreateEquipmentWithSpecial, SpecialToEquipment, ModuleToEquipment,
+  // ShipImproveItems and ItemImprovement need TEquipment and land with the
+  // next group.
 
   // SF_BonusCount: MicroModuleTemplateCount, and the only member of the family
   // the original declares without an argument check.
@@ -3848,6 +3828,84 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     const auto* template_info =
         micro_module_at(state, arg_int(av[1]), "BonusCustomTag");
     av[0] = Value::from_string(template_info->custom_tag);
+  });
+
+  // SF_BuildListOfMMByPriority: the indices of the non-special templates whose
+  // Priority falls inside [min, max], in table order.  The second and third
+  // arguments may arrive in either order; the original swaps them.  The fourth
+  // argument is the ExcludeRacial flag and defaults to True, which drops the
+  // templates carrying a RacialRestriction.  An empty result gets one empty
+  // element, so the caller can read rewards[0] unconditionally.
+  registry.add("BuildListOfMMByPriority", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "BuildListOfMMByPriority");
+    record_call(state, "BuildListOfMMByPriority");
+    const bool exclude_racial =
+        argument_count(av) > 3 ? arg_int(av[4]) != 0 : true;
+    int low_priority = arg_int(av[2]);
+    int high_priority = arg_int(av[3]);
+    if (low_priority > high_priority) {
+      std::swap(low_priority, high_priority);
+    }
+    std::shared_ptr<srhd::script::ArrayData> data = av[1].as_array();
+    if (!data) {
+      data = std::make_shared<srhd::script::ArrayData>();
+    }
+    data->clear();
+    for (std::size_t index = 0; index < state.micro_module_templates.size();
+         ++index) {
+      const game::config::MicroModuleTemplate& template_info =
+          state.micro_module_templates[index];
+      if (template_info.special_only) {
+        continue;
+      }
+      if (template_info.priority > high_priority ||
+          template_info.priority < low_priority) {
+        continue;
+      }
+      if (exclude_racial && template_info.racial_restriction) {
+        continue;
+      }
+      data->items.push_back(Value::from_int(static_cast<int>(index)));
+    }
+    av[1] = Value::from_array(data);
+    av[0] = Value::from_int(static_cast<int>(data->size()));
+    if (data->items.empty()) {
+      data->items.push_back(Value::empty());
+    }
+  });
+
+  // SF_BonusText: the localized description of a template.  With one argument
+  // it is GetMicroModuleInfoText, which expands every <bonXxx> token of the
+  // block's Text; with a stack count it reads ExText instead and scales the
+  // bonuses by that count when the block sets SeparatedNumbers.  An index
+  // outside the table answers the empty string rather than raising.
+  registry.add("BonusText", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BonusText");
+    record_call(state, "BonusText");
+    const int index = arg_int(av[1]);
+    if (index < 0 ||
+        static_cast<std::size_t>(index) >= state.micro_module_templates.size()) {
+      av[0] = Value::from_string(std::string{});
+      return;
+    }
+    const game::config::MicroModuleTemplate& template_info =
+        state.micro_module_templates[static_cast<std::size_t>(index)];
+    // GetPlayer.Name has no TPlayer counterpart here; run_format already
+    // settles on the player ship's name, so BonusText does the same.
+    std::string player_name;
+    if (const ShipInfo* player = state.ShipFor(state.player_ship);
+        player != nullptr) {
+      player_name = ToUtf8(player->name);
+    }
+    if (argument_count(av) <= 1) {
+      av[0] = Value::from_string(game::config::micro_module_info_text(
+          template_info, "<color=255,240,100>", player_name));
+      return;
+    }
+    av[0] = Value::from_string(wrap_text_in_color(
+        game::config::micro_module_bonus_text(template_info, arg_int(av[2]),
+                                              player_name),
+        game::config::micro_module_text_color_tag(template_info)));
   });
 
   return registry;

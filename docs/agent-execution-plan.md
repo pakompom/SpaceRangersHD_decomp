@@ -295,7 +295,10 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 планета, магазин, хранилище и состояние предмета —
 [`docs/d26-planet-shop-storage-status.md`](d26-planet-shop-storage-status.md),
 конфигурация микро-модулей `CFG/<Lang>/Lang.dat` и группа `Bonus*` —
-[`docs/d27-micro-module-config-status.md`](d27-micro-module-config-status.md):
+[`docs/d27-micro-module-config-status.md`](d27-micro-module-config-status.md),
+текст микро-модулей (`BonusText`, `BuildListOfMMByPriority`) и запись
+аргумента билтинга обратно в переменную —
+[`docs/d28-micro-module-text-status.md`](d28-micro-module-text-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -715,12 +715,33 @@ Value evaluate(const Expr& expr, Environment& environment) {
         throw ScriptError("Not fun:" + expr.name, expr.position);
       }
       BuiltinArgumentList arguments;
+      std::vector<const Expr*> write_back;
       arguments.reserve(expr.arguments.size() + 1);
+      write_back.reserve(expr.arguments.size());
       arguments.push_back(Value::empty());
       for (const auto& argument : expr.arguments) {
-        arguments.push_back(evaluate(*argument, environment));
+        // TVarEC of source/script/EC_Expression.pas:71 is a class, so the
+        // original hands SF_* builtins an array of references and a builtin may
+        // reshape the caller's variable in place.  The argument list holds
+        // values, so a variable or a subscript is passed by value and written
+        // back once the builtin is done; everything else stays a plain value.
+        if (argument->kind == ExprKind::Variable ||
+            argument->kind == ExprKind::Index) {
+          arguments.push_back(lvalue(*argument, environment));
+          write_back.push_back(argument.get());
+        } else {
+          arguments.push_back(evaluate(*argument, environment));
+          write_back.push_back(nullptr);
+        }
       }
       (*function)(arguments);
+      for (std::size_t position = 0; position < write_back.size();
+           ++position) {
+        if (write_back[position] != nullptr) {
+          lvalue(*write_back[position], environment).assign_from(
+              arguments[position + 1]);
+        }
+      }
       return arguments.empty() ? Value::empty() : arguments[0];
     }
 

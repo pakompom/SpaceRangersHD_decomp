@@ -50,6 +50,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    loading language configuration
    language configuration: checksum 1 blocks 74 micro modules 274
    language configuration us 476212
+   building reward list
+   reward list: count 79 text Level three micromodule. Builds up engine and radar power via enhancements to energy conversion.\r\n
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition
@@ -95,6 +97,13 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - `CFG/Eng/Lang.dat` → контрольная сумма `.dat` сходится, 74 корневых блока,
   из них `MicroModuls` с 274 подблоками; таблица микро-модулей на это даёт
   274 записи, 195 специальных и 11 с `CustomTag`.
+- Прогон пары `BuildListOfMMByPriority`/`BonusText` по этой таблице
+  (`building reward list`) даёт **79** шаблонов в полосе `Priority` 0..100 и
+  текст первого из них — `Level three micromodule. Builds up engine and radar
+  power via enhancements to energy conversion.` с развёрнутым
+  `<bonSpeed>` → `+20` в `<color=255,240,100>`. Строка обрывается на 100
+  символах, ``/`
+` печатаются escape-ами, чтобы лог остался построчным.
 - Время строки `language configuration us …` в логе плавает от запуска к
   запуску; `verify_vita_run.py` сверяет только её форму, а суммарная цена
   загрузки видна в `load_us` perf-отчёта.
