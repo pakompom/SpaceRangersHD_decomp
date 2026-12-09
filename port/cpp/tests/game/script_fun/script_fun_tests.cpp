@@ -2049,6 +2049,309 @@ void test_item_builtins() {
   check_equal(state.CallCount("ItemType"), 4, "ItemType records calls");
 }
 
+void test_ship_containers() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  const std::uint32_t star = state.AddStar(u"Sol");
+  const std::uint32_t binding = state.AddItem(u"Crystal");
+  const std::uint32_t blank = state.AddItem(std::u16string{});
+  Program program = make_program(
+      "cargo1 = CreateGoods(0, 5);\n"
+      "cargo2 = CreateGoods(0, 3);\n"
+      "rock1 = CreateCustomCountableItem('Rock', 7);\n"
+      "hull = CreateHull(2, 250, 3, 2);\n"
+      "hull2 = CreateHull(1, 100, 1, 1);\n"
+      "weapon = CreateEquipment(53, 20, 10, 2);\n"
+      "relic = CreateCustomArt('Relic', 15, 500, 3);\n"
+      "AddItemToShip(ship, cargo1);\n"
+      "AddItemToShip(ship, cargo2);\n"
+      "AddItemToShip(ship, rock1);\n"
+      "AddItemToShip(ship, hull);\n"
+      "AddItemToShip(ship, weapon);\n"
+      "AddItemToShip(ship, relic);\n"
+      "AddItemToShip(other_ship, hull2);\n",
+      state);
+  declare(program,
+          {"cargo1", "cargo2", "rock1", "hull", "hull2", "weapon", "relic",
+           "ship", "other_ship"});
+  program.variables()["ship"] = Value::from_dword(player);
+  program.variables()["other_ship"] = Value::from_dword(1);
+  program.run();
+
+  // SF_AddItemToShip sends goods to the cargo slot and frees them, a countable
+  // item to the inventory, a hull to slot 0 and the equipped hull slot, an
+  // artefact to Artefacts and any other equipment to the inventory.
+  const std::uint32_t cargo1 = program.variable("cargo1").as_dword();
+  const std::uint32_t cargo2 = program.variable("cargo2").as_dword();
+  const std::uint32_t rock1 = program.variable("rock1").as_dword();
+  const std::uint32_t hull = program.variable("hull").as_dword();
+  const std::uint32_t hull2 = program.variable("hull2").as_dword();
+  const std::uint32_t weapon = program.variable("weapon").as_dword();
+  const std::uint32_t relic = program.variable("relic").as_dword();
+  ShipInfo* ship = state.FindShip(player);
+  check(ship != nullptr, "the test state resolves the player ship");
+  check(state.ItemObjectFor(cargo1)->freed, "the first food stack is freed");
+  check(state.ItemObjectFor(cargo2)->freed,
+        "the second food stack merges and is freed");
+  check_equal(ship->cargo_goods[0].count, 8,
+              "two food stacks merge into one cargo slot");
+  check_equal(ship->cargo_goods[0].total_cost, 240,
+              "the merged cargo keeps both prices");
+  check(!state.ItemObjectFor(rock1)->freed, "a countable item stays alive");
+  check_equal(ship->equipped_hull, hull, "the hull equips into slot 0");
+  check_equal(ship->inventory.size(), 3,
+              "the hull, the stack and the weapon land in the inventory");
+  check_equal(ship->inventory[0], hull, "the hull takes slot 0");
+  check_equal(ship->inventory[1], rock1, "the stack follows the hull");
+  check_equal(ship->inventory[2], weapon, "the weapon joins the inventory");
+  check_equal(ship->artefacts.size(), 1, "the artefact goes to Artefacts");
+  check_equal(ship->artefacts[0], relic, "Artefacts keeps the handle");
+  check_equal(state.FindShip(1)->equipped_hull, hull2,
+              "the second hull equips on its own ship");
+
+  // Group 20 sits past the last object handle, so ItemIn reads it as a group
+  // index and not as an object; a group index that collides with a handle is
+  // ambiguous and the port resolves the object first.
+  state.SetGroupShip(20, player);
+  Program readers = make_program(
+      "a = ShipItems(ship);\n"
+      "b = ShipItems(ship, 0);\n"
+      "c = ShipItems(ship, 1);\n"
+      "d = ShipItems(ship, 3);\n"
+      "e = ShipItems(ship, 5);\n"
+      "f = ShipItems(0);\n"
+      "g = ShipArts(ship);\n"
+      "h = ShipArts(ship, 0);\n"
+      "i = ShipArts(ship, 1);\n"
+      "j = FindItemInShip(ship, rock1);\n"
+      "k = FindItemInShip(ship, relic);\n"
+      "l = FindItemInShip(ship, cargo1);\n"
+      "m = FindItemInShip(ship, weapon);\n"
+      "n = ItemIn(rock1, ship);\n"
+      "o = ItemIn(rock1, star);\n"
+      "p = ItemIn(cargo1, ship);\n"
+      "q = ItemIn(rock1, 20);\n"
+      "r = ItemIn(hull, 20);\n"
+      "s = ShipItems(other_ship);\n",
+      state);
+  declare(readers, {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l",
+                    "m", "n", "o", "p", "q", "r", "s", "ship", "other_ship",
+                    "star", "rock1", "cargo1", "relic", "weapon", "hull"});
+  readers.variables()["ship"] = Value::from_dword(player);
+  readers.variables()["other_ship"] = Value::from_dword(1);
+  readers.variables()["star"] = Value::from_dword(star);
+  readers.variables()["rock1"] = Value::from_dword(rock1);
+  readers.variables()["cargo1"] = Value::from_dword(cargo1);
+  readers.variables()["relic"] = Value::from_dword(relic);
+  readers.variables()["weapon"] = Value::from_dword(weapon);
+  readers.variables()["hull"] = Value::from_dword(hull);
+  readers.run();
+
+  check_equal(readers.variable("a").as_int(), 3, "ShipItems counts the hold");
+  check_equal(readers.variable("b").as_dword(), hull,
+              "the hull sits at inventory slot 0");
+  check_equal(readers.variable("c").as_dword(), rock1,
+              "the stack sits behind the hull");
+  check_equal(readers.variable("d").as_dword(), 0,
+              "ShipItems answers 0 past the end of the hold");
+  check_equal(readers.variable("e").as_dword(), 0,
+              "ShipItems answers 0 for a far index");
+  check_equal(readers.variable("f").as_int(), 0,
+              "ShipItems answers 0 for a nil ship");
+  check_equal(readers.variable("g").as_int(), 1, "ShipArts counts the artefacts");
+  check_equal(readers.variable("h").as_dword(), relic,
+              "ShipArts reads the first artefact");
+  check_equal(readers.variable("i").as_dword(), 0,
+              "ShipArts answers 0 past the end of the list");
+  check_equal(readers.variable("j").as_int(), 1,
+              "FindItemInShip finds the stack in the inventory");
+  check_equal(readers.variable("k").as_int(), 0,
+              "FindItemInShip falls back to the artefacts");
+  check_equal(readers.variable("l").as_int(), -1,
+              "a freed cargo item is in no list");
+  check_equal(readers.variable("m").as_int(), 2,
+              "FindItemInShip reads the weapon position");
+  check_equal(readers.variable("n").as_int(), 1, "ItemIn reports the ship");
+  check_equal(readers.variable("o").as_int(), 0,
+              "a star holds no items in the port");
+  check_equal(readers.variable("p").as_int(), 0,
+              "a freed item is in no ship");
+  check_equal(readers.variable("q").as_int(), 1,
+              "the group lookup reads the bound ship");
+  check_equal(readers.variable("r").as_int(), 0,
+              "the group lookup skips inventory slot 0");
+  check_equal(readers.variable("s").as_int(), 1,
+              "every ship keeps its own hold");
+
+  Program removals = make_program(
+      "a = GetItemFromShip(ship, 0);\n"
+      "b = ShipItems(ship);\n"
+      "c = GetItemFromShip(ship, rock1);\n"
+      "d = ShipItems(ship);\n"
+      "e = GetItemFromShip(ship, 9);\n"
+      "f = GetItemFromShip(other_ship, 0);\n"
+      "g = ShipItems(other_ship);\n"
+      "h = GetArtFromShip(ship, relic);\n"
+      "i = ShipArts(ship);\n"
+      "j = GetArtFromShip(ship, 3);\n",
+      state);
+  declare(removals,
+          {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "ship",
+           "other_ship", "rock1", "relic"});
+  removals.variables()["ship"] = Value::from_dword(player);
+  removals.variables()["other_ship"] = Value::from_dword(1);
+  removals.variables()["rock1"] = Value::from_dword(rock1);
+  removals.variables()["relic"] = Value::from_dword(relic);
+  removals.run();
+
+  check_equal(removals.variable("a").as_dword(), hull,
+              "GetItemFromShip hands back the hull");
+  check_equal(state.FindShip(player)->equipped_hull, 0,
+              "removing the hull unequips it");
+  check_equal(removals.variable("b").as_int(), 2,
+              "the hull leaves the hold");
+  check_equal(removals.variable("c").as_dword(), rock1,
+              "GetItemFromShip removes an item by handle");
+  check_equal(removals.variable("d").as_int(), 1,
+              "the stack leaves the hold");
+  check_equal(removals.variable("e").as_dword(), 0,
+              "GetItemFromShip answers 0 for an index past the end");
+  check_equal(removals.variable("f").as_dword(), hull2,
+              "GetItemFromShip removes the second hull");
+  check_equal(state.FindShip(1)->equipped_hull, 0,
+              "the second ship loses its hull too");
+  check_equal(removals.variable("g").as_int(), 0, "the other hold is empty");
+  check_equal(removals.variable("h").as_dword(), relic,
+              "GetArtFromShip removes an artefact by handle");
+  check_equal(removals.variable("i").as_int(), 0,
+              "the artefacts list is empty");
+  check_equal(removals.variable("j").as_dword(), 0,
+              "GetArtFromShip answers 0 past the end");
+
+  // A stack never merges with a differently named one, and the merge itself is
+  // the TCountableItem.Merge rule: the counts add up and the cost follows.
+  ScriptFunState merges;
+  const std::uint32_t merge_player = make_state(merges);
+  Program merge = make_program(
+      "other = CreateCustomCountableItem('Ore', 1);\n"
+      "first = CreateCustomCountableItem('Rock', 4);\n"
+      "second = CreateCustomCountableItem('Rock', 2);\n"
+      "AddItemToShip(ship, other);\n"
+      "AddItemToShip(ship, first);\n"
+      "AddItemToShip(ship, second);\n"
+      "a = ShipItems(ship);\n"
+      "b = ItemSize(first, 'Count');\n"
+      "c = ItemSize(second, 'Count');\n",
+      merges);
+  declare(merge, {"other", "first", "second", "a", "b", "c", "ship"});
+  merge.variables()["ship"] = Value::from_dword(merge_player);
+  merge.run();
+  const std::uint32_t first = merge.variable("first").as_dword();
+  const std::uint32_t second = merge.variable("second").as_dword();
+  check_equal(merge.variable("a").as_int(), 2,
+              "a differently named stack stays on its own");
+  check_equal(merge.variable("b").as_int(), 6,
+              "the merge adds the stack counts");
+  check_equal(merge.variable("c").as_int(), 0,
+              "the absorbed stack reads as nil");
+  check(merges.ItemObjectFor(second)->freed,
+        "the absorbed stack is freed");
+  check_equal(merges.ItemObjectFor(first)->weight, 6,
+              "the merged stack weighs one per unit");
+  check_equal(merges.ItemObjectFor(first)->cost, 6,
+              "the merged stack costs one per unit");
+
+  // The original scans the inventory from index 1, so a stack that already sits
+  // at slot 0 never absorbs another one - the quirk the call sites live with.
+  ScriptFunState quirk;
+  const std::uint32_t quirk_player = make_state(quirk);
+  quirk.SetGroupShip(20, quirk_player);
+  Program stuck = make_program(
+      "rock1 = CreateCustomCountableItem('Rock', 4);\n"
+      "rock2 = CreateCustomCountableItem('Rock', 2);\n"
+      "AddItemToShip(ship, rock1);\n"
+      "AddItemToShip(ship, rock2);\n"
+      "a = ShipItems(ship);\n"
+      "b = ItemIn(rock1, 20);\n",
+      quirk);
+  declare(stuck, {"rock1", "rock2", "a", "b", "ship"});
+  stuck.variables()["ship"] = Value::from_dword(quirk_player);
+  stuck.run();
+  check_equal(stuck.variable("a").as_int(), 2,
+              "the first stack never absorbs the second");
+  check_equal(stuck.variable("b").as_int(), 0,
+              "a stack at slot 0 is outside the group lookup");
+
+  // SF_LinkItemToScript binds a physical item to a TScriptItem and back; the
+  // one-argument form only detaches, and ItemInScript tells the named binding
+  // from the unnamed one.
+  Program links = make_program(
+      "crystal = CreateQuestItem('Usl_AncientCrystal');\n"
+      "a = ItemInScript(crystal);\n"
+      "LinkItemToScript(crystal, binding);\n"
+      "b = ItemInScript(crystal);\n"
+      "c = ItemInScript(binding);\n"
+      "LinkItemToScript(crystal, blank);\n"
+      "d = ItemInScript(crystal);\n"
+      "e = ItemInScript(binding);\n"
+      "ReleaseItemFromScript(crystal);\n"
+      "f = ItemInScript(crystal);\n"
+      "g = ItemInScript(binding);\n"
+      "ReleaseItemFromScript(binding);\n"
+      "h = ItemInScript(binding);\n",
+      state);
+  declare(links,
+          {"crystal", "a", "b", "c", "d", "e", "f", "g", "h", "binding",
+           "blank"});
+  links.variables()["binding"] = Value::from_dword(binding);
+  links.variables()["blank"] = Value::from_dword(blank);
+  links.run();
+  check_equal(links.variable("a").as_int(), 0,
+              "a fresh item belongs to no script item");
+  check_equal(links.variable("b").as_int(), 2,
+              "a named binding reports ItemInScript 2");
+  check_equal(links.variable("c").as_int(), 2,
+              "the binding reads its own item");
+  check_equal(links.variable("d").as_int(), 1,
+              "the item moves to the unnamed binding");
+  check_equal(links.variable("e").as_int(), 0,
+              "the old binding is left empty");
+  check_equal(links.variable("f").as_int(), 0,
+              "the one-argument form detaches the item");
+  check_equal(links.variable("g").as_int(), 0,
+              "the detached binding reads as empty");
+  check_equal(links.variable("h").as_int(), 0,
+              "releasing a binding twice is harmless");
+
+  Program errors = make_program("v = AddItemToShip();", state);
+  declare(errors, {"v"});
+  check(throws_script_error(errors), "AddItemToShip raises on a bad arity");
+  Program nil_ship = make_program("AddItemToShip(0, 1);\n", state);
+  declare(nil_ship, {});
+  check(throws_script_error(nil_ship), "AddItemToShip raises on a nil ship");
+  Program item_in = make_program("v = ItemIn(1);\n", state);
+  declare(item_in, {"v"});
+  check(throws_script_error(item_in), "ItemIn raises on a bad arity");
+  Program no_index = make_program("v = GetItemFromShip(1);\n", state);
+  declare(no_index, {"v"});
+  check(throws_script_error(no_index),
+        "GetItemFromShip raises on a bad arity");
+  Program no_ship = make_program("v = ShipItems();\n", state);
+  declare(no_ship, {"v"});
+  check(throws_script_error(no_ship), "ShipItems raises on a bad arity");
+  Program no_link = make_program("LinkItemToScript();\n", state);
+  check(throws_script_error(no_link),
+        "LinkItemToScript raises on a bad arity");
+  Program no_item = make_program("v = ItemInScript();\n", state);
+  declare(no_item, {"v"});
+  check(throws_script_error(no_item), "ItemInScript raises on a bad arity");
+  check_equal(state.CallCount("AddItemToShip"), 8,
+              "AddItemToShip records its calls");
+  check_equal(state.CallCount("ShipItems"), 10, "ShipItems records its calls");
+  check_equal(state.CallCount("LinkItemToScript"), 2,
+              "LinkItemToScript records its calls");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -2335,6 +2638,7 @@ int main() {
   test_mission_flag_builtins();
   test_object_model_builtins();
   test_item_builtins();
+  test_ship_containers();
   test_array_builtins();
 
   if (failures != 0) {

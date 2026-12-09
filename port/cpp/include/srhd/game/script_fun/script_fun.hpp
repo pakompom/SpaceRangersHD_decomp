@@ -316,6 +316,22 @@ struct ShipInfo {
   bool destroy_queued = false;      // Ship.DestroyQueued
   std::u16string graph_name;        // Ship.GraphName, Chameleon
   bool script_chameleon = false;    // Ship.ScriptChameleon
+
+  // D25: the ship's item containers, which AddItemToShip/GetItemFromShip/
+  // ShipItems/FindItemInShip/ItemIn read and write.  TShip keeps three lists
+  // (source/ship/aShip.pas): Inventory, Artefacts and the equipped slots.  The
+  // port stores handles of ScriptItemObject, so an item that leaves a container
+  // stays resolvable through its own handle.
+  //
+  // inventory holds the equipped hull at index 0 once AddItemToShip installed
+  // one, exactly like Ship.Inventory.Insert(0, Item) does; artefacts is
+  // TShip.Artefacts, the list ItemIn and ShipArts read.  The weapon and
+  // equipment slots of TShip.Weapons are not modelled: no ported binding reads
+  // them yet, and GetItemFromShip only needs them to unequip, which removing
+  // the item from the inventory already undoes.
+  std::vector<std::uint32_t> inventory;  // TShip.Inventory
+  std::vector<std::uint32_t> artefacts;  // TShip.Artefacts
+  std::uint32_t equipped_hull = 0;       // TShip.GetHull, 0 = nil
 };
 
 // Planet record.  Mirrors the TPlanet subset the goods builtins touch; planet
@@ -345,6 +361,10 @@ struct StarInfo {
   std::u16string name;
   std::int32_t x = 0;
   std::int32_t y = 0;
+  // D25: TStar.Items, the loose items lying in the star system.  ItemIn(item,
+  // star) is the only ported binding that reads it; the galaxy never puts an
+  // item there yet, so the list stays empty unless a script adds one.
+  std::vector<std::uint32_t> items;
 };
 
 // Ether (player bubble) record.  Mirrors the TMessagePlayer subset that

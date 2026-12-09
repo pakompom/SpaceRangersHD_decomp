@@ -263,6 +263,38 @@ ScriptItemObject* resolve_item(ScriptFunState& state, const Value& value) {
   return item != nullptr && !item->freed ? item : nullptr;
 }
 
+// TList.IndexOf over a container of item handles: the position of the item, or
+// -1 when the container does not hold it.
+int container_index(const std::vector<std::uint32_t>& items,
+                    std::uint32_t handle) {
+  const auto found = std::find(items.begin(), items.end(), handle);
+  return found == items.end() ? -1
+                              : static_cast<int>(found - items.begin());
+}
+
+// TCountableItem.CanMerge: two stacks merge only when they are the same kind
+// of countable item and carry the same configuration name.  The body of
+// CanMerge is not in the reference source, so this is the rule the call sites
+// rely on - a stack never absorbs a different one.
+bool countable_can_merge(const ScriptItemObject& first,
+                         const ScriptItemObject& second) {
+  return item_is_countable(first.cls) && item_is_countable(second.cls) &&
+         first.item_type == second.item_type &&
+         first.config_name == second.config_name;
+}
+
+// TCountableItem.Merge leaves the other stack unchanged and re-derives the
+// merged stack the way the constructors do: one unit weighs one, and a
+// protoplasm node is worth ten.
+void countable_merge(ScriptItemObject& destination,
+                     const ScriptItemObject& source) {
+  destination.quantity += source.quantity;
+  destination.weight = destination.quantity;
+  destination.cost = destination.cls == ScriptItemClass::kProtoplasm
+                         ? destination.quantity * 10
+                         : destination.quantity;
+}
+
 // CreateItemByType (source/game/aItem.pas): the class a TItemType constructs.
 // Outside those ranges no class covers the type and the original raises (or,
 // natively, allocates without raising), which the port reports as kNone.
@@ -2855,6 +2887,300 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     const bool broken = item != nullptr && item_is_equipment(item->cls) &&
                         item->broken;
     av[0] = Value::from_int(broken ? 1 : 0);
+  });
+
+  // D25 ship containers and the script binding of an item.  TShip keeps three
+  // lists - Inventory, Artefacts and the equipped slots - and the builtins
+  // below move items between them the way source/script/aScriptFun.pas does.
+  // The slot list itself is not modelled: nothing ported reads it yet, and
+  // removing an item from the inventory already undoes what UnequipSlot would.
+
+  // SF_AddItemToShip(ship, item): goods merge into CargoGoods and are freed, a
+  // countable item merges into an identical stack of the inventory, a hull goes
+  // to slot 0 and equips while the ship has no hull, an artefact goes to
+  // Artefacts and any other equipment to the inventory.  A nil item matches no
+  // branch, so the call is a no-op; a nil ship raises, like the write through
+  // the nil pointer of the original.
+  registry.add("AddItemToShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "AddItemToShip");
+    record_call(state, "AddItemToShip");
+    ShipInfo& ship = require_ship(state, av[1], "AddItemToShip");
+    ScriptItemObject* item = resolve_item(state, av[2]);
+    if (item == nullptr) {
+      return;
+    }
+    if (item_is_goods(item->cls)) {
+      if (item->item_type >= k_goods_slot_count) {
+        throw ScriptError(
+            "Error.Script AddItemToShip: goods index out of range");
+      }
+      CargoGoodsSlot& slot = ship.cargo_goods[item->item_type];
+      slot.count += item->weight;
+      slot.total_cost += item->cost;
+      item->freed = true;
+      return;
+    }
+    if (item_is_countable(item->cls)) {
+      // The original loops from 1, so the hull at slot 0 never absorbs a stack.
+      for (std::size_t index = 1; index < ship.inventory.size(); ++index) {
+        ScriptItemObject* other = state.ItemObjectFor(ship.inventory[index]);
+        if (other != nullptr && !other->freed &&
+            countable_can_merge(*other, *item)) {
+          countable_merge(*other, *item);
+          item->freed = true;
+          return;
+        }
+      }
+      ship.inventory.push_back(item->handle);
+      return;
+    }
+    if (item->cls == ScriptItemClass::kHull && ship.equipped_hull == 0) {
+      ship.inventory.insert(ship.inventory.begin(), item->handle);
+      ship.equipped_hull = item->handle;
+      return;
+    }
+    if (item_is_artefact(item->cls)) {
+      ship.artefacts.push_back(item->handle);
+      return;
+    }
+    if (item_is_equipment(item->cls)) {
+      ship.inventory.push_back(item->handle);
+    }
+  });
+
+  // SF_GetItemFromShip(ship, index|item): answers the handle removed from the
+  // inventory and 0 when the ship holds neither the index nor the item.  The
+  // original tells an object from an index by comparing the value against
+  // $10000; the port resolves the handle instead, so a value that names no item
+  // is read as an index.  Unequipping the hull and the weapons is left to the
+  // removal itself, since no ported binding reads the slots.
+  registry.add("GetItemFromShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetItemFromShip");
+    record_call(state, "GetItemFromShip");
+    av[0] = Value::from_dword(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    int index = -1;
+    const ScriptItemObject* by_handle =
+        av[2].kind() == ValueKind::Dword && av[2].as_dword() != 0
+            ? resolve_item(state, av[2])
+            : nullptr;
+    if (by_handle != nullptr) {
+      index = container_index(ship->inventory, by_handle->handle);
+    } else {
+      index = arg_int(av[2]);
+    }
+    if (index < 0 || static_cast<std::size_t>(index) >= ship->inventory.size()) {
+      return;
+    }
+    const std::uint32_t handle =
+        ship->inventory[static_cast<std::size_t>(index)];
+    av[0] = Value::from_dword(handle);
+    if (handle == ship->equipped_hull) {
+      ship->equipped_hull = 0;
+    }
+    ship->inventory.erase(ship->inventory.begin() + index);
+  });
+
+  // SF_ShipItems(ship[, index]): the inventory count, or the handle at the
+  // index and 0 outside it.  A nil ship leaves the result empty, which reads as
+  // 0.
+  registry.add("ShipItems", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipItems");
+    record_call(state, "ShipItems");
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    if (argument_count(av) < 2) {
+      av[0] = Value::from_int(static_cast<int>(ship->inventory.size()));
+      return;
+    }
+    const int index = arg_int(av[2]);
+    av[0] = Value::from_dword(
+        index >= 0 && static_cast<std::size_t>(index) < ship->inventory.size()
+            ? ship->inventory[static_cast<std::size_t>(index)]
+            : 0u);
+  });
+
+  // SF_ShipArts(ship[, index]) and SF_GetArtFromShip(ship, index|item): the
+  // same pair over TShip.Artefacts.  GetArtFromShip calls Item.Unequip, which
+  // the port has nothing to undo.
+  registry.add("ShipArts", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipArts");
+    record_call(state, "ShipArts");
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    if (argument_count(av) < 2) {
+      av[0] = Value::from_int(static_cast<int>(ship->artefacts.size()));
+      return;
+    }
+    const int index = arg_int(av[2]);
+    av[0] = Value::from_dword(
+        index >= 0 && static_cast<std::size_t>(index) < ship->artefacts.size()
+            ? ship->artefacts[static_cast<std::size_t>(index)]
+            : 0u);
+  });
+
+  registry.add("GetArtFromShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetArtFromShip");
+    record_call(state, "GetArtFromShip");
+    av[0] = Value::from_dword(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    int index = -1;
+    const ScriptItemObject* by_handle =
+        av[2].kind() == ValueKind::Dword && av[2].as_dword() != 0
+            ? resolve_item(state, av[2])
+            : nullptr;
+    if (by_handle != nullptr) {
+      index = container_index(ship->artefacts, by_handle->handle);
+    } else {
+      index = arg_int(av[2]);
+    }
+    if (index < 0 || static_cast<std::size_t>(index) >= ship->artefacts.size()) {
+      return;
+    }
+    av[0] = Value::from_dword(ship->artefacts[static_cast<std::size_t>(index)]);
+    ship->artefacts.erase(ship->artefacts.begin() + index);
+  });
+
+  // SF_FindItemInShip(ship, item): the position in the inventory, or the
+  // position in Artefacts when the inventory does not hold it, and -1 when
+  // neither does.  A TScriptItem argument is unwrapped like every other item
+  // builtin.
+  registry.add("FindItemInShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "FindItemInShip");
+    record_call(state, "FindItemInShip");
+    av[0] = Value::from_int(-1);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    const ScriptItemObject* item = resolve_item(state, av[2]);
+    if (ship == nullptr || item == nullptr) {
+      return;
+    }
+    int index = container_index(ship->inventory, item->handle);
+    av[0] = Value::from_int(
+        index >= 0 ? index
+                   : container_index(ship->artefacts, item->handle));
+  });
+
+  // SF_ItemIn(item, ship|star|group): whether the item lies in a ship, in a
+  // star system or in one of the script's groups.  The original tests the value
+  // against $10000 to tell a group index from an object; the port resolves the
+  // object and reads anything else as a group.  A group lookup excludes slot 0
+  // of the inventory, exactly like the `IndexOf(Item) > 0` of the original, so
+  // an equipped hull never counts.  Planets answer 0 until D26 gives them a
+  // shop, and TStar.Items stays empty because nothing puts an item in a star.
+  registry.add("ItemIn", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "ItemIn");
+    record_call(state, "ItemIn");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr) {
+      return;
+    }
+    const auto in_ship = [&handle = item->handle](const ShipInfo& ship) {
+      return container_index(ship.inventory, handle) >= 0 ||
+             container_index(ship.artefacts, handle) >= 0;
+    };
+    const ScriptObject* object = state.ObjectAt(arg_dword(av[2]));
+    if (object != nullptr) {
+      if (object->kind == ScriptObjectKind::kShip) {
+        const ShipInfo* ship = state.ShipFor(arg_dword(av[2]));
+        av[0] = Value::from_int(
+            ship != nullptr && in_ship(*ship) ? 1 : 0);
+      }
+      return;
+    }
+    const int group = arg_int(av[2]);
+    if (group < 0 || static_cast<std::size_t>(group) >= state.group_ships.size()) {
+      return;
+    }
+    const ShipInfo* ship = state.ShipFor(state.group_ships[static_cast<std::size_t>(group)]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(
+        container_index(ship->inventory, item->handle) > 0 ||
+                container_index(ship->artefacts, item->handle) > 0
+            ? 1
+            : 0);
+  });
+
+  // SF_LinkItemToScript(item[, binding]): TScriptItem.Item := Item and back.
+  // Both directions are cleared first, so an item moves between bindings the
+  // way the original moves it.  The one-argument form searches the script's own
+  // items for a free binding, which the port has no pool for; without the
+  // binding argument it only detaches the item.
+  registry.add("LinkItemToScript", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "LinkItemToScript");
+    record_call(state, "LinkItemToScript");
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr) {
+      return;
+    }
+    if (item->script_item != 0) {
+      if (ScriptItemInfo* previous = state.ItemFor(item->script_item)) {
+        previous->item = 0;
+      }
+      item->script_item = 0;
+    }
+    std::uint32_t binding = 0;
+    if (argument_count(av) > 1) {
+      binding = arg_dword(av[2]);
+      ScriptItemInfo* info = state.ItemFor(binding);
+      if (info == nullptr) {
+        throw ScriptError("Error.Script LinkItemToScript: nil binding");
+      }
+      if (info->item != 0) {
+        if (ScriptItemObject* previous = state.ItemObjectFor(info->item)) {
+          previous->script_item = 0;
+        }
+      }
+      info->item = item->handle;
+    }
+    item->script_item = binding;
+  });
+
+  // SF_ReleaseItemFromScript(item|binding): clears both directions of the link.
+  // A binding whose item is already nil is a no-op, like the original.
+  registry.add("ReleaseItemFromScript", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ReleaseItemFromScript");
+    record_call(state, "ReleaseItemFromScript");
+    const std::uint32_t handle = arg_dword(av[1]);
+    ScriptItemInfo* binding = state.ItemFor(handle);
+    ScriptItemObject* item =
+        binding != nullptr
+            ? state.ItemObjectFor(binding->item)
+            : state.ItemObjectFor(handle);
+    if (item != nullptr && item->script_item != 0) {
+      if (ScriptItemInfo* owner = state.ItemFor(item->script_item)) {
+        owner->item = 0;
+      }
+      item->script_item = 0;
+    }
+    if (binding != nullptr) {
+      binding->item = 0;
+    }
+  });
+
+  // SF_ItemInScript(item): 2 when the item belongs to a named script item, 1
+  // when it belongs to an unnamed one and 0 when it belongs to none.
+  registry.add("ItemInScript", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemInScript");
+    record_call(state, "ItemInScript");
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    const ScriptItemInfo* binding =
+        item != nullptr ? state.ItemFor(item->script_item) : nullptr;
+    av[0] = Value::from_int(binding == nullptr
+                                ? 0
+                                : (binding->name.empty() ? 1 : 2));
   });
 
   return registry;
