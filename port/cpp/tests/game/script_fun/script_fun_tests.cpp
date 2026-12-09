@@ -1,0 +1,1793 @@
+#include "srhd/game/script/scr.hpp"
+#include "srhd/game/script_fun/script_fun.hpp"
+#include "srhd/script/error.hpp"
+#include "srhd/script/program.hpp"
+
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <initializer_list>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace {
+
+using srhd::game::script::LoadScriptDefinition;
+using srhd::game::script::ScriptDefinition;
+using srhd::game::script::ScriptVariable;
+using srhd::game::script::ScriptVariableKind;
+using srhd::game::script_fun::EtherEntry;
+using srhd::game::script_fun::GalaxyEventEntry;
+using srhd::game::script_fun::PlanetGoodsSlot;
+using srhd::game::script_fun::ScriptFunState;
+using srhd::game::script_fun::ScriptObjectKind;
+using srhd::game::script_fun::ShipInfo;
+using srhd::game::script_fun::ToUtf8;
+using srhd::game::script_fun::ToUtf16;
+using srhd::game::script_fun::make_script_fun_builtins;
+using srhd::script::BuiltinRegistry;
+using srhd::script::Program;
+using srhd::script::ScriptError;
+using srhd::script::Value;
+
+int failures = 0;
+
+void check(bool condition, const std::string& description) {
+  if (!condition) {
+    ++failures;
+    std::fprintf(stderr, "FAIL: %s\n", description.c_str());
+  }
+}
+
+void check_equal(std::int64_t actual, std::int64_t expected,
+                 const std::string& description) {
+  if (actual != expected) {
+    ++failures;
+    std::fprintf(stderr, "FAIL: %s (got %lld, expected %lld)\n",
+                 description.c_str(), static_cast<long long>(actual),
+                 static_cast<long long>(expected));
+  }
+}
+
+void check_text(const std::string& actual, const std::string& expected,
+                const std::string& description) {
+  if (actual != expected) {
+    ++failures;
+    std::fprintf(stderr, "FAIL: %s (got \"%s\", expected \"%s\")\n",
+                 description.c_str(), actual.c_str(), expected.c_str());
+  }
+}
+
+std::vector<std::uint8_t> read_fixture(const std::string& name) {
+  const auto path = std::filesystem::path(__FILE__).parent_path() /
+                    ".." / "script" / "scr" / "fixtures" / name;
+  std::ifstream file(path, std::ios::binary);
+  if (!file) {
+    std::fprintf(stderr, "FAIL: cannot open fixture %s\n",
+                 path.string().c_str());
+    ++failures;
+    return {};
+  }
+  return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(file),
+                                   std::istreambuf_iterator<char>());
+}
+
+ScriptDefinition load_fixture(const std::string& name) {
+  return LoadScriptDefinition(read_fixture(name));
+}
+
+Program make_program(const std::string& source, ScriptFunState& state) {
+  BuiltinRegistry builtins = make_script_fun_builtins(state);
+  return Program(source, builtins);
+}
+
+// The engine only assigns to variables the parser declared, so the scratch
+// variables an ad-hoc snippet writes to have to exist before run().
+void declare(Program& program, std::initializer_list<const char*> names) {
+  for (const char* name : names) {
+    if (!program.has_variable(name)) {
+      program.variables()[name] = Value();
+    }
+  }
+}
+
+void seed_variables(Program& program, const ScriptDefinition& definition) {
+  for (const ScriptVariable& variable : definition.local_variables) {
+    Value value;
+    switch (variable.kind) {
+    case ScriptVariableKind::kDword:
+      value = Value::from_dword(variable.dword_value);
+      break;
+    case ScriptVariableKind::kFloat:
+      value = Value::from_float(variable.float_value);
+      break;
+    case ScriptVariableKind::kString:
+      value = Value::from_string(ToUtf8(variable.string_value));
+      break;
+    default:
+      value = Value::from_int(variable.int_value);
+      break;
+    }
+    program.variables()[ToUtf8(variable.name)] = value;
+  }
+}
+
+// The mission scripts bind one ship per declared group, in declaration order,
+// so group i owns ship i + 1.
+void bind_definition_groups(ScriptFunState& state,
+                            const ScriptDefinition& definition) {
+  for (std::size_t i = 0; i < definition.groups.size(); ++i) {
+    state.SetGroupShip(static_cast<std::int32_t>(i),
+                       static_cast<std::uint32_t>(i + 1));
+  }
+}
+
+bool throws_script_error(Program& program) {
+  try {
+    program.run();
+  } catch (const ScriptError&) {
+    return true;
+  }
+  return false;
+}
+
+// A state program is the entry code plus the state code; the fixtures only
+// ever fill one of the two, and empty states stay empty.
+std::string state_source(const srhd::game::script::ScriptState& script_state) {
+  std::string source;
+  const std::string entry = ToUtf8(script_state.entry_code);
+  const std::string body = ToUtf8(script_state.state_code);
+  if (!entry.empty()) {
+    source += entry;
+    source += "\n";
+  }
+  if (!body.empty()) {
+    source += body;
+  }
+  return source;
+}
+
+std::uint32_t make_state(ScriptFunState& state) {
+  state.AddShip(u"RangerCenter");
+  state.AddShip(u"SuperBridge");
+  state.AddShip(u"MerchantCenter");
+  state.AddShip(u"Drone");
+  const std::uint32_t player = state.AddShip(u"Player");
+  state.AddShip(u"Partner");
+  state.AddShip(u"FakeAsteroid");
+  state.player_ship = player;
+  // One ship per group, mirroring the mission scripts' group layout.
+  for (std::size_t i = 0; i < state.ships.size(); ++i) {
+    state.SetGroupShip(static_cast<std::int32_t>(i),
+                       static_cast<std::uint32_t>(i + 1));
+  }
+  return player;
+}
+
+void test_ship_and_group_builtins() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  Program program = make_program(
+      "rc = 1;\n"
+      "pl = 5;\n"
+      "vName = ShipName(rc);\n"
+      "vMoney = ShipMoney(rc);\n"
+      "ShipMoney(rc, 250);\n"
+      "vMoney2 = ShipMoney(rc);\n"
+      "ShipMoney(rc, -5);\n"
+      "vMoney3 = ShipMoney(rc);\n"
+      "vId = Id(rc);\n"
+      "vPlayerId = Id(pl);\n"
+      "vStar = ShipStar(rc);\n"
+      "vPlanet = GetShipPlanet(rc);\n"
+      "vInStar = ShipInStar(rc, 3);\n"
+      "rc2 = 0;\n"
+      "vInStarNil = ShipInStar(rc2, 3);\n"
+      "vInSpace = ShipInNormalSpace(rc);\n"
+      "ShipOut(rc);\n"
+      "vInSpace2 = ShipInNormalSpace(rc);\n"
+      "ShipOut();\n"
+      "vPlayerInSpace = ShipInNormalSpace(pl);\n"
+      "vG2S = GroupToShip(0);\n"
+      "vGC = GroupCount(0);\n"
+      "vCountIn = CountIn(0);\n"
+      "vPlayer = Player();\n",
+      state);
+  declare(program, {"rc", "pl", "rc2", "vName", "vMoney", "vMoney2", "vMoney3",
+                    "vId", "vPlayerId", "vStar", "vPlanet", "vInStar",
+                    "vInStarNil", "vInSpace", "vInSpace2", "vPlayerInSpace",
+                    "vG2S", "vGC", "vCountIn", "vPlayer"});
+  program.run();
+
+  check_text(program.variable("vName").as_string(), "RangerCenter",
+             "ShipName returns the ship name");
+  check_equal(program.variable("vMoney").as_int(), 0,
+              "ShipMoney starts at zero");
+  check_equal(program.variable("vMoney2").as_int(), 250,
+              "ShipMoney writes the new value");
+  check_equal(program.variable("vMoney3").as_int(), 0,
+              "ShipMoney clamps negative money to zero");
+  check_equal(program.variable("vId").as_int(), 1, "Id returns the ship id");
+  check_equal(program.variable("vPlayerId").as_int(), 5,
+              "Id returns the player ship id");
+  check_equal(program.variable("vStar").as_int(), -1,
+              "ShipStar reports -1 for an unbound star");
+  check_equal(program.variable("vPlanet").as_int(), -1,
+              "GetShipPlanet reports -1 for a ship in space");
+  check_equal(program.variable("vInStar").as_int(), 0,
+              "ShipInStar is false for another star");
+  check_equal(program.variable("vInStarNil").as_int(), 0,
+              "ShipInStar tolerates a nil ship");
+  check_equal(program.variable("vInSpace").as_int(), 1,
+              "ShipInNormalSpace is true before ShipOut");
+  check_equal(program.variable("vInSpace2").as_int(), 0,
+              "ShipOut clears ShipInNormalSpace");
+  check_equal(program.variable("vPlayerInSpace").as_int(), 0,
+              "ShipOut() without an argument uses the player ship");
+  check_equal(program.variable("vG2S").as_int(), 1,
+              "GroupToShip returns the bound ship id");
+  check_equal(program.variable("vGC").as_int(), 1, "GroupCount counts the group");
+  check_equal(program.variable("vCountIn").as_int(), 1,
+              "CountIn counts the group members");
+  check_equal(program.variable("vPlayer").as_int(),
+              static_cast<std::int64_t>(player),
+              "Player returns the player ship id");
+  check(state.FindShip(player)->in_space == false,
+        "the player ship really left normal space");
+}
+
+void test_ship_errors() {
+  ScriptFunState state;
+  make_state(state);
+  Program nil_name = make_program("v = ShipName(0);", state);
+  declare(nil_name, {"v"});
+  check(throws_script_error(nil_name), "ShipName raises on a nil ship");
+
+  ScriptFunState other;
+  make_state(other);
+  Program bad_group = make_program("v = GroupToShip(9);", other);
+  declare(bad_group, {"v"});
+  check(throws_script_error(bad_group), "GroupToShip raises on an unknown group");
+
+  ScriptFunState arity;
+  make_state(arity);
+  Program wrong_arity = make_program("v = ShipInStar(1);", arity);
+  declare(wrong_arity, {"v"});
+  check(throws_script_error(wrong_arity), "ShipInStar raises on a bad arity");
+}
+
+void test_ship_destroy_and_join() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  Program program = make_program(
+      "x = 1;\n"
+      "vBefore = ShipDestroy(x);\n"
+      "vAfter = ShipDestroy(x);\n"
+      "ShipDestroy(x, 0);\n"
+      "vUndestroyed = ShipDestroy(x);\n"
+      "y = 3;\n"
+      "ShipJoin(2, y);\n"
+      "vJoined = GroupToShip(2);\n"
+      "ShipJoin(2, 0);\n"
+      "vStillJoined = GroupToShip(2);\n"
+      "ShipJoin(9, y);\n"
+      "vLateGroup = GroupToShip(9);\n",
+      state);
+  declare(program, {"x", "y", "vBefore", "vAfter", "vUndestroyed", "vJoined",
+                    "vStillJoined", "vLateGroup"});
+  program.run();
+
+  check_equal(program.variable("vBefore").as_int(), 0,
+              "ShipDestroy reports the previous queued flag");
+  check_equal(program.variable("vAfter").as_int(), 1,
+              "ShipDestroy reports the flag set by the first call");
+  check_equal(program.variable("vUndestroyed").as_int(), 0,
+              "ShipDestroy(ship, 0) clears the queued flag");
+  check_equal(program.variable("vJoined").as_int(), 3,
+              "ShipJoin binds the ship to the group");
+  check_equal(program.variable("vStillJoined").as_int(), 3,
+              "ShipJoin(group, 0) leaves the binding alone");
+  check_equal(program.variable("vLateGroup").as_int(), 3,
+              "ShipJoin grows the group table");
+  check(state.FindShip(player) != nullptr, "the player ship still resolves");
+}
+
+void test_transfer_ship() {
+  ScriptFunState state;
+  make_state(state);
+  Program program = make_program(
+      "x = 1;\n"
+      "TransferShip(x, 0);\n"
+      "vStar = ShipStar(x);\n"
+      "vInSpace = ShipInNormalSpace(x);\n"
+      "TransferShip(x, 4);\n"
+      "vStar2 = ShipStar(x);\n"
+      "vInSpace2 = ShipInNormalSpace(x);\n"
+      "vPlanet = GetShipPlanet(x);\n",
+      state);
+  declare(program, {"x", "vStar", "vInSpace", "vStar2", "vInSpace2", "vPlanet"});
+  program.run();
+
+  check_equal(program.variable("vStar").as_int(), -1,
+              "TransferShip with a nil destination is a no-op");
+  check_equal(program.variable("vInSpace").as_int(), 1,
+              "TransferShip with a nil destination keeps the ship in space");
+  check_equal(program.variable("vStar2").as_int(), 4,
+              "TransferShip moves the ship to the destination");
+  check_equal(program.variable("vInSpace2").as_int(), 0,
+              "TransferShip lands the ship");
+  check_equal(program.variable("vPlanet").as_int(), -1,
+              "TransferShip forgets the docked planet");
+}
+
+void test_format() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  Program program = make_program(
+      "v1 = Format(\"<0> and <1>\", \"<0>\", \"Alpha\", \"<1>\", \"Beta\");\n"
+      "v2 = Format(\"plain<br>line<ll>para\");\n"
+      "v3 = Format(\"<0>\", \"<0>\", \"X\", \"255,240,100\");\n"
+      "v4 = Format(\"<0>\", \"<0>\", \"\");\n"
+      "v5 = Format(\"Hi <Player>\");\n",
+      state);
+  declare(program, {"v1", "v2", "v3", "v4", "v5"});
+  program.run();
+
+  check_text(program.variable("v1").as_string(),
+             "<color=255,240,100>Alpha</color> and "
+             "<color=255,240,100>Beta</color>",
+             "Format substitutes every pair inside the default colour");
+  check_text(program.variable("v2").as_string(), "plain\r\nline\r\n \r\npara",
+             "Format expands <br> and <ll>");
+  check_text(program.variable("v3").as_string(),
+             "<color=255,240,100>X</color>",
+             "Format uses the trailing native colour argument");
+  check_text(program.variable("v4").as_string(), "",
+             "Format leaves an empty substitution empty");
+  check_text(program.variable("v5").as_string(),
+             "Hi <color=255,240,100>Player</color>",
+             "Format expands <Player>");
+  check(state.FindShip(player) != nullptr, "the player ship still resolves");
+}
+
+void test_dialog_builtins() {
+  ScriptFunState state;
+  Program program = make_program(
+      "DText(\"hello\");\n"
+      "DText(\"<clr>gold<clrEnd>\");\n"
+      "DAdd(3);\n"
+      "DChange(7);\n"
+      "DAnswer(\"answer\");\n"
+      "ChangeState(6);\n"
+      "SkipGreeting();\n",
+      state);
+  program.run();
+
+  const std::vector<std::string> expected = {
+      "DText:hello", "DText:<color=255,240,100>gold</color>", "DAdd:3",
+      "DChange:7", "DAnswer:answer"};
+  check_equal(static_cast<std::int64_t>(state.dialog_log.size()),
+              static_cast<std::int64_t>(expected.size()),
+              "the dialog log records one entry per D* call");
+  for (std::size_t i = 0; i < expected.size() && i < state.dialog_log.size();
+       ++i) {
+    check_text(ToUtf8(state.dialog_log[i]), expected[i],
+               "dialog log entry " + std::to_string(i));
+  }
+  check_equal(state.dialog_index, 7, "DChange stores the dialog index");
+  check_equal(state.current_state, 6, "ChangeState stores the state index");
+  check(state.skip_greeting, "SkipGreeting flips the flag");
+}
+
+void test_dialog_arity_errors() {
+  ScriptFunState state;
+  Program program = make_program("DAdd(1, 2);", state);
+  check(throws_script_error(program), "DAdd raises on a bad arity");
+
+  ScriptFunState other;
+  Program change_state = make_program("ChangeState('Landing');", other);
+  check(throws_script_error(change_state),
+        "ChangeState raises on a state name without a state table");
+}
+
+void test_tips_turn_and_sound() {
+  ScriptFunState state;
+  Program program = make_program(
+      "vTurn = CurTurn();\n"
+      "CurTurn(42);\n"
+      "vTurn2 = CurTurn();\n"
+      "Tips(5);\n"
+      "vTip = TipsState(5);\n"
+      "vOther = TipsState(6);\n"
+      "Sound('Sound.Buy');\n"
+      "AddPlanetNews(\"news\");\n",
+      state);
+  declare(program, {"vTurn", "vTurn2", "vTip", "vOther"});
+  program.run();
+
+  check_equal(program.variable("vTurn").as_int(), 0, "CurTurn starts at zero");
+  check_equal(program.variable("vTurn2").as_int(), 42,
+              "CurTurn(value) writes the turn");
+  check_equal(state.turn, 42, "CurTurn(value) updates the state");
+  check_equal(program.variable("vTip").as_int(), 1, "Tips marks the tip shown");
+  check_equal(program.variable("vOther").as_int(), 0,
+              "TipsState is false for an untouched tip");
+  check_equal(static_cast<std::int64_t>(state.sounds.size()), 1,
+              "Sound records one entry");
+  check_text(ToUtf8(state.sounds[0]), "Sound.Buy", "Sound stores the name");
+  check_equal(static_cast<std::int64_t>(state.planet_news.size()), 1,
+              "AddPlanetNews records one entry");
+  check_text(ToUtf8(state.planet_news[0]), "news",
+             "AddPlanetNews stores the text");
+}
+
+void test_ether_builtins() {
+  ScriptFunState state;
+  EtherEntry entry;
+  entry.key = ToUtf16("kept");
+  entry.kind = 4;
+  state.ethers.push_back(entry);
+  Program program = make_program(
+      "Ether(3, 'k1', 'txt');\n"
+      "vKind = EtherState('k1');\n"
+      "vMissing = EtherState('nope');\n"
+      "vNilTarget = Ether(3, 'k2', 'txt', 0);\n"
+      "vNilTargetKind = EtherState('k2');\n"
+      "vOverwrite = Ether(3, 'k1', 'new');\n"
+      "vKind2 = EtherState('k1');\n"
+      "EtherIdDelete('k1');\n"
+      "vDeleted = EtherState('k1');\n",
+      state);
+  declare(program, {"vKind", "vMissing", "vNilTarget", "vNilTargetKind",
+                    "vOverwrite", "vKind2", "vDeleted"});
+  program.run();
+
+  check_equal(program.variable("vKind").as_int(), 3,
+              "Ether records the bubble kind");
+  check_equal(program.variable("vMissing").as_int(), -1,
+              "EtherState reports -1 for an unknown key");
+  check_equal(program.variable("vNilTarget").as_int(), 0,
+              "Ether with a nil target returns 0");
+  check_equal(program.variable("vNilTargetKind").as_int(), -1,
+              "Ether with a nil target records nothing");
+  check_equal(program.variable("vOverwrite").as_int(), 1,
+              "Ether updates an existing bubble");
+  check_equal(program.variable("vKind2").as_int(), 3,
+              "the updated bubble keeps its key");
+  check_equal(static_cast<std::int64_t>(state.ethers.size()), 1,
+              "the pre-existing bubble survives");
+  check_equal(program.variable("vDeleted").as_int(), -1,
+              "EtherIdDelete removes the bubble");
+}
+
+void test_galaxy_events() {
+  ScriptFunState state;
+  GalaxyEventEntry event;
+  event.turn = 5;
+  event.type = u"PlayerSellsGoodsToPlanet";
+  event.data = {1, 2, 3};
+  state.galaxy_events.push_back(event);
+  Program program = make_program(
+      "vCount = GalaxyEvents();\n"
+      "vType = GalaxyEventType(0);\n"
+      "vDate = GalaxyEventDate(0);\n"
+      "vSize = GalaxyEventData(0);\n"
+      "vD0 = GalaxyEventData(0, 0);\n"
+      "vD2 = GalaxyEventData(0, 2);\n"
+      "vOOB = GalaxyEventData(0, 3);\n"
+      "vBad = GalaxyEventType(4);\n"
+      "vBadDate = GalaxyEventDate(-1);\n",
+      state);
+  declare(program, {"vCount", "vType", "vDate", "vSize", "vD0", "vD2", "vOOB",
+                    "vBad", "vBadDate"});
+  program.run();
+
+  check_equal(program.variable("vCount").as_int(), 1, "GalaxyEvents counts");
+  check_text(program.variable("vType").as_string(),
+             "PlayerSellsGoodsToPlanet", "GalaxyEventType returns the type");
+  check_equal(program.variable("vDate").as_int(), 5,
+              "GalaxyEventDate returns the turn");
+  check_equal(program.variable("vSize").as_int(), 3,
+              "GalaxyEventData without an index returns the size");
+  check_equal(program.variable("vD0").as_int(), 1, "GalaxyEventData[0]");
+  check_equal(program.variable("vD2").as_int(), 3, "GalaxyEventData[2]");
+  check_equal(program.variable("vOOB").as_int(), 0,
+              "GalaxyEventData out of range returns 0");
+  check_text(program.variable("vBad").as_string(), "",
+             "GalaxyEventType out of range returns an empty string");
+  check_equal(program.variable("vBadDate").as_int(), 0,
+              "GalaxyEventDate out of range returns 0");
+}
+
+void test_stubbed_builtins() {
+  ScriptFunState state;
+  make_state(state);
+  Program program = make_program(
+      "vItem = ItemExist(1);\n"
+      "vGoods = GoodsCount(1, 1);\n"
+      "PlanetSetGoods(1, 2, 3);\n"
+      "vRuins = BuildRuins(1, 2);\n"
+      "vRuinsCount = StarRuins(1);\n"
+      "vRuins2 = StarRuins(1, 'SB');\n"
+      "vDock = GetShipRuins(1);\n"
+      "GoodsRuinsForBuy(1, 2);\n"
+      "DecayGoods(1, 2);\n"
+      "UpsurgeGoods(1, 2);\n"
+      "NoTargetToShip(1, 2);\n"
+      "OrderLanding(1, 2, 1);\n"
+      "OrderNone(1);\n"
+      "vFuel = ShipFuelLow(1);\n"
+      "vHull = HullDamage(1);\n"
+      "vType = ShipType(1);\n"
+      "AddDialogOverride('dPB', 150);\n"
+      "vDomiks = DomiksDefeated();\n",
+      state);
+  declare(program, {"vItem", "vGoods", "vRuins", "vRuinsCount", "vRuins2",
+                    "vDock", "vFuel", "vHull", "vType", "vDomiks"});
+  program.run();
+
+  check_equal(program.variable("vItem").as_int(), 0,
+              "ItemExist finds nothing in the empty cargo");
+  check_equal(program.variable("vGoods").as_int(), 0,
+              "GoodsCount reads the empty hold");
+  check_equal(program.variable("vRuins").as_int(), 0,
+              "BuildRuins rejects the non-station kind");
+  check_equal(program.variable("vRuinsCount").as_int(), 0,
+              "StarRuins counts no ruins in the star");
+  check_equal(program.variable("vRuins2").as_int(), 0,
+              "StarRuins name form finds nothing");
+  check_equal(program.variable("vDock").as_int(), 0,
+              "GetShipRuins reports no docking");
+  check_equal(program.variable("vFuel").as_int(), 0,
+              "ShipFuelLow reports the default full tank");
+  check_equal(program.variable("vHull").as_int(), 0,
+              "HullDamage reports the default undamaged hull");
+  check_text(program.variable("vType").as_string(), "",
+             "ShipType returns no type name by default");
+  check_equal(program.variable("vDomiks").as_int(), 0,
+              "DomiksDefeated reads the state flag");
+
+  const std::vector<std::string> expected = {
+      "ItemExist",    "GoodsCount", "PlanetSetGoods", "BuildRuins",
+      "StarRuins",    "StarRuins",  "GetShipRuins",   "GoodsRuinsForBuy",
+      "DecayGoods",   "UpsurgeGoods", "NoTargetToShip", "OrderLanding",
+      "OrderNone",    "ShipFuelLow", "HullDamage",     "ShipType"};
+  check_equal(static_cast<std::int64_t>(state.calls.size()),
+              static_cast<std::int64_t>(expected.size()),
+              "the state builtins are recorded in call order");
+  for (std::size_t i = 0; i < expected.size() && i < state.calls.size(); ++i) {
+    check_text(state.calls[i], expected[i], "state call " + std::to_string(i));
+  }
+  check_equal(state.CallCount("StarRuins"), 2, "CallCount aggregates");
+  check_equal(state.CallCount("DomiksDefeated"), 0,
+              "computed builtins are not recorded");
+
+  check_equal(static_cast<std::int64_t>(state.dialog_overrides.size()), 1,
+              "AddDialogOverride records an entry");
+  if (!state.dialog_overrides.empty()) {
+    check_text(ToUtf8(state.dialog_overrides[0].name), "dPB",
+               "AddDialogOverride stores the dialog name");
+    check_equal(state.dialog_overrides[0].priority, 150,
+                "AddDialogOverride stores the priority");
+  check_equal(state.dialog_overrides[0].data, 0,
+              "AddDialogOverride defaults the answer data");
+  }
+}
+
+void test_ship_state_builtins() {
+  ScriptFunState state;
+  make_state(state);
+  ShipInfo* player = state.FindShip(state.player_ship);
+  player->cargo.push_back(ToUtf16("Medicine"));
+  player->cargo_goods[2].count = 4; // Technics, found through the goods table
+  ShipInfo* target = state.FindShip(1);
+  target->fuel = 5;
+  target->fuel_capacity = 10;
+  target->hull_points = 25;
+  target->hull_weight = 100;
+  ShipInfo* rounding = state.FindShip(2);
+  rounding->hull_points = 1;
+  rounding->hull_weight = 8;
+
+  Program program = make_program(
+      "vType = ShipType(1);\n"
+      "ShipType(1, 'HeavyFreighter');\n"
+      "vType2 = ShipType(1);\n"
+      "ShipType(1, 'HeavyFreighter');\n"
+      "vType3 = ShipType(1);\n"
+      "vNilType = ShipType(0);\n"
+      "ShipType(0, 'Ghost');\n"
+      "vItem = ItemExist('Medicine');\n"
+      "vMissing = ItemExist('Radar');\n"
+      "vSlot = ItemExist('Technics');\n"
+      "vEmptySlot = ItemExist('Luxury');\n"
+      "vFuel = ShipFuelLow(1);\n"
+      "vFuelFull = ShipFuelLow(2);\n"
+      "vHull = HullDamage(1);\n"
+      "vHullRounded = HullDamage(2);\n"
+      "vHullIntact = HullDamage(3);\n",
+      state);
+  declare(program, {"vType", "vType2", "vType3", "vNilType", "vItem",
+                    "vMissing", "vSlot", "vEmptySlot", "vFuel", "vFuelFull",
+                    "vHull", "vHullRounded", "vHullIntact"});
+  program.run();
+
+  check_text(program.variable("vType").as_string(), "",
+             "ShipType starts without a type name");
+  check_text(program.variable("vType2").as_string(), "HeavyFreighter",
+             "ShipType returns the recorded override");
+  check_text(program.variable("vType3").as_string(), "",
+             "ShipType(ship, key) clears the override that matches");
+  check_text(ToUtf8(target->type_name), "",
+             "the cleared override really is empty");
+  check_text(program.variable("vNilType").as_string(), "",
+             "ShipType tolerates a nil ship");
+  check_equal(state.CallCount("ShipType"), 7, "ShipType records every call");
+
+  check_equal(program.variable("vItem").as_int(), 1,
+              "ItemExist finds an item in the player cargo");
+  check_equal(program.variable("vMissing").as_int(), 0,
+              "ItemExist misses an item outside the cargo");
+  check_equal(program.variable("vSlot").as_int(), 1,
+              "ItemExist finds a goods slot with a positive count");
+  check_equal(program.variable("vEmptySlot").as_int(), 0,
+              "ItemExist misses a zero-count goods slot");
+
+  check_equal(program.variable("vFuel").as_int(), 1,
+              "ShipFuelLow flags fuel below the tank capacity");
+  check_equal(program.variable("vFuelFull").as_int(), 0,
+              "ShipFuelLow is quiet on a full tank");
+  check_equal(program.variable("vHull").as_int(), 75,
+              "HullDamage reports 100 - points * 100 / weight");
+  check_equal(program.variable("vHullRounded").as_int(), 88,
+              "HullDamage rounds half to even like Delphi Round");
+  check_equal(program.variable("vHullIntact").as_int(), 0,
+              "HullDamage reports no damage without hull data");
+
+  Program landing = make_program("OrderLanding(1, 3, 1);\n", state);
+  landing.run();
+  check_equal(state.FindShip(1)->landing_target, 3,
+              "OrderLanding queues the landing target");
+  check(state.FindShip(1)->landing_absolute,
+        "OrderLanding stores the absolute flag");
+
+  Program cancel = make_program("OrderNone(1);\n", state);
+  cancel.run();
+  check_equal(state.FindShip(1)->landing_target, -1,
+              "OrderNone cancels the landing target");
+  check(!state.FindShip(1)->landing_absolute,
+        "OrderNone clears the absolute flag");
+
+  Program relative = make_program("OrderLanding(1, 4);\n", state);
+  relative.run();
+  check_equal(state.FindShip(1)->landing_target, 4,
+              "OrderLanding without a flag queues a relative order");
+  check(!state.FindShip(1)->landing_absolute,
+        "OrderLanding defaults the absolute flag to false");
+}
+
+void test_goods_builtins() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t planet = state.AddPlanet(u"Alpha");
+  ShipInfo* player = state.FindShip(state.player_ship);
+  player->cargo_goods[0].count = 7;
+
+  Program program = make_program(
+      "vFood = GoodsCount(5, 0);\n"
+      "vMed = GoodsCount(5, 1);\n"
+      "PlanetSetGoods(1, 0, 42);\n"
+      "PlanetSetGoods(0, 1, 5);\n",
+      state);
+  declare(program, {"vFood", "vMed"});
+  program.run();
+
+  check_equal(program.variable("vFood").as_int(), 7,
+              "GoodsCount reads the ship hold slot");
+  check_equal(program.variable("vMed").as_int(), 0,
+              "GoodsCount reads an empty hold slot");
+  check_equal(state.PlanetFor(planet)->goods[0].count, 42,
+              "PlanetSetGoods writes the planet goods slot");
+  check_equal(state.PlanetFor(planet)->goods[1].count, 0,
+              "PlanetSetGoods tolerates a nil planet");
+}
+
+void test_goods_builtins_errors() {
+  ScriptFunState state;
+  make_state(state);
+
+  Program arity = make_program("v = GoodsCount(5);", state);
+  declare(arity, {"v"});
+  check(throws_script_error(arity),
+        "GoodsCount raises on the wrong argument count");
+
+  Program nil = make_program("v = GoodsCount(0, 0);", state);
+  declare(nil, {"v"});
+  check(throws_script_error(nil), "GoodsCount raises on a nil ship");
+
+  Program range = make_program("v = GoodsCount(5, 8);", state);
+  declare(range, {"v"});
+  check(throws_script_error(range),
+        "GoodsCount raises on an out-of-range goods index");
+
+  Program set = make_program("PlanetSetGoods(1, 0);\n", state);
+  check(throws_script_error(set),
+        "PlanetSetGoods raises on the wrong argument count");
+
+  Program buy = make_program("GoodsRuinsForBuy(1);\n", state);
+  check(throws_script_error(buy),
+        "GoodsRuinsForBuy raises on the wrong argument count");
+}
+
+void test_goods_ruins_for_buy() {
+  ScriptFunState state;
+  make_state(state);
+  ShipInfo* station = state.FindShip(1);
+
+  Program program = make_program("GoodsRuinsForBuy(1, 2);\n", state);
+  program.run();
+
+  // Technics: base stock 100, minimum price 62.  The station random state
+  // starts at 0, so the 0.9..1.1 price factor rolls 1.066 and the 1..11
+  // restock roll 10 - a deterministic restock of BaseStock div 10 + 1.
+  const PlanetGoodsSlot& goods = station->shop_goods[2];
+  check(std::fabs(goods.price_state - 66.092f) < 0.001f,
+        "GoodsRuinsForBuy prices near the market minimum");
+  check_equal(goods.purchase_price, 66,
+              "GoodsRuinsForBuy rounds the purchase price");
+  check_equal(goods.base_sale_price, 64,
+              "GoodsRuinsForBuy derives the sale price");
+  check_equal(goods.count, 11,
+              "GoodsRuinsForBuy never restocks below BaseStock div 10 + 1");
+  check_equal(station->random_state, 4525794u,
+              "GoodsRuinsForBuy steps the station random state twice");
+}
+
+void test_decay_and_surge_goods() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t planet = state.AddPlanet(u"Alpha");
+  // Food: base stock 300, minimum price 17, maximum price 43.
+  PlanetGoodsSlot& goods = state.PlanetFor(planet)->goods[0];
+  goods.count = 200;
+
+  Program decay = make_program("DecayGoods(1, 0);\n", state);
+  decay.run();
+  check_equal(goods.count, 30,
+              "DecayGoods clamps the stock to BaseStock div 10");
+  check_equal(goods.purchase_price, 43,
+              "DecayGoods prices at the market maximum");
+  check_equal(goods.base_sale_price, 41,
+              "DecayGoods derives the sale price");
+  check_equal(goods.scarcity_ticks, 30,
+              "DecayGoods starts a 30 tick scarcity event");
+  check_equal(goods.surplus_ticks, 0, "DecayGoods clears the surplus event");
+
+  Program surge = make_program("UpsurgeGoods(1, 0);\n", state);
+  surge.run();
+  check_equal(goods.count, 90,
+              "UpsurgeGoods raises the stock towards BaseStock div 5");
+  check_equal(goods.purchase_price, 17,
+              "UpsurgeGoods prices at the market minimum");
+  check_equal(goods.base_sale_price, 16,
+              "UpsurgeGoods derives the sale price");
+  check_equal(goods.surplus_ticks, 30,
+              "UpsurgeGoods starts a 30 tick surplus event");
+  check_equal(goods.scarcity_ticks, 0, "UpsurgeGoods clears the scarcity event");
+
+  Program noop = make_program("DecayGoods(5, 0);\n", state);
+  noop.run();
+  check_equal(goods.count, 90, "DecayGoods ignores a non-planet object");
+
+  Program arity = make_program("UpsurgeGoods(1, 0, 9);\n", state);
+  check(throws_script_error(arity),
+        "UpsurgeGoods raises on the wrong argument count");
+}
+
+void test_no_target_to_ship() {
+  ScriptFunState state;
+  make_state(state);
+  ShipInfo* player = state.FindShip(state.player_ship);
+  player->targeting_restriction = 5;
+
+  Program program = make_program(
+      "vGet = NoTargetToShip(5);\n"
+      "NoTargetToShip(5, 2);\n"
+      "vGet2 = NoTargetToShip(5);\n"
+      "vNil = NoTargetToShip(0, 3);\n",
+      state);
+  declare(program, {"vGet", "vGet2", "vNil"});
+  program.run();
+
+  check_equal(program.variable("vGet").as_int(), 5,
+              "NoTargetToShip reads the targeting restriction");
+  check_equal(player->targeting_restriction, 2,
+              "NoTargetToShip(ship, value) sets the restriction");
+  check_equal(program.variable("vGet2").as_int(), 2,
+              "NoTargetToShip reads the updated restriction");
+  check_equal(program.variable("vNil").as_int(), 0,
+              "NoTargetToShip tolerates a nil ship");
+  check_equal(state.CallCount("NoTargetToShip"), 4,
+              "NoTargetToShip records every call");
+}
+
+void test_ruins_builtins() {
+  ScriptFunState state;
+  make_state(state);
+
+  Program program = make_program(
+      "vNilStar = BuildRuins(0, 6);\n"
+      "vBadKind = BuildRuins(1, 5);\n"
+      "vStation = BuildRuins(1, 6);\n"
+      "vCustom = BuildRuins(1, 13);\n"
+      "vCount = StarRuins(1);\n"
+      "vByIndex = StarRuins(1, 1);\n"
+      "vMissing = StarRuins(1, 7);\n"
+      "vNilStar2 = StarRuins(0);\n",
+      state);
+  declare(program, {"vNilStar", "vBadKind", "vStation", "vCustom", "vCount",
+                    "vByIndex", "vMissing", "vNilStar2"});
+  program.run();
+
+  check_equal(program.variable("vNilStar").as_int(), 0,
+              "BuildRuins returns the nil ship id for a nil star");
+  check_equal(program.variable("vBadKind").as_int(), 0,
+              "BuildRuins rejects a kind outside the station range");
+  check_equal(program.variable("vStation").as_int(), 8,
+              "BuildRuins returns the new station ship id");
+  check_equal(program.variable("vCustom").as_int(), 9,
+              "BuildRuins builds a second station");
+  check_equal(program.variable("vCount").as_int(), 2,
+              "StarRuins counts the star's ruin ships");
+  check_equal(program.variable("vByIndex").as_int(), 9,
+              "StarRuins(index) picks the ruin by position");
+  check_equal(program.variable("vMissing").as_int(), 0,
+              "StarRuins(index) misses past the last ruin");
+  check_equal(program.variable("vNilStar2").as_int(), 0,
+              "StarRuins leaves the nil star result alone");
+
+  check(state.ships[7].is_ruins, "the first station is marked as a ruin");
+  check_equal(state.ships[7].type_id, 6,
+              "the ranger-center station keeps its type id");
+  check_equal(state.ships[7].star, 1, "the station joins the star");
+  check_equal(state.ships[8].type_id, 6,
+              "station_custom inherits the ranger-center type id");
+
+  // The name form matches the type name override first, then the ship type
+  // table; ship 8 overrides 'SB' here, so 'RangerCenter' falls through to
+  // the table match on ship 9.
+  Program named = make_program(
+      "ShipType(8, 'SB');\n"
+      "vFound = StarRuins(1, 'SB');\n"
+      "vGone = StarRuins(1, 'XX');\n",
+      state);
+  declare(named, {"vFound", "vGone"});
+  named.run();
+  check_equal(named.variable("vFound").as_int(), 8,
+              "StarRuins(name) finds the type name override");
+  check_equal(named.variable("vGone").as_int(), 0,
+              "StarRuins(name) misses an unknown name");
+
+  for (int i = 0; i < 7; ++i) {
+    state.ship_type_names.push_back(u"");
+  }
+  state.ship_type_names[6] = u"RangerCenter";
+  Program typed = make_program(
+      "vFound = StarRuins(1, 'RangerCenter');\n", state);
+  declare(typed, {"vFound"});
+  typed.run();
+  check_equal(typed.variable("vFound").as_int(), 9,
+              "StarRuins(name) falls back to the ship type table");
+
+  // GetShipRuins answers with the saved docking for the player's ruins
+  // proxy and with Ship.DockedTo otherwise.
+  state.ruins_proxy = 3;
+  state.ruins_saved_docked_to = 7;
+  state.ships[2].docked_to = 9;
+  state.ships[3].docked_to = 11;
+  Program dock = make_program(
+      "vProxy = GetShipRuins(3);\n"
+      "vOther = GetShipRuins(4);\n"
+      "vNil = GetShipRuins(0);\n",
+      state);
+  declare(dock, {"vProxy", "vOther", "vNil"});
+  dock.run();
+  check_equal(dock.variable("vProxy").as_int(), 7,
+              "GetShipRuins returns the saved docking for the ruins proxy");
+  check_equal(dock.variable("vOther").as_int(), 11,
+              "GetShipRuins returns the docking of another ship");
+  check_equal(dock.variable("vNil").as_int(), 0,
+              "GetShipRuins tolerates a nil ship");
+}
+
+void test_ship_state_builtins_errors() {
+  ScriptFunState state;
+  make_state(state);
+
+  ScriptFunState bare;
+  Program item_bare = make_program("v = ItemExist('x');", bare);
+  declare(item_bare, {"v"});
+  item_bare.run();
+  check_equal(item_bare.variable("v").as_int(), 0,
+              "ItemExist without a player ship finds nothing");
+
+  ScriptFunState fuel_state;
+  make_state(fuel_state);
+  Program nil_fuel = make_program("v = ShipFuelLow(0);", fuel_state);
+  declare(nil_fuel, {"v"});
+  check(throws_script_error(nil_fuel), "ShipFuelLow raises on a nil ship");
+
+  Program nil_hull = make_program("v = HullDamage(0);", fuel_state);
+  declare(nil_hull, {"v"});
+  check(throws_script_error(nil_hull), "HullDamage raises on a nil ship");
+
+  Program nil_order = make_program("OrderLanding(0, 3);\nOrderNone(0);\n",
+                                   fuel_state);
+  nil_order.run();
+  check_equal(fuel_state.CallCount("OrderLanding"), 1,
+              "OrderLanding records a nil ship call");
+  check_equal(fuel_state.CallCount("OrderNone"), 1,
+              "OrderNone records a nil ship call");
+}
+
+void test_ct_and_count_in() {
+  ScriptFunState state;
+  make_state(state);
+  ShipInfo* ship = state.FindShip(1);
+  ship->star = 3;
+  Program program = make_program(
+      "vText = CT(\"Script.MS_Begin.64\");\n"
+      "vClr = CT(\"<clr>x<clrEnd>\");\n"
+      "vIn = CountIn(0, 3);\n"
+      "vInOther = CountIn(0, 4);\n"
+      "vInNil = CountIn(0, 0);\n",
+      state);
+  declare(program, {"vText", "vClr", "vIn", "vInOther", "vInNil"});
+  program.run();
+
+  check_text(program.variable("vText").as_string(), "Script.MS_Begin.64",
+             "CT returns the localized key");
+  check_text(program.variable("vClr").as_string(),
+             "<color=255,240,100>x</color>",
+             "CT expands the colour shortcuts");
+  check_equal(program.variable("vIn").as_int(), 1,
+              "CountIn(group, star) matches the ship star");
+  check_equal(program.variable("vInOther").as_int(), 0,
+              "CountIn(group, star) rejects another star");
+  check_equal(program.variable("vInNil").as_int(), 0,
+              "CountIn with a nil location finds nothing");
+}
+
+void test_ms_begin_init() {
+  const ScriptDefinition definition = load_fixture("MS_Begin.scr");
+  check_equal(definition.version, 6, "MS_Begin.scr decodes as version 6");
+  ScriptFunState state;
+  make_state(state);
+  bind_definition_groups(state, definition);
+  Program program = make_program(ToUtf8(definition.init_code), state);
+  seed_variables(program, definition);
+  program.run();
+
+  check_equal(program.variable("vSBId").as_int(), 2,
+              "MS_Begin init stores the grSB ship id");
+  check_equal(program.variable("tStart").as_int(), 0,
+              "MS_Begin init stores the current turn");
+  check(state.ships[1].in_space == false,
+        "MS_Begin init takes the grSB ship out of normal space");
+  check(state.ships[0].in_space == true,
+        "MS_Begin init leaves the other ships alone");
+}
+
+void test_ms_begin_turn_tips() {
+  const ScriptDefinition definition = load_fixture("MS_Begin.scr");
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  bind_definition_groups(state, definition);
+  state.turn = 10;
+  state.ShipFor(player)->planet = 7;
+  Program program = make_program(ToUtf8(definition.turn_code), state);
+  seed_variables(program, definition);
+  program.variables()["MS_Begin_GoSB"] = Value::from_int(0);
+  program.variables()["playerPlanet"] = Value::from_dword(7);
+  program.variables()["dFlyQuestBegin"] = Value::from_int(1);
+  program.run();
+
+  check_equal(state.TipState(5) ? 1 : 0, 1,
+              "MS_Begin turn shows tip 5 on the home planet");
+  check_equal(state.TipState(3) ? 1 : 0, 1,
+              "MS_Begin turn shows tip 3 in normal space");
+  check_equal(state.TipState(4) ? 1 : 0, 1,
+              "MS_Begin turn shows tip 4 together with tip 3");
+  check_equal(state.TipState(13) ? 1 : 0, 0,
+              "MS_Begin turn skips tip 13 without dJumpQuestBegin");
+  check_equal(state.TipState(8) ? 1 : 0, 0,
+              "MS_Begin turn skips tip 8 without the asteroid quest");
+  check_equal(state.TipState(12) ? 1 : 0, 0,
+              "MS_Begin turn skips tip 12 without dJumpQuestBegin");
+  check_equal(state.TipState(10) ? 1 : 0, 0,
+              "MS_Begin turn skips tip 10 without dAsteroidQuestBegin");
+}
+
+void test_ms_begin_turn_go_sb() {
+  const ScriptDefinition definition = load_fixture("MS_Begin.scr");
+  ScriptFunState state;
+  make_state(state);
+  bind_definition_groups(state, definition);
+  EtherEntry entry;
+  entry.key = ToUtf16("7B7EC91E-40D2-43A8-9DCC-085A81303549");
+  entry.kind = 3;
+  state.ethers.push_back(entry);
+  Program program = make_program(ToUtf8(definition.turn_code), state);
+  seed_variables(program, definition);
+  program.variables()["MS_Begin_GoSB"] = Value::from_int(1);
+  program.run();
+
+  check(state.ships[0].in_space == false,
+        "MS_Begin_GoSB takes grRC out of normal space");
+  check(state.ships[2].in_space == false,
+        "MS_Begin_GoSB takes grMC out of normal space");
+  check(state.ships[4].in_space == false,
+        "MS_Begin_GoSB takes grPlayer out of normal space");
+  check(state.ships[5].in_space == false,
+        "MS_Begin_GoSB takes grPartner out of normal space");
+  check(state.ships[1].in_space == true,
+        "MS_Begin_GoSB leaves grSB alone");
+  check(state.ships[3].destroyed, "MS_Begin_GoSB queues grDron for destruction");
+  check(state.ships[6].destroyed,
+        "MS_Begin_GoSB queues the fake asteroid for destruction");
+  check_equal(static_cast<std::int64_t>(state.ethers.size()), 0,
+              "MS_Begin_GoSB deletes the SuperBridge bubble");
+}
+
+void test_ms_begin_dialogs() {
+  const ScriptDefinition definition = load_fixture("MS_Begin.scr");
+  ScriptFunState state;
+  make_state(state);
+  bind_definition_groups(state, definition);
+
+  Program greeting = make_program(ToUtf8(definition.dialogs[0].code), state);
+  seed_variables(greeting, definition);
+  greeting.variables()["MS_Begin_FirstOk"] = Value::from_int(0);
+  greeting.run();
+  check(state.skip_greeting, "dRC calls SkipGreeting");
+  check_equal(state.dialog_index, 0, "dRC switches to dialog 0");
+
+  ScriptFunState other;
+  make_state(other);
+  bind_definition_groups(other, definition);
+  Program drone = make_program(ToUtf8(definition.dialogs[5].code), other);
+  seed_variables(drone, definition);
+  drone.run();
+  check_equal(other.dialog_index, 18, "dDron switches to dialog 18");
+
+  ScriptFunState third;
+  make_state(third);
+  bind_definition_groups(third, definition);
+  Program planet_player =
+      make_program(ToUtf8(definition.dialogs[1].code), third);
+  seed_variables(planet_player, definition);
+  third.dialog_index = 42;
+  planet_player.run();
+  check_equal(third.dialog_index, 42,
+              "dPlanetPlayer with every quest flag cleared changes nothing");
+}
+
+void test_ms_begin_messages() {
+  const ScriptDefinition definition = load_fixture("MS_Begin.scr");
+  ScriptFunState state;
+  make_state(state);
+  bind_definition_groups(state, definition);
+  // Message 1 is the first one whose code only calls bound builtins.
+  Program message = make_program(ToUtf8(definition.dialog_messages[1].code),
+                                 state);
+  seed_variables(message, definition);
+  message.run();
+
+  const std::vector<std::string> expected = {
+      "DText:Script.MS_Begin.65", "DAdd:1", "DAdd:2"};
+  check_equal(static_cast<std::int64_t>(state.dialog_log.size()),
+              static_cast<std::int64_t>(expected.size()),
+              "MS_Begin message 1 logs every D* call");
+  for (std::size_t i = 0; i < expected.size() && i < state.dialog_log.size();
+       ++i) {
+    check_text(ToUtf8(state.dialog_log[i]), expected[i],
+               "MS_Begin message 1 entry " + std::to_string(i));
+  }
+}
+
+// Every MS_Begin state program runs against the quest flags the campaign
+// would have set; EndState drives the two observable branches (the P-chain
+// ChangeState calls and the StateJump ship-out).
+void test_ms_begin_states() {
+  const ScriptDefinition definition = load_fixture("MS_Begin.scr");
+  check_equal(static_cast<std::int64_t>(definition.states.size()), 15,
+              "MS_Begin.scr decodes 15 states");
+
+  for (const int end_state : {0, 1}) {
+    const std::string pass = end_state == 0 ? "EndState=0" : "EndState=1";
+    ScriptFunState state;
+    const std::uint32_t player = make_state(state);
+    bind_definition_groups(state, definition);
+    std::size_t executed = 0;
+    for (const auto& script_state : definition.states) {
+      Program program = make_program(state_source(script_state), state);
+      seed_variables(program, definition);
+      declare(program, {"EndState", "CurShip"});
+      program.variables()["EndState"] = Value::from_int(end_state);
+      program.variables()["dKillQuestBegin"] = Value::from_int(1);
+      program.variables()["dKillQuestTalkOk"] = Value::from_int(1);
+      program.variables()["dKillQuestPartnerOk"] = Value::from_int(1);
+      check(!throws_script_error(program),
+            pass + ": state " + ToUtf8(script_state.name) + " runs");
+      ++executed;
+    }
+    check_equal(static_cast<std::int64_t>(executed), 15,
+                pass + ": every state runs without an error");
+
+    if (end_state == 0) {
+      check_equal(state.current_state, 9,
+                  "EndState=0 ends in StateFollow (the last ChangeState)");
+      check_equal(state.CallCount("NoTargetToShip"), 1,
+                  "EndState=0 records the PartnerLanding order only");
+      check(state.ShipFor(player)->in_space,
+            "EndState=0 keeps the player ship in normal space");
+    } else {
+      check_equal(state.current_state, 3,
+                  "EndState=1 ends in StateP5 (the last ChangeState)");
+      check_equal(state.CallCount("NoTargetToShip"), 2,
+                  "EndState=1 records the PartnerLanding and StateJump orders");
+      check(!state.ShipFor(player)->in_space,
+            "EndState=1 ships the player out through StateJump");
+    }
+  }
+}
+
+void test_ms_begin_turn_goods_and_ruins() {
+  const ScriptDefinition definition = load_fixture("MS_Begin.scr");
+  ScriptFunState state;
+  make_state(state);
+  bind_definition_groups(state, definition);
+  const std::uint32_t planet = state.AddPlanet(u"Alpha");
+  state.PlanetFor(planet)->goods[1].count = 5;
+  Program station =
+      make_program("vS = BuildRuins(1, 6);\nShipType(vS, 'SB');\n", state);
+  declare(station, {"vS"});
+  station.run();
+
+  Program program = make_program(ToUtf8(definition.turn_code), state);
+  seed_variables(program, definition);
+  program.variables()["MS_Begin_GoSB"] = Value::from_int(0);
+  program.variables()["otherPlanet"] = Value::from_dword(planet);
+  program.variables()["playerStar"] = Value::from_dword(1);
+  program.variables()["ast_damaged"] = Value::from_int(1);
+  program.variables()["dGoodsQuestBegin"] = Value::from_int(1);
+  program.run();
+
+  check_equal(state.PlanetFor(planet)->goods[1].count, 0,
+              "MS_Begin turn zeros the goods quest planet stock");
+  check_equal(state.CallCount("StarRuins"), 3,
+              "MS_Begin turn probes the star for the SuperBridge three times");
+  check_equal(state.FindShip(7)->landing_target,
+              static_cast<int>(state.ships[7].handle),
+              "MS_Begin turn lands the fake asteroid on the SuperBridge ruins");
+  check(state.FindShip(7)->landing_absolute,
+        "MS_Begin turn queues an absolute landing order");
+}
+
+void test_ms_begin_states_no_target() {
+  const ScriptDefinition definition = load_fixture("MS_Begin.scr");
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  bind_definition_groups(state, definition);
+
+  Program landing = make_program(state_source(definition.states[7]), state);
+  seed_variables(landing, definition);
+  declare(landing, {"CurShip"});
+  landing.variables()["CurShip"] = Value::from_dword(player);
+  landing.variables()["dKillQuestBegin"] = Value::from_int(1);
+  landing.run();
+  check_equal(state.FindShip(player)->targeting_restriction, 2,
+              "MS_Begin PartnerLanding restricts the targeting");
+
+  Program jump = make_program(state_source(definition.states[9]), state);
+  seed_variables(jump, definition);
+  declare(jump, {"CurShip"});
+  jump.variables()["CurShip"] = Value::from_dword(player);
+  jump.variables()["EndState"] = Value::from_int(1);
+  jump.run();
+  check_equal(state.FindShip(player)->targeting_restriction, 0,
+              "MS_Begin StateJump clears the targeting restriction");
+  check(!state.ShipFor(player)->in_space,
+        "MS_Begin StateJump ships the player out");
+}
+
+void test_ms_pb() {
+  const ScriptDefinition definition = load_fixture("MS_PB.scr");
+  check_equal(definition.version, 6, "MS_PB.scr decodes as version 6");
+  check_equal(static_cast<std::int64_t>(definition.states.size()), 1,
+              "MS_PB.scr decodes one state");
+  check_text(ToUtf8(definition.states[0].name), "StateNew",
+             "MS_PB StateNew decodes");
+  ScriptFunState new_state;
+  new_state.AddShip(u"Player");
+  new_state.player_ship = 1;
+  Program state_new =
+      make_program(state_source(definition.states[0]), new_state);
+  seed_variables(state_new, definition);
+  check(!throws_script_error(state_new), "MS_PB StateNew runs without errors");
+
+  ScriptFunState state;
+  state.AddShip(u"Player");
+  state.player_ship = 1;
+  state.ships[0].money = 600;
+  state.domiks_defeated = 1;
+
+  Program turn = make_program(ToUtf8(definition.turn_code), state);
+  seed_variables(turn, definition);
+  declare(turn, {"MS_PB_DialogOk"});
+  turn.run();
+  check(state.ships[0].in_space == false,
+        "MS_PB turn ships the player out when the Domiks are defeated");
+
+  ScriptFunState dialog_state;
+  dialog_state.AddShip(u"Player");
+  dialog_state.player_ship = 1;
+  Program dialog = make_program(ToUtf8(definition.dialogs[0].code),
+                                dialog_state);
+  seed_variables(dialog, definition);
+  dialog.run();
+  check_equal(dialog_state.dialog_index, 0, "dPB switches to dialog 0");
+
+  ScriptFunState message_state;
+  message_state.AddShip(u"Player");
+  message_state.player_ship = 1;
+  message_state.ships[0].money = 600;
+  Program message = make_program(ToUtf8(definition.dialog_messages[1].code),
+                                 message_state);
+  seed_variables(message, definition);
+  message.run();
+  // CT has no language table, so the key comes back verbatim and carries no
+  // <0> placeholder for Format to colour.
+  const std::vector<std::string> expected = {"DText:Script.MS_PB.16",
+                                             "DAdd:1"};
+  check_equal(static_cast<std::int64_t>(message_state.dialog_log.size()),
+              static_cast<std::int64_t>(expected.size()),
+              "MS_PB message 1 logs the affordable branch only");
+  for (std::size_t i = 0; i < expected.size() &&
+                     i < message_state.dialog_log.size();
+       ++i) {
+    check_text(ToUtf8(message_state.dialog_log[i]), expected[i],
+               "MS_PB message 1 entry " + std::to_string(i));
+  }
+
+  ScriptFunState answer_state;
+  answer_state.AddShip(u"Player");
+  answer_state.player_ship = 1;
+  answer_state.ships[0].money = 600;
+  Program answer = make_program(
+      ToUtf8(definition.dialog_answers[0].answer_code) + "\n" +
+          ToUtf8(definition.dialog_answers[1].action_code),
+      answer_state);
+  seed_variables(answer, definition);
+  declare(answer, {"MS_PB_DialogOk"});
+  answer.run();
+  check_equal(answer_state.ships[0].money, 100,
+              "MS_PB answer 1 charges info_cost");
+  check_equal(static_cast<std::int64_t>(answer_state.sounds.size()), 1,
+              "MS_PB answer 1 plays a sound");
+  check_text(ToUtf8(answer_state.sounds[0]), "Sound.Buy",
+             "MS_PB answer 1 plays Sound.Buy");
+  check_equal(answer.variables()["MS_PB_DialogOk"].as_int(), 1,
+              "MS_PB answer 1 sets MS_PB_DialogOk");
+  check(answer_state.ships[0].in_space == false,
+        "MS_PB answer 1 ships the player out");
+  check_equal(answer_state.dialog_index, 2, "MS_PB answer 1 changes the dialog");
+  check_equal(answer_state.CallCount("ShipType"), 0,
+              "the answer code records no stub call");
+
+  ScriptFunState aux_state;
+  aux_state.AddShip(u"Player");
+  aux_state.player_ship = 1;
+  Program aux = make_program(ToUtf8(definition.auxiliary_code), aux_state);
+  seed_variables(aux, definition);
+  declare(aux, {"MS_PB_DialogOk"});
+  aux.run();
+  check_equal(static_cast<std::int64_t>(aux_state.dialog_overrides.size()), 0,
+              "MS_PB auxiliary code skips the override without ruins");
+  check_equal(aux_state.CallCount("GetShipRuins"), 1,
+              "MS_PB auxiliary code calls GetShipRuins once");
+}
+
+void test_program_and_hyperspace_builtins() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  state.ships[0].in_hyperspace = true;
+  state.ships[0].docked_to = 2;
+  state.ships[1].in_hyperspace = false;
+  state.ships[0].absolute_script_order = 2;
+
+  Program program = make_program(
+      "vHas = HaveProgramm(0);\n"
+      "SetProgramm(0, 1);\n"
+      "vHasAfter = HaveProgramm(0);\n"
+      "vNegative = SetProgramm(-1, 3);\n"
+      "vHyperspace = ShipInHyperSpace(1);\n"
+      "vDocked = ShipInHyperSpace(1, 1);\n"
+      "vInScript = ShipInScript(1);\n"
+      "vLock = OrderLock(1);\n"
+      "OrderLock(1, 5);\n"
+      "vLockAfter = OrderLock(1);\n"
+      "OrderJump(1, 2);\n"
+      "EtherIdAdd('Bubble');\n",
+      state);
+  declare(program, {"vHas", "vHasAfter", "vNegative", "vHyperspace",
+                    "vDocked", "vInScript", "vLock", "vLockAfter"});
+  program.run();
+
+  check_equal(program.variable("vHas").as_int(), 0,
+              "HaveProgramm is false without a program count");
+  check_equal(program.variable("vHasAfter").as_int(), 1,
+              "SetProgramm installs the program");
+  check_equal(state.ShipFor(player)->program_counts[0], 1,
+              "SetProgramm writes ProgramCounts");
+  check_equal(program.variable("vNegative").as_int(), 0,
+              "SetProgramm ignores a negative index");
+  check_equal(program.variable("vHyperspace").as_int(), 1,
+              "ShipInHyperSpace reports the ship's own state");
+  check_equal(program.variable("vDocked").as_int(), 0,
+              "ShipInHyperSpace(1) follows DockedTo");
+  check_equal(program.variable("vInScript").as_int(), 1,
+              "ShipInScript sees the queued absolute order");
+  check_equal(program.variable("vLock").as_int(), 2,
+              "OrderLock reads AbsoluteScriptOrder");
+  check_equal(program.variable("vLockAfter").as_int(), 5,
+              "OrderLock writes AbsoluteScriptOrder");
+  check_equal(state.ships[0].star, 2, "OrderJump retargets the ship");
+  check_equal(state.ships[0].planet, -1, "OrderJump leaves the planet");
+  check(state.ships[0].in_space == false, "OrderJump leaves normal space");
+  check_equal(static_cast<std::int64_t>(state.ethers.size()), 1,
+              "EtherIdAdd appends one ether");
+  check_text(ToUtf8(state.ethers[0].key), "Bubble",
+             "EtherIdAdd stores the key");
+}
+
+void test_partner_relation_and_lock_builtins() {
+  ScriptFunState state;
+  make_state(state);
+  state.ships[0].partner = 7;
+  state.ships[0].partnership_days = 4;
+  state.ships[0].pirate_rank = 3;
+  state.turn = 7;
+  const std::uint32_t planet = state.AddPlanet(u"Rock");
+  state.PlanetFor(planet)->star = 1;
+
+  const std::string source =
+      std::string("vPartner = ShipIsPartner(1);\n"
+      "vDays = ShipIsPartner(1, 1);\n"
+      "ShipSetPartner(1, 3, 4);\n"
+      "vRelation = RelationToRanger(1, 2);\n"
+      "RelationToRanger(1, 2, 55);\n"
+      "vRelationAfter = RelationToRanger(1, 2);\n"
+      "RelationToRanger(%u, 0, 200);\n"
+      "vClamped = RelationToRanger(%u, 0);\n"
+      "RelationToRanger(1, 1, -5);\n"
+      "vNegative = RelationToRanger(1, 1);\n"
+      "vRank = GetShipPirateRank(1);\n"
+      "vClan = PlanetPirateClan();\n"
+      "vCoalition = CoalitionDefeated();\n"
+      "CoalitionDefeated(1);\n"
+      "vCoalitionAfter = CoalitionDefeated();\n"
+      "vRandom = Rnd(5, 5);\n"
+      "vRobot = RobotSupport();\n"
+      "vNoDrop = NoDropToShip(1);\n"
+      "NoDropToShip(1, 1);\n"
+      "vNoDropAfter = NoDropToShip(1);\n"
+      "vScan = NoScanToShip();\n"
+      "NoScanToShip(1);\n"
+      "vScanShip = NoScanToShip(1);\n"
+      "NoScanToShip(1, 1);\n"
+      "vScanShipAfter = NoScanToShip(1);\n"
+      "vX = CoordX(1);\n"
+      "CoordX(1, 7);\n"
+      "vXAfter = CoordX(1);\n"
+      "ShipSetCoords(1, 8, 9);\n"
+      "vY = CoordY(1);\n"
+      "vType = ShipTypeN(1);\n");
+  // RelationToRanger takes the planet handle, which AddPlanet returned.
+  char buffer[4096];
+  const int written = std::snprintf(buffer, sizeof(buffer), source.c_str(),
+                                    static_cast<unsigned int>(planet),
+                                    static_cast<unsigned int>(planet));
+  check(written > 0 && static_cast<std::size_t>(written) < sizeof(buffer),
+        "the RelationToRanger snippet fits the formatted buffer");
+  Program built = make_program(buffer, state);
+  declare(built, {"vPartner", "vDays", "vRelation", "vRelationAfter",
+                  "vClamped", "vNegative", "vRank", "vClan", "vCoalition",
+                  "vCoalitionAfter", "vRandom", "vRobot", "vNoDrop",
+                  "vNoDropAfter", "vScan", "vScanShip", "vScanShipAfter",
+                  "vX", "vXAfter", "vY", "vType"});
+  built.run();
+
+  check_equal(built.variable("vPartner").as_int(), 7,
+              "ShipIsPartner reports PartnerShip");
+  check_equal(built.variable("vDays").as_int(), 4,
+              "ShipIsPartner(1) reports the partnership days");
+  check_equal(state.ships[0].partner, 3, "ShipSetPartner replaces the partner");
+  check_equal(state.ships[0].partnership_days, 4,
+              "ShipSetPartner stores the partnership days");
+  check_equal(built.variable("vRelation").as_int(), 0,
+              "RelationToRanger starts neutral");
+  check_equal(built.variable("vRelationAfter").as_int(), 55,
+              "RelationToRanger writes the relation");
+  check_equal(built.variable("vClamped").as_int(), 100,
+              "RelationToRanger clamps above 100");
+  check_equal(built.variable("vNegative").as_int(), 0,
+              "RelationToRanger clamps below 0");
+  check_equal(built.variable("vRank").as_int(), 3,
+              "GetShipPirateRank reports PirateRank");
+  check_equal(built.variable("vClan").as_int(), 0,
+              "PlanetPirateClan reports the unset main pirate planet");
+  check_equal(built.variable("vCoalition").as_int(), 0,
+              "CoalitionDefeated starts false");
+  check_equal(built.variable("vCoalitionAfter").as_int(), 1,
+              "CoalitionDefeated(1) stamps the turn");
+  check_equal(state.coalition_defeated_turn, 7,
+              "CoalitionDefeated stores the current turn");
+  check_equal(built.variable("vRandom").as_int(), 5,
+              "Rnd(5, 5) has a single value");
+  check_equal(built.variable("vRobot").as_int(), 0,
+              "RobotSupport reports the unset interface");
+  check_equal(built.variable("vNoDrop").as_int(), 0,
+              "NoDropToShip starts false");
+  check_equal(built.variable("vNoDropAfter").as_int(), 1,
+              "NoDropToShip writes Ship.NoDrop");
+  check_equal(built.variable("vScan").as_int(), 0,
+              "NoScanToShip() reads the player lock");
+  check_equal(built.variable("vScanShip").as_int(), 0,
+              "NoScanToShip(ship) reads the ship flag");
+  check_equal(built.variable("vScanShipAfter").as_int(), 1,
+              "NoScanToShip(ship, 1) writes the ship flag");
+  check_equal(built.variable("vX").as_int(), 0, "CoordX starts at 0");
+  check_equal(built.variable("vXAfter").as_int(), 7,
+              "CoordX(ship, x) moves the ship");
+  check_equal(built.variable("vY").as_int(), 9,
+              "ShipSetCoords moves the ship");
+  check_equal(built.variable("vType").as_int(), 0,
+              "ShipTypeN reports the unset type id");
+  check_equal(static_cast<std::int64_t>(state.ships[0].ranger_relations.size()),
+              3, "RelationToRanger grows the relation table");
+}
+
+void test_galaxy_lookup_builtins() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t star = state.AddStar(u"Altair", 10, 20);
+  state.AddStar(u"Zeta", 30, 40);
+  const std::uint32_t planet = state.AddPlanet(u"Rock");
+  state.PlanetFor(planet)->star = static_cast<std::int32_t>(star);
+  state.PlanetFor(planet)->owner = 6;
+  const std::uint32_t owned = state.AddPlanet(u"Home");
+  state.PlanetFor(owned)->star = static_cast<std::int32_t>(star);
+  state.PlanetFor(owned)->owner = 1;
+  state.ships[0].star = static_cast<std::int32_t>(star);
+  state.ships[0].type_id = 4;
+
+  Program program = make_program(
+      "vFirst = GalaxyStar(0);\n"
+      "vSecond = GalaxyStar(1);\n"
+      "vMissing = GalaxyStar(9);\n"
+      "vNextId = GalaxyShipId();\n"
+      "vShips = StarShips(vFirst);\n"
+      "vShipAt = StarShips(vFirst, 0);\n"
+      "vShipMissing = StarShips(vFirst, 5);\n"
+      "vToStar = PlanetToStar(1);\n"
+      "vNear = NearCivilPlanet(1);\n"
+      "vById = IdToShip(3);\n"
+      "vPlanetById = IdToPlanet(2);\n"
+      "vPlanetMissing = IdToPlanet(9);\n"
+      "ShipDestroyType(4);\n",
+      state);
+  declare(program, {"vFirst", "vSecond", "vMissing", "vNextId", "vShips",
+                    "vShipAt", "vShipMissing", "vToStar", "vNear", "vById",
+                    "vPlanetById", "vPlanetMissing"});
+  program.run();
+
+  check_equal(program.variable("vFirst").as_int(), static_cast<int>(star),
+              "GalaxyStar returns the first star handle");
+  check_equal(program.variable("vSecond").as_int(), static_cast<int>(star) + 1,
+              "GalaxyStar returns the second star handle");
+  check_equal(program.variable("vMissing").as_int(), 0,
+              "GalaxyStar returns nil past the end");
+  check_equal(program.variable("vNextId").as_int(),
+              static_cast<int>(state.next_ship_id),
+              "GalaxyShipId reports the next ship id");
+  check_equal(program.variable("vShips").as_int(), 1,
+              "StarShips counts the ships of a star");
+  check_equal(program.variable("vShipAt").as_int(), 1,
+              "StarShips(index) returns the ship handle");
+  check_equal(program.variable("vShipMissing").as_int(), 0,
+              "StarShips returns nil past the end");
+  check_equal(program.variable("vToStar").as_int(), static_cast<int>(star),
+              "PlanetToStar reports the orbiting star");
+  check_equal(program.variable("vNear").as_int(), static_cast<int>(owned),
+              "NearCivilPlanet skips the uninhabited planet");
+  check_equal(program.variable("vById").as_int(), 3,
+              "IdToShip finds the ship by its galaxy id");
+  check_equal(program.variable("vPlanetById").as_int(),
+              static_cast<int>(owned),
+              "IdToPlanet finds the planet by its galaxy id");
+  check_equal(program.variable("vPlanetMissing").as_int(), 0,
+              "IdToPlanet returns nil for an unknown id");
+  check(state.ships[0].destroy_queued, "ShipDestroyType queues the match");
+  check(!state.ships[1].destroy_queued, "ShipDestroyType skips other types");
+}
+
+void test_galaxy_builtins_errors() {
+  ScriptFunState state;
+  make_state(state);
+
+  Program wrong_arity = make_program("v = HaveProgramm(1, 2);", state);
+  declare(wrong_arity, {"v"});
+  check(throws_script_error(wrong_arity), "HaveProgramm raises on a bad arity");
+
+  ScriptFunState bare;
+  bare.AddShip(u"LoneShip");
+  Program no_player = make_program("v = HaveProgramm(0);", bare);
+  declare(no_player, {"v"});
+  check(throws_script_error(no_player), "HaveProgramm raises without a player");
+
+  Program bad_destroy = make_program("v = ShipDestroyType(1, 2);", state);
+  declare(bad_destroy, {"v"});
+  check(throws_script_error(bad_destroy),
+        "ShipDestroyType raises on a bad arity");
+
+  Program bad_planet = make_program("v = PlanetToStar(1, 2);", state);
+  declare(bad_planet, {"v"});
+  check(throws_script_error(bad_planet), "PlanetToStar raises on a bad arity");
+
+  Program bad_random = make_program("v = Rnd(5);", state);
+  declare(bad_random, {"v"});
+  check(throws_script_error(bad_random), "Rnd raises on a bad arity");
+}
+
+void test_object_model_builtins() {
+  ScriptFunState state;
+  const std::uint32_t ship = state.AddShip(u"Wing");
+  const std::uint32_t planet = state.AddPlanet(u"Terra");
+  const std::uint32_t star = state.AddStar(u"Altair", 10, 20);
+  check_equal(ship, 1, "the first ship gets handle 1");
+  check_equal(planet, 2, "a planet handle continues the handle space");
+  check_equal(star, 3, "a star handle continues the handle space");
+  check_equal(state.objects.size(), 3, "every object gets a record");
+  check(state.objects[0].kind == ScriptObjectKind::kShip,
+        "the object record keeps the ship kind");
+  check(state.objects[1].kind == ScriptObjectKind::kPlanet,
+        "the object record keeps the planet kind");
+  check_equal(state.ShipFor(ship)->id, 1, "Id stays kind-local");
+  check_equal(state.PlanetFor(planet)->id, 1,
+              "the planet id is kind-local, its handle is not");
+  check(state.ShipFor(planet) == nullptr,
+        "ShipFor refuses a planet handle");
+  check(state.PlanetFor(ship) == nullptr, "PlanetFor refuses a ship handle");
+
+  state.ShipFor(ship)->type_name = u"Ranger";
+
+  Program names = make_program(
+      "a = Name(1);\n"
+      "b = ShortName(1);\n"
+      "c = Name(2);\n"
+      "d = ShortName(2);\n"
+      "e = Name(3);\n"
+      "f = Name(0);\n"
+      "g = ShortName(9);\n"
+      "h = Id(1);\n"
+      "i = Id(0);\n"
+      "j = Id(2);\n",
+      state);
+  declare(names, {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"});
+  names.run();
+  check_text(names.variable("a").as_string(), "Ranger Wing",
+             "Name prefixes the ship type name");
+  check_text(names.variable("b").as_string(), "Wing",
+             "ShortName is the bare ship name");
+  check_text(names.variable("c").as_string(), "Terra",
+             "Name reads the planet name");
+  check_text(names.variable("d").as_string(), "Terra",
+             "ShortName falls back to the name for a planet");
+  check_text(names.variable("e").as_string(), "Altair",
+             "Name reads the star name");
+  check_text(names.variable("f").as_string(), "NameError",
+             "Name answers NameError for a nil object");
+  check_text(names.variable("g").as_string(), "NameError",
+             "ShortName answers NameError for an unknown handle");
+  check_equal(names.variable("h").as_int(), 1, "Id returns the kind-local id");
+  check_equal(names.variable("i").as_int(), 0,
+              "Id answers 0 for a nil object instead of raising");
+  check_equal(names.variable("j").as_int(), 1,
+              "Id reads the planet's kind-local id");
+
+  Program renamed = make_program(
+      "SetName(2, 'NewTerra');\n"
+      "v = Name(2);\n"
+      "w = ShortName(2);\n",
+      state);
+  declare(renamed, {"v", "w"});
+  renamed.run();
+  check_text(renamed.variable("v").as_string(), "NewTerra",
+             "SetName renames the planet");
+  check_text(renamed.variable("w").as_string(), "NewTerra",
+             "SetName clears the short name override");
+  check(state.PlanetFor(planet)->name == std::u16string(u"NewTerra"),
+        "SetName writes the planet record too");
+
+  ScriptFunState bare;
+  bare.AddShip(u"Lone");
+  Program bad_name = make_program("v = Name(0);", bare);
+  declare(bad_name, {"v"});
+  bad_name.run();
+  check_text(bad_name.variable("v").as_string(), "NameError",
+             "Name answers NameError without any object");
+
+  Program nil_set = make_program("SetName(9, 'X');", state);
+  declare(nil_set, {});
+  check(throws_script_error(nil_set), "SetName raises on an unknown handle");
+
+  Program dialogs = make_program(
+      "x = Dialog(7, 2, 3);\n"
+      "y = Dialog(0);\n"
+      "z = Dialog(8, 99);\n"
+      "k = Dialog(4);\n",
+      state);
+  declare(dialogs, {"x", "y", "z", "k"});
+  dialogs.run();
+  check_equal(dialogs.variable("x").as_int(), 1,
+              "Dialog accepts resolvable object handles");
+  check_equal(dialogs.variable("y").as_int(), 0,
+              "Dialog(0) is the no-op of the original");
+  check_equal(dialogs.variable("z").as_int(), 0,
+              "Dialog rejects an unknown object");
+  check_equal(dialogs.variable("k").as_int(), 0,
+              "Dialog(id) without objects has no ship to talk to");
+  check_equal(state.current_dialog, 7,
+              "Dialog records the last accepted id");
+  check_equal(state.CallCount("Dialog"), 4, "Dialog records every call");
+
+  const std::uint32_t place = state.AddPlace(u"PlaceEA", 3, 100);
+  check_equal(place, 1, "places are indexed from one");
+  Program items = make_program(
+      std::string("v = UselessItemCreate('Asteroid', 1, ") +
+      std::to_string(place) + ");\nn = Name(v);\nm = ShortName(v);\n",
+      state);
+  declare(items, {"v", "n", "m"});
+  items.run();
+  check_equal(items.variable("v").as_int(), 4,
+              "UselessItemCreate returns the item handle");
+  check(state.objects[3].kind == ScriptObjectKind::kItem,
+        "the created item joins the object space");
+  check_text(items.variable("n").as_string(), "Asteroid",
+             "Name reads the created item");
+  check_text(items.variable("m").as_string(), "Asteroid",
+             "ShortName falls back to the item name");
+  check_equal(state.ItemFor(items.variable("v").as_dword())->place,
+              static_cast<int>(place),
+              "the item records its place");
+  check_equal(state.ItemFor(items.variable("v").as_dword())->script_item, 1,
+              "the item records its script item");
+
+  Program bad_place = make_program("v = UselessItemCreate('X', 1, 9);", state);
+  declare(bad_place, {"v"});
+  check(throws_script_error(bad_place),
+        "UselessItemCreate raises on an unknown place");
+}
+
+void test_mission_flag_builtins() {
+  ScriptFunState state;
+  make_state(state);
+  state.turn = 12;
+  const std::uint32_t planet = state.AddPlanet(u"Terron");
+  state.PlanetFor(planet)->star = 1;
+
+  const std::string source =
+      std::string("BlazerLanding(3);\n"
+      "BlazerSelfDestruction();\n"
+      "KellerKill();\n"
+      "KellerLeave();\n"
+      "KellerNewResearch(5);\n"
+      "TerronWeaponLock();\n"
+      "TerronGrowLock();\n"
+      "TerronLandingLock();\n"
+      "TerronToStar();\n"
+      "vShip = BuyTranclucator(%u);\n"
+      "vNil = BuyTranclucator(0);\n"
+      "Chameleon(1, 'GraphName');\n"
+      "Chameleon(1, 'Art.Blazer');\n"
+      "vGraph = Chameleon(1, 'GraphName');\n"
+      "vIsChameleon = Chameleon(1);\n");
+  char buffer[1024];
+  std::snprintf(buffer, sizeof(buffer), source.c_str(),
+                static_cast<unsigned int>(planet));
+  Program built = make_program(buffer, state);
+  declare(built, {"vShip", "vNil", "vGraph", "vIsChameleon"});
+  built.run();
+
+  check_equal(state.blazer_landing_planet, 3,
+              "BlazerLanding stores the planet id");
+  check_equal(state.blazer_self_destruct_turn, 12,
+              "BlazerSelfDestruction stamps the turn");
+  check(state.keller_finish_requested, "KellerKill requests the finish");
+  check_equal(state.keller_leave_turn, 12, "KellerLeave stamps the turn");
+  check_equal(state.keller_research_star, 5,
+              "KellerNewResearch stores the research star");
+  check_equal(state.terron_weapon_lock_turn, 12,
+              "TerronWeaponLock stamps the turn");
+  check_equal(state.terron_grow_lock_turn, 12,
+              "TerronGrowLock stamps the turn");
+  check_equal(state.terron_landing_lock_turn, 12,
+              "TerronLandingLock stamps the turn");
+  check_equal(state.terron_to_star_turn, 12, "TerronToStar stamps the turn");
+  check_equal(built.variable("vShip").as_int(),
+              static_cast<int>(state.ships.back().handle),
+              "BuyTranclucator returns the spawned ship");
+  check_equal(state.ships.back().planet, static_cast<int>(planet),
+              "BuyTranclucator parks the ship on the planet");
+  check_equal(built.variable("vNil").as_int(), 0,
+              "BuyTranclucator returns nil for a nil planet");
+  check_text(built.variable("vGraph").as_string(), "Art.Blazer",
+             "Chameleon(ship, name) installs the graph");
+  check(!state.ships[0].script_chameleon,
+        "Chameleon(ship) clears the chameleon flag");
+  check_equal(built.variable("vIsChameleon").as_int(), 0,
+              "Chameleon(ship) reports no graph name");
+  check(state.ships[0].graph_name == std::u16string(u"Art.Blazer"),
+        "Chameleon keeps the graph name");
+}
+
+} // namespace
+
+int main() {
+  test_ship_and_group_builtins();
+  test_ship_errors();
+  test_ship_destroy_and_join();
+  test_transfer_ship();
+  test_format();
+  test_dialog_builtins();
+  test_dialog_arity_errors();
+  test_tips_turn_and_sound();
+  test_ether_builtins();
+  test_galaxy_events();
+  test_stubbed_builtins();
+  test_ship_state_builtins();
+  test_ship_state_builtins_errors();
+  test_goods_builtins();
+  test_goods_builtins_errors();
+  test_goods_ruins_for_buy();
+  test_decay_and_surge_goods();
+  test_no_target_to_ship();
+  test_ruins_builtins();
+  test_ct_and_count_in();
+  test_ms_begin_init();
+  test_ms_begin_turn_tips();
+  test_ms_begin_turn_go_sb();
+  test_ms_begin_turn_goods_and_ruins();
+  test_ms_begin_dialogs();
+  test_ms_begin_messages();
+  test_ms_begin_states();
+  test_ms_begin_states_no_target();
+  test_ms_pb();
+  test_program_and_hyperspace_builtins();
+  test_partner_relation_and_lock_builtins();
+  test_galaxy_lookup_builtins();
+  test_galaxy_builtins_errors();
+  test_mission_flag_builtins();
+  test_object_model_builtins();
+
+  if (failures != 0) {
+    std::fprintf(stderr, "script_fun_tests: %d failure(s)\n", failures);
+    return 1;
+  }
+  std::printf("script_fun_tests: OK\n");
+  return 0;
+}

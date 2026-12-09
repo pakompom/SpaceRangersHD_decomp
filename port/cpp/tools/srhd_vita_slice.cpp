@@ -1,0 +1,744 @@
+#include <psp2/ctrl.h>
+#include <psp2/kernel/processmgr.h>
+#include <psp2/kernel/sysmem.h>
+
+#include "srhd/assets/gi_decoder.hpp"
+#include "srhd/game/runtime/galaxy_runtime.hpp"
+#include "srhd/game/script/scr.hpp"
+#include "srhd/game/script_fun/script_fun.hpp"
+#include "srhd/game/script_host/script_host.hpp"
+#include "srhd/package_reader.hpp"
+#include "srhd/render/gxm_renderer.hpp"
+#include "srhd/script/error.hpp"
+#include "srhd/script/lexer.hpp"
+#include "srhd/script/program.hpp"
+
+#include <algorithm>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <exception>
+#include <malloc.h>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+
+void log_message(const char* message) {
+  std::printf("srhd_vita_slice: %s\n", message);
+  if (FILE* file = std::fopen("ux0:data/srhd/srhd-slice.log", "a")) {
+    std::fprintf(file, "%s\n", message);
+    std::fclose(file);
+  }
+}
+
+void log_printf(const char* format, ...) {
+  char message[256];
+  std::va_list args;
+  va_start(args, format);
+  std::vsnprintf(message, sizeof(message), format, args);
+  va_end(args);
+  log_message(message);
+}
+
+void declare_missing_variables(srhd::script::Program& program,
+                               const std::string& source) {
+  static std::set<std::string> logged_names;
+  static const char* const kKeywords[] = {
+      "and", "begin", "break", "catch", "const", "continue", "div", "else",
+      "end", "exit", "false", "finally", "for", "function", "if", "in", "is",
+      "mod", "nil", "not", "or", "procedure", "return", "throw", "true",
+      "try", "var", "while"};
+  const auto tokens = srhd::script::Lexer(source).tokenize();
+  for (std::size_t index = 0; index + 1 < tokens.size(); ++index) {
+    if (tokens[index].kind != srhd::script::TokenKind::Identifier) {
+      continue;
+    }
+    if (tokens[index + 1].kind == srhd::script::TokenKind::LParen) {
+      continue;
+    }
+    const auto& name = tokens[index].text;
+    bool keyword = false;
+    for (const char* const candidate : kKeywords) {
+      keyword = keyword || name == candidate;
+    }
+    if (keyword || program.has_variable(name)) {
+      continue;
+    }
+    program.variables()[name] = srhd::script::Value();
+    if (logged_names.insert(name).second) {
+      log_printf("script variable declared: %s", name.c_str());
+    }
+  }
+}
+
+void seed_program_variables(srhd::script::Program& program,
+                            const srhd::game::script::ScriptDefinition& definition) {
+  for (const auto& variable : definition.local_variables) {
+    srhd::script::Value value;
+    switch (variable.kind) {
+    case srhd::game::script::ScriptVariableKind::kDword:
+      value = srhd::script::Value::from_dword(variable.dword_value);
+      break;
+    case srhd::game::script::ScriptVariableKind::kFloat:
+      value = srhd::script::Value::from_float(variable.float_value);
+      break;
+    case srhd::game::script::ScriptVariableKind::kString:
+      value = srhd::script::Value::from_string(
+          srhd::game::script_fun::ToUtf8(variable.string_value));
+      break;
+    default:
+      value = srhd::script::Value::from_int(variable.int_value);
+      break;
+    }
+    program.variables()[srhd::game::script_fun::ToUtf8(variable.name)] = value;
+  }
+}
+
+struct MissionRunStats {
+  std::size_t states_total = 0;
+  std::size_t states_executed = 0;
+  std::size_t codes_total = 0;
+  std::size_t codes_executed = 0;
+  std::size_t tips = 0;
+  std::size_t sounds = 0;
+  std::size_t dialog = 0;
+  std::size_t calls = 0;
+  std::size_t ships = 0;
+  std::size_t groups = 0;
+  std::size_t stars = 0;
+};
+
+// Runs every executable code of one container the way the game does: init
+// code, turn code, all mission states and all dialog codes.  Quest flags and
+// the two talk flags are preset because the port has no binding for Dialog
+// and the campaign normally writes those flags.
+bool run_container_scripts(const srhd::PackageReader& scripts,
+                           const std::string& name,
+                           std::uint32_t turn,
+                           MissionRunStats& stats) {
+  static const char* const kQuestFlags[] = {
+      "dFlyQuestBegin", "dJumpQuestBegin", "dKillQuestBegin",
+      "dAsteroidQuestBegin", "dFakeAsteroidQuestBegin", "dGoodsQuestBegin",
+      "dKillQuestTalkOk", "dKillQuestPartnerOk"};
+
+  const auto definition = srhd::game::script::LoadScriptDefinition(
+      scripts.read_file("DATA/Script/" + name));
+
+  srhd::game::script_fun::ScriptFunState fun;
+  fun.turn = turn;
+  for (std::size_t index = 0; index < definition.groups.size(); ++index) {
+    const auto ship = fun.AddShip(definition.groups[index].name,
+                                  static_cast<std::int32_t>(index));
+    if (index == 0) {
+      fun.player_ship = ship;
+    }
+  }
+  // The container's star list is the galaxy the mission runs in: the ids the
+  // scripts get from GalaxyStar/StarShips resolve against these.
+  for (const auto& star : definition.stars) {
+    fun.AddStar(star.name);
+  }
+  // D22: places and items join the same handle space, so a script variable
+  // holding a place or a script item resolves like a star or a ship does.
+  // Place and item names are the names of the script variables the container
+  // declares for them, which is how the game binds the two.
+  std::vector<std::uint32_t> item_handles;
+  for (const auto& place : definition.places) {
+    fun.AddPlace(place.name, 0, place.radius);
+  }
+  for (const auto& item : definition.items) {
+    item_handles.push_back(fun.AddItem(item.name));
+  }
+  stats.ships = fun.ships.size();
+  stats.groups = definition.groups.size();
+  stats.stars = fun.stars.size();
+
+  const auto builtins = srhd::game::script_fun::make_script_fun_builtins(fun);
+
+  auto prepare_source = [&](const std::string& source) {
+    srhd::script::Program program(source, builtins);
+    seed_program_variables(program, definition);
+    for (std::size_t index = 0; index < definition.places.size(); ++index) {
+      program.variables()[srhd::game::script_fun::ToUtf8(
+          definition.places[index].name)] =
+          srhd::script::Value::from_dword(
+              static_cast<std::uint32_t>(index + 1));
+    }
+    for (std::size_t index = 0; index < item_handles.size(); ++index) {
+      program.variables()[srhd::game::script_fun::ToUtf8(
+          definition.items[index].name)] =
+          srhd::script::Value::from_dword(item_handles[index]);
+    }
+    declare_missing_variables(program, source);
+    for (const char* const flag : kQuestFlags) {
+      program.variables()[flag] = srhd::script::Value::from_dword(1);
+    }
+    return program;
+  };
+  auto prepare = [&](const std::u16string& code) {
+    return prepare_source(srhd::game::script_fun::ToUtf8(code));
+  };
+
+  const std::size_t calls_before = fun.calls.size();
+  if (!definition.init_code.empty()) {
+    srhd::script::Program init = prepare(definition.init_code);
+    init.run();
+    // Mid-game location: the campaign writes playerStar/playerPlanet, the
+    // slice copies them onto the ships so the turn code has a branch to take.
+    if (!init.has_variable("playerStar") ||
+        !init.has_variable("playerPlanet") || !init.has_variable("Star2")) {
+      return true;
+    }
+    const auto player_star = init.variable("playerStar");
+    const auto player_planet = init.variable("playerPlanet");
+    const auto star2 = init.variable("Star2");
+    // Star2/playerStar name script variables; clamp them into the container's
+    // own star list so a stale value cannot point past the end.
+    // Star2/playerStar hold script handles; a value that is not a star handle
+    // is read as a 1-based star index, the pre-D22 convention.
+    const auto clamp_star = [&fun](std::int32_t value) {
+      if (fun.stars.empty()) {
+        return 0;
+      }
+      const auto handle = static_cast<std::uint32_t>(value);
+      const auto* object = fun.ObjectAt(handle);
+      if (object != nullptr &&
+          object->kind == srhd::game::script_fun::ScriptObjectKind::kStar) {
+        return static_cast<std::int32_t>(handle);
+      }
+      if (value >= 1 && static_cast<std::size_t>(value) <= fun.stars.size()) {
+        return static_cast<std::int32_t>(fun.stars[static_cast<std::size_t>(value) - 1].handle);
+      }
+      return static_cast<std::int32_t>(fun.stars[0].handle);
+    };
+    for (auto& ship : fun.ships) {
+      ship.star = clamp_star(static_cast<std::int32_t>(
+          ship.id == fun.player_ship ? player_star.as_dword()
+                                     : star2.as_dword()));
+      ship.planet = static_cast<std::int32_t>(player_planet.as_dword());
+    }
+  }
+  if (!definition.turn_code.empty()) {
+    prepare(definition.turn_code).run();
+    ++stats.codes_total;
+    ++stats.codes_executed;
+  }
+
+  std::size_t tips_shown = 0;
+  for (const auto tip : fun.tips) {
+    tips_shown += tip != 0 ? 1u : 0u;
+  }
+  stats.tips = tips_shown;
+
+  for (const auto& script_state : definition.states) {
+    std::string source;
+    const auto entry =
+        srhd::game::script_fun::ToUtf8(script_state.entry_code);
+    const auto body = srhd::game::script_fun::ToUtf8(script_state.state_code);
+    if (!entry.empty()) {
+      source += entry;
+      source += "\n";
+    }
+    if (!body.empty()) {
+      source += body;
+    }
+    ++stats.states_total;
+    if (source.empty()) {
+      continue;
+    }
+    prepare_source(source).run();
+    ++stats.states_executed;
+    ++stats.codes_total;
+    ++stats.codes_executed;
+  }
+
+  stats.codes_total += definition.dialogs.size() +
+                       definition.dialog_messages.size() +
+                       definition.dialog_answers.size() * 2;
+  auto run_code = [&](const std::u16string& code) {
+    if (code.empty()) {
+      return;
+    }
+    prepare(code).run();
+    ++stats.codes_executed;
+  };
+  for (const auto& dialog : definition.dialogs) {
+    run_code(dialog.code);
+  }
+  for (const auto& message : definition.dialog_messages) {
+    run_code(message.code);
+  }
+  for (const auto& answer : definition.dialog_answers) {
+    run_code(answer.answer_code);
+    run_code(answer.action_code);
+  }
+
+  stats.sounds = fun.sounds.size();
+  stats.dialog = fun.dialog_log.size();
+  stats.calls = fun.calls.size() - calls_before;
+  return true;
+}
+
+
+void dump_decoded_image(const srhd::slice::Image& image) {
+  std::uint64_t checksum = 1469598103934665603ULL;
+  for (const auto byte : image.pixels) {
+    checksum ^= byte;
+    checksum *= 1099511628211ULL;
+  }
+  char message[160];
+  std::snprintf(message, sizeof(message),
+                "decode: %ux%u stride %u bytes %u checksum %u_%u",
+                image.width, image.height, image.stride_bytes,
+                static_cast<unsigned int>(image.pixels.size()),
+                static_cast<unsigned int>(checksum >> 32),
+                static_cast<unsigned int>(checksum & 0xffffffffu));
+  log_message(message);
+
+  if (FILE* file = std::fopen("ux0:data/srhd/srhd-slice-image.ppm", "wb")) {
+    std::fprintf(file, "P6\n%u %u\n255\n", image.width, image.height);
+    for (std::uint32_t y = 0; y < image.height; ++y) {
+      const auto* row = image.pixels.data() + y * image.stride_bytes;
+      for (std::uint32_t x = 0; x < image.width; ++x) {
+        const auto* pixel = row + x * 4;
+        const unsigned char rgb[3] = {pixel[2], pixel[1], pixel[0]};
+        std::fwrite(rgb, 1, sizeof(rgb), file);
+      }
+    }
+    std::fclose(file);
+  }
+}
+
+std::string u64_string(std::uint64_t value) {
+  char buffer[24];
+  std::size_t length = 0;
+  do {
+    buffer[length++] = static_cast<char>('0' + value % 10);
+    value /= 10;
+  } while (value != 0);
+  std::string result;
+  while (length != 0) {
+    result.push_back(buffer[--length]);
+  }
+  return result;
+}
+
+struct PerfSample {
+  std::uint64_t frame_us;
+  std::uint64_t cpu_us;
+  std::uint64_t gpu_us;
+};
+
+std::uint64_t nearest_rank(const std::vector<std::uint64_t>& sorted,
+                           unsigned int percentile) {
+  if (sorted.empty()) {
+    return 0;
+  }
+  const auto rank =
+      (static_cast<std::uint64_t>(sorted.size()) * percentile + 99) / 100;
+  return sorted[rank - 1];
+}
+
+void write_perf_report(std::uint64_t load_us, std::uint64_t decode_us,
+                       const std::vector<PerfSample>& samples,
+                       std::uint64_t total_us, std::size_t heap_used,
+                       std::size_t peak_heap_used, std::size_t heap_free,
+                       std::uint64_t min_frame_us, std::uint64_t max_frame_us,
+                       const SceKernelFreeMemorySizeInfo& memory) {
+  if (FILE* csv = std::fopen("ux0:data/srhd/srhd-slice-perf.csv", "w")) {
+    std::fprintf(csv, "frame,cpu_us,frame_us,gpu_us\n");
+    for (std::size_t index = 0; index < samples.size(); ++index) {
+      std::fprintf(csv, "%u,%s,%s,%s\n", static_cast<unsigned int>(index),
+                   u64_string(samples[index].cpu_us).c_str(),
+                   u64_string(samples[index].frame_us).c_str(),
+                   u64_string(samples[index].gpu_us).c_str());
+    }
+    std::fclose(csv);
+  }
+
+  std::vector<std::uint64_t> frames;
+  std::vector<std::uint64_t> cpu_times;
+  std::vector<std::uint64_t> gpu_times;
+  frames.reserve(samples.size());
+  cpu_times.reserve(samples.size());
+  gpu_times.reserve(samples.size());
+  for (const auto& sample : samples) {
+    frames.push_back(sample.frame_us);
+    cpu_times.push_back(sample.cpu_us);
+    gpu_times.push_back(sample.gpu_us);
+  }
+  std::sort(frames.begin(), frames.end());
+  std::sort(cpu_times.begin(), cpu_times.end());
+  std::sort(gpu_times.begin(), gpu_times.end());
+
+  if (FILE* report = std::fopen("ux0:data/srhd/srhd-slice-perf.txt", "w")) {
+    std::fprintf(report, "load_us %s\n", u64_string(load_us).c_str());
+    std::fprintf(report, "decode_us %s\n", u64_string(decode_us).c_str());
+    std::fprintf(report, "frames %u\n",
+                 static_cast<unsigned int>(samples.size()));
+    std::fprintf(report, "frame_p50_us %s\n",
+                 u64_string(nearest_rank(frames, 50)).c_str());
+    std::fprintf(report, "frame_p95_us %s\n",
+                 u64_string(nearest_rank(frames, 95)).c_str());
+    std::fprintf(report, "cpu_p50_us %s\n",
+                 u64_string(nearest_rank(cpu_times, 50)).c_str());
+    std::fprintf(report, "cpu_p95_us %s\n",
+                 u64_string(nearest_rank(cpu_times, 95)).c_str());
+    std::fprintf(report, "gpu_p50_us %s\n",
+                 u64_string(nearest_rank(gpu_times, 50)).c_str());
+    std::fprintf(report, "gpu_p95_us %s\n",
+                 u64_string(nearest_rank(gpu_times, 95)).c_str());
+    std::fprintf(report, "total_us %s\n", u64_string(total_us).c_str());
+    std::fprintf(report, "heap_used_bytes %u\n",
+                 static_cast<unsigned int>(heap_used));
+    std::fprintf(report, "heap_peak_bytes %u\n",
+                 static_cast<unsigned int>(peak_heap_used));
+    std::fprintf(report, "frame_min_us %s\n", u64_string(min_frame_us).c_str());
+    std::fprintf(report, "frame_max_us %s\n", u64_string(max_frame_us).c_str());
+    std::fprintf(report, "heap_free_bytes %u\n",
+                 static_cast<unsigned int>(heap_free));
+    std::fprintf(report, "user_free_bytes %d\n", memory.size_user);
+    std::fprintf(report, "cdram_free_bytes %d\n", memory.size_cdram);
+    std::fprintf(report, "phycont_free_bytes %d\n", memory.size_phycont);
+    std::fclose(report);
+  }
+}
+
+} // namespace
+
+int main() {
+  try {
+    const std::uint64_t start_us = sceKernelGetProcessTimeWide();
+    const char* perf_limit_env = std::getenv("SRHD_PERF_FRAMES");
+    std::size_t perf_limit =
+        perf_limit_env != nullptr
+            ? static_cast<std::size_t>(std::strtoul(perf_limit_env, nullptr, 10))
+            : 0;
+    if (perf_limit == 0) {
+      if (FILE* marker = std::fopen("ux0:data/srhd/srhd-perf-frames.txt", "r")) {
+        unsigned long value = 0;
+        if (std::fscanf(marker, "%lu", &value) == 1) {
+          perf_limit = static_cast<std::size_t>(value);
+        }
+        std::fclose(marker);
+      }
+    }
+    const char* root = std::getenv("SRHD_GOG_ROOT");
+    const std::string data_root = root ? root : "ux0:data/srhd";
+    const std::string package = data_root + "/DATA/mainmenu.pkg";
+    const std::string entry = "DATA/FormMain3/MicroText.gi";
+
+    log_message("reading package");
+    const srhd::PackageReader reader(package);
+    const auto bytes = reader.read_file(entry);
+    log_message("decoding resource");
+    const std::uint64_t decode_start_us = sceKernelGetProcessTimeWide();
+    const auto image = srhd::assets::decode_gi(bytes);
+    const std::uint64_t decode_us = sceKernelGetProcessTimeWide() - decode_start_us;
+    dump_decoded_image(image);
+
+  log_message("running game script");
+  {
+    srhd::game::runtime::GalaxyRuntime runtime;
+    runtime.galaxy.generation_seed = 12345;
+    runtime.galaxy.random_state = 6789;
+    runtime.galaxy.current_turn = 10;
+    runtime.galaxy.star_count = 2;
+    runtime.galaxy.war_delta_win = {1, 2, 3};
+    runtime.sync_from_galaxy();
+
+    srhd::game::script_host::ScriptHost host(runtime);
+    host.run(R"code(
+      function AdvanceTurns(limit) {
+        int total = 0;
+        for (int i = 0; i < limit; i = i + 1) {
+          total = total + GetTurn() + 1;
+        }
+        result = total;
+      }
+      SetTurn(AdvanceTurns(3));
+      SetWarDelta(0, 5);
+      SetWarDelta(1, -2);
+      SetWarDelta(2, 7);
+      SetRandomState(123456);
+    )code");
+
+    const std::uint64_t hash_before = runtime.state_hash();
+    const auto saved = runtime.save();
+    runtime.load(saved);
+    const std::uint64_t hash_after = runtime.state_hash();
+
+    log_printf("script: turn %d war %d %d %d seed %u stars %u "
+               "hash %u_%u roundtrip %d",
+               runtime.galaxy.current_turn,
+               runtime.galaxy.war_delta_win[0],
+               runtime.galaxy.war_delta_win[1],
+               runtime.galaxy.war_delta_win[2],
+               runtime.galaxy.random_state,
+               runtime.galaxy.star_count,
+               static_cast<unsigned int>(hash_before >> 32),
+               static_cast<unsigned int>(hash_before & 0xffffffffu),
+               hash_before == hash_after ? 1 : 0);
+
+    log_message("loading script definition");
+    {
+      const srhd::PackageReader scripts(data_root + "/DATA/scripts.pkg");
+      const auto scr_bytes = scripts.read_file("DATA/Script/MS_PB.scr");
+      const auto definition = srhd::game::script::LoadScriptDefinition(scr_bytes);
+      log_printf("script definition: version %u vars %u stars %u places %u "
+                 "items %u groups %u relations %u states %u dialogs %u "
+                 "messages %u answers %u init_code %u turn_code %u",
+                 definition.version,
+                 static_cast<unsigned int>(definition.local_variables.size()),
+                 static_cast<unsigned int>(definition.stars.size()),
+                 static_cast<unsigned int>(definition.places.size()),
+                 static_cast<unsigned int>(definition.items.size()),
+                 static_cast<unsigned int>(definition.groups.size()),
+                 static_cast<unsigned int>(definition.group_relations.size()),
+                 static_cast<unsigned int>(definition.states.size()),
+                 static_cast<unsigned int>(definition.dialogs.size()),
+                 static_cast<unsigned int>(definition.dialog_messages.size()),
+                 static_cast<unsigned int>(definition.dialog_answers.size()),
+                 definition.init_code.empty() ? 0u : 1u,
+                 definition.turn_code.empty() ? 0u : 1u);
+    }
+
+    log_message("scanning script containers");
+    {
+      const srhd::PackageReader scripts(data_root + "/DATA/scripts.pkg");
+      const srhd::PackageEntry* directory = scripts.find_entry("DATA/Script");
+      std::vector<const srhd::PackageEntry*> files;
+      if (directory != nullptr) {
+        for (const auto& entry : directory->children) {
+          if (!entry.is_directory()) {
+            files.push_back(&entry);
+          }
+        }
+      }
+      std::sort(files.begin(), files.end(),
+                [](const srhd::PackageEntry* left,
+                   const srhd::PackageEntry* right) {
+                  return left->name < right->name;
+                });
+
+      std::size_t ok = 0;
+      std::size_t failed = 0;
+      std::size_t totals[9] = {};
+      std::size_t code_bytes = 0;
+      for (const auto* file : files) {
+        try {
+          const auto bytes = scripts.read_file("DATA/Script/" + file->name);
+          const auto definition =
+              srhd::game::script::LoadScriptDefinition(bytes);
+          ++ok;
+          totals[0] += definition.local_variables.size();
+          totals[1] += definition.stars.size();
+          totals[2] += definition.places.size();
+          totals[3] += definition.items.size();
+          totals[4] += definition.groups.size();
+          totals[5] += definition.states.size();
+          totals[6] += definition.dialogs.size();
+          totals[7] += definition.dialog_messages.size();
+          totals[8] += definition.dialog_answers.size();
+          code_bytes += definition.init_code.size() + definition.turn_code.size();
+          for (const auto& state : definition.states) {
+            code_bytes += state.entry_code.size() + state.state_code.size();
+          }
+          for (const auto& dialog : definition.dialogs) {
+            code_bytes += dialog.code.size();
+          }
+          for (const auto& message : definition.dialog_messages) {
+            code_bytes += message.code.size();
+          }
+          for (const auto& answer : definition.dialog_answers) {
+            code_bytes += answer.answer_code.size() + answer.action_code.size();
+          }
+          log_printf("script container: %s version %u vars %u stars %u "
+                     "places %u items %u groups %u states %u dialogs %u "
+                     "messages %u answers %u",
+                     file->name.c_str(), definition.version,
+                     static_cast<unsigned int>(definition.local_variables.size()),
+                     static_cast<unsigned int>(definition.stars.size()),
+                     static_cast<unsigned int>(definition.places.size()),
+                     static_cast<unsigned int>(definition.items.size()),
+                     static_cast<unsigned int>(definition.groups.size()),
+                     static_cast<unsigned int>(definition.states.size()),
+                     static_cast<unsigned int>(definition.dialogs.size()),
+                     static_cast<unsigned int>(definition.dialog_messages.size()),
+                     static_cast<unsigned int>(definition.dialog_answers.size()));
+        } catch (const srhd::game::script::ScrError& error) {
+          ++failed;
+          log_printf("script container failed: %s %s", file->name.c_str(),
+                     error.what());
+        }
+      }
+
+      log_printf("script containers: files %u ok %u failed %u vars %u "
+                 "stars %u places %u items %u groups %u states %u dialogs %u "
+                 "messages %u answers %u code_bytes %u",
+                 static_cast<unsigned int>(files.size()),
+                 static_cast<unsigned int>(ok),
+                 static_cast<unsigned int>(failed),
+                 static_cast<unsigned int>(totals[0]),
+                 static_cast<unsigned int>(totals[1]),
+                 static_cast<unsigned int>(totals[2]),
+                 static_cast<unsigned int>(totals[3]),
+                 static_cast<unsigned int>(totals[4]),
+                 static_cast<unsigned int>(totals[5]),
+                 static_cast<unsigned int>(totals[6]),
+                 static_cast<unsigned int>(totals[7]),
+                 static_cast<unsigned int>(totals[8]),
+                 static_cast<unsigned int>(code_bytes));
+    }
+
+    log_message("running mission scripts");
+    {
+      const srhd::PackageReader scripts(data_root + "/DATA/scripts.pkg");
+      const srhd::PackageEntry* directory = scripts.find_entry("DATA/Script");
+      std::vector<std::string> missions;
+      if (directory != nullptr) {
+        for (const auto& entry : directory->children) {
+          if (!entry.is_directory() && entry.name.compare(0, 3, "MS_") == 0) {
+            missions.push_back(entry.name);
+          }
+        }
+      }
+      std::sort(missions.begin(), missions.end());
+
+      MissionRunStats totals;
+      std::size_t failed = 0;
+      for (const auto& name : missions) {
+        MissionRunStats stats;
+        try {
+          run_container_scripts(scripts, name,
+                                runtime.turn_state.current_turn, stats);
+        } catch (const srhd::script::ScriptError& error) {
+          ++failed;
+          log_printf("mission script failed: %s %s", name.c_str(),
+                     error.what());
+          continue;
+        } catch (const srhd::game::script::ScrError& error) {
+          ++failed;
+          log_printf("mission script failed: %s %s", name.c_str(),
+                     error.what());
+          continue;
+        }
+        totals.stars += stats.stars;
+        totals.states_total += stats.states_total;
+        totals.states_executed += stats.states_executed;
+        totals.codes_total += stats.codes_total;
+        totals.codes_executed += stats.codes_executed;
+        totals.tips += stats.tips;
+        totals.sounds += stats.sounds;
+        totals.dialog += stats.dialog;
+        totals.calls += stats.calls;
+        log_printf("mission script: %s ships %u stars %u states %u/%u "
+                   "codes %u/%u tips %u sounds %u dialog %u calls %u",
+                   name.c_str(),
+                   static_cast<unsigned int>(stats.ships),
+                   static_cast<unsigned int>(stats.stars),
+                   static_cast<unsigned int>(stats.states_executed),
+                   static_cast<unsigned int>(stats.states_total),
+                   static_cast<unsigned int>(stats.codes_executed),
+                   static_cast<unsigned int>(stats.codes_total),
+                   static_cast<unsigned int>(stats.tips),
+                   static_cast<unsigned int>(stats.sounds),
+                   static_cast<unsigned int>(stats.dialog),
+                   static_cast<unsigned int>(stats.calls));
+      }
+
+      log_printf("mission scripts: files %u ok %u failed %u stars %u "
+                 "states %u/%u codes %u/%u tips %u sounds %u dialog %u "
+                 "calls %u",
+                 static_cast<unsigned int>(missions.size()),
+                 static_cast<unsigned int>(missions.size() - failed),
+                 static_cast<unsigned int>(failed),
+                 static_cast<unsigned int>(totals.stars),
+                 static_cast<unsigned int>(totals.states_executed),
+                 static_cast<unsigned int>(totals.states_total),
+                 static_cast<unsigned int>(totals.codes_executed),
+                 static_cast<unsigned int>(totals.codes_total),
+                 static_cast<unsigned int>(totals.tips),
+                 static_cast<unsigned int>(totals.sounds),
+                 static_cast<unsigned int>(totals.dialog),
+                 static_cast<unsigned int>(totals.calls));
+    }
+  }
+
+    srhd::render::GxmRenderer renderer;
+    const auto texture = renderer.upload(image);
+    if (texture == srhd::slice::kInvalidTexture) {
+      throw std::runtime_error("texture upload failed");
+    }
+
+    const auto scale =
+        std::min(960.0f / static_cast<float>(image.width),
+                 544.0f / static_cast<float>(image.height));
+    const float width = static_cast<float>(image.width) * scale;
+    const float height = static_cast<float>(image.height) * scale;
+    const float x = (960.0f - width) / 2.0f;
+    const float y = (544.0f - height) / 2.0f;
+
+    const std::uint64_t load_us = sceKernelGetProcessTimeWide() - start_us;
+    log_message("entering frame loop");
+    SceCtrlData pad{};
+    std::vector<PerfSample> samples;
+    std::uint64_t previous_frame_start_us = 0;
+    std::size_t peak_heap_used = static_cast<std::size_t>(mallinfo().uordblks);
+    std::uint64_t min_frame_us = 0;
+    std::uint64_t max_frame_us = 0;
+    while (true) {
+      sceCtrlReadBufferPositive(0, &pad, 1);
+      if ((pad.buttons & SCE_CTRL_START) != 0 ||
+          (perf_limit != 0 && samples.size() >= perf_limit)) {
+        break;
+      }
+      const std::uint64_t frame_start_us = sceKernelGetProcessTimeWide();
+      renderer.begin_frame();
+      renderer.draw(texture, x, y, width, height);
+      renderer.end_frame();
+      const std::uint64_t frame_end_us = sceKernelGetProcessTimeWide();
+      const std::uint64_t frame_interval_us =
+          previous_frame_start_us == 0 ? 0
+                                       : frame_start_us - previous_frame_start_us;
+      previous_frame_start_us = frame_start_us;
+      const std::uint64_t gpu_us = renderer.gpu_time_us();
+      samples.push_back({frame_interval_us, frame_end_us - frame_start_us,
+                         gpu_us});
+      if (frame_interval_us != 0) {
+        if (min_frame_us == 0 || frame_interval_us < min_frame_us) {
+          min_frame_us = frame_interval_us;
+        }
+        if (frame_interval_us > max_frame_us) {
+          max_frame_us = frame_interval_us;
+        }
+      }
+      const std::size_t heap_now = static_cast<std::size_t>(mallinfo().uordblks);
+      if (heap_now > peak_heap_used) {
+        peak_heap_used = heap_now;
+      }
+    }
+    const std::uint64_t total_us = sceKernelGetProcessTimeWide() - start_us;
+    renderer.shutdown();
+
+    const struct mallinfo heap = mallinfo();
+    SceKernelFreeMemorySizeInfo memory{};
+    memory.size = sizeof(memory);
+    sceKernelGetFreeMemorySize(&memory);
+    write_perf_report(load_us, decode_us, samples, total_us,
+                      static_cast<std::size_t>(heap.uordblks), peak_heap_used,
+                      static_cast<std::size_t>(heap.fordblks), min_frame_us,
+                      max_frame_us, memory);
+    log_message("exited cleanly");
+    return 0;
+  } catch (const std::exception& error) {
+    std::string message = "error: ";
+    message += error.what();
+    log_message(message.c_str());
+    return 1;
+  }
+}

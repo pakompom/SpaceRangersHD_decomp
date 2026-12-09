@@ -1,0 +1,5 @@
+half4 main(float2 vuv : TEXCOORD0,
+           uniform sampler2D uTexture : TEXUNIT0) : COLOR
+{
+    return tex2D(uTexture, vuv);
+}

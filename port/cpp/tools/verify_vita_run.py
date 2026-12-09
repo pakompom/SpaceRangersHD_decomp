@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+import argparse
+import csv
+import json
+import re
+import sys
+from pathlib import Path
+
+EXPECTED_CHECKSUM = "4023632054_3519354986"
+
+CONTAINER_MARKER = "scanning script containers"
+MISSION_MARKER = "running mission scripts"
+# D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
+# UselessItemCreate), so all seven mission containers now run to the end.
+EXPECTED_MISSIONS = 7
+EXPECTED_MISSION_OK = 7
+CONTAINER_TOTALS = (
+    "script containers: files 40 ok 40 failed 0 vars 1375 stars 44 places 15 "
+    "items 18 groups 94 states 137 dialogs 214 messages 795 answers 893 "
+    "code_bytes 683090"
+)
+EXPECTED_CONTAINERS = 40
+
+# The log is verified as: fixed head, the 40 per-container lines plus their
+# totals, the mission block, and the fixed tail.
+EXPECTED_HEAD = [
+    "reading package",
+    "decoding resource",
+    "decode: 40x704 stride 160 bytes 112640 checksum " + EXPECTED_CHECKSUM,
+    "running game script",
+    "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
+    "loading script definition",
+    "script definition: version 6 vars 5 stars 1 places 0 items 0 groups 1 "
+    "relations 0 states 1 dialogs 1 messages 7 answers 7 init_code 0 turn_code 1",
+    CONTAINER_MARKER,
+    CONTAINER_TOTALS,
+    MISSION_MARKER,
+]
+EXPECTED_TAIL = [
+    "entering frame loop",
+    "exited cleanly",
+]
+
+
+def parse_perf(path):
+    values = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if len(parts) == 2:
+            values[parts[0]] = parts[1]
+    return values
+
+
+CONTAINER_LINE = re.compile(
+    r"^script container: \S+\.scr version [0-9]+ vars [0-9]+ stars [0-9]+ "
+    r"places [0-9]+ items [0-9]+ groups [0-9]+ states [0-9]+ dialogs [0-9]+ "
+    r"messages [0-9]+ answers [0-9]+$",
+    re.IGNORECASE,
+)
+MISSION_LINE = re.compile(
+    r"^mission script: \S+\.scr ships [0-9]+ stars [0-9]+ "
+    r"states [0-9]+/[0-9]+ codes [0-9]+/[0-9]+ tips [0-9]+ sounds [0-9]+ "
+    r"dialog [0-9]+ calls [0-9]+$"
+)
+MISSION_FAILED_LINE = re.compile(r"^mission script failed: \S+\.scr .+$")
+MISSION_VARIABLE_LINE = re.compile(r"^script variable declared: \S+$")
+MISSION_TOTALS = re.compile(
+    r"^mission scripts: files ([0-9]+) ok ([0-9]+) failed ([0-9]+) stars "
+    r"[0-9]+ states [0-9]+/[0-9]+ codes [0-9]+/[0-9]+ tips [0-9]+ sounds [0-9]+ "
+    r"dialog [0-9]+ calls [0-9]+$"
+)
+
+
+def split_block(lines, marker, totals_prefix):
+    """Splits at a marker: (fixed head, variable block, totals, tail)."""
+    if marker not in lines:
+        return lines, [], None, []
+    start = lines.index(marker)
+    end = next(
+        (
+            index
+            for index in range(start + 1, len(lines))
+            if lines[index].startswith(totals_prefix)
+        ),
+        None,
+    )
+    if end is None:
+        return lines, [], None, []
+    return lines[: start + 1], lines[start + 1 : end], lines[end], lines[end + 1 :]
+
+
+def check_log(path):
+    raw = path.read_text(encoding="utf-8").splitlines()
+    lines = [line.strip() for line in raw]
+    lines = [line for line in lines if line]
+    errors = []
+
+    first_head, containers, container_totals, rest = split_block(
+        lines, CONTAINER_MARKER, "script containers:")
+    if container_totals is None:
+        errors.append("missing container totals line after " + CONTAINER_MARKER)
+    else:
+        if len(containers) != EXPECTED_CONTAINERS:
+            errors.append(
+                "container lines: %d, expected %d"
+                % (len(containers), EXPECTED_CONTAINERS)
+            )
+        malformed = [line for line in containers if not CONTAINER_LINE.match(line)]
+        if malformed:
+            errors.append("malformed container lines: " + repr(malformed[:3]))
+        if container_totals != CONTAINER_TOTALS:
+            errors.append("container totals mismatch: " + container_totals)
+
+    second_head, missions, mission_totals, tail = split_block(
+        rest, MISSION_MARKER, "mission scripts:")
+    head = (first_head + second_head if container_totals is None
+            else first_head + [container_totals] + second_head)
+    if mission_totals is None:
+        errors.append("missing mission totals line after " + MISSION_MARKER)
+    else:
+        executed = [line for line in missions if MISSION_LINE.match(line)]
+        failed = [line for line in missions if MISSION_FAILED_LINE.match(line)]
+        declared = [line for line in missions if MISSION_VARIABLE_LINE.match(line)]
+        if len(executed) + len(failed) != EXPECTED_MISSIONS:
+            errors.append(
+                "mission lines: %d, expected %d"
+                % (len(executed) + len(failed), EXPECTED_MISSIONS)
+            )
+        if len(executed) != EXPECTED_MISSION_OK:
+            errors.append(
+                "mission scripts executed: %d, expected %d"
+                % (len(executed), EXPECTED_MISSION_OK)
+            )
+        unknown = [
+            line
+            for line in missions
+            if not (MISSION_LINE.match(line)
+                    or MISSION_FAILED_LINE.match(line)
+                    or MISSION_VARIABLE_LINE.match(line))
+        ]
+        if unknown:
+            errors.append("malformed mission lines: " + repr(unknown[:3]))
+        if not declared:
+            errors.append("no declared script variables in the mission block")
+        totals = MISSION_TOTALS.match(mission_totals)
+        if totals is None:
+            errors.append("malformed mission totals: " + mission_totals)
+        elif tuple(int(totals.group(index)) for index in (1, 2, 3)) != (
+            EXPECTED_MISSIONS,
+            EXPECTED_MISSION_OK,
+            EXPECTED_MISSIONS - EXPECTED_MISSION_OK,
+        ):
+            errors.append("mission totals mismatch: " + mission_totals)
+
+    if head != EXPECTED_HEAD:
+        errors.append("unexpected log head: " + repr(head))
+    if tail != EXPECTED_TAIL:
+        errors.append("unexpected log tail: " + repr(tail))
+    return errors
+
+
+def check_perf(report_path, csv_path):
+    errors = []
+    values = parse_perf(report_path)
+    frames = int(values.get("frames", "0"))
+    if frames <= 0:
+        errors.append("no frames recorded")
+    checksum = values.get("decode_checksum")
+    if checksum is not None and checksum != EXPECTED_CHECKSUM:
+        errors.append("decode checksum mismatch: " + checksum)
+    for key in ("load_us", "decode_us", "frame_p50_us", "frame_p95_us",
+                "gpu_p50_us", "gpu_p95_us", "total_us"):
+        if key not in values:
+            errors.append("missing metric: " + key)
+    with csv_path.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    if len(rows) != frames:
+        errors.append("csv rows do not match frames")
+    if rows and "gpu_us" not in rows[0]:
+        errors.append("csv has no gpu_us column")
+    p50 = int(values.get("frame_p50_us", "0"))
+    p95 = int(values.get("frame_p95_us", "0"))
+    if not (12000 <= p50 <= 20000 and p50 <= p95 <= 25000):
+        errors.append("emulator frame pacing outside expected band")
+    return values, errors
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data-root", required=True, type=Path)
+    args = parser.parse_args()
+    root = args.data_root
+    errors = []
+    errors.extend(check_log(root / "srhd-slice.log"))
+    report, perf_errors = check_perf(
+        root / "srhd-slice-perf.txt", root / "srhd-slice-perf.csv"
+    )
+    errors.extend(perf_errors)
+    summary = {
+        "data_root": str(root),
+        "status": "PASS" if not errors else "FAIL",
+        "frames": int(report.get("frames", "0")),
+        "load_us": int(report.get("load_us", "0")),
+        "decode_us": int(report.get("decode_us", "0")),
+        "frame_p50_us": int(report.get("frame_p50_us", "0")),
+        "frame_p95_us": int(report.get("frame_p95_us", "0")),
+        "gpu_p50_us": int(report.get("gpu_p50_us", "0")),
+        "gpu_p95_us": int(report.get("gpu_p95_us", "0")),
+        "heap_peak_bytes": int(report.get("heap_peak_bytes", "0")),
+        "errors": errors,
+    }
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0 if not errors else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

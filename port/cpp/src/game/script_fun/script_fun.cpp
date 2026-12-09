@@ -1,0 +1,1954 @@
+#include "srhd/game/script_fun/script_fun.hpp"
+
+#include "srhd/script/builtins.hpp"
+#include "srhd/script/error.hpp"
+#include "srhd/script/value.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace srhd::game::script_fun {
+namespace {
+
+using srhd::script::BuiltinArgumentList;
+using srhd::script::BuiltinRegistry;
+using srhd::script::ScriptError;
+using srhd::script::Value;
+using srhd::script::ValueKind;
+using srhd::script::make_default_builtins;
+
+void append_utf8(std::string& output, std::uint32_t code) {
+  if (code < 0x80u) {
+    output.push_back(static_cast<char>(code));
+  } else if (code < 0x800u) {
+    output.push_back(static_cast<char>(0xC0u | (code >> 6)));
+    output.push_back(static_cast<char>(0x80u | (code & 0x3Fu)));
+  } else if (code < 0x10000u) {
+    output.push_back(static_cast<char>(0xE0u | (code >> 12)));
+    output.push_back(static_cast<char>(0x80u | ((code >> 6) & 0x3Fu)));
+    output.push_back(static_cast<char>(0x80u | (code & 0x3Fu)));
+  } else {
+    output.push_back(static_cast<char>(0xF0u | (code >> 18)));
+    output.push_back(static_cast<char>(0x80u | ((code >> 12) & 0x3Fu)));
+    output.push_back(static_cast<char>(0x80u | ((code >> 6) & 0x3Fu)));
+    output.push_back(static_cast<char>(0x80u | (code & 0x3Fu)));
+  }
+}
+
+std::string replace_all(std::string text, const std::string& from,
+                        const std::string& to) {
+  if (from.empty()) {
+    return text;
+  }
+  std::string result;
+  std::size_t start = 0;
+  for (;;) {
+    const std::size_t found = text.find(from, start);
+    if (found == std::string::npos) {
+      result.append(text, start, std::string::npos);
+      break;
+    }
+    result.append(text, start, found - start);
+    result.append(to);
+    start = found + from.size();
+  }
+  return result;
+}
+
+std::string wrap_text_in_color(const std::string& text,
+                               const std::string& color_tag) {
+  if (color_tag.empty() || text.empty()) {
+    return text;
+  }
+  return color_tag + text + "</color>";
+}
+
+// LocalizedColorText(): expands the two colour shortcuts the mission scripts
+// use.  The .scr files carry no language config, so the lookup itself is the
+// identity; see the D17 report.
+std::string expand_color_shortcuts(const std::string& text) {
+  return replace_all(replace_all(text, "<clr>", "<color=255,240,100>"),
+                     "<clrEnd>", "</color>");
+}
+
+std::size_t argument_count(const BuiltinArgumentList& av) {
+  return av.empty() ? 0 : av.size() - 1;
+}
+
+std::string argument_error(const std::string& name, std::size_t count,
+                           std::size_t expected) {
+  return "Error.Script " + name + ": expected " + std::to_string(expected) +
+         " arguments, got " + std::to_string(count);
+}
+
+void require_argc(std::size_t count, std::size_t expected,
+                  const std::string& name) {
+  if (count != expected) {
+    throw ScriptError(argument_error(name, count, expected));
+  }
+}
+
+void require_min_argc(std::size_t count, std::size_t minimum,
+                      const std::string& name) {
+  if (count < minimum) {
+    throw ScriptError(argument_error(name, count, minimum));
+  }
+}
+
+bool is_string(const Value& value) {
+  return value.kind() == ValueKind::String;
+}
+
+int arg_int(const Value& value) { return value.as_int(); }
+
+std::uint32_t arg_dword(const Value& value) { return value.as_dword(); }
+
+std::string arg_text(const Value& value) { return value.as_string(); }
+
+// A script handle is an index into ScriptFunState::objects.  Handles below the
+// registered count go through the object record, so the kind decides which
+// vector is indexed; a handle above it is read as the kind-local id of the
+// collection the caller expects, which keeps the pre-D22 call sites (and the
+// fixtures that build states by hand) working.
+std::uint32_t object_ship_id(const ScriptFunState& state,
+                             const Value& value) {
+  const std::uint32_t handle = arg_dword(value);
+  if (handle == 0) {
+    return 0;
+  }
+  const ScriptObject* object = state.ObjectAt(handle);
+  if (object != nullptr) {
+    return object->kind == ScriptObjectKind::kShip ? object->id : 0;
+  }
+  return handle <= state.ships.size() ? handle : 0;
+}
+
+std::uint32_t object_planet_id(const ScriptFunState& state,
+                               const Value& value) {
+  const std::uint32_t handle = arg_dword(value);
+  if (handle == 0) {
+    return 0;
+  }
+  const ScriptObject* object = state.ObjectAt(handle);
+  if (object != nullptr) {
+    if (object->kind == ScriptObjectKind::kPlanet) {
+      return object->id;
+    }
+    // A literal planet id in front of a registered object of another kind:
+    // read it as the kind-local id, the pre-D22 convention.
+    return handle <= state.planets.size() ? handle : 0;
+  }
+  return handle <= state.planets.size() ? handle : 0;
+}
+
+ShipInfo* resolve_ship(ScriptFunState& state, const Value& value) {
+  const std::uint32_t id = object_ship_id(state, value);
+  return id == 0 ? nullptr : &state.ships[id - 1];
+}
+
+PlanetInfo* resolve_planet(ScriptFunState& state, const Value& value) {
+  const std::uint32_t id = object_planet_id(state, value);
+  return id == 0 ? nullptr : &state.planets[id - 1];
+}
+
+StarInfo* resolve_star(ScriptFunState& state, const Value& value) {
+  const std::uint32_t handle = arg_dword(value);
+  if (handle == 0) {
+    return nullptr;
+  }
+  if (const ScriptObject* object = state.ObjectAt(handle)) {
+    if (object->kind == ScriptObjectKind::kStar) {
+      return state.FindStar(object->id);
+    }
+    return handle <= state.stars.size() ? state.FindStar(handle) : nullptr;
+  }
+  return handle <= state.stars.size() ? state.FindStar(handle) : nullptr;
+}
+
+// The relation table shared by SF_RelationToRanger: ships and planets both
+// carry per-ranger relations, so the object argument is resolved both ways.
+std::vector<std::int32_t>* ranger_relations_of(ScriptFunState& state,
+                                               const Value& object) {
+  if (ShipInfo* ship = resolve_ship(state, object)) {
+    return &ship->ranger_relations;
+  }
+  if (PlanetInfo* planet = resolve_planet(state, object)) {
+    return &planet->ranger_relations;
+  }
+  return nullptr;
+}
+
+// SF_Name: TStar/TPlanet answer with their name, TShip with
+// GetFullName(' ') = type name + separator + name, TItem/TScriptItem with
+// their display name, anything else with 'NameError'.
+std::u16string object_full_name(const ScriptFunState& state,
+                                const Value& object) {
+  const std::uint32_t handle = arg_dword(object);
+  const ScriptObject* info = state.ObjectAt(handle);
+  if (info == nullptr) {
+    return u"NameError";
+  }
+  if (info->kind == ScriptObjectKind::kShip) {
+    const ShipInfo* ship = state.ShipFor(handle);
+    if (ship == nullptr) {
+      return u"NameError";
+    }
+    std::u16string full = ship->type_name.empty() ? info->name
+                                                  : ship->type_name + u" " + info->name;
+    return full;
+  }
+  if (info->kind == ScriptObjectKind::kItem) {
+    const ScriptItemInfo* item = state.ItemFor(handle);
+    return item == nullptr ? u"NameError" : item->name;
+  }
+  return info->name;
+}
+
+// SF_ShortName: TShip.GetName is the bare name, TItem.GetShortName is empty in
+// this build, so both fall back to the object name.
+std::u16string object_short_name(const ScriptFunState& state,
+                                 const Value& object) {
+  const std::uint32_t handle = arg_dword(object);
+  const ScriptObject* info = state.ObjectAt(handle);
+  if (info == nullptr) {
+    return u"NameError";
+  }
+  return info->short_name.empty() ? info->name : info->short_name;
+}
+
+ShipInfo& require_ship(ScriptFunState& state,
+                                       const Value& value,
+                                       const std::string& name) {
+  ShipInfo* ship = resolve_ship(state, value);
+  if (ship == nullptr) {
+    throw ScriptError("Error.Script " + name + ": nil ship");
+  }
+  return *ship;
+}
+
+std::int32_t bound_ship(const ScriptFunState& state, std::int32_t group,
+                        const std::string& name) {
+  if (group < 0 || static_cast<std::size_t>(group) >= state.group_ships.size()) {
+    throw ScriptError("Error.Script " + name + ": unknown group");
+  }
+  return state.group_ships[static_cast<std::size_t>(group)];
+}
+
+void record_call(ScriptFunState& state, const std::string& name) {
+  state.calls.push_back(name);
+}
+
+std::size_t goods_slot(const Value& value, const std::string& name) {
+  const int index = arg_int(value);
+  if (index < 0 || static_cast<std::size_t>(index) >= k_goods_slot_count) {
+    throw ScriptError("Error.Script " + name + ": goods index out of range");
+  }
+  return static_cast<std::size_t>(index);
+}
+
+// Delphi System.Round on a real: round half to even, like std::nearbyint.
+int delphi_round(double value) {
+  return static_cast<int>(std::nearbyint(value));
+}
+
+std::uint8_t event_ticks(double seconds) {
+  const int ticks = delphi_round(seconds);
+  return static_cast<std::uint8_t>(
+      ticks < 0 ? 0 : (ticks > 255 ? 255 : ticks));
+}
+
+// AdvanceIntegerRandomSeed (source/core/aMyFunction.pas); Cardinal arithmetic
+// wraps, which the uint32_t operations do too.
+std::uint32_t advance_integer_seed(std::uint32_t seed) {
+  const std::uint32_t old = seed;
+  seed = seed * 7981u + 567u + seed / 7981u;
+  if (seed == old) {
+    seed = seed * 7281u + 517u + seed / 7181u;
+  }
+  return seed;
+}
+
+int seeded_int_range(int low, int high, std::uint32_t seed) {
+  const int base = low < high ? low : high;
+  const std::uint32_t span =
+      static_cast<std::uint32_t>(low < high ? high - low + 1 : low - high + 1);
+  return static_cast<int>(seed % span) + base;
+}
+
+// NextRandomIntRange on the non-chaotic branch: the seed is advanced first.
+int next_random_int_range(int low, int high, std::uint32_t& seed) {
+  seed = advance_integer_seed(seed);
+  return seeded_int_range(low, high, seed);
+}
+
+// NextRandomFloatRange, whose seed stepping differs from the integer one.
+double next_random_float_range(double low, double high, std::uint32_t& seed) {
+  constexpr double k_resolution = 1000.0;
+  const std::uint32_t old = seed;
+  seed = seed * 7981u + 567u + seed / 7931u;
+  if (seed == old) {
+    seed = seed * 6281u + 317u + seed / 7311u;
+  }
+  const int from = static_cast<int>(std::trunc(low * k_resolution + 1.0));
+  const int to = static_cast<int>(std::trunc(high * k_resolution + 1.0));
+  return seeded_int_range(from, to, seed) / k_resolution;
+}
+
+void refresh_goods_prices(PlanetGoodsSlot& goods, float price_state) {
+  goods.price_state = price_state;
+  goods.purchase_price = delphi_round(price_state);
+  const int sale =
+      delphi_round(static_cast<double>(price_state) * 0.98 - 1.0);
+  goods.base_sale_price = sale < 1 ? 1 : sale;
+}
+
+// TPlanet.ForceGoodsScarcity(True, [Kind]) (source/game/aPlanet.pas).
+void force_goods_scarcity(ScriptFunState& state, PlanetInfo& planet,
+                          std::size_t slot) {
+  const GoodsMarketRow& market = state.goods_market[slot];
+  PlanetGoodsSlot& goods = planet.goods[slot];
+  refresh_goods_prices(goods, static_cast<float>(market.max_price));
+  goods.count = std::min(goods.count, market.base_stock / 10);
+  goods.scarcity_ticks =
+      event_ticks(30.0 * static_cast<double>(state.goods_event_duration_factor));
+  goods.surplus_ticks = 0;
+}
+
+// TPlanet.ForceGoodsSurplus(True, [Kind]).
+void force_goods_surplus(ScriptFunState& state, PlanetInfo& planet,
+                         std::size_t slot) {
+  const GoodsMarketRow& market = state.goods_market[slot];
+  PlanetGoodsSlot& goods = planet.goods[slot];
+  refresh_goods_prices(goods, static_cast<float>(market.min_price));
+  const int raised =
+      std::min(goods.count + market.base_stock / 5, market.base_stock * 3);
+  goods.count = std::max(goods.count, raised);
+  goods.surplus_ticks =
+      event_ticks(30.0 * static_cast<double>(state.goods_event_duration_factor));
+  goods.scarcity_ticks = 0;
+}
+
+// ItemExist / ItemIn read the ship's item list; a goods slot counts as cargo
+// too once its count is positive.
+bool ship_holds(const ScriptFunState& state, const ShipInfo& ship,
+                const std::u16string& item) {
+  if (std::find(ship.cargo.begin(), ship.cargo.end(), item) !=
+      ship.cargo.end()) {
+    return true;
+  }
+  for (std::size_t slot = 0; slot < k_goods_slot_count; ++slot) {
+    if (ship.cargo_goods[slot].count > 0 && state.goods_names[slot] == item) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool star_ruins_match(const ScriptFunState& state, const ShipInfo& ship,
+                      const std::u16string& name) {
+  if (!ship.type_name.empty()) {
+    return ship.type_name == name;
+  }
+  if (ship.type_id >= state.ship_type_names.size()) {
+    return false;
+  }
+  return state.ship_type_names[ship.type_id] == name;
+}
+
+// The star argument of SF_BuildRuins/SF_StarRuins.  A registered star handle
+// wins; a bare integer is kept as the star tag it is, which is what the
+// pre-D22 callers (and the fixtures that never add stars) pass.
+std::uint32_t star_tag(ScriptFunState& state, const Value& value) {
+  const std::uint32_t handle = arg_dword(value);
+  if (handle == 0) {
+    return 0;
+  }
+  if (const StarInfo* star = resolve_star(state, value)) {
+    return star->handle;
+  }
+  return handle;
+}
+
+bool in_star(const ShipInfo& ship, std::uint32_t star_handle) {
+  return ship.is_ruins &&
+         static_cast<std::uint32_t>(ship.star) == star_handle;
+}
+
+std::string run_format(const ScriptFunState& state,
+                       const BuiltinArgumentList& av) {
+  std::string text = av[1].as_string();
+  const std::size_t total = av.size();
+  if (total == 2) {
+    text = replace_all(text, "<br>", "\r\n");
+    text = replace_all(text, "<ll>", "\r\n \r\n");
+    const ShipInfo* player =
+        state.ShipFor(state.player_ship);
+    if (player != nullptr) {
+      text = replace_all(
+          text, "<Player>",
+          wrap_text_in_color(ToUtf8(player->name), "<color=255,240,100>"));
+    }
+    return text;
+  }
+  const std::size_t argc = total - 1;
+  const std::size_t count = (argc - 1) / 2;
+  std::string color = "<color=255,240,100>";
+  if (count * 2 + 1 < argc) {
+    const std::string native = av[total - 1].as_string();
+    if (!native.empty()) {
+      color = "<color=" + native + ">";
+    }
+  }
+  for (std::size_t i = 0; i < count; ++i) {
+    text = replace_all(text, av[2 + i * 2].as_string(),
+                       wrap_text_in_color(av[3 + i * 2].as_string(), color));
+  }
+  return text;
+}
+
+} // namespace
+
+std::string ToUtf8(const std::u16string& text) {
+  std::string output;
+  output.reserve(text.size());
+  std::size_t index = 0;
+  while (index < text.size()) {
+    std::uint32_t code = text[index];
+    if (code >= 0xD800u && code <= 0xDBFFu && index + 1 < text.size()) {
+      const std::uint32_t low = text[index + 1];
+      if (low >= 0xDC00u && low <= 0xDFFFu) {
+        code = 0x10000u + ((code - 0xD800u) << 10) + (low - 0xDC00u);
+        ++index;
+      }
+    }
+    append_utf8(output, code);
+    ++index;
+  }
+  return output;
+}
+
+std::u16string ToUtf16(const std::string& text) {
+  std::u16string output;
+  output.reserve(text.size());
+  std::size_t index = 0;
+  while (index < text.size()) {
+    const auto first = static_cast<std::uint8_t>(text[index]);
+    std::uint32_t code = 0;
+    std::size_t length = 1;
+    if (first < 0x80u) {
+      code = first;
+    } else if ((first & 0xE0u) == 0xC0u && index + 1 < text.size()) {
+      code = (static_cast<std::uint32_t>(first & 0x1Fu) << 6) |
+             (static_cast<std::uint8_t>(text[index + 1]) & 0x3Fu);
+      length = 2;
+    } else if ((first & 0xF0u) == 0xE0u && index + 2 < text.size()) {
+      code = (static_cast<std::uint32_t>(first & 0x0Fu) << 12) |
+             (static_cast<std::uint32_t>(
+                  static_cast<std::uint8_t>(text[index + 1]) & 0x3Fu) << 6) |
+             (static_cast<std::uint8_t>(text[index + 2]) & 0x3Fu);
+      length = 3;
+    } else if ((first & 0xF8u) == 0xF0u && index + 3 < text.size()) {
+      code = (static_cast<std::uint32_t>(first & 0x07u) << 18) |
+             (static_cast<std::uint32_t>(
+                  static_cast<std::uint8_t>(text[index + 1]) & 0x3Fu) << 12) |
+             (static_cast<std::uint32_t>(
+                  static_cast<std::uint8_t>(text[index + 2]) & 0x3Fu) << 6) |
+             (static_cast<std::uint8_t>(text[index + 3]) & 0x3Fu);
+      length = 4;
+    } else {
+      code = 0xFFFDu;
+    }
+    if (code >= 0x10000u) {
+      code -= 0x10000u;
+      output.push_back(static_cast<char16_t>(0xD800u + (code >> 10)));
+      output.push_back(static_cast<char16_t>(0xDC00u + (code & 0x3FFu)));
+    } else {
+      output.push_back(static_cast<char16_t>(code));
+    }
+    index += length;
+  }
+  return output;
+}
+
+std::uint32_t ScriptFunState::AddShip(const std::u16string& name,
+                                      std::int32_t group) {
+  ShipInfo ship;
+  ship.id = static_cast<std::uint32_t>(ships.size()) + 1;
+  ship.name = name;
+  ship.group = group;
+  ship.galaxy_id = next_ship_id;
+  ++next_ship_id;
+  ships.push_back(ship);
+  ships.back().handle = RegisterObject(ScriptObjectKind::kShip, ships.back().id,
+                                       name);
+  if (group >= 0) {
+    SetGroupShip(group, ships.back().handle);
+  }
+  return ships.back().handle;
+}
+
+const ShipInfo* ScriptFunState::FindShip(
+    std::uint32_t id) const {
+  if (id == 0 || id > ships.size()) {
+    return nullptr;
+  }
+  return &ships[id - 1];
+}
+
+ShipInfo* ScriptFunState::FindShip(std::uint32_t id) {
+  if (id == 0 || id > ships.size()) {
+    return nullptr;
+  }
+  return &ships[id - 1];
+}
+
+std::uint32_t ScriptFunState::AddPlanet(const std::u16string& name) {
+  PlanetInfo planet;
+  planet.id = static_cast<std::uint32_t>(planets.size()) + 1;
+  planet.name = name;
+  planet.galaxy_id = next_planet_id;
+  ++next_planet_id;
+  planets.push_back(planet);
+  planets.back().handle =
+      RegisterObject(ScriptObjectKind::kPlanet, planets.back().id, name);
+  return planets.back().handle;
+}
+
+const PlanetInfo* ScriptFunState::FindPlanet(std::uint32_t id) const {
+  if (id == 0 || id > planets.size()) {
+    return nullptr;
+  }
+  return &planets[id - 1];
+}
+
+PlanetInfo* ScriptFunState::FindPlanet(std::uint32_t id) {
+  if (id == 0 || id > planets.size()) {
+    return nullptr;
+  }
+  return &planets[id - 1];
+}
+
+std::uint32_t ScriptFunState::AddStar(const std::u16string& name,
+                                      std::int32_t x, std::int32_t y) {
+  StarInfo star;
+  star.id = static_cast<std::uint32_t>(stars.size()) + 1;
+  star.name = name;
+  star.x = x;
+  star.y = y;
+  stars.push_back(star);
+  stars.back().handle = RegisterObject(ScriptObjectKind::kStar,
+                                       stars.back().id, name);
+  return stars.back().handle;
+}
+
+std::uint32_t ScriptFunState::AddItem(const std::u16string& name) {
+  ScriptItemInfo item;
+  item.id = static_cast<std::uint32_t>(items.size()) + 1;
+  item.name = name;
+  items.push_back(item);
+  return RegisterObject(ScriptObjectKind::kItem, item.id, name);
+}
+
+std::uint32_t ScriptFunState::AddPlace(const std::u16string& name,
+                                       std::int32_t star,
+                                       std::int32_t radius) {
+  ScriptPlaceInfo place;
+  place.id = static_cast<std::uint32_t>(places.size()) + 1;
+  place.name = name;
+  place.star = star;
+  place.radius = radius;
+  places.push_back(place);
+  return place.id;
+}
+
+std::uint32_t ScriptFunState::RegisterObject(ScriptObjectKind kind,
+                                             std::uint32_t id,
+                                             const std::u16string& name) {
+  ScriptObject object;
+  object.kind = kind;
+  object.id = id;
+  object.name = name;
+  objects.push_back(object);
+  return static_cast<std::uint32_t>(objects.size());
+}
+
+const ScriptObject* ScriptFunState::ObjectAt(std::uint32_t handle) const {
+  if (handle == 0 || handle > objects.size()) {
+    return nullptr;
+  }
+  return &objects[handle - 1];
+}
+
+ScriptObject* ScriptFunState::ObjectAt(std::uint32_t handle) {
+  if (handle == 0 || handle > objects.size()) {
+    return nullptr;
+  }
+  return &objects[handle - 1];
+}
+
+const StarInfo* ScriptFunState::FindStar(std::uint32_t id) const {
+  if (id == 0 || id > stars.size()) {
+    return nullptr;
+  }
+  return &stars[id - 1];
+}
+
+StarInfo* ScriptFunState::FindStar(std::uint32_t id) {
+  if (id == 0 || id > stars.size()) {
+    return nullptr;
+  }
+  return &stars[id - 1];
+}
+
+ShipInfo* ScriptFunState::ShipFor(std::uint32_t handle) {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kShip
+             ? FindShip(object->id)
+             : nullptr;
+}
+
+const ShipInfo* ScriptFunState::ShipFor(std::uint32_t handle) const {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kShip
+             ? FindShip(object->id)
+             : nullptr;
+}
+
+PlanetInfo* ScriptFunState::PlanetFor(std::uint32_t handle) {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kPlanet
+             ? FindPlanet(object->id)
+             : nullptr;
+}
+
+const PlanetInfo* ScriptFunState::PlanetFor(std::uint32_t handle) const {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kPlanet
+             ? FindPlanet(object->id)
+             : nullptr;
+}
+
+StarInfo* ScriptFunState::StarFor(std::uint32_t handle) {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kStar
+             ? FindStar(object->id)
+             : nullptr;
+}
+
+const StarInfo* ScriptFunState::StarFor(std::uint32_t handle) const {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kStar
+             ? FindStar(object->id)
+             : nullptr;
+}
+
+ScriptItemInfo* ScriptFunState::ItemFor(std::uint32_t handle) {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kItem
+             ? (object->id > items.size()
+                    ? nullptr
+                    : &items[object->id - 1])
+             : nullptr;
+}
+
+const ScriptItemInfo* ScriptFunState::ItemFor(std::uint32_t handle) const {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kItem
+             ? (object->id > items.size()
+                    ? nullptr
+                    : &items[object->id - 1])
+             : nullptr;
+}
+
+void ScriptFunState::SetGroupShip(std::int32_t group, std::uint32_t ship) {
+  if (group < 0) {
+    return;
+  }
+  const std::size_t index = static_cast<std::size_t>(group);
+  if (group_ships.size() <= index) {
+    group_ships.resize(index + 1, 0);
+  }
+  group_ships[index] = static_cast<std::int32_t>(ship);
+  ShipInfo* target = ShipFor(ship);
+  if (target != nullptr) {
+    target->group = group;
+  }
+}
+
+void ScriptFunState::Tip(std::size_t index, bool shown) {
+  if (tips.size() <= index) {
+    tips.resize(index + 1, 0);
+  }
+  tips[index] = shown ? 1 : 0;
+}
+
+bool ScriptFunState::TipState(std::size_t index) const {
+  return index < tips.size() && tips[index] != 0;
+}
+
+std::size_t ScriptFunState::CallCount(std::string_view name) const {
+  std::size_t total = 0;
+  for (const std::string& call : calls) {
+    if (call == name) {
+      ++total;
+    }
+  }
+  return total;
+}
+
+srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
+  srhd::script::BuiltinRegistry registry = make_default_builtins();
+
+  registry.add("Player", [&state](BuiltinArgumentList& av) {
+    av[0] = Value::from_dword(state.player_ship);
+  });
+
+  registry.add("GroupToShip", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "GroupToShip");
+    av[0] = Value::from_dword(
+        static_cast<std::uint32_t>(bound_ship(state, arg_int(av[1]),
+                                              "GroupToShip")));
+  });
+
+  registry.add("GroupCount", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "GroupCount");
+    const std::int32_t group = arg_int(av[1]);
+    std::int32_t count = 0;
+    for (const ShipInfo& ship : state.ships) {
+      if (ship.group == group) {
+        ++count;
+      }
+    }
+    av[0] = Value::from_int(count);
+  });
+
+  registry.add("CountIn", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CountIn");
+    const std::int32_t group = arg_int(av[1]);
+    std::int32_t found = 0;
+    const std::uint32_t location =
+        argument_count(av) > 1 ? arg_dword(av[2]) : 0;
+    for (const ShipInfo& ship : state.ships) {
+      if (ship.group != group) {
+        continue;
+      }
+      if (argument_count(av) > 1 &&
+          static_cast<std::uint32_t>(ship.star) != location) {
+        continue;
+      }
+      ++found;
+    }
+    av[0] = Value::from_int(found);
+  });
+
+  registry.add("ShipName", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipName");
+    av[0] = Value::from_string(ToUtf8(require_ship(state, av[1], "ShipName").name));
+  });
+
+  registry.add("ShipMoney", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipMoney");
+    ShipInfo& ship = require_ship(state, av[1], "ShipMoney");
+    av[0] = Value::from_int(ship.money);
+    if (argument_count(av) >= 2) {
+      ship.money = std::max(0, arg_int(av[2]));
+    }
+  });
+
+  registry.add("ShipStar", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipStar");
+    av[0] = Value::from_dword(static_cast<std::uint32_t>(
+        require_ship(state, av[1], "ShipStar").star));
+  });
+
+  registry.add("GetShipPlanet", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GetShipPlanet");
+    av[0] = Value::from_dword(static_cast<std::uint32_t>(
+        require_ship(state, av[1], "GetShipPlanet").planet));
+  });
+
+  // SF_Id: the object's own Id, which is kind-local here (ShipInfo::id and
+  // friends) while the handle the scripts pass around is not.  The original
+  // raises SF_Id 2 for an object it does not know; the port answers 0 for a
+  // nil argument instead, because its NearCivilPlanet/ShipStar stubs answer
+  // nil for objects the real galaxy would have (MS_Blazer feeds the result of
+  // NearCivilPlanet straight into Id).  An unknown non-zero handle still
+  // raises.
+  registry.add("Id", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "Id");
+    record_call(state, "Id");
+    const std::uint32_t handle = arg_dword(av[1]);
+    if (handle == 0) {
+      av[0] = Value::from_dword(0);
+      return;
+    }
+    const ScriptObject* object = state.ObjectAt(handle);
+    if (object != nullptr) {
+      av[0] = Value::from_dword(object->id);
+      return;
+    }
+    av[0] = Value::from_dword(require_ship(state, av[1], "Id").id);
+  });
+
+  registry.add("ShipOut", [&state](BuiltinArgumentList& av) {
+    ShipInfo* ship = argument_count(av) >= 1
+                                        ? resolve_ship(state, av[1])
+                                        : state.ShipFor(state.player_ship);
+    if (ship != nullptr) {
+      ship->in_space = false;
+    }
+  });
+
+  registry.add("ShipDestroy", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipDestroy");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      av[0] = Value::from_int(0);
+      return;
+    }
+    av[0] = Value::from_int(ship->destroyed ? 1 : 0);
+    const std::size_t count = argument_count(av);
+    if (count <= 1) {
+      ship->destroyed = true;
+    } else if (arg_int(av[2]) >= 0) {
+      ship->destroyed = arg_int(av[2]) != 0;
+    }
+  });
+
+  registry.add("ShipInStar", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "ShipInStar");
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_int(ship != nullptr &&
+                                    static_cast<std::uint32_t>(ship->star) ==
+                                        arg_dword(av[2])
+                                ? 1
+                                : 0);
+  });
+
+  registry.add("ShipInNormalSpace", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipInNormalSpace");
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_int(ship != nullptr && ship->in_space ? 1 : 0);
+  });
+
+  registry.add("TransferShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "TransferShip");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const std::uint32_t destination = arg_dword(av[2]);
+    if (destination == 0) {
+      return;
+    }
+    ship->star = static_cast<std::int32_t>(destination);
+    ship->planet = -1;
+    ship->in_space = false;
+  });
+
+  registry.add("ShipJoin", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipJoin");
+    ShipInfo* ship = resolve_ship(state, av[2]);
+    if (ship == nullptr) {
+      return;
+    }
+    const std::int32_t group = arg_int(av[1]);
+    if (group >= 0) {
+      state.SetGroupShip(group, ship->handle);
+    }
+  });
+
+  registry.add("Tips", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "Tips");
+    const int index = arg_int(av[1]);
+    if (index >= 0) {
+      state.Tip(static_cast<std::size_t>(index), true);
+    }
+  });
+
+  registry.add("TipsState", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "TipsState");
+    const int index = arg_int(av[1]);
+    av[0] = Value::from_int(
+        index >= 0 && state.TipState(static_cast<std::size_t>(index)) ? 1 : 0);
+  });
+
+  registry.add("CurTurn", [&state](BuiltinArgumentList& av) {
+    av[0] = Value::from_int(state.turn);
+    if (argument_count(av) >= 1) {
+      state.turn = arg_int(av[1]);
+    }
+  });
+
+  registry.add("Sound", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "Sound");
+    state.sounds.push_back(ToUtf16(arg_text(av[1])));
+  });
+
+  registry.add("CT", [](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CT");
+    if (argument_count(av) <= 1) {
+      av[0] = Value::from_string(expand_color_shortcuts(arg_text(av[1])));
+      return;
+    }
+    std::shared_ptr<srhd::script::ArrayData> data;
+    if (av[1].kind() == ValueKind::Array) {
+      data = av[1].as_array();
+    }
+    if (!data) {
+      data = std::make_shared<srhd::script::ArrayData>();
+    }
+    data->clear();
+    data->items.push_back(Value::empty());
+    av[1] = Value::from_array(data);
+    av[0] = Value::from_int(static_cast<int>(data->size()));
+  });
+
+  registry.add("Format", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "Format");
+    av[0] = Value::from_string(run_format(state, av));
+  });
+
+  registry.add("DText", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "DText");
+    state.dialog_log.push_back(
+        ToUtf16("DText:" + expand_color_shortcuts(arg_text(av[1]))));
+  });
+
+  registry.add("DAdd", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "DAdd");
+    state.dialog_log.push_back(
+        ToUtf16("DAdd:" + std::to_string(arg_int(av[1]))));
+  });
+
+  registry.add("DChange", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "DChange");
+    const int index = arg_int(av[1]);
+    state.dialog_index = index;
+    state.dialog_log.push_back(ToUtf16("DChange:" + std::to_string(index)));
+  });
+
+  registry.add("DAnswer", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "DAnswer");
+    state.dialog_log.push_back(ToUtf16("DAnswer:" + arg_text(av[1])));
+  });
+
+  registry.add("ChangeState", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ChangeState");
+    if (is_string(av[1])) {
+      throw ScriptError("Error.Script ChangeState " + av[1].as_string());
+    }
+    state.current_state = arg_int(av[1]);
+  });
+
+  registry.add("SkipGreeting", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    state.skip_greeting = true;
+  });
+
+  registry.add("Ether", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "Ether");
+    if (argument_count(av) >= 4 && arg_dword(av[4]) == 0) {
+      av[0] = Value::from_int(0);
+      return;
+    }
+    const std::u16string key = ToUtf16(arg_text(av[2]));
+    EtherEntry entry;
+    entry.key = key;
+    entry.kind = arg_int(av[1]);
+    entry.text = ToUtf16(expand_color_shortcuts(arg_text(av[3])));
+    std::size_t slot = state.ethers.size();
+    for (std::size_t i = 0; i < state.ethers.size(); ++i) {
+      if (state.ethers[i].key == key) {
+        slot = i;
+        break;
+      }
+    }
+    if (slot < state.ethers.size()) {
+      state.ethers[slot] = entry;
+    } else {
+      state.ethers.push_back(entry);
+    }
+    av[0] = Value::from_int(1);
+  });
+
+  registry.add("EtherState", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "EtherState");
+    const std::u16string key = ToUtf16(arg_text(av[1]));
+    av[0] = Value::from_int(-1);
+    for (const EtherEntry& entry : state.ethers) {
+      if (entry.key == key) {
+        av[0] = Value::from_int(entry.kind);
+        break;
+      }
+    }
+  });
+
+  registry.add("EtherIdDelete", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "EtherIdDelete");
+    const std::u16string key = ToUtf16(arg_text(av[1]));
+    state.ethers.erase(
+        std::remove_if(state.ethers.begin(), state.ethers.end(),
+                       [&key](const EtherEntry& entry) {
+                         return entry.key == key;
+                       }),
+        state.ethers.end());
+  });
+
+  registry.add("GalaxyEvents", [&state](BuiltinArgumentList& av) {
+    av[0] = Value::from_int(static_cast<int>(state.galaxy_events.size()));
+  });
+
+  registry.add("GalaxyEventType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GalaxyEventType");
+    av[0] = Value::from_string(std::string{});
+    const int index = arg_int(av[1]);
+    if (index >= 0 &&
+        static_cast<std::size_t>(index) < state.galaxy_events.size()) {
+      av[0] = Value::from_string(ToUtf8(state.galaxy_events[index].type));
+    }
+  });
+
+  registry.add("GalaxyEventDate", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GalaxyEventDate");
+    av[0] = Value::from_int(0);
+    const int index = arg_int(av[1]);
+    if (index >= 0 &&
+        static_cast<std::size_t>(index) < state.galaxy_events.size()) {
+      av[0] = Value::from_int(state.galaxy_events[index].turn);
+    }
+  });
+
+  registry.add("GalaxyEventData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GalaxyEventData");
+    av[0] = Value::from_int(0);
+    const int index = arg_int(av[1]);
+    if (index < 0 ||
+        static_cast<std::size_t>(index) >= state.galaxy_events.size()) {
+      return;
+    }
+    const GalaxyEventEntry& event = state.galaxy_events[index];
+    if (argument_count(av) > 1) {
+      const int slot = arg_int(av[2]);
+      if (slot >= 0 && static_cast<std::size_t>(slot) < event.data.size()) {
+        av[0] = Value::from_int(event.data[slot]);
+      }
+    } else {
+      av[0] = Value::from_int(static_cast<int>(event.data.size()));
+    }
+  });
+
+  registry.add("AddPlanetNews", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "AddPlanetNews");
+    state.planet_news.push_back(ToUtf16(arg_text(av[1])));
+  });
+
+  registry.add("AddDialogOverride", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "AddDialogOverride");
+    DialogOverride entry;
+    entry.name = ToUtf16(arg_text(av[1]));
+    entry.priority = arg_int(av[2]);
+    entry.data = argument_count(av) > 2 ? arg_dword(av[3]) : 0;
+    state.dialog_overrides.push_back(entry);
+  });
+
+  registry.add("DomiksDefeated", [&state](BuiltinArgumentList& av) {
+    av[0] = Value::from_int(state.domiks_defeated);
+  });
+
+  // SF_ShipType: Ship.TypeNameOverrideKey.  A nil ship stays tolerant (the
+  // mission scripts pass GetShipRuins(Player()) which may be nil); the set
+  // form clears the override when the key matches the current type name,
+  // exactly like the Pascal original.
+  registry.add("ShipType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipType");
+    record_call(state, "ShipType");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_string(
+        ship != nullptr ? ToUtf8(ship->type_name) : std::string{});
+    if (argument_count(av) >= 2 && ship != nullptr) {
+      const std::u16string key = ToUtf16(arg_text(av[2]));
+      if (key == ship->type_name) {
+        ship->type_name.clear();
+      } else {
+        ship->type_name = key;
+      }
+    }
+  });
+
+  // SF_ItemExist: the port has no TScriptItem table, so an item counts as
+  // existing when its name is in the player ship's cargo - either the cargo
+  // name list or a goods slot whose count is positive.
+  registry.add("ItemExist", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ItemExist");
+    record_call(state, "ItemExist");
+    const std::u16string item = ToUtf16(arg_text(av[1]));
+    const ShipInfo* player = state.ShipFor(state.player_ship);
+    av[0] = Value::from_int(
+        player != nullptr && ship_holds(state, *player, item) ? 1 : 0);
+  });
+
+  // SF_GoodsCount: Ship.CargoGoods[Kind].Count.
+  registry.add("GoodsCount", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "GoodsCount");
+    record_call(state, "GoodsCount");
+    ShipInfo& ship = require_ship(state, av[1], "GoodsCount");
+    av[0] = Value::from_int(
+        ship.cargo_goods[goods_slot(av[2], "GoodsCount")].count);
+  });
+
+  // SF_PlanetSetGoods: TPlanet.Goods[Kind].Count := Value.  The original
+  // writes through the object even when it is nil; the port no-ops instead,
+  // which keeps the MS_Begin turn code (otherPlanet starts at 0) running.
+  registry.add("PlanetSetGoods", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 3, "PlanetSetGoods");
+    record_call(state, "PlanetSetGoods");
+    const std::size_t slot = goods_slot(av[2], "PlanetSetGoods");
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet != nullptr) {
+      planet->goods[slot].count = arg_int(av[3]);
+    }
+  });
+
+  // SF_BuildRuins: TRuins.Create + Init(StationType, Star, '') - a station
+  // ship in the star whose type id 13 (station_custom) inherits the
+  // ranger-center type id 6, exactly like TRuins.Init.  A nil star or an
+  // out-of-range kind yields the nil ship id 0.
+  registry.add("BuildRuins", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "BuildRuins");
+    record_call(state, "BuildRuins");
+    const std::uint32_t star = star_tag(state, av[1]);
+    const int kind = arg_int(av[2]);
+    av[0] = Value::from_dword(0);
+    if (star == 0 || kind < k_station_type_first ||
+        kind > k_station_type_last) {
+      return;
+    }
+    ShipInfo station;
+    station.id = static_cast<std::uint32_t>(state.ships.size()) + 1;
+    station.is_ruins = true;
+    station.type_id = kind == k_station_type_last
+                          ? static_cast<std::uint32_t>(k_station_type_first)
+                          : static_cast<std::uint32_t>(kind);
+    station.star = static_cast<std::int32_t>(star);
+    state.ships.push_back(station);
+    state.ships.back().handle = state.RegisterObject(
+        ScriptObjectKind::kShip, state.ships.back().id, station.name);
+    av[0] = Value::from_dword(state.ships.back().handle);
+  });
+
+  // SF_StarRuins: the one-argument form counts the star's ruin ships; the
+  // string form finds one by its type name override or its ship type name,
+  // the integer form by its zero-based index among the star's ruins.  A nil
+  // star exits without touching the result, like the original.
+  registry.add("StarRuins", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarRuins");
+    record_call(state, "StarRuins");
+    const std::uint32_t star = star_tag(state, av[1]);
+    if (star == 0) {
+      return;
+    }
+    if (argument_count(av) == 1) {
+      int count = 0;
+      for (const ShipInfo& ship : state.ships) {
+        if (in_star(ship, star)) {
+          ++count;
+        }
+      }
+      av[0] = Value::from_int(count);
+      return;
+    }
+    if (is_string(av[2])) {
+      const std::u16string name = ToUtf16(arg_text(av[2]));
+      for (const ShipInfo& ship : state.ships) {
+        if (in_star(ship, star) && star_ruins_match(state, ship, name)) {
+          av[0] = Value::from_dword(ship.handle);
+          return;
+        }
+      }
+      av[0] = Value::from_dword(0);
+      return;
+    }
+    const int wanted = arg_int(av[2]);
+    int found = -1;
+    for (const ShipInfo& ship : state.ships) {
+      if (!in_star(ship, star)) {
+        continue;
+      }
+      ++found;
+      if (found == wanted) {
+        av[0] = Value::from_dword(ship.handle);
+        return;
+      }
+    }
+    av[0] = Value::from_dword(0);
+  });
+
+  // SF_GetShipRuins: Ship.DockedTo, except for the player's RuinsProxy which
+  // answers with the docking saved before the proxy took over.  A nil ship
+  // reads as the nil ship id 0.
+  registry.add("GetShipRuins", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GetShipRuins");
+    record_call(state, "GetShipRuins");
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_dword(
+        ship == nullptr
+            ? 0
+            : (state.ruins_proxy == ship->handle
+                   ? state.ruins_saved_docked_to
+                   : ship->docked_to));
+  });
+
+  // SF_GoodsRuinsForBuy: TRuins.ForceGoodsForSale([Kind]) - restocks the
+  // station's shop slot around the market minimum price, stepping the
+  // station's own random state (float first, then the integer roll).
+  registry.add("GoodsRuinsForBuy", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "GoodsRuinsForBuy");
+    record_call(state, "GoodsRuinsForBuy");
+    ShipInfo& ship = require_ship(state, av[1], "GoodsRuinsForBuy");
+    const std::size_t slot = goods_slot(av[2], "GoodsRuinsForBuy");
+    const GoodsMarketRow& market = state.goods_market[slot];
+    PlanetGoodsSlot& goods = ship.shop_goods[slot];
+    const double factor = next_random_float_range(0.9, 1.1, ship.random_state);
+    refresh_goods_prices(goods,
+                         static_cast<float>(market.min_price * factor));
+    const int restock =
+        next_random_int_range(1, market.base_stock / 10 + 1, ship.random_state);
+    goods.count = std::max(goods.count + restock, market.base_stock / 10 + 1);
+  });
+
+  // SF_DecayGoods / SF_UpsurgeGoods: ForceGoodsScarcity / ForceGoodsSurplus
+  // on the object, which the original runs only `if Obj is TPlanet`; the
+  // port resolves the object through the planet table and no-ops anything
+  // else.  UpsurgeGoods keeps the original's copy-pasted 'Error.Script
+  // DecayGoods' arity message.
+  registry.add("DecayGoods", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "DecayGoods");
+    record_call(state, "DecayGoods");
+    const std::size_t slot = goods_slot(av[2], "DecayGoods");
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet != nullptr) {
+      force_goods_scarcity(state, *planet, slot);
+    }
+  });
+
+  registry.add("UpsurgeGoods", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "DecayGoods");
+    record_call(state, "UpsurgeGoods");
+    const std::size_t slot = goods_slot(av[2], "DecayGoods");
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet != nullptr) {
+      force_goods_surplus(state, *planet, slot);
+    }
+  });
+
+  // SF_NoTargetToShip: Ship.TargetingRestriction; the two-argument form sets
+  // it.  A nil ship exits without touching the result, like the original.
+  registry.add("NoTargetToShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "NoTargetToShip");
+    record_call(state, "NoTargetToShip");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(ship->targeting_restriction);
+    if (argument_count(av) > 1) {
+      ship->targeting_restriction = arg_int(av[2]);
+    }
+  });
+
+  // SF_OrderLanding: Ship.OrderLanding(target, absolute).  A nil ship is a
+  // no-op, like the `if Ship <> nil` guard of the Pascal original.
+  registry.add("OrderLanding", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "OrderLanding");
+    record_call(state, "OrderLanding");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    ship->landing_target = static_cast<std::int32_t>(arg_dword(av[2]));
+    ship->landing_absolute = argument_count(av) >= 3 && arg_int(av[3]) != 0;
+  });
+
+  // SF_OrderNone: Ship.OrderNone(False) cancels a queued landing order.
+  registry.add("OrderNone", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "OrderNone");
+    record_call(state, "OrderNone");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    ship->landing_target = -1;
+    ship->landing_absolute = false;
+  });
+
+  // SF_ShipFuelLow: the fuel tank is low while Fuel < Capacity.  The port has
+  // no nil-tank case; the defaults (0/0) read as "full tank".
+  registry.add("ShipFuelLow", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipFuelLow");
+    record_call(state, "ShipFuelLow");
+    ShipInfo& ship = require_ship(state, av[1], "ShipFuelLow");
+    av[0] = Value::from_int(ship.fuel < ship.fuel_capacity ? 1 : 0);
+  });
+
+  // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is
+  // round-half-to-even, so std::nearbyint matches it.  A hull without weight
+  // data reports no damage.
+  registry.add("HullDamage", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "HullDamage");
+    record_call(state, "HullDamage");
+    ShipInfo& ship = require_ship(state, av[1], "HullDamage");
+    av[0] = Value::from_int(
+        ship.hull_weight <= 0
+            ? 0
+            : 100 - static_cast<int>(
+                        std::nearbyint(static_cast<double>(ship.hull_points) *
+                                       100.0 / ship.hull_weight)));
+  });
+
+  // ---------------------------------------------------------------------
+  // D21: the ship/galaxy builtins the mission scripts call.  The seven MS_*
+  // containers of scripts.pkg reach for these before anything else, and each
+  // one aborts its code with "Not fun:<name>" when it is missing.
+  // ---------------------------------------------------------------------
+
+  // SF_HaveProgramm: GetPlayer.HasProgram(index) reads ProgramCounts, which
+  // SetProgramm writes.  The program index is a script variable holding an
+  // integer, so the argument is taken as an int, not as a ship id.
+  registry.add("HaveProgramm", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "HaveProgramm");
+    record_call(state, "HaveProgramm");
+    ShipInfo& player = require_ship(state, Value::from_dword(state.player_ship),
+                                    "HaveProgramm");
+    const int index = arg_int(av[1]);
+    av[0] = Value::from_int(index >= 0 &&
+                                    static_cast<std::size_t>(index) <
+                                        player.program_counts.size() &&
+                                    player.program_counts[index] > 0
+                                ? 1
+                                : 0);
+  });
+
+  // SF_SetProgramm: writes ProgramCounts[index] and reports the previous
+  // "has program" answer, exactly like the Pascal original.
+  registry.add("SetProgramm", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "SetProgramm");
+    record_call(state, "SetProgramm");
+    ShipInfo& player = require_ship(state, Value::from_dword(state.player_ship),
+                                    "SetProgramm");
+    const int index = arg_int(av[1]);
+    if (index < 0) {
+      av[0] = Value::from_int(0);
+      return;
+    }
+    const std::size_t slot = static_cast<std::size_t>(index);
+    if (player.program_counts.size() <= slot) {
+      player.program_counts.resize(slot + 1, 0);
+    }
+    av[0] = Value::from_int(player.program_counts[slot] > 0 ? 1 : 0);
+    player.program_counts[slot] = arg_int(av[2]);
+  });
+
+  // SF_ShipInHyperSpace: Ship.InHyperspace; with the second argument set the
+  // check walks Ship.DockedTo up to the ship that actually flies.
+  registry.add("ShipInHyperSpace", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipInHyperSpace");
+    record_call(state, "ShipInHyperSpace");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_int(0);
+    if (ship == nullptr) {
+      return;
+    }
+    if (argument_count(av) > 1 && arg_int(av[2]) != 0) {
+      while (ship->docked_to != 0) {
+        ShipInfo* parent = state.FindShip(ship->docked_to);
+        if (parent == nullptr) {
+          break;
+        }
+        ship = parent;
+      }
+    }
+    av[0] = Value::from_int(ship->in_hyperspace ? 1 : 0);
+  });
+
+  // SF_EtherIdAdd: CurrentScript.EtherIds.Add(key).
+  registry.add("EtherIdAdd", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "EtherIdAdd");
+    record_call(state, "EtherIdAdd");
+    EtherEntry entry;
+    entry.key = ToUtf16(arg_text(av[1]));
+    state.ethers.push_back(entry);
+  });
+
+  // SF_ShipInScript: HasScriptBindings or a queued AbsoluteScriptOrder.
+  registry.add("ShipInScript", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipInScript");
+    record_call(state, "ShipInScript");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_int(ship != nullptr &&
+                                    (ship->in_script ||
+                                     ship->absolute_script_order > 0)
+                                ? 1
+                                : 0);
+  });
+
+  // SF_OrderLock: reads/writes Ship.AbsoluteScriptOrder.
+  registry.add("OrderLock", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "OrderLock");
+    record_call(state, "OrderLock");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      av[0] = Value::from_int(0);
+      return;
+    }
+    av[0] = Value::from_int(ship->absolute_script_order);
+    if (argument_count(av) > 1) {
+      ship->absolute_script_order = arg_int(av[2]);
+    }
+  });
+
+  // SF_OrderJump: queues a jump to a star.  The port has no path overlay, so
+  // the observable part is the destination: the ship leaves its planet and
+  // its star becomes the target.
+  registry.add("OrderJump", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "OrderJump");
+    record_call(state, "OrderJump");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const std::int32_t target = static_cast<std::int32_t>(arg_dword(av[2]));
+    ship->star = target;
+    ship->planet = -1;
+    ship->in_space = false;
+  });
+
+  // SF_ShipIsPartner: Ship.PartnerShip, or the remaining partnership days
+  // when the second argument is non-zero.
+  registry.add("ShipIsPartner", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipIsPartner");
+    record_call(state, "ShipIsPartner");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = argument_count(av) > 1 && arg_int(av[2]) != 0
+                ? Value::from_int(ship->partnership_days)
+                : Value::from_dword(ship->partner);
+  });
+
+  // SF_ShipSetPartner: Ship.PartnerShip := partner.  The Pascal original also
+  // moves the ship between the player's pirate-partner lists; the port keeps
+  // only the link itself.
+  // SF_ShipSetPartner(ship, partner, days): Ship.PartnerShip and
+  // Ship.PartnershipDaysRemaining.  The TPirate.PiratePartners bookkeeping of
+  // the original needs the player's partner list, which the port has no copy
+  // of, so only the two ship fields are written.
+  registry.add("ShipSetPartner", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 3, "ShipSetPartner");
+    record_call(state, "ShipSetPartner");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    ship->partner = arg_dword(av[2]);
+    ship->partnership_days = arg_int(av[3]);
+  });
+
+  // SF_RelationToRanger: TPlanet/TShip.RangerRelations[ranger]; the optional
+  // third argument clamps the value into 0..100.  Ships and planets share the
+  // per-ranger table, so the first argument is resolved both ways.
+  registry.add("RelationToRanger",
+               [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "RelationToRanger");
+    record_call(state, "RelationToRanger");
+    const int ranger = arg_int(av[2]);
+    std::vector<std::int32_t>* relations =
+        ranger < 0 ? nullptr : ranger_relations_of(state, av[1]);
+    if (relations == nullptr) {
+      av[0] = Value::from_int(0);
+      return;
+    }
+    if (relations->size() <= static_cast<std::size_t>(ranger)) {
+      relations->resize(static_cast<std::size_t>(ranger) + 1, 0);
+    }
+    av[0] = Value::from_int((*relations)[ranger]);
+    if (argument_count(av) > 2) {
+      int value = arg_int(av[3]);
+      value = value < 0 ? 0 : (value > 100 ? 100 : value);
+      (*relations)[ranger] = value;
+    }
+  });
+
+  // SF_GetShipPirateRank: TNormalShip.PirateRank.
+  registry.add("GetShipPirateRank", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GetShipPirateRank");
+    record_call(state, "GetShipPirateRank");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_dword(
+        ship == nullptr ? 0 : static_cast<std::uint32_t>(ship->pirate_rank));
+  });
+
+  // SF_PlanetPirateClan: the MainPiratePlanet of the galaxy.
+  registry.add("PlanetPirateClan", [&state](BuiltinArgumentList& av) {
+    record_call(state, "PlanetPirateClan");
+    av[0] = Value::from_dword(state.main_pirate_planet);
+  });
+
+  // SF_CoalitionDefeated: Galaxy.CoalitionDefeatedTurn; passing 1 stamps the
+  // current turn, passing 0 clears it.
+  registry.add("CoalitionDefeated", [&state](BuiltinArgumentList& av) {
+    record_call(state, "CoalitionDefeated");
+    av[0] = Value::from_int(state.coalition_defeated_turn != 0 ? 1 : 0);
+    if (argument_count(av) > 0) {
+      state.coalition_defeated_turn =
+          arg_int(av[1]) != 0 ? state.turn : 0;
+    }
+  });
+
+  // SF_Rnd: NextRandomIntRange(low, high[, seed]).  The port has no copy of
+  // Galaxy.RandomState, so the state carries its own LCG; an explicit seed
+  // argument replaces it for that single call, like the Pascal original.
+  registry.add("Rnd", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "Rnd");
+    record_call(state, "Rnd");
+    const int low = arg_int(av[1]);
+    const int high = arg_int(av[2]);
+    std::uint32_t seed = static_cast<std::uint32_t>(state.random_state);
+    if (argument_count(av) > 2) {
+      seed = arg_dword(av[3]);
+    }
+    seed = seed * 1103515245u + 12345u;
+    state.random_state = static_cast<std::int32_t>(seed);
+    const int span = high > low ? high - low + 1 : 1;
+    av[0] = Value::from_int(low + static_cast<int>((seed >> 5) %
+                                                   static_cast<std::uint32_t>(span)));
+  });
+
+  // SF_RobotSupport: RobotInterface.Support() == 0.
+  registry.add("RobotSupport", [&state](BuiltinArgumentList& av) {
+    record_call(state, "RobotSupport");
+    av[0] = Value::from_int(state.robot_support ? 1 : 0);
+  });
+
+  // SF_NoDropToShip: Ship.NoDrop.
+  registry.add("NoDropToShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "NoDropToShip");
+    record_call(state, "NoDropToShip");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      av[0] = Value::from_int(0);
+      return;
+    }
+    av[0] = Value::from_int(ship->no_drop ? 1 : 0);
+    if (argument_count(av) > 1) {
+      ship->no_drop = arg_int(av[2]) != 0;
+    }
+  });
+
+  // SF_NoScanToShip/SF_NoTalkToShip: with no ship argument (or a small
+  // integer) they read/write GetPlayer.ScanLocked/TalkLocked, otherwise the
+  // per-ship flag.
+  auto lock_flag = [&state](BuiltinArgumentList& av, const char* name,
+                            bool ShipInfo::*flag, bool* player_flag) {
+    record_call(state, name);
+    if (argument_count(av) == 0) {
+      av[0] = Value::from_int(*player_flag ? 1 : 0);
+      return;
+    }
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      av[0] = Value::from_int(*player_flag ? 1 : 0);
+      *player_flag = arg_int(av[1]) != 0;
+      return;
+    }
+    av[0] = Value::from_int(ship->*flag ? 1 : 0);
+    if (argument_count(av) > 1) {
+      ship->*flag = arg_int(av[2]) != 0;
+    }
+  };
+
+  registry.add("NoScanToShip",
+               [lock_flag, &state](BuiltinArgumentList& av) {
+                 lock_flag(av, "NoScanToShip", &ShipInfo::no_scan,
+                           &state.scan_locked);
+               });
+  registry.add("NoTalkToShip",
+               [lock_flag, &state](BuiltinArgumentList& av) {
+                 lock_flag(av, "NoTalkToShip", &ShipInfo::no_talk,
+                           &state.talk_locked);
+               });
+
+  // SF_CoordX/SF_CoordY/ShipSetCoords: Ship.Position.  The Pascal originals
+  // dispatch over ships, items, script places, planets, stars and asteroids;
+  // the port only has ship positions, so the other objects report 0.
+  registry.add("CoordX", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CoordX");
+    record_call(state, "CoordX");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_int(ship == nullptr ? 0 : ship->x);
+    if (ship != nullptr && argument_count(av) > 1) {
+      ship->x = arg_int(av[2]);
+    }
+  });
+  registry.add("CoordY", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CoordY");
+    record_call(state, "CoordY");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_int(ship == nullptr ? 0 : ship->y);
+    if (ship != nullptr && argument_count(av) > 1) {
+      ship->y = arg_int(av[2]);
+    }
+  });
+  registry.add("ShipSetCoords", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ShipSetCoords");
+    record_call(state, "ShipSetCoords");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    ship->x = arg_int(av[2]);
+    ship->y = arg_int(av[3]);
+  });
+
+  // SF_ShipTypeN: Ship.TypeId, the numeric half of SF_ShipType.
+  registry.add("ShipTypeN", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipTypeN");
+    record_call(state, "ShipTypeN");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_dword(ship == nullptr ? 0 : ship->type_id);
+  });
+
+  // SF_ShipDestroyType(kind): queues DestroyQueued for the ships of that
+  // type.  The port ships no ShipTypeNames table, so the kind is compared
+  // against ShipInfo::type_id directly.
+  registry.add("ShipDestroyType", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipDestroyType");
+    record_call(state, "ShipDestroyType");
+    const std::uint32_t kind = arg_dword(av[1]);
+    for (auto& ship : state.ships) {
+      if (ship.type_id == kind) {
+        ship.destroy_queued = true;
+      }
+    }
+  });
+
+  // SF_GalaxyStar(index): Galaxy.Stars[index] as a handle, 0 when out of
+  // range.
+  registry.add("GalaxyStar", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "GalaxyStar");
+    record_call(state, "GalaxyStar");
+    const int index = arg_int(av[1]);
+    av[0] = Value::from_dword(
+        index < 0 || static_cast<std::size_t>(index) >= state.stars.size()
+            ? 0
+            : state.stars[static_cast<std::size_t>(index)].handle);
+  });
+
+  // SF_GalaxyShipId: Galaxy.NextShipId, the id the next ship gets.
+  registry.add("GalaxyShipId", [&state](BuiltinArgumentList& av) {
+    record_call(state, "GalaxyShipId");
+    av[0] = Value::from_int(static_cast<int>(state.next_ship_id));
+  });
+
+  // SF_StarShips(star[, index]): the ship count of a star, or the handle of
+  // its index-th ship.
+  registry.add("StarShips", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarShips");
+    record_call(state, "StarShips");
+    const StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      av[0] = Value::from_int(0);
+      return;
+    }
+    std::vector<const ShipInfo*> ships;
+    for (const auto& ship : state.ships) {
+      if (ship.star == static_cast<std::int32_t>(star->handle)) {
+        ships.push_back(&ship);
+      }
+    }
+    if (argument_count(av) == 1) {
+      av[0] = Value::from_int(static_cast<int>(ships.size()));
+      return;
+    }
+    const int index = arg_int(av[2]);
+    av[0] = Value::from_dword(
+        index >= 0 && static_cast<std::size_t>(index) < ships.size()
+            ? ships[static_cast<std::size_t>(index)]->handle
+            : 0);
+  });
+
+  // SF_PlanetToStar: TPlanet.CurrentStar.
+  registry.add("PlanetToStar", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "PlanetToStar");
+    record_call(state, "PlanetToStar");
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    av[0] = Value::from_dword(planet == nullptr
+                                  ? 0
+                                  : static_cast<std::uint32_t>(planet->star));
+    // planet->star already stores the star handle (D22).
+  });
+
+  // SF_NearCivilPlanet(ship): the closest owned planet of the ship's star.
+  // The port stores no planet coordinates, so the first owned planet of that
+  // star wins, which matches the original for single-planet systems.
+  registry.add("NearCivilPlanet", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "NearCivilPlanet");
+    record_call(state, "NearCivilPlanet");
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_dword(0);
+    if (ship == nullptr) {
+      return;
+    }
+    for (const auto& planet : state.planets) {
+      if (planet.owner != 6 && planet.star == ship->star) {
+        av[0] = Value::from_dword(planet.handle);
+        return;
+      }
+    }
+  });
+
+  // SF_IdToShip/SF_IdToPlanet: Galaxy.IdToShip/IdToPlanet lookups by the
+  // object's own Id.
+  registry.add("IdToShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "IdToShip");
+    record_call(state, "IdToShip");
+    const std::uint32_t id = arg_dword(av[1]);
+    for (const auto& ship : state.ships) {
+      if (ship.galaxy_id == id &&
+          (!ship.destroyed || (argument_count(av) > 1 && arg_int(av[2]) != 0))) {
+        av[0] = Value::from_dword(ship.handle);
+        return;
+      }
+    }
+    av[0] = Value::from_dword(0);
+  });
+
+  registry.add("IdToPlanet", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "IdToPlanet");
+    record_call(state, "IdToPlanet");
+    const std::uint32_t id = arg_dword(av[1]);
+    for (const auto& planet : state.planets) {
+      if (planet.galaxy_id == id) {
+        av[0] = Value::from_dword(planet.handle);
+        return;
+      }
+    }
+    av[0] = Value::from_dword(0);
+  });
+
+  // SF_BlazerLanding: Galaxy.BlazerLandingPlanetId.  The original also drops
+  // the Blazer's weapon targets; the port keeps no weapons, so only the id
+  // sticks.
+  registry.add("BlazerLanding", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "BlazerLanding");
+    record_call(state, "BlazerLanding");
+    state.blazer_landing_planet = arg_dword(av[1]);
+  });
+
+  // SF_BlazerSelfDestruction/SF_KellerLeave/SF_Terron*: each stamps the
+  // current turn on the matching Galaxy field; 0 means "never happened".
+  registry.add("BlazerSelfDestruction", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "BlazerSelfDestruction");
+    state.blazer_self_destruct_turn = state.turn;
+  });
+
+  registry.add("KellerKill", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "KellerKill");
+    state.keller_finish_requested = true;
+  });
+
+  registry.add("KellerLeave", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "KellerLeave");
+    state.keller_leave_turn = state.turn;
+  });
+
+  // SF_KellerNewResearch: Galaxy.KellerResearchTargetStarId.
+  registry.add("KellerNewResearch", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "KellerNewResearch");
+    record_call(state, "KellerNewResearch");
+    state.keller_research_star = arg_dword(av[1]);
+  });
+
+  registry.add("TerronWeaponLock", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "TerronWeaponLock");
+    state.terron_weapon_lock_turn = state.turn;
+  });
+
+  registry.add("TerronGrowLock", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "TerronGrowLock");
+    state.terron_grow_lock_turn = state.turn;
+  });
+
+  registry.add("TerronLandingLock", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "TerronLandingLock");
+    state.terron_landing_lock_turn = state.turn;
+  });
+
+  registry.add("TerronToStar", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "TerronToStar");
+    state.terron_to_star_turn = state.turn;
+  });
+
+  // SF_BuyTranclucator: Planet.SpawnTranclucator returns the new ship.  The
+  // port has no equipment table, so the spawned ship carries the planet's
+  // star and nothing else.
+  registry.add("BuyTranclucator", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BuyTranclucator");
+    record_call(state, "BuyTranclucator");
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    av[0] = Value::from_dword(0);
+    if (planet == nullptr) {
+      return;
+    }
+    const std::uint32_t ship = state.AddShip(u"Tranclucator", -1);
+    ShipInfo& spawned = *state.ShipFor(ship);
+    spawned.star = planet->star;
+    spawned.planet = static_cast<std::int32_t>(planet->handle);
+    av[0] = Value::from_dword(ship);
+  });
+
+  // SF_Chameleon: the ship's graph swap.  Chameleon(ship, 'GraphName') reads
+  // the current graph, any other name installs it, and the empty name clears
+  // the chameleon.  A nil ship means the player.
+  registry.add("Chameleon", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "Chameleon");
+    record_call(state, "Chameleon");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      ship = state.ShipFor(state.player_ship);
+    }
+    if (ship == nullptr) {
+      return;
+    }
+    if (argument_count(av) < 2) {
+      ship->script_chameleon = false;
+      return;
+    }
+    const std::u16string graph = ToUtf16(arg_text(av[2]));
+    if (graph.empty()) {
+      ship->script_chameleon = false;
+      return;
+    }
+    if (graph == u"GraphName") {
+      av[0] = Value::from_string(ToUtf8(ship->graph_name));
+      return;
+    }
+    ship->graph_name = graph;
+    ship->script_chameleon = true;
+  });
+
+  // --- D22: object names and the dialog/item entry points -------------
+  //
+  // SF_Name/SF_ShortName read the object's name through the handle, which is
+  // what makes the kind dispatch of the original work without a class
+  // hierarchy: TShip.GetFullName prefixes the localized type name, every other
+  // object answers with its own name, and an unknown handle answers
+  // 'NameError' exactly like the original's fall-through.
+  registry.add("Name", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "Name");
+    record_call(state, "Name");
+    av[0] = Value::from_string(ToUtf8(object_full_name(state, av[1])));
+  });
+
+  registry.add("ShortName", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShortName");
+    record_call(state, "ShortName");
+    av[0] = Value::from_string(ToUtf8(object_short_name(state, av[1])));
+  });
+
+  // SF_SetName: TShip/TPlanet/TStar take .Name, TItem takes .NameOverride.
+  // The port keeps one name per object record, so both forms write it and the
+  // short name falls back to it.
+  registry.add("SetName", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "SetName");
+    record_call(state, "SetName");
+    ScriptObject* object = state.ObjectAt(arg_dword(av[1]));
+    if (object == nullptr) {
+      throw ScriptError("Error.Script SetName: nil object");
+    }
+    object->name = ToUtf16(arg_text(av[2]));
+    object->short_name.clear();
+    if (object->kind == ScriptObjectKind::kShip) {
+      if (ShipInfo* ship = state.ShipFor(arg_dword(av[1]))) {
+        ship->name = object->name;
+      }
+    } else if (object->kind == ScriptObjectKind::kPlanet) {
+      if (PlanetInfo* planet = state.PlanetFor(arg_dword(av[1]))) {
+        planet->name = object->name;
+      }
+    } else if (object->kind == ScriptObjectKind::kStar) {
+      if (StarInfo* star = state.StarFor(arg_dword(av[1]))) {
+        star->name = object->name;
+      }
+    } else if (object->kind == ScriptObjectKind::kItem) {
+      if (ScriptItemInfo* item = state.ItemFor(arg_dword(av[1]))) {
+        item->name = object->name;
+      }
+    }
+  });
+
+  // SF_Dialog(id, objects...): the partial form of the original.  The port has
+  // no star map screen and no talk dialog runner, so the builtin records the
+  // dialog id and the call instead of running the dialog; it answers 1 when the
+  // id is non-zero (or at least one object argument is present) and every
+  // object resolves, 0 otherwise.  Dialog(0) is the no-op of the original.
+  registry.add("Dialog", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "Dialog");
+    record_call(state, "Dialog");
+    av[0] = Value::from_int(0);
+    // argument_count excludes the result slot, so the object arguments are
+    // av[2..count]; Count := Length(av) - 2 of the original is count - 1.
+    const std::size_t count = argument_count(av);
+    const std::int32_t id = arg_int(av[1]);
+    if (count < 2) {
+      return;
+    }
+    if (count == 2 && id == 0) {
+      return;
+    }
+    for (std::size_t index = 2; index <= count; ++index) {
+      if (state.ObjectAt(arg_dword(av[index])) == nullptr) {
+        return;
+      }
+    }
+    av[0] = Value::from_int(1);
+    state.current_dialog = id;
+  });
+
+  // SF_UselessItemCreate(name, script_item, place): TUselessItem.Create bound
+  // to a script item and a place.  The port keeps no positions, so the item is
+  // registered under its name and the two handles are recorded; the place
+  // argument is a plain 1-based index into ScriptFunState::places.
+  registry.add("UselessItemCreate", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 3, "UselessItemCreate");
+    record_call(state, "UselessItemCreate");
+    const std::u16string name = ToUtf16(arg_text(av[1]));
+    const std::int32_t script_item = static_cast<std::int32_t>(arg_dword(av[2]));
+    const std::int32_t place = arg_int(av[3]);
+    if (place < 1 || static_cast<std::size_t>(place) > state.places.size()) {
+      throw ScriptError("Error.Script UselessItemCreate place");
+    }
+    const std::uint32_t handle = state.AddItem(name);
+    ScriptItemInfo& item = *state.ItemFor(handle);
+    item.script_item = script_item;
+    item.place = place;
+    av[0] = Value::from_dword(handle);
+  });
+
+  return registry;
+}
+
+} // namespace srhd::game::script_fun

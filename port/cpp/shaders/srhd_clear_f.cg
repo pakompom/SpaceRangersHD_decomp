@@ -1,0 +1,4 @@
+half4 main() : COLOR
+{
+    return half4(0.0705882h, 0.0941176h, 0.1254902h, 1.0h);
+}

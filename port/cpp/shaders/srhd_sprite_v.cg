@@ -1,0 +1,8 @@
+float4 main(float2 position : POSITION,
+            float2 uv : TEXCOORD0,
+            uniform float4 uScreen,
+            out float2 vuv : TEXCOORD0) : POSITION
+{
+    vuv = uv;
+    return float4(position * uScreen.xy + uScreen.zw, 0.0f, 1.0f);
+}

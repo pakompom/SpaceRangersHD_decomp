@@ -10,11 +10,31 @@ the original game, its assets, or third-party software.
 - © 2024 СНК-Games.
 
 The MIT license covers original project-authored material in `toolchain/`,
-`tests/`, `docs/`, `.github/`, and the root files listed in `LICENSE`.
+`tests/`, `docs/`, `.github/`, `port/cpp/` (excluding `port/cpp/third_party/`,
+which keeps its own licenses), and the root files listed in `LICENSE`.
 It excludes `source/`, `reference/`, `toolchain/delphi/native-*.tsv`, and any
 recovered or third-party material elsewhere in the repository. Existing notices
 and license terms continue to apply, including Walied Othman's notices and terms
 in FGInt and FGIntRSA.
+
+Adapted `port/cpp/` files derived from `platform/vita` of the Max Payne 2 Vita
+project (`/home/ing156/projects/maxPayne2VitaPC`, branch `t017-main-core-cpu`,
+commit `98ef8a62805d07abd2dad48f52dda5e368f25b18`) are provided under the MIT
+license by permission of the code owner (ing156, 2026-12-08), with attribution
+to that project and commit. The files covered are:
+
+- `platform/vita/gxm_common.h`, `platform/vita/gxm_common.c`,
+  `platform/vita/tex_gpu.h`, `platform/vita/tex_gpu.c`;
+- if needed: `platform/vita/shaders/clear_v.cg`, `platform/vita/shaders/clear_f.cg`,
+  and build glue from `platform/vita/CMakeLists.txt` (lines 35–122, 135–143,
+  145–152).
+
+This permission covers only the adapted source code listed above. No Max Payne 2
+game assets, `.gxp` shaders, or scene, game and module code are transferred or
+licensed here.
+
+Sony's `psp2cgc.exe` is a proprietary tool used externally for shader builds and
+is not distributed with this project.
 
 Delphi, its runtime libraries, and the downloaded tools remain subject to their
 respective owners' terms. Download locations identify reproducible inputs and
