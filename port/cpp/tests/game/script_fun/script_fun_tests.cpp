@@ -25,6 +25,8 @@ using srhd::game::script_fun::EtherEntry;
 using srhd::game::script_fun::GalaxyEventEntry;
 using srhd::game::script_fun::PlanetGoodsSlot;
 using srhd::game::script_fun::ScriptFunState;
+using srhd::game::script_fun::ScriptItemClass;
+using srhd::game::script_fun::ScriptItemObject;
 using srhd::game::script_fun::ScriptObjectKind;
 using srhd::game::script_fun::ShipInfo;
 using srhd::game::script_fun::ToUtf8;
@@ -1685,6 +1687,368 @@ void test_object_model_builtins() {
         "UselessItemCreate raises on an unknown place");
 }
 
+void test_item_builtins() {
+  ScriptFunState state;
+  Program program = make_program(
+      "food = CreateGoods(1, 3);\n"
+      "arms = CreateGoods(6, 5);\n"
+      "wild = CreateGoods(9, 5);\n"
+      "hull = CreateHull(2, 250, 3, 2);\n"
+      "pirate = CreateHull(1, 100, 1, 7, 1, 1);\n"
+      "weapon = CreateEquipment(53, 20, 10, 2);\n"
+      "cistern = CreateEquipment(72, 10, 4, 2);\n"
+      "tanks = CreateEquipment(43, 15, 5, 2);\n"
+      "custom = CreateCustomWeapon('IonCannon', 20, 9, 2);\n"
+      "relic = CreateCustomArt('Relic', 15, 500, 3);\n"
+      "art = CreateArt(10, 2);\n"
+      "mm = CreateMM(3);\n"
+      "nodes = CreateNodes(10, 1);\n"
+      "rock = CreateCustomCountableItem('Rock', 7);\n"
+      "zond = CreateZond(4, 4, 3, 3, 3);\n"
+      "quest = CreateQuestItem('Usl_AncientCrystal');\n",
+      state);
+  declare(program, {"food", "arms", "wild", "hull", "pirate", "weapon",
+                    "cistern", "tanks", "custom", "relic", "art", "mm",
+                    "nodes", "rock", "zond", "quest"});
+  program.run();
+
+  const std::uint32_t food = program.variable("food").as_dword();
+  const std::uint32_t arms = program.variable("arms").as_dword();
+  const std::uint32_t wild = program.variable("wild").as_dword();
+  const std::uint32_t hull = program.variable("hull").as_dword();
+  const std::uint32_t pirate = program.variable("pirate").as_dword();
+  const std::uint32_t weapon = program.variable("weapon").as_dword();
+  const std::uint32_t cistern = program.variable("cistern").as_dword();
+  const std::uint32_t tanks = program.variable("tanks").as_dword();
+  const std::uint32_t custom = program.variable("custom").as_dword();
+  const std::uint32_t relic = program.variable("relic").as_dword();
+  const std::uint32_t art = program.variable("art").as_dword();
+  const std::uint32_t mm = program.variable("mm").as_dword();
+  const std::uint32_t nodes = program.variable("nodes").as_dword();
+  const std::uint32_t rock = program.variable("rock").as_dword();
+  const std::uint32_t zond = program.variable("zond").as_dword();
+  const std::uint32_t quest = program.variable("quest").as_dword();
+
+  check_equal(state.item_objects.size(), 16,
+              "every creator appends exactly one record");
+  check(food == 1 && arms == 2 && wild == 3 && hull == 4 && pirate == 5 &&
+            weapon == 6 && cistern == 7 && tanks == 8 && custom == 9 &&
+            relic == 10 && art == 11 && mm == 12 && nodes == 13 &&
+            rock == 14 && zond == 15 && quest == 16,
+        "the creators hand back the handles in call order");
+
+  // SF_CreateGoods: Quantity and Weight both take the stack count, and Cost is
+  // priced through GoodsMarket[Kind].AveragePrice.
+  const ScriptItemObject& goods = *state.ItemObjectFor(arms);
+  check(goods.cls == ScriptItemClass::kGoods, "CreateGoods builds TGoods");
+  check_equal(goods.item_type, 6, "the goods kind stays the TItemType");
+  check_equal(goods.quantity, 5, "CreateGoods records the quantity");
+  check_equal(goods.weight, 5, "TGoods.Init sets Weight := Quantity");
+  check_equal(goods.cost, 500, "the stack is priced at the market average");
+  check_equal(state.ItemObjectFor(food)->cost, 120,
+              "every goods kind prices itself from its own market row");
+  check_equal(state.ItemObjectFor(wild)->cost, 0,
+              "a kind without a market row costs nothing");
+
+  // SF_CreateHull: THull.Init ties HullPoints to Weight and leaves Cost and
+  // Armor to the hull series tables the port has no copy of.
+  const ScriptItemObject& shell = *state.ItemObjectFor(hull);
+  check(shell.cls == ScriptItemClass::kHull, "CreateHull builds THull");
+  check_equal(shell.item_type, 42, "a hull keeps the t_Hull type");
+  check_equal(shell.weight, 250, "the hull capacity is its weight");
+  check_equal(shell.hull_points, 250, "HullPoints follows the capacity");
+  check_equal(shell.hull_type, 2, "the hull type is stored verbatim");
+  check_equal(shell.level, 3, "the hull level is stored verbatim");
+  check_equal(shell.owner, 2, "the hull owner is stored verbatim");
+  check(shell.hull_series == -1, "an unlisted hull has no series");
+  check_equal(shell.cost, 0, "the hull cost needs the series table");
+  const ScriptItemObject& raider = *state.ItemObjectFor(pirate);
+  check_equal(raider.hull_series, 1, "CreateHull stores the series argument");
+  check(raider.pirate_built, "the pirate flag of CreateHull is stored");
+  check_equal(raider.owner, 7, "a pirate hull records its owner");
+
+  // SF_CreateEquipment: CreateGeneratedEquipment clamps the level to 1..8 and
+  // builds t_Hull..t_CustomWeapon; a custom weapon never reaches its Init.
+  check_equal(state.ItemObjectFor(weapon)->level, 8,
+              "CreateEquipment clamps the level to 8");
+  check(state.ItemObjectFor(weapon)->cls == ScriptItemClass::kWeapon,
+        "t_Weapon4 builds TWeapon");
+  check_equal(state.ItemObjectFor(cistern)->cost, 100,
+              "TCistern.Init prices a cistern at ten per unit");
+  check(state.ItemObjectFor(cistern)->cls == ScriptItemClass::kCistern,
+        "t_Cistern takes its own branch");
+  check_equal(state.ItemObjectFor(cistern)->level, 4,
+              "a cistern level is not clamped");
+  check(state.ItemObjectFor(tanks)->cls == ScriptItemClass::kEquipment,
+        "t_FuelTanks builds plain TEquipment");
+  check_equal(state.ItemObjectFor(tanks)->weight, 15,
+              "the equipment weight is stored verbatim");
+
+  Program nil_equipment = make_program(
+      "a = CreateEquipment(68, 20, 5, 2);\n"
+      "b = CreateEquipment(0, 1, 1, 1);\n"
+      "c = CreateEquipment(69, 1, 1, 1);\n"
+      "d = CreateArt(0, 1);\n",
+      state);
+  declare(nil_equipment, {"a", "b", "c", "d"});
+  nil_equipment.run();
+  check_equal(nil_equipment.variable("a").as_dword(), 17,
+              "CreateEquipment returns the custom weapon it allocated");
+  check(state.ItemObjectFor(17)->cls == ScriptItemClass::kCustomWeapon,
+        "t_CustomWeapon builds TCustomWeapon");
+  check_equal(state.ItemObjectFor(17)->weight, 0,
+              "a custom weapon from CreateEquipment skips its Init");
+  check_equal(nil_equipment.variable("b").as_dword(), 0,
+              "CreateEquipment refuses a goods kind");
+  check_equal(nil_equipment.variable("c").as_dword(), 0,
+              "CreateEquipment refuses a kind above t_CustomWeapon");
+  check_equal(nil_equipment.variable("d").as_dword(), 0,
+              "CreateArt refuses a kind outside the artefact range");
+
+  // The custom and artefact creators keep the config name and the passed
+  // weight/cost; the artefact weight comes from GetAverageItemSize.
+  const ScriptItemObject& cannon = *state.ItemObjectFor(custom);
+  check(cannon.cls == ScriptItemClass::kCustomWeapon,
+        "CreateCustomWeapon builds TCustomWeapon");
+  check_equal(cannon.item_type, 68, "a custom weapon keeps t_CustomWeapon");
+  check_equal(state.ItemObjectFor(custom)->level, 9,
+             "CreateCustomWeapon does not clamp the level");
+  check_text(ToUtf8(cannon.config_name), "IonCannon",
+             "the custom weapon keeps its config name");
+  check_equal(state.ItemObjectFor(relic)->weight, 15,
+              "CreateCustomArt stores the weight");
+  check_equal(state.ItemObjectFor(relic)->cost, 500,
+              "CreateCustomArt stores the cost");
+  check(state.ItemObjectFor(relic)->cls == ScriptItemClass::kArtefactCustom,
+        "t_Artefact builds TArtefactCustom");
+  check_equal(state.ItemObjectFor(art)->weight, 12,
+              "CreateArt weighs the artefact at its average size");
+  check_equal(state.ItemObjectFor(art)->cost, 0,
+              "the artefact cost needs the per-type scales");
+  check_equal(state.ItemObjectFor(art)->owner, 2,
+              "CreateArt stores the owner");
+
+  // SF_CreateMM stores the template index one-based and weighs the module at
+  // one; SF_CreateNodes/SF_CreateCustomCountableItem are broken stacks.
+  check_equal(state.ItemObjectFor(mm)->micro_module_index, 4,
+             "CreateMM stores the zero-based index one-based");
+  check_equal(state.ItemObjectFor(mm)->weight, 1,
+             "a micro module weighs one");
+  check_equal(state.ItemObjectFor(mm)->owner, 6,
+             "a micro module is owned by the uninhabited race");
+  check_equal(state.ItemObjectFor(nodes)->quantity, 10,
+             "CreateNodes records the stack count");
+  check_equal(state.ItemObjectFor(nodes)->cost, 100,
+             "CreateNodes prices a node at ten");
+  check_equal(state.ItemObjectFor(nodes)->owner, 5,
+             "CreateNodes is owned by the Dominators");
+  check_equal(state.ItemObjectFor(nodes)->subrace, 1,
+             "CreateNodes stores the series argument");
+  check(state.ItemObjectFor(nodes)->broken,
+        "a countable stack starts broken");
+  check_equal(state.ItemObjectFor(rock)->cost, 7,
+             "a countable item costs its stack count");
+  check_equal(state.ItemObjectFor(rock)->owner, 6,
+              "a custom countable item is uninhabited");
+
+  // SF_CreateZond: TSatellite.InitGenerated rolls the exploration rates, and
+  // the port keeps what the call sites pass.
+  check(state.ItemObjectFor(zond)->cls == ScriptItemClass::kSatellite,
+        "CreateZond builds TSatellite");
+  check_equal(state.ItemObjectFor(zond)->owner, 4,
+              "CreateZond stores the owner");
+  check_equal(state.ItemObjectFor(zond)->satellite_type, 4,
+              "the satellite kind is TSatellite.SatelliteTypeId");
+  check_equal(state.ItemObjectFor(zond)->subrace, 0,
+              "a satellite carries no DominatorSeries");
+  check_equal(state.ItemObjectFor(zond)->land_exploration, 3,
+              "CreateZond stores the exploration rates");
+
+  // SF_CreateQuestItem: TUselessItem reads its weight and cost from a config
+  // block the port has no copy of, and a negative owner leaves the default.
+  check(state.ItemObjectFor(quest)->cls == ScriptItemClass::kUselessItem,
+        "CreateQuestItem builds TUselessItem");
+  check_equal(state.ItemObjectFor(quest)->item_type, 70,
+              "a quest item keeps t_UselessItem");
+  check_equal(state.ItemObjectFor(quest)->owner, 6,
+              "a quest item defaults to the uninhabited owner");
+  check_text(ToUtf8(state.ItemObjectFor(quest)->config_name),
+             "Usl_AncientCrystal", "CreateQuestItem keeps the config name");
+  check_equal(state.ItemObjectFor(quest)->weight, 0,
+              "the quest item weight needs the config block");
+
+  Program quest_owner = make_program(
+      "a = CreateQuestItem('Rock', 2);\n"
+      "b = CreateQuestItem('Rock', -1);\n",
+      state);
+  declare(quest_owner, {"a", "b"});
+  quest_owner.run();
+  check_equal(state.ItemObjectFor(quest_owner.variable("a").as_dword())->owner,
+              2, "CreateQuestItem takes an explicit owner");
+  check_equal(state.ItemObjectFor(quest_owner.variable("b").as_dword())->owner,
+              6, "a negative owner leaves the default");
+
+  // The third argument of CreateGoods is TGoods.NaturalFlag.
+  Program natural = make_program(
+      "a = CreateGoods(1, 3, 1);\nb = CreateGoods(1, 3);\n", state);
+  declare(natural, {"a", "b"});
+  natural.run();
+  check(state.ItemObjectFor(natural.variable("a").as_dword())->natural,
+        "CreateGoods stores the natural flag");
+  check(!state.ItemObjectFor(natural.variable("b").as_dword())->natural,
+        "a goods stack is natural only when asked for");
+
+  // The readers resolve a physical handle and a TScriptItem handle alike.
+  Program readers = make_program(
+      "a = ItemType(2);\n"
+      "b = ItemType(0);\n"
+      "c = ItemCost(2);\n"
+      "d = ItemOwner(4);\n"
+      "e = ItemSize(2);\n"
+      "f = ItemSize(2, 'Count');\n"
+      "g = ItemSize(14, 'Count');\n"
+      "h = ItemSubrace(13);\n"
+      "i = ItemSubrace(2);\n"
+      "j = ItemIsBroken(13);\n"
+      "k = ItemIsBroken(2);\n"
+      "l = ItemFullName(16);\n"
+      "m = ItemFullName(2);\n"
+      "n = ItemDestroy(2);\n",
+      state);
+  declare(readers, {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k",
+                    "l", "m", "n"});
+  readers.run();
+  check_equal(readers.variable("a").as_int(), 6, "ItemType reads the type");
+  check_equal(readers.variable("b").as_int(), 0,
+              "ItemType answers 0 for a nil item");
+  check_equal(readers.variable("c").as_int(), 500, "ItemCost reads the cost");
+  check_equal(readers.variable("d").as_int(), 2, "ItemOwner reads the owner");
+  check_equal(readers.variable("e").as_int(), 5, "ItemSize reads the weight");
+  check_equal(readers.variable("f").as_int(), 5,
+              "ItemSize(item, 'Count') reads the quantity of goods");
+  check_equal(readers.variable("g").as_int(), 7,
+              "ItemSize(item, 'Count') reads the stack of a countable item");
+  check_equal(readers.variable("h").as_int(), 1,
+              "ItemSubrace reads a countable item like an equipment");
+  check_equal(readers.variable("i").as_int(), 0,
+              "ItemSubrace reads nothing out of a goods item");
+  check_equal(readers.variable("j").as_int(), 1,
+              "ItemIsBroken reports a broken stack");
+  check_equal(readers.variable("k").as_int(), 0,
+              "ItemIsBroken reports an unbroken goods item");
+  check_text(readers.variable("l").as_string(), "Usl_AncientCrystal",
+             "ItemFullName answers the config name");
+  check_text(readers.variable("m").as_string(), "",
+             "ItemFullName is empty without a config name");
+  check_equal(readers.variable("n").as_int(), 0,
+              "ItemDestroy reads a fresh DestroyFlag");
+
+  // The setters report the previous value and then write, like every SF_Item*
+  // of the original.
+  Program setters = make_program(
+      "a = ItemCost(2, 700);\n"
+      "b = ItemOwner(4, 7);\n"
+      "c = ItemDestroy(2, 1);\n"
+      "d = ItemSubrace(13, 2);\n",
+      state);
+  declare(setters, {"a", "b", "c", "d"});
+  setters.run();
+  check_equal(setters.variable("a").as_int(), 500,
+              "ItemCost answers the old cost");
+  check_equal(state.ItemObjectFor(arms)->cost, 700,
+              "ItemCost writes the new cost");
+  check_equal(setters.variable("b").as_int(), 2,
+              "ItemOwner answers the old owner");
+  check_equal(state.ItemObjectFor(hull)->owner, 7,
+              "ItemOwner writes the new owner");
+  check_equal(setters.variable("c").as_int(), 0,
+              "ItemDestroy answers the old flag");
+  check_equal(state.ItemObjectFor(arms)->destroy_flag, 1,
+              "ItemDestroy writes the new flag");
+  check_equal(state.ItemObjectFor(nodes)->subrace, 2,
+              "ItemSubrace writes the new series");
+
+  // ItemSize rescales Cost along with the stack, and the goods path rescales
+  // twice, which is what the native comment about the countable-item offset
+  // documents.
+  Program resize = make_program(
+      "ItemSize(2, 10);\n"
+      "ItemSize(14, 5, 'Count');\n",
+      state);
+  declare(resize, {});
+  resize.run();
+  check_equal(state.ItemObjectFor(arms)->cost, 2800,
+              "the goods rescale runs twice");
+  check_equal(state.ItemObjectFor(arms)->quantity, 10,
+              "the goods resize sets the quantity");
+  check_equal(state.ItemObjectFor(arms)->weight, 10,
+              "the goods resize sets the weight");
+  check_equal(state.ItemObjectFor(rock)->cost, 5,
+              "the countable rescale runs once");
+  check_equal(state.ItemObjectFor(rock)->quantity, 5,
+              "a counted resize sets the stack count");
+  check_equal(state.ItemObjectFor(rock)->weight, 5,
+              "the unit size is one, so the weight follows the count");
+
+  // A TScriptItem handle unwraps to its physical item, the way
+  // `if Obj is TScriptItem then Item := TScriptItem(Obj).Item` does.
+  const std::uint32_t binding = state.AddItem(u"Asteroid");
+  state.ItemFor(binding)->item = food;
+  Program unwrapped = make_program(
+      "a = ItemType(b);\nc = ItemCost(b);\n", state);
+  declare(unwrapped, {"a", "b", "c"});
+  unwrapped.variables()["b"] = Value::from_dword(binding);
+  unwrapped.run();
+  check_equal(unwrapped.variable("a").as_int(), 1,
+              "a TScriptItem handle reads its item type");
+  check_equal(unwrapped.variable("c").as_int(), 120,
+              "a TScriptItem handle reads its item cost");
+
+  // SF_FreeItem marks the record freed: every reader then answers as for nil,
+  // while the record itself stays so the handle keeps resolving.
+  Program freed = make_program(
+      "FreeItem(2);\n"
+      "a = ItemType(2);\n"
+      "c = ItemCost(2);\n"
+      "e = ItemSize(2);\n"
+      "l = ItemFullName(2);\n"
+      "n = ItemDestroy(2);\n"
+      "FreeItem(2);\n"
+      "FreeItem(0);\n",
+      state);
+  declare(freed, {"a", "c", "e", "l", "n"});
+  freed.run();
+  check_equal(freed.variable("a").as_int(), 0,
+              "a freed item reads as nil for ItemType");
+  check_equal(freed.variable("c").as_int(), 0,
+              "a freed item reads as nil for ItemCost");
+  check_equal(freed.variable("e").as_int(), 0,
+              "a freed item reads as nil for ItemSize");
+  check_text(freed.variable("l").as_string(), "",
+             "a freed item reads as nil for ItemFullName");
+  check_equal(freed.variable("n").as_int(), 0,
+              "a freed item reads as nil for ItemDestroy");
+  check(state.ItemObjectFor(arms)->freed, "FreeItem marks the record");
+  check_equal(state.item_objects.size(), 21,
+              "FreeItem keeps the records");
+  check_equal(state.ItemFor(binding)->item, food,
+              "FreeItem(physical) does not touch an unrelated binding");
+
+  Program bad_arity = make_program("CreateGoods(1);", state);
+  declare(bad_arity, {});
+  check(throws_script_error(bad_arity),
+        "CreateGoods raises without a quantity");
+  Program bad_arity_two = make_program("CreateQuestItem();", state);
+  declare(bad_arity_two, {});
+  check(throws_script_error(bad_arity_two),
+        "CreateQuestItem raises without a name");
+  Program bad_arity_three = make_program("ItemType();", state);
+  declare(bad_arity_three, {});
+  check(throws_script_error(bad_arity_three), "ItemType raises without an item");
+  check_equal(state.CallCount("CreateGoods"), 5, "CreateGoods records calls");
+  check_equal(state.CallCount("ItemType"), 4, "ItemType records calls");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -1970,6 +2334,7 @@ int main() {
   test_galaxy_builtins_errors();
   test_mission_flag_builtins();
   test_object_model_builtins();
+  test_item_builtins();
   test_array_builtins();
 
   if (failures != 0) {

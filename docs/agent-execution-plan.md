@@ -287,7 +287,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 модель объектов и `Name`/`ShortName`/`SetName`/`Dialog`/`UselessItemCreate` —
 [`docs/d22-object-model-status.md`](d22-object-model-status.md),
 семейство `Array*` и расклад ячеек корпуса —
-[`docs/d23-array-status.md`](d23-array-status.md):
+[`docs/d23-array-status.md`](d23-array-status.md),
+модель `TItem` и создатели/читатели предмета —
+[`docs/d24-item-status.md`](d24-item-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -58,7 +58,7 @@ struct GoodsMarketRow {
 
 // D22 object model.  The original passes TObject pointers around, so
 // SF_Name/SF_ShortName/SF_SetName/Dialog know the kind of their argument by
-// its class.  The port has four separate vectors, so every object also gets a
+// its class.  The port has separate vectors, so every object also gets a
 // handle: the 1-based index into ScriptFunState::objects.  Handles are the
 // only values scripts pass between bindings; the per-collection `id` stays
 // kind-local and is what the vectors are indexed with.
@@ -67,7 +67,8 @@ enum class ScriptObjectKind {
   kStar,
   kPlanet,
   kShip,
-  kItem,
+  kItem,          // TScriptItem: the quest-engine binding of an item
+  kPhysicalItem,  // TItem: what the Create* bindings of D24 hand back
 };
 
 struct ScriptObject {
@@ -79,12 +80,158 @@ struct ScriptObject {
 
 // TScriptItem / TUselessItem: an item the mission script created.  The port
 // keeps no item table, so an item is a name plus the script item and place
-// handles UselessItemCreate was called with.
+// handles UselessItemCreate was called with; since D24 it can also wrap the
+// physical TItem a Create* binding produced (ScriptItemObject).
 struct ScriptItemInfo {
   std::uint32_t id = 0;
   std::u16string name;
   std::int32_t script_item = -1;  // handle of the binding item, -1 = none
   std::int32_t place = -1;        // TScriptPlace index, -1 = unplaced
+  // D24: TScriptItem.Item, the handle of the physical TItem this binding
+  // wraps; 0 = nil, which is what ItemExist/LinkItemToScript test.
+  std::uint32_t item = 0;
+};
+
+// D24 item model.  TItem is a class hierarchy in source/game/aItem.pas:
+//
+//   TItem
+//     TGoods
+//     TEquipment
+//       TEquipmentWithActCode -> TArtefact -> TArtefactCustom
+//                              TUselessItem
+//       TWeapon -> TCustomWeapon
+//       TCountableItem -> TProtoplasm
+//       THull, TFuelTanks, TEngine, TRadar, TScaner, TRepairRobot, TCargoHook,
+//       TDefGenerator, TCistern, TSatellite, TMicroModule, TTreasureMap
+//
+// Only TGoods descends from TItem without going through TEquipment, so
+// `Item is TEquipment` holds for every class the port creates except goods -
+// which is why ItemSubrace and ItemIsBroken answer for countable and quest
+// items too.  The SF_Item* builtins dispatch on the hierarchy with Delphi `is`,
+// and SF_AddItemToShip dispatches on it in declaration order (goods, countable,
+// hull, artefact, equipment).  A record therefore keeps the most derived class
+// and the predicates below answer the `is` questions, so the dispatch order of
+// the original survives without a virtual table.
+enum class ScriptItemClass {
+  kNone = 0,  // a nil or freed item
+  kGoods,
+  kCountable,
+  kProtoplasm,
+  kUselessItem,
+  kEquipment,
+  kCistern,
+  kSatellite,
+  kHull,
+  kArtefact,
+  kArtefactCustom,
+  kWeapon,
+  kCustomWeapon,
+  kMicroModule,
+  kTreasureMap,
+};
+
+inline constexpr bool item_is_goods(ScriptItemClass cls) {
+  return cls == ScriptItemClass::kGoods;
+}
+
+// TCountableItem and its TProtoplasm descendant.
+inline constexpr bool item_is_countable(ScriptItemClass cls) {
+  return cls == ScriptItemClass::kCountable ||
+         cls == ScriptItemClass::kProtoplasm;
+}
+
+inline constexpr bool item_is_equipment(ScriptItemClass cls) {
+  switch (cls) {
+  case ScriptItemClass::kCountable:
+  case ScriptItemClass::kProtoplasm:
+  case ScriptItemClass::kUselessItem:
+  case ScriptItemClass::kEquipment:
+  case ScriptItemClass::kCistern:
+  case ScriptItemClass::kSatellite:
+  case ScriptItemClass::kHull:
+  case ScriptItemClass::kArtefact:
+  case ScriptItemClass::kArtefactCustom:
+  case ScriptItemClass::kWeapon:
+  case ScriptItemClass::kCustomWeapon:
+  case ScriptItemClass::kMicroModule:
+  case ScriptItemClass::kTreasureMap:
+    return true;
+  default:
+    return false;
+  }
+}
+
+inline constexpr bool item_is_artefact(ScriptItemClass cls) {
+  return cls == ScriptItemClass::kArtefact ||
+         cls == ScriptItemClass::kArtefactCustom;
+}
+
+inline constexpr bool item_is_weapon(ScriptItemClass cls) {
+  return cls == ScriptItemClass::kWeapon ||
+         cls == ScriptItemClass::kCustomWeapon;
+}
+
+// TItemType (source/game/aConst.pas), the 76 item kinds.  Only the bounds the
+// item builtins dispatch on are named here.
+inline constexpr std::int32_t k_item_type_goods_first = 0;  // t_Food
+inline constexpr std::int32_t k_item_type_goods_last = 7;   // t_Narcotics
+inline constexpr std::int32_t k_item_type_artefact = 8;     // t_Artefact
+inline constexpr std::int32_t k_item_type_artefact2 = 9;    // t_Artefact2
+inline constexpr std::int32_t k_item_type_artefact_first = 10;  // t_ArtefactHull
+inline constexpr std::int32_t k_item_type_artefact_last = 41;   // t_ArtFastRacks
+inline constexpr std::int32_t k_item_type_hull = 42;
+inline constexpr std::int32_t k_item_type_equipment_first = 43;  // t_FuelTanks
+inline constexpr std::int32_t k_item_type_equipment_last = 49;   // t_DefGenerator
+inline constexpr std::int32_t k_item_type_weapon_first = 50;     // t_Weapon1
+inline constexpr std::int32_t k_item_type_weapon_last = 67;      // t_Weapon18
+inline constexpr std::int32_t k_item_type_custom_weapon = 68;
+inline constexpr std::int32_t k_item_type_protoplasm = 69;
+inline constexpr std::int32_t k_item_type_useless_item = 70;
+inline constexpr std::int32_t k_item_type_micro_module = 71;
+inline constexpr std::int32_t k_item_type_cistern = 72;
+inline constexpr std::int32_t k_item_type_satellite = 73;
+inline constexpr std::int32_t k_item_type_treasure_map = 74;
+inline constexpr std::int32_t k_item_type_useless_countable = 75;
+
+// OwnerInfo (source/game/aGalaxyStruct.pas); the two owners the creators
+// default to.  PlanetInfo::owner starts at oiUninhabited for the same reason.
+inline constexpr std::uint32_t k_owner_uninhabited = 6;  // oiUninhabited
+inline constexpr std::uint32_t k_owner_dominator = 5;    // oiDominator
+
+// TItem: the physical object the Create* bindings return and the SF_Item*
+// builtins read.  Handles live in ScriptFunState::objects like every other
+// object; `id` is the 1-based index into ScriptFunState::item_objects.
+struct ScriptItemObject {
+  std::uint32_t id = 0;
+  std::uint32_t handle = 0;      // ScriptFunState::objects index + 1
+  ScriptItemClass cls = ScriptItemClass::kNone;
+  std::uint32_t item_type = 0;   // TItemType
+  std::u16string config_name;    // ConfigBlockName of the quest/custom items
+  std::uint32_t script_item = 0;  // TItem.ScriptItem, 0 = nil (D25 LinkItemToScript)
+  std::uint32_t owner = k_owner_uninhabited;  // OwnerId
+  std::uint32_t subrace = 0;     // TEquipment.DominatorSeries (TDominatorSeries)
+  std::int32_t weight = 0;
+  std::int32_t cost = 0;
+  std::int32_t level = 0;        // TEquipment.TechLevel
+  std::int32_t quantity = 0;     // TGoods.Quantity / TCountableItem.StackCount
+  bool natural = false;          // TGoods.NaturalFlag (CreateGoods)
+  std::int32_t hull_points = 0;  // THull.HullPoints, which equals Weight
+  std::int32_t hull_type = 0;    // THull.HullType
+  std::int32_t hull_series = -1;  // THull.HullSeries, -1 = none
+  std::int32_t micro_module_index = 0;  // TMicroModule.MicroModuleIndex, 1-based
+  std::int32_t satellite_type = 0;  // TSatellite.SatelliteTypeId (CreateZond)
+  std::int32_t destroy_flag = 0;  // TItem.DestroyFlag (ItemDestroy)
+  // TSatellite exploration rates (CreateZond); the port reads no satellite
+  // screen yet, so nothing consumes them.
+  std::int32_t water_exploration = 0;
+  std::int32_t land_exploration = 0;
+  std::int32_t hill_exploration = 0;
+  bool pirate_built = false;      // THull.PirateBuilt
+  bool broken = false;            // TEquipment/TArtefact.BrokenFlag <> 0
+  // TItem.Free: the record stays so its handle keeps resolving, but every
+  // reader treats it as nil, which is what the dangling pointer of the
+  // original behaves like in practice.
+  bool freed = false;
 };
 
 // TScriptPlace: the position an item is created at.  Places are not TObjects,
@@ -237,6 +384,9 @@ class ScriptFunState {
   // star from a planet the way TObject's class does in the original.
   std::vector<ScriptObject> objects;
   std::vector<ScriptItemInfo> items;    // id = index + 1 (D22)
+  // D24: the physical TItem records the Create* bindings hand back, in
+  // creation order; id = index + 1, handle = ScriptFunState::objects index + 1.
+  std::vector<ScriptItemObject> item_objects;
   std::vector<ScriptPlaceInfo> places;  // id = index + 1 (D22)
   std::vector<std::int32_t> group_ships;  // group index -> ship id, 0 = empty
   std::vector<std::uint8_t> tips;       // Tips(i) / TipsState(i)
@@ -323,6 +473,10 @@ class ScriptFunState {
                         std::int32_t y = 0);
   // Adds a script item; returns its script handle (D22).
   std::uint32_t AddItem(const std::u16string& name);
+  // Adds a physical item of the given class and TItemType; `name` is its
+  // ConfigBlockName and doubles as the object name SF_Name reads (D24).
+  std::uint32_t AddItemObject(ScriptItemClass cls, std::uint32_t item_type,
+                              const std::u16string& name = std::u16string{});
   // Adds a script place; returns its 1-based index (D22).
   std::uint32_t AddPlace(const std::u16string& name, std::int32_t star = 0,
                          std::int32_t radius = 0);
@@ -342,6 +496,10 @@ class ScriptFunState {
   const StarInfo* StarFor(std::uint32_t handle) const;
   ScriptItemInfo* ItemFor(std::uint32_t handle);
   const ScriptItemInfo* ItemFor(std::uint32_t handle) const;
+  // Resolves a handle to the physical item record; nullptr on a kind mismatch.
+  // A freed record still resolves, so FreeItem can mark it (D24).
+  ScriptItemObject* ItemObjectFor(std::uint32_t handle);
+  const ScriptItemObject* ItemObjectFor(std::uint32_t handle) const;
   const ShipInfo* FindShip(std::uint32_t id) const;
   ShipInfo* FindShip(std::uint32_t id);
   const PlanetInfo* FindPlanet(std::uint32_t id) const;

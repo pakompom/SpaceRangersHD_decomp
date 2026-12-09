@@ -243,6 +243,120 @@ void record_call(ScriptFunState& state, const std::string& name) {
   state.calls.push_back(name);
 }
 
+// The item builtins take a TItem handle or a TScriptItem handle and unwrap the
+// binding the way the original does (`if Obj is TScriptItem then Item :=
+// TScriptItem(Obj).Item`).  A freed record reads as nil, which is what the
+// dangling pointer of the original behaves like once the item is gone.
+ScriptItemObject* resolve_item(ScriptFunState& state, const Value& value) {
+  const std::uint32_t handle = arg_dword(value);
+  if (handle == 0) {
+    return nullptr;
+  }
+  if (ScriptItemObject* item = state.ItemObjectFor(handle)) {
+    return item->freed ? nullptr : item;
+  }
+  const ScriptItemInfo* binding = state.ItemFor(handle);
+  if (binding == nullptr || binding->item == 0) {
+    return nullptr;
+  }
+  ScriptItemObject* item = state.ItemObjectFor(binding->item);
+  return item != nullptr && !item->freed ? item : nullptr;
+}
+
+// CreateItemByType (source/game/aItem.pas): the class a TItemType constructs.
+// Outside those ranges no class covers the type and the original raises (or,
+// natively, allocates without raising), which the port reports as kNone.
+ScriptItemClass item_class_of_type(std::uint32_t item_type) {
+  if (item_type >= k_item_type_goods_first &&
+      item_type <= k_item_type_goods_last) {
+    return ScriptItemClass::kGoods;
+  }
+  if (item_type >= k_item_type_artefact_first &&
+      item_type <= k_item_type_artefact_last) {
+    return item_type == k_item_type_artefact ||
+                   item_type == k_item_type_artefact2
+               ? ScriptItemClass::kArtefactCustom
+               : ScriptItemClass::kArtefact;
+  }
+  switch (item_type) {
+  case k_item_type_hull:
+    return ScriptItemClass::kHull;
+  case k_item_type_protoplasm:
+    return ScriptItemClass::kProtoplasm;
+  case k_item_type_useless_item:
+    return ScriptItemClass::kUselessItem;
+  case k_item_type_micro_module:
+    return ScriptItemClass::kMicroModule;
+  case k_item_type_cistern:
+    return ScriptItemClass::kCistern;
+  case k_item_type_satellite:
+    return ScriptItemClass::kSatellite;
+  case k_item_type_useless_countable:
+    return ScriptItemClass::kCountable;
+  case k_item_type_treasure_map:
+    return ScriptItemClass::kTreasureMap;
+  default:
+    break;
+  }
+  if (item_type >= k_item_type_weapon_first &&
+      item_type <= k_item_type_weapon_last) {
+    return ScriptItemClass::kWeapon;
+  }
+  if (item_type == k_item_type_custom_weapon) {
+    return ScriptItemClass::kCustomWeapon;
+  }
+  if (item_type >= k_item_type_equipment_first &&
+      item_type <= k_item_type_equipment_last) {
+    return ScriptItemClass::kEquipment;
+  }
+  return ScriptItemClass::kNone;
+}
+
+// GetAverageItemSize (source/game/aConst.pas) for the artefact types it names
+// inline; the equipment and weapon branches read runtime variables and the
+// WeaponInfos table the port has no copy of, so they stay zero.
+int average_item_size(std::uint32_t item_type) {
+  static constexpr std::int32_t k_sizes[] = {
+      12,  // t_ArtefactHull
+      4,   // t_ArtefactFuel
+      12,  // t_ArtefactSpeed
+      7,   // t_ArtefactPower
+      10,  // t_ArtefactRadar
+      8,   // t_ArtefactScaner
+      10,  // t_ArtefactDroid
+      3,   // t_ArtefactNano
+      3,   // t_ArtefactHook
+      12,  // t_ArtefactDef
+      5,   // t_ArtefactAnalyzer
+      10,  // t_ArtefactMiniExpl
+      20,  // t_ArtefactAntigrav
+      3,   // t_ArtefactTransmitter
+      5,   // t_ArtefactBomb
+      50,  // t_ArtefactTranclucator
+      5,   // t_ArtDefToEnergy
+      8,   // t_ArtEnergyPulse
+      5,   // t_ArtEnergyDef
+      10,  // t_ArtSplinter
+      5,   // t_ArtDecelerate
+      6,   // t_ArtMissileDef
+      6,   // t_ArtForsage
+      7,   // t_ArtWeaponToSpeed
+      5,   // t_ArtGiperJump
+      3,   // t_ArtBlackHole
+      9,   // t_ArtDefToArms1
+      7,   // t_ArtDefToArms2
+      3,   // t_ArtArtefactor
+      2,   // t_ArtBio
+      15,  // t_ArtPDTurret
+      10,  // t_ArtFastRacks
+  };
+  if (item_type < k_item_type_artefact_first ||
+      item_type > k_item_type_artefact_last) {
+    return 0;
+  }
+  return k_sizes[item_type - k_item_type_artefact_first];
+}
+
 // SF_Array*: the array family of aScriptFun.  TVarArrayEC keeps one ordered
 // cell list that may also carry names, while the port splits ordered cells
 // (ArrayData::items) from named ones (ArrayData::named).  The positional
@@ -713,6 +827,39 @@ const ScriptItemInfo* ScriptFunState::ItemFor(std::uint32_t handle) const {
              ? (object->id > items.size()
                     ? nullptr
                     : &items[object->id - 1])
+             : nullptr;
+}
+
+std::uint32_t ScriptFunState::AddItemObject(ScriptItemClass cls,
+                                            std::uint32_t item_type,
+                                            const std::u16string& name) {
+  ScriptItemObject item;
+  item.id = static_cast<std::uint32_t>(item_objects.size()) + 1;
+  item.cls = cls;
+  item.item_type = item_type;
+  item.config_name = name;
+  item_objects.push_back(item);
+  item_objects.back().handle = RegisterObject(ScriptObjectKind::kPhysicalItem,
+                                              item_objects.back().id, name);
+  return item_objects.back().handle;
+}
+
+ScriptItemObject* ScriptFunState::ItemObjectFor(std::uint32_t handle) {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kPhysicalItem
+             ? (object->id > item_objects.size()
+                    ? nullptr
+                    : &item_objects[object->id - 1])
+             : nullptr;
+}
+
+const ScriptItemObject* ScriptFunState::ItemObjectFor(
+    std::uint32_t handle) const {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kPhysicalItem
+             ? (object->id > item_objects.size()
+                    ? nullptr
+                    : &item_objects[object->id - 1])
              : nullptr;
 }
 
@@ -2274,6 +2421,440 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     if (!has_seed) {
       state.random_state = static_cast<std::int32_t>(seed);
     }
+  });
+
+  // D24 item creators.  Every one of them appends a ScriptItemObject and
+  // hands back its handle, which is what the scripts store in quest_item and
+  // later pass to AddItemToShip/AddItemToStorage/ItemIn.
+
+  // SF_CreateGoods(kind, quantity[, natural]): TGoods.Init sets Quantity and
+  // Weight := Quantity and prices the stack through GoodsMarket[Kind].
+  // AveragePrice, which the port carries verbatim in ScriptFunState::
+  // goods_market.  The third argument is TGoods.NaturalFlag.
+  registry.add("CreateGoods", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CreateGoods");
+    record_call(state, "CreateGoods");
+    const std::int32_t kind = arg_int(av[1]);
+    const int quantity = arg_int(av[2]);
+    const std::uint32_t handle =
+        state.AddItemObject(ScriptItemClass::kGoods,
+                            static_cast<std::uint32_t>(kind));
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    item.quantity = quantity;
+    item.weight = quantity;
+    if (argument_count(av) > 2) {
+      item.natural = arg_int(av[3]) != 0;
+    }
+    if (kind >= 0 && kind < static_cast<std::int32_t>(k_goods_slot_count)) {
+      item.cost = state.goods_market[static_cast<std::size_t>(kind)]
+                      .average_price * quantity;
+    }
+  });
+
+  // SF_CreateHull(hull_type, capacity, level, owner[, series, pirate_built]):
+  // THull.Init with Weight := Capacity and HullPoints := Weight.  Armor and
+  // Cost come from CalculateGeneratedArmor/CalculateGeneratedCost, which read
+  // the hull series and equipment tables the port has no copy of, so both stay
+  // zero; a series argument is stored but ApplySeriesSizeAndCost needs
+  // HullSeriesDefinitions and does not rescale anything here.
+  registry.add("CreateHull", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "CreateHull");
+    record_call(state, "CreateHull");
+    const std::int32_t hull_type = arg_int(av[1]);
+    const int capacity = arg_int(av[2]);
+    const int level = arg_int(av[3]);
+    const std::uint32_t owner = arg_dword(av[4]);
+    const std::uint32_t handle =
+        state.AddItemObject(ScriptItemClass::kHull, k_item_type_hull);
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    item.weight = capacity;
+    item.hull_points = capacity;
+    item.hull_type = hull_type;
+    item.level = level;
+    item.owner = owner;
+    item.hull_series = -1;
+    if (argument_count(av) > 4) {
+      item.hull_series = arg_int(av[5]);
+    }
+    if (argument_count(av) > 5) {
+      item.pirate_built = arg_int(av[6]) != 0;
+    }
+  });
+
+  // SF_CreateEquipment(kind, weight, level, owner): t_Cistern gets its own
+  // branch (TCistern.Init(Level, Weight, Owner), i.e. Fuel := Level and
+  // Capacity := Weight); every other kind goes through CreateGeneratedEquipment,
+  // which clamps the level to 1..8 and only builds types t_Hull..t_CustomWeapon.
+  // A custom weapon reaches CreateItemByType but never its Init - the case of
+  // CreateGeneratedEquipment only calls Exception.Create, which does not raise -
+  // so the port hands back a record whose weight, level and owner stay at their
+  // constructor defaults, exactly like the leaked instance of the original.
+  registry.add("CreateEquipment", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "CreateEquipment");
+    record_call(state, "CreateEquipment");
+    const std::int32_t kind = arg_int(av[1]);
+    const int weight = arg_int(av[2]);
+    const int level = arg_int(av[3]);
+    const std::uint32_t owner = arg_dword(av[4]);
+    av[0] = Value::from_dword(0);
+    if (kind == k_item_type_cistern) {
+      const std::uint32_t handle =
+          state.AddItemObject(ScriptItemClass::kCistern, k_item_type_cistern);
+      av[0] = Value::from_dword(handle);
+      ScriptItemObject& cistern = *state.ItemObjectFor(handle);
+      cistern.weight = weight;
+      cistern.cost = 10 * weight;
+      cistern.level = level;
+      cistern.owner = owner;
+      return;
+    }
+    if (kind < k_item_type_hull || kind > k_item_type_custom_weapon) {
+      return;
+    }
+    const ScriptItemClass cls =
+        item_class_of_type(static_cast<std::uint32_t>(kind));
+    const std::uint32_t handle =
+        state.AddItemObject(cls, static_cast<std::uint32_t>(kind));
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    if (cls == ScriptItemClass::kCustomWeapon) {
+      return;
+    }
+    const int actual_level = level < 1 ? 1 : (level > 8 ? 8 : level);
+    item.weight = weight;
+    item.level = actual_level;
+    item.owner = owner;
+    if (cls == ScriptItemClass::kHull) {
+      item.hull_points = weight;
+    }
+  });
+
+  // SF_CreateCustomWeapon(name, weight, level, owner): the config name picks
+  // the WeaponInfos row, which the port has no copy of, so the item keeps the
+  // custom weapon type and the passed weight/level/owner.  InitCustom does not
+  // clamp the level, unlike CreateGeneratedEquipment.
+  registry.add("CreateCustomWeapon", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "CreateCustomWeapon");
+    record_call(state, "CreateCustomWeapon");
+    const std::u16string name = ToUtf16(arg_text(av[1]));
+    const int weight = arg_int(av[2]);
+    const int level = arg_int(av[3]);
+    const std::uint32_t owner = arg_dword(av[4]);
+    const std::uint32_t handle =
+        state.AddItemObject(ScriptItemClass::kCustomWeapon,
+                            k_item_type_custom_weapon, name);
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    item.weight = weight;
+    item.level = level;
+    item.owner = owner;
+  });
+
+  // SF_CreateCustomArt(name, weight, cost, owner): TArtefactCustom with the
+  // three Data slots cleared and the name/weight/cost/owner taken verbatim.
+  registry.add("CreateCustomArt", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "CreateCustomArt");
+    record_call(state, "CreateCustomArt");
+    const std::u16string name = ToUtf16(arg_text(av[1]));
+    const int weight = arg_int(av[2]);
+    const int cost = arg_int(av[3]);
+    const std::uint32_t owner = arg_dword(av[4]);
+    const std::uint32_t handle =
+        state.AddItemObject(ScriptItemClass::kArtefactCustom,
+                            k_item_type_artefact, name);
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    item.weight = weight;
+    item.cost = cost;
+    item.owner = owner;
+  });
+
+  // SF_CreateArt(kind, owner): CreateConfiguredArtefactByItemType, which only
+  // answers for types t_ArtefactHull..t_ArtFastRacks and weighs the artefact at
+  // GetAverageItemSize.  TArtefact.Init then rolls extra weight and cost from
+  // per-type scales and the galaxy random stream; the port keeps the base size
+  // and leaves the roll out, so the cost stays zero.
+  registry.add("CreateArt", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CreateArt");
+    record_call(state, "CreateArt");
+    const std::int32_t kind = arg_int(av[1]);
+    const std::uint32_t owner = arg_dword(av[2]);
+    av[0] = Value::from_dword(0);
+    if (kind < k_item_type_artefact_first || kind > k_item_type_artefact_last) {
+      return;
+    }
+    const std::uint32_t handle = state.AddItemObject(
+        item_class_of_type(static_cast<std::uint32_t>(kind)),
+        static_cast<std::uint32_t>(kind));
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    item.weight = average_item_size(static_cast<std::uint32_t>(kind));
+    item.owner = owner;
+  });
+
+  // SF_CreateMM(index): TMicroModule.Init stores the zero-based template index
+  // one-based, fixes Weight at 1 and prices the module from
+  // MicroModuleTemplates[].Priority plus the tech level.  Without that table
+  // the cost stays zero; the index and the uninhabited owner are real.
+  registry.add("CreateMM", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CreateMM");
+    record_call(state, "CreateMM");
+    const int index = arg_int(av[1]);
+    const std::uint32_t handle =
+        state.AddItemObject(ScriptItemClass::kMicroModule,
+                            k_item_type_micro_module);
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    item.micro_module_index = index + 1;
+    item.weight = 1;
+    item.owner = k_owner_uninhabited;
+  });
+
+  // SF_CreateNodes(count[, series, drop]): TProtoplasm.Init - a countable stack
+  // whose unit size is one, priced at ten per node and owned by the Dominators,
+  // and broken from the start like every countable item.
+  registry.add("CreateNodes", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CreateNodes");
+    record_call(state, "CreateNodes");
+    const int count = arg_int(av[1]);
+    const std::uint32_t handle =
+        state.AddItemObject(ScriptItemClass::kProtoplasm,
+                            k_item_type_protoplasm);
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    item.quantity = count;
+    item.weight = count;
+    item.cost = count * 10;
+    item.owner = k_owner_dominator;
+    item.broken = true;
+    if (argument_count(av) > 1) {
+      item.subrace = static_cast<std::uint32_t>(arg_int(av[2]));
+    }
+  });
+
+  // SF_CreateCustomCountableItem(name[, count, drop]): TCountableItem.Init with
+  // a unit size of one, so Weight and Cost both default to the stack count.
+  registry.add("CreateCustomCountableItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CreateCustomCountableItem");
+    record_call(state, "CreateCustomCountableItem");
+    const std::u16string name = ToUtf16(arg_text(av[1]));
+    int count = 1;
+    if (argument_count(av) > 1) {
+      count = arg_int(av[2]);
+    }
+    const std::uint32_t handle =
+        state.AddItemObject(ScriptItemClass::kCountable,
+                            k_item_type_useless_countable, name);
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    item.quantity = count;
+    item.weight = count;
+    item.cost = count;
+    item.owner = k_owner_uninhabited;
+    item.broken = true;
+  });
+
+  // SF_CreateZond(kind, owner[, water, land, hill]): TSatellite.InitGenerated
+  // rolls the exploration rates from the satellite type table and the galaxy
+  // random stream; the port keeps the five arguments as they come, which is
+  // what every shipped call site passes anyway (CreateZond(4, 4, 3, 3, 3)).
+  // The kind is TSatellite.SatelliteTypeId, not a DominatorSeries.
+  registry.add("CreateZond", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CreateZond");
+    record_call(state, "CreateZond");
+    const std::int32_t kind = arg_int(av[1]);
+    const std::uint32_t owner = arg_dword(av[2]);
+    const std::uint32_t handle =
+        state.AddItemObject(ScriptItemClass::kSatellite,
+                            k_item_type_satellite);
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    item.owner = owner;
+    item.satellite_type = kind;
+    if (argument_count(av) > 4) {
+      item.water_exploration = arg_int(av[3]);
+      item.land_exploration = arg_int(av[4]);
+      item.hill_exploration = arg_int(av[5]);
+    }
+  });
+
+  // SF_CreateQuestItem(name[, owner]): TUselessItem.Init, whose weight and cost
+  // come from the UselessItems config block the port has no copy of.  The
+  // owner defaults to oiUninhabited and a negative second argument leaves it
+  // there, exactly like the original.
+  registry.add("CreateQuestItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CreateQuestItem");
+    record_call(state, "CreateQuestItem");
+    const std::u16string name = ToUtf16(arg_text(av[1]));
+    const std::uint32_t handle =
+        state.AddItemObject(ScriptItemClass::kUselessItem,
+                            k_item_type_useless_item, name);
+    av[0] = Value::from_dword(handle);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    if (argument_count(av) > 1) {
+      const int owner = arg_int(av[2]);
+      if (owner >= 0) {
+        item.owner = static_cast<std::uint32_t>(owner);
+      }
+    }
+  });
+
+  // SF_FreeItem(item): Item.Free, which also clears the TScriptItem link.  The
+  // record stays so the handle keeps resolving, but resolve_item reports a
+  // freed item as nil.
+  registry.add("FreeItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "FreeItem");
+    record_call(state, "FreeItem");
+    const std::uint32_t handle = arg_dword(av[1]);
+    if (ScriptItemObject* item = state.ItemObjectFor(handle)) {
+      if (item->script_item != 0) {
+        if (ScriptItemInfo* binding = state.ItemFor(item->script_item)) {
+          binding->item = 0;
+        }
+        item->script_item = 0;
+      }
+      item->freed = true;
+      return;
+    }
+    if (ScriptItemInfo* binding = state.ItemFor(handle)) {
+      ScriptItemObject* item = state.ItemObjectFor(binding->item);
+      if (item != nullptr) {
+        item->freed = true;
+      }
+      binding->item = 0;
+    }
+  });
+
+  // SF_ItemDestroy(item[, flag]): TItem.DestroyFlag, the flag the galaxy reads
+  // when it decides whether to drop the item on destruction.
+  registry.add("ItemDestroy", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemDestroy");
+    record_call(state, "ItemDestroy");
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    av[0] = Value::from_int(item != nullptr ? item->destroy_flag : 0);
+    if (item != nullptr && argument_count(av) > 1) {
+      item->destroy_flag = arg_int(av[2]);
+    }
+  });
+
+  // SF_ItemType(item): Ord(Item.ItemType), 0 for a nil item.
+  registry.add("ItemType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemType");
+    record_call(state, "ItemType");
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    av[0] = Value::from_dword(
+        item != nullptr ? item->item_type : 0u);
+  });
+
+  // SF_ItemOwner(item[, owner]): Item.OwnerId.
+  registry.add("ItemOwner", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemOwner");
+    record_call(state, "ItemOwner");
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    av[0] = Value::from_dword(item != nullptr ? item->owner : 0u);
+    if (item != nullptr && argument_count(av) > 1) {
+      item->owner = arg_dword(av[2]);
+    }
+  });
+
+  // SF_ItemSubrace(item[, series]): TEquipment.DominatorSeries.  The original
+  // casts the argument to TEquipment, so only a TGoods reads past the object
+  // it was handed; the port stores the field on every record and reports zero
+  // for goods.
+  registry.add("ItemSubrace", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemSubrace");
+    record_call(state, "ItemSubrace");
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    const bool equipment = item != nullptr && item_is_equipment(item->cls);
+    av[0] = Value::from_dword(equipment ? item->subrace : 0u);
+    if (equipment && argument_count(av) > 1) {
+      item->subrace = arg_dword(av[2]);
+    }
+  });
+
+  // SF_ItemCost(item[, cost]): Item.Cost.
+  registry.add("ItemCost", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemCost");
+    record_call(state, "ItemCost");
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    av[0] = Value::from_dword(
+        item != nullptr ? static_cast<std::uint32_t>(item->cost) : 0u);
+    if (item != nullptr && argument_count(av) > 1) {
+      item->cost = arg_int(av[2]);
+    }
+  });
+
+  // SF_ItemSize(item[, 'Count'|size]): Item.Weight, or the stack count of a
+  // goods/countable item when the second argument is the string 'Count'.  The
+  // setter rescales Cost with the same ratio and, for goods, applies the
+  // duplicated native rescale the comment in SF_ItemSize documents.  The unit
+  // size of a countable item is one, since the port reads no config block.
+  registry.add("ItemSize", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemSize");
+    record_call(state, "ItemSize");
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    av[0] = Value::from_dword(0);
+    if (item == nullptr) {
+      return;
+    }
+    const bool is_goods = item_is_goods(item->cls);
+    const bool is_countable = !is_goods && item_is_countable(item->cls);
+    const std::size_t count = argument_count(av);
+    if ((is_countable || is_goods) && count > 1 && is_string(av[2]) &&
+        arg_text(av[2]) == "Count") {
+      av[0] = Value::from_dword(
+          static_cast<std::uint32_t>(item->quantity));
+      return;
+    }
+    av[0] = Value::from_dword(static_cast<std::uint32_t>(item->weight));
+    if (count > 1 && !is_string(av[2])) {
+      const int value = arg_int(av[2]);
+      const bool by_count = count > 2 && is_string(av[3]) &&
+                            arg_text(av[3]) == "Count";
+      if (is_countable) {
+        item->cost = delphi_round(static_cast<double>(item->cost) * value /
+                                  (by_count ? std::max(1, item->quantity)
+                                            : std::max(1, item->weight)));
+        item->weight = value;
+        item->quantity = by_count
+                             ? value
+                             : std::max(1, value);  // value div unit size 1
+      } else if (is_goods) {
+        item->cost = delphi_round(static_cast<double>(item->cost) * value /
+                                  (by_count ? std::max(1, item->quantity)
+                                            : std::max(1, item->weight)));
+        item->cost = delphi_round(static_cast<double>(item->cost) * value /
+                                  std::max(1, item->weight));
+        item->quantity = value;
+        item->weight = value;
+      } else {
+        item->weight = value;
+      }
+    }
+  });
+
+  // SF_ItemFullName(item): TItem.GetDisplayName.  Every override of it reads a
+  // localized text key, so without the language tables the configured name of
+  // a quest or custom item is the only name the port can answer with.
+  registry.add("ItemFullName", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemFullName");
+    record_call(state, "ItemFullName");
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    av[0] = Value::from_string(
+        item != nullptr ? ToUtf8(item->config_name) : std::string{});
+  });
+
+  // SF_ItemIsBroken(item): TEquipment.BrokenFlag, which covers TArtefact too
+  // since TArtefact descends from TEquipmentWithActCode.
+  registry.add("ItemIsBroken", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemIsBroken");
+    record_call(state, "ItemIsBroken");
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    const bool broken = item != nullptr && item_is_equipment(item->cls) &&
+                        item->broken;
+    av[0] = Value::from_int(broken ? 1 : 0);
   });
 
   return registry;

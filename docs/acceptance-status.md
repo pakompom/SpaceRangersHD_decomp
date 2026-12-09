@@ -35,6 +35,7 @@
 | D21 (прогон миссий) | выполнено | `docs/d21-mission-run-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D22 (модель объектов) | выполнено | `docs/d22-object-model-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D23 (семейство `Array*`) | выполнено | `docs/d23-array-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D24 (слой предметов) | выполнено | `docs/d24-item-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
