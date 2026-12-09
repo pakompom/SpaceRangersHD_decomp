@@ -29,6 +29,7 @@ using srhd::game::script_fun::ScriptItemClass;
 using srhd::game::script_fun::ScriptItemObject;
 using srhd::game::script_fun::ScriptObjectKind;
 using srhd::game::script_fun::ShipInfo;
+using srhd::game::script_fun::StarInfo;
 using srhd::game::script_fun::ToUtf8;
 using srhd::game::script_fun::ToUtf16;
 using srhd::game::script_fun::make_script_fun_builtins;
@@ -2352,6 +2353,500 @@ void test_ship_containers() {
               "LinkItemToScript records its calls");
 }
 
+void test_planet_shop_storage() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  const std::uint32_t planet = state.AddPlanet(u"Alpha");
+  const std::uint32_t other_planet = state.AddPlanet(u"Beta");
+  const std::uint32_t star = state.AddStar(u"Sol");
+  Program program = make_program(
+      "relic = CreateCustomArt('Relic', 15, 500, 3);\n"
+      "quest = CreateQuestItem('Usl_Crystal');\n"
+      "hull = CreateHull(2, 250, 3, 2);\n"
+      "rock = CreateCustomCountableItem('Rock', 3);\n"
+      "a = AddItemToPlanet(planet, relic);\n"
+      "b = AddItemToPlanet(planet, quest);\n"
+      "c = AddItemToPlanet(0, relic);\n"
+      "d = AddItemToPlanet(planet, 0);\n"
+      "e = GetItemFromPlanet(planet, 0);\n"
+      "f = GetItemFromPlanet(planet, 0);\n"
+      "g = GetItemFromPlanet(planet, 0);\n"
+      "h = GetItemFromPlanet(0, 0);\n"
+      "i = ShopItems(planet);\n"
+      "j = AddItemToShop(planet, relic);\n"
+      "k = AddItemToShop(planet, hull);\n"
+      "l = AddItemToShop(0, hull);\n"
+      "m = ShopItems(planet);\n"
+      "n = ShopItems(planet, 0);\n"
+      "o = ShopItems(planet, 1);\n"
+      "p = ShopItems(planet, 2);\n"
+      "q = ItemIn(relic, planet);\n"
+      "r = ItemIn(rock, planet);\n"
+      "s = GetItemFromShop(planet, 0);\n"
+      "t = ShopItems(planet);\n"
+      "u = GetItemFromShop(planet, hull);\n"
+      "v = ShopItems(planet);\n"
+      "w = GoodsAdd(planet, 0, 4);\n"
+      "x = GoodsAdd(other_planet, 0, 2);\n"
+      "y = ShopItems(planet, 0);\n",
+      state);
+  declare(program,
+          {"relic", "quest", "hull", "rock", "a", "b", "c", "d", "e", "f", "g",
+           "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u",
+           "v", "w", "x", "y", "planet", "other_planet"});
+  program.variables()["planet"] = Value::from_dword(planet);
+  program.variables()["other_planet"] = Value::from_dword(other_planet);
+  program.run();
+
+  const std::uint32_t relic = program.variable("relic").as_dword();
+  const std::uint32_t quest = program.variable("quest").as_dword();
+  const std::uint32_t hull = program.variable("hull").as_dword();
+  // AddItemToPlanet appends a surface loot entry and answers 1; GetItemFromPlanet
+  // hands back the entry at an index and drops it, which closes the hole the way
+  // the TList.Delete of the original does.
+  check_equal(program.variable("a").as_int(), 1,
+              "AddItemToPlanet takes the relic");
+  check_equal(program.variable("b").as_int(), 1,
+              "AddItemToPlanet takes the quest item too");
+  check_equal(program.variable("c").as_int(), 0,
+              "AddItemToPlanet answers 0 for a nil planet");
+  check_equal(program.variable("d").as_int(), 0,
+              "AddItemToPlanet answers 0 for a nil item");
+  check_equal(program.variable("e").as_dword(), relic,
+              "GetItemFromPlanet hands back the first entry");
+  check_equal(program.variable("f").as_dword(), quest,
+              "GetItemFromPlanet hands back the next one");
+  check_equal(program.variable("g").as_dword(), 0,
+              "GetItemFromPlanet answers 0 once the surface is empty");
+  check_equal(program.variable("h").as_dword(), 0,
+              "GetItemFromPlanet answers 0 for a nil planet");
+  check_equal(program.variable("i").as_int(), 0, "the shop starts empty");
+  check_equal(program.variable("j").as_int(), 1, "AddItemToShop takes the relic");
+  check_equal(program.variable("k").as_int(), 1,
+              "AddItemToShop takes the hull");
+  check_equal(program.variable("l").as_int(), 0,
+              "AddItemToShop answers 0 for a nil shop");
+  check_equal(program.variable("m").as_int(), 2, "the shop holds two items");
+  check_equal(program.variable("n").as_dword(), relic,
+              "ShopItems reads the first shop entry");
+  check_equal(program.variable("o").as_dword(), hull,
+              "ShopItems reads the second shop entry");
+  check_equal(program.variable("p").as_dword(), 0,
+              "ShopItems answers 0 past the end of the shop");
+  check_equal(program.variable("q").as_int(), 1,
+              "ItemIn reports the planet shop");
+  check_equal(program.variable("r").as_int(), 0,
+              "ItemIn is false for an item the shop lacks");
+  check_equal(program.variable("s").as_dword(), relic,
+              "GetItemFromShop removes the entry at an index");
+  check_equal(program.variable("t").as_int(), 1, "the shop lost one entry");
+  check_equal(program.variable("u").as_dword(), hull,
+              "GetItemFromShop removes an entry by item handle");
+  check_equal(program.variable("v").as_int(), 0, "the shop is empty again");
+  check_equal(program.variable("w").as_int(), 4,
+              "GoodsAdd counts up the goods of a planet");
+  check_equal(program.variable("x").as_int(), 2,
+              "every planet keeps its own goods");
+  check_equal(program.variable("y").as_dword(), 0,
+              "GoodsAdd leaves the shop alone");
+  check_equal(state.PlanetFor(planet)->goods[0].count, 4,
+              "the planet goods slot really moved");
+  check_equal(state.PlanetFor(other_planet)->goods[0].count, 2,
+              "the second planet goods slot is separate");
+
+  // A station ship takes GoodsAdd into its own shop slots while an ordinary ship
+  // takes it into the hold, and ShipGoods clamps a removal at the empty slot and
+  // prices the default cost of a purchase and of a sale the way the original
+  // does.
+  Program stocks = make_program(
+      "ruin = BuildRuins(star, 13);\n"
+      "a = GoodsAdd(ruin, 0, 5);\n"
+      "b = GoodsAdd(ship, 0, 3);\n"
+      "c = GoodsAdd(0, 0, 3);\n"
+      "ShipGoods(ship, 0, 4);\n"
+      "d = GoodsAdd(ship, 0, 0);\n"
+      "ShipGoods(ship, 0, -3);\n"
+      "e = GoodsAdd(ship, 0, 0);\n"
+      "ShipGoods(ship, 0, -100);\n"
+      "f = GoodsAdd(ship, 0, 0);\n",
+      state);
+  declare(stocks, {"ruin", "a", "b", "c", "d", "e", "f", "ship", "star"});
+  stocks.variables()["ship"] = Value::from_dword(player);
+  stocks.variables()["star"] = Value::from_dword(star);
+  stocks.run();
+  check_equal(stocks.variable("a").as_int(), 5,
+              "GoodsAdd counts up the shop slots of a station");
+  check_equal(stocks.variable("b").as_int(), 3,
+              "GoodsAdd counts up the cargo of a ship");
+  check_equal(stocks.variable("c").as_int(), 0,
+              "GoodsAdd leaves a nil object alone");
+  check_equal(stocks.variable("d").as_int(), 7,
+              "ShipGoods buys at the market price of the goods kind");
+  check_equal(stocks.variable("e").as_int(), 4,
+              "ShipGoods sells three units of the hold");
+  check_equal(stocks.variable("f").as_int(), 0,
+              "ShipGoods clamps a removal at the empty hold");
+  const ShipInfo* ship = state.FindShip(player);
+  check(ship != nullptr, "the test state resolves the player ship");
+  check_equal(ship->cargo_goods[0].total_cost, 0,
+              "ShipGoods prices a purchase at the market and a sale at the "
+              "average of the hold");
+
+  // The player storage merges a stack of one ItemType and a stack that
+  // CanMerge with the entry already left at the same location, and keeps
+  // everything else as an entry of its own.
+  ScriptFunState storage;
+  make_state(storage);
+  Program store = make_program(
+      "food = CreateGoods(0, 5);\n"
+      "food2 = CreateGoods(0, 3);\n"
+      "med = CreateGoods(1, 2);\n"
+      "rock = CreateCustomCountableItem('Rock', 4);\n"
+      "rock2 = CreateCustomCountableItem('Rock', 2);\n"
+      "ore = CreateCustomCountableItem('Ore', 1);\n"
+      "nodes = CreateNodes(5, 1);\n"
+      "nodes2 = CreateNodes(3, 2);\n"
+      "relic = CreateCustomArt('Relic', 15, 500, 3);\n"
+      "AddItemToStorage(ship, food);\n"
+      "AddItemToStorage(ship, food2);\n"
+      "AddItemToStorage(ship, med);\n"
+      "AddItemToStorage(ship, rock);\n"
+      "AddItemToStorage(ship, rock2);\n"
+      "AddItemToStorage(ship, ore);\n"
+      "AddItemToStorage(ship, nodes);\n"
+      "AddItemToStorage(ship, nodes2);\n"
+      "AddItemToStorage(ship, relic);\n"
+      "AddItemToStorage(0, relic);\n"
+      "a = FindItemInStorage(food);\n"
+      "b = ItemSize(food, 'Count');\n"
+      "c = ItemCost(food);\n"
+      "d = ItemSize(rock);\n"
+      "e = ItemSize(ore);\n"
+      "f = FindItemInStorage(med);\n"
+      "g = GetItemFromStorage(0);\n"
+      "h = FindItemInStorage(ore);\n"
+      "i = GetItemFromStorage(5);\n"
+      "j = GetItemFromStorage(5);\n",
+      storage);
+  declare(store,
+          {"food", "food2", "med", "rock", "rock2", "ore", "nodes", "nodes2",
+           "relic", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "ship"});
+  store.variables()["ship"] = Value::from_dword(1);
+  store.run();
+  const std::uint32_t food = store.variable("food").as_dword();
+  check_equal(store.variable("a").as_int(), 0,
+              "FindItemInStorage reads the first storage entry");
+  check_equal(store.variable("b").as_int(), 8,
+              "the two food stacks merge into one");
+  check_equal(store.variable("c").as_int(), 240,
+              "the merged goods keep both prices");
+  check_equal(store.variable("d").as_int(), 6,
+              "the two Rock stacks merge into one");
+  check_equal(store.variable("e").as_int(), 1,
+              "a differently named stack stays on its own");
+  check_equal(store.variable("f").as_int(), 1,
+              "the medicine stack is a separate entry");
+  check_equal(store.variable("g").as_dword(), food,
+              "GetItemFromStorage hands back the entry and removes it");
+  check_equal(store.variable("h").as_int(), 2,
+              "the storage closes the hole the removal left");
+  check_equal(store.variable("i").as_dword(),
+              store.variable("relic").as_dword(),
+              "GetItemFromStorage reads the last entry");
+  check_equal(store.variable("j").as_dword(), 0,
+              "GetItemFromStorage answers 0 past the end of the storage");
+  check_equal(storage.storage.size(), 5,
+              "the storage keeps the five entries nothing took");
+  check(storage.ItemObjectFor(store.variable("food2").as_dword())->freed,
+        "the absorbed food stack is freed");
+  check(storage.ItemObjectFor(store.variable("rock2").as_dword())->freed,
+        "the absorbed Rock stack is freed");
+  check(!storage.ItemObjectFor(
+            store.variable("nodes2").as_dword())->freed,
+        "a protoplasm stack of another series stays alive");
+
+  // The last branch of AddItemToStorage stores an entry only for a location, so
+  // the second call below stores nothing and leaves the entry where it is.
+  ScriptFunState nil_location;
+  make_state(nil_location);
+  Program skip = make_program(
+      "relic = CreateCustomArt('Relic', 15, 500, 3);\n"
+      "AddItemToStorage(ship, relic);\n"
+      "AddItemToStorage(0, relic);\n"
+      "a = FindItemInStorage(relic);\n"
+      "b = GetItemFromStorage(1);\n",
+      nil_location);
+  declare(skip, {"relic", "a", "b", "ship"});
+  skip.variables()["ship"] = Value::from_dword(1);
+  skip.run();
+  check_equal(skip.variable("a").as_int(), 0,
+              "the item sits at the entry the location made");
+  check_equal(skip.variable("b").as_dword(), 0,
+              "the nil location stored no second entry");
+  check_equal(nil_location.storage.size(), 1,
+              "the nil location stored nothing");
+
+  Program nil_shop = make_program("v = ShopItems(0);\n", state);
+  declare(nil_shop, {"v"});
+  check(throws_script_error(nil_shop), "ShopItems raises on a nil shop");
+  Program not_a_shop = make_program("v = ShopItems(ship);\n", state);
+  declare(not_a_shop, {"v", "ship"});
+  not_a_shop.variables()["ship"] = Value::from_dword(player);
+  check(throws_script_error(not_a_shop),
+        "ShopItems raises on an object that is no shop");
+  Program bad_arity = make_program("v = ShopItems();\n", state);
+  declare(bad_arity, {"v"});
+  check(throws_script_error(bad_arity), "ShopItems raises on a bad arity");
+  Program bad_kind = make_program("v = GoodsAdd(planet, 8, 4);\n", state);
+  declare(bad_kind, {"v", "planet"});
+  bad_kind.variables()["planet"] = Value::from_dword(planet);
+  check(throws_script_error(bad_kind),
+        "GoodsAdd raises on a goods index out of range");
+  Program store_arity = make_program("v = AddItemToStorage();\n", storage);
+  declare(store_arity, {"v"});
+  check(throws_script_error(store_arity),
+        "AddItemToStorage raises on a bad arity");
+  check_equal(storage.CallCount("AddItemToStorage"), 10,
+              "AddItemToStorage records its calls");
+  check_equal(storage.CallCount("GetItemFromStorage"), 3,
+              "GetItemFromStorage records its calls");
+  check_equal(state.CallCount("GoodsAdd"), 9, "GoodsAdd records its calls");
+  check_equal(state.CallCount("ShopItems"), 10,
+              "ShopItems records its calls");
+}
+
+void test_item_state_builtins() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  Program program = make_program(
+      "hull = CreateHull(2, 250, 3, 2);\n"
+      "food = CreateGoods(0, 4);\n"
+      "a = HullHP(hull);\n"
+      "HullHP(hull, 0);\n"
+      "b = HullHP(hull);\n"
+      "HullHP(hull, 10);\n"
+      "c = HullHP(hull, 'UpTo10');\n"
+      "d = HullHP(hull, 'UpTo1');\n"
+      "e = HullHP(hull, 'DownTo10');\n"
+      "f = HullHP(hull, 'To40');\n"
+      "g = HullHP(hull, 'Plus10');\n"
+      "h = HullHP(hull, 'Minus10');\n"
+      "i = HullHP(hull, 'UpTo50');\n"
+      "j = HullHP(hull);\n"
+      "k = HullHP(ship);\n"
+      "AddItemToShip(ship, hull);\n"
+      "l = HullHP(ship);\n"
+      "m = HullHP(hull, 7);\n"
+      "n = HullHP(hull);\n"
+      "o = HullHP(0);\n"
+      "p = HullHP(food);\n",
+      state);
+  declare(program, {"hull", "food", "a", "b", "c", "d", "e", "f", "g", "h", "i",
+                    "j", "k", "l", "m", "n", "o", "p", "ship"});
+  program.variables()["ship"] = Value::from_dword(player);
+  program.run();
+
+  // HullHP reads the points before the second argument writes them, and the text
+  // forms are percentages of the hull weight, which CreateHull set to the
+  // capacity - so 'To40' is forty percent of 250, i.e. 100 points.
+  check_equal(program.variable("a").as_int(), 250,
+              "HullHP reads the hull points of an item");
+  check_equal(program.variable("b").as_int(), 0,
+              "the second argument of HullHP writes the points");
+  check_equal(program.variable("c").as_int(), 10,
+              "HullHP answers with the points before the write");
+  check_equal(program.variable("d").as_int(), 25,
+              "UpTo raises the points to ten percent of the weight");
+  check_equal(program.variable("d").as_int(), 25,
+              "and leaves them alone when the amount is smaller");
+  check_equal(program.variable("e").as_int(), 25,
+              "DownTo leaves equal points alone");
+  check_equal(program.variable("f").as_int(), 25,
+              "To writes the percentage of the weight");
+  check_equal(program.variable("g").as_int(), 100,
+              "Plus adds the percentage, capped at the weight");
+  check_equal(program.variable("h").as_int(), 125,
+              "Minus takes the percentage away");
+  check_equal(program.variable("i").as_int(), 100,
+              "UpTo raises the points again");
+  check_equal(program.variable("j").as_int(), 125,
+              "the hull points really moved");
+  check_equal(program.variable("k").as_int(), 0,
+              "HullHP answers 0 while the ship has no hull");
+  check_equal(program.variable("l").as_int(), 125,
+              "HullHP reads the hull a ship wears");
+  check_equal(program.variable("m").as_int(), 125,
+              "the numeric form writes the points");
+  check_equal(program.variable("n").as_int(), 7,
+              "the hull points follow the numeric write");
+  check_equal(program.variable("o").as_int(), 0,
+              "HullHP answers 0 for a nil object");
+  check_equal(program.variable("p").as_int(), 0,
+              "HullHP answers 0 for an object that is no hull");
+  check(state.ItemObjectFor(program.variable("hull").as_dword())->equipped_flag,
+        "AddItemToShip raises the equip flag");
+
+  ScriptFunState flags;
+  make_state(flags);
+  Program states = make_program(
+      "relic = CreateCustomArt('Relic', 15, 500, 3);\n"
+      "food = CreateGoods(0, 4);\n"
+      "a = NoDropItem(relic);\n"
+      "b = NoDropItem(relic, 1);\n"
+      "c = NoDropItem(relic);\n"
+      "d = NoDropItem(relic, 0);\n"
+      "e = NoDropItem(relic);\n"
+      "f = NoDropItem(0);\n"
+      "g = ItemIsInUse(food);\n"
+      "h = ItemIsInUse(0);\n"
+      "i = ItemIsInUse(relic);\n"
+      "j = ItemIsInUse(relic, ship, 1);\n"
+      "k = ItemIsInUse(relic);\n",
+      flags);
+  declare(states,
+          {"relic", "food", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j",
+           "k", "ship"});
+  states.variables()["ship"] = Value::from_dword(1);
+  states.run();
+  // NoDropItem is a query in its one-argument form and a write in its second,
+  // and ItemIsInUse answers AssignedSlotData + 1 for equipped equipment and
+  // raises the flag of the three-argument form without touching a slot.
+  check_equal(states.variable("a").as_int(), 0, "an item drops by default");
+  check_equal(states.variable("b").as_int(), 0,
+              "NoDropItem answers with the flag before the write");
+  check_equal(states.variable("c").as_int(), 1, "NoDropItem writes the flag");
+  check_equal(states.variable("d").as_int(), 1,
+              "the flag clears on a zero second argument");
+  check_equal(states.variable("e").as_int(), 0, "the flag is clear");
+  check_equal(states.variable("f").as_int(), 0,
+              "NoDropItem answers 0 for a nil item");
+  check_equal(states.variable("g").as_int(), 0,
+              "ItemIsInUse answers 0 for an item that is no equipment");
+  check_equal(states.variable("h").as_int(), 0,
+              "ItemIsInUse answers 0 for a nil item");
+  check_equal(states.variable("i").as_int(), 0,
+              "an unequipped item reports 0");
+  check_equal(states.variable("j").as_int(), 0,
+              "the setter form answers before it equips");
+  check_equal(states.variable("k").as_int(), 1,
+              "the three-argument form equips into slot zero");
+
+  // GetNodesFromShip walks the hold downwards, counts the protoplasm stacks and
+  // spends a requested remaining count out of them; a positive request answers
+  // with the nodes left over and a nil one with the total.
+  ScriptFunState nodes;
+  const std::uint32_t node_player = make_state(nodes);
+  Program gather = make_program(
+      "rock = CreateNodes(5, 1);\n"
+      "ore = CreateNodes(3, 2);\n"
+      "hull = CreateHull(2, 250, 3, 2);\n"
+      "AddItemToShip(ship, rock);\n"
+      "AddItemToShip(ship, ore);\n"
+      "AddItemToShip(ship, hull);\n"
+      "a = GetNodesFromShip(ship);\n"
+      "b = GetNodesFromShip(ship, 3);\n"
+      "c = ShipItems(ship);\n"
+      "d = GetNodesFromShip(ship, 2);\n"
+      "e = GetNodesFromShip(ship);\n"
+      "f = GetNodesFromShip(ship, 2, 1);\n"
+      "g = GetNodesFromShip(ship, 1, 2);\n"
+      "h = ItemSize(rock, 'Count');\n"
+      "i = ItemCost(rock);\n"
+      "j = GetNodesFromShip(ship);\n",
+      nodes);
+  declare(gather, {"rock", "ore", "hull", "a", "b", "c", "d", "e", "f", "g",
+                   "h", "i", "j", "ship"});
+  gather.variables()["ship"] = Value::from_dword(node_player);
+  gather.run();
+  check_equal(gather.variable("a").as_int(), 8,
+              "GetNodesFromShip counts every node of the hold");
+  check_equal(gather.variable("b").as_int(), 0,
+              "a request that empties a stack spends it entirely");
+  check_equal(gather.variable("c").as_int(), 2,
+              "only the second stack leaves the hold");
+  check_equal(gather.variable("d").as_int(), 0,
+              "a partial request answers with nothing left over");
+  check_equal(gather.variable("e").as_int(), 3,
+              "the first stack lost the nodes it gave away");
+  check_equal(gather.variable("f").as_int(), 0,
+              "a series argument spends from that series only");
+  check_equal(gather.variable("g").as_int(), 1,
+              "a request no stack can serve answers with the whole request");
+  check_equal(gather.variable("h").as_int(), 1,
+              "the stack count follows the removal");
+  check_equal(gather.variable("i").as_int(), 10,
+              "the price follows the stack count");
+  check_equal(gather.variable("j").as_int(), 1, "one node is left");
+
+  // DropItemInSystem drops an item into Star.Items in its short form and starts
+  // a moving entry in its long one, answering the index of that entry.
+  ScriptFunState drops;
+  make_state(drops);
+  const std::uint32_t drop_star = drops.AddStar(u"Sol");
+  Program fall = make_program(
+      "relic = CreateCustomArt('Relic', 15, 500, 3);\n"
+      "food = CreateGoods(0, 4);\n"
+      "a = DropItemInSystem(star, relic, 3, 4);\n"
+      "b = DropItemInSystem(0, relic, 3, 4);\n"
+      "c = DropItemInSystem(star, relic, 3, 4, 9.5, 11.25);\n"
+      "d = DropItemInSystem(star, food, 1, 1, 2.5, 3.5);\n"
+      "e = ItemIn(relic, star);\n"
+      "f = ItemIn(food, star);\n",
+      drops);
+  declare(fall, {"relic", "food", "a", "b", "c", "d", "e", "f", "star"});
+  fall.variables()["star"] = Value::from_dword(drop_star);
+  fall.run();
+  check_equal(fall.variable("a").as_int(), 0,
+              "the short form of DropItemInSystem leaves the result empty");
+  check_equal(fall.variable("b").as_int(), 0,
+              "a nil star drops nothing");
+  check_equal(fall.variable("c").as_int(), 0,
+              "the first moving entry sits at index 0");
+  check_equal(fall.variable("d").as_int(), 1,
+              "the second moving entry sits at index 1");
+  check_equal(fall.variable("e").as_int(), 1,
+              "the short form puts the item in Star.Items");
+  check_equal(fall.variable("f").as_int(), 0,
+              "a moving item is not in Star.Items");
+  const StarInfo* system = drops.StarFor(drop_star);
+  check(system != nullptr, "the test state resolves the star");
+  check_equal(system->moving_items.size(), 2, "both moving entries are kept");
+  check_equal(system->moving_items[0].item,
+              fall.variable("relic").as_dword(),
+              "the first moving entry carries the relic");
+  check(system->moving_items[1].destination_x == 2.5f &&
+            system->moving_items[1].destination_y == 3.5f,
+        "the moving entry remembers the destination");
+
+  Program bad_arity = make_program("v = HullHP();\n", state);
+  declare(bad_arity, {"v"});
+  check(throws_script_error(bad_arity), "HullHP raises on a bad arity");
+  Program bad_key = make_program("v = HullHP(hull, 'Bogus');\n", state);
+  declare(bad_key, {"v", "hull"});
+  bad_key.variables()["hull"] = Value::from_dword(
+      program.variable("hull").as_dword());
+  check(throws_script_error(bad_key), "HullHP raises on an unknown key");
+  Program bad_ship = make_program("v = ShipGoods(0, 0, 1);\n", state);
+  declare(bad_ship, {"v"});
+  check(throws_script_error(bad_ship), "ShipGoods raises on a nil ship");
+  Program bad_nodes = make_program("v = GetNodesFromShip(0);\n", state);
+  declare(bad_nodes, {"v"});
+  check(throws_script_error(bad_nodes),
+        "GetNodesFromShip raises on a nil ship");
+  Program bad_drop = make_program("v = DropItemInSystem(star, 1);\n", drops);
+  declare(bad_drop, {"v", "star"});
+  bad_drop.variables()["star"] = Value::from_dword(drop_star);
+  check(throws_script_error(bad_drop), "DropItemInSystem raises on a bad arity");
+  check_equal(state.CallCount("HullHP"), 19, "HullHP records its calls");
+  check_equal(state.CallCount("GoodsAdd"), 0, "GoodsAdd is a no-op here");
+  check_equal(state.CallCount("AddItemToShip"), 1,
+              "AddItemToShip records its calls");
+  check_equal(drops.CallCount("DropItemInSystem"), 4,
+              "DropItemInSystem records its calls");
+  check_equal(nodes.CallCount("GetNodesFromShip"), 7,
+              "GetNodesFromShip records its calls");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -2639,6 +3134,8 @@ int main() {
   test_object_model_builtins();
   test_item_builtins();
   test_ship_containers();
+  test_planet_shop_storage();
+  test_item_state_builtins();
   test_array_builtins();
 
   if (failures != 0) {

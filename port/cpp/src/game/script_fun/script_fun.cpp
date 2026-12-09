@@ -272,27 +272,79 @@ int container_index(const std::vector<std::uint32_t>& items,
                               : static_cast<int>(found - items.begin());
 }
 
-// TCountableItem.CanMerge: two stacks merge only when they are the same kind
-// of countable item and carry the same configuration name.  The body of
-// CanMerge is not in the reference source, so this is the rule the call sites
-// rely on - a stack never absorbs a different one.
+// TCountableItem.CanMerge (source/game/aItem.pas $745E2C): a stack absorbs
+// another only when both are countable, they are not the same record, they
+// carry the same ItemType, they carry the same DominatorSeries when they are
+// protoplasm, and they carry the same configuration name.
 bool countable_can_merge(const ScriptItemObject& first,
                          const ScriptItemObject& second) {
-  return item_is_countable(first.cls) && item_is_countable(second.cls) &&
-         first.item_type == second.item_type &&
-         first.config_name == second.config_name;
+  if (!item_is_countable(first.cls) || !item_is_countable(second.cls)) {
+    return false;
+  }
+  if (first.handle == second.handle) {
+    return false;
+  }
+  if (first.item_type != second.item_type) {
+    return false;
+  }
+  if (first.cls == ScriptItemClass::kProtoplasm &&
+      first.subrace != second.subrace) {
+    return false;
+  }
+  return first.config_name == second.config_name;
 }
 
-// TCountableItem.Merge leaves the other stack unchanged and re-derives the
-// merged stack the way the constructors do: one unit weighs one, and a
-// protoplasm node is worth ten.
+// TCountableItem.Merge (source/game/aItem.pas $745EA8): the other stack is left
+// alone, the stack count adds up, the weight is re-derived from the unit size
+// and the price simply adds up.  TCountableItem.GetUnitSize reads
+// Items.CustomCountables.<Name>.UnitSize from the language configuration and
+// falls back to one, which is the value the port models - it reads no
+// configuration - so the merged weight is the merged count.
 void countable_merge(ScriptItemObject& destination,
                      const ScriptItemObject& source) {
   destination.quantity += source.quantity;
   destination.weight = destination.quantity;
-  destination.cost = destination.cls == ScriptItemClass::kProtoplasm
-                         ? destination.quantity * 10
-                         : destination.quantity;
+  destination.cost += source.cost;
+}
+
+// The goods merge of SF_AddItemToStorage: two stacks of one ItemType add up
+// their quantities, weights and prices.  This is not TCountableItem.CanMerge -
+// the configuration name plays no part here, and the merged stack keeps its own
+// weight and cost instead of re-deriving them.
+void goods_merge(ScriptItemObject& destination,
+                 const ScriptItemObject& source) {
+  destination.quantity += source.quantity;
+  destination.weight += source.weight;
+  destination.cost += source.cost;
+}
+
+// The shop list of a TPlanet or of a TRuins object, the only two classes
+// SF_AddItemToShop/SF_GetItemFromShop/SF_ShopItems accept.  The resolve_* helpers
+// read a registered handle of another kind as a kind-local id whenever the
+// number is small enough, which is right for the pre-D22 call sites but wrong
+// for a class test, so this one reads the object record first and only falls
+// back to the id convention when there is no record.
+std::vector<std::uint32_t>* shop_items(ScriptFunState& state,
+                                       const Value& value) {
+  const std::uint32_t handle = arg_dword(value);
+  if (handle == 0) {
+    return nullptr;
+  }
+  if (const ScriptObject* object = state.ObjectAt(handle)) {
+    if (object->kind == ScriptObjectKind::kPlanet) {
+      PlanetInfo* planet = state.PlanetFor(handle);
+      return planet != nullptr ? &planet->equipment_shop : nullptr;
+    }
+    if (object->kind == ScriptObjectKind::kShip) {
+      ShipInfo* ship = state.ShipFor(handle);
+      return ship != nullptr && ship->is_ruins ? &ship->equipment_shop
+                                               : nullptr;
+    }
+    return nullptr;
+  }
+  return handle <= state.planets.size()
+             ? &state.planets[handle - 1].equipment_shop
+             : nullptr;
 }
 
 // CreateItemByType (source/game/aItem.pas): the class a TItemType constructs.
@@ -2937,6 +2989,8 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     if (item->cls == ScriptItemClass::kHull && ship.equipped_hull == 0) {
       ship.inventory.insert(ship.inventory.begin(), item->handle);
       ship.equipped_hull = item->handle;
+      // Ship.EquipItem raises the equip flag ItemIsInUse reads.
+      item->equipped_flag = true;
       return;
     }
     if (item_is_artefact(item->cls)) {
@@ -2980,6 +3034,9 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_dword(handle);
     if (handle == ship->equipped_hull) {
       ship->equipped_hull = 0;
+      if (ScriptItemObject* equipped = state.ItemObjectFor(handle)) {
+        equipped->equipped_flag = false;
+      }
     }
     ship->inventory.erase(ship->inventory.begin() + index);
   });
@@ -3071,12 +3128,14 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
   });
 
   // SF_ItemIn(item, ship|star|group): whether the item lies in a ship, in a
-  // star system or in one of the script's groups.  The original tests the value
-  // against $10000 to tell a group index from an object; the port resolves the
-  // object and reads anything else as a group.  A group lookup excludes slot 0
-  // of the inventory, exactly like the `IndexOf(Item) > 0` of the original, so
-  // an equipped hull never counts.  Planets answer 0 until D26 gives them a
-  // shop, and TStar.Items stays empty because nothing puts an item in a star.
+  // star system, in a planet's shop or in one of the script's groups.  The
+  // original tests the value against $10000 to tell a group index from an
+  // object; the port resolves the object and reads anything else as a group.  A
+  // group lookup excludes slot 0 of the inventory, exactly like the
+  // `IndexOf(Item) > 0` of the original, so an equipped hull never counts.  The
+  // temporary shop slots the planet branch of the original prefers while the
+  // player stands on the planet are nil in the port, so the permanent shop list
+  // answers here.
   registry.add("ItemIn", [&state](BuiltinArgumentList& av) {
     require_argc(argument_count(av), 2, "ItemIn");
     record_call(state, "ItemIn");
@@ -3095,6 +3154,19 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
         const ShipInfo* ship = state.ShipFor(arg_dword(av[2]));
         av[0] = Value::from_int(
             ship != nullptr && in_ship(*ship) ? 1 : 0);
+      } else if (object->kind == ScriptObjectKind::kPlanet) {
+        const PlanetInfo* planet = state.PlanetFor(arg_dword(av[2]));
+        av[0] = Value::from_int(
+            planet != nullptr &&
+                    container_index(planet->equipment_shop, item->handle) >= 0
+                ? 1
+                : 0);
+      } else if (object->kind == ScriptObjectKind::kStar) {
+        const StarInfo* star = state.StarFor(arg_dword(av[2]));
+        av[0] = Value::from_int(
+            star != nullptr && container_index(star->items, item->handle) >= 0
+                ? 1
+                : 0);
       }
       return;
     }
@@ -3181,6 +3253,442 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_int(binding == nullptr
                                 ? 0
                                 : (binding->name.empty() ? 1 : 2));
+  });
+
+  // D26 planet, shop and storage containers, plus the item state the mission
+  // scripts read and write.  TPlanet keeps its surface loot in
+  // SurfaceLootEntries and its equipment shop in EquipmentShop, TRuins keeps the
+  // shop of a station ship, and the player keeps everything he is not carrying
+  // in StorageEntries, every entry owned by the location it was left at.  The
+  // tile grid of the surface, the shop screen refresh and the storage bubbles of
+  // the original have no ported counterpart, so the containers below move item
+  // handles and nothing else.
+
+  // SF_AddItemToPlanet(planet, item): AddSurfaceLootEntry appends an entry and
+  // always answers True, so the call reports 1 for a planet and an item and 0
+  // for either of them nil.
+  registry.add("AddItemToPlanet", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "AddItemToPlanet");
+    record_call(state, "AddItemToPlanet");
+    av[0] = Value::from_int(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    const ScriptItemObject* item = resolve_item(state, av[2]);
+    if (planet == nullptr || item == nullptr) {
+      return;
+    }
+    planet->surface_items.push_back(item->handle);
+    av[0] = Value::from_int(1);
+  });
+
+  // SF_GetItemFromPlanet(planet, index): hands back the item of the entry and
+  // drops the entry, which is what Dispose(Entry) does.  An index outside the
+  // list leaves the result at 0.
+  registry.add("GetItemFromPlanet", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetItemFromPlanet");
+    record_call(state, "GetItemFromPlanet");
+    av[0] = Value::from_dword(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index < 0 || static_cast<std::size_t>(index) >= planet->surface_items.size()) {
+      return;
+    }
+    av[0] = Value::from_dword(planet->surface_items[static_cast<std::size_t>(index)]);
+    planet->surface_items.erase(planet->surface_items.begin() + index);
+  });
+
+  // SF_AddItemToShop(shop, item): EquipmentShop.Add for a planet or a station
+  // ship, and 1 once the item is in.  The temporary shop slots and the screen
+  // rebuild of the original have no ported counterpart.
+  registry.add("AddItemToShop", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "AddItemToShop");
+    record_call(state, "AddItemToShop");
+    av[0] = Value::from_int(0);
+    std::vector<std::uint32_t>* items = shop_items(state, av[1]);
+    const ScriptItemObject* item = resolve_item(state, av[2]);
+    if (items == nullptr || item == nullptr) {
+      return;
+    }
+    items->push_back(item->handle);
+    av[0] = Value::from_int(1);
+  });
+
+  // SF_GetItemFromShop(shop, index|item): the shop entry the second argument
+  // names, removed from the list.  The object/index discrimination is the one
+  // SF_GetItemFromShip uses.
+  registry.add("GetItemFromShop", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetItemFromShop");
+    record_call(state, "GetItemFromShop");
+    av[0] = Value::from_dword(0);
+    std::vector<std::uint32_t>* items = shop_items(state, av[1]);
+    if (items == nullptr) {
+      return;
+    }
+    int index = -1;
+    const ScriptItemObject* by_handle =
+        av[2].kind() == ValueKind::Dword && av[2].as_dword() != 0
+            ? resolve_item(state, av[2])
+            : nullptr;
+    if (by_handle != nullptr) {
+      index = container_index(*items, by_handle->handle);
+    } else {
+      index = arg_int(av[2]);
+    }
+    if (index < 0 || static_cast<std::size_t>(index) >= items->size()) {
+      return;
+    }
+    av[0] = Value::from_dword((*items)[static_cast<std::size_t>(index)]);
+    items->erase(items->begin() + index);
+  });
+
+  // SF_ShopItems(shop[, index]): the shop count, or the handle at the index and
+  // 0 outside it.  A nil shop and an object that is neither a planet nor a
+  // station raise, like the two Exception.Create calls of the original.
+  registry.add("ShopItems", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShopItems");
+    record_call(state, "ShopItems");
+    if (arg_dword(av[1]) == 0) {
+      throw ScriptError("Error.Script ShopItems shop=nil");
+    }
+    std::vector<std::uint32_t>* items = shop_items(state, av[1]);
+    if (items == nullptr) {
+      throw ScriptError("Error.Script ShopItems obj not a shop");
+    }
+    if (argument_count(av) < 2) {
+      av[0] = Value::from_int(static_cast<int>(items->size()));
+      return;
+    }
+    const int index = arg_int(av[2]);
+    av[0] = Value::from_dword(
+        index >= 0 && static_cast<std::size_t>(index) < items->size()
+            ? (*items)[static_cast<std::size_t>(index)]
+            : 0u);
+  });
+
+  // SF_AddItemToStorage(location, item): the player storage merges a stack of
+  // one ItemType and a stack that CanMerge with one already left at the same
+  // location, and stores anything else as a new entry owned by that location.
+  // A nil item matches no branch and a nil location stores nothing, which is
+  // what the trailing `Location <> nil` test of the original does.
+  registry.add("AddItemToStorage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "AddItemToStorage");
+    record_call(state, "AddItemToStorage");
+    const std::uint32_t location = arg_dword(av[1]);
+    ScriptItemObject* item = resolve_item(state, av[2]);
+    if (item == nullptr) {
+      return;
+    }
+    if (item_is_goods(item->cls)) {
+      for (StorageEntry& entry : state.storage) {
+        if (entry.location != location) {
+          continue;
+        }
+        ScriptItemObject* other = state.ItemObjectFor(entry.item);
+        if (other == nullptr || other->freed || !item_is_goods(other->cls) ||
+            other->item_type != item->item_type) {
+          continue;
+        }
+        goods_merge(*other, *item);
+        item->freed = true;
+        return;
+      }
+    }
+    if (item_is_countable(item->cls)) {
+      for (StorageEntry& entry : state.storage) {
+        if (entry.location != location) {
+          continue;
+        }
+        ScriptItemObject* other = state.ItemObjectFor(entry.item);
+        if (other == nullptr || other->freed ||
+            !item_is_countable(other->cls) ||
+            !countable_can_merge(*other, *item)) {
+          continue;
+        }
+        countable_merge(*other, *item);
+        item->freed = true;
+        return;
+      }
+    }
+    if (location != 0) {
+      state.storage.push_back(StorageEntry{item->handle, location});
+    }
+  });
+
+  // SF_GetItemFromStorage(index): the item of the entry and the entry removed,
+  // so the storage keeps no hole - the TList.Delete of the original.
+  registry.add("GetItemFromStorage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GetItemFromStorage");
+    record_call(state, "GetItemFromStorage");
+    av[0] = Value::from_dword(0);
+    const int index = arg_int(av[1]);
+    if (index < 0 || static_cast<std::size_t>(index) >= state.storage.size()) {
+      return;
+    }
+    av[0] =
+        Value::from_dword(state.storage[static_cast<std::size_t>(index)].item);
+    state.storage.erase(state.storage.begin() + index);
+  });
+
+  // SF_FindItemInStorage(item): the position of the item in the storage and -1
+  // when the storage holds none.
+  registry.add("FindItemInStorage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "FindItemInStorage");
+    record_call(state, "FindItemInStorage");
+    av[0] = Value::from_int(-1);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr) {
+      return;
+    }
+    for (std::size_t index = 0; index < state.storage.size(); ++index) {
+      if (state.storage[index].item == item->handle) {
+        av[0] = Value::from_int(static_cast<int>(index));
+        return;
+      }
+    }
+  });
+
+  // SF_HullHP(obj[, value]): the HullPoints of the hull of a ship or of a hull
+  // item, and the setter of the second form.  The setter also takes the text
+  // keys of the original - UpTo, DownTo, To, Plus and Minus, each followed by a
+  // percentage of the hull weight - and raises on any other text.  The death
+  // reaction the original runs once the hull is destroyed has no ported
+  // counterpart, so only the points move.
+  registry.add("HullHP", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "HullHP");
+    record_call(state, "HullHP");
+    av[0] = Value::from_int(0);
+    ScriptItemObject* hull = nullptr;
+    const std::uint32_t handle = arg_dword(av[1]);
+    if (handle != 0) {
+      if (const ScriptObject* object = state.ObjectAt(handle)) {
+        if (object->kind == ScriptObjectKind::kShip) {
+          const ShipInfo* ship = state.ShipFor(handle);
+          hull = ship == nullptr ? nullptr
+                                 : state.ItemObjectFor(ship->equipped_hull);
+        }
+      }
+      if (hull == nullptr) {
+        ScriptItemObject* item = resolve_item(state, av[1]);
+        hull = item != nullptr && item->cls == ScriptItemClass::kHull
+                   ? item
+                   : nullptr;
+      }
+    }
+    if (hull == nullptr || hull->freed) {
+      return;
+    }
+    av[0] = Value::from_int(hull->hull_points);
+    if (argument_count(av) < 2) {
+      return;
+    }
+    if (!is_string(av[2])) {
+      hull->hull_points = arg_int(av[2]);
+      return;
+    }
+    const std::string key = arg_text(av[2]);
+    const int amount = delphi_round(arg_int(av[2]) * 0.01 * hull->weight);
+    const auto starts_with = [&key](const char* prefix) {
+      return key.rfind(prefix, 0) == 0;
+    };
+    if (starts_with("UpTo")) {
+      hull->hull_points = std::max(hull->hull_points, amount);
+    } else if (starts_with("DownTo")) {
+      hull->hull_points = std::min(hull->hull_points, amount);
+    } else if (starts_with("To")) {
+      hull->hull_points = amount;
+    } else if (starts_with("Plus")) {
+      hull->hull_points =
+          std::max(hull->hull_points,
+                   std::min(hull->weight, hull->hull_points + amount));
+    } else if (starts_with("Minus")) {
+      hull->hull_points -= amount;
+    } else {
+      throw ScriptError("Error.Script HullHP - unknown key " + key);
+    }
+  });
+
+  // SF_NoDropItem(item[, flag]): reads TItem.NoDropFlag and then writes it, so
+  // the one-argument form is a query and the two-argument one a set.
+  registry.add("NoDropItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "NoDropItem");
+    record_call(state, "NoDropItem");
+    av[0] = Value::from_int(0);
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(item->no_drop_flag ? 1 : 0);
+    if (argument_count(av) > 1) {
+      item->no_drop_flag = arg_int(av[2]) != 0;
+    }
+  });
+
+  // SF_ItemIsInUse(item[, ship[, flag[, slot]]]): AssignedSlotData + 1 while
+  // TEquipment.EquippedFlag is set.  The four-argument form also equips or
+  // unequips on a ship, which for the port means raising or lowering that flag
+  // and remembering the slot data - Ship.EquipItem, UnequipSlot and the two
+  // Refresh calls move nothing the port models.
+  registry.add("ItemIsInUse", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemIsInUse");
+    record_call(state, "ItemIsInUse");
+    av[0] = Value::from_int(0);
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || !item_is_equipment(item->cls)) {
+      return;
+    }
+    if (item->equipped_flag) {
+      av[0] = Value::from_int(item->assigned_slot + 1);
+    }
+    // The original tests `High(av) > 2`, i.e. three arguments at least, so the
+    // three-argument form equips without naming a slot.
+    if (argument_count(av) < 3) {
+      return;
+    }
+    if (resolve_ship(state, av[2]) == nullptr) {
+      return;
+    }
+    item->equipped_flag = arg_int(av[3]) != 0;
+    if (argument_count(av) > 3) {
+      item->assigned_slot = arg_int(av[4]) - 1;
+    }
+  });
+
+  // SF_ShipGoods(ship, kind, quantity[, cost]): adjusts a cargo slot, clamping
+  // the quantity so the slot never goes below empty.  The cost defaults to the
+  // market average price of a purchase and to the slot's own average price of a
+  // removal.  The original never writes its result slot, so ShipGoods leaves it
+  // empty like every other builtin that only sets state.
+  registry.add("ShipGoods", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ShipGoods");
+    record_call(state, "ShipGoods");
+    ShipInfo& ship = require_ship(state, av[1], "ShipGoods");
+    const std::size_t slot = goods_slot(av[2], "ShipGoods");
+    CargoGoodsSlot& goods = ship.cargo_goods[slot];
+    int quantity = arg_int(av[3]);
+    quantity = std::max(quantity, -goods.count);
+    int cost = 0;
+    if (argument_count(av) > 3) {
+      cost = arg_int(av[4]);
+    } else if (quantity > 0) {
+      cost = quantity * state.goods_market[slot].average_price;
+    } else {
+      cost = goods.count == 0
+                 ? 0
+                 : delphi_round(static_cast<double>(quantity) *
+                                goods.total_cost / goods.count);
+    }
+    goods.count += quantity;
+    goods.total_cost += cost;
+  });
+
+  // SF_GoodsAdd(obj, kind, delta): Inc(Count, delta) on the goods slot of a
+  // planet, of a station ship or of a ship's hold, and the new count is the
+  // result.  Any other object leaves the result untouched, like the original.
+  registry.add("GoodsAdd", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 3, "GoodsAdd");
+    record_call(state, "GoodsAdd");
+    const std::size_t slot = goods_slot(av[2], "GoodsAdd");
+    const int delta = arg_int(av[3]);
+    const std::uint32_t handle = arg_dword(av[1]);
+    if (handle != 0) {
+      if (const ScriptObject* object = state.ObjectAt(handle)) {
+        if (object->kind == ScriptObjectKind::kPlanet) {
+          if (PlanetInfo* planet = state.PlanetFor(handle)) {
+            planet->goods[slot].count += delta;
+            av[0] = Value::from_int(planet->goods[slot].count);
+          }
+          return;
+        }
+        if (object->kind == ScriptObjectKind::kShip) {
+          if (ShipInfo* ship = state.ShipFor(handle)) {
+            if (ship->is_ruins) {
+              ship->shop_goods[slot].count += delta;
+              av[0] = Value::from_int(ship->shop_goods[slot].count);
+            } else {
+              ship->cargo_goods[slot].count += delta;
+              av[0] = Value::from_int(ship->cargo_goods[slot].count);
+            }
+          }
+          return;
+        }
+        return;
+      }
+      // The pre-D22 convention: a bare number is a kind-local id, and a planet
+      // id is what the mission scripts hand to PlanetSetGoods.
+      if (handle <= state.planets.size()) {
+        PlanetInfo& planet = state.planets[handle - 1];
+        planet.goods[slot].count += delta;
+        av[0] = Value::from_int(planet.goods[slot].count);
+      }
+    }
+  });
+
+  // SF_GetNodesFromShip(ship[, remaining[, series]]): counts the protoplasm
+  // stacks of the hold and, when a remaining count is asked for, takes nodes out
+  // of them until that count is spent, splitting the stack that runs out.  A
+  // series argument restricts the count and the removal to one dominator series.
+  // The result is the nodes left over once a positive remaining count was asked
+  // for, and the total otherwise.
+  registry.add("GetNodesFromShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GetNodesFromShip");
+    record_call(state, "GetNodesFromShip");
+    ShipInfo& ship = require_ship(state, av[1], "GetNodesFromShip");
+    const int wanted = argument_count(av) > 1 ? arg_int(av[2]) : 0;
+    const int series = argument_count(av) > 2 ? arg_int(av[3]) : -1;
+    int remaining = wanted;
+    int total = 0;
+    // The original walks the inventory downwards, which is what makes removing a
+    // stack while counting safe.
+    for (std::size_t index = ship.inventory.size(); index-- > 0;) {
+      ScriptItemObject* item = state.ItemObjectFor(ship.inventory[index]);
+      if (item == nullptr || item->freed ||
+          item->cls != ScriptItemClass::kProtoplasm) {
+        continue;
+      }
+      if (series >= 0 && static_cast<int>(item->subrace) != series) {
+        continue;
+      }
+      total += item->quantity;
+      if (remaining >= item->quantity) {
+        remaining -= item->quantity;
+        ship.inventory.erase(ship.inventory.begin() + index);
+      } else {
+        item->quantity -= remaining;
+        item->weight = item->quantity;
+        item->cost = 10 * item->quantity;
+        remaining = 0;
+      }
+    }
+    av[0] = Value::from_int(wanted > 0 ? remaining : total);
+  });
+
+  // SF_DropItemInSystem(star, item, x, y[, dx, dy]): four arguments drop the
+  // item into Star.Items where nothing moves it, and the six of them that name a
+  // destination start a moving entry towards that point and answer its index.
+  // The film objects and the position the original stamps on the item have no
+  // ported counterpart.
+  registry.add("DropItemInSystem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "DropItemInSystem");
+    record_call(state, "DropItemInSystem");
+    StarInfo* star = resolve_star(state, av[1]);
+    ScriptItemObject* item = resolve_item(state, av[2]);
+    if (argument_count(av) <= 5) {
+      if (star != nullptr && item != nullptr) {
+        star->items.push_back(item->handle);
+      }
+      return;
+    }
+    av[0] = Value::from_int(0);
+    if (star == nullptr || item == nullptr) {
+      return;
+    }
+    const int index = static_cast<int>(star->moving_items.size());
+    star->moving_items.push_back(MovingDropItem{
+        item->handle, static_cast<float>(av[5].as_float()),
+        static_cast<float>(av[6].as_float())});
+    av[0] = Value::from_int(index);
   });
 
   return registry;

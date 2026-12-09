@@ -37,6 +37,7 @@
 | D23 (семейство `Array*`) | выполнено | `docs/d23-array-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D24 (слой предметов) | выполнено | `docs/d24-item-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D25 (контейнеры корабля) | выполнено | `docs/d25-ship-container-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D26 (планета/магазин/хранилище) | выполнено | `docs/d26-planet-shop-storage-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

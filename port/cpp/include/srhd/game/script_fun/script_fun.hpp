@@ -228,6 +228,14 @@ struct ScriptItemObject {
   std::int32_t hill_exploration = 0;
   bool pirate_built = false;      // THull.PirateBuilt
   bool broken = false;            // TEquipment/TArtefact.BrokenFlag <> 0
+  // D26: TItem.NoDropFlag, which NoDropItem reads and writes.
+  bool no_drop_flag = false;
+  // D26: TEquipment.EquippedFlag and AssignedSlotData, which ItemIsInUse reads
+  // and its fourth argument writes.  The port models no ship slot table, so an
+  // equipped item carries only its flag: AddItemToShip raises it for the hull
+  // it installs and GetItemFromShip lowers it again.
+  bool equipped_flag = false;
+  std::int32_t assigned_slot = 0;
   // TItem.Free: the record stays so its handle keeps resolving, but every
   // reader treats it as nil, which is what the dangling pointer of the
   // original behaves like in practice.
@@ -332,6 +340,12 @@ struct ShipInfo {
   std::vector<std::uint32_t> inventory;  // TShip.Inventory
   std::vector<std::uint32_t> artefacts;  // TShip.Artefacts
   std::uint32_t equipped_hull = 0;       // TShip.GetHull, 0 = nil
+
+  // D26: TRuins.EquipmentShop, the item list AddItemToShop/GetItemFromShop/
+  // ShopItems read and write for a station ship.  A planet keeps its own list
+  // in PlanetInfo::equipment_shop; those two classes are the only ones the
+  // original accepts as a shop.
+  std::vector<std::uint32_t> equipment_shop;
 };
 
 // Planet record.  Mirrors the TPlanet subset the goods builtins touch; planet
@@ -350,6 +364,24 @@ struct PlanetInfo {
   std::uint32_t owner = 6;
   std::uint32_t galaxy_id = 0;  // Galaxy.IdToPlanet
   std::vector<std::int32_t> ranger_relations;  // per ranger, 0 = neutral
+
+  // D26: TPlanet.SurfaceLootEntries and TPlanet.EquipmentShop.  A surface loot
+  // entry also carries the tile the item was dropped on: AddSurfaceLootEntry
+  // draws one from the planet's random state and NormalizeSurfaceLootEntries
+  // re-sorts the entries and re-spaces the ones that collide over the 14-by-7
+  // grid.  The port models neither, so the list keeps the item handles in
+  // insertion order and only GetItemFromPlanet reads it back.
+  std::vector<std::uint32_t> surface_items;
+  std::vector<std::uint32_t> equipment_shop;
+};
+
+// TMovingDropItemEntry: an item walking from a ship to a point of the star
+// system.  DropItemInSystem appends one and StopMovingItem - which no mission
+// script calls - is the only reader, so an entry stays here once dropped.
+struct MovingDropItem {
+  std::uint32_t item = 0;          // Payload
+  float destination_x = 0.0f;      // Destination.X
+  float destination_y = 0.0f;      // Destination.Y
 };
 
 // Star record.  TStar subset for the D21 galaxy builtins (GalaxyStar,
@@ -361,10 +393,12 @@ struct StarInfo {
   std::u16string name;
   std::int32_t x = 0;
   std::int32_t y = 0;
-  // D25: TStar.Items, the loose items lying in the star system.  ItemIn(item,
-  // star) is the only ported binding that reads it; the galaxy never puts an
-  // item there yet, so the list stays empty unless a script adds one.
+  // D25: TStar.Items, the loose items lying in the star system.  DropItemInSystem
+  // of D26 puts them there and ItemIn reads them back; the galaxy itself puts
+  // nothing in a star, so the list stays empty unless a script drops an item.
   std::vector<std::uint32_t> items;
+  // D26: TStar.MovingDropItems, see MovingDropItem above.
+  std::vector<MovingDropItem> moving_items;
 };
 
 // Ether (player bubble) record.  Mirrors the TMessagePlayer subset that
@@ -389,6 +423,15 @@ struct DialogOverride {
   std::uint32_t data = 0;
 };
 
+// PStorageEntry: an item the player keeps at a location instead of carrying.
+// The third argument of AddItemToPlayerStorage is the storage slot the item
+// goes into; nothing ported reads a slot, so the record keeps the item and its
+// owner only.
+struct StorageEntry {
+  std::uint32_t item = 0;      // handle of the stored TItem
+  std::uint32_t location = 0;  // LocationOwner handle, 0 = nil
+};
+
 // Everything the script_fun builtins read and write.  Builtin bindings are
 // generated from a reference to a live instance, so the instance must outlive
 // the registry returned by make_script_fun_builtins().
@@ -408,6 +451,10 @@ class ScriptFunState {
   // creation order; id = index + 1, handle = ScriptFunState::objects index + 1.
   std::vector<ScriptItemObject> item_objects;
   std::vector<ScriptPlaceInfo> places;  // id = index + 1 (D22)
+  // D26: GetPlayer.StorageEntries, the items the player stores at a location.
+  // AddItemToStorage, GetItemFromStorage and FindItemInStorage read and write
+  // it; RefreshStorageBubbles has no ported counterpart.
+  std::vector<StorageEntry> storage;
   std::vector<std::int32_t> group_ships;  // group index -> ship id, 0 = empty
   std::vector<std::uint8_t> tips;       // Tips(i) / TipsState(i)
   std::vector<std::u16string> sounds;   // Sound(name)

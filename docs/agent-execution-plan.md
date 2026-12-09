@@ -291,7 +291,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 модель `TItem` и создатели/читатели предмета —
 [`docs/d24-item-status.md`](d24-item-status.md),
 контейнеры корабля и привязка предмета к скрипту —
-[`docs/d25-ship-container-status.md`](d25-ship-container-status.md):
+[`docs/d25-ship-container-status.md`](d25-ship-container-status.md),
+планета, магазин, хранилище и состояние предмета —
+[`docs/d26-planet-shop-storage-status.md`](d26-planet-shop-storage-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
