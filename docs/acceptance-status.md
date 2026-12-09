@@ -34,6 +34,7 @@
 | D20 (корпус `.scr`) | выполнено | `docs/d20-script-corpus-status.md`, Vita3K-прогон |
 | D21 (прогон миссий) | выполнено | `docs/d21-mission-run-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D22 (модель объектов) | выполнено | `docs/d22-object-model-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D23 (семейство `Array*`) | выполнено | `docs/d23-array-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
@@ -48,7 +49,7 @@
     mission scripts: files 7 ok 7 failed 0 → entering frame loop →
     exited cleanly`;
   - decode `40x704`, stride 160, 112 640 байт, FNV-1a `4023632054_3519354986` — совпадает с host/Vita3K;
-  - 60 кадров, frame p50/p95 16 668/16 769 мкс, heap peak 145 312 байт;
+  - 60 кадров, frame p50/p95 16 665/16 713 мкс, heap peak 145 320 байт;
   - число строк CSV совпадает с `frames`.
 - Комплект для физической Vita: `docs/vita-test-kit.md`, VPK и ZIP в `.local/vita-test/`.
 

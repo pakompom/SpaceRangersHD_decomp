@@ -285,7 +285,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 общий прогон миссий `MS_*.scr` и добивка `SF_*` —
 [`docs/d21-mission-run-status.md`](d21-mission-run-status.md),
 модель объектов и `Name`/`ShortName`/`SetName`/`Dialog`/`UselessItemCreate` —
-[`docs/d22-object-model-status.md`](d22-object-model-status.md):
+[`docs/d22-object-model-status.md`](d22-object-model-status.md),
+семейство `Array*` и расклад ячеек корпуса —
+[`docs/d23-array-status.md`](d23-array-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

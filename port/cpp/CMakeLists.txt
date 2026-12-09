@@ -229,6 +229,11 @@ if(NOT VITA)
   target_link_libraries(srhd_script_symbols PRIVATE
     srhd_assets srhd_game_script_scr srhd_game_script_fun srhd_script)
   target_compile_options(srhd_script_symbols PRIVATE -Wall -Wextra -Wpedantic)
+
+  add_executable(srhd_array_usage tools/srhd_array_usage.cpp)
+  target_link_libraries(srhd_array_usage PRIVATE
+    srhd_assets srhd_game_script_scr srhd_game_script_fun srhd_script)
+  target_compile_options(srhd_array_usage PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 include(CTest)

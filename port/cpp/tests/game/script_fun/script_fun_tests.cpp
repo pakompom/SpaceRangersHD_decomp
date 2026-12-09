@@ -3,12 +3,14 @@
 #include "srhd/script/error.hpp"
 #include "srhd/script/program.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -1683,6 +1685,191 @@ void test_object_model_builtins() {
         "UselessItemCreate raises on an unknown place");
 }
 
+void test_array_builtins() {
+  ScriptFunState state;
+  make_state(state);
+  Program program = make_program(
+      "n = newarray();\n"
+      "c0 = ArrayDim(n);\n"
+      "c1 = ArrayAdd(n, 5);\n"
+      "c2 = ArrayAdd(n, 3);\n"
+      "c3 = ArrayAdd(n, 9);\n"
+      "c4 = ArrayDim(n);\n"
+      "f3 = ArrayFind(n, 3);\n"
+      "fNone = ArrayFind(n, 42);\n"
+      "fString = ArrayFind(n, 'x');\n"
+      "d0 = ArrayDelete(n, 0);\n"
+      "d1 = ArrayDim(n);\n"
+      "v0 = n[0];\n"
+      "ArraySort(n);\n"
+      "v1 = n[0];\n"
+      "v2 = n[1];\n"
+      "n = newarray();\n"
+      "ArrayAdd(n, 9);\n"
+      "ArrayAdd(n, 3);\n"
+      "ArrayAdd(n, 5);\n"
+      "ArrayAdd(n, 1);\n"
+      "ArraySortPartial(2, n);\n"
+      "p0 = n[0];\n"
+      "p1 = n[1];\n"
+      "p2 = n[2];\n"
+      "p3 = n[3];\n"
+      "s = newarray();\n"
+      "ArrayAdd(s, 1);\n"
+      "ArrayAdd(s, 3);\n"
+      "ArrayAdd(s, 5);\n"
+      "ArrayAdd(s, 7);\n"
+      "ArrayAdd(s, 9);\n"
+      "s7 = ArrayFindInSorted(s, 7);\n"
+      "s8 = ArrayFindInSorted(s, 8);\n"
+      "s1 = ArrayFindInSorted(s, 1);\n"
+      "s9 = ArrayFindInSorted(s, 9);\n"
+      "ArrayClear(n);\n"
+      "cc = ArrayDim(n);\n"
+      "r = newarray();\n"
+      "ArrayAdd(r, 1);\n"
+      "ArrayAdd(r, 2);\n"
+      "ArrayAdd(r, 3);\n"
+      "ArrayAdd(r, 4);\n"
+      "ArrayAdd(r, 5);\n"
+      "ArrayAdd(r, 6);\n"
+      "ArrayAdd(r, 7);\n"
+      "ArrayAdd(r, 8);\n"
+      "t = newarray();\n"
+      "ArrayAdd(t, 10);\n"
+      "ArrayAdd(t, 20);\n"
+      "ArrayAdd(t, 30);\n"
+      "ArrayAdd(t, 40);\n"
+      "ArrayAdd(t, 50);\n"
+      "ArrayAdd(t, 60);\n"
+      "ArrayAdd(t, 70);\n"
+      "ArrayAdd(t, 80);\n"
+      "ArrayRandomize(50, r, t, 7);\n"
+      "rc = ArrayDim(r);\n",
+      state);
+  declare(program, {"n", "c0", "c1", "c2", "c3", "c4", "f3", "fNone",
+                    "fString", "d0", "d1", "v0", "v1", "v2", "p0", "p1", "p2",
+                    "p3", "s", "s7", "s8", "s1", "s9", "cc", "r", "t", "rc"});
+  program.run();
+
+  check_equal(program.variable("c0").as_int(), 0,
+              "a fresh array has no cells");
+  check_equal(program.variable("c1").as_int(), 1,
+              "ArrayAdd returns the new count");
+  check_equal(program.variable("c4").as_int(), 3,
+              "ArrayDim counts the added cells");
+  check_equal(program.variable("f3").as_int(), 1, "ArrayFind finds a cell");
+  check_equal(program.variable("fNone").as_int(), -1,
+              "ArrayFind reports a missing value");
+  check_equal(program.variable("fString").as_int(), -1,
+              "ArrayFind never matches another kind");
+  check_equal(program.variable("d0").as_int(), 2,
+              "ArrayDelete returns the new count");
+  check_equal(program.variable("v0").as_int(), 3,
+              "ArrayDelete drops the cell at the index");
+  check_equal(program.variable("d1").as_int(), 2,
+              "ArrayDim follows ArrayDelete");
+  check_equal(program.variable("v1").as_int(), 3, "ArraySort orders the array");
+  check_equal(program.variable("v2").as_int(), 9, "ArraySort orders the array");
+  check_equal(program.variable("p0").as_int(), 9,
+              "ArraySortPartial leaves the head untouched");
+  check_equal(program.variable("p1").as_int(), 1,
+              "ArraySortPartial bubbles the smallest cell up");
+  check_equal(program.variable("p2").as_int(), 3,
+              "ArraySortPartial orders the tail");
+  check_equal(program.variable("p3").as_int(), 5,
+              "ArraySortPartial orders the tail");
+  check_equal(program.variable("s7").as_int(), 3,
+              "ArrayFindInSorted finds an interior value");
+  check_equal(program.variable("s8").as_int(), -1,
+              "ArrayFindInSorted reports a missing value");
+  check_equal(program.variable("s1").as_int(), 0,
+              "ArrayFindInSorted finds the low endpoint");
+  check_equal(program.variable("s9").as_int(), 4,
+              "ArrayFindInSorted finds the high endpoint");
+  check_equal(program.variable("cc").as_int(), 1,
+              "ArrayClear keeps the native placeholder cell");
+  check_equal(program.variable("rc").as_int(), 8,
+              "ArrayRandomize keeps the cell count");
+  const std::shared_ptr<srhd::script::ArrayData> shuffled =
+      program.variable("r").as_array();
+  const std::shared_ptr<srhd::script::ArrayData> paired =
+      program.variable("t").as_array();
+  check(shuffled != nullptr && paired != nullptr &&
+            shuffled->items.size() == 8 && paired->items.size() == 8,
+        "ArrayRandomize keeps both arrays");
+  std::vector<int> seen;
+  for (const auto& cell : shuffled->items) {
+    seen.push_back(cell.as_int());
+  }
+  std::sort(seen.begin(), seen.end());
+  bool keeps_every_cell = seen.size() == 8;
+  for (std::size_t i = 0; keeps_every_cell && i < seen.size(); ++i) {
+    keeps_every_cell = seen[i] == static_cast<int>(i) + 1;
+  }
+  check(keeps_every_cell, "ArrayRandomize keeps every cell");
+  bool shuffles_in_parallel = paired != nullptr;
+  for (std::size_t i = 0; shuffles_in_parallel && paired != nullptr &&
+                              i < paired->items.size();
+       ++i) {
+    shuffles_in_parallel =
+        paired->items[i].as_int() == shuffled->items[i].as_int() * 10;
+  }
+  check(shuffles_in_parallel,
+        "ArrayRandomize shuffles parallel arrays the same way");
+
+  const std::int32_t seeded_state = state.random_state;
+  Program unseeded = make_program(
+      "q = newarray();\n"
+      "ArrayAdd(q, 1);\n"
+      "ArrayAdd(q, 2);\n"
+      "ArrayAdd(q, 3);\n"
+      "ArrayAdd(q, 4);\n"
+      "ArrayRandomize(20, q);\n",
+      state);
+  declare(unseeded, {"q"});
+  unseeded.run();
+  check(state.random_state != seeded_state,
+        "an unseeded ArrayRandomize advances the state stream");
+
+  const std::vector<std::string> expected = {
+      "ArrayDim", "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayDim", "ArrayFind",
+      "ArrayFind", "ArrayFind", "ArrayDelete", "ArrayDim", "ArraySort",
+      "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArraySortPartial",
+      "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd",
+      "ArrayFindInSorted", "ArrayFindInSorted", "ArrayFindInSorted",
+      "ArrayFindInSorted", "ArrayClear", "ArrayDim",
+      "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd",
+      "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd",
+      "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayRandomize",
+      "ArrayDim",
+      "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayAdd", "ArrayRandomize"};
+  check_equal(static_cast<std::int64_t>(state.calls.size()),
+              static_cast<std::int64_t>(expected.size()),
+              "the array builtins are recorded in call order");
+  for (std::size_t i = 0; i < expected.size() && i < state.calls.size(); ++i) {
+    check_text(state.calls[i], expected[i], "array call " + std::to_string(i));
+  }
+
+  Program not_array = make_program("v = ArrayDim(5);", state);
+  declare(not_array, {"v"});
+  check(throws_script_error(not_array), "ArrayDim raises on a non-array");
+
+  Program arity = make_program("v = ArrayFindInSorted(s);", state);
+  declare(arity, {"v", "s"});
+  check(throws_script_error(arity),
+        "ArrayFindInSorted raises on a missing argument");
+
+  Program size = make_program(
+      "a = newarray(3);\n"
+      "b = newarray(4);\n"
+      "ArraySort(a, b);\n",
+      state);
+  declare(size, {"a", "b"});
+  check(throws_script_error(size),
+        "ArraySort raises when the arrays differ in size");
+}
+
 void test_mission_flag_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -1783,6 +1970,7 @@ int main() {
   test_galaxy_builtins_errors();
   test_mission_flag_builtins();
   test_object_model_builtins();
+  test_array_builtins();
 
   if (failures != 0) {
     std::fprintf(stderr, "script_fun_tests: %d failure(s)\n", failures);

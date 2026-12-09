@@ -243,6 +243,57 @@ void record_call(ScriptFunState& state, const std::string& name) {
   state.calls.push_back(name);
 }
 
+// SF_Array*: the array family of aScriptFun.  TVarArrayEC keeps one ordered
+// cell list that may also carry names, while the port splits ordered cells
+// (ArrayData::items) from named ones (ArrayData::named).  The positional
+// operations below therefore walk ArrayData::items and ignore named cells;
+// ArrayDim counts both, which is what the shipped scripts observe: across the
+// whole .scr corpus ArrayAdd is always called with two arguments, nothing is
+// ever deleted by name and no subscript is a string.
+std::shared_ptr<srhd::script::ArrayData> array_argument(const Value& value,
+                                                        const std::string& name) {
+  const std::shared_ptr<srhd::script::ArrayData> data = value.as_array();
+  if (value.kind() != ValueKind::Array || data == nullptr) {
+    throw ScriptError("Error.Script " + name + " - not array");
+  }
+  return data;
+}
+
+// Positional cells only; the sort and shuffle routines need an ordered list.
+std::size_t array_cell_count(const std::shared_ptr<srhd::script::ArrayData>& data) {
+  return data->items.size();
+}
+
+const srhd::script::Value& array_cell(
+    const std::shared_ptr<srhd::script::ArrayData>& data, std::size_t index) {
+  static const srhd::script::Value k_empty;
+  return index < data->items.size() ? data->items[index] : k_empty;
+}
+
+void array_swap_cells(const std::shared_ptr<srhd::script::ArrayData>& data,
+                      std::size_t left, std::size_t right) {
+  if (left >= data->items.size() || right >= data->items.size()) {
+    return;
+  }
+  std::swap(data->items[left], data->items[right]);
+}
+
+std::vector<std::shared_ptr<srhd::script::ArrayData>> array_group(
+    const BuiltinArgumentList& av, std::size_t first, std::size_t last,
+    const std::string& name) {
+  std::vector<std::shared_ptr<srhd::script::ArrayData>> arrays;
+  for (std::size_t index = first; index <= last; ++index) {
+    arrays.push_back(array_argument(av[index], name));
+  }
+  const std::size_t cells = array_cell_count(arrays.front());
+  for (std::size_t index = 1; index < arrays.size(); ++index) {
+    if (array_cell_count(arrays[index]) != cells) {
+      throw ScriptError("Error.Script " + name + " - size mismatch");
+    }
+  }
+  return arrays;
+}
+
 std::size_t goods_slot(const Value& value, const std::string& name) {
   const int index = arg_int(value);
   if (index < 0 || static_cast<std::size_t>(index) >= k_goods_slot_count) {
@@ -1946,6 +1997,283 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     item.script_item = script_item;
     item.place = place;
     av[0] = Value::from_dword(handle);
+  });
+
+  // SF_ArrayDim(array): the cell count.  Named cells count too, since the
+  // original keeps them in the same list.
+  registry.add("ArrayDim", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ArrayDim");
+    record_call(state, "ArrayDim");
+    const std::shared_ptr<srhd::script::ArrayData> data =
+        array_argument(av[1], "ArrayDim");
+    av[0] = Value::from_int(static_cast<int>(data->size()));
+  });
+
+  // SF_ArrayAdd(array, value[, name]): appends one cell and returns the new
+  // count.  A named cell lands in ArrayData::named and is only reachable by
+  // name, unlike the original's single ordered list.
+  registry.add("ArrayAdd", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ArrayAdd");
+    record_call(state, "ArrayAdd");
+    const std::shared_ptr<srhd::script::ArrayData> data =
+        array_argument(av[1], "ArrayAdd");
+    const Value value = av[2];
+    if (argument_count(av) > 2) {
+      data->named[arg_text(av[3])] = value;
+    } else {
+      data->items.push_back(value);
+    }
+    av[0] = Value::from_int(static_cast<int>(data->size()));
+  });
+
+  // SF_ArrayDelete(array, index|string): drops one cell by position or by name
+  // and returns the new count; an out-of-range index is ignored.
+  registry.add("ArrayDelete", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ArrayDelete");
+    record_call(state, "ArrayDelete");
+    const std::shared_ptr<srhd::script::ArrayData> data =
+        array_argument(av[1], "ArrayDelete");
+    if (is_string(av[2])) {
+      data->named.erase(arg_text(av[2]));
+    } else {
+      const int index = arg_int(av[2]);
+      if (index >= 0 && static_cast<std::size_t>(index) < data->items.size()) {
+        data->items.erase(data->items.begin() + index);
+      }
+    }
+    av[0] = Value::from_int(static_cast<int>(data->size()));
+  });
+
+  // SF_ArrayClear(array): empties the array.  The original leaves one empty
+  // placeholder cell behind, so the port does the same to keep ArrayDim at one
+  // after a clear.
+  registry.add("ArrayClear", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ArrayClear");
+    record_call(state, "ArrayClear");
+    const std::shared_ptr<srhd::script::ArrayData> data =
+        array_argument(av[1], "ArrayClear");
+    data->clear();
+    data->items.push_back(Value());
+  });
+
+  // SF_ArrayFind(array, value): the position of the first cell of the same
+  // kind that compares equal, or -1.  Cells of another kind never match.
+  registry.add("ArrayFind", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ArrayFind");
+    record_call(state, "ArrayFind");
+    const std::shared_ptr<srhd::script::ArrayData> data =
+        array_argument(av[1], "ArrayFind");
+    av[0] = Value::from_int(-1);
+    const Value target = av[2];
+    for (std::size_t index = 0; index < data->items.size(); ++index) {
+      const Value& cell = data->items[index];
+      bool found = false;
+      switch (target.kind()) {
+      case ValueKind::Int:
+        found = cell.kind() == ValueKind::Int &&
+                cell.as_int() == target.as_int();
+        break;
+      case ValueKind::Dword:
+        found = cell.kind() == ValueKind::Dword &&
+                cell.as_dword() == target.as_dword();
+        break;
+      case ValueKind::String:
+        found = cell.kind() == ValueKind::String &&
+                cell.as_string() == target.as_string();
+        break;
+      case ValueKind::Float:
+        found = cell.kind() == ValueKind::Float &&
+                cell.as_float() == target.as_float();
+        break;
+      default:
+        break;
+      }
+      if (found) {
+        av[0] = Value::from_int(static_cast<int>(index));
+        return;
+      }
+    }
+  });
+
+  // SF_ArrayFindInSorted(array, value): the interpolation search of the
+  // original, three interpolation passes followed by a linear scan.  The
+  // original reads both endpoints without an empty-array check; the port
+  // reports -1 for an empty array instead of reading past its end.
+  registry.add("ArrayFindInSorted", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ArrayFindInSorted");
+    record_call(state, "ArrayFindInSorted");
+    const std::shared_ptr<srhd::script::ArrayData> data =
+        array_argument(av[1], "ArrayFindInSorted");
+    av[0] = Value::from_int(-1);
+    const std::size_t count = array_cell_count(data);
+    if (count == 0) {
+      return;
+    }
+    const int target = arg_int(av[2]);
+    const auto cell_value = [&data](std::size_t index) {
+      return array_cell(data, index).as_int();
+    };
+    std::size_t low_index = 0;
+    std::size_t high_index = count - 1;
+    int low_value = cell_value(low_index);
+    int high_value = cell_value(high_index);
+    if (target > high_value || target < low_value) {
+      return;
+    }
+    if (target == high_value) {
+      av[0] = Value::from_int(static_cast<int>(high_index));
+      return;
+    }
+    if (target == low_value) {
+      av[0] = Value::from_int(static_cast<int>(low_index));
+      return;
+    }
+    if (high_value == low_value) {
+      return;
+    }
+    std::size_t probe_index = low_index;
+    for (int pass = 0; pass < 3; ++pass) {
+      const double position = static_cast<double>(target - low_value) *
+                                  static_cast<double>(high_index - low_index) /
+                              static_cast<double>(high_value - low_value);
+      probe_index = static_cast<std::size_t>(
+          delphi_round(position) + static_cast<double>(low_index));
+      if (probe_index >= count) {
+        probe_index = count - 1;
+      }
+      const int probe_value = cell_value(probe_index);
+      if (probe_value > target) {
+        high_index = probe_index;
+        high_value = probe_value;
+      } else {
+        low_index = probe_index;
+        low_value = probe_value;
+      }
+      if (target == high_value) {
+        av[0] = Value::from_int(static_cast<int>(high_index));
+        return;
+      }
+      if (target == low_value) {
+        av[0] = Value::from_int(static_cast<int>(low_index));
+        return;
+      }
+      if (high_value == low_value) {
+        return;
+      }
+    }
+    int direction = probe_index == high_index ? -1 : 1;
+    std::size_t step = probe_index + static_cast<std::size_t>(direction);
+    while (step < count) {
+      const int probe_value = cell_value(step);
+      if (probe_value == target) {
+        av[0] = Value::from_int(static_cast<int>(step));
+        return;
+      }
+      const bool in_range = step < high_index && step > low_index;
+      const bool towards =
+          (target - probe_value) * direction > 0;
+      if (!in_range || !towards) {
+        break;
+      }
+      step += static_cast<std::size_t>(direction);
+    }
+  });
+
+  // SF_ArraySort(array[, array…]): one bubble sort over every array at once so
+  // parallel columns stay aligned.  The original compares cells as integers and
+  // swaps with adjacent backward passes.
+  registry.add("ArraySort", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ArraySort");
+    record_call(state, "ArraySort");
+    const std::size_t count = argument_count(av);
+    const std::vector<std::shared_ptr<srhd::script::ArrayData>> arrays =
+        array_group(av, 1, count, "ArraySort");
+    const std::size_t cells = array_cell_count(arrays.front());
+    if (cells < 2) {
+      return;
+    }
+    for (std::size_t step = 1; step < cells; ++step) {
+      for (std::size_t index = cells - 1; index >= step; --index) {
+        if (array_cell(arrays.front(), index).as_int() >=
+            array_cell(arrays.front(), index - 1).as_int()) {
+          continue;
+        }
+        for (const auto& data : arrays) {
+          array_swap_cells(data, index, index - 1);
+        }
+      }
+    }
+  });
+
+  // SF_ArraySortPartial(minimum, array[, array…]): one backward adjacent-swap
+  // pass down to the given index, over every array at once.  The original does
+  // not validate the minimum, so the port clamps it to the array.
+  registry.add("ArraySortPartial", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ArraySortPartial");
+    record_call(state, "ArraySortPartial");
+    const std::size_t count = argument_count(av);
+    const int minimum = arg_int(av[1]);
+    const std::vector<std::shared_ptr<srhd::script::ArrayData>> arrays =
+        array_group(av, 2, count, "ArraySortPartial");
+    const std::size_t cells = array_cell_count(arrays.front());
+    if (cells < 2) {
+      return;
+    }
+    std::size_t first = minimum < 0 ? 0 : static_cast<std::size_t>(minimum);
+    if (first > cells - 1) {
+      first = cells - 1;
+    }
+    for (std::size_t index = cells - 1; index >= first && index >= 1; --index) {
+      if (array_cell(arrays.front(), index).as_int() >=
+          array_cell(arrays.front(), index - 1).as_int()) {
+        continue;
+      }
+      for (const auto& data : arrays) {
+        array_swap_cells(data, index, index - 1);
+      }
+    }
+  });
+
+  // SF_ArrayRandomize(swaps, array[, array…][, seed]): shuffles several
+  // arrays in parallel with SwapCount independent swaps.  A trailing non-array
+  // argument is the seed and stays local to the call, like the original;
+  // without one the state's own random stream is advanced instead.
+  registry.add("ArrayRandomize", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ArrayRandomize");
+    record_call(state, "ArrayRandomize");
+    const std::size_t total = argument_count(av);
+    array_argument(av[2], "ArrayRandomize");
+    std::size_t last = total;
+    bool has_seed = false;
+    if (av[total].kind() != ValueKind::Array) {
+      has_seed = true;
+      last = total - 1;
+    }
+    const std::vector<std::shared_ptr<srhd::script::ArrayData>> arrays =
+        array_group(av, 2, last, "ArrayRandomize");
+    const std::size_t cells = array_cell_count(arrays.front());
+    if (cells < 2) {
+      return;
+    }
+    std::uint32_t seed = has_seed ? arg_dword(av[total])
+                                  : static_cast<std::uint32_t>(state.random_state);
+    const int swaps = arg_int(av[1]);
+    for (int pass = 0; pass < swaps; ++pass) {
+      const int first = next_random_int_range(0, static_cast<int>(cells) - 1,
+                                              seed);
+      const int second = next_random_int_range(0, static_cast<int>(cells) - 1,
+                                               seed);
+      if (first == second) {
+        continue;
+      }
+      for (const auto& data : arrays) {
+        array_swap_cells(data, static_cast<std::size_t>(first),
+                         static_cast<std::size_t>(second));
+      }
+    }
+    if (!has_seed) {
+      state.random_state = static_cast<std::int32_t>(seed);
+    }
   });
 
   return registry;
