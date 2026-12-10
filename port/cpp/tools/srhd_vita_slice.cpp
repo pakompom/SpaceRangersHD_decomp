@@ -823,6 +823,70 @@ int main() {
                tags.variable("t").as_string().c_str());
   }
 
+  // D35: galaxy and planet queries with the simple landing/jump/hull/race flags.
+  // FindPlanet filters a star's planets by owner, ControlledSystems counts a
+  // faction's stars, and the rest read and write a block or a value.
+  log_message("running galaxy planet queries");
+  {
+    using srhd::game::script_fun::ScriptItemClass;
+    srhd::game::script_fun::ScriptFunState query_state;
+    const std::uint32_t player = query_state.AddShip(u"SliceQuery");
+    query_state.player_ship = player;
+    const std::uint32_t s0 = query_state.AddStar(u"QS0", 0, 0);
+    query_state.AddStar(u"QS1", 10, 0);
+    query_state.AddStar(u"QS2", 20, 0);
+    query_state.stars[1].control_faction =
+        srhd::game::script_fun::k_star_faction_dominators;
+    query_state.stars[2].custom_faction = u"Pirates";
+    const std::uint32_t p_maloc = query_state.AddPlanet(u"QPM");
+    query_state.PlanetFor(p_maloc)->star = static_cast<std::int32_t>(s0);
+    query_state.PlanetFor(p_maloc)->owner = 0;
+    const std::uint32_t p_kling = query_state.AddPlanet(u"QPK");
+    query_state.PlanetFor(p_kling)->star = static_cast<std::int32_t>(s0);
+    query_state.PlanetFor(p_kling)->owner = 5;
+    const std::uint32_t p_none = query_state.AddPlanet(u"QPN");
+    query_state.PlanetFor(p_none)->star = static_cast<std::int32_t>(s0);
+    query_state.PlanetFor(p_none)->owner = 6;
+    const std::uint32_t hull = query_state.AddItemObject(
+        ScriptItemClass::kHull,
+        static_cast<std::uint32_t>(
+            srhd::game::script_fun::k_item_type_hull));
+    query_state.ItemObjectFor(hull)->hull_type = 3;
+    auto* ship_info = query_state.ShipFor(player);
+    ship_info->inventory.push_back(hull);
+    ship_info->equipped_hull = hull;
+    const auto query_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(query_state);
+    srhd::script::Program queries(
+        "f = FindPlanet(s0, 'NotMaloc,NotKling', 0, 100);\n"
+        "c0 = ControlledSystems(0);\n"
+        "c1 = ControlledSystems(1);\n"
+        "NoLanding(pm, 1);\n"
+        "nl = NoLanding(pm);\n"
+        "NoJump(1);\n"
+        "nj = NoJump();\n"
+        "ht = HullType(hull);\n"
+        "ShipPilotRace(pl, 3);\n"
+        "pr = ShipPilotRace(pl);\n",
+        query_builtins);
+    for (const char* name : {"f", "c0", "c1", "nl", "nj", "ht", "pr", "s0",
+                             "pm", "hull", "pl"}) {
+      queries.variables()[name] = srhd::script::Value{};
+    }
+    queries.variables()["s0"] = srhd::script::Value::from_dword(s0);
+    queries.variables()["pm"] = srhd::script::Value::from_dword(p_maloc);
+    queries.variables()["hull"] = srhd::script::Value::from_dword(hull);
+    queries.variables()["pl"] = srhd::script::Value::from_dword(player);
+    queries.run();
+    log_printf(
+        "galaxy queries: find %d coalition %d dominator %d noland %d nojump %d "
+        "hull %d pilot %d",
+        queries.variable("f").as_dword() == p_none ? 1 : 0,
+        queries.variable("c0").as_int(), queries.variable("c1").as_int(),
+        queries.variable("nl").as_int(), queries.variable("nj").as_int(),
+        queries.variable("ht").as_int(), queries.variable("pr").as_int());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

@@ -318,7 +318,10 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/d33-ship-service-status.md`](d33-ship-service-status.md),
 пиратский статус и текстовые теги (`RaisePirateRank`, `ShipInPirateClan`,
 `ShipInFear`, `DeleteTags`) —
-[`docs/d34-pirate-and-tags-status.md`](d34-pirate-and-tags-status.md):
+[`docs/d34-pirate-and-tags-status.md`](d34-pirate-and-tags-status.md),
+запросы по галактике и флаги (`FindPlanet`, `ControlledSystems`, `NoLanding`,
+`NoJump`, `HullType`, `ShipPilotRace`) —
+[`docs/d35-galaxy-queries-status.md`](d35-galaxy-queries-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

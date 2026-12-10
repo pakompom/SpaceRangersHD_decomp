@@ -399,6 +399,9 @@ struct ShipInfo {
   bool no_scan = false;             // Ship.NoScan
   bool no_talk = false;             // Ship.NoTalk
   bool in_fear = false;             // Ship.InFear, read by ShipInFear (D34)
+  // D35: TShip.PilotRace and TRuins.NoLanding.
+  std::uint8_t pilot_race = 0;      // TShip.PilotRace
+  bool no_landing = false;          // TRuins.NoLanding
   std::int32_t x = 0;               // Ship.Position.X
   std::int32_t y = 0;               // Ship.Position.Y
   std::uint32_t galaxy_id = 0;      // Galaxy.IdToShip
@@ -471,6 +474,7 @@ struct PlanetInfo {
   // from OwnerId, so PlanetOwner keeps it in step with owner.
   std::int32_t race = 0;               // TPlanet.RaceId
   bool coalition_owned = false;        // TPlanet.IsCoalitionOwned
+  bool no_landing = false;             // TPlanet.NoLanding (D35)
 
   // D26: TPlanet.SurfaceLootEntries and TPlanet.EquipmentShop.  A surface loot
   // entry also carries the tile the item was dropped on: AddSurfaceLootEntry
@@ -523,6 +527,8 @@ struct StarInfo {
   // it does not recompute ControlFaction, whose ResetControlFaction reads ship
   // standings and planet ownership the port does not simulate.
   std::u16string custom_faction;     // TStar.Status.CustomFaction
+  // D35: TStar.RandomState, advanced by FindPlanet's neighbour pick.
+  std::uint32_t random_state = 0;    // TStar.RandomState
 };
 
 // Ether (player bubble) record.  Mirrors the TMessagePlayer subset that
@@ -660,6 +666,7 @@ class ScriptFunState {
   bool robot_support = false;   // RobotInterface.Support() == 0
   bool scan_locked = false;     // GetPlayer.ScanLocked
   bool talk_locked = false;     // GetPlayer.TalkLocked
+  bool no_jump = false;         // GetPlayer.NoJump (D35)
 
   // D29 galaxy/player state for the accessors of source/script/aScriptFun.pas
   // that the corpus calls most often.  The port has no TGalaxy object, so the

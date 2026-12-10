@@ -67,6 +67,12 @@ SERVICE_SUMMARY = "ship service: free 65 fuel 5 refuel 50 broken 0"
 # D34 gave the slice the pirate status and text-tag bindings.
 PIRATE_MARKER = "running pirate status and tags"
 PIRATE_SUMMARY = "pirate status: rank 2 clan 1 fear 0 tags acd"
+# D35 gave the slice the galaxy/planet queries and the simple flags.
+QUERY_MARKER = "running galaxy planet queries"
+QUERY_SUMMARY = (
+    "galaxy queries: find 1 coalition 1 dominator 1 noland 1 nojump 1 hull 3 "
+    "pilot 3"
+)
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -102,6 +108,8 @@ EXPECTED_HEAD = [
     SERVICE_SUMMARY,
     PIRATE_MARKER,
     PIRATE_SUMMARY,
+    QUERY_MARKER,
+    QUERY_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

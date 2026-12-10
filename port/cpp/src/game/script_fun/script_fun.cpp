@@ -3083,6 +3083,156 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_string(core::remove_text_tags(arg_text(av[1])));
   });
 
+  // D35 galaxy/planet queries and simple flags.  FindPlanet filters a star's
+  // planets by owner and picks one by fraction; ControlledSystems counts the
+  // stars a faction holds; NoLanding and NoJump read and write landing/jump
+  // blocks; HullType and ShipPilotRace read and write the hull type and race.
+
+  // SF_FindPlanet(star, filters[, min%, max%]): the planets whose owner no
+  // "NotX" token excludes, then one picked by the fraction window through
+  // TStar.RandomState.
+  registry.add("FindPlanet", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "FindPlanet");
+    record_call(state, "FindPlanet");
+    av[0] = Value::from_dword(0);
+    StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    const std::string filters = arg_text(av[2]);
+    const double min_fraction =
+        argument_count(av) > 2 ? av[3].as_float() / 100.0 : 0.0;
+    const double max_fraction =
+        argument_count(av) > 3 ? av[4].as_float() / 100.0 : 1.0;
+    const int filter_count = core::count_delimited_parts(filters, ",");
+    std::vector<std::uint32_t> matches;
+    for (const std::uint32_t handle : star_planet_handles(state, *star)) {
+      const PlanetInfo* planet = state.PlanetFor(handle);
+      if (planet == nullptr) {
+        continue;
+      }
+      bool excluded = false;
+      for (int j = 0; j < filter_count; ++j) {
+        const std::string filter =
+            core::extract_delimited_part(filters, j, ",");
+        const std::uint32_t owner = planet->owner;
+        if ((filter == "NotMaloc" && owner == k_owner_maloc) ||
+            (filter == "NotPeleng" && owner == k_owner_peleng) ||
+            (filter == "NotPeople" && owner == k_owner_human) ||
+            (filter == "NotFei" && owner == k_owner_feyan) ||
+            (filter == "NotGaal" && owner == k_owner_gaal) ||
+            (filter == "NotKling" && owner == k_owner_dominator) ||
+            (filter == "NotPirateClan" && owner == k_owner_pirate) ||
+            (filter == "NotNone" && owner == k_owner_uninhabited)) {
+          excluded = true;
+          break;
+        }
+      }
+      if (!excluded) {
+        matches.push_back(handle);
+      }
+    }
+    if (matches.empty()) {
+      return;
+    }
+    const double span = static_cast<double>(matches.size()) - 1.0;
+    int index = delphi_round(span * min_fraction);
+    const int last = delphi_round(span * max_fraction);
+    index += next_random_int_range(0, last - index, star->random_state);
+    if (index < 0) {
+      index = 0;
+    }
+    if (index >= static_cast<int>(matches.size())) {
+      index = static_cast<int>(matches.size()) - 1;
+    }
+    av[0] = Value::from_dword(matches[static_cast<std::size_t>(index)]);
+  });
+
+  // SF_ControlledSystems(faction): the stars a faction holds, skipping any with a
+  // custom faction.
+  registry.add("ControlledSystems", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ControlledSystems");
+    record_call(state, "ControlledSystems");
+    const int faction = arg_int(av[1]);
+    int count = 0;
+    for (const StarInfo& star : state.stars) {
+      if (star.custom_faction.empty() && star.control_faction == faction) {
+        ++count;
+      }
+    }
+    av[0] = Value::from_int(count);
+  });
+
+  // SF_NoLanding(planet|ruins[, flag]): the NoLanding block on a planet or ruins.
+  registry.add("NoLanding", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "NoLanding");
+    record_call(state, "NoLanding");
+    av[0] = Value::from_int(0);
+    const std::uint32_t handle = arg_dword(av[1]);
+    bool* flag = nullptr;
+    if (PlanetInfo* planet = state.PlanetFor(handle)) {
+      flag = &planet->no_landing;
+    } else if (ShipInfo* ship = state.ShipFor(handle);
+               ship != nullptr && ship->is_ruins) {
+      flag = &ship->no_landing;
+    }
+    if (flag == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(*flag ? 1 : 0);
+    if (argument_count(av) > 1) {
+      *flag = arg_int(av[2]) != 0;
+    }
+  });
+
+  // SF_NoJump([flag]): GetPlayer.NoJump.
+  registry.add("NoJump", [&state](BuiltinArgumentList& av) {
+    record_call(state, "NoJump");
+    av[0] = Value::from_int(state.no_jump ? 1 : 0);
+    if (argument_count(av) > 0) {
+      state.no_jump = arg_int(av[1]) != 0;
+    }
+  });
+
+  // SF_HullType(ship|hull[, type]): THull.HullType, through the ship's hull when
+  // given a ship.
+  registry.add("HullType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "HullType");
+    record_call(state, "HullType");
+    av[0] = Value::from_int(0);
+    const std::uint32_t handle = arg_dword(av[1]);
+    ScriptItemObject* hull = nullptr;
+    if (const ShipInfo* ship = state.ShipFor(handle)) {
+      hull = state.ItemObjectFor(ship->equipped_hull);
+    } else if (ScriptItemObject* item = resolve_item(state, av[1]);
+               item != nullptr &&
+               static_cast<std::int32_t>(item->item_type) == k_item_type_hull) {
+      hull = item;
+    }
+    if (hull == nullptr || hull->freed) {
+      return;
+    }
+    av[0] = Value::from_int(hull->hull_type);
+    if (argument_count(av) > 1) {
+      hull->hull_type = arg_int(av[2]);
+    }
+  });
+
+  // SF_ShipPilotRace(ship[, race]): TShip.PilotRace, -1 for a nil ship.
+  registry.add("ShipPilotRace", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipPilotRace");
+    record_call(state, "ShipPilotRace");
+    av[0] = Value::from_int(-1);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(ship->pilot_race);
+    if (argument_count(av) > 1) {
+      ship->pilot_race = static_cast<std::uint8_t>(arg_int(av[2]));
+    }
+  });
+
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is
   // round-half-to-even, so std::nearbyint matches it.  A hull without weight
   // data reports no damage.

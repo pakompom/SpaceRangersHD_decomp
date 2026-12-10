@@ -3662,6 +3662,81 @@ void test_pirate_status_and_tags() {
               "ShipInFear reads the InFear flag");
 }
 
+// D35 galaxy/planet queries and simple flags.
+void test_galaxy_planet_queries() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  const std::uint32_t s0 = state.AddStar(u"S0", 0, 0);
+  state.AddStar(u"S1", 10, 0);
+  state.AddStar(u"S2", 20, 0);
+  state.stars[1].control_faction = k_star_faction_dominators;
+  state.stars[2].custom_faction = u"Pirates";
+  const std::uint32_t p_maloc = state.AddPlanet(u"PM");
+  state.PlanetFor(p_maloc)->star = static_cast<std::int32_t>(s0);
+  state.PlanetFor(p_maloc)->owner = 0;  // oiMaloc
+  const std::uint32_t p_kling = state.AddPlanet(u"PK");
+  state.PlanetFor(p_kling)->star = static_cast<std::int32_t>(s0);
+  state.PlanetFor(p_kling)->owner = 5;  // oiDominator
+  const std::uint32_t p_none = state.AddPlanet(u"PN");
+  state.PlanetFor(p_none)->star = static_cast<std::int32_t>(s0);
+  state.PlanetFor(p_none)->owner = 6;  // oiUninhabited
+  const std::uint32_t hull =
+      state.AddItemObject(ScriptItemClass::kHull, k_item_type_hull);
+  state.ItemObjectFor(hull)->hull_type = 3;
+  ShipInfo* ship = state.ShipFor(player);
+  ship->inventory.push_back(hull);
+  ship->equipped_hull = hull;
+  ship->pilot_race = 2;
+
+  Program program = make_program(
+      "f1 = FindPlanet(s0, 'NotMaloc,NotKling', 0, 100);\n"
+      "f2 = FindPlanet(s0, 'NotMaloc,NotKling,NotNone', 0, 100);\n"
+      "cs0 = ControlledSystems(0);\n"
+      "cs1 = ControlledSystems(1);\n"
+      "nl0 = NoLanding(pm);\n"
+      "NoLanding(pm, 1);\n"
+      "nl1 = NoLanding(pm);\n"
+      "nj0 = NoJump();\n"
+      "NoJump(1);\n"
+      "nj1 = NoJump();\n"
+      "ht0 = HullType(hull);\n"
+      "HullType(hull, 5);\n"
+      "ht1 = HullType(hull);\n"
+      "htShip = HullType(pl);\n"
+      "pr0 = ShipPilotRace(pl);\n"
+      "ShipPilotRace(pl, 3);\n"
+      "pr1 = ShipPilotRace(pl);\n",
+      state);
+  declare(program, {"f1", "f2", "cs0", "cs1", "nl0", "nl1", "nj0", "nj1",
+                    "ht0", "ht1", "htShip", "pr0", "pr1"});
+  program.variables()["s0"] = Value::from_dword(s0);
+  program.variables()["pm"] = Value::from_dword(p_maloc);
+  program.variables()["hull"] = Value::from_dword(hull);
+  program.variables()["pl"] = Value::from_dword(player);
+  program.run();
+
+  check_equal(program.variable("f1").as_dword(), p_none,
+              "FindPlanet picks the only non-excluded planet");
+  check_equal(program.variable("f2").as_dword(), 0u,
+              "FindPlanet with every planet excluded answers 0");
+  check_equal(program.variable("cs0").as_int(), 1,
+              "ControlledSystems counts the coalition star");
+  check_equal(program.variable("cs1").as_int(), 1,
+              "ControlledSystems counts the Dominator star");
+  check_equal(program.variable("nl0").as_int(), 0,
+              "NoLanding starts clear");
+  check_equal(program.variable("nl1").as_int(), 1,
+              "NoLanding writes the block");
+  check_equal(program.variable("nj0").as_int(), 0, "NoJump starts clear");
+  check_equal(program.variable("nj1").as_int(), 1, "NoJump writes the block");
+  check_equal(program.variable("ht0").as_int(), 3, "HullType reads the hull");
+  check_equal(program.variable("ht1").as_int(), 5, "HullType writes the hull");
+  check_equal(program.variable("htShip").as_int(), 5,
+              "HullType reads the hull through the ship");
+  check_equal(program.variable("pr0").as_int(), 2, "ShipPilotRace reads the race");
+  check_equal(program.variable("pr1").as_int(), 3, "ShipPilotRace writes the race");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -3961,6 +4036,7 @@ int main() {
   test_star_neighbourhood();
   test_ship_service();
   test_pirate_status_and_tags();
+  test_galaxy_planet_queries();
   test_array_builtins();
 
   if (failures != 0) {
