@@ -52,6 +52,7 @@
 | D38 (дыры) | выполнено | `docs/d38-holes-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D39 (приказы корабля) | выполнено | `docs/d39-orders-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D40 (навыки, статус, статистика, концовка) | выполнено | `docs/d40-skills-stats-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D41 (автономный модуль перелётов) | выполнено (модуль) | `docs/d41-travel-module-status.md`, `travel_simulation_tests` (VPK не менялся) |
 
 ## Приёмка по логам Vita3K
 

@@ -198,6 +198,14 @@ target_include_directories(srhd_game_space PUBLIC include)
 target_compile_features(srhd_game_space PUBLIC cxx_std_17)
 target_compile_options(srhd_game_space PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(srhd_game_travel STATIC
+  src/game/travel/travel.cpp
+)
+target_include_directories(srhd_game_travel PUBLIC include)
+target_compile_features(srhd_game_travel PUBLIC cxx_std_17)
+target_link_libraries(srhd_game_travel PUBLIC srhd_game_space srhd_game_simulation)
+target_compile_options(srhd_game_travel PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_game_script_fun STATIC
   src/game/script_fun/script_fun.cpp
 )
@@ -276,6 +284,12 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(space_position_tests PRIVATE srhd_game_space)
   target_compile_options(space_position_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME space_position_tests COMMAND space_position_tests)
+
+  add_executable(travel_simulation_tests
+    tests/game/travel/travel_simulation_tests.cpp)
+  target_link_libraries(travel_simulation_tests PRIVATE srhd_game_travel)
+  target_compile_options(travel_simulation_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME travel_simulation_tests COMMAND travel_simulation_tests)
 
   add_executable(resources_tests tests/resources/resources_tests.cpp)
   target_link_libraries(resources_tests PRIVATE srhd_resources)
