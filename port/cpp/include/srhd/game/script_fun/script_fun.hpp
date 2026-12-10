@@ -72,6 +72,7 @@ enum class ScriptObjectKind {
   kItem,          // TScriptItem: the quest-engine binding of an item
   kPhysicalItem,  // TItem: what the Create* bindings of D24 hand back
   kHole,          // THole: the tunneling points of D38
+  kConstellation, // TConstellation: the sector graph of D44
 };
 
 struct ScriptObject {
@@ -600,6 +601,7 @@ struct StarInfo {
   std::u16string custom_faction;     // TStar.Status.CustomFaction
   // D35: TStar.RandomState, advanced by FindPlanet's neighbour pick.
   std::uint32_t random_state = 0;    // TStar.RandomState
+  std::uint32_t constellation = 0;   // TStar.Constellation handle (D44), 0 = none
 };
 
 // THole (source/game/aGalaxy.pas:576), the tunneling points of D38.  The two
@@ -618,6 +620,19 @@ struct HoleInfo {
   std::int32_t created_turn = 0;  // TGalaxy.CurrentTurn when created
   std::int32_t hole_type = 1;     // 1 normal, 2 Blazer, 4 Keller
   std::u16string arcade_map_name; // THole.ArcadeMapName
+};
+
+// TConstellation (source/game/aGalaxy.pas:512), the sector graph of D44: star
+// membership, adjacency, visibility and a display name.  The port has no
+// generation pass, so the membership and adjacency are host-seeded.
+struct ConstellationInfo {
+  std::uint32_t id = 0;        // 1-based, 1..20 in the original
+  std::uint32_t handle = 0;    // ScriptFunState::objects index + 1 (kConstellation)
+  std::u16string name;         // GetName fallback
+  bool visible = false;        // TConstellation.Visible
+  std::vector<std::uint32_t> stars;     // star handles, AddStar order
+  std::vector<std::uint32_t> adjacent;  // constellation handles
+  std::uint8_t home_distance_tier = 3;  // TConstellation.HomeDistanceTier
 };
 
 // Ether (player bubble) record.  Mirrors the TMessagePlayer subset that
@@ -662,6 +677,8 @@ class ScriptFunState {
   std::vector<StarInfo> stars;          // id = index + 1, 0 = nil (D21)
   // D38: TGalaxy.Holes, in creation order; id = index + 1, handle = objects + 1.
   std::vector<HoleInfo> holes;
+  // D44: TGalaxy.Constellations, in creation order; id = index + 1.
+  std::vector<ConstellationInfo> constellations;
   // D22 object model: one record per star/planet/ship/item, in creation
   // order.  Script handles are indices into this vector (handle = index + 1),
   // which is what makes SF_Name/SF_ShortName/SF_SetName/Dialog able to tell a
@@ -854,6 +871,15 @@ class ScriptFunState {
   const HoleInfo* HoleFor(std::uint32_t handle) const;
   HoleInfo* FindHole(std::uint32_t id);
   const HoleInfo* FindHole(std::uint32_t id) const;
+  // D44: adds a constellation and returns its handle; AssignStarToConstellation
+  // links a star to it both ways, matching TConstellation.AddStar.
+  std::uint32_t AddConstellation(const std::u16string& name);
+  void AssignStarToConstellation(std::uint32_t constellation_handle,
+                                 std::uint32_t star_handle);
+  ConstellationInfo* ConstellationFor(std::uint32_t handle);
+  const ConstellationInfo* ConstellationFor(std::uint32_t handle) const;
+  ConstellationInfo* FindConstellation(std::uint32_t id);
+  const ConstellationInfo* FindConstellation(std::uint32_t id) const;
   // `ship` is a script handle; group_ships stores handles too.
   void SetGroupShip(std::int32_t group, std::uint32_t ship);
   void Tip(std::size_t index, bool shown);

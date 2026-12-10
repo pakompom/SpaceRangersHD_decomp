@@ -2357,6 +2357,57 @@ const HoleInfo* ScriptFunState::HoleFor(std::uint32_t handle) const {
              : nullptr;
 }
 
+std::uint32_t ScriptFunState::AddConstellation(const std::u16string& name) {
+  ConstellationInfo constellation;
+  constellation.id = static_cast<std::uint32_t>(constellations.size()) + 1;
+  constellation.name = name;
+  constellations.push_back(constellation);
+  constellations.back().handle = RegisterObject(
+      ScriptObjectKind::kConstellation, constellations.back().id, name);
+  return constellations.back().handle;
+}
+
+void ScriptFunState::AssignStarToConstellation(
+    std::uint32_t constellation_handle, std::uint32_t star_handle) {
+  ConstellationInfo* constellation = ConstellationFor(constellation_handle);
+  StarInfo* star = StarFor(star_handle);
+  if (constellation == nullptr || star == nullptr) {
+    return;
+  }
+  constellation->stars.push_back(star_handle);
+  star->constellation = constellation_handle;
+}
+
+ConstellationInfo* ScriptFunState::FindConstellation(std::uint32_t id) {
+  if (id == 0 || id > constellations.size()) {
+    return nullptr;
+  }
+  return &constellations[id - 1];
+}
+
+const ConstellationInfo* ScriptFunState::FindConstellation(
+    std::uint32_t id) const {
+  if (id == 0 || id > constellations.size()) {
+    return nullptr;
+  }
+  return &constellations[id - 1];
+}
+
+ConstellationInfo* ScriptFunState::ConstellationFor(std::uint32_t handle) {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kConstellation
+             ? FindConstellation(object->id)
+             : nullptr;
+}
+
+const ConstellationInfo* ScriptFunState::ConstellationFor(
+    std::uint32_t handle) const {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kConstellation
+             ? FindConstellation(object->id)
+             : nullptr;
+}
+
 ScriptItemInfo* ScriptFunState::ItemFor(std::uint32_t handle) {
   const ScriptObject* object = ObjectAt(handle);
   return object != nullptr && object->kind == ScriptObjectKind::kItem
@@ -4248,6 +4299,103 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
       list->items.push_back(Value());
     }
     av[0] = Value::from_int(static_cast<int>(survivors.size()));
+  });
+
+  // D44 constellation/sector bindings.  The records are host-seeded (the port has
+  // no galaxy generation), so these read and write the ConstellationInfo graph.
+
+  // SF_GalaxySectors([index]): the constellation count, or the handle at index.
+  registry.add("GalaxySectors", [&state](BuiltinArgumentList& av) {
+    record_call(state, "GalaxySectors");
+    if (argument_count(av) == 0) {
+      av[0] = Value::from_int(static_cast<int>(state.constellations.size()));
+      return;
+    }
+    av[0] = Value::from_dword(0);
+    const int index = arg_int(av[1]);
+    if (index >= 0 && static_cast<std::size_t>(index) < state.constellations.size()) {
+      av[0] =
+          Value::from_dword(state.constellations[static_cast<std::size_t>(index)].handle);
+    }
+  });
+
+  // SF_StarToCon(star): TStar.Constellation, read only.
+  registry.add("StarToCon", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "StarToCon");
+    record_call(state, "StarToCon");
+    av[0] = Value::from_dword(0);
+    const StarInfo* star = resolve_star(state, av[1]);
+    if (star != nullptr) {
+      av[0] = Value::from_dword(star->constellation);
+    }
+  });
+
+  // SF_ConStars(con): the star count.
+  registry.add("ConStars", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ConStars");
+    record_call(state, "ConStars");
+    av[0] = Value::from_int(0);
+    const ConstellationInfo* constellation =
+        state.ConstellationFor(arg_dword(av[1]));
+    if (constellation != nullptr) {
+      av[0] = Value::from_int(static_cast<int>(constellation->stars.size()));
+    }
+  });
+
+  // SF_ConStar(con, index): the star handle at the index, 0 when out of range.
+  registry.add("ConStar", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "ConStar");
+    record_call(state, "ConStar");
+    av[0] = Value::from_dword(0);
+    const ConstellationInfo* constellation =
+        state.ConstellationFor(arg_dword(av[1]));
+    if (constellation == nullptr) {
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index >= 0 &&
+        static_cast<std::size_t>(index) < constellation->stars.size()) {
+      av[0] = Value::from_dword(
+          constellation->stars[static_cast<std::size_t>(index)]);
+    }
+  });
+
+  // SF_SectorVisible(con[, flag]): TConstellation.Visible.  RestoreHiddenForm is
+  // geometry only and has no script-visible effect, so it is not modelled.
+  registry.add("SectorVisible", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "SectorVisible");
+    record_call(state, "SectorVisible");
+    av[0] = Value::from_int(0);
+    ConstellationInfo* constellation = state.ConstellationFor(arg_dword(av[1]));
+    if (constellation == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(constellation->visible ? 1 : 0);
+    if (argument_count(av) > 1) {
+      constellation->visible = arg_int(av[2]) != 0;
+    }
+  });
+
+  // SF_ConNear(con, candidate...): 1 when any candidate is adjacent to con.
+  registry.add("ConNear", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ConNear");
+    record_call(state, "ConNear");
+    av[0] = Value::from_int(0);
+    const ConstellationInfo* constellation =
+        state.ConstellationFor(arg_dword(av[1]));
+    if (constellation == nullptr) {
+      return;
+    }
+    const int argc = static_cast<int>(argument_count(av));
+    for (int i = 2; i <= argc; ++i) {
+      const std::uint32_t candidate = arg_dword(av[i]);
+      for (const std::uint32_t adjacent : constellation->adjacent) {
+        if (adjacent == candidate) {
+          av[0] = Value::from_int(1);
+          return;
+        }
+      }
+    }
   });
 
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is

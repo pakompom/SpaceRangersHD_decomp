@@ -341,7 +341,10 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 планетная наука (`FindPlanetByAdvancement`, `PlanetEco`) —
 [`docs/d42-planet-science-status.md`](d42-planet-science-status.md),
 список перелёта (`StarListToTransitPlanetList`) —
-[`docs/d43-star-transit-status.md`](d43-star-transit-status.md):
+[`docs/d43-star-transit-status.md`](d43-star-transit-status.md),
+созвездия и сектора (`GalaxySectors`, `StarToCon`, `ConStars`, `ConStar`,
+`SectorVisible`, `ConNear`) —
+[`docs/d44-constellations-status.md`](d44-constellations-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

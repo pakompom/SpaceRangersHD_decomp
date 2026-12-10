@@ -4092,6 +4092,53 @@ void test_star_transit_list() {
               "a list of only origin and destination answers 0");
 }
 
+// D44 constellations over host-seeded records.
+void test_constellations() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t s0 = state.AddStar(u"CS0", 0, 0);
+  const std::uint32_t s1 = state.AddStar(u"CS1", 10, 0);
+  const std::uint32_t s2 = state.AddStar(u"CS2", 20, 0);
+  const std::uint32_t con_a = state.AddConstellation(u"Alpha");
+  const std::uint32_t con_b = state.AddConstellation(u"Beta");
+  state.AssignStarToConstellation(con_a, s0);
+  state.AssignStarToConstellation(con_a, s1);
+  state.AssignStarToConstellation(con_b, s2);
+  state.ConstellationFor(con_a)->adjacent.push_back(con_b);
+  state.ConstellationFor(con_a)->visible = true;
+
+  Program program = make_program(
+      "ns = GalaxySectors();\n"
+      "c0 = GalaxySectors(0);\n"
+      "t = StarToCon(s0);\n"
+      "cs = ConStars(ca);\n"
+      "st1 = ConStar(ca, 1);\n"
+      "vis = SectorVisible(ca);\n"
+      "near = ConNear(ca, cb);\n"
+      "notnear = ConNear(cb, ca);\n"
+      "nm = Name(ca);\n",
+      state);
+  declare(program,
+          {"ns", "c0", "t", "cs", "st1", "vis", "near", "notnear", "nm"});
+  program.variables()["s0"] = Value::from_dword(s0);
+  program.variables()["ca"] = Value::from_dword(con_a);
+  program.variables()["cb"] = Value::from_dword(con_b);
+  program.run();
+
+  check_equal(program.variable("ns").as_int(), 2, "GalaxySectors counts two");
+  check_equal(program.variable("c0").as_dword(), con_a,
+              "GalaxySectors(0) returns the first constellation");
+  check_equal(program.variable("t").as_dword(), con_a, "StarToCon reads the star");
+  check_equal(program.variable("cs").as_int(), 2, "ConStars counts the members");
+  check_equal(program.variable("st1").as_dword(), s1, "ConStar(1) is the second star");
+  check_equal(program.variable("vis").as_int(), 1, "SectorVisible reads the flag");
+  check_equal(program.variable("near").as_int(), 1, "ConNear finds the adjacency");
+  check_equal(program.variable("notnear").as_int(), 0,
+              "ConNear has no reverse adjacency here");
+  check_text(program.variable("nm").as_string(), "Alpha",
+             "Name answers the constellation name");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4399,6 +4446,7 @@ int main() {
   test_holes();
   test_planet_advancement();
   test_star_transit_list();
+  test_constellations();
   test_array_builtins();
 
   if (failures != 0) {

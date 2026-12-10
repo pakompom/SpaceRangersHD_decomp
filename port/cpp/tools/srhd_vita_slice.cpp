@@ -1198,6 +1198,39 @@ int main() {
                transit.variable("first").as_dword() == planet_b ? 1 : 0);
   }
 
+  // D44: constellation/sector bindings over host-seeded records.
+  log_message("running constellations");
+  {
+    srhd::game::script_fun::ScriptFunState con_state;
+    const std::uint32_t s0 = con_state.AddStar(u"ConStar0", 0, 0);
+    const std::uint32_t s1 = con_state.AddStar(u"ConStar1", 10, 0);
+    const std::uint32_t con_a = con_state.AddConstellation(u"Alpha");
+    const std::uint32_t con_b = con_state.AddConstellation(u"Beta");
+    con_state.AssignStarToConstellation(con_a, s0);
+    con_state.AssignStarToConstellation(con_a, s1);
+    con_state.ConstellationFor(con_a)->adjacent.push_back(con_b);
+    con_state.ConstellationFor(con_a)->visible = true;
+    const auto con_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(con_state);
+    srhd::script::Program cons(
+        "ns = GalaxySectors();\n"
+        "t = StarToCon(s0);\n"
+        "cs = ConStars(ca);\n"
+        "near = ConNear(ca, cb);\n",
+        con_builtins);
+    for (const char* name : {"ns", "t", "cs", "near", "s0", "ca", "cb"}) {
+      cons.variables()[name] = srhd::script::Value{};
+    }
+    cons.variables()["s0"] = srhd::script::Value::from_dword(s0);
+    cons.variables()["ca"] = srhd::script::Value::from_dword(con_a);
+    cons.variables()["cb"] = srhd::script::Value::from_dword(con_b);
+    cons.run();
+    log_printf("constellations: count %d members %d same %d near %d",
+               cons.variable("ns").as_int(), cons.variable("cs").as_int(),
+               cons.variable("t").as_dword() == con_a ? 1 : 0,
+               cons.variable("near").as_int());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;
