@@ -4153,6 +4153,103 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
   });
 
+  // D43 StarListToTransitPlanetList(list, origin, destination, limit[, w0..w4
+  // [, penaltyList, penalty]]): rewrites the star list in place to the best
+  // owned planet of each star, deduces the score, sorts by it and answers the
+  // count.
+  registry.add("StarListToTransitPlanetList", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "StarListToTransitPlanetList");
+    record_call(state, "StarListToTransitPlanetList");
+    const int argc = argument_count(av);
+    av[0] = Value::from_int(0);
+    const StarInfo* origin = resolve_star(state, av[2]);
+    const StarInfo* destination = resolve_star(state, av[3]);
+    const auto list = array_argument(av[1], "StarListToTransitPlanetList");
+    if (origin == nullptr || destination == nullptr) {
+      return;
+    }
+    const int limit = 10 + arg_int(av[4]);
+    const space::PointF origin_point{static_cast<float>(origin->x),
+                                     static_cast<float>(origin->y)};
+    const space::PointF destination_point{static_cast<float>(destination->x),
+                                          static_cast<float>(destination->y)};
+    const int direct =
+        delphi_round(space::point_distance(origin_point, destination_point));
+    std::array<int, 5> weights{100, 100, 100, 100, 100};
+    if (argc > 8) {
+      for (int i = 0; i < 5; ++i) {
+        weights[static_cast<std::size_t>(i)] = arg_int(av[5 + i]);
+      }
+    }
+    const bool has_penalty = argc > 10;
+    std::vector<std::uint32_t> penalty_planets;
+    double penalty = 0.0;
+    if (has_penalty) {
+      const auto penalty_list = array_argument(av[10], "StarListToTransitPlanetList");
+      for (const Value& cell : penalty_list->items) {
+        penalty_planets.push_back(arg_dword(cell));
+      }
+      penalty = static_cast<double>(arg_int(av[11])) / 100.0;
+    }
+
+    const std::vector<Value> original = list->items;
+    std::vector<std::pair<double, std::uint32_t>> survivors;
+    for (const Value& cell : original) {
+      const StarInfo* star = resolve_star(state, cell);
+      if (star == nullptr) {
+        continue;
+      }
+      const space::PointF star_point{static_cast<float>(star->x),
+                                     static_cast<float>(star->y)};
+      const int detour =
+          delphi_round(space::point_distance(star_point, destination_point)) +
+          delphi_round(space::point_distance(star_point, origin_point)) -
+          direct + 10;
+      bool has_best = false;
+      double best_score = 0.0;
+      std::uint32_t best_handle = 0;
+      for (const std::uint32_t handle : star_planet_handles(state, *star)) {
+        const PlanetInfo* planet = state.PlanetFor(handle);
+        if (planet == nullptr || planet->owner >= 5) {
+          continue;  // only the five Coalition owners
+        }
+        double score =
+            static_cast<double>(detour * weights[planet->owner]) / 100.0;
+        if (has_penalty) {
+          for (const std::uint32_t penalty_target : penalty_planets) {
+            if (penalty_target == planet->handle || penalty_target == planet->id) {
+              score *= penalty;
+              break;
+            }
+          }
+        }
+        if (((!has_best) && static_cast<double>(limit) >= score && score > 0.0) ||
+            (score < best_score && score > 0.0)) {
+          has_best = true;
+          best_handle = planet->handle;
+          best_score = score;
+        }
+      }
+      if (star->handle == origin->handle || star->handle == destination->handle ||
+          !has_best) {
+        continue;  // dropped from the list
+      }
+      survivors.emplace_back(best_score, best_handle);
+    }
+    std::stable_sort(survivors.begin(), survivors.end(),
+                     [](const auto& left, const auto& right) {
+                       return left.first < right.first;
+                     });
+    list->items.clear();
+    for (const auto& survivor : survivors) {
+      list->items.push_back(Value::from_dword(survivor.second));
+    }
+    if (list->items.empty()) {
+      list->items.push_back(Value());
+    }
+    av[0] = Value::from_int(static_cast<int>(survivors.size()));
+  });
+
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is
   // round-half-to-even, so std::nearbyint matches it.  A hull without weight
   // data reports no damage.

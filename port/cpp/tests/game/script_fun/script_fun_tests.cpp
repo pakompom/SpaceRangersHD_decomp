@@ -4039,6 +4039,59 @@ void test_planet_advancement() {
   check_equal(program.variable("eco").as_int(), 3, "PlanetEco round-trips");
 }
 
+// D43 StarListToTransitPlanetList: rewrite stars to their best planet and sort.
+void test_star_transit_list() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t origin = state.AddStar(u"Origin", 0, 0);
+  const std::uint32_t destination = state.AddStar(u"Dest", 100, 0);
+  const std::uint32_t star_a = state.AddStar(u"A", 40, 0);
+  const std::uint32_t star_b = state.AddStar(u"B", 60, 0);
+  const std::uint32_t planet_a = state.AddPlanet(u"PA");
+  state.PlanetFor(planet_a)->star = static_cast<std::int32_t>(star_a);
+  state.PlanetFor(planet_a)->owner = 0;  // oiMaloc, weight 100
+  const std::uint32_t planet_b = state.AddPlanet(u"PB");
+  state.PlanetFor(planet_b)->star = static_cast<std::int32_t>(star_b);
+  state.PlanetFor(planet_b)->owner = 4;  // oiGaal, weight 50
+
+  Program program = make_program(
+      "list = newarray();\n"
+      "ArrayAdd(list, a);\n"
+      "ArrayAdd(list, b);\n"
+      "ArrayAdd(list, o);\n"
+      "ArrayAdd(list, d);\n"
+      "n = StarListToTransitPlanetList(list, o, d, 100, 100, 100, 100, 100, 50);\n"
+      "first = list[0];\n"
+      "second = list[1];\n",
+      state);
+  declare(program, {"list", "n", "first", "second"});
+  program.variables()["a"] = Value::from_dword(star_a);
+  program.variables()["b"] = Value::from_dword(star_b);
+  program.variables()["o"] = Value::from_dword(origin);
+  program.variables()["d"] = Value::from_dword(destination);
+  program.run();
+
+  check_equal(program.variable("n").as_int(), 2,
+              "the origin and destination stars drop out");
+  check_equal(program.variable("first").as_dword(), planet_b,
+              "the lower-weighted score sorts first");
+  check_equal(program.variable("second").as_dword(), planet_a,
+              "the higher score sorts second");
+
+  Program empty = make_program(
+      "only = newarray();\n"
+      "ArrayAdd(only, o);\n"
+      "ArrayAdd(only, d);\n"
+      "m = StarListToTransitPlanetList(only, o, d, 100);\n",
+      state);
+  declare(empty, {"only", "m"});
+  empty.variables()["o"] = Value::from_dword(origin);
+  empty.variables()["d"] = Value::from_dword(destination);
+  empty.run();
+  check_equal(empty.variable("m").as_int(), 0,
+              "a list of only origin and destination answers 0");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4345,6 +4398,7 @@ int main() {
   test_rank_and_pirate_status();
   test_holes();
   test_planet_advancement();
+  test_star_transit_list();
   test_array_builtins();
 
   if (failures != 0) {

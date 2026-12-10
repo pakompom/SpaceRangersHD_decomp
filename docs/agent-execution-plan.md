@@ -339,7 +339,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 автономный модуль перелётов (`srhd_game_travel`, `advance_ship_order`) —
 [`docs/d41-travel-module-status.md`](d41-travel-module-status.md),
 планетная наука (`FindPlanetByAdvancement`, `PlanetEco`) —
-[`docs/d42-planet-science-status.md`](d42-planet-science-status.md):
+[`docs/d42-planet-science-status.md`](d42-planet-science-status.md),
+список перелёта (`StarListToTransitPlanetList`) —
+[`docs/d43-star-transit-status.md`](d43-star-transit-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

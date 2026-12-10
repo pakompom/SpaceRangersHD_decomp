@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 034 612 B | `2fccb8e897a9c7bf30607423aded2e56ce44ba5c2dbf7c92903f33cea822843d` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 043 788 B | `bcc20c5038e4eb54ef0c005222a204f069e38a8ea578080daa3824d930361ab7` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -79,6 +79,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    skills: acc 6 career 2 kills 5 battle 2 end 4 screen 27
    running planet advancement
    planet advancement: high 1 eco 2
+   running star transit list
+   star transit: count 2 bestlow 1
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

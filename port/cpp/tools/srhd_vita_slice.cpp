@@ -1156,6 +1156,48 @@ int main() {
                planets.variable("eco").as_int());
   }
 
+  // D43: StarListToTransitPlanetList rewrites a star list to each star's best
+  // owned planet and sorts by the transit score.
+  log_message("running star transit list");
+  {
+    srhd::game::script_fun::ScriptFunState transit_state;
+    const std::uint32_t origin = transit_state.AddStar(u"TOrigin", 0, 0);
+    const std::uint32_t destination = transit_state.AddStar(u"TDest", 100, 0);
+    const std::uint32_t star_a = transit_state.AddStar(u"TA", 40, 0);
+    const std::uint32_t star_b = transit_state.AddStar(u"TB", 60, 0);
+    const std::uint32_t planet_a = transit_state.AddPlanet(u"TPA");
+    transit_state.PlanetFor(planet_a)->star =
+        static_cast<std::int32_t>(star_a);
+    transit_state.PlanetFor(planet_a)->owner = 0;
+    const std::uint32_t planet_b = transit_state.AddPlanet(u"TPB");
+    transit_state.PlanetFor(planet_b)->star =
+        static_cast<std::int32_t>(star_b);
+    transit_state.PlanetFor(planet_b)->owner = 4;
+    const auto transit_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(transit_state);
+    srhd::script::Program transit(
+        "list = newarray();\n"
+        "ArrayAdd(list, a);\n"
+        "ArrayAdd(list, b);\n"
+        "ArrayAdd(list, o);\n"
+        "ArrayAdd(list, d);\n"
+        "n = StarListToTransitPlanetList(list, o, d, 100, 100, 100, 100, 100, "
+        "50);\n"
+        "first = list[0];\n",
+        transit_builtins);
+    for (const char* name : {"list", "n", "first", "a", "b", "o", "d"}) {
+      transit.variables()[name] = srhd::script::Value{};
+    }
+    transit.variables()["a"] = srhd::script::Value::from_dword(star_a);
+    transit.variables()["b"] = srhd::script::Value::from_dword(star_b);
+    transit.variables()["o"] = srhd::script::Value::from_dword(origin);
+    transit.variables()["d"] = srhd::script::Value::from_dword(destination);
+    transit.run();
+    log_printf("star transit: count %d bestlow %d",
+               transit.variable("n").as_int(),
+               transit.variable("first").as_dword() == planet_b ? 1 : 0);
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;
