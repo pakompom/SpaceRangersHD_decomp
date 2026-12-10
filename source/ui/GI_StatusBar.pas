@@ -14,22 +14,22 @@ type
     LeftImage: TImageGI; // @offset 0x158
     CenterImage: TImageGI; // @offset 0x15C
     RightImage: TImageGI; // @offset 0x160
+    procedure Clear; override; // @addr 0x4A067C @note "Preserves Value; resets the range to 0..100."
+    procedure SetSize(Size: TPoint); override; // @addr 0x4A07D0 @ida "void __usercall $name(TStatusBarGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A0B48
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4A0B7C
 
     constructor Create(Owner: TObjectGI); // @addr 0x4A04CC @ida "TStatusBarGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4A0620 @ida "void __usercall $name(TStatusBarGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4A067C @note "Preserves Value; resets the range to 0..100."
-    procedure SetRange(MinValue, MaxValue: Double); // @addr 0x4A06B4 @ida "void __userpurge $name(TStatusBarGI *Self@<eax>, double MinValue@<^8>, double MaxValue@<^0>);" @note "If MinValue exceeds MaxValue, lowers MinValue to MaxValue. Does not clamp the stored Value."
+    procedure SetRange(MinValue: Double; MaxValue: Double); // @addr 0x4A06B4 @ida "void __userpurge $name(TStatusBarGI *Self@<eax>, double MinValue@<^8>, double MaxValue@<^0>);" @note "If MinValue exceeds MaxValue, lowers MinValue to MaxValue. Does not clamp the stored Value."
     procedure SetValue(NewValue: Double); // @addr 0x4A073C @ida "void __userpurge $name(TStatusBarGI *Self@<eax>, double NewValue@<^0>);"
-    procedure SetSize(Size: TPoint); override; // @addr 0x4A07D0 @ida "void __usercall $name(TStatusBarGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure UpdateImageLayout; // @addr 0x4A0808
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A0B48
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4A0B7C
     procedure LoadStatusProperties(Block: TBlockParEC); // @addr 0x4A0BA4
   end;
 
 implementation
 
-uses Classes, EC_Str, GI_Main;
+uses GR_Main, Classes, EC_Str, GI_Main;
 
 { @routine $4A04CC TStatusBarGI_Create }
 constructor TStatusBarGI.Create(Owner: TObjectGI);

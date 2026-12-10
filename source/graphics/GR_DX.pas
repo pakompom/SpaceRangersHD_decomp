@@ -53,35 +53,33 @@ var
   PendingPointCapacity: Integer = 0; // @addr $87EC0C
   ResidentTextureBytes: Cardinal = 0; // @addr 0x87EC10
 
-procedure EvictTextureCaches(Force: Boolean); // @addr 0x7E99B4
-procedure SubtractResidentTextureBytes(ByteCount: Cardinal); // @addr 0x7EBF50
-
 function CreateTextureCache: TTextureGR; // @addr 0x7E98DC
-function GR_CreateTexture(Width, Height: Integer; Format, Pool: Cardinal): IDirect3DTexture9; // @addr 0x7E9B34 @ida "void __userpurge $name(int Width@<eax>, int Height@<edx>, unsigned int Format@<ecx>, unsigned int Pool@<^4>, IDirect3DTexture9 **Result@<^0>);" @note "Clamps each dimension to at least 16. Returns nil without a device; retries allocation after evicting textures."
 procedure FreeTextureCache(Cache: TTextureGR); // @addr 0x7E9928 @note "Accepts nil."
 
-procedure ClearTexturePixels(Texture: IDirect3DTexture9); // @addr $7E9FB8
-
 procedure ReleaseAllTextureSurfaces; // @addr $7E9970
+
+procedure EvictTextureCaches(Force: Boolean); // @addr 0x7E99B4
+function GR_CreateTexture(Width: Integer; Height: Integer; Format: Cardinal; Pool: Cardinal): IDirect3DTexture9; // @addr 0x7E9B34 @ida "void __userpurge $name(int Width@<eax>, int Height@<edx>, unsigned int Format@<ecx>, unsigned int Pool@<^4>, IDirect3DTexture9 **Result@<^0>);" @note "Clamps each dimension to at least 16. Returns nil without a device; retries allocation after evicting textures."
+function CreateTextureFromPixels(Width: Integer; Height: Integer; Format: Cardinal; Pixels: Pointer; PitchBytes: Integer; Pool: Cardinal): IDirect3DTexture9; // @addr $7E9DA4 @ida "void __userpurge $name(int Width@<eax>, int Height@<edx>, unsigned int Format@<ecx>, void *Pixels@<^12>, int PitchBytes@<^8>, unsigned int Pool@<^4>, IDirect3DTexture9 **Result@<^0>);"
+
+procedure ClearTexturePixels(Texture: IDirect3DTexture9); // @addr $7E9FB8
+procedure QueueDrawPoint(X: Integer; Y: Integer; Color: Cardinal; Alpha: Integer); // @addr $7EA380
+procedure FlushDrawPoints(ClipRect: PRect); // @addr $7EA48C
+procedure DrawAlphaLine(X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Cardinal; Alpha: Integer; ClipRect: PRect); // @addr $7EA508
+procedure DrawGradientLine(X1: Integer; Y1: Integer; Color1: Cardinal; X2: Integer; Y2: Integer; Color2: Cardinal; ClipRect: PRect); // @addr $7EA550
+procedure DrawAntialiasedLineDX(StartX: Integer; StartY: Integer; FinishX: Integer; FinishY: Integer; Color: Cardinal; Alpha: Integer; UnusedClipRect: PRect); // @addr $7EA62C @note "Native routine ignores the supplied clip rectangle."
+procedure DrawAnimatedLineDX(StartX: Integer; StartY: Integer; FinishX: Integer; FinishY: Integer; Color: Cardinal; Phase: Integer; UnusedClipRect: PRect); // @addr $7EAC14 @note "Uses LineAlphaTable and advances phase by 20 per column. Ignores the supplied clip rectangle."
+procedure DrawColoredTriangle(X1: Integer; Y1: Integer; Color1: Cardinal; X2: Integer; Y2: Integer; Color2: Cardinal; X3: Integer; Y3: Integer; Color3: Cardinal; Filled: Boolean; ClipRect: PRect); // @addr $7EB2A4
+procedure DrawColoredRect(X: Integer; Y: Integer; Width: Integer; Height: Integer; Color: Cardinal; Alpha: Integer; Filled: Boolean; ClipRect: PRect); // @addr $7EB3A0
+procedure DrawAntialiasedCircle(X: Integer; Y: Integer; Radius: Integer; Color: Cardinal; Alpha: Integer; ClipRect: PRect); // @addr $7EB53C
+procedure DrawCircle(X: Integer; Y: Integer; Radius: Integer; Color: Cardinal; Alpha: Integer; Mode: Integer; ClipRect: PRect); // @addr $7EB798
+procedure DrawTexture(Texture: IDirect3DTexture9; X: Integer; Y: Integer; Alpha: Integer; Color: Cardinal; ClipRect: PRect; UsePreparedVertices: Boolean; MirrorHorizontal: Boolean); // @addr $7EBB48
+procedure DrawTextureSized(Texture: IDirect3DTexture9; X: Integer; Y: Integer; Width: Integer; Height: Integer; Alpha: Integer; Color: Cardinal; ClipRect: PRect; UsePreparedVertices: Boolean; MirrorHorizontal: Boolean); // @addr $7EBBB8
+function Color565ToArgb(Color: Cardinal): Cardinal; // @addr $7EBE18
+function ColorWithAlpha(Color: Cardinal; Alpha: Cardinal): Cardinal; // @addr $7EBE60
 function GetTextureByteSize(Texture: IDirect3DTexture9): Cardinal; // @addr $7EBE8C @note "Counts level zero only. Native format test repeats A8R8G8B8; X8R8G8B8 is not recognized."
 procedure AddResidentTextureBytes(ByteCount: Cardinal); // @addr $7EBF3C
-function Color565ToArgb(Color: Cardinal): Cardinal; // @addr $7EBE18
-function ColorWithAlpha(Color, Alpha: Cardinal): Cardinal; // @addr $7EBE60
-function CreateTextureFromPixels(Width, Height: Integer; Format: Cardinal; Pixels: Pointer; PitchBytes: Integer; Pool: Cardinal): IDirect3DTexture9; // @addr $7E9DA4 @ida "void __userpurge $name(int Width@<eax>, int Height@<edx>, unsigned int Format@<ecx>, void *Pixels@<^12>, int PitchBytes@<^8>, unsigned int Pool@<^4>, IDirect3DTexture9 **Result@<^0>);"
-
-procedure QueueDrawPoint(X, Y: Integer; Color: Cardinal; Alpha: Integer); // @addr $7EA380
-procedure FlushDrawPoints(ClipRect: PRect); // @addr $7EA48C
-procedure DrawAlphaLine(X1, Y1, X2, Y2: Integer; Color: Cardinal; Alpha: Integer; ClipRect: PRect); // @addr $7EA508
-procedure DrawGradientLine(X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal; ClipRect: PRect); // @addr $7EA550
-procedure DrawColoredTriangle(X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal; X3, Y3: Integer; Color3: Cardinal; Filled: Boolean; ClipRect: PRect); // @addr $7EB2A4
-procedure DrawColoredRect(X, Y, Width, Height: Integer; Color: Cardinal; Alpha: Integer; Filled: Boolean; ClipRect: PRect); // @addr $7EB3A0
-procedure DrawAntialiasedCircle(X, Y, Radius: Integer; Color: Cardinal; Alpha: Integer; ClipRect: PRect); // @addr $7EB53C
-procedure DrawCircle(X, Y, Radius: Integer; Color: Cardinal; Alpha, Mode: Integer; ClipRect: PRect); // @addr $7EB798
-procedure DrawTexture(Texture: IDirect3DTexture9; X, Y, Alpha: Integer; Color: Cardinal; ClipRect: PRect; UsePreparedVertices, MirrorHorizontal: Boolean); // @addr $7EBB48
-procedure DrawTextureSized(Texture: IDirect3DTexture9; X, Y, Width, Height, Alpha: Integer; Color: Cardinal; ClipRect: PRect; UsePreparedVertices, MirrorHorizontal: Boolean); // @addr $7EBBB8
-
-procedure DrawAntialiasedLineDX(StartX, StartY, FinishX, FinishY: Integer; Color: Cardinal; Alpha: Integer; UnusedClipRect: PRect); // @addr $7EA62C @note "Native routine ignores the supplied clip rectangle."
-procedure DrawAnimatedLineDX(StartX, StartY, FinishX, FinishY: Integer; Color: Cardinal; Phase: Integer; UnusedClipRect: PRect); // @addr $7EAC14 @note "Uses LineAlphaTable and advances phase by 20 per column. Ignores the supplied clip rectangle."
+procedure SubtractResidentTextureBytes(ByteCount: Cardinal); // @addr 0x7EBF50
 
 implementation
 

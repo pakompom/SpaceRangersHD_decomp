@@ -11,6 +11,7 @@ type
   public
     Prev: TabObject; // @offset $04
     Next: TabObject; // @offset $08
+    GapC: array[0..3] of Byte; { @offset 12 }
     State: TSphericalBearingState; // @offset $10
     Mass: Double; // @offset $28
     Thrust: Double; // @offset $30
@@ -20,12 +21,14 @@ type
     DistanceTravelled: Double; // @offset $50
     CollisionRadius: Double; // @offset $58
     Collidable: Boolean; // @offset $60
+    Gap61: array[0..6] of Byte; { @offset 97 }
     ZoneRadius: Double; // @offset $68
     DeletionPending: Boolean; // @offset $70
     WallCollisionEnabled: Boolean; // @offset $71
     GravityEnabled: Boolean; // @offset $72
     ZoneDamageEnabled: Boolean; // @offset $73
     Active: Boolean; // @offset $74
+    Gap75: array[0..2] of Byte; { @offset 117 }
     // Non-owning original firing object: Launch stores Owner ($562008), child
     // projectiles inherit it, and hits pass it as damage source ($5621B8).
     // Used to exclude self-collisions and select enemies; cleared on destruction.
@@ -43,6 +46,11 @@ type
     RegenerationRate: Single; // @offset $A4
     DamageTakenScale: Single; // @offset $A8
     LuckScale: Single; // @offset $AC  Default 1; SF_ABShipModifiers exposes luck at $63D9FE. Multiplies the random reward roll.
+    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); virtual; // @addr $682270 @slot $00
+    procedure UpdateState; virtual; // @addr $682288 @slot $04
+    procedure Advance; virtual; // @addr $682294 @slot $08
+    procedure UpdateVisuals; virtual; // @addr $682AD8 @slot $0C
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); virtual; // @addr $682AE4 @slot $10
 
     constructor Create; // @addr $681BBC @ida "TabObject *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $681CD8 @ida "void __usercall $name(TabObject *Self@<eax>, __int8 DestroyFlags@<dl>);"
@@ -54,23 +62,18 @@ type
     procedure ChangeSpeed(Delta: Double); // @addr $682084 @ida "void __userpurge $name(TabObject *Self@<eax>, double Delta@<^0>);"
     function CollidesWith(Other: TabObject): Boolean; // @addr $682160
     function FindCollision: TabObject; // @addr $68220C
-    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); virtual; // @addr $682270 @slot $00
-    procedure UpdateState; virtual; // @addr $682288 @slot $04
-    procedure Advance; virtual; // @addr $682294 @slot $08
-    procedure UpdateVisuals; virtual; // @addr $682AD8 @slot $0C
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); virtual; // @addr $682AE4 @slot $10
-    function RandomRange(BoundA, BoundB: Integer): Integer; // @addr $682AF8
+    function RandomRange(BoundA: Integer; BoundB: Integer): Integer; // @addr $682AF8
   end;
+
+var
+  FirstArcadeObject: TabObject = nil; // @addr $87B7F8
+  LastArcadeObject: TabObject = nil; // @addr $87B7FC
 
 procedure ab_Object_Clear; // @addr $682B9C
 procedure ab_Object_Add(Obj: TabObject); // @addr $682BB4
 procedure ab_Object_Delete(Obj: TabObject); // @addr $682C00
 procedure ab_Object_QueueImageLoads(PendingLoads: TList; Owner: TObjectGI); // @addr $682C6C
 procedure ab_Object_UpdateSounds; // @addr $682CAC
-
-var
-  FirstArcadeObject: TabObject = nil; // @addr $87B7F8
-  LastArcadeObject: TabObject = nil; // @addr $87B7FC
 
 implementation
 

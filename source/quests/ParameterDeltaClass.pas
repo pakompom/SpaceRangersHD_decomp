@@ -6,6 +6,7 @@ interface
 uses Classes, EC_Buf, EC_Struct, EventClass, TextFieldClass, ValueListClass;
 
 type
+  {$Z4}
   TParameterVisibilityChange = (pvcUnchanged = 0, pvcShow = 1,
     pvcHide = 2); // @size 0x04
   TParameterDelta = class(TObjectEx) // @size 0x30
@@ -19,11 +20,13 @@ type
     ChangeByPercent: Boolean; // @offset 0x1C
     SetValue: Boolean; // @offset 0x1D
     UseExpression: Boolean; // @offset 0x1E
+    Gap1F: array[0..0] of Byte; { @offset 31 }
     ExpressionText: TTextField; // @offset 0x20
     CriticalEvent: TEvent; // @offset 0x24
     VisibilityChange: TParameterVisibilityChange; // @offset 0x28
     // Loaded and cleared, but not read by the execution routines.
     LegacyFlag: Boolean; // @offset 0x2C
+    Gap2D: array[0..2] of Byte; { @offset 45 }
 
     constructor Create; // @addr 0x4E0E6C @ida "TParameterDelta *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x4E0F00 @ida "void __usercall $name(TParameterDelta *Self@<eax>, __int8 DestroyFlags@<dl>);"

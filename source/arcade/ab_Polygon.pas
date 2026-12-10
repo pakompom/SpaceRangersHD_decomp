@@ -9,39 +9,31 @@ interface
 uses EC_Buf, EC_Struct, ab_StopLine;
 
 type
+  PabPolygon = ^TabPolygon;
+  PabPolygonGroup = ^TabOptGroup;
+  PabPolygonCell = ^TabOptUnit;
   TabPolygonVertex = record // @size $08
     Point: PabStopPoint; // @offset $00
     Color: PCardinal; // @offset $04
   end;
-  PabPolygon = ^TabPolygon;
   TabPolygon = record // @size $34
     Prev: PabPolygon; // @offset $00
     Next: PabPolygon; // @offset $04
     Vertices: array[0..2] of TabPolygonVertex; // @offset $08
+    Gap20: array[0..15] of Byte; { @offset 32 }
     MapValue30: Integer; // @offset $30  Serialized value; meaning not yet established.
   end;
-  PabPolygonGroup = ^TabOptGroup;
   // Native record RTTI at $602C50.
   TabOptGroup = record // @size $68
     Polygons: array of PabPolygon; // @offset $00
+    Gap4: array[0..3] of Byte; { @offset 4 }
     Corners: array[0..3] of TVector3D; // @offset $08
   end;
-  PabPolygonCell = ^TabOptUnit;
   // Native record RTTI at $602CBC.
   TabOptUnit = record // @size $08
     Points: array of PabStopPoint; // @offset $00
     Groups: array of PabPolygonGroup; // @offset $04
   end;
-
-procedure ab_Polygon_Clear; // @addr $602D2C
-function ab_Polygon_Count: Integer; // @addr $602D5C
-procedure ab_Polygon_ClearVisibility; // @addr $602D90
-procedure ab_Polygon_LoadVisibility(Buffer: TBufEC); // @addr $602E6C
-procedure ab_Polygon_SelectVisibilityCell; // @addr $6032BC
-procedure ab_Polygon_ProjectVisiblePoints; // @addr $603368
-procedure ab_Polygon_QueueUpdateRects; // @addr $60341C
-procedure ab_Polygon_Draw; // @addr $60369C
-procedure ab_Polygon_Load(Buffer: TBufEC); // @addr $603838
 
 var
   FirstPolygon: PabPolygon = nil; // @addr $87B6E8
@@ -52,6 +44,16 @@ var
   LongitudeCellCount: Integer; // @addr $889C24
   PolarCellCount: Integer; // @addr $889C28
   CurrentPolygonCell: PabPolygonCell; // @addr $889C2C
+
+procedure ab_Polygon_Clear; // @addr $602D2C
+function ab_Polygon_Count: Integer; // @addr $602D5C
+procedure ab_Polygon_ClearVisibility; // @addr $602D90
+procedure ab_Polygon_LoadVisibility(Buffer: TBufEC); // @addr $602E6C
+procedure ab_Polygon_SelectVisibilityCell; // @addr $6032BC
+procedure ab_Polygon_ProjectVisiblePoints; // @addr $603368
+procedure ab_Polygon_QueueUpdateRects; // @addr $60341C
+procedure ab_Polygon_Draw; // @addr $60369C
+procedure ab_Polygon_Load(Buffer: TBufEC); // @addr $603838
 
 implementation
 

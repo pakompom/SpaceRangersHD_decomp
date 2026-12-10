@@ -514,7 +514,6 @@ procedure SetWideStringFromAnsiChar(var Dest: WideString; Source: AnsiChar);
 
 var
   RaiseExceptionProc: Pointer; // @addr $884014 RTL hook, called with the Windows RaiseException stdcall ABI.
-  HInstance: Cardinal; // @addr $8867F4
   DefaultTextLineBreakStyle: Byte; // @addr $878034 @note "RTL TTextLineBreakStyle ordinal: LF=0, CRLF=1."
 
 implementation

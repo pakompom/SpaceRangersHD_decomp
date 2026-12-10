@@ -6,6 +6,8 @@ interface
 uses GI_MessageLoop, EC_Struct, EC_BlockPar, Types;
 
 type
+  PSpaceCircleSegmentGI = ^TSpaceCircleSegmentGI;
+  PSpaceCircleSavedLineGI = ^TSpaceCircleSavedLineGI;
   TSpaceCircleSegmentGI = record // @size $24
     First: TPointF; // @offset $00
     Last: TPointF; // @offset $08
@@ -13,12 +15,10 @@ type
     PixelFirst: TPoint; // @offset $14
     PixelLast: TPoint; // @offset $1C
   end;
-  PSpaceCircleSegmentGI = ^TSpaceCircleSegmentGI;
   TSpaceCircleSavedLineGI = record // @size $10
     First: TPoint; // @offset $00
     Last: TPoint; // @offset $08
   end;
-  PSpaceCircleSavedLineGI = ^TSpaceCircleSavedLineGI;
 
   TSpaceCircleGI = class(TObjectGI) // @size $154
   public
@@ -30,10 +30,23 @@ type
     Radius: Integer; // @offset $138
     Color: Cardinal; // @offset $13C
     GeometryDirty: Boolean; // @offset $140
+    Gap141: array[0..2] of Byte; { @offset 321 }
     DrawnSegmentCount: Integer; // @offset $144
     DeactivateAfterFrame: Boolean; // @offset $148
+    Gap149: array[0..2] of Byte; { @offset 329 }
     AnimationTimer: PCallbackTimerGI; // @offset $14C
     SavedPixels: Pointer; // @offset $150
+    procedure SetActive(Enabled: Boolean); override; // @addr $47A658 @note "Deactivation is deferred until CommitFrameDraw."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $47A77C
+    procedure OnActivate; override; // @addr $47A6D8
+    procedure OnDeactivate; override; // @addr $47A708
+    procedure Invalidate; override; // @addr $47A7E8 @note "Empty in native code."
+    procedure Draw(ClipRect: TRect); override; // @addr $47AB3C @ida "void __usercall $name(TSpaceCircleGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $47AAF4 @ida "void __usercall $name(TSpaceCircleGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure CommitFrameDraw; override; // @addr $47AC6C
+    procedure ErasePreviousFrame; override; // @addr $47A7F4
+    procedure PrepareFrameDraw; override; // @addr $47A98C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $47A7B0
 
     constructor Create(Owner: TObjectGI); // @addr $479F1C @ida "TSpaceCircleGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $479F90 @ida "void __usercall $name(TSpaceCircleGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
@@ -44,18 +57,7 @@ type
     procedure RebuildSegments; // @addr $47A11C
     procedure ProjectAndClipSegments; // @addr $47A3B0
     procedure RotateSegments(Timer: PCallbackTimerGI; UserData: Integer); // @addr $47A4A8
-    procedure SetActive(Enabled: Boolean); override; // @addr $47A658 @note "Deactivation is deferred until CommitFrameDraw."
-    procedure OnActivate; override; // @addr $47A6D8
-    procedure OnDeactivate; override; // @addr $47A708
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $47A77C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $47A7B0
     procedure LoadSpaceCircleProperties(Block: TBlockParEC); // @addr $47A7D8 @note "Empty in native code."
-    procedure Invalidate; override; // @addr $47A7E8 @note "Empty in native code."
-    procedure ErasePreviousFrame; override; // @addr $47A7F4
-    procedure PrepareFrameDraw; override; // @addr $47A98C
-    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $47AAF4 @ida "void __usercall $name(TSpaceCircleGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure Draw(ClipRect: TRect); override; // @addr $47AB3C @ida "void __usercall $name(TSpaceCircleGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure CommitFrameDraw; override; // @addr $47AC6C
   end;
 
 implementation

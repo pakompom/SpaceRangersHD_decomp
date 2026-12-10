@@ -10,6 +10,7 @@ type
   TCircleGI = class(TObjectGI) // @size 0x140
   public
     Kind: TCircleKindGI; // @offset 0x120
+    Gap121: array[0..2] of Byte; { @offset 289 }
     Color: Cardinal; // @offset 0x124
     FillColor: Cardinal; // @offset 0x128
     Center: TPoint; // @offset 0x12C
@@ -17,11 +18,19 @@ type
     ShrLightInner: Byte; // @offset 0x138
     ShrLightOuter: Byte; // @offset 0x139
     LightBufferDirty: Boolean; // @offset 0x13A
+    Gap13B: array[0..0] of Byte; { @offset 315 }
     LightBuffer: TGraphBufGR; // @offset 0x13C
+    procedure Clear; override; // @addr 0x473E34
+    procedure SetSize(Size: TPoint); override; // @addr 0x474138 @ida "void __usercall $name(TCircleGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure SetActive(Enabled: Boolean); override; // @addr 0x474168
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x474208
+    procedure OnActivate; override; // @addr 0x4741C0
+    procedure OnDeactivate; override; // @addr 0x4741DC
+    procedure Draw(ClipRect: TRect); override; // @addr 0x4745F4 @ida "void __usercall $name(TCircleGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "MulLight is unimplemented."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x474240
 
     constructor Create(Owner: TObjectGI); // @addr 0x473D24 @ida "TCircleGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x473E00 @ida "void __usercall $name(TCircleGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x473E34
     procedure SetKind(Value: TCircleKindGI); // @addr 0x473F00
     procedure SetColor(Value: Cardinal); // @addr 0x473FA8
     procedure SetFillColor(Value: Cardinal); // @addr 0x473FE0
@@ -29,19 +38,12 @@ type
     procedure SetRadius(Value: Integer); // @addr 0x474078
     procedure SetShrLightInner(Value: Byte); // @addr 0x4740B8
     procedure SetShrLightOuter(Value: Byte); // @addr 0x4740F8
-    procedure SetSize(Size: TPoint); override; // @addr 0x474138 @ida "void __usercall $name(TCircleGI *Self@<eax>, TPoint *Size@<edx>);"
-    procedure SetActive(Enabled: Boolean); override; // @addr 0x474168
-    procedure OnActivate; override; // @addr 0x4741C0
-    procedure OnDeactivate; override; // @addr 0x4741DC
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x474208
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x474240
     procedure LoadShapeProperties(Block: TBlockParEC); // @addr 0x474268
-    procedure Draw(ClipRect: TRect); override; // @addr 0x4745F4 @ida "void __usercall $name(TCircleGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "MulLight is unimplemented."
   end;
 
 implementation
 
-uses GR_Main, GR_DX, GI_Main, EC_Mem, Classes, SysUtils, Math;
+uses GlobalsV, GR_Main, GR_DX, GI_Main, EC_Mem, Classes, SysUtils, Math;
 
 { @routine $473D24 TCircleGI_Create }
 constructor TCircleGI.Create(Owner: TObjectGI);

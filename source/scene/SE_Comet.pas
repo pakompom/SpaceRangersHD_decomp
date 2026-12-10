@@ -14,6 +14,7 @@ type
     Velocity: TPointF; // @offset $10
     Animation: TgaiGI; // @offset $18
     Finished: Boolean; // @offset $1C
+    Gap1D: array[0..2] of Byte; { @offset 29 }
   end;
 
   TCometSE = class(TObjectSE) // @size $120
@@ -27,7 +28,9 @@ type
     TrailPath: WideString; // @offset $64
     TrailFrames: WideString; // @offset $68
     FirstTrailEntry: PCometTrailEntry; // @offset $6C
+    Gap70: array[0..3] of Byte; { @offset 112 }
     SavedFrameIndex: Integer; // @offset $74
+    Gap78: array[0..119] of Byte; { @offset 120 }
     TrailHistoryCount: Integer; // @offset $F0
     Animation: TgaiGI; // @offset $F4
     CompletedExplosion: TgaiGI; // @offset $F8
@@ -39,12 +42,15 @@ type
     Speed: Single; // @offset $114
     StarAttraction: Single; // @offset $118
     ObjectAttraction: Single; // @offset $11C
-
-    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $7CAC40 @ida "TCometSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
-    destructor Destroy; override; // @addr $7CAD00 @ida "void __usercall $name(TCometSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7CAD34
     procedure DetachFromSpace; override; // @addr $7CAEF4
     procedure SetPosition(APosition: TPointF); override; // @addr $7CAFBC @ida "void __usercall $name(TCometSE *Self@<eax>, TPointF *APosition@<edx>);"
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7CBE88
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7CC2CC
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $7CC2E8
+
+    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $7CAC40 @ida "TCometSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
+    destructor Destroy; override; // @addr $7CAD00 @ida "void __usercall $name(TCometSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure ResetTrajectory(Angle: Single); // @addr $7CB014 @ida "void __userpurge $name(TCometSE *Self@<eax>, float Angle@<^0>);"
     procedure StartMotionTimer; // @addr $7CB1F8
     procedure StopMotionTimer; // @addr $7CB234
@@ -54,9 +60,6 @@ type
     procedure RemoveTrailEntry(Entry: PCometTrailEntry); // @addr $7CB580
     procedure ExplodeAndRespawn; // @addr $7CB604
     procedure AdvanceSteps(Count: Integer); // @addr $7CB974
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7CBE88
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7CC2CC
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $7CC2E8
   end;
 
 implementation

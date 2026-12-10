@@ -9,6 +9,7 @@ type
   TThreadGameLoad = class(TThreadEC) // @size 0x30
   public
     Succeeded: Boolean; // @offset 0x2C
+    Gap2D: array[0..2] of Byte; { @offset 45 }
     procedure Execute; override; // @addr 0x53C954
   end;
 
@@ -17,25 +18,25 @@ type
     LoadThread: TThreadGameLoad; // @offset 0xD0
     ProgressTimer: PCallbackTimerGI; // @offset 0xD4
     AssetPreloadStarted: Boolean; // @offset 0xD8
+    GapD9: array[0..2] of Byte; { @offset 217 }
     TargetProgress: Single; // @offset 0xDC
     DisplayedProgress: Single; // @offset 0xE0
     LoadingComplete: Boolean; // @offset 0xE4
+    GapE5: array[0..2] of Byte; { @offset 229 }
     LoadPanel: TfPanelLoad; // @offset 0xE8
-    constructor Create; // @addr 0x53C9B8 @ida "TfGameLoad *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x53CA10 @ida "void __usercall $name(TfGameLoad *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr 0x53CA68
     procedure OnOpen; override; // @addr 0x53CB70
     procedure OnClose; override; // @addr 0x53CCA0
     procedure SelectMusic; override; // @addr 0x53D538
+    procedure InitializeLayout; override; // @addr 0x53CA68
+    constructor Create; // @addr 0x53C9B8 @ida "TfGameLoad *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x53CA10 @ida "void __usercall $name(TfGameLoad *Self@<eax>, __int8 DestroyFlags@<dl>);"
     function IsLoading: Boolean; // @addr $53D0C4
     procedure UpdateLoadingProgress(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x53D0FC
   end;
 
 implementation
 
-uses aGalaxyStruct, SysUtils, Classes, Windows, Math, GR_Main, GR_Music, Globals, GlobalsV, GI_Main,
-  EC_BlockPar, aConst, aMyFunction, aPlayer, aGalaxy, aSaveLoad,
-  fLoad, fStarMap;
+uses GI_MessageBox, aGalaxyStruct, SysUtils, Classes, Windows, Math, GR_Main, GR_Music, Globals, GlobalsV, GI_Main, EC_BlockPar, aConst, aMyFunction, aPlayer, aGalaxy, aSaveLoad, fLoad, fStarMap;
 
 { @routine $53C954 TThreadGameLoad_Execute }
 procedure TThreadGameLoad.Execute;

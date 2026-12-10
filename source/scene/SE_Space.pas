@@ -8,6 +8,8 @@ uses Classes, EC_BlockPar, EC_Buf, EC_Struct, GI_Circle, GI_GI, GI_MessageLoop, 
 
 type
   TSpaceSE = class;
+
+  PSpaceTimerSE = ^TSpaceTimerSE;
   TSpaceScrollEventSE = procedure of object;
 
   TObjectSE = class(TObjectEx) // @size 0x4C
@@ -28,14 +30,9 @@ type
     RandomSoundGroup: Integer; // @offset $40
     NextSoundTime: Cardinal; // @offset $44
     RefCount: Integer; // @offset 0x48
-
-    constructor CreateEmpty; // @addr 0x7D306C @ida "TObjectSE *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     procedure CopyTo(Destination: TObjectSE); virtual; // @addr 0x7D3308 @slot 0x00 @note "Copies graph key, size, position and depth expression only."
-    constructor Create(const AGraphKey: WideString; UnusedPosition: TPoint); // @addr 0x7D30B0 @ida "TObjectSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *AGraphKey@<ecx>, TPoint *UnusedPosition@<^0>);" @note "UnusedPosition is copied but does not initialize Position."
-    destructor Destroy; override; // @addr 0x7D319C @ida "void __usercall $name(TObjectSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AttachToSpace(ASpace: TSpaceSE); virtual; // @addr 0x7D3360 @slot 0x04
     procedure DetachFromSpace; virtual; // @addr 0x7D33C0 @slot 0x08
-    function IsAttachedToSpace: Boolean; // @addr 0x7D3408
     procedure SetPosition(APosition: TPointF); virtual; // @addr 0x7D342C @slot 0x0C @ida "void __usercall $name(TObjectSE *Self@<eax>, TPointF *APosition@<edx>);"
     procedure SetDepth(Value: Single); virtual; // @addr $7D3454 @slot $10 @ida "void __userpurge $name(TObjectSE *Self@<eax>, float Value@<^0>);"
     function GetDepth: Single; virtual; // @addr $7D3460 @slot $14 @ida "float __usercall $name@<st0>(TObjectSE *Self@<eax>);"
@@ -43,24 +40,27 @@ type
     function GetOrbitCenter: TPointF; virtual; // @addr $7D3490 @slot $1C @ida "void __usercall $name(TObjectSE *Self@<eax>, TPointF *Result@<edx>);" @note "Subclasses interpret this point differently: Sputnik returns the orbit center, Ship2 returns scaled dimensions."
     function GetAlpha: Byte; virtual; // @addr $7D34AC @slot $20
     procedure SetAlpha(Value: Byte); virtual; // @addr $7D34C0 @slot $24
+    function GetAngle: Byte; virtual; // @addr 0x7D34D0 @slot 0x28 @note "Base returns zero; TGateSE returns its stored angle."
     procedure SetAngle(Value: Byte); virtual; // @addr $7D34E4 @slot $2C
+    function GetText: WideString; virtual; // @addr 0x7D34F4 @slot 0x30 @ida "void __usercall $name(TObjectSE *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Base returns empty; TGateSE overrides it with the label text."
     procedure SetText(const Value: WideString); virtual; // @addr $7D350C @slot $34
     function BuildStateBuffer: TBufEC; virtual; // @addr $7D351C @slot $38
     procedure LoadStateBuffer(Buffer: TBufEC); virtual; // @addr $7D3534 @slot $3C
     procedure Advance; virtual; // @addr $7D3544 @slot $40
     procedure SetSize(Value: TPoint); virtual; // @addr $7D3788 @slot $44 @ida "void __usercall $name(TObjectSE *Self@<eax>, TPoint *Value@<edx>);"
-    procedure ConfigureLoopSound(const Name: WideString); // @addr $7D37D0
-    procedure ConfigureRandomSound(const Name: WideString); // @addr $7D398C
-    function GetAngle: Byte; virtual; // @addr 0x7D34D0 @slot 0x28 @note "Base returns zero; TGateSE returns its stored angle."
-    function GetText: WideString; virtual; // @addr 0x7D34F4 @slot 0x30 @ida "void __usercall $name(TObjectSE *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Base returns empty; TGateSE overrides it with the label text."
     function HitTestCursor: Boolean; virtual; // @addr 0x7D37B0 @slot 0x48
     procedure DrawMap; virtual; // @addr 0x7D37C4 @slot 0x4C
     procedure LoadTemplate(Block: TBlockParEC); virtual; // @addr 0x7D3A04 @slot 0x50
     procedure ApplyConfig(Block: TBlockParEC); virtual; // @addr 0x7D3B1C @slot 0x54
     procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); virtual; // @addr 0x7D3C00 @slot 0x58
-  end;
 
-  PSpaceTimerSE = ^TSpaceTimerSE;
+    constructor CreateEmpty; // @addr 0x7D306C @ida "TObjectSE *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    constructor Create(const AGraphKey: WideString; UnusedPosition: TPoint); // @addr 0x7D30B0 @ida "TObjectSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *AGraphKey@<ecx>, TPoint *UnusedPosition@<^0>);" @note "UnusedPosition is copied but does not initialize Position."
+    destructor Destroy; override; // @addr 0x7D319C @ida "void __usercall $name(TObjectSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    function IsAttachedToSpace: Boolean; // @addr 0x7D3408
+    procedure ConfigureLoopSound(const Name: WideString); // @addr $7D37D0
+    procedure ConfigureRandomSound(const Name: WideString); // @addr $7D398C
+  end;
   TSpaceTimerEventSE = procedure(Timer: PSpaceTimerSE; UserData: Integer) of object;
   TSpaceTimerSE = record // @size 0x20
     Prev: PSpaceTimerSE; // @offset 0x00
@@ -69,6 +69,7 @@ type
     RepeatTicks: Integer; // @offset 0x0C
     Callback: TSpaceTimerEventSE; // @offset $10
     UserData: Integer; // @offset 0x18
+    Gap1C: array[0..3] of Byte; { @offset 28 }
   end;
 
   TSpaceSE = class(TObject) // @size 0x6C
@@ -91,7 +92,9 @@ type
     SpaceImages: TSpaceImgGI; // @offset $44
     StarFieldImages: TStarFieldImgGI; // @offset $48
     MinimapDragging: Boolean; // @offset $4C
+    Gap4D: array[0..2] of Byte; { @offset 77 }
     Process: TObject; // @offset 0x50 Native consumers cast this generic owner to TProcessSE.
+    Gap54: array[0..3] of Byte; { @offset 84 }
     ScrollChangedCallback: TSpaceScrollEventSE; // @offset $58
     PathPoints: PPointF; // @offset 0x60  Owned copy, not a Delphi dynamic array.
     PathPointCount: Integer; // @offset 0x64
@@ -101,20 +104,20 @@ type
     destructor Destroy; override; // @addr 0x7D3FA8 @ida "void __usercall $name(TSpaceSE *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Requires all timers to have been removed."
     procedure LinkObject(Obj: TObjectSE); // @addr 0x7D40A0 @note "Only changes list links; does not retain Obj or set Obj.Space."
     procedure UnlinkObject(Obj: TObjectSE); // @addr 0x7D40F4 @note "Does not release Obj or clear its links."
+    function CreateTimer(DelayMs: Integer; RepeatMs: Integer; Callback: TSpaceTimerEventSE; UserData: Integer): PSpaceTimerSE; // @addr 0x7D4164 @ida "TSpaceTimerSE *__userpurge $name@<eax>(TSpaceSE *Self@<eax>, int DelayMs@<edx>, int RepeatMs@<ecx>, TSpaceTimerEventSE Callback@<^4.8>, int UserData@<^0>);" @note "Converts milliseconds to ticks by rounding division by 18. Callback receives Context, Timer, UserData in Delphi registers. Zero delay still waits for AdvanceTimers."
     procedure DeleteTimer(Timer: PSpaceTimerSE); // @addr 0x7D4218 @note "Raises if Timer is NextTimerToProcess."
-    function CreateTimer(DelayMs, RepeatMs: Integer; Callback: TSpaceTimerEventSE; UserData: Integer): PSpaceTimerSE; // @addr 0x7D4164 @ida "TSpaceTimerSE *__userpurge $name@<eax>(TSpaceSE *Self@<eax>, int DelayMs@<edx>, int RepeatMs@<ecx>, TSpaceTimerEventSE Callback@<^4.8>, int UserData@<^0>);" @note "Converts milliseconds to ticks by rounding division by 18. Callback receives Context, Timer, UserData in Delphi registers. Zero delay still waits for AdvanceTimers."
     procedure AdvanceTimers; // @addr 0x7D42E0
     procedure AdvanceObjects; // @addr 0x7D4354
     procedure ClearPath; // @addr 0x7D4388
     procedure SetPath(Points: PPointF; Count: Integer); // @addr 0x7D43B8 @note "Copies Count points. A nonpositive count clears the path."
+    procedure DrawMinimap; // @addr 0x7D4408
     procedure CreateMinimapViewport; // @addr $7D48C0
     procedure FreeMinimapViewport; // @addr $7D49CC
+    procedure MapScrollChanged(Sender: TObjectGI); // @addr 0x7D49F4
     procedure MinimapMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $7D4B60 @ida "void __userpurge $name(TSpaceSE *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure MinimapMouseEnter(Sender: TObjectGI); // @addr $7D4CA4
     procedure MinimapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $7D4CBC @ida "void __userpurge $name(TSpaceSE *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure DrawMinimap; // @addr 0x7D4408
     function ContainsMapPoint(Point: TPointF): Boolean; // @addr $7D4DC8 @ida "bool __usercall $name@<al>(TSpaceSE *Self@<eax>, TPointF *Point@<edx>);"
-    procedure MapScrollChanged(Sender: TObjectGI); // @addr 0x7D49F4
   end;
 
 procedure RetainSpaceObject(var Dest: TObjectSE; Source: TObjectSE); // @addr 0x7D32A8 @note "Overwrites Dest without releasing its previous reference."
@@ -122,8 +125,7 @@ procedure ReleaseSpaceObject(var Obj: TObjectSE); // @addr 0x7D32CC @note "Clear
 
 implementation
 
-uses Windows, SysUtils, MMSystem, EC_Str, GR_Main, Globals, GlobalsV, aMyFunction,
-  SE_Process, SE_Weapon, aEFilm, aEFilmEnd, EC_Mem, GI_Main, GR_GraphBuf, SE_Star, SE_Planet, GI_GraphButton, fStarMap, fFilm;
+uses Windows, SysUtils, MMSystem, EC_Str, GR_Main, Globals, GlobalsV, aMyFunction, SE_Process, SE_Weapon, aEFilm, aEFilmEnd, EC_Mem, GI_Main, GR_GraphBuf, SE_Star, SE_Planet, GI_GraphButton, fStarMap, fFilm;
 
 { @routine $7D306C TObjectSE_CreateEmpty }
 constructor TObjectSE.CreateEmpty;

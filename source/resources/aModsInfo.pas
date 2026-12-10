@@ -35,14 +35,9 @@ type
     constructor Create; // @addr $5308C0 @ida "TModInfo *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $5309E8 @ida "void __usercall $name(TModInfo *Self@<eax>, __int8 DestroyFlags@<dl>);"
     function GetDisplayName: WideString; // @addr $530A50 @ida "void __usercall $name(TModInfo *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetConflict(Index, VariantIndex: Integer): TModInfo; // @addr $530AAC
-    function GetDependency(Index, VariantIndex: Integer): TModInfo; // @addr $530BB0
+    function GetConflict(Index: Integer; VariantIndex: Integer): TModInfo; // @addr $530AAC
+    function GetDependency(Index: Integer; VariantIndex: Integer): TModInfo; // @addr $530BB0
   end;
-
-function FindOrInsertModFolder(Folder: WideString): Integer; // @addr $530CB4
-function LoadModInfo(Folder: WideString; Info: TModInfo): Boolean; // @addr $53125C
-procedure ScanModFolders(Folder, Prefix: WideString); // @addr $531F6C
-procedure InitializeModInfos; // @addr $5321A8
 
 var
   ModInfos: TList = nil; // @addr $87AA0C @note "Owns the TModInfo objects."
@@ -51,6 +46,11 @@ var
   ModConflictIndex: TBlockParEC = nil; // @addr $87AA18 @note "Maps declared conflict IDs to matching mod indices."
   ModDependencyIndex: TBlockParEC = nil; // @addr $87AA1C @note "Maps required mod IDs to matching mod indices."
   ModInfosInitialized: Boolean = False; // @addr $87AA20
+
+function FindOrInsertModFolder(Folder: WideString): Integer; // @addr $530CB4
+function LoadModInfo(Folder: WideString; Info: TModInfo): Boolean; // @addr $53125C
+procedure ScanModFolders(Folder: WideString; Prefix: WideString); // @addr $531F6C
+procedure InitializeModInfos; // @addr $5321A8
 
 procedure ClearModInfoState; // @addr $532B8C @note "Frees mod objects and clears the existing containers, retaining their allocation for reload."
 

@@ -17,9 +17,9 @@ type
     AlphaStep: Integer; // @offset $14
     Velocity: TPointF; // @offset $18
     State: Byte; // @offset $20
+    Gap21: array[0..2] of Byte; { @offset 33 }
   end;
   TLezkaPalette = array[0..8] of Single;
-  TLezkaPalettes = array of TLezkaPalette;
 
 var
   LezkaPrimaryPalettes: array of TLezkaPalette; // @addr $889808
@@ -32,34 +32,40 @@ type
     FirstParticle: PLezkaParticle; // @offset $134
     LastParticle: PLezkaParticle; // @offset $138
     ProjectionBounds: TRect; // @offset $13C
+    Gap14C: array[0..3] of Byte; { @offset 332 }
     LengthScale: Double; // @offset $150
     OriginalLength: Double; // @offset $158
     PaletteIndex: Integer; // @offset $160
+    procedure UpdateHitTestBounds; override; // @addr $4FDADC
+    procedure SetPosition(Position: TPoint); override; // @addr $4FD6D0 @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $4FDB3C @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, TRect *Result@<edx>);"
+    procedure SetActive(Enabled: Boolean); override; // @addr $4FD768
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4FDC6C @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Invalidate; override; // @addr $4FDD38 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4FE2CC @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4FD714 @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4FDD44
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4FD5E0 @ida "TPSWeapon03Lezka *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4FD694 @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SetPosition(Position: TPoint); override; // @addr $4FD6D0 @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4FD714 @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, TPoint *Point@<edx>);"
-    procedure SetActive(Enabled: Boolean); override; // @addr $4FD768
     procedure UpdateProjectionBounds; // @addr $4FD790
-    procedure UpdateHitTestBounds; override; // @addr $4FDADC
-    function GetLocalBounds: TRect; override; // @addr $4FDB3C @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PLezkaParticle; // @addr $4FDBA0
     procedure ClearParticles; // @addr $4FDC18
-    procedure Invalidate; override; // @addr $4FDD38 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4FDC6C @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4FDD44
-    procedure Draw(ClipRect: TRect); override; // @addr $4FE2CC @ida "void __usercall $name(TPSWeapon03Lezka *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 procedure LoadLezkaPalettes; // @addr $4FE538
+
+{$IFDEF DECOMP_METADATA}
+type
+  TLezkaPalettes = array of TLezkaPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875860
 // @unit-finalization $4FE8C4
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4FD5E0 TPSWeapon03Lezka_Create }
 constructor TPSWeapon03Lezka.Create(Owner: TObjectGI; APaletteIndex: Integer);

@@ -5,6 +5,9 @@ interface
 
 uses SyncObjs, DirectSound, EC_FileStream;
 
+type
+  PCriticalSection = ^TCriticalSection;
+
 const
   // OpenVorbisStream always advertises this format, independent of file metadata.
   VorbisOutputChannels = 2;
@@ -14,21 +17,21 @@ const
   VorbisOutputBytesPerSecond = VorbisOutputSampleRate * VorbisOutputBlockAlign;
 
 type
-  PCriticalSection = ^TCriticalSection;
   // libvorbis owns the internal OggVorbis_File fields. The Delphi wrapper
   // embeds it at +8 and keeps the shared lock and current bitstream after it.
   TOggWorker = class(TObject) // @size $2E4
+    Gap4: array[0..3] of Byte; { @offset 4 }
   public
-    VorbisState: array[0..$2CF] of Byte; // @offset $08
+    VorbisState: array[0..719] of Byte; // @offset $08
     Lock: PCriticalSection; // @offset $2D8
     Bitstream: Integer; // @offset $2DC
     ExternalLibrary: Boolean; // @offset $2E0
+    Gap2E1: array[0..2] of Byte; { @offset 737 }
     constructor Create(SharedLock: PCriticalSection; UseExternalLibrary: Boolean); // @addr $7F49B4 @ida "TOggWorker *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TCriticalSection **SharedLock@<ecx>, bool UseExternalLibrary@<^0>);"
     destructor Destroy; override; // @addr $7F4A58 @ida "void __usercall $name(TOggWorker *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Decrements the shared use count without unloading or clearing the decoder."
-
   end;
   // libvorbisfile C ABI: https://github.com/xiph/vorbis/blob/master/include/vorbis/vorbisfile.h
-  TVorbisReadCallback = function(Buffer: Pointer; Size, Count: Cardinal; Source: Pointer): Cardinal; cdecl;
+  TVorbisReadCallback = function (Buffer: Pointer; Size: Cardinal; Count: Cardinal; Source: Pointer): Cardinal; cdecl;
   TVorbisSeekCallback = function(Source: Pointer; Offset: Int64; Origin: Integer): Integer; cdecl;
   TVorbisCloseCallback = function(Source: Pointer): Integer; cdecl;
   TVorbisTellCallback = function(Source: Pointer): Integer; cdecl;
@@ -40,7 +43,7 @@ type
   end;
   TVorbisFileStatus = function(State: Pointer): Integer; cdecl;
   TVorbisFOpen = function(Path: PAnsiChar; State: Pointer): Integer; cdecl;
-  TVorbisOpenCallbacks = function(Source, State: Pointer; Initial: PAnsiChar; InitialBytes: Integer; Callbacks: TVorbisCallbacks): Integer; cdecl;
+  TVorbisOpenCallbacks = function (Source: Pointer; State: Pointer; Initial: PAnsiChar; InitialBytes: Integer; Callbacks: TVorbisCallbacks): Integer; cdecl;
   TVorbisLinkStatus = function(State: Pointer; Link: Integer): Integer; cdecl;
   TVorbisLinkCount = function(State: Pointer; Link: Integer): Int64; cdecl;
   TVorbisLinkTime = function(State: Pointer; Link: Integer): Double; cdecl;
@@ -50,7 +53,7 @@ type
   TVorbisTellTime = function(State: Pointer): Double; cdecl;
   TVorbisLinkInfo = function(State: Pointer; Link: Integer): Pointer; cdecl;
   TVorbisReadFloat = function(State: Pointer; var Channels: Pointer; Samples: Integer; var Bitstream: Integer): Integer; cdecl;
-  TVorbisRead = function(State, Buffer: Pointer; Length, BigEndian, WordSize, SignedSamples: Integer; var Bitstream: Integer): Integer; cdecl;
+  TVorbisRead = function (State: Pointer; Buffer: Pointer; Length: Integer; BigEndian: Integer; WordSize: Integer; SignedSamples: Integer; var Bitstream: Integer): Integer; cdecl;
 
 var
   VorbisLoaded: Boolean = False; // @addr $881C20
@@ -83,12 +86,12 @@ var
   VorbisUseCount: Integer; // @addr $88BEA8
   VorbisCallbacks: TVorbisCallbacks; // @addr $88BEAC
   VorbisLibrary: Cardinal; // @addr $88BEBC
-
-procedure LoadVorbisLibrary; // @addr $7F4CF8
-function ReadVorbisSource(Buffer: Pointer; Size, Count: Cardinal; Source: Pointer): Cardinal; cdecl; // @addr $7F498C @note "Returns bytes read, rather than fread's element count."
+function ReadVorbisSource(Buffer: Pointer; Size: Cardinal; Count: Cardinal; Source: Pointer): Cardinal; cdecl; // @addr $7F498C @note "Returns bytes read, rather than fread's element count."
 function OpenVorbisStream(Decoder: TOggWorker; var Format: TSoundWaveFormat; var Stream: TFileStreamEC): Integer; stdcall; // @addr $7F4AC4 @note "Always advertises stereo 44100-Hz signed 16-bit PCM; raises if ov_open_callbacks fails."
 
 function ReadVorbisSamples(Decoder: TOggWorker; Buffer: Pointer; var ByteCount: Integer): Integer; stdcall; // @addr $7F4BDC
+
+procedure LoadVorbisLibrary; // @addr $7F4CF8
 
 implementation
 

@@ -11,19 +11,20 @@ type
     ImageCache: TCAlphaBitmapControlEC; // @offset 0x120
     ImageKindX: TImageKindXGI; // @offset 0x124
     ImageKindY: TImageKindYGI; // @offset 0x125
+    Gap126: array[0..1] of Byte; { @offset 294 }
+    procedure Clear; override; // @addr 0x488460
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x489120
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x488874
+    procedure Draw(ClipRect: TRect); override; // @addr 0x488DF0 @ida "void __usercall $name(TAlphaImageGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x488B44
 
     constructor Create(Owner: TObjectGI); // @addr 0x48838C @ida "TAlphaImageGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x488414 @ida "void __usercall $name(TAlphaImageGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x488460
     procedure SetImagePath(const ImagePath: WideString); // @addr 0x488488
     function GetContentSize: TPoint; // @addr 0x4884CC @ida "void __usercall $name(TAlphaImageGI *Self@<eax>, TPoint *Result@<edx>);"
     procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x488530
     procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x488568
     function HitTestPixel(Point: TPoint): Boolean; // @addr 0x4885A0 @ida "bool __usercall $name@<al>(TAlphaImageGI *Self@<eax>, TPoint *Point@<edx>);" @note "Black pixels do not count as hits."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x488874
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x488B44
-    procedure Draw(ClipRect: TRect); override; // @addr 0x488DF0 @ida "void __usercall $name(TAlphaImageGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x489120
   end;
 
 implementation

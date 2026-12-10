@@ -2,8 +2,7 @@ unit aTransport;
 // Unit bracket (inferred): .text 0x005BF71C..0x005C5E1E; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses EC_BlockPar, EC_Buf, aGalaxy, aGalaxyStruct, aNormalShip, aPlanet, aShip, aItem;
+uses aConst, EC_BlockPar, EC_Buf, aGalaxy, aGalaxyStruct, aNormalShip, aPlanet, aShip, aItem;
 
 type
   TTransportType = (ttTransport = 0, ttLiner = 1, ttDiplomat = 2); // @size 0x1
@@ -11,59 +10,60 @@ type
   TTransport = class(TNormalShip) // @size 0x514
   public
     TransportType: TTransportType; // @offset 0x510  Script.ShipSubType.
+    Gap511: array[0..2] of Byte; { @offset 1297 }
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x5C0260 @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x5C028C @slot 0x04
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x5C02C0 @slot 0x08
+
+    procedure NextDay; override; // @addr 0x5C02DC @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x5C0550 @slot 0x1C @calls "0x5C03C4"
+    procedure AssignWeaponTargetsInStar; override; // @addr 0x5C2570 @slot 0x20 @calls "0x5C075B"
+    function GetName: WideString; override; // @addr 0x5C147C @slot 0x24 @ida "void __usercall $name(TTransport *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x5C149C @slot 0x28 @ida "void __usercall $name(TTransport *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
+
+    function GetTypeNameKey: WideString; override; // @addr $5C165C @slot $2C @ida "void __usercall $name(TTransport *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetGreetingShipCategory: Byte; override; // @addr $5C1688 @slot $30
+    function GetHomeStar: TStar; override; // @addr $5C1460 @slot $34
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x5C16BC @slot 0x38 @note "Always rcTrader."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5C16D0 @slot $3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x5C16E4 @slot 0x40
+    procedure RefuelAtLocation; override; // @addr 0x5C1784 @slot 0x48 @calls "0x5C05F3" @note "Fills installed fuel tanks without charging Money."
 
     function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $5C477C @slot $50 @ida "float __userpurge $name@<st0>(TTransport *Self@<eax>, TItem *Item@<edx>, unsigned __int8 PriceMode@<cl>, float Effectiveness@<^0>);"
     function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $5C4EE8 @slot $54 @ida "float __usercall $name@<st0>(TTransport *Self@<eax>, TEquipmentBonusKind BonusKind@<dl>, int Value@<ecx>);"
     function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $5C58B0 @slot $58 @ida "float __userpurge $name@<st0>(TTransport *Self@<eax>, TWeapon *Weapon@<edx>, bool IncludeAdditiveBonuses@<cl>, float BaseDamage@<^0>);"
+    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x5C1384 @slot 0x60 @calls "0x5C05DB" @note "Restores equipment condition without charging Money."
+    procedure BuildReachablePlanetQueue; override; // @addr 0x5C0C14 @slot 0x64 @calls "0x5C072A"
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x5C0E74 @slot 0x68 @note "AI ownership check only; does not test travel range."
+    procedure SelectEnemyShipInStar; override; // @addr 0x5C2D40 @slot 0x6C @calls "0x5C0776"
+    procedure EngageEnemyShip; override; // @addr 0x5C2E4C @slot 0x70 @calls "0x5C077E"
 
     function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $5C1B48 @slot $74
     procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $5C1B90 @slot $78
     procedure ReactToAttack(Attacker: TShip); override; // @addr $5C1CEC @slot $7C
     function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $5C19C4 @slot $80
+    function RecomputeFearState: Boolean; override; // @addr 0x5C1D9C @slot 0x84 @calls "0x5C0739" @note "Updates InFear and may replace EnemyShip."
     function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $5C23C4 @slot $88
     function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $5C24B0 @slot $8C
     function EvaluateAllyRelationAndStrength(Ship: TShip): Boolean; override; // @addr $5C24D4 @slot $90
     procedure ProcessCombatDialogue; override; // @addr $5C2F0C @slot $A0
     procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $5C2FA0 @slot $A4
-    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5C46DC @slot $B8
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5C472C @slot $BC
 
     function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $5C3298 @slot $A8
     function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $5C39E8 @slot $AC
     function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $5C3DDC @slot $B0
     function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $5C41C4 @slot $B4
+    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5C46DC @slot $B8
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5C472C @slot $BC
+    procedure RefreshCurrentStanding; override; // @addr 0x5C5DBC @slot 0xC4 @calls "0x5C0182"
 
     destructor Destroy; override; // @addr 0x5BF844 @ida "void __usercall $name(TTransport *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure InitGenerated(Planet: TPlanet; InitialMoney: Integer; SubType: TTransportType; RandomizeSubType: Boolean); // @addr 0x5BFC8C @note "Registers Self with the planet's star; requires a fresh instance."
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x5C0260 @slot 0x00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x5C028C @slot 0x04
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x5C02C0 @slot 0x08
-
-    function GetTypeNameKey: WideString; override; // @addr $5C165C @slot $2C @ida "void __usercall $name(TTransport *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetGreetingShipCategory: Byte; override; // @addr $5C1688 @slot $30
-    function GetHomeStar: TStar; override; // @addr $5C1460 @slot $34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5C16D0 @slot $3C
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x5C16BC @slot 0x38 @note "Always rcTrader."
-    function GetName: WideString; override; // @addr 0x5C147C @slot 0x24 @ida "void __usercall $name(TTransport *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x5C149C @slot 0x28 @ida "void __usercall $name(TTransport *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
-
-    procedure NextDay; override; // @addr 0x5C02DC @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x5C0550 @slot 0x1C @calls "0x5C03C4"
     function SelectRepairOrTradePlanet: TPlanet; // @addr 0x5C0B30 @note "May issue a movement order when repairs are needed; result is borrowed and may be nil."
     function SelectTradePlanet: TPlanet; // @addr 0x5C0B68 @note "Requires a non-nil PlanetQueue; an empty queue returns nil. Result is borrowed."
-    procedure BuildReachablePlanetQueue; override; // @addr 0x5C0C14 @slot 0x64 @calls "0x5C072A"
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x5C0E74 @slot 0x68 @note "AI ownership check only; does not test travel range."
     procedure ProcessTrading; // @addr 0x5C0E94 @note "Requires CurrentPlanet. Can sell below cost; purchases can exhaust money and cargo space."
-    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x5C1384 @slot 0x60 @calls "0x5C05DB" @note "Restores equipment condition without charging Money."
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x5C16E4 @slot 0x40
-    procedure RefuelAtLocation; override; // @addr 0x5C1784 @slot 0x48 @calls "0x5C05F3" @note "Fills installed fuel tanks without charging Money."
     procedure ProcessUnseenProgression; // @addr 0x5C17B4
-    function RecomputeFearState: Boolean; override; // @addr 0x5C1D9C @slot 0x84 @calls "0x5C0739" @note "Updates InFear and may replace EnemyShip."
     procedure TryOfferRansomToPursuer; // @addr 0x5C208C
-    procedure AssignWeaponTargetsInStar; override; // @addr 0x5C2570 @slot 0x20 @calls "0x5C075B"
-    procedure SelectEnemyShipInStar; override; // @addr 0x5C2D40 @slot 0x6C @calls "0x5C0776"
-    procedure EngageEnemyShip; override; // @addr 0x5C2E4C @slot 0x70 @calls "0x5C077E"
-    procedure RefreshCurrentStanding; override; // @addr 0x5C5DBC @slot 0xC4 @calls "0x5C0182"
   end;
 
 var
@@ -72,7 +72,7 @@ var
 
 implementation
 
-uses aGalaxyEvent, aMissile, aAsteroid, aScript, Classes, Math, Windows, SysUtils, aRanger, aTranclucator, GR_Main, Globals, GlobalsV, EC_Str, aItem, aGalaxy, aShip, aConst, aMyFunction;
+uses EC_Struct, aPlayer, aGalaxyEvent, aMissile, aAsteroid, aScript, Classes, Math, Windows, SysUtils, aRanger, aTranclucator, GR_Main, Globals, GlobalsV, EC_Str, aMyFunction;
 
 { @routine $5BF844 TTransport_Destroy }
 destructor TTransport.Destroy;

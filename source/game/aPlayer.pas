@@ -6,6 +6,7 @@ interface
 uses Achievements, Classes, EC_BlockPar, EC_Buf, EC_Struct, aGalaxy, aItem, aMyFunction, aPlanet, aRanger, aRuins, aShip, aGalaxyStruct;
 
 type
+  PStorageEntry = ^TStorageEntry;
   TPlanetBattleHistoryEntry = packed record // @size 0x28
     MapId: Integer; // @offset 0x00
     Statistics: array[0..5] of Integer; // @offset 0x04  Native robot statistics; individual meanings unresolved.
@@ -19,7 +20,6 @@ type
     SlotIndex: Integer; // @offset 0x04
     Item: TItem; // @offset 0x08
   end;
-  PStorageEntry = ^TStorageEntry;
 
   TEquipmentConfiguration = packed record // @size 0xB0
     // IDs, not pointers. Zero denotes an empty slot; the hull is not saved here.
@@ -63,6 +63,7 @@ type
     InPrison: Boolean; // @offset 0x560
     TalkLocked: Boolean; // @offset 0x561  Player-global Script.NoTalkToShip lock.
     ScanLocked: Boolean; // @offset 0x562  Player-global Script.NoScanToShip lock.
+    Gap563: array[0..0] of Byte; { @offset 1379 }
     HyperspaceKillCount: Integer; // @offset 0x564  Script.ShipStatistic kind 8.
     BlackHoleKillCount: Integer; // @offset 0x568  Script.ShipStatistic kind 7.
     DominatorKillsByType: array[0..7] of Integer; // @offset $56C Indexed by TKlingType. Arcade Keller contributes to the boss slot (zero).
@@ -86,6 +87,7 @@ type
     StationServiceLastUseTurns: array[0..11] of Integer; // @offset $5D0 Initialized to 150; last-use turns for investment/service cooldowns. Native reads $58686A/$57CD9D and write $589E9D.
     StatusEffectSourceNames: array[1..24] of WideString; // @offset 0x600
     DiseaseImmunity: Byte; // @offset 0x660  Clamped to 0..100.
+    Gap661: array[0..2] of Byte; { @offset 1633 }
     ProgramRewardStocks: array[0..11] of Integer; // @offset $664 Programs awarded for destroyed Dominator hull mass.
     LastDominatorProgramRewardTurn: Integer; // @offset $694
     DestroyedDominatorHullMass: Integer; // @offset $698 Accumulated capacity; reset after a program reward.
@@ -94,6 +96,7 @@ type
     PlanetBattles: Integer; // @offset 0x6A4
     LastPlanetBattleTurn: Integer; // @offset 0x6A8
     DeclinePlanetBattleOffers: Boolean; // @offset 0x6AC  Suppresses planetary-battle offers ($52ADF4); set by DeclineAllPlanetBattles ($52C341), editable key RejectPB.
+    Gap6AD: array[0..0] of Byte; { @offset 1709 }
     DiseaseContractionCount: Word; // @offset 0x6AE
     StimulantPurchaseCount: Word; // @offset 0x6B0
     PrisonStaysCompleted: Word; // @offset $6B2 PRISON: successful return from the prison quest; native increment $528BDE.
@@ -104,17 +107,20 @@ type
     EquipmentConfigurations: array[0..9] of TEquipmentConfiguration; // @offset 0x6C4
     PiratePartners: TList; // @offset 0xDA4  Ship references, not owned by this list.
     UnresolvedFlagsDA8: array[0..5] of Boolean; // @offset $DA8 All initially true; serialized as six flags.
+    GapDAE: array[0..1] of Byte; { @offset 3502 }
     JournalRecords: TObjectList; // @offset 0xDB0  Owned TJournalRecord entries.
     NewsEntries: TList; // @offset 0xDB4  Separately allocated records, not TObject instances.
     PendingDockDialogue: Byte; // @offset $DB8 After a turn, opens ruins/government dialogue for the current docking target.
     NoJump: Boolean; // @offset 0xDB9
     PirateClanReal: Boolean; // @offset 0xDBA
+    GapDBB: array[0..0] of Byte; { @offset 3515 }
     AchievementStats: TAchievementStats; // @offset 0xDBC
     ExperienceByDominators: Integer; // @offset 0xDC0  Script.GetShipExpByType kind 1.
     ExperienceByPirates: Integer; // @offset 0xDC4  Kind 2.
     ExperienceByNormals: Integer; // @offset 0xDC8  Kind 3.
     ExperienceByTraderCareer: Integer; // @offset 0xDCC  Kind 4.
     RuinsMode: Byte; // @offset 0xDD0 Zero is inactive; EnterRuinsMode copies the capital-hull kind or explicit mode here.
+    GapDD1: array[0..2] of Byte; { @offset 3537 }
     RuinsProxy: TShip; // @offset 0xDD4 Owned station proxy; initialized through a checked TRuins cast.
     RuinsSavedDockedTo: TShip; // @offset 0xDD8
     RuinsSavedPlanet: TPlanet; // @offset 0xDDC
@@ -122,65 +128,48 @@ type
     AwardedAchievementKeys: TBlockParEC; // @offset 0xDE4
     BombKillsThisTurn: Integer; // @offset 0xDE8  Reset by NextDay; incremented for player bomb kills and checked for BOMBER.
     ChameleonLogic: array[0..2] of Byte; // @offset 0xDEC  Script.PlayerLogicChameleon modes, indexed by TDominatorSeries.
+    GapDEF: array[0..0] of Byte; { @offset 3567 }
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $78C6D0 @slot $00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $78D044 @slot $04
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $78DD10 @slot $08
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr $78E064 @slot $10
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $78E76C @slot $14
+    procedure NextDay; override; // @addr 0x791F68 @slot 0x18 @calls "0x7A9C35"
 
-    procedure InitializePlayerAtPlanet(Planet: TPlanet; InitialMoney, CharacterPreset: Integer); // @addr $78ED8C Inherited ranger registration followed by player career/skill defaults; CharacterPreset is unused here.
-    procedure ApplyCharacterPreset(Planet: TPlanet; InitialMoney, CharacterPreset: Integer); // @addr $78EE6C Twenty-five race/preset loadouts, stored cargo and initial planet relations. Planet is unused.
-    procedure BeginStorageTurn; // @addr $795E10 Native empty turn-start hook.
+    function CalculateSpeed: Integer; override; // @addr 0x799B58 @slot 0x4C
+    procedure RefreshCurrentStanding; override; // @addr $799E4C @slot $C4 Includes the player's current-system kill counts and main pirate planet exception.
+    constructor Create; // @addr $78C0F0 @ida "TPlayer *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);" Native constructor initializes lists/defaults; does not register or generate the player loadout.
+    destructor Destroy; override; // @addr $78C47C @ida "void __usercall $name(TPlayer *Self@<eax>, __int8 DestroyFlags@<dl>);" Requires the inherited ranger registration state for final cleanup.
+    procedure InitializePlayerAtPlanet(Planet: TPlanet; InitialMoney: Integer; CharacterPreset: Integer); // @addr $78ED8C Inherited ranger registration followed by player career/skill defaults; CharacterPreset is unused here.
+    procedure ApplyCharacterPreset(Planet: TPlanet; InitialMoney: Integer; CharacterPreset: Integer); // @addr $78EE6C Twenty-five race/preset loadouts, stored cargo and initial planet relations. Planet is unused.
+    function ComputeDepositAccruedValue: Integer; // @addr 0x793BB4 @note "Capped at 100000000; zero for nonpositive principal."
     procedure RechargeTransmitters; // @addr $793CAC Increments every carried transmitter in the global player's artefact list, including unequipped ones.
     procedure ApplyBioArtefactHealthEffects; // @addr $793D18 Each active Bio artefact may shorten a disease and extend a stimulant by one turn.
     function MayTakeSubCrack: Boolean; // @addr $793E88 Terron unresolved, late-game offer cadence and no program 4 already carried.
     function GetSubCrackCost: Integer; // @addr $793F0C Difficulty-scaled price.
     function GetPirateServiceDiscount: TPercent; // @addr $793F4C Rounded pirate career status / 1.3, plus one percentage point.
     function CountProgramRewardStocks: Integer; // @addr $793F8C
-    function GetMaxPiratePartners: Integer; // @addr $79926C Pirate career thresholds, eminent title and active license.
-    function GetMaxDominionShips: Integer; // @addr $7992C0 As pirate partners, with an additional threshold above career status 50.
-    procedure AddJournalRecord(Text: WideString); // @addr $799324 Dates the new record with the current turn.
-    procedure DeleteJournalRecord(Index: Integer); // @addr $7993A8 Native guard accepts Index=Count, leaving the list accessor to raise.
-    procedure ClearJournal; // @addr $7993F8
-    procedure SortNewsEntries; // @addr $799668 Ascending ID, using pairwise swaps.
-    procedure MergeGalaxyNews; // @addr $7999DC Copies galaxy news whose IDs are absent locally.
-    procedure RefreshNewsAtLocation; // @addr $799ADC Updates eligible docked players after turn 300 and retains the newest 100 entries.
-    procedure CloseRuinsModeScreen; // @addr $799CD8 Returns to the saved location or star screen and requests screen closure.
-    procedure RefreshCurrentStanding; override; // @addr $799E4C @slot $C4 Includes the player's current-system kill counts and main pirate planet exception.
-    constructor Create; // @addr $78C0F0 @ida "TPlayer *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);" Native constructor initializes lists/defaults; does not register or generate the player loadout.
-    destructor Destroy; override; // @addr $78C47C @ida "void __usercall $name(TPlayer *Self@<eax>, __int8 DestroyFlags@<dl>);" Requires the inherited ranger registration state for final cleanup.
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $78C6D0 @slot $00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $78D044 @slot $04
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $78DD10 @slot $08
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr $78E064 @slot $10
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $78E76C @slot $14
-    function ExportJournal: WideString; // @addr $799428 @ida "void __usercall $name(TPlayer *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function ExportNews: WideString; // @addr $7997B4 @ida "void __usercall $name(TPlayer *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    procedure TrimNewsEntries(KeepCount: Integer); // @addr $799750 Removes and finalizes the oldest Count-KeepCount entries; unchecked argument.
     function TryAwardDominatorPrograms(Victim: TShip): Boolean; // @addr $793FC0 Requires a TKling victim; records its hull capacity even when no reward is due.
+    function FindProfitableTradeRoute(Nearby: Boolean; Seed: Cardinal; var PurchasePlanet: TPlanet; var SalePlanet: TPlanet; var Good: Byte; GoodsMask: TItemTypeMask): Boolean; // @addr $794274 @ida "bool __userpurge $name@<al>(TPlayer *Self@<eax>, bool Nearby@<dl>, unsigned int Seed@<ecx>, TPlanet **PurchasePlanet@<^12>, TPlanet **SalePlanet@<^8>, unsigned __int8 *Good@<^4>, TItemTypeMask *GoodsMask@<^0>);" @note "Returns the highest-scoring visible Coalition trade route; retains output arguments on failure and excludes their previous endpoints."
+    function HasDeployedSatellites: Boolean; // @addr $794950 @note "Uses Self.Satellites.Count but reads the global player's list."
+    function HasSatelliteOnPlanet(Planet: TPlanet): Boolean; // @addr 0x7949B0 @note "Requires Self=GetPlayer(): uses Self for the list count but fetches entries from the global player's deployed satellites."
+    function GetStorageColumnHeaderText: WideString; // @addr $794A14 @ida "void __usercall $name(TPlayer *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetStorageDividerText: WideString; // @addr $794C4C @ida "void __usercall $name(TPlayer *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function BuildDeployedSatelliteSummary(var LineCount: Integer): WideString; // @addr $794CF4 @ida "void __usercall $name(TPlayer *Self@<eax>, int *LineCount@<edx>, unsigned __int16 **Result@<ecx>);"
     function GetSatelliteExplorationTurns(Satellite: TSatellite): Integer; // @addr $795960 @note "Remaining duration at the current planet using combined operational probe rates; capped at 999 per terrain."
+    function CanAccessSurfaceLootItem(Item: TItem): Boolean; // @addr 0x795C54 @note "Native stub always returns true; Self and Item are unused. Called by treasure-map selection and planet loot reset."
     procedure ReportIdleSatellites(Star: TStar); // @addr $795C6C @note "Reports inactive deployed satellites in the entered star; records up to three target planets."
-    procedure ExitRuinsMode; // @addr $799DB4 Restores the real docking target and rebuilds its temporary shop stock.
-    procedure CreateRuinsProxy; // @addr $799B74 Creates a military-base proxy and removes it from the ordinary system ship list.
-    procedure EnterRuinsMode(Mode: Integer); // @addr $799BE4 Nonpositive Mode uses the installed hull's CapitalShip kind.
-    function CanSelectShipTarget(Ship: TShip): Boolean; // @addr $799F0C Honors scripted targeting restrictions, chameleon logic and friendly station standing masks.
-    function CanScanShip(Ship: TShip): Boolean; // @addr $79A024 Checks station/Dominator restrictions and invokes the player's scan-permission item scripts.
-    procedure SaveEquipmentConfiguration(Index: Integer); // @addr 0x798630 @note "Index is zero-based and unchecked; the selected preset is unchanged."
-    procedure ApplyEquipmentConfiguration(Index: Integer); // @addr 0x798D90 @note "Can draw from storage at the current dock. Index is unchecked; the selected preset is unchanged."
-    procedure NextDay; override; // @addr 0x791F68 @slot 0x18 @calls "0x7A9C35"
-    function HasEquipmentConfiguration(Index: Integer): Boolean; // @addr 0x798DC8 @note "Does not validate Index."
-
-    function CalculateSpeed: Integer; override; // @addr 0x799B58 @slot 0x4C
-    function ComputeDepositAccruedValue: Integer; // @addr 0x793BB4 @note "Capped at 100000000; zero for nonpositive principal."
+    procedure BeginStorageTurn; // @addr $795E10 Native empty turn-start hook.
+    function CanAccessHoldGoods(Good: Byte): Boolean; // @addr $795E1C Native always-true permission hook; Good is passed in DL.
     function CanAccessStoredItem(Item: TItem): Boolean; // @addr $795E34 Native always-true permission hook used by storage lookup, counting and slot allocation.
     function CountStoredItemUnits(Location: TObject; ItemType: Byte): Integer; // @addr 0x795E4C @note "Location=nil includes all storage locations. Goods and item types 69/75 count by weight; other matching items count individually."
-    function HasSatelliteOnPlanet(Planet: TPlanet): Boolean; // @addr 0x7949B0 @note "Requires Self=GetPlayer(): uses Self for the list count but fetches entries from the global player's deployed satellites."
-    function CanAccessSurfaceLootItem(Item: TItem): Boolean; // @addr 0x795C54 @note "Native stub always returns true; Self and Item are unused. Called by treasure-map selection and planet loot reset."
+    procedure RepairDuplicateStorageSlots(Location: TObject); // @addr $795F04 Reassigns later accessible entries with duplicate slot indices.
     function FindNextStorageSlot(Location: TObject): Integer; // @addr 0x795FE0 @note "Returns a nonnegative slot local to Location."
+    function GetStorageSlotExtent(Location: TObject): Integer; // @addr $796068 Maximum accessible slot index plus one, or zero.
     function FindStorageIndexByLocationAndSlot(Location: TObject; Slot: Integer): Integer; // @addr 0x7960F8 @note "Returns a zero-based StorageEntries index, or -1."
     function FindStorageGoodsByLocationAndType(Location: TObject; Good: Byte): Integer; // @addr 0x79617C @note "Returns a zero-based StorageEntries index, or -1."
     function FindMergeableStorageItemByLocation(Location: TObject; Item: TCountableItem): Integer; // @addr 0x7961F4 @note "Returns a zero-based StorageEntries index, or -1."
     procedure ShiftStorageSlotsAtOrAfter(Location: TObject; Slot: Integer); // @addr 0x796270
-    function FindProfitableTradeRoute(Nearby: Boolean; Seed: Cardinal; var PurchasePlanet, SalePlanet: TPlanet; var Good: Byte; GoodsMask: TItemTypeMask): Boolean; // @addr $794274 @ida "bool __userpurge $name@<al>(TPlayer *Self@<eax>, bool Nearby@<dl>, unsigned int Seed@<ecx>, TPlanet **PurchasePlanet@<^12>, TPlanet **SalePlanet@<^8>, unsigned __int8 *Good@<^4>, TItemTypeMask *GoodsMask@<^0>);" @note "Returns the highest-scoring visible Coalition trade route; retains output arguments on failure and excludes their previous endpoints."
-    function SelectPlanetBattleMap: Integer; // @addr $7980DC Returns a map ID or -1; updates shared map play-count scratch from the player's history.
-    function CanAccessHoldGoods(Good: Byte): Boolean; // @addr $795E1C Native always-true permission hook; Good is passed in DL.
-    procedure RepairDuplicateStorageSlots(Location: TObject); // @addr $795F04 Reassigns later accessible entries with duplicate slot indices.
-    function GetStorageSlotExtent(Location: TObject): Integer; // @addr $796068 Maximum accessible slot index plus one, or zero.
     procedure CloseVacantStorageSlot(Location: TObject; Slot: Integer); // @addr $7962E8 Shifts later slots down only if Slot is unoccupied.
     function HasAccessibleStorageAt(Location: TObject): Boolean; // @addr $796374 With nil, returns whether the entire storage list is empty.
     function CountPartnersInNormalSpace: Byte; // @addr $796400 Counts ships following Self in the current system, wrapping at 256.
@@ -188,21 +177,35 @@ type
     function GetShipRankComparison(Ship: TShip): Byte; // @addr $7965C8 Returns 1..5 for relative Coalition rank, zero for non-normal ships.
     function GetShipPirateRankComparison(Ship: TShip): Byte; // @addr $7966E0 Returns 1..5 for relative pirate rank, zero for non-normal ships.
     function GetShipStrengthComparison(Ship: TShip): Byte; // @addr $7967F8 Returns 1..5 from strength relative to the global player.
+    function BuildTranclucatorStorageSummary(var LineCount: Integer): WideString; // @addr $796914 @ida "void __usercall $name(TPlayer *Self@<eax>, int *LineCount@<edx>, unsigned __int16 **Result@<ecx>);"
+    function CompareStorageEntries(Left: PStorageEntry; Right: PStorageEntry): Integer; // @addr $796C24 @note "Compares star/location IDs, type, module priority/index, weight and cost; ignores slot indices."
+    procedure SortStorageEntries; // @addr $796FF8
+    procedure RefreshStorageBubbles; // @addr 0x7970E0
+    procedure BuildStorageBubbles; // @addr 0x7970F4 @note "Publishes paginated storage summaries, including deployed probes; uses the global player's bubble list."
+    function SelectPlanetBattleMap: Integer; // @addr $7980DC Returns a map ID or -1; updates shared map play-count scratch from the player's history.
+    procedure SaveEquipmentConfiguration(Index: Integer); // @addr 0x798630 @note "Index is zero-based and unchecked; the selected preset is unchanged."
+    procedure ApplyEquipmentConfiguration(Index: Integer); // @addr 0x798D90 @note "Can draw from storage at the current dock. Index is unchecked; the selected preset is unchanged."
+    function HasEquipmentConfiguration(Index: Integer): Boolean; // @addr 0x798DC8 @note "Does not validate Index."
     function GetAvailableNodeCount(Carrier: TShip): Integer; // @addr $798E34 Includes the carrier's hold and the player's current-location storage.
     procedure ConsumeAvailableNodes(Count: Integer; Carrier: TShip); // @addr $798F38 Uses the carrier's hold, then current-location storage; refreshes Self even when Carrier differs.
-    procedure RefreshStorageBubbles; // @addr 0x7970E0
-    function HasDeployedSatellites: Boolean; // @addr $794950 @note "Uses Self.Satellites.Count but reads the global player's list."
-    function GetStorageColumnHeaderText: WideString; // @addr $794A14 @ida "void __usercall $name(TPlayer *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetStorageDividerText: WideString; // @addr $794C4C @ida "void __usercall $name(TPlayer *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function BuildDeployedSatelliteSummary(var LineCount: Integer): WideString; // @addr $794CF4 @ida "void __usercall $name(TPlayer *Self@<eax>, int *LineCount@<edx>, unsigned __int16 **Result@<ecx>);"
-    function BuildTranclucatorStorageSummary(var LineCount: Integer): WideString; // @addr $796914 @ida "void __usercall $name(TPlayer *Self@<eax>, int *LineCount@<edx>, unsigned __int16 **Result@<ecx>);"
-    function CompareStorageEntries(Left, Right: PStorageEntry): Integer; // @addr $796C24 @note "Compares star/location IDs, type, module priority/index, weight and cost; ignores slot indices."
-    procedure SortStorageEntries; // @addr $796FF8
-    procedure BuildStorageBubbles; // @addr 0x7970F4 @note "Publishes paginated storage summaries, including deployed probes; uses the global player's bubble list."
+    function GetMaxPiratePartners: Integer; // @addr $79926C Pirate career thresholds, eminent title and active license.
+    function GetMaxDominionShips: Integer; // @addr $7992C0 As pirate partners, with an additional threshold above career status 50.
+    procedure AddJournalRecord(Text: WideString); // @addr $799324 Dates the new record with the current turn.
+    procedure DeleteJournalRecord(Index: Integer); // @addr $7993A8 Native guard accepts Index=Count, leaving the list accessor to raise.
+    procedure ClearJournal; // @addr $7993F8
+    function ExportJournal: WideString; // @addr $799428 @ida "void __usercall $name(TPlayer *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    procedure SortNewsEntries; // @addr $799668 Ascending ID, using pairwise swaps.
+    procedure TrimNewsEntries(KeepCount: Integer); // @addr $799750 Removes and finalizes the oldest Count-KeepCount entries; unchecked argument.
+    function ExportNews: WideString; // @addr $7997B4 @ida "void __usercall $name(TPlayer *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    procedure MergeGalaxyNews; // @addr $7999DC Copies galaxy news whose IDs are absent locally.
+    procedure RefreshNewsAtLocation; // @addr $799ADC Updates eligible docked players after turn 300 and retains the newest 100 entries.
+    procedure CreateRuinsProxy; // @addr $799B74 Creates a military-base proxy and removes it from the ordinary system ship list.
+    procedure EnterRuinsMode(Mode: Integer); // @addr $799BE4 Nonpositive Mode uses the installed hull's CapitalShip kind.
+    procedure CloseRuinsModeScreen; // @addr $799CD8 Returns to the saved location or star screen and requests screen closure.
+    procedure ExitRuinsMode; // @addr $799DB4 Restores the real docking target and rebuilds its temporary shop stock.
+    function CanSelectShipTarget(Ship: TShip): Boolean; // @addr $799F0C Honors scripted targeting restrictions, chameleon logic and friendly station standing masks.
+    function CanScanShip(Ship: TShip): Boolean; // @addr $79A024 Checks station/Dominator restrictions and invokes the player's scan-permission item scripts.
   end;
-
-procedure SetPlayer(Player: TPlayer; Galaxy: TGalaxy); // @addr 0x78C090 @note "Updates Galaxy.PlayerRangerIndex; a nil Galaxy leaves the current player unchanged."
-function GetPlayer: TPlayer; // @addr 0x78C078
 
 var
   ArcadeKellerDefeats: Integer; // @addr $889D08 Native campaign reward guard.
@@ -216,10 +219,13 @@ var
     (Heading: 250; Size: 200; Exploration: 280; Condition: 370; Status: 390)); // @addr $87C1B8
   TranclucatorSummaryWidths: TStorageDividerLengthTable = (180, 240); // @addr $87C1E0
   StorageItemColumns: TStorageItemColumnTable = ((Heading: 190; Size: 300; Cost: 380), (Heading: 250; Size: 400; Cost: 490)); // @addr $87C1E8
+function GetPlayer: TPlayer; // @addr 0x78C078
+
+procedure SetPlayer(Player: TPlayer; Galaxy: TGalaxy); // @addr 0x78C090 @note "Updates Galaxy.PlayerRangerIndex; a nil Galaxy leaves the current player unchanged."
 
 implementation
 
-uses SysUtils, GR_Main, EC_Str, Math, Globals, SimpleSteamApi, aScript, aKling, aConst, aGalaxyStruct, fEquipmentShop, GlobalsV, aTranclucator;
+uses GI_MessageLoop, aNormalShip, SysUtils, GR_Main, EC_Str, Math, Globals, SimpleSteamApi, aScript, aKling, aConst, fEquipmentShop, GlobalsV, aTranclucator;
 
 { @routine $78BF5C TJournalRecord_Create }
 constructor TJournalRecord.Create;

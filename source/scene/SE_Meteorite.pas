@@ -14,23 +14,23 @@ type
     Angle: Single; // @offset $58 Radians, zero points upward.
     Animation: TgaiGI; // @offset $5C
     MoveTimer: PSpaceTimerSE; // @offset $60
-
-    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $7C8B68 @ida "TMeteoriteSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
-    destructor Destroy; override; // @addr $7C8BF4 @ida "void __usercall $name(TMeteoriteSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7C8C28
     procedure DetachFromSpace; override; // @addr $7C8D78
     procedure SetPosition(APosition: TPointF); override; // @addr $7C8DD4 @ida "void __usercall $name(TMeteoriteSE *Self@<eax>, TPointF *APosition@<edx>);"
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7C91A8
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7C92E4
+
+    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $7C8B68 @ida "TMeteoriteSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
+    destructor Destroy; override; // @addr $7C8BF4 @ida "void __usercall $name(TMeteoriteSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     function IsNearView(Point: TPointF): Boolean; // @addr $7C8E1C @ida "bool __usercall $name@<al>(TMeteoriteSE *Self@<eax>, TPointF *Point@<edx>);"
     procedure PlaceRandomly; // @addr $7C8EBC
     procedure RestartOutsideView; // @addr $7C8F34
     procedure AdvanceMotion(Timer: PSpaceTimerSE; UserData: Integer); // @addr $7C90B8
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7C91A8
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7C92E4
   end;
 
 implementation
 
-uses Math, GlobalsV, GR_Main, GI_Main, EC_Str, aMyFunction, SE_Process;
+uses Globals, Math, GlobalsV, GR_Main, GI_Main, EC_Str, aMyFunction, SE_Process;
 
 { @routine $7C8B68 TMeteoriteSE_Create }
 constructor TMeteoriteSE.Create(GraphKey: WideString; UnusedPosition: TPoint);

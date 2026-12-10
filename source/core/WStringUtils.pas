@@ -4,12 +4,13 @@ unit WStringUtils;
 
 interface
 
-type PStartupWideString = ^WideString;
+type
+  PStartupWideString = ^WideString;
 
 function AllocateStartupWideString(Length: Integer): PStartupWideString; // @addr $4D3F54
-function FreeStartupWideString(var Text: PStartupWideString): Boolean; // @addr $4D3FC4 Does not clear the disposed pointer.
 
 function TruncateStartupWideString(var Text: PStartupWideString): PStartupWideString; // @addr $4D3F84 @note "Shrinks a caller-provided WideString to its first zero. Requires a valid pointer and a terminator within the buffer."
+function FreeStartupWideString(var Text: PStartupWideString): Boolean; // @addr $4D3FC4 Does not clear the disposed pointer.
 
 implementation
 

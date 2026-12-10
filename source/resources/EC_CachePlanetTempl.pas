@@ -20,10 +20,10 @@ type
   public
     TemplateData: Pointer; // @offset 0x20
     ImageHeight: Integer; // @offset 0x24
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x47CAB0
 
     constructor Create; // @addr 0x47CA04 @ida "TCPlanetTemplEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x47CA58 @ida "void __usercall $name(TCPlanetTemplEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x47CAB0
   end;
 
 function AcquireOrCreatePlanetTemplate(Control: TCacheControlEC): TCPlanetTemplEC; // @addr 0x47C9BC

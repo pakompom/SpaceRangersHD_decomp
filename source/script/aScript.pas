@@ -26,6 +26,35 @@ const
   sskNormalAI = 5;
 
 type
+  TLibraryCache = class;
+  TLibraryHandler = class;
+  TScript = class;
+  TScriptCache = class;
+  TScriptCacheUnit = class;
+  TScriptConstellation = class;
+  TScriptDialog = class;
+  TScriptDialogAnswer = class;
+  TScriptDialogMsg = class;
+  TScriptGICache = class;
+  TScriptGICacheUnit = class;
+  TScriptGroup = class;
+  TScriptItem = class;
+  TScriptPlace = class;
+  TScriptShip = class;
+
+  TScriptStar = class;
+  TScriptState = class;
+  TScriptThread = class;
+  PScriptPlanetBinding = ^TScriptPlanet;
+  PScriptABRequest = ^TScriptABRequest;
+  PQueuedTextQuest = ^TScriptTQRequest;
+  PScriptDialogBlock = ^TDialogBlock;
+  PScriptDialogInjection = ^TDialogInject;
+  PScriptDialogOverride = ^TDialogOverride;
+  PScriptPBRequest = ^TScriptPBRequest;
+
+  PScriptShipRequirement = ^TScriptShipOtb;
+  PScriptVDRequest = ^TScriptVDRequest;
 
   TScriptActionTypeSet = set of 0..61; // @size $08
   TScriptStepTypeSet = set of 0..11; // @size $02
@@ -35,30 +64,12 @@ type
   TScriptShipTypeMask = set of 0..15; // @size 0x02
   TScriptDominatorMasks = array[0..7] of TDominatorSeriesMask; // TKlingType index; TDominatorSeries bits.
 
-  TScriptStar = class;
-  TScriptConstellation = class;
-  TScriptShip = class;
-  TScriptPlace = class;
-  TScriptItem = class;
-  TScriptGroup = class;
-  TScriptState = class;
-  TScriptDialog = class;
-  TScriptDialogMsg = class;
-  TScriptDialogAnswer = class;
-  TScript = class;
-  TScriptThread = class;
-  TScriptCacheUnit = class;
-  TScriptCache = class;
-  TScriptGICacheUnit = class;
-  TScriptGICache = class;
-  TLibraryHandler = class;
-  TLibraryCache = class;
-
   TScriptStarConstraint = record // @size 0x10
     OtherStar: TScriptStar; // @offset 0x00
     MinDistance: Integer; // @offset 0x04
     MaxDistance: Integer; // @offset 0x08
     RequireBlackHole: Boolean; // @offset 0x0C
+    GapD: array[0..2] of Byte; { @offset 13 }
   end;
 
   // Native record RTTI at $669F50.
@@ -68,9 +79,6 @@ type
     Script: TScript; // @offset $08 Borrowed.
     AnswerData: Cardinal; // @offset $0C
   end;
-  PScriptPlanetBinding = ^TScriptPlanet;
-
-  PScriptShipRequirement = ^TScriptShipOtb;
   // Native record RTTI at $669F78.
   TDialogInject = record // @size $24
     Script: TScript; // @offset $00 Borrowed dialogue owner.
@@ -80,6 +88,7 @@ type
     Priority: Integer; // @offset $10
     AnswerData: Cardinal; // @offset $14
     ReplaceGreeting: Boolean; // @offset $18
+    Gap19: array[0..2] of Byte; { @offset 25 }
     ActionCode: WideString; // @offset $1C
     ActionScript: TScript; // @offset $20 Borrowed action-code owner.
   end;
@@ -98,6 +107,7 @@ type
     Text: WideString; // @offset $00
     Script: TScript; // @offset $04 Borrowed owner.
     Mode: Byte; // @offset $08 Zero enables, one disables, two or more suppress matching choices.
+    Gap9: array[0..2] of Byte; { @offset 9 }
   end;
 
   // Native record RTTI at $669FD8.
@@ -117,8 +127,10 @@ type
   TScriptShipOtb = packed record // @size 0x4C
     Count: Integer; // @offset 0x00
     OwnerMask: TOwnerMask; // @offset 0x04
+    Gap5: array[0..0] of Byte; { @offset 5 }
     ShipTypeMask: TScriptShipTypeMask; // @offset 0x06  Logical ship-type bits, including station bit 8.
     PlayerOnly: Boolean; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     MinSpeed: Integer; // @offset 0x0C
     MaxSpeed: Integer; // @offset 0x10
     WeaponRequirement: Integer; // @offset 0x14  1 requires weapons; 2 requires none.
@@ -142,6 +154,7 @@ type
     ConstellationIndex: Integer; // @offset 0x08
     RejectHostilePresence: Boolean; // @offset 0x0C
     ProtectStar: Boolean; // @offset 0x0D
+    GapE: array[0..1] of Byte; { @offset 14 }
     Constraints: array of TScriptStarConstraint; // @offset 0x10
     Planets: array of TScriptPlanet; // @offset 0x14
     ShipRequirements: array of TScriptShipOtb; // @offset 0x18
@@ -170,11 +183,12 @@ type
     EndState: Boolean; // @offset 0x28
     Hit: Boolean; // @offset 0x29
     HitPlayer: Boolean; // @offset 0x2A
-    function GetGroup: TScriptGroup; // @addr 0x66D9BC
-    function RunActionCode(ActionType: Byte; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x679198 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
+    Gap2B: array[0..0] of Byte; { @offset 43 }
 
     constructor Create; // @addr 0x66D928 @ida "TScriptShip *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x66D96C @ida "void __usercall $name(TScriptShip *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    function GetGroup: TScriptGroup; // @addr 0x66D9BC
+    function RunActionCode(ActionType: Byte; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x679198 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
   end;
 
   TScriptPlace = class(TObjectEx) // @size 0x34
@@ -191,12 +205,12 @@ type
     TargetValue: Dword; // @offset 0x28  Kinds 1/2: TPlanet; 3: TStar; 4: TScriptItem; 5: group index; 6: TVarEC for X.
     TargetVarName2: WideString; // @offset 0x2C
     TargetValue2: TVarEC; // @offset 0x30  Second coordinate variable for spkCoordinates.
-    function GetPoint: TPointF; // @addr 0x66DA5C @ida "void __usercall $name(TScriptPlace *Self@<eax>, TPointF *Result@<edx>);"
-    function GetRandomPoint(Seed: Cardinal): TPointF; // @addr 0x66DF08 @ida "void __usercall $name(TScriptPlace *Self@<eax>, unsigned int Seed@<edx>, TPointF *Result@<ecx>);"
-    function ShipInPlace(Ship: TShip): Boolean; // @addr 0x66E070 @note "Kind 2 requires docking at the bound planet; other kinds require normal space."
 
     constructor Create; // @addr 0x66D9E4 @ida "TScriptPlace *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x66DA28 @ida "void __usercall $name(TScriptPlace *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    function GetPoint: TPointF; // @addr 0x66DA5C @ida "void __usercall $name(TScriptPlace *Self@<eax>, TPointF *Result@<edx>);"
+    function GetRandomPoint(Seed: Cardinal): TPointF; // @addr 0x66DF08 @ida "void __usercall $name(TScriptPlace *Self@<eax>, unsigned int Seed@<edx>, TPointF *Result@<ecx>);"
+    function ShipInPlace(Ship: TShip): Boolean; // @addr 0x66E070 @note "Kind 2 requires docking at the bound planet; other kinds require normal space."
   end;
 
   TScriptItem = class(TObjectEx) // @size 0x68
@@ -209,9 +223,11 @@ type
     Level: Integer; // @offset 0x18
     DefinitionValue1C: Integer; // @offset $1C Read from the definition; not consulted by LoadFromBuffer item creation.
     OwnerId: Byte; // @offset 0x20
+    Gap21: array[0..2] of Byte; { @offset 33 }
     ConfigName: WideString; // @offset $24 TUselessItem configuration key for definition kind 4.
     Item: TItem; // @offset 0x28  Borrowed; destruction invalidates the backlink.
     CanSell: Boolean; // @offset 0x2C
+    Gap2D: array[0..2] of Byte; { @offset 45 }
     Data: array[1..3] of Integer; // @offset 0x30
     TextData1: WideString; // @offset $3C
     TextData2: WideString; // @offset $40
@@ -219,16 +235,18 @@ type
     OnUseText: WideString; // @offset 0x48
     OnActionText: WideString; // @offset 0x4C
     ActionCode: TCodeEC; // @offset 0x50  Owned.
+    Gap54: array[0..3] of Byte; { @offset 84 }
     ActionTypeMask: TScriptActionTypeSet; // @offset 0x58
     StepTypeMask: TScriptStepTypeSet; // @offset 0x60
     ActionCodeInitialized: Boolean; // @offset 0x62
+    Gap63: array[0..0] of Byte; { @offset 99 }
     Script: TScript; // @offset 0x64
-    procedure CompileActionCode; // @addr 0x678A50 @note "Requires nonempty OnActionText and an empty ActionCode slot."
-    function RunActionCode(ActionType: Byte; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x678DD0 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
-    function FormatDataText(Text, ColorTag: WideString): WideString; // @addr 0x679FA0 @ida "void __userpurge $name(TScriptItem *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 *ColorTag@<ecx>, unsigned __int16 **Result@<^0>);"
 
     constructor Create; // @addr 0x66E0E4 @ida "TScriptItem *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x66E13C @ida "void __usercall $name(TScriptItem *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure CompileActionCode; // @addr 0x678A50 @note "Requires nonempty OnActionText and an empty ActionCode slot."
+    function RunActionCode(ActionType: Byte; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x678DD0 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
+    function FormatDataText(Text: WideString; ColorTag: WideString): WideString; // @addr 0x679FA0 @ida "void __userpurge $name(TScriptItem *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 *ColorTag@<ecx>, unsigned __int16 **Result@<^0>);"
   end;
 
   TScriptGroup = class(TObjectEx) // @size 0x70
@@ -238,6 +256,7 @@ type
     Planet: TPlanet; // @offset 0x0C
     InitialStateIndex: Integer; // @offset 0x10
     OwnerMask: TOwnerMask; // @offset 0x14
+    Gap15: array[0..0] of Byte; { @offset 21 }
     ShipTypeMask: TScriptShipTypeMask; // @offset 0x16
     MinCount: Integer; // @offset 0x18
     MaxCount: Integer; // @offset 0x1C
@@ -247,6 +266,7 @@ type
     MinCargoHookLevel: Integer; // @offset 0x2C
     MinFreeCargoSpace: Integer; // @offset 0x30
     IncludePlayer: Boolean; // @offset 0x34
+    Gap35: array[0..2] of Byte; { @offset 53 }
     StationNames: WideString; // @offset 0x38
     DominatorMasks: TScriptDominatorMasks; // @offset 0x3C
     MinStrength: Single; // @offset 0x44
@@ -276,12 +296,14 @@ type
     PickupItemVarName: WideString; // @offset 0x1C
     PickupItem: TScriptItem; // @offset 0x20
     PickUpNearbyItems: Boolean; // @offset 0x24
+    Gap25: array[0..2] of Byte; { @offset 37 }
     AuxiliaryText: WideString; // @offset 0x28  Variable name or compiled source; precise role unresolved.
     AuxiliaryCode: TCodeEC; // @offset 0x2C  Owned when AuxiliaryText is compiled.
     OnActionText: WideString; // @offset 0x30
     ActionCode: TCodeEC; // @offset 0x34  Owned.
     ActionTypeMask: TScriptActionTypeSet; // @offset 0x38
     StepTypeMask: TScriptStepTypeSet; // @offset 0x40
+    Gap42: array[0..1] of Byte; { @offset 66 }
     EntryCode: TCodeEC; // @offset 0x44
     StateCode: TCodeEC; // @offset 0x48
     // EntryCode runs before CurShip/EndState refresh; StateCode sees the new context.
@@ -340,9 +362,13 @@ type
     CurrentDialog: Integer; // @offset 0x48
     CurrentAnswer: Integer; // @offset 0x4C  -1 outside answer generation.
     SkipGreeting: Boolean; // @offset 0x50
+    Gap51: array[0..2] of Byte; { @offset 81 }
     GroupRelations: array of TScriptGroupRelation; // @offset 0x54
     AnchorPlanet: TPlanet; // @offset 0x58  Optional first planet binding when starting a script.
     EtherIds: TStringsEC; // @offset 0x5C
+
+    constructor Create; // @addr 0x66E578 @ida "TScript *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x66E6D4 @ida "void __usercall $name(TScript *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr 0x66E8D4 @note "Frees owned entries but retains list and code containers."
     procedure PublishShipContext(Binding: TScriptShip); // @addr 0x66EC40 @note "Changes the global CurrentScript context."
     procedure PublishCurrentShip(Ship: TShip); // @addr 0x66ECD0
@@ -361,7 +387,7 @@ type
     procedure UnbindShip(Ship: TShip); // @addr 0x670338
     procedure ClearShipBindings; // @addr 0x670428
     procedure ChangeState(Binding: TScriptShip; StateIndex: Integer); // @addr 0x67051C
-    procedure SetGroupRelation(SourceGroup, TargetGroup: Integer; Level: TRelationLevel); // @addr 0x6705B4 @note "Changes source ships' relations to ranger members of the target group."
+    procedure SetGroupRelation(SourceGroup: Integer; TargetGroup: Integer; Level: TRelationLevel); // @addr 0x6705B4 @note "Changes source ships' relations to ranger members of the target group."
     procedure SetPlanetRelation(GroupIndex: Integer; Planet: TPlanet; Level: TRelationLevel); // @addr 0x670680
     function TryBindStars(StarIndex: Integer): Boolean; // @addr 0x6706F8 @note "Recursively assigns remaining stars and their planets; earlier star bindings must already exist."
     function LoadFromBuffer(Buffer: TBufEC; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean; // @addr 0x671518 @note "Accepts script-definition versions 5 through 8."
@@ -370,15 +396,12 @@ type
     procedure LoadState(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x67551C @note "Requires the original script-definition file. Resolves star, planet and item IDs through Galaxy; ship IDs are deferred."
     procedure BindImportedFunctions; // @addr 0x676280
     procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x6764E4 @note "Resolves saved ship IDs and restores ship, place, and state bindings after LoadState."
-
-    constructor Create; // @addr 0x66E578 @ida "TScript *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x66E6D4 @ida "void __usercall $name(TScript *Self@<eax>, __int8 DestroyFlags@<dl>);"
   end;
 
   TScriptThread = class(TThreadEC) // @size 0x2C
   public
-    constructor Create; // @addr 0x66B770 @ida "TScriptThread *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     procedure Execute; override; // @addr 0x66B7B4 @slot 0x00
+    constructor Create; // @addr 0x66B770 @ida "TScriptThread *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
   end;
 
   TScriptCacheUnit = class(TObject) // @size 0x1C
@@ -388,19 +411,20 @@ type
     Code: TCodeEC; // @offset 0x0C  Owned.
     ActionTypeMask: TScriptActionTypeSet; // @offset 0x10  Native 62-bit action-type set.
     StepTypeMask: TScriptStepTypeSet; // @offset 0x18  Native 12-bit step-type set.
-    procedure Initialize(Name, SourceText, ActionTypes, StepTypes: WideString); // @addr 0x6781DC
+    Gap1A: array[0..1] of Byte; { @offset 26 }
 
     constructor Create; // @addr 0x678140 @ida "TScriptCacheUnit *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x67818C @ida "void __usercall $name(TScriptCacheUnit *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure Initialize(Name: WideString; SourceText: WideString; ActionTypes: WideString; StepTypes: WideString); // @addr 0x6781DC
   end;
 
   TScriptCache = class(TObject) // @size 0x8
   public
     Entries: TObjectList; // @offset 0x04  Owns TScriptCacheUnit entries sorted by Name.
-    function GetOrCompile(Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x677EE4 @note "Returns nil for absent or empty OnActCode."
 
     constructor Create; // @addr 0x677A44 @ida "TScriptCache *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x677AEC @ida "void __usercall $name(TScriptCache *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    function GetOrCompile(Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x677EE4 @note "Returns nil for absent or empty OnActCode."
   end;
 
   TScriptGICacheUnit = class(TObject) // @size 0x10
@@ -408,23 +432,23 @@ type
     Block: TBlockParEC; // @offset 0x04  Borrowed cache key.
     SourceText: WideString; // @offset 0x08
     Code: TCodeEC; // @offset 0x0C  Owned.
-    procedure Initialize(Block: TBlockParEC; SourceText: WideString); // @addr 0x678504
 
     constructor Create; // @addr 0x678468 @ida "TScriptGICacheUnit *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x6784B4 @ida "void __usercall $name(TScriptGICacheUnit *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure Initialize(Block: TBlockParEC; SourceText: WideString); // @addr 0x678504
   end;
+  {$Z4}
 
   TScriptQuestStatus = (sqsNone = 0, sqsQueued = 1, sqsSuccess = 2, sqsFailure = 3); // @size 0x04
 
   TScriptGICache = class(TObject) // @size 0x8
   public
     Entries: TObjectList; // @offset 0x04  Owns entries sorted by Block pointer.
-    function GetOrCompile(Block: TBlockParEC): TScriptGICacheUnit; // @addr 0x677BFC @note "Returns nil for empty source."
 
     constructor Create; // @addr 0x677A98 @ida "TScriptGICache *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x677B30 @ida "void __usercall $name(TScriptGICache *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    function GetOrCompile(Block: TBlockParEC): TScriptGICacheUnit; // @addr 0x677BFC @note "Returns nil for empty source."
   end;
-  PScriptABRequest = ^TScriptABRequest;
 
   TLibraryHandler = class(TObject) // @size 0x10
   public
@@ -432,23 +456,21 @@ type
     ModuleHandle: Cardinal; // @offset 0x08  Owned Win32 module handle.
     DefinitionBlock: TBlockParEC; // @offset 0x0C  Borrowed ScriptLibs.<name> block.
     constructor Create(LibraryName: WideString; ModuleHandle: Cardinal; DefinitionBlock: TBlockParEC); // @addr 0x676880 @ida "TLibraryHandler *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *LibraryName@<ecx>, unsigned int ModuleHandle@<^4>, TBlockParEC *DefinitionBlock@<^0>);"
-    procedure InitFunction(Cell: TVarEC); // @addr 0x676988
-    procedure InitAllFunctions(Scope: TVarArrayEC); // @addr 0x676E70
 
     destructor Destroy; override; // @addr 0x67691C @ida "void __usercall $name(TLibraryHandler *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure InitFunction(Cell: TVarEC); // @addr 0x676988
+    procedure InitAllFunctions(Scope: TVarArrayEC); // @addr 0x676E70
   end;
-  PScriptPBRequest = ^TScriptPBRequest;
 
   TLibraryCache = class(TObject) // @size 0x8
   public
     Libraries: TObjectList; // @offset 0x04  Owns TLibraryHandler entries sorted by LibraryName.
-    function GetLib(Name: WideString): TLibraryHandler; // @addr 0x67718C
-    procedure InitFunction(Cell: TVarEC); // @addr 0x67736C
 
     constructor Create; // @addr 0x676FA0 @ida "TLibraryCache *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x676FF4 @ida "void __usercall $name(TLibraryCache *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    function GetLib(Name: WideString): TLibraryHandler; // @addr 0x67718C
+    procedure InitFunction(Cell: TVarEC); // @addr 0x67736C
   end;
-  PScriptVDRequest = ^TScriptVDRequest;
 
   // Native record RTTI at $66A920.
   TScriptTQRequest = packed record // @size 0x10
@@ -457,7 +479,6 @@ type
     FailureCaption: WideString; // @offset 0x08
     Script: TScript; // @offset 0x0C // Borrowed.
   end;
-  PQueuedTextQuest = ^TScriptTQRequest;
 
   TScriptABRequest = packed record // @size 0x14
     MapName: WideString; // @offset 0x00
@@ -466,7 +487,6 @@ type
     BackgroundMapName: WideString; // @offset 0x0C
     Script: TScript; // @offset 0x10  Borrowed.
   end;
-  PScriptDialogOverride = ^TDialogOverride;
 
   TScriptPBRequest = packed record // @size 0x18
     MapName: WideString; // @offset 0x00
@@ -476,19 +496,18 @@ type
     PlaceText: WideString; // @offset 0x10
     Script: TScript; // @offset 0x14  Borrowed.
   end;
-  PScriptDialogInjection = ^TDialogInject;
 
   TScriptVDRequest = packed record // @size 0x0C
     Video: WideString; // @offset 0x00
     Soundtrack: WideString; // @offset 0x04
     Script: TScript; // @offset 0x08  Borrowed.
   end;
-  PScriptDialogBlock = ^TDialogBlock;
 
   TScriptContextSnapshot = record // @size 0x0C
     Script: TScript; // @offset 0x00
     CurrentShip: TShip; // @offset 0x04
     EndState: Boolean; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
   end;
 
 var
@@ -559,14 +578,14 @@ function GetScriptShipBindingForContext(Ship: TShip; Script: TScript): TScriptSh
 procedure ClearScriptDialogRules; // @addr 0x676754
 procedure ExecuteScriptText(SourceText: WideString; Scope: TVarArrayEC); // @addr 0x6773F0 @note "Nil Scope temporarily clears CurrentScript. Compiled code is freed after execution."
 function CompileScriptText(SourceText: WideString): TCodeEC; // @addr 0x67767C @note "Caller owns the returned code."
-procedure RunScriptCode(ContextName: WideString; Code, ParentCode: TCodeEC); // @addr 0x6777F4
+procedure RunScriptCode(ContextName: WideString; Code: TCodeEC; ParentCode: TCodeEC); // @addr 0x6777F4
 function GetCachedActionCode(var Cache: TScriptCache; Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x678570
 procedure ExecuteGameplayUiCode(Block: TBlockParEC; VirtualKey: Cardinal); // @addr 0x6785F0 @note "Runs with CurrentScript nil. VirtualKey=0 leaves KEY and KEYMOD unchanged."
 procedure ScriptSnap(out Snapshot: TScriptContextSnapshot); // @addr 0x678948 @note "When CurrentScript is nil, only Snapshot.Script is written."
 procedure ScriptUnSnap(Snapshot: TScriptContextSnapshot); // @addr 0x6789B4 @ida "void __usercall $name(TScriptContextSnapshot *Snapshot@<eax>);"
 function RunItemUseCode(Item: TItem; Ship: TShip): Integer; // @addr 0x6794F8 @note "Returns ScriptItemActParam, initially zero."
-function RunItemConfigActionCode(Item: TItem; ActionType: Byte; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x67970C @note "Uses artifact or useless-item configuration code. Object slots can carry event-specific integers."
-function RunCustomShipInfoActionCode(Info: PCustomShipInfo; ActionType: Byte; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x679B04 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
+function RunItemConfigActionCode(Item: TItem; ActionType: Byte; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x67970C @note "Uses artifact or useless-item configuration code. Object slots can carry event-specific integers."
+function RunCustomShipInfoActionCode(Info: PCustomShipInfo; ActionType: Byte; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x679B04 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
 function GetScriptContextDescription: WideString; // @addr 0x67A194 @ida "void __usercall $name(unsigned __int16 **Result@<eax>);"
 
 implementation

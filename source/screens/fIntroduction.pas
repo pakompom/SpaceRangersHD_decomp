@@ -16,11 +16,11 @@ type
     TextPanelHeight: Integer; // @offset 0xE4
     ProgressPulsePhase: Single; // @offset 0xE8
     ContinueBlinkTimer: PCallbackTimerGI; // @offset 0xEC
-
-    procedure InitializeLayout; override; // @addr 0x5D2288
     procedure OnOpen; override; // @addr 0x5D27FC
     procedure OnClose; override; // @addr 0x5D2D54
     procedure SelectMusic; override; // @addr 0x5D3634
+
+    procedure InitializeLayout; override; // @addr 0x5D2288
     procedure UpdateGenerationProgress(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x5D2E60
     procedure BlinkContinueButton(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x5D3258
     procedure ScrollIntroductionText(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x5D3340
@@ -42,9 +42,7 @@ var
 
 implementation
 
-uses aGalaxyStruct, Classes, Windows, SysUtils, EC_Str, EC_Struct, GI_Main, GI_Image,
-  GI_Label, GI_GraphButton, GI_GraphBuf, GR_Main, GR_DX, GR_Music,
-  Globals, GlobalsV, aMyFunction, aPlayer, fGameSettings2;
+uses aConst, aGalaxyStruct, Classes, Windows, SysUtils, EC_Str, EC_Struct, GI_Main, GI_Image, GI_Label, GI_GraphButton, GI_GraphBuf, GR_Main, GR_DX, GR_Music, Globals, GlobalsV, aMyFunction, aPlayer, fGameSettings2;
 
 { @routine $5D2288 TfIntroduction_InitializeLayout }
 procedure TfIntroduction.InitializeLayout;

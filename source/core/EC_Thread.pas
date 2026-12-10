@@ -13,18 +13,20 @@ type
     ThreadId: Cardinal; // @offset 0xC
     Priority: Byte; // @offset 0x10
     StopRequested: Boolean; // @offset 0x11
+    Gap12: array[0..1] of Byte; { @offset 18 }
     StopEvent: Cardinal; // @offset 0x14
     // Set/cleared by two helpers; its purpose is unresolved.
     Flag18: Boolean; // @offset $18
+    Gap19: array[0..2] of Byte; { @offset 25 }
     ShutdownEvent: Cardinal; // @offset 0x1C
     StartEvent: Cardinal; // @offset 0x20
     RunningEvent: Cardinal; // @offset 0x24
     IdleEvent: Cardinal; // @offset 0x28
+    procedure Execute; virtual; // @addr 0x7F89F0 @slot 0x00
 
     constructor Create; // @addr 0x7F85E0 @ida "TThreadEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x7F8790 @ida "void __usercall $name(TThreadEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure ProcessRequests; // @addr 0x7F8880
-    procedure Execute; virtual; // @addr 0x7F89F0 @slot 0x00
     procedure SetPriority(Value: Byte); // @addr 0x7F8A10
     procedure SetFlag18; // @addr $7F8A4C
     procedure ClearFlag18; // @addr $7F8A60
@@ -36,14 +38,14 @@ type
     function WaitForIdle(TimeoutMs: Cardinal): Boolean; // @addr 0x7F8BF4 @note "False only on timeout; a wait failure also returns true."
   end;
 
-function ThreadEntryEC(Thread: Pointer): Integer; // @addr 0x7F8578
-
 const
   // Indices into ThreadPriorityValues, not Win32 priority values.
   ThreadPriorityLowest = 1;
   ThreadPriorityAboveNormal = 4;
 
   ThreadPriorityValues: array[0..6] of Integer = (-15, -2, -1, 0, 1, 2, 15); // @addr $881C24
+
+function ThreadEntryEC(Thread: Pointer): Integer; // @addr 0x7F8578
 
 implementation
 

@@ -17,9 +17,9 @@ type
     Velocity: TPointF; // @offset $14
     Countdown: Byte; // @offset $1C
     State: Byte; // @offset $1D
+    Gap1E: array[0..1] of Byte; { @offset 30 }
   end;
   TTretonPalette = array[0..1] of Word;
-  TTretonPalettes = array of TTretonPalette;
 
 var
   TretonPalettes: array of TTretonPalette; // @addr $889800
@@ -35,31 +35,36 @@ type
     ProjectionBounds: TRect; // @offset $140
     LengthScale: Double; // @offset $150
     OriginalLength: Double; // @offset $158
+    procedure UpdateHitTestBounds; override; // @addr $4FC780
+    procedure SetPosition(Position: TPoint); override; // @addr $4FC39C @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $4FC7E0 @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, TRect *Result@<edx>);"
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4FC91C @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Invalidate; override; // @addr $4FC910 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4FCF30 @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4FC3E0 @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4FC9E8
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4FC268 @ida "TPSWeapon05Treton *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4FC32C @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SetColors(FirstColor, SecondColor: Word); // @addr $4FC368
-    procedure SetPosition(Position: TPoint); override; // @addr $4FC39C @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4FC3E0 @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, TPoint *Point@<edx>);"
+    procedure SetColors(FirstColor: Word; SecondColor: Word); // @addr $4FC368
     procedure UpdateProjectionBounds; // @addr $4FC434
-    procedure UpdateHitTestBounds; override; // @addr $4FC780
-    function GetLocalBounds: TRect; override; // @addr $4FC7E0 @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PTretonParticle; // @addr $4FC844
     procedure ClearParticles; // @addr $4FC8BC
-    procedure Invalidate; override; // @addr $4FC910 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4FC91C @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4FC9E8
-    procedure Draw(ClipRect: TRect); override; // @addr $4FCF30 @ida "void __usercall $name(TPSWeapon05Treton *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 procedure LoadTretonPalettes; // @addr $4FD150
+
+{$IFDEF DECOMP_METADATA}
+type
+  TTretonPalettes = array of TTretonPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875858
 // @unit-finalization $4FD414
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4FC268 TPSWeapon05Treton_Create }
 constructor TPSWeapon05Treton.Create(Owner: TObjectGI; APaletteIndex: Integer);

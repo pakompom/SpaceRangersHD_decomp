@@ -19,10 +19,10 @@ type
   public
     TransBuffer: Pointer; // @offset 0x20
     PixelSize: TPoint; // @offset $24  Native controls copy these dimensions as one point.
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x47D454 @note "Applies LoadOption image operations before building the transparent buffer."
 
     constructor Create; // @addr 0x47D3C0 @ida "TCTBitmapEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x47D404 @ida "void __usercall $name(TCTBitmapEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x47D454 @note "Applies LoadOption image operations before building the transparent buffer."
   end;
 
 function AcquireCachedTransBitmap(Control: TCacheControlEC): TCTBitmapEC; // @addr 0x47D378

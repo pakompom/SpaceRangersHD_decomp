@@ -14,6 +14,7 @@ type
     Access: Integer; // @offset $10 Unlock group, zero for loose maps.
     Side: Integer; // @offset $14 Red=1, Green=2, Blue=4.
     AlternateBackground: Boolean; // @offset $18 Alternates at each unlock group.
+    Gap19: array[0..2] of Byte; { @offset 25 }
     Length: Integer; // @offset $1C -1 for an unknown duration.
   end;
 
@@ -29,6 +30,14 @@ type
     UnlockedAccess: Integer; // @offset $EC
     KeyHistory: WideString; // @offset $F0
     Difficulty: Integer; // @offset $F4 Dif1/Dif2/Dif3 controls.
+    procedure OnOpen; override; // @addr $5F6C28
+    procedure OnClose; override; // @addr $5F74D4
+    procedure SelectMusic; override; // @addr $5FAA78
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5F7AEC @ida "void __userpurge $name(TfLoadRobot *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr $5F6724
+
+    constructor Create; // @addr $5F6650 @ida "TfLoadRobot *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr $5F66CC @ida "void __usercall $name(TfLoadRobot *Self@<eax>, __int8 DestroyFlags@<dl>);"
 
     procedure CloseClick(Sender: TObjectGI); // @addr $5F7514
     procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5F7548
@@ -45,18 +54,10 @@ type
     procedure DifficultyClick(Sender: TObjectGI); // @addr $5F9904
     procedure StartClick(Sender: TObjectGI); // @addr $5F99D8
     procedure UpdateSelectionDetails; // @addr $5F9A60
-    function GetUnlockedAccess: Integer; // @addr $5FA764
-
-    constructor Create; // @addr $5F6650 @ida "TfLoadRobot *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr $5F66CC @ida "void __usercall $name(TfLoadRobot *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure OnOpen; override; // @addr $5F6C28
-    procedure OnClose; override; // @addr $5F74D4
-    procedure SelectMusic; override; // @addr $5FAA78
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5F7AEC @ida "void __userpurge $name(TfLoadRobot *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
-    procedure InitializeLayout; override; // @addr $5F6724
-    procedure SaveCompletionData; // @addr $5FA4A8
-    procedure RecordCompletion(MapId, Score, Level: Integer); // @addr $5FA61C
     procedure LoadCompletionData; // @addr $5FA300
+    procedure SaveCompletionData; // @addr $5FA4A8
+    procedure RecordCompletion(MapId: Integer; Score: Integer; Level: Integer); // @addr $5FA61C
+    function GetUnlockedAccess: Integer; // @addr $5FA764
     function GetCompletionCounts: TPoint; // @addr $5FA8C0 @ida "void __usercall $name(TfLoadRobot *Self@<eax>, TPoint *Result@<edx>);" @note "X completed, Y eligible; groups greater than -1 are eligible."
     function GetCompletionSummary: WideString; // @addr $5FA998 @ida "void __usercall $name(TfLoadRobot *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Menu summary; displayed total includes groups 0..2."
   end;

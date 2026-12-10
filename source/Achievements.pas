@@ -5,8 +5,6 @@ interface
 
 uses EC_BlockPar, EC_Buf, SimpleSteamApi;
 
-
-
 type
   // Native record RTTI at $7FD314.
   TAchievementInfo = record // @size 8
@@ -102,7 +100,6 @@ const
     (Key: 'DRAIN'; MaxValue: 10000)
   ); // @addr $881C60
 
-
 type
   TAchievementStats = class(TObject) // @size 0x30
   public
@@ -111,6 +108,7 @@ type
     SystemsDefended: Integer; // @offset $0C DEFENDER: qualifying Coalition or pirate defenses; native increments $85F978/$85FA03.
     SystemsCapturedForPirates: Integer; // @offset $10 PIRATE progress, qualifying system captures.
     CompletedResearchPrograms: Byte; // @offset $14 SCIENCE counts completed Dominator research programs.
+    Gap15: array[0..2] of Byte; { @offset 21 }
     SuccessfulDominatorHacks: Integer; // @offset $18 HACKER: accepted programs in TfTalk.RunDominatorProgram; native increment $616CEA.
     PrisonersBailedOut: Integer; // @offset $1C PRISONBAIL: ships released by TfGov.PayPrisonBail; native increment $52D92D.
     DrainedHullPoints: Integer; // @offset $20 Hull restored by the player's draining weapons; DRAIN progress.
@@ -121,57 +119,56 @@ type
     destructor Destroy; override; // @addr $7FDCD8 @ida "void __usercall $name(TAchievementStats *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure LoadFromBuffer(Buffer: TBufEC); // @addr $7FDD0C Includes the pre-version-99 counter layout.
     procedure SaveToBuffer(Buffer: TBufEC); // @addr $7FDE80
-    // These checks use global player/galaxy state. Victory and score eligibility
-    // are checked by the caller; the instance counters are not used here.
-    procedure CheckAllSkillsAchievement; // @addr $7FE4B4 SKILL: all six player base skills are at least level six.
-    procedure CheckMoneyAchievement; // @addr $7FE24C MONEY: at least 10000000 credits.
-    procedure CheckMasterAchievement; // @addr $7FE294 MASTER: at least six player wingmen.
-    procedure CheckAllDiseasesAchievement; // @addr $7FE930 ILL: the player has experienced every one of the twelve diseases.
-    procedure CheckNoShotsArcadeVictoryAchievement; // @addr $7FE20C @note "Caller establishes a victory without firing; native HOLEPEACE unlock."
-    procedure CheckScratchDamageAchievement(HitsReceived: Integer); // @addr $7FE9F4 SCRATCHDAMAGE: twenty one-point hits on the same target.
-    procedure CheckStarFuelAchievement; // @addr $7FEA48 SUNFUEL threshold: 40 units in one fuel tank.
-    procedure CheckSpeedAchievement; // @addr $7FE51C Native SPEED threshold: calculated speed 2300.
-    procedure CheckBestEquipmentAchievement; // @addr $7FE790 Native BEST check: all direct slots and five weapons have nonstandard stats.
-    procedure CheckBaronAchievement; // @addr $7FE610 Requires player pirate rank 7.
+    procedure CheckBomberAchievement(KillsThisTurn: Integer); // @addr 0x7FDF2C @note "BOMBER requires at least five kills and a current player/galaxy."
     procedure CheckAllAwardsAchievement; // @addr $7FDF74 Native award-presence buffer is left uninitialized by reversed FillChar arguments.
-    procedure CheckHaterAchievement; // @addr 0x7FE6A8 @note "HATER requires at least one inhabited planet in Coalition-controlled systems and hostile relations with every such planet."
     procedure CheckNoQuestVictoryAchievement; // @addr 0x7FE0F8
     procedure CheckChampionVictoryAchievement(Score: Integer); // @addr 0x7FE174 @note "CHAMPION requires at least 50000 points."
     procedure CheckNoLoadVictoryAchievement; // @addr 0x7FE1C4
-    procedure CheckLongGameVictoryAchievement(Score, FinishedTurn: Integer); // @addr 0x7FE328 @note "DOLGOZHID requires at least 20000 points and turn 36800."
-    procedure CheckPacifistVictoryAchievement; // @addr 0x7FE378
-    procedure CheckFirstPlaceRatingAchievement; // @addr 0x7FE458 @note "Requires PlaceInRating=1 and CurrentTurn>=300."
+    procedure CheckNoShotsArcadeVictoryAchievement; // @addr $7FE20C @note "Caller establishes a victory without firing; native HOLEPEACE unlock."
+    procedure CheckMoneyAchievement; // @addr $7FE24C MONEY: at least 10000000 credits.
+    procedure CheckMasterAchievement; // @addr $7FE294 MASTER: at least six player wingmen.
     procedure CheckNodesAchievement; // @addr $7FE2E0
+    procedure CheckLongGameVictoryAchievement(Score: Integer; FinishedTurn: Integer); // @addr 0x7FE328 @note "DOLGOZHID requires at least 20000 points and turn 36800."
+    procedure CheckPacifistVictoryAchievement; // @addr 0x7FE378
+    procedure CheckAllPirateSystemsAchievement; // @addr $7FE3CC PIRATESYSTEMS: every registered star is pirate-controlled.
+    procedure CheckFirstPlaceRatingAchievement; // @addr 0x7FE458 @note "Requires PlaceInRating=1 and CurrentTurn>=300."
+    // These checks use global player/galaxy state. Victory and score eligibility
+    // are checked by the caller; the instance counters are not used here.
+    procedure CheckAllSkillsAchievement; // @addr $7FE4B4 SKILL: all six player base skills are at least level six.
+    procedure CheckSpeedAchievement; // @addr $7FE51C Native SPEED threshold: calculated speed 2300.
+    procedure CheckFastVictoryAchievement; // @addr 0x7FE564 @note "SPRINTER requires fewer than seven elapsed years after turn 300."
+    procedure CheckScienceAchievement; // @addr $7FE5CC
+    procedure CheckBaronAchievement; // @addr $7FE610 Requires player pirate rank 7.
     procedure CheckCommanderAchievement; // @addr $7FE658
+    procedure CheckHaterAchievement; // @addr 0x7FE6A8 @note "HATER requires at least one inhabited planet in Coalition-controlled systems and hostile relations with every such planet."
+    procedure CheckBestEquipmentAchievement; // @addr $7FE790 Native BEST check: all direct slots and five weapons have nonstandard stats.
+    procedure CheckAllDiseasesAchievement; // @addr $7FE930 ILL: the player has experienced every one of the twelve diseases.
     procedure CheckAllDrugsAchievement; // @addr $7FE98C
+    procedure CheckScratchDamageAchievement(HitsReceived: Integer); // @addr $7FE9F4 SCRATCHDAMAGE: twenty one-point hits on the same target.
+    procedure CheckStarFuelAchievement; // @addr $7FEA48 SUNFUEL threshold: 40 units in one fuel tank.
     procedure CheckMapBuilderAchievement; // @addr $7FEA8C
     procedure CheckInvestorAchievement(Amount: Integer); // @addr $7FEB74
-    procedure CheckScienceAchievement; // @addr $7FE5CC
-    procedure CheckFastVictoryAchievement; // @addr 0x7FE564 @note "SPRINTER requires fewer than seven elapsed years after turn 300."
-    procedure CheckAllPirateSystemsAchievement; // @addr $7FE3CC PIRATESYSTEMS: every registered star is pirate-controlled.
-    procedure CheckBomberAchievement(KillsThisTurn: Integer); // @addr 0x7FDF2C @note "BOMBER requires at least five kills and a current player/galaxy."
     procedure CheckTranclucatorFleetAchievement; // @addr 0x7FEBC4 @note "TRANCLUCATORS requires ten live, normal-space Tranclucators owned by the player in the current star."
   end;
-
-function GetCurrentAchievementProgress(Key: WideString; StoredValue: Integer): Integer; // @addr $7FD9AC
-
-function GetAchievementBackend: Byte; // @addr $7FEE74 1=Steam, 2=Steam without achievement support, 3=local.
-function GetAvailableAchievementCount: Integer; // @addr $7FEEA8 Capped at 82.
-function CreateAchievementData: PAchievementData; // @addr $7FF4E4 Allocates three 255-character caller-owned string buffers.
-procedure FreeAchievementData(Data: PAchievementData); // @addr $7FF564 Nil-safe; releases all three string cells and the record.
-function GetAchievementData(Key: WideString): PAchievementData; // @addr $7FF3EC Caller owns the result; nil for an unknown key.
-
-function TryUnlockAchievement(Key: WideString): Boolean; // @addr 0x7FEF08 @note "Checks availability, unlock budget and per-save duplicates; records successful unlocks in the current player's AwardedAchievementKeys."
-
-function TrySetAchievementProgress(Key: WideString; Value: Integer): Boolean; // @addr $7FF210 @note "Raises progress to the supplied value, capped at the target; never reduces existing progress."
-
-function TryAddAchievementProgress(Key: WideString; Amount: Integer): Boolean; // @addr 0x7FF05C @note "Caps the increment at the configured achievement target; checks platform availability and per-save completion."
-
 
 var
   AchievementDefinitions: TBlockParEC = nil; // @addr $881EF8
 
+function GetCurrentAchievementProgress(Key: WideString; StoredValue: Integer): Integer; // @addr $7FD9AC
+
 procedure InitializeAchievementDefinitions; // @addr $7FECAC
+
+function GetAchievementBackend: Byte; // @addr $7FEE74 1=Steam, 2=Steam without achievement support, 3=local.
+function GetAvailableAchievementCount: Integer; // @addr $7FEEA8 Capped at 82.
+
+function TryUnlockAchievement(Key: WideString): Boolean; // @addr 0x7FEF08 @note "Checks availability, unlock budget and per-save duplicates; records successful unlocks in the current player's AwardedAchievementKeys."
+
+function TryAddAchievementProgress(Key: WideString; Amount: Integer): Boolean; // @addr 0x7FF05C @note "Caps the increment at the configured achievement target; checks platform availability and per-save completion."
+
+function TrySetAchievementProgress(Key: WideString; Value: Integer): Boolean; // @addr $7FF210 @note "Raises progress to the supplied value, capped at the target; never reduces existing progress."
+function GetAchievementData(Key: WideString): PAchievementData; // @addr $7FF3EC Caller owns the result; nil for an unknown key.
+function CreateAchievementData: PAchievementData; // @addr $7FF4E4 Allocates three 255-character caller-owned string buffers.
+procedure FreeAchievementData(Data: PAchievementData); // @addr $7FF564 Nil-safe; releases all three string cells and the record.
 
 implementation
 

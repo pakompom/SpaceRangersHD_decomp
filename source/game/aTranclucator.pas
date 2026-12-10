@@ -2,14 +2,14 @@ unit aTranclucator;
 // Unit bracket (inferred): .text 0x005CD9E0..0x005D1311; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses EC_Buf, aGalaxy, aGalaxyStruct, aPlanet, aShip;
+uses aConst, EC_Buf, aGalaxy, aGalaxyStruct, aPlanet, aShip;
 
 type
   TTranclucatorCollectionKind = (
     tckOther = 0, tckArtefact = 1, tckMicroModule = 2, tckEquipment = 3,
     tckUseless = 4, tckGoods = 5, tckCountable = 6
   ); // @size 0x1
+  {$Z4}
   TTranclucatorStorageKind = (tskPlanet = 1, tskStation = 2); // @size 0x4
 
   TTranclucator = class(TShip) // @size 0x4EC
@@ -23,29 +23,35 @@ type
     StoreOnLanding: Boolean; // @offset 0x4DF  Script.LandStorage; also applies when docked to a station.
     CollectionPermissions: array[0..6] of Boolean; // @offset $4E0 Script.SeekPermitNone through SeekPermitNode.
     StoragePermissions: array[1..2] of Boolean; // @offset $4E7 Planet and station storage switches.
-
-    procedure StoreUnequippedCargoAt(Location: TObject); // @addr $5CF074
-    function UnloadCargoForPlayerOwner: Boolean; // @addr $5CF200
-    function TryLandForStorage: Boolean; // @addr $5CF2C8
-    function ConvertToStoredArtefact: Boolean; // @addr $5CF4B4
-    procedure UpdateFreeFlightOrder; // @addr $5CF6E4
-    procedure EquipEssentialInventory; // @addr $5CFB2C
-    procedure Init(AOwnerShip: TShip; Faction: Byte; BasicEquipment: Boolean); // @addr $5CDE0C
+    Gap4E9: array[0..2] of Byte; { @offset 1257 }
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $5CE2A4 @slot 0x00
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $5CE46C @slot 0x04
     procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $5CE630 @slot 0x08
     procedure ClearObjectReferences; override; // @addr $5CE674 @slot 0x0C
+
+    procedure NextDay; override; // @addr 0x5CE694 @slot 0x18
+
+    procedure NextDayLogic; override; // @addr 0x5CE6FC @slot 0x1C @calls "0x5CE6D4"
+    procedure AssignWeaponTargetsInStar; override; // @addr $5CFC84 @slot 0x20
+    function GetName: WideString; override; // @addr 0x5CEAF0 @slot 0x24 @ida "void __usercall $name(TTranclucator *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x5CEB1C @slot 0x28 @calls "0x5CEB0A" @ida "void __usercall $name(TTranclucator *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
     function GetGreetingShipCategory: Byte; override; // @addr $5CED30 @slot 0x30
     function GetHomeStar: TStar; override; // @addr $5CED58 @slot 0x34
+
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x5CED44 @slot 0x38 @note "Always rcWarrior."
     function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5CED70 @slot 0x3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x5CED84 @slot 0x40
+    procedure RefuelAtLocation; override; // @addr 0x5CEDF4 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $5D075C @slot 0x54
     procedure RepairBrokenEquipmentAtLocation; override; // @addr $5CEE24 @slot 0x60
     procedure BuildReachablePlanetQueue; override; // @addr $5CF84C @slot 0x64
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x5CF858 @slot 0x68
     procedure SelectEnemyShipInStar; override; // @addr $5D024C @slot 0x6C
     procedure EngageEnemyShip; override; // @addr $5D0264 @slot 0x70
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $5D0270 @slot 0x80
     function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $5D029C @slot 0x74
     procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $5D02B4 @slot 0x78
     procedure ReactToAttack(Attacker: TShip); override; // @addr $5D02C8 @slot 0x7C
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $5D0270 @slot 0x80
     function RecomputeFearState: Boolean; override; // @addr $5D0324 @slot 0x84
     function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $5D0338 @slot 0x88
     function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $5D0350 @slot 0x8C
@@ -59,17 +65,6 @@ type
     function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5D0584 @slot 0xB8
     function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5D05D4 @slot 0xBC
     procedure RefreshCurrentStanding; override; // @addr $5D0624 @slot 0xC4
-    procedure AssignWeaponTargetsInStar; override; // @addr $5CFC84 @slot 0x20
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $5D075C @slot 0x54
-
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x5CED44 @slot 0x38 @note "Always rcWarrior."
-    function GetName: WideString; override; // @addr 0x5CEAF0 @slot 0x24 @ida "void __usercall $name(TTranclucator *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x5CEB1C @slot 0x28 @calls "0x5CEB0A" @ida "void __usercall $name(TTranclucator *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
-
-    procedure NextDayLogic; override; // @addr 0x5CE6FC @slot 0x1C @calls "0x5CE6D4"
-    function TryCollectPreferredFloatingLoot(MaxTravelDays: Integer): Boolean; // @addr 0x5CF870 @note "Returns whether a move order is active; nearby pickups can be queued even when the result is false."
-
-    procedure NextDay; override; // @addr 0x5CE694 @slot 0x18
     constructor Create; // @addr 0x5CDB1C @ida "TTranclucator *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x5CDB8C @ida "void __usercall $name(TTranclucator *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure ClearCollectionPermissions; // @addr 0x5CDBC0
@@ -78,11 +73,17 @@ type
     procedure ResetStoragePermissions; // @addr 0x5CDC3C @note "Enables planets and disables stations."
     procedure SetStoragePermission(Kind: TTranclucatorStorageKind; Enabled: Boolean); // @addr 0x5CDC78
     function GetStoragePermission(Kind: TTranclucatorStorageKind): Boolean; // @addr 0x5CDCB0 @note "Unknown kinds return false."
-    procedure TransferUnequippedCargo(Destination: TShip); // @addr 0x5CEF18 @note "Moves unequipped inventory and artefacts plus all goods; refreshes Self and the destination player's storage bubbles."
+    procedure Init(AOwnerShip: TShip; Faction: Byte; BasicEquipment: Boolean); // @addr $5CDE0C
     function CanFollowOwnerInCurrentStar: Boolean; // @addr 0x5CED9C @note "Checks FollowOwner, owner presence, shared star and owner hyperspace state; does not require docking."
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x5CED84 @slot 0x40
-    procedure RefuelAtLocation; override; // @addr 0x5CEDF4 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x5CF858 @slot 0x68
+    procedure TransferUnequippedCargo(Destination: TShip); // @addr 0x5CEF18 @note "Moves unequipped inventory and artefacts plus all goods; refreshes Self and the destination player's storage bubbles."
+
+    procedure StoreUnequippedCargoAt(Location: TObject); // @addr $5CF074
+    function UnloadCargoForPlayerOwner: Boolean; // @addr $5CF200
+    function TryLandForStorage: Boolean; // @addr $5CF2C8
+    function ConvertToStoredArtefact: Boolean; // @addr $5CF4B4
+    procedure UpdateFreeFlightOrder; // @addr $5CF6E4
+    function TryCollectPreferredFloatingLoot(MaxTravelDays: Integer): Boolean; // @addr 0x5CF870 @note "Returns whether a move order is active; nearby pickups can be queued even when the result is false."
+    procedure EquipEssentialInventory; // @addr $5CFB2C
   end;
 
 var
@@ -93,7 +94,7 @@ var
 
 implementation
 
-uses Classes, SysUtils, Math, GR_Main, GlobalsV, aConst, aMyFunction, aItem, aPlayer, aRuins, aScript, aAsteroid;
+uses EC_Struct, Classes, SysUtils, Math, GR_Main, GlobalsV, aMyFunction, aItem, aPlayer, aRuins, aScript, aAsteroid;
 
 { @routine $5CDB1C TTranclucator_Create }
 constructor TTranclucator.Create;

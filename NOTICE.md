@@ -9,12 +9,13 @@ the original game, its assets, or third-party software.
 - © 2013 Fulqrum Publishing Ltd. All rights reserved.
 - © 2024 СНК-Games.
 
-The MIT license covers original project-authored material in `toolchain/`,
+The MIT license covers original project-authored material in `setup/`,
 `tests/`, `docs/`, `.github/`, and the root files listed in `LICENSE`.
-It excludes `source/`, `reference/`, `toolchain/delphi/native-*.tsv`, and any
+It excludes `source/`, `reference/`, `setup/delphi/native-*.tsv`, and any
 recovered or third-party material elsewhere in the repository. Existing notices
 and license terms continue to apply, including Walied Othman's notices and terms
-in FGInt and FGIntRSA.
+in FGInt and FGIntRSA. The shared `pasmatch/` submodule has its own licensing
+terms.
 
 Delphi, its runtime libraries, and the downloaded tools remain subject to their
 respective owners' terms. Download locations identify reproducible inputs and

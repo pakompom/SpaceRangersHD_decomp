@@ -6,16 +6,19 @@ interface
 uses EC_Struct, GI_MessageLoop, GI_Panel, Types;
 
 type
+  PMovingStarPixel = ^TMovingStarPixel;
+  PMovingStarColorTable = ^TMovingStarColorTable;
   // Native constructor allocates $400 bytes at $47DA3B and iterates 32 colors
   // per row and 16 rows at $47DADB/$47DAE8. Palette reads retain native helpers.
   TMovingStarPalette = array[0..31] of Word;
   TMovingStarColorTable = array[0..15] of TMovingStarPalette;
-  PMovingStarColorTable = ^TMovingStarColorTable;
 
   TMovingStarPixel = record // @size $4C
     ByteOffset: Integer; // @offset $00
     PreviousByteOffset: Integer; // @offset $04
+    Gap8: array[0..7] of Byte; { @offset 8 }
     SavedPixel: Word; // @offset $10
+    Gap12: array[0..1] of Byte; { @offset 18 }
     Position: TPointF; // @offset $14
     Velocity: TPointF; // @offset $1C
     Acceleration: TPointF; // @offset $24
@@ -23,10 +26,10 @@ type
     PixelPosition: TPoint; // @offset $34
     PaletteIndex: Integer; // @offset $3C
     Color: Word; // @offset $40
+    Gap42: array[0..1] of Byte; { @offset 66 }
     ColorPosition: Single; // @offset $44
     ColorStep: Single; // @offset $48
   end;
-  PMovingStarPixel = ^TMovingStarPixel;
 
   TStarFieldMGI = class(TPanelGI) // @size $178 Native VMT $47D8DC.
   public
@@ -42,11 +45,17 @@ type
     MotionTicks: Integer; // @offset $16C
     AnimationTimer: PCallbackTimerGI; // @offset $170
     ColorTable: PMovingStarColorTable; // @offset $174 Owns sixteen rows of 32 RGB words; initialization currently selects row zero.
+    procedure OnActivate; override; // @addr $47DBB0
+    procedure OnDeactivate; override; // @addr $47DC10
+    procedure Invalidate; override; // @addr $47E664
+    procedure Draw(ClipRect: TRect); override; // @addr $47E870 @ida "void __usercall $name(TStarFieldMGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $47E828 @ida "void __usercall $name(TStarFieldMGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure CommitFrameDraw; override; // @addr $47E94C
+    procedure ErasePreviousFrame; override; // @addr $47E670
+    procedure PrepareFrameDraw; override; // @addr $47E778
 
     constructor Create(Owner: TObjectGI); // @addr $47D9B8 @ida "TStarFieldMGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $47DB24 @ida "void __usercall $name(TStarFieldMGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure OnActivate; override; // @addr $47DBB0
-    procedure OnDeactivate; override; // @addr $47DC10
     procedure ClearStars; // @addr $47DC48
     procedure GrowStars; // @addr $47DC90
     function AllocateStar: PMovingStarPixel; // @addr $47DCFC
@@ -56,12 +65,6 @@ type
     procedure RedirectStars; // @addr $47E11C
     procedure AnimateStars(Timer: PCallbackTimerGI; UserData: Integer); // @addr $47E264
     procedure SetViewPosition(Position: TPointF); // @addr $47E538 @ida "void __usercall $name(TStarFieldMGI *Self@<eax>, TPointF *Position@<edx>);"
-    procedure Invalidate; override; // @addr $47E664
-    procedure ErasePreviousFrame; override; // @addr $47E670
-    procedure PrepareFrameDraw; override; // @addr $47E778
-    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $47E828 @ida "void __usercall $name(TStarFieldMGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure Draw(ClipRect: TRect); override; // @addr $47E870 @ida "void __usercall $name(TStarFieldMGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure CommitFrameDraw; override; // @addr $47E94C
   end;
 
 implementation

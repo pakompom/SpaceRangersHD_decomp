@@ -16,21 +16,35 @@ type
     TextColor: Cardinal; // @offset 0x12C
     CaretColor: Cardinal; // @offset 0x130
     BorderEnabled: Boolean; // @offset 0x134
+    Gap135: array[0..2] of Byte; { @offset 309 }
     BorderLightColor: Cardinal; // @offset 0x138
     BorderDarkColor: Cardinal; // @offset 0x13C
     MaxLength: Integer; // @offset 0x140
     HasFocus: Boolean; // @offset 0x144
+    Gap145: array[0..2] of Byte; { @offset 325 }
     CaretPosition: Integer; // @offset 0x148
     AutoScrollText: Boolean; // @offset 0x14C
     TextAlignX: TTextAlignXGI; // @offset 0x14D
+    Gap14E: array[0..1] of Byte; { @offset 334 }
     ChangedCallback: TObjectNotifyEventGI; // @offset $150
     FocusLostCallback: TObjectNotifyEventGI; // @offset $158
     AcceptCharCallback: TEditAcceptCharEventGI; // @offset $160
     ClearFocusOnEnter: Boolean; // @offset 0x168
+    Gap169: array[0..2] of Byte; { @offset 361 }
+    procedure Clear; override; // @addr 0x4A57A8
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4A79A8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A6134
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A5B78 @ida "void __usercall $name(TEditGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure OnFocusGained; override; // @addr 0x4A5BB8
+    procedure OnFocusLost; override; // @addr 0x4A5BF8
+    procedure ProcessKeyDown(Key: Integer); override; // @addr 0x4A5C40
+    procedure ProcessCharacter(Character: WideChar); override; // @addr 0x4A5FF0 @note "Requires a font glyph, acceptance by the optional callback, and length below MaxLength."
+    procedure OnCaretBlink; override; // @addr $4A611C
+    procedure Draw(ClipRect: TRect); override; // @addr 0x4A7050 @ida "void __usercall $name(TEditGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4A689C
 
     constructor Create(Owner: TObjectGI); // @addr 0x4A5628 @ida "TEditGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4A5744 @ida "void __usercall $name(TEditGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4A57A8
     procedure SetFontName(FontName: WideString); // @addr 0x4A585C
     procedure SetBorderEnabled(Value: Boolean); // @addr 0x4A58BC
     procedure SetText(Value: WideString); // @addr 0x4A58F4 @note "Resets CaretPosition on change; does not clamp to MaxLength or invoke ChangedCallback."
@@ -40,21 +54,11 @@ type
     procedure SetBorderDarkColor(Value: Cardinal); // @addr 0x4A5A50
     procedure SetTextAlignX(Value: TTextAlignXGI); // @addr 0x4A5A88 @note "Only Left and Center are accepted; other values raise."
     procedure SetCaretPosition(Value: Integer); // @addr 0x4A5B10 @note "Clamps to 0..Length(Text)."
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A5B78 @ida "void __usercall $name(TEditGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure OnCaretBlink; override; // @addr $4A611C
-    procedure OnFocusGained; override; // @addr 0x4A5BB8
-    procedure OnFocusLost; override; // @addr 0x4A5BF8
-    procedure ProcessKeyDown(Key: Integer); override; // @addr 0x4A5C40
-    procedure ProcessCharacter(Character: WideChar); override; // @addr 0x4A5FF0 @note "Requires a font glyph, acceptance by the optional callback, and length below MaxLength."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A6134
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4A689C
-    procedure Draw(ClipRect: TRect); override; // @addr 0x4A7050 @ida "void __usercall $name(TEditGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4A79A8
   end;
 
 implementation
 
-uses SysUtils, Windows, EC_Cache, GR_Main, GR_GraphBuf, GR_DX, EC_Str;
+uses GlobalsV, SysUtils, Windows, EC_Cache, GR_Main, GR_GraphBuf, GR_DX, EC_Str;
 
 { @routine $4A5628 TEditGI_Create }
 constructor TEditGI.Create(Owner: TObjectGI);

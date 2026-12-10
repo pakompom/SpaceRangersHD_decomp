@@ -12,12 +12,14 @@ type
     Position: TPointF; // @offset $04
     Color: Word; // @offset $0C
     Alpha: Byte; // @offset $0E
+    GapF: array[0..0] of Byte; { @offset 15 }
     Velocity: TPointF; // @offset $10
+    Gap18: array[0..1] of Byte; { @offset 24 }
     Unknown1A: Byte; // @offset $1A  Initialized to zero; unused by this renderer.
+    Gap1B: array[0..0] of Byte; { @offset 27 }
   end;
 
   TIMHOPalette = array[0..7] of Word;
-  TIMHOPalettes = array of TIMHOPalette;
 
 var
   IMHOPalettes: array of TIMHOPalette; // @addr $8895B4
@@ -30,28 +32,33 @@ type
     ParticleCapacity: Integer; // @offset $138
     OriginalLength: Single; // @offset $13C
     Colors: TIMHOPalette; // @offset $140
+    procedure UpdateHitTestBounds; override; // @addr $4F29BC
+    procedure SetPosition(Position: TPoint); override; // @addr $4F2934 @ida "void __usercall $name(TPSWeapon13IMHO *Self@<eax>, TPoint *Position@<edx>);"
+    procedure Invalidate; override; // @addr $4F2928 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4F2DE8 @ida "void __usercall $name(TPSWeapon13IMHO *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F2970 @ida "void __usercall $name(TPSWeapon13IMHO *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F2AC8
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F27B8 @ida "TPSWeapon13IMHO *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4F28EC @ida "void __usercall $name(TPSWeapon13IMHO *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Invalidate; override; // @addr $4F2928 @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4F2934 @ida "void __usercall $name(TPSWeapon13IMHO *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F2970 @ida "void __usercall $name(TPSWeapon13IMHO *Self@<eax>, TPoint *Point@<edx>);"
-    procedure UpdateHitTestBounds; override; // @addr $4F29BC
     procedure ClearParticles; // @addr $4F29F0
     procedure GrowParticles; // @addr $4F2A38
     function AddParticle: PIMHOParticle; // @addr $4F2A70
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F2AC8
-    procedure Draw(ClipRect: TRect); override; // @addr $4F2DE8 @ida "void __usercall $name(TPSWeapon13IMHO *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 procedure LoadIMHOPalettes; // @addr $4F308C
+
+{$IFDEF DECOMP_METADATA}
+type
+  TIMHOPalettes = array of TIMHOPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875818
 // @unit-finalization $4F3350
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4F27B8 TPSWeapon13IMHO_Create }
 constructor TPSWeapon13IMHO.Create(Owner: TObjectGI; APaletteIndex: Integer);

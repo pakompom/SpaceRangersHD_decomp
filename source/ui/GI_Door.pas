@@ -15,28 +15,28 @@ type
     StepTimer: PCallbackTimerGI; // @offset $128
     StepTime: Integer; // @offset $12C
     ClickCallback: TObjectNotifyEventGI; // @offset $130
+    procedure Clear; override; // @addr $4AA1DC
+    procedure SetSize(Size: TPoint); override; // @addr $4AA228 @ida "void __usercall $name(TDoorGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4AA564
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4AA480 @ida "void __usercall $name(TDoorGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure OnMouseEnter; override; // @addr $4AA3F0
+    procedure OnMouseLeave; override; // @addr $4AA438
+    procedure OnActivate; override; // @addr $4AA398
+    procedure OnDeactivate; override; // @addr $4AA3C4
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4AA4FC @ida "void __usercall $name(TDoorGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4AA598
     constructor Create(Owner: TObjectGI); // @addr $4AA128 @ida "TDoorGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $4AA188 @ida "void __usercall $name(TDoorGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr $4AA1DC
     procedure SetStepTime(Value: Integer); // @addr $4AA1E8
-    procedure SetSize(Size: TPoint); override; // @addr $4AA228 @ida "void __usercall $name(TDoorGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure StartStepTimer; // @addr $4AA25C
     procedure StopStepTimer; // @addr $4AA2AC
     procedure StepFrame(Timer: PCallbackTimerGI; UserData: Integer); // @addr $4AA2E4
-    procedure OnActivate; override; // @addr $4AA398
-    procedure OnDeactivate; override; // @addr $4AA3C4
-    procedure OnMouseEnter; override; // @addr $4AA3F0
-    procedure OnMouseLeave; override; // @addr $4AA438
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4AA480 @ida "void __usercall $name(TDoorGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4AA4FC @ida "void __usercall $name(TDoorGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4AA564
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4AA598
     procedure LoadDoorProperties(Block: TBlockParEC); // @addr $4AA5C0
   end;
 
 implementation
 
-uses SysUtils, GI_Main;
+uses GR_Main, SysUtils, GI_Main;
 
 { @routine $4AA128 TDoorGI_Create }
 constructor TDoorGI.Create(Owner: TObjectGI);

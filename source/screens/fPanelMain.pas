@@ -26,6 +26,7 @@ type
     DateNextImage: TImageGI; // @offset 0x40
     NextDateLabel: TLabelGI; // @offset 0x44
     NavigationLocked: Boolean; // @offset 0x48
+    Gap49: array[0..2] of Byte; { @offset 73 }
     MessagePulseStep: Integer; // @offset 0x4C
     MessageSlideDirection: Integer; // @offset 0x50
     MessagePanelRestTop: Integer; // @offset 0x54
@@ -36,9 +37,11 @@ type
     DateTimerIntervalMs: Integer; // @offset 0x68
     AuxiliaryItems: TList; // @offset $6C Owned list of borrowed persistent messages awaiting deletion animation.
     MoneyWarningActive: Boolean; // @offset 0x70
+    Gap71: array[0..2] of Byte; { @offset 113 }
     MoneyWarningTicks: Integer; // @offset 0x74
     MoneyWarningTimer: PCallbackTimerGI; // @offset 0x78
     CargoWarningActive: Boolean; // @offset 0x7C
+    Gap7D: array[0..2] of Byte; { @offset 125 }
     CargoWarningTicks: Integer; // @offset 0x80
     CargoWarningTimer: PCallbackTimerGI; // @offset 0x84
 
@@ -47,15 +50,14 @@ type
     procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x7A11AC
     procedure OnOpen; // @addr 0x7A1B7C
     procedure OnClose; // @addr 0x7A1CF4
+
+    procedure Show; // @addr 0x7A1DE8
+    procedure Hide; // @addr 0x7A1E54
     procedure RefreshMoneyAndCargo; // @addr 0x7A1E90
     procedure RefreshDate; // @addr 0x7A21EC
-    procedure SetDateRange(FirstTurn, LastTurn: Integer); // @addr 0x7A23C4
+    procedure SetDateRange(FirstTurn: Integer; LastTurn: Integer); // @addr 0x7A23C4
     procedure StartDateAnimation(IntervalMs: Integer); // @addr 0x7A2430
     procedure AdvanceDateAnimation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A24C0
-    procedure RefreshStatusTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A3520
-    procedure AdvanceMessageSlide(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A4C48
-    procedure AdvanceMoneyWarning(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A5558
-    procedure AdvanceCargoWarning(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A5628
     procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x7A25AC
     procedure ShipClicked(Sender: TObjectGI); // @addr 0x7A2870
     procedure QuestClicked(Sender: TObjectGI); // @addr 0x7A2A70
@@ -65,6 +67,8 @@ type
     procedure TryAutoTurnSave; // @addr 0x7A2E9C
     procedure QuickSave; // @addr 0x7A2FEC
     procedure QuickLoad(SlotIndex: Integer); // @addr 0x7A31B4
+    procedure RefreshStatusTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A3520
+    procedure PulseUnreadMessages(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A353C
     procedure RefreshEndTurnButton; // @addr 0x7A38EC
     procedure DisableNavigationButtons; // @addr 0x7A392C
     procedure EnableNavigationButtons; // @addr 0x7A3A44
@@ -77,20 +81,19 @@ type
     procedure MessageRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $7A4810 @ida "void __userpurge $name(TfPanelMain *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure AdvanceMessageDeletion(Sender: TObjectGI); // @addr $7A484C
     procedure FinishMessageDeletion(Sender: TObjectGI); // @addr $7A4A18
-    procedure MessageClicked(Sender: TObjectGI); // @addr $7A4D3C
-    procedure PlayUnreadMessageSounds; // @addr $7A52F4
-    procedure PulseUnreadMessages(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A353C
-    procedure ProcessKeyDown(Key: Cardinal); // @addr $7A5784
-    procedure PostMouseMove; // @addr $7A5A74
     procedure SlideMessagesIn; // @addr 0x7A4B64
     procedure SlideMessagesOut; // @addr 0x7A4BD4
+    procedure AdvanceMessageSlide(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A4C48
+    procedure MessageClicked(Sender: TObjectGI); // @addr $7A4D3C
+    procedure PlayUnreadMessageSounds; // @addr $7A52F4
     procedure FlashMoneyWarning; // @addr 0x7A54EC
+    procedure AdvanceMoneyWarning(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A5558
     procedure FlashCargoWarning; // @addr 0x7A55AC
+    procedure AdvanceCargoWarning(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7A5628
     procedure ShowControlHelp(Sender: TObjectGI; Visible: Boolean); // @addr 0x7A568C
     procedure ShowHelpText(Text: WideString; Visible: Boolean); // @addr 0x7A5704
-
-    procedure Show; // @addr 0x7A1DE8
-    procedure Hide; // @addr 0x7A1E54
+    procedure ProcessKeyDown(Key: Cardinal); // @addr $7A5784
+    procedure PostMouseMove; // @addr $7A5A74
   end;
 
   TMessageLoopGIWithMainPanel = class(TMessageLoopGI) // @size 0xD4
@@ -106,7 +109,7 @@ var
 
 implementation
 
-uses aGalaxy, aScript, aPlayer, Globals, GlobalsV, GR_Main, SysUtils, ThreadCalc, aCalc, fStarMap, GI_Window, GI_GAI, GI_Main, GR_gi, Windows, Messages, fPanelLoad, fShip2, fRating2, fGalaxy2, fJournal, fSaveManager, GI_MessageBox, aConst, EC_Str, aPlanet, aGalaxyStruct, aGalaxyEvent, aSaveLoad, aEFilm, aShip;
+uses GI_GI, aMyFunction, aGalaxy, aScript, aPlayer, Globals, GlobalsV, GR_Main, SysUtils, ThreadCalc, aCalc, fStarMap, GI_Window, GI_GAI, GI_Main, GR_gi, Windows, Messages, fPanelLoad, fShip2, fRating2, fGalaxy2, fJournal, fSaveManager, GI_MessageBox, aConst, EC_Str, aPlanet, aGalaxyStruct, aGalaxyEvent, aSaveLoad, aEFilm, aShip;
 
 { @routine $7A1114 TfPanelMain_Create }
 constructor TfPanelMain.Create;

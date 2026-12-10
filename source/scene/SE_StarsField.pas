@@ -20,7 +20,7 @@ type
 
 implementation
 
-uses GlobalsV, GI_Image;
+uses GI_Main, GlobalsV, GI_Image;
 { @routine $7CD0C0 TStarsFieldSE_AttachToSpace }
 procedure TStarsFieldSE.AttachToSpace(ASpace: TSpaceSE);
 begin

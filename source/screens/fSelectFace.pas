@@ -9,11 +9,13 @@ type
   TfSelectFace = class(TMessageLoopGI) // @size $110
   public
     PlayerRace: Byte; // @offset $D0
+    GapD1: array[0..2] of Byte; { @offset 209 }
     CaptainPortraitIndex: Integer; // @offset $D4
     LastPortraitByRace: array[0..4] of Integer; // @offset $D8
     PlayerName: WideString; // @offset $EC Bound to the player-name edit control in OnOpen.
 
     PlayerNameEdited: Boolean; // @offset $F0
+    GapF1: array[0..2] of Byte; { @offset 241 }
     NationalityCosts: array[0..4] of Integer; // @offset $F4
     AvailableMoney: Integer; // @offset $108
     AcceptedCost: Integer; // @offset $10C
@@ -22,6 +24,7 @@ type
     procedure OnClose; override; // @addr $5F25C8
     procedure ProcessCallbackTimers; override; // @addr $5F3284
     procedure SelectMusic; override; // @addr $5F3258
+    procedure InitializeLayout; override; // @addr $5F1FB4
     procedure PlayerNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5F25D4 @ida "void __userpurge $name(TfSelectFace *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure RefreshPortrait; // @addr $5F2628
     procedure PreviousPortraitClicked(Sender: TObjectGI); // @addr $5F2924
@@ -34,16 +37,13 @@ type
     procedure PlayerNameChanged(Sender: TObjectGI); // @addr $5F2F88
     function ValidatePlayerName(Name: WideString): Boolean; // @addr $5F304C
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5F31CC
-    procedure InitializeLayout; override; // @addr $5F1FB4
   end;
 
 function RunSelectFaceDialog(Parent: TMessageLoopGI): Boolean; // @addr $5F32C4 @note "Borrows the initialized SelectFaceScreen; returns True only for Run result 1. Caller supplies and reads its selection fields."
 
 implementation
 
-uses Classes, Windows, GR_Main, GR_Music, Globals, GlobalsV, EC_Str, SysUtils,
-  aConst, aMyFunction, GI_Main, GI_Edit, GI_GraphButton, GI_GraphBuf, GI_Image,
-  GI_Label, GI_gai;
+uses GI_MessageBox, Classes, Windows, GR_Main, GR_Music, Globals, GlobalsV, EC_Str, SysUtils, aConst, aMyFunction, GI_Main, GI_Edit, GI_GraphButton, GI_GraphBuf, GI_Image, GI_Label, GI_GAI;
 
 { @routine $5F1FB4 TfSelectFace_InitializeLayout }
 procedure TfSelectFace.InitializeLayout;

@@ -10,16 +10,31 @@ type
   public
     KlingType: TKlingType; // @offset 0x4D0  Script.ShipSubType.
     DominatorSeries: TDominatorSeries; // @offset 0x4D1
+    Gap4D2: array[0..1] of Byte; { @offset 1234 }
     ActiveProgramAppliedTurn: Integer; // @offset 0x4D4  Zero means inactive.
     ActiveProgramId: Byte; // @offset 0x4D8
     AuraEffectShownThisTurn: Boolean; // @offset 0x4D9
+    Gap4DA: array[0..1] of Byte; { @offset 1242 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $005C7E14 @slot $00
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $005C7E74 @slot $04
     procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $005C7EF0 @slot $08
+    procedure NextDay; override; // @addr 0x5C7F0C @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x5C81C4 @slot 0x1C @calls "0x5C8022 0x5C8042"
     procedure AssignWeaponTargetsInStar; override; // @addr $005CC88C @slot $20
+    function GetName: WideString; override; // @addr 0x5CC278 @slot 0x24 @ida "void __usercall $name(TKling *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x5CC298 @slot 0x28 @ida "void __usercall $name(TKling *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
+    function GetGreetingShipCategory: Byte; override; // @addr $5CC480 @slot $30
+    function GetHomeStar: TStar; override; // @addr $5CC260 @slot $34
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x5CC494 @slot 0x38 @note "Always rcWarrior."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5CC4A8 @slot $3C
+
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x5CC4BC @slot 0x40
+    procedure RefuelAtLocation; override; // @addr 0x5CC50C @slot 0x48 @note "Fills installed fuel tanks without charging Money."
+    function CalculateSpeed: Integer; override; // @addr 0x5CD7A0 @slot 0x4C @note "Bosses have a minimum calculated speed of 350."
     procedure RepairBrokenEquipmentAtLocation; override; // @addr $005CC1D4 @slot $60
     procedure BuildReachablePlanetQueue; override; // @addr $005C9D4C @slot $64
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x5C9E18 @slot 0x68 @note "AI ownership check only; does not test travel range."
     procedure SelectEnemyShipInStar; override; // @addr $005CD0C0 @slot $6C
     procedure EngageEnemyShip; override; // @addr $005CD2E8 @slot $70
     function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $005CC794 @slot $74
@@ -41,59 +56,46 @@ type
     function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $005CD4EC @slot $BC
     procedure RefreshCurrentStanding; override; // @addr $005CD900 @slot $C4
     destructor Destroy; override; // @addr $5C5F44 @ida "void __usercall $name(TKling *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    function LandOnRandomFriendlyPlanet(OverrideScriptOrder: Boolean): Boolean; // @addr $5C9CDC
-    function RetreatToReinforcedStar: Boolean; // @addr $5C9E38
-    function RetreatIfHullCritical: Boolean; // @addr $5CA010
-    procedure MoveToRandomPatrolPoint; // @addr $5CC028
-    procedure MoveNearKellerMissionHole; // @addr $5CC0E8
-    procedure SetInventoryDominatorOwner; // @addr $5CC53C
-    procedure ImproveStandardEquipment; // @addr $5CC598
-    procedure RefreshCombatSkills; // @addr $5CD53C
 
     procedure InitBlazer(Star: TStar); // @addr $5C5FD4
     procedure InitKeller(Star: TStar); // @addr $5C6490
     procedure InitTerron(Star: TStar); // @addr $5C68D8
     procedure InitializeDominator(Kind: TKlingType; Planet: TPlanet; Series: TDominatorSeries); // @addr $5C6E94
     procedure InitGenerated(Kind: TKlingType; Planet: TPlanet; Series: TDominatorSeries); // @addr 0x5C7444 @note "Initializes type/series and location through 0x5C6E94, then builds the generated loadout. Series occupies one four-byte stack slot."
-
-    function SelectBertorLeader: TShip; // @addr $5C99CC
-    function RelocateBertorWithinConstellation: Boolean; // @addr $5CAD28
-    function SpawnEscortShips(Kind: TKlingType; DesiredCount: Integer): Integer; // @addr $5CAF9C
-    procedure CoordinateSeriesInvasions(Series: TDominatorSeries); // @addr $5CBB78
-    function FindKellerAttackTarget: TStar; // @addr $5CA068
-    function FindKellerReinforcementTarget: TStar; // @addr $5CA3B4
-    procedure SelectKellerMission; // @addr $5CA56C
-    procedure SelectKellerReinforcementMission; // @addr $5CA7EC
     procedure MiniBossNextDayLogic; // @addr 0x5C8888
     procedure BlazerNextDayLogic; // @addr 0x5C8DF8
     procedure KellerNextDayLogic; // @addr 0x5C9220
     procedure TerronNextDayLogic; // @addr 0x5C96A8
-    procedure NextDay; override; // @addr 0x5C7F0C @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x5C81C4 @slot 0x1C @calls "0x5C8022 0x5C8042"
-    function GetGreetingShipCategory: Byte; override; // @addr $5CC480 @slot $30
-    function GetHomeStar: TStar; override; // @addr $5CC260 @slot $34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5CC4A8 @slot $3C
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x5CC494 @slot 0x38 @note "Always rcWarrior."
-    function GetName: WideString; override; // @addr 0x5CC278 @slot 0x24 @ida "void __usercall $name(TKling *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x5CC298 @slot 0x28 @ida "void __usercall $name(TKling *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
+
+    function SelectBertorLeader: TShip; // @addr $5C99CC
+    function ShouldKamikaze: Boolean; // @addr 0x5C9BF8 @note "Requires a live enemy in the same star and KlingType=ktKlig. Existing kamikaze mode bypasses the proximity/strength test."
+    function LandOnRandomFriendlyPlanet(OverrideScriptOrder: Boolean): Boolean; // @addr $5C9CDC
+    function RetreatToReinforcedStar: Boolean; // @addr $5C9E38
+    function RetreatIfHullCritical: Boolean; // @addr $5CA010
+    function FindKellerAttackTarget: TStar; // @addr $5CA068
+    function FindKellerReinforcementTarget: TStar; // @addr $5CA3B4
+    procedure SelectKellerMission; // @addr $5CA56C
+    procedure SelectKellerReinforcementMission; // @addr $5CA7EC
+    procedure OpenKellerMissionHole; // @addr 0x5CA9E0 @note "Advances mission state 2 to 3, creates the type-4 hole and sends Keller through it with generated reinforcements."
+    function RelocateBertorWithinConstellation: Boolean; // @addr $5CAD28
+    function SpawnEscortShips(Kind: TKlingType; DesiredCount: Integer): Integer; // @addr $5CAF9C
+    procedure CoordinateSeriesInvasions(Series: TDominatorSeries); // @addr $5CBB78
+    procedure MoveToRandomPatrolPoint; // @addr $5CC028
+    procedure MoveNearKellerMissionHole; // @addr $5CC0E8
 
     function IsProgramActive(ProgramId: Byte): Boolean; // @addr 0x5CC4D4 @note "Checks the stored active flag and ID; expiration is handled by the daily ship update."
-    function ShouldKamikaze: Boolean; // @addr 0x5C9BF8 @note "Requires a live enemy in the same star and KlingType=ktKlig. Existing kamikaze mode bypasses the proximity/strength test."
-    procedure OpenKellerMissionHole; // @addr 0x5CA9E0 @note "Advances mission state 2 to 3, creates the type-4 hole and sends Keller through it with generated reinforcements."
+    procedure SetInventoryDominatorOwner; // @addr $5CC53C
+    procedure ImproveStandardEquipment; // @addr $5CC598
     procedure DetectAttackingPlayer(Attacker: TShip); // @addr $5CCEAC Marks this series as aware of the player's camouflage and reports a matching active disguise.
-    function HasNearbyBertorAura: Boolean; // @addr 0x5CD7EC
-
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x5CC4BC @slot 0x40
-    procedure RefuelAtLocation; override; // @addr 0x5CC50C @slot 0x48 @note "Fills installed fuel tanks without charging Money."
-    function CalculateSpeed: Integer; override; // @addr 0x5CD7A0 @slot 0x4C @note "Bosses have a minimum calculated speed of 350."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x5C9E18 @slot 0x68 @note "AI ownership check only; does not test travel range."
     function IsPlayerCamouflageEffective(Ship: TShip): Boolean; // @addr 0x5CCFE8 @note "Can mark the player's camouflage as detected by this Dominator series. Returns false for non-player ships."
+    procedure RefreshCombatSkills; // @addr $5CD53C
+    function HasNearbyBertorAura: Boolean; // @addr 0x5CD7EC
   end;
 
 var
-  DominatorEquipmentSizeIndices: array[0..7, 0..1] of Integer = ((1, 1), (1, 3), (2, 4), (3, 4), (3, 5), (4, 5), (1, 1), (4, 5)); // @addr $87ABB4 Maximum-size index followed by minimum-size index.
+  DominatorEquipmentSizeIndices: array[0..7] of array[0..1] of Integer = ((1, 1), (1, 3), (2, 4), (3, 4), (3, 5), (4, 5), (1, 1), (4, 5)); // @addr $87ABB4 Maximum-size index followed by minimum-size index.
   DominatorWeaponDistributionByTier: array[1..7] of Integer = (1, 1, 2, 2, 3, 3, 4); // @addr $87ABF4
-  DominatorWeaponWeights: array[1..4, 0..7, 50..64] of Integer = (
+  DominatorWeaponWeights: array[1..4] of array[0..7] of array[50..64] of Integer = (
     ((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 25, 50),
      (0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 5, 30, 5, 25, 5),
      (0, 0, 0, 30, 0, 0, 0, 0, 25, 5, 5, 0, 30, 0, 5),
@@ -127,7 +129,7 @@ var
      (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 25, 50),
      (0, 0, 10, 0, 40, 0, 15, 30, 5, 0, 0, 0, 0, 0, 0))
   ); // @addr $87AC10
-  DominatorGenerationTuning: array[1..7, 1..19] of Integer = (
+  DominatorGenerationTuning: array[1..7] of array[1..19] of Integer = (
     (65, 1, 3, 1, 3, 1, 3, 1, 3, 1, 5, 1, 2, 5, 25, 5, 20, 0, 10),
     (75, 1, 5, 1, 5, 1, 5, 1, 5, 2, 6, 1, 3, 15, 50, 10, 40, 0, 20),
     (85, 2, 7, 2, 7, 2, 7, 2, 7, 3, 7, 2, 4, 30, 75, 20, 60, 15, 40),
@@ -136,14 +138,10 @@ var
     (95, 6, 8, 6, 8, 6, 8, 6, 8, 7, 8, 4, 5, 75, 95, 75, 95, 70, 95),
     (95, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 95, 95, 95, 95, 95, 95)
   ); // @addr $87B390 Control threshold and paired equipment/weapon generation bounds.
-
-var
   BlazerShip: TKling; // @addr $889BD0
   KellerShip: TKling; // @addr $889BD4
   TerronShip: TKling; // @addr $889BD8
-var
   PieceCreatorTargetStarId: Cardinal; // @addr $889BDC @note "PIECECREATOR target selected during new-game generation and persisted with the galaxy."
-var
 
   DominatorSpawnPlanet: TPlanet; // @addr $889BE0
 
@@ -152,7 +150,7 @@ implementation
 // @unit-initialization $875894
 // @unit-finalization $5CD964
 
-uses SE_Hole, SysUtils, aAsteroid, aMissile, aScript, Classes, aRanger, aMyFunction, Globals, GlobalsV, EC_Str, Math, EC_Struct, aPlayer, aConst;
+uses GR_Main, SE_Hole, SysUtils, aAsteroid, aMissile, aScript, Classes, aRanger, aMyFunction, Globals, GlobalsV, EC_Str, Math, EC_Struct, aPlayer, aConst;
 
 { @routine $5C5F44 TKling_Destroy }
 destructor TKling.Destroy;

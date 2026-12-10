@@ -20,21 +20,22 @@ type
     BorderDarkColor: Cardinal; // @offset $13C
     Hover: Boolean; // @offset $140
     Down: Boolean; // @offset $141
+    Gap142: array[0..5] of Byte; { @offset 322 }
     DownCallback: TObjectNotifyEventGI; // @offset $148
     UpCallback: TObjectNotifyEventGI; // @offset $150
-    constructor Create(Owner: TObjectGI); // @addr $4A836C @ida "TTextButtonGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
-    destructor Destroy; override; // @addr $4A8484 @ida "void __usercall $name(TTextButtonGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; override; // @addr $4A84E8
-    procedure OnActivate; override; // @addr $4A8584
-    procedure OnDeactivate; override; // @addr $4A85DC
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4A9914
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4A888C
     procedure OnMouseEnter; override; // @addr $4A8610
     procedure OnMouseLeave; override; // @addr $4A864C
+    procedure OnActivate; override; // @addr $4A8584
+    procedure OnDeactivate; override; // @addr $4A85DC
     procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A86C8 @ida "void __usercall $name(TTextButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
     procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4A87EC @ida "void __usercall $name(TTextButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4A888C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4A8F00
     procedure Draw(ClipRect: TRect); override; // @addr $4A955C @ida "void __usercall $name(TTextButtonGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4A9914
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4A8F00
+    constructor Create(Owner: TObjectGI); // @addr $4A836C @ida "TTextButtonGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
+    destructor Destroy; override; // @addr $4A8484 @ida "void __usercall $name(TTextButtonGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
   end;
 
 implementation

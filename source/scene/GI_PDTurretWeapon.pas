@@ -12,8 +12,11 @@ type
     Position: TPointF; // @offset $04
     Color: Word; // @offset $0C
     Alpha: Byte; // @offset $0E
+    GapF: array[0..0] of Byte; { @offset 15 }
     Velocity: TPointF; // @offset $10
+    Gap18: array[0..1] of Byte; { @offset 24 }
     Unknown1A: Byte; // @offset $1A  Initialized to zero; unused by this renderer.
+    Gap1B: array[0..0] of Byte; { @offset 27 }
   end;
 
   TPSPDWeaponGI = class(TPSWeaponGI) // @size $144
@@ -23,24 +26,25 @@ type
     ParticleCapacity: Integer; // @offset $138
     OriginalLength: Single; // @offset $13C
     ParticleColor: Word; // @offset $140
+    Gap142: array[0..1] of Byte; { @offset 322 }
+    procedure UpdateHitTestBounds; override; // @addr $4EDB2C
+    procedure SetPosition(Position: TPoint); override; // @addr $4EDAA4 @ida "void __usercall $name(TPSPDWeaponGI *Self@<eax>, TPoint *Position@<edx>);"
+    procedure SetActive(Enabled: Boolean); override; // @addr $4EDB60
+    procedure Invalidate; override; // @addr $4EDA98 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4EDEEC @ida "void __usercall $name(TPSPDWeaponGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EDAE0 @ida "void __usercall $name(TPSPDWeaponGI *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4EDC54
 
     constructor Create(Owner: TObjectGI); // @addr $4ED9C8 @ida "TPSPDWeaponGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $4EDA5C @ida "void __usercall $name(TPSPDWeaponGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Invalidate; override; // @addr $4EDA98 @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4EDAA4 @ida "void __usercall $name(TPSPDWeaponGI *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EDAE0 @ida "void __usercall $name(TPSPDWeaponGI *Self@<eax>, TPoint *Point@<edx>);"
-    procedure UpdateHitTestBounds; override; // @addr $4EDB2C
-    procedure SetActive(Enabled: Boolean); override; // @addr $4EDB60
     procedure ClearParticles; // @addr $4EDB7C
     procedure GrowParticles; // @addr $4EDBC4
     function AddParticle: PPDWeaponParticle; // @addr $4EDBFC
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4EDC54
-    procedure Draw(ClipRect: TRect); override; // @addr $4EDEEC @ida "void __usercall $name(TPSPDWeaponGI *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 implementation
 
-uses Math, EC_Mem, GR_Main, GR_DX;
+uses GlobalsV, Math, EC_Mem, GR_Main, GR_DX;
 
 { @routine $4ED9C8 TPSPDWeaponGI_Create }
 constructor TPSPDWeaponGI.Create(Owner: TObjectGI);

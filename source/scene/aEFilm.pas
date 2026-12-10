@@ -43,6 +43,22 @@ const
   FilmNullObjectIndex = 65535; // Serialized nil; -1 separately means an unlisted object.
 
 type
+
+  PEFilmCommand = ^TEFilmCommand;
+
+  PEFilmByteCommand = ^TEFilmByteCommand;
+
+  PEFilmCameraEventArray = ^TEFilmCameraEventArray;
+
+  PEFilmEndpointsCommand = ^TEFilmEndpointsCommand;
+
+  PEFilmHitCommand = ^TEFilmHitCommand;
+
+  PEFilmObjectCommand = ^TEFilmObjectCommand;
+
+  PEFilmSizeCommand = ^TEFilmSizeCommand;
+
+  PEFilmVectorCommand = ^TEFilmVectorCommand;
   TEFilmObj = class(TObject) // @size 0x1C
   public
     Prev: TEFilmObj; // @offset 0x04
@@ -52,83 +68,82 @@ type
     KindName: WideString; // @offset 0x14
     GraphKey: WideString; // @offset 0x18
   end;
-
-  PEFilmCommand = ^TEFilmCommand;
   TEFilmCommand = record // @size 0x20
     Prev: PEFilmCommand; // @offset 0x00
     Next: PEFilmCommand; // @offset 0x04
     Kind: Byte; // @offset 0x08  efc* tag; payload is interpreted through the command views below.
+    Gap9: array[0..2] of Byte; { @offset 9 }
     StepIndex: Integer; // @offset 0x0C
     Payload: array[0..15] of Byte; // @offset 0x10
   end;
-
-  PEFilmObjectCommand = ^TEFilmObjectCommand;
   TEFilmObjectCommand = record // @size 0x20 Scalar object-command payload view.
+    Gap0: array[0..7] of Byte; { @offset 0 }
     Kind: Byte; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     StepIndex: Integer; // @offset 0x0C
     Obj: TEFilmObj; // @offset 0x10
     Value: Integer; // @offset 0x14
     ExtraValue: Integer; // @offset 0x18
     Flags: Integer; // @offset 0x1C
   end;
-
-  PEFilmVectorCommand = ^TEFilmVectorCommand;
   TEFilmVectorCommand = record // @size 0x20
+    Gap0: array[0..7] of Byte; { @offset 0 }
     Kind: Byte; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     StepIndex: Integer; // @offset 0x0C
     Obj: TEFilmObj; // @offset 0x10
     Position: TPointF; // @offset 0x14
     ForceMovement: Boolean; // @offset 0x1C
+    Gap1D: array[0..2] of Byte; { @offset 29 }
   end;
-
-  PEFilmSizeCommand = ^TEFilmSizeCommand;
   TEFilmSizeCommand = record // @size 0x20
+    Gap0: array[0..7] of Byte; { @offset 0 }
     Kind: Byte; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     StepIndex: Integer; // @offset 0x0C
     Obj: TEFilmObj; // @offset 0x10
     Size: TPoint; // @offset 0x14
     TailMode: Integer; // @offset 0x1C
   end;
-
-  PEFilmByteCommand = ^TEFilmByteCommand;
   TEFilmByteCommand = record // @size 0x20
+    Gap0: array[0..7] of Byte; { @offset 0 }
     Kind: Byte; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     StepIndex: Integer; // @offset 0x0C
     Obj: TEFilmObj; // @offset 0x10
     Value: Byte; // @offset 0x14
+    Gap15: array[0..10] of Byte; { @offset 21 }
   end;
-
-  PEFilmHitCommand = ^TEFilmHitCommand;
   TEFilmHitCommand = record // @size 0x20
+    Gap0: array[0..7] of Byte; { @offset 0 }
     Kind: Byte; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     StepIndex: Integer; // @offset 0x0C
     Obj: TEFilmObj; // @offset 0x10
     Color: Word; // @offset 0x14
+    Gap16: array[0..1] of Byte; { @offset 22 }
     Damage: Integer; // @offset 0x18
     Destroyed: Boolean; // @offset 0x1C
     PlaySound: Boolean; // @offset 0x1D
+    Gap1E: array[0..1] of Byte; { @offset 30 }
   end;
-
-  PEFilmEndpointsCommand = ^TEFilmEndpointsCommand;
   TEFilmEndpointsCommand = record // @size 0x20
+    Gap0: array[0..7] of Byte; { @offset 0 }
     Kind: Byte; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     StepIndex: Integer; // @offset 0x0C
     Obj: TEFilmObj; // @offset 0x10
     Source: TEFilmObj; // @offset 0x14
     Target: TEFilmObj; // @offset 0x18
+    Gap1C: array[0..3] of Byte; { @offset 28 }
   end;
-
-  PEFilmCameraEvent = ^TEFilmCameraEvent;
   TEFilmCameraEvent = packed record // @size 0x18
     StepIndex: Integer; // @offset 0x00
     Priority: Integer; // @offset 0x04
     StartPosition: TPointF; // @offset 0x08
     EndPosition: TPointF; // @offset 0x10
   end;
-
-  PEFilmCameraEventArray = ^TEFilmCameraEventArray;
   TEFilmCameraEventArray = array[0..0] of TEFilmCameraEvent;
-  TEFilmCameraEvents = array of TEFilmCameraEvent;
 
   TEFilm = class(TObjectEx) // @size 0x60
   public
@@ -147,68 +162,70 @@ type
     RadarRange: Integer; // @offset 0x34
     Turn: Integer; // @offset 0x38  Stored by TFilmFile, outside this film's serialized payload.
     PlayerCombatRecorded: Boolean; // @offset 0x3C  Set from RecordFilm and the star player-combat flag.
+    Gap3D: array[0..2] of Byte; { @offset 61 }
     BackgroundImage: Integer; // @offset 0x40
     StarGenerationSeed: Cardinal; // @offset 0x44
     InitialActivity: Integer; // @offset 0x48  Activity categories used to select film playback speed.
     FinalActivity: Integer; // @offset 0x4C
     CameraAnchor: TPointF; // @offset 0x50
     ForceCameraMovement: Boolean; // @offset 0x58
+    Gap59: array[0..2] of Byte; { @offset 89 }
     ObjectInfo: TObject; // @offset 0x5C Native callers cast this snapshot to TEObjInfo.
 
     constructor Create; // @addr 0x7CED0C @ida "TEFilm *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x7CED84 @ida "void __usercall $name(TEFilm *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr 0x7CEE60
     procedure ReserveCameraEventSlot; // @addr $7CEF04 Grows capacity and advances the used count without writing the new slot.
+    procedure AddCameraEvent(AStepIndex: Integer; AStartPosition: TPointF; AEndPosition: TPointF; APriority: Integer); // @addr 0x7CEF4C @ida "void __userpurge $name(TEFilm *Self@<eax>, int AStepIndex@<edx>, TPointF *AStartPosition@<ecx>, TPointF *AEndPosition@<^4>, int APriority@<^0>);"
+    function AllocateObject: TEFilmObj; // @addr 0x7CEFF4 @note "Appends an object owned by this film."
     procedure RemoveObject(Obj: TEFilmObj); // @addr $7CF1A4
     function ObjectCount: Integer; // @addr $7CF228
+    function ObjToNom(Obj: TEFilmObj): Integer; // @addr 0x7CF264 @note "Zero-based list index; nil maps to 65535. Raises for an object outside this film."
     function FindObjectIndex(Obj: TEFilmObj): Integer; // @addr $7CF300 Nil maps to 65535; an absent non-nil object maps to -1.
+    function NomToObj(Index: Integer): TEFilmObj; // @addr 0x7CF360 @note "Returns a borrowed object. Index 65535 maps to nil; other missing indexes raise."
+    function ContainsObject(Obj: TEFilmObj): Boolean; // @addr 0x7CF3F4
+    function FindObject(const KindName: WideString; const GraphKey: WideString; ObjectId: Cardinal): TEFilmObj; // @addr 0x7CF438 @note "Matches all three keys; returns a borrowed object or nil."
+    function FindObjectById(const KindName: WideString; ObjectId: Cardinal): TEFilmObj; // @addr $7CF4A8
     procedure GrowCommandPool(Count: Integer); // @addr $7CF504
-    procedure RecycleCommands(First, Last: PEFilmCommand); // @addr $7CF574 Moves an inclusive linked range to the free list.
+    procedure RecycleCommands(First: PEFilmCommand; Last: PEFilmCommand); // @addr $7CF574 Moves an inclusive linked range to the free list.
     procedure AppendCommand(Command: PEFilmCommand); // @addr $7CF624
-    procedure InsertCommand(Before, Command: PEFilmCommand); // @addr $7CF678 Nil Before appends.
+    procedure InsertCommand(Before: PEFilmCommand; Command: PEFilmCommand); // @addr $7CF678 Nil Before appends.
+    function AllocateCommand: PEFilmCommand; // @addr 0x7CF718 @note "Returns a zeroed pooled command without linking it into the command list."
     function AddCommand(StepIndex: Integer): PEFilmCommand; // @addr $7CF778 Stable insertion by step index.
     function CommandCount: Integer; // @addr $7CF81C
-    function AllocateObject: TEFilmObj; // @addr 0x7CEFF4 @note "Appends an object owned by this film."
-    function ObjToNom(Obj: TEFilmObj): Integer; // @addr 0x7CF264 @note "Zero-based list index; nil maps to 65535. Raises for an object outside this film."
-    function NomToObj(Index: Integer): TEFilmObj; // @addr 0x7CF360 @note "Returns a borrowed object. Index 65535 maps to nil; other missing indexes raise."
-    function FindObject(const KindName, GraphKey: WideString; ObjectId: Cardinal): TEFilmObj; // @addr 0x7CF438 @note "Matches all three keys; returns a borrowed object or nil."
-    function FindObjectById(const KindName: WideString; ObjectId: Cardinal): TEFilmObj; // @addr $7CF4A8
-    function AllocateCommand: PEFilmCommand; // @addr 0x7CF718 @note "Returns a zeroed pooled command without linking it into the command list."
     function AddObject(ObjectId: Cardinal; SceneObject: TObjectSE; Unused1: Integer = 0; Unused2: Integer = 0): TEFilmObj; // @addr 0x7CF858 @note "Retains SceneObject and copies its class name and graph key. Both stack arguments are unused."
-    function ContainsObject(Obj: TEFilmObj): Boolean; // @addr 0x7CF3F4
-    procedure AddCameraEvent(AStepIndex: Integer; AStartPosition, AEndPosition: TPointF; APriority: Integer); // @addr 0x7CEF4C @ida "void __userpurge $name(TEFilm *Self@<eax>, int AStepIndex@<edx>, TPointF *AStartPosition@<ecx>, TPointF *AEndPosition@<^4>, int APriority@<^0>);"
     procedure SetObjectPosition(StepIndex: Integer; Obj: TEFilmObj; Position: TPointF); // @addr 0x7CF8F4 @ida "void __userpurge $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TEFilmObj *Obj@<ecx>, TPointF *Position@<^0>);"
+
+    procedure SetObjectOrbitCenter(StepIndex: Integer; Obj: TEFilmObj; Position: TPointF); // @addr $7CF970 @ida "void __userpurge $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TEFilmObj *Obj@<ecx>, TPointF *Position@<^0>);"
     procedure SetObjectAlpha(StepIndex: Integer; Obj: TEFilmObj; Alpha: Byte); // @addr 0x7CF9C0
     procedure SetObjectAngle(StepIndex: Integer; Obj: TEFilmObj; Angle: Byte); // @addr 0x7CFA28 @note "A full turn is 256 angle units."
     procedure AdvanceObjects(StepIndex: Integer); // @addr 0x7CFA90 @note "Queues slot 0x40 on each retained scene object."
-    procedure SetWeaponHit(StepIndex: Integer; Obj: TEFilmObj; Color: Word; Damage: Integer; Destroyed, PlaySound: Boolean); // @addr 0x7CFC34
-    procedure SetWeaponEndpoints(StepIndex: Integer; Obj, Source, Target: TEFilmObj); // @addr 0x7CFCBC @note "Source and Target may be nil; Obj must exist."
+    procedure SetPlanetState(StepIndex: Integer; Obj: TEFilmObj; RotationInterval: Integer; SurfaceMapStep: Integer; ScaleThousandths: Word; RingKind: Byte; Owner: Byte); // @addr $7CFAB8 Scale is decoded as a signed 16-bit value divided by 1000 during playback.
+    procedure SetShipSizeAndTailMode(StepIndex: Integer; Obj: TEFilmObj; Size: TPoint; TailMode: Integer); // @addr $7CFB48 @ida "void __userpurge $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TEFilmObj *Obj@<ecx>, TPoint *Size@<^4>, int TailMode@<^0>);"
+    procedure SetRuinsState(StepIndex: Integer; Obj: TEFilmObj; State: Integer); // @addr $7CFBCC
+    procedure SetWeaponHit(StepIndex: Integer; Obj: TEFilmObj; Color: Word; Damage: Integer; Destroyed: Boolean; PlaySound: Boolean); // @addr 0x7CFC34
+    procedure SetWeaponEndpoints(StepIndex: Integer; Obj: TEFilmObj; Source: TEFilmObj; Target: TEFilmObj); // @addr 0x7CFCBC @note "Source and Target may be nil; Obj must exist."
     procedure SetDestructionEffect(StepIndex: Integer; Obj: TEFilmObj; Value: Integer); // @addr 0x7CFD30 @note "Playback selects TWeaponSE destruction effects: 1=bomb, 2=asteroid, 5=kamikaze; other modes include fades and immediate removal."
+    procedure SetEffectImagePosition(StepIndex: Integer; Obj: TEFilmObj; Position: TPoint); // @addr $7CFD6C @ida "void __userpurge $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TEFilmObj *Obj@<ecx>, TPoint *Position@<^0>);"
+    procedure SetEffectDurationScale(StepIndex: Integer; Obj: TEFilmObj; Scale: Single); // @addr $7CFDBC @ida "void __userpurge $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TEFilmObj *Obj@<ecx>, float Scale@<^0>);" @note "Records the Single duration multiplier consumed by TGAIEffectSE.SetDurationScale."
     procedure AttachObject(StepIndex: Integer; Obj: TEFilmObj); // @addr 0x7CFDF8
     procedure DetachObject(StepIndex: Integer; Obj: TEFilmObj); // @addr 0x7CFE58
     procedure ReleaseObject(StepIndex: Integer; Obj: TEFilmObj); // @addr 0x7CFEB8 @note "Playback detaches and releases the scene reference, retaining the film entry."
     procedure ReleaseWeaponEffects(StepIndex: Integer); // @addr 0x7CFEEC
-    procedure CloseGate(StepIndex: Integer; Obj: TEFilmObj); // @addr 0x7D0014 @note "Playback changes gate state 2 to 3 and resets its timer."
-    procedure SetGateState(StepIndex: Integer; Obj: TEFilmObj; State: Integer); // @addr 0x7D0048
-    procedure SetGateSize(StepIndex: Integer; Obj: TEFilmObj; Size: Integer); // @addr 0x7D0084
-    procedure SetHoleState(StepIndex: Integer; Obj: TEFilmObj; State: Integer); // @addr 0x7D00FC
-    procedure SetObjectText(StepIndex: Integer; Obj: TEFilmObj; const Text: WideString); // @addr 0x7D0138
-    procedure BeginTrailingEffects(StepIndex: Integer); // @addr 0x7D0234 @note "Appends the kind-24 boundary consumed by film playback."
-
-    procedure SetObjectOrbitCenter(StepIndex: Integer; Obj: TEFilmObj; Position: TPointF); // @addr $7CF970 @ida "void __userpurge $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TEFilmObj *Obj@<ecx>, TPointF *Position@<^0>);"
-    procedure SetPlanetState(StepIndex: Integer; Obj: TEFilmObj; RotationInterval, SurfaceMapStep: Integer; ScaleThousandths: Word; RingKind, Owner: Byte); // @addr $7CFAB8 Scale is decoded as a signed 16-bit value divided by 1000 during playback.
-    procedure SetShipSizeAndTailMode(StepIndex: Integer; Obj: TEFilmObj; Size: TPoint; TailMode: Integer); // @addr $7CFB48 @ida "void __userpurge $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TEFilmObj *Obj@<ecx>, TPoint *Size@<^4>, int TailMode@<^0>);"
-    procedure SetRuinsState(StepIndex: Integer; Obj: TEFilmObj; State: Integer); // @addr $7CFBCC
-    procedure SetEffectImagePosition(StepIndex: Integer; Obj: TEFilmObj; Position: TPoint); // @addr $7CFD6C @ida "void __userpurge $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TEFilmObj *Obj@<ecx>, TPoint *Position@<^0>);"
-    procedure SetEffectDurationScale(StepIndex: Integer; Obj: TEFilmObj; Scale: Single); // @addr $7CFDBC @ida "void __userpurge $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TEFilmObj *Obj@<ecx>, float Scale@<^0>);" @note "Records the Single duration multiplier consumed by TGAIEffectSE.SetDurationScale."
-    procedure SetGateEffectSize(StepIndex: Integer; Obj: TEFilmObj; Size: Integer); // @addr $7D00C0
-    procedure OpenGate(StepIndex: Integer; Obj: TEFilmObj); // @addr $7CFFE0
-    procedure PlayPickupSound(StepIndex: Integer; Obj: TEFilmObj); // @addr $7D025C
     procedure SetViewCenter(StepIndex: Integer; Position: TPointF); // @addr $7CFF14 @ida "void __usercall $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TPointF *Position@<ecx>);"
     procedure SetRadarCenter(StepIndex: Integer; Position: TPointF); // @addr $7CFF54 @ida "void __usercall $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TPointF *Position@<ecx>);"
     procedure SetCameraAnchor(StepIndex: Integer; Position: TPointF; ForceMovement: Boolean); // @addr $7CFF94 @ida "void __userpurge $name(TEFilm *Self@<eax>, int StepIndex@<edx>, TPointF *Position@<ecx>, bool ForceMovement@<^0>);"
+    procedure OpenGate(StepIndex: Integer; Obj: TEFilmObj); // @addr $7CFFE0
+    procedure CloseGate(StepIndex: Integer; Obj: TEFilmObj); // @addr 0x7D0014 @note "Playback changes gate state 2 to 3 and resets its timer."
+    procedure SetGateState(StepIndex: Integer; Obj: TEFilmObj; State: Integer); // @addr 0x7D0048
+    procedure SetGateSize(StepIndex: Integer; Obj: TEFilmObj; Size: Integer); // @addr 0x7D0084
+    procedure SetGateEffectSize(StepIndex: Integer; Obj: TEFilmObj; Size: Integer); // @addr $7D00C0
+    procedure SetHoleState(StepIndex: Integer; Obj: TEFilmObj; State: Integer); // @addr 0x7D00FC
+    procedure SetObjectText(StepIndex: Integer; Obj: TEFilmObj; const Text: WideString); // @addr 0x7D0138
     procedure PlayObjectSound(StepIndex: Integer; Obj: TEFilmObj; const Text: WideString); // @addr $7D018C
     procedure SetObjectStateBuffer(StepIndex: Integer; Obj: TEFilmObj; Buffer: TBufEC); // @addr $7D01E0 Transfers ownership of Buffer to the film.
+    procedure BeginTrailingEffects(StepIndex: Integer); // @addr 0x7D0234 @note "Appends the kind-24 boundary consumed by film playback."
+    procedure PlayPickupSound(StepIndex: Integer; Obj: TEFilmObj); // @addr $7D025C
 
     procedure ExecuteCommand(Process: TProcessSE; Command: PEFilmCommand; ReplayMode: Boolean); // @addr 0x7D0290
     procedure ReleaseWeaponSceneObjects; // @addr $7D1174 Detaches weapon effects and releases their retained scene references.
@@ -220,10 +237,17 @@ type
 const
   FilmFormatVersion: Integer = 6; // @addr $87C258 Native writer format, read from initialized storage.
 
+{$IFDEF DECOMP_METADATA}
+
+type
+
+  PEFilmCameraEvent = ^TEFilmCameraEvent;
+  TEFilmCameraEvents = array of TEFilmCameraEvent;
+{$ENDIF}
+
 implementation
 
-uses SysUtils, EC_Mem, GR_Main, GR_DX, GR_GraphBuf, SE_Weapon, SE_Planet, SE_Ship2, SE_Ruins, SE_Gate, SE_Hole, SE_GAIEffect,
-  Globals, GlobalsV, aPlayer, aMyFunction, fFilm, fStarMap;
+uses SysUtils, EC_Mem, GR_Main, GR_DX, GR_GraphBuf, SE_Weapon, SE_Planet, SE_Ship2, SE_Ruins, SE_Gate, SE_Hole, SE_GAIEffect, Globals, GlobalsV, aPlayer, aMyFunction, fFilm, fStarMap;
 
 { @routine $7CED0C TEFilm_Create }
 constructor TEFilm.Create;

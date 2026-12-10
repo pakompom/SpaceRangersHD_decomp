@@ -10,12 +10,13 @@ type
   public
     ChameleonActive: Boolean; // @offset $D0
     VisualType: Byte; // @offset $D1
+    GapD2: array[0..1] of Byte; { @offset 210 }
     Charges: array[0..2] of Integer; // @offset $D4
     Choice: Integer; // @offset $E0 One-based: disable, Blazer, Keller, Terron.
     ChoiceImages: array[1..4] of TImageGI; // @offset $E4 Disabled choices have nil entries.
     procedure OnOpen; override; // @addr $502B7C
     procedure ProcessCallbackTimers; override; // @addr $503F70
-    procedure AddChoice(Index, X: Integer; Y: Integer; Text: WideString; Selected, Disabled: Boolean); // @addr $5035A0
+    procedure AddChoice(Index: Integer; X: Integer; Y: Integer; Text: WideString; Selected: Boolean; Disabled: Boolean); // @addr $5035A0
     procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $503934 @ida "void __userpurge $name(TfChameleon *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0.4>);"
     procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $503B5C
     procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $503C98
@@ -24,12 +25,11 @@ type
     procedure CancelClicked(Sender: TObjectGI); // @addr $503ECC
     procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $503F04
   end;
-
-function ShowChameleonDialog(Parent: TMessageLoopGI; BlazerCharges, KellerCharges: Integer; TerronCharges: Integer; VisualType: Byte; Active: Boolean; var Choice: Integer): Cardinal; // @addr $503FA4
+function ShowChameleonDialog(Parent: TMessageLoopGI; BlazerCharges: Integer; KellerCharges: Integer; TerronCharges: Integer; VisualType: Byte; Active: Boolean; var Choice: Integer): Cardinal; // @addr $503FA4
 
 implementation
 
-uses Windows, SysUtils, EC_Str, EC_Struct, GI_Window, GI_Label, GI_GraphButton, GI_Main, GR_Main, GR_Sound, Globals, GlobalsV, aConst;
+uses aMyFunction, Windows, SysUtils, EC_Str, EC_Struct, GI_Window, GI_Label, GI_GraphButton, GI_Main, GR_Main, GR_Sound, Globals, GlobalsV, aConst;
 
 { @routine $502B7C TfChameleon_OnOpen }
 procedure TfChameleon.OnOpen;

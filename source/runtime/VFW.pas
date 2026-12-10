@@ -65,8 +65,7 @@ function AVIStreamInfoA(const Stream: IAVIStream; var Info: TAVIStreamInfoA; Siz
   external 'AVIFIL32.DLL' name 'AVIStreamInfoA'; // @addr $472DAC
 function AVIStreamReadFormat(const Stream: IAVIStream; Position: Integer; Format: Pointer; var FormatSize: Integer): Integer; stdcall;
   external 'AVIFIL32.DLL' name 'AVIStreamReadFormat'; // @addr $472DB4
-function AVIStreamRead(const Stream: IAVIStream; Start, Samples: Integer; Buffer: Pointer; BufferSize: Integer; BytesRead, SamplesRead: PCardinal): Integer; stdcall;
-  external 'AVIFIL32.DLL' name 'AVIStreamRead'; // @addr $472DBC
+function AVIStreamRead(const Stream: IAVIStream; Start: Integer; Samples: Integer; Buffer: Pointer; BufferSize: Integer; BytesRead: PCardinal; SamplesRead: PCardinal): Integer; stdcall; external 'AVIFIL32.DLL' name 'AVIStreamRead'; // @addr $472DBC
 function AVIStreamLength(const Stream: IAVIStream): Integer; stdcall;
   external 'AVIFIL32.DLL' name 'AVIStreamLength'; // @addr $472DC4
 

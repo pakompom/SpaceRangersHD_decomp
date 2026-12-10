@@ -6,39 +6,42 @@ interface
 uses EC_Buf, EC_Struct, GR_GraphBuf, Types;
 
 type
+  PgiClipRectDiskGR = ^TgiClipRectDiskGR;
+  PgiHeaderGR = ^TgiHeaderGR;
+  PgiPlaneGR = ^TgiPlaneGR;
+  PGaiHeader = ^TGaiHeader;
+  PGaiSequenceTableHeader = ^TGaiSequenceTableHeader;
 
   // Shared GI/GAI disk structures; ownership inferred from both readers and unit order.
   TGaiHeader = packed record // @size 0x30
     // +0x00..+0x07 and +0x24..+0x2F metadata remain unresolved.
+    Gap0: array[0..7] of Byte; { @offset 0 }
     Bounds: TRect; // @offset 0x08
     FrameCount: Integer; // @offset 0x18
     Flags: Cardinal; // @offset 0x1C
     SequenceTableOffset: Integer; // @offset 0x20
+    Gap24: array[0..11] of Byte; { @offset 36 }
   end;
-  PGaiHeader = ^TGaiHeader;
   TGaiFrameEntry = packed record // @size 0x08
     DataOffset: Integer; // @offset 0x00
     DataSize: Integer; // @offset 0x04
   end;
-  PGaiFrameEntry = ^TGaiFrameEntry;
   TGaiSequenceTableHeader = packed record // @size 0x08
     SequenceCount: Integer; // @offset 0x00
+    Gap4: array[0..3] of Byte; { @offset 4 }
   end;
-  PGaiSequenceTableHeader = ^TGaiSequenceTableHeader;
   TGaiSequenceDirectoryEntry = packed record // @size 0x08
     SequenceDataOffset: Integer; // @offset 0x00
+    Gap4: array[0..3] of Byte; { @offset 4 }
   end;
-  PGaiSequenceDirectoryEntry = ^TGaiSequenceDirectoryEntry;
   TGaiSequenceFrameEntry = packed record // @size 0x08
     SourceFrameIndex: Integer; // @offset 0x00
     FrameDelay: Integer; // @offset 0x04
   end;
-  PGaiSequenceFrameEntry = ^TGaiSequenceFrameEntry;
   TGaiSequenceDataBlock = packed record // @size 0x04
     FrameCount: Integer; // @offset 0x00
     // Followed by FrameCount TGaiSequenceFrameEntry records.
   end;
-  PGaiSequenceDataBlock = ^TGaiSequenceDataBlock;
 
   TgiHeaderGR = packed record // @size 0x40
     Magic: array[0..3] of AnsiChar; // @offset 0x00
@@ -53,28 +56,28 @@ type
     ClipRectCount: Integer; // @offset 0x30
     ClipRectTableOffset: Integer; // @offset 0x34
     // +0x38..+0x3F are not interpreted by the recovered reader/writer.
+    Gap38: array[0..7] of Byte; { @offset 56 }
   end;
-  PgiHeaderGR = ^TgiHeaderGR;
   TgiPlaneGR = packed record // @size 0x20
     DataOffset: Integer; // @offset 0x00
     DataSize: Integer; // @offset 0x04
     Bounds: TRect; // @offset 0x08
     // The last two dwords remain unresolved.
+    Gap18: array[0..7] of Byte; { @offset 24 }
   end;
-  PgiPlaneGR = ^TgiPlaneGR;
   TgiClipRectDiskGR = packed record // @size 0x08
     Left: Word; // @offset 0x00
     Top: Word; // @offset 0x02
     Bottom: Word; // @offset 0x04
     Right: Word; // @offset 0x06
   end;
-  PgiClipRectDiskGR = ^TgiClipRectDiskGR;
 
   TgiGR = class(TObjectEx) // @size 0x14
   public
     Data: Pointer; // @offset 0x04
     DataSize: Integer; // @offset 0x08
     UsesExternalData: Boolean; // @offset 0x0C
+    GapD: array[0..2] of Byte; { @offset 13 }
     Header: PgiHeaderGR; // @offset 0x10
 
     constructor Create; // @addr 0x476250 @ida "TgiGR *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
@@ -92,19 +95,28 @@ type
     function GetClipRectCount: Integer; // @addr 0x476558
     function GetClipRect(RectIndex: Integer): TRect; // @addr 0x476574 @ida "void __usercall $name(TgiGR *Self@<eax>, int RectIndex@<edx>, TRect *Result@<ecx>);" @note "Does not validate RectIndex."
     procedure BuildPalettedFormat4ColorCache; // @addr 0x4765D4 @note "Modifies Data even when borrowed."
-    procedure DrawToGraphBuf(GraphBuf: TGraphBufGR; X, Y: Integer; DrawRect: TRect; BlendMode, Alpha: Byte); // @addr 0x4766D0 @ida "void __userpurge $name(TgiGR *Self@<eax>, TGraphBufGR *GraphBuf@<edx>, int X@<ecx>, int Y@<^12>, TRect *DrawRect@<^8>, unsigned __int8 BlendMode@<^4>, unsigned __int8 Alpha@<^0>);"
+    procedure DrawToGraphBuf(GraphBuf: TGraphBufGR; X: Integer; Y: Integer; DrawRect: TRect; BlendMode: Byte; Alpha: Byte); // @addr 0x4766D0 @ida "void __userpurge $name(TgiGR *Self@<eax>, TGraphBufGR *GraphBuf@<edx>, int X@<ecx>, int Y@<^12>, TRect *DrawRect@<^8>, unsigned __int8 BlendMode@<^4>, unsigned __int8 Alpha@<^0>);"
     procedure DecodeToGraphBuf(GraphBuf: TGraphBufGR; Keep16BitPixels: Boolean); // @addr 0x476D20 @note "Formats 0..4 create a 32-bit destination; formats 5/6 decode into an existing sufficiently large buffer. Keep16BitPixels affects format 0 without an alpha mask."
-    procedure DecodeRawRegion(Destination: Pointer; PitchBytes, SourceX, SourceY, Width, Height: Integer; Keep16BitPixels: Boolean); // @addr 0x477480 @note "Only format 0 is supported; other formats report an error."
-    procedure DecodeToPixels(Destination: Pointer; PitchBytes, Width, Height: Integer; Keep16BitPixels: Boolean); // @addr 0x4776E0
+    procedure DecodeRawRegion(Destination: Pointer; PitchBytes: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer; Keep16BitPixels: Boolean); // @addr 0x477480 @note "Only format 0 is supported; other formats report an error."
+    procedure DecodeToPixels(Destination: Pointer; PitchBytes: Integer; Width: Integer; Height: Integer; Keep16BitPixels: Boolean); // @addr 0x4776E0
     procedure CreateFromGraphBuf(GraphBuf: TGraphBufGR; StorageMode: Integer); // @addr 0x477BF8 @note "Mode 1 uses RGB565; mode 0 uses ARGB masks. Native allocation reserves two bytes per pixel except for mode 2, whose payload is left uninitialized."
     procedure CreateFormat2FromGraphBuf(GraphBuf: TGraphBufGR; TopLeft: TPoint); // @addr 0x477DEC @ida "void __usercall $name(TgiGR *Self@<eax>, TGraphBufGR *GraphBuf@<edx>, TPoint *TopLeft@<ecx>);" @note "Uses RGB565 masks."
   end;
 
 procedure PrepareRawGiColorCache(Data: Pointer); // @addr $478094
 
+{$IFDEF DECOMP_METADATA}
+
+type
+  PGaiFrameEntry = ^TGaiFrameEntry;
+  PGaiSequenceDirectoryEntry = ^TGaiSequenceDirectoryEntry;
+  PGaiSequenceFrameEntry = ^TGaiSequenceFrameEntry;
+  PGaiSequenceDataBlock = ^TGaiSequenceDataBlock;
+{$ENDIF}
+
 implementation
 
-uses EC_Mem, EC_OKGF, Windows, GR_Main, GlobalsV, EC_Str;
+uses Classes, EC_Mem, EC_OKGF, Windows, GR_Main, GlobalsV, EC_Str;
 
 { @routine $476250 TgiGR_Create }
 constructor TgiGR.Create;

@@ -12,33 +12,36 @@ type
     Data: PAchievementData; // @offset $04
     Background: TImageGI; // @offset $08
   end;
-  TAchievementRows = array of TfAchievementsSlot;
 
   TfAchievements = class(TMessageLoopGI) // @size 0xD4
   public
     Rows: array of TfAchievementsSlot; // @offset $D0
-    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $7FFA48
-    function AppendRow(UnusedIndex: Integer): Integer; // @addr $7FFC28 @note "Ignores the argument and appends. The native insertion-shift loop is retained even though it has no iterations."
-    procedure BuildRow(Owner: TObjectGI); // @addr $7FFFA4
-    procedure RefreshRowBackground(Index: Integer); // @addr $8006B0
-    procedure BuildProgressBars(Owner: TObjectGI; MinValue, MaxValue, StoredValue, CurrentValue: Integer); // @addr $8007CC
-
-    constructor Create; // @addr 0x7FF6E8 @ida "TfAchievements *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x7FF72C @ida "void __usercall $name(TfAchievements *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure OnOpen; override; // @addr 0x7FF914
     procedure OnClose; override; // @addr 0x7FF988
     procedure SelectMusic; override; // @addr 0x8007C0
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x7FFB48 @ida "void __userpurge $name(TfAchievements *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
     procedure InitializeLayout; override; // @addr 0x7FF760
-    procedure RebuildAchievementList; // @addr 0x7FFCD8
+
+    constructor Create; // @addr 0x7FF6E8 @ida "TfAchievements *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x7FF72C @ida "void __usercall $name(TfAchievements *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure CloseClicked(Sender: TObjectGI); // @addr 0x7FFA10
+    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $7FFA48
+    function AppendRow(UnusedIndex: Integer): Integer; // @addr $7FFC28 @note "Ignores the argument and appends. The native insertion-shift loop is retained even though it has no iterations."
+    procedure RebuildAchievementList; // @addr 0x7FFCD8
+    procedure BuildRow(Owner: TObjectGI); // @addr $7FFFA4
+    procedure RefreshRowBackground(Index: Integer); // @addr $8006B0
+    procedure BuildProgressBars(Owner: TObjectGI; MinValue: Integer; MaxValue: Integer; StoredValue: Integer; CurrentValue: Integer); // @addr $8007CC
   end;
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TAchievementRows = array of TfAchievementsSlot;
+{$ENDIF}
 
 implementation
 
-uses Windows, Classes, SysUtils, Math, Achievements, EC_BlockPar, GI_GraphBuf, GI_GraphButton,
-  GI_Label, GI_Panel, GI_PanelScrollBar, GI_ScrollBar, GI_CountBar,
-  GR_Main, GR_GraphBuf, GlobalsV;
+uses GI_Main, Windows, Classes, SysUtils, Math, Achievements, EC_BlockPar, GI_GraphBuf, GI_GraphButton, GI_Label, GI_Panel, GI_PanelScrollBar, GI_ScrollBar, GI_CountBar, GR_Main, GR_GraphBuf, GlobalsV;
 
 { @routine $7FF6E8 TfAchievements_Create }
 constructor TfAchievements.Create;

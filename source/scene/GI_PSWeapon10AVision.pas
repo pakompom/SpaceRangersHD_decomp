@@ -12,16 +12,16 @@ type
     Position: TPointF; // @offset $04
     Color: Word; // @offset $0C
     Alpha: Byte; // @offset $0E
+    GapF: array[0..0] of Byte; { @offset 15 }
     Velocity: TPointF; // @offset $10
     FadeInTicks: Byte; // @offset $18
     InitialFadeInTicks: Byte; // @offset $19
     FadeOutThreshold: Byte; // @offset $1A
+    Gap1B: array[0..0] of Byte; { @offset 27 }
   end;
 
   TAVisionPalette = array[0..3] of Word;
-  TAVisionPalettes = array of TAVisionPalette;
   TGAISet = array[0..0] of WideString;
-  TAVisionAnimationPaths = array of TGAISet;
 
 var
   AVisionPalettes: array of TAVisionPalette; // @addr $8895D0
@@ -36,28 +36,34 @@ type
     ParticleCapacity: Integer; // @offset $13C
     OriginalLength: Single; // @offset $140
     Colors: TAVisionPalette; // @offset $144
+    procedure UpdateHitTestBounds; override; // @addr $4F68F4
+    procedure SetPosition(Position: TPoint); override; // @addr $4F686C @ida "void __usercall $name(TPSWeapon10AVision *Self@<eax>, TPoint *Position@<edx>);"
+    procedure Invalidate; override; // @addr $4F6860 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4F6E04 @ida "void __usercall $name(TPSWeapon10AVision *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F68A8 @ida "void __usercall $name(TPSWeapon10AVision *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F6A00
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F6758 @ida "TPSWeapon10AVision *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4F6824 @ida "void __usercall $name(TPSWeapon10AVision *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Invalidate; override; // @addr $4F6860 @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4F686C @ida "void __usercall $name(TPSWeapon10AVision *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F68A8 @ida "void __usercall $name(TPSWeapon10AVision *Self@<eax>, TPoint *Point@<edx>);"
-    procedure UpdateHitTestBounds; override; // @addr $4F68F4
     procedure ClearParticles; // @addr $4F6928
     procedure GrowParticles; // @addr $4F6970
     function AddParticle: PAVisionParticle; // @addr $4F69A8
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F6A00
-    procedure Draw(ClipRect: TRect); override; // @addr $4F6E04 @ida "void __usercall $name(TPSWeapon10AVision *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 procedure LoadAVisionPalettes; // @addr $4F70A4
+
+{$IFDEF DECOMP_METADATA}
+type
+  TAVisionPalettes = array of TAVisionPalette;
+  TAVisionAnimationPaths = array of TGAISet;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875830
 // @unit-finalization $4F73C4
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4F6758 TPSWeapon10AVision_Create }
 constructor TPSWeapon10AVision.Create(Owner: TObjectGI; APaletteIndex: Integer);

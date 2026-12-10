@@ -19,10 +19,10 @@ type
   TCBitmapEC = class(TCacheDataEC) // @size 0x24
   public
     Bitmap: TGraphBufGR; // @offset 0x20
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x47D7CC @note "LoadOption accepts RGBA, Gray and RGB; other values select default decoding."
 
     constructor Create; // @addr 0x47D724 @ida "TCBitmapEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x47D77C @ida "void __usercall $name(TCBitmapEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x47D7CC @note "LoadOption accepts RGBA, Gray and RGB; other values select default decoding."
   end;
 
 function AcquireOrCreateBitmap(Control: TCacheControlEC): TCBitmapEC; // @addr 0x47D6DC

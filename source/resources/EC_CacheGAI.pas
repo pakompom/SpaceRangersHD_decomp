@@ -23,8 +23,10 @@ type
     DecodedFrameGi: TgiGR; // @offset 0x28
     SequenceTableData: PGaiSequenceTableHeader; // @offset 0x2C
     SkipPalettedColorCacheBuild: Boolean; // @offset 0x30
+    Gap31: array[0..2] of Byte; { @offset 49 }
     FrameSurfaceCache: TTextureGR; // @offset 0x34
     CachedFrameOrigins: array of TPoint; // @offset 0x38
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x478A68 @note "NoConvertPF disables palette conversion. Only the minimum header size is validated; frame and sequence offsets are trusted."
     // CachedFrameOrigins has Header.FrameCount entries.
 
     constructor Create; // @addr 0x4782C4 @ida "TCGaiEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
@@ -41,9 +43,8 @@ type
     function GetSequenceFrameCount(SequenceIndex: Integer): Integer; // @addr 0x4787D4
     procedure FillSequenceFrameIndexTable(SequenceIndex: Integer; DestTable: Pointer; EntryStride: Integer); // @addr 0x478824
     procedure FillSequenceFrameDelayTable(SequenceIndex: Integer; DestTable: Pointer; EntryStride: Integer); // @addr 0x4788E4
-    function GetSequenceFrameIndex(SequenceIndex, FrameInSequence: Integer): Integer; // @addr 0x4789A4
-    function GetSequenceFrameDelay(SequenceIndex, FrameInSequence: Integer): Integer; // @addr 0x478A04
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x478A68 @note "NoConvertPF disables palette conversion. Only the minimum header size is validated; frame and sequence offsets are trusted."
+    function GetSequenceFrameIndex(SequenceIndex: Integer; FrameInSequence: Integer): Integer; // @addr 0x4789A4
+    function GetSequenceFrameDelay(SequenceIndex: Integer; FrameInSequence: Integer): Integer; // @addr 0x478A04
     procedure ApplyAB2BackgroundFixup(SourceBuffer: TBufEC; const ResourceKey: WideString); // @addr 0x478CD8 @note "Only affects the single-frame Bm.FormAB2.2bg resource; replaces SourceBuffer with RGB565 GI data."
   end;
 

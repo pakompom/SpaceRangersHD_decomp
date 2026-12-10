@@ -6,30 +6,32 @@ interface
 uses WStringUtils;
 
 type
+  PAchievementData = ^TAchievementData;
   TAchievementData = record // @size $28 Caller-owned buffers used by both Steam and local achievement queries.
     Name: PStartupWideString; // @offset $00
     Description: PStartupWideString; // @offset $04
     Achieved: Boolean; // @offset $08
     HasProgress: Boolean; // @offset $09
+    GapA: array[0..1] of Byte; { @offset 10 }
     Reserved0C: Integer; // @offset $0C Native local backend and allocator set zero; meaning unresolved.
     MaxValue: Integer; // @offset $10
     Value: Integer; // @offset $14
     IconPath: PStartupWideString; // @offset $18
+    Gap1C: array[0..3] of Byte; { @offset 28 }
     Date: Int64; // @offset $20
   end;
-  PAchievementData = ^TAchievementData;
   TSteamAchievementData = procedure(Index: Integer; Data: PAchievementData); cdecl;
   TSteamUserId = function: Int64; cdecl;
-  TSteamInit = function(var Language, AvailableLanguages: WideString): Boolean; cdecl;
+  TSteamInit = function (var Language: WideString; var AvailableLanguages: WideString): Boolean; cdecl;
   TSteamCreateAchievements = procedure(Count: Integer); cdecl;
-  TSteamInitAchievement = procedure(Index: Integer; const AchievementName, StatName: AnsiString; MaxValue: Integer); cdecl;
+  TSteamInitAchievement = procedure (Index: Integer; const AchievementName: AnsiString; const StatName: AnsiString; MaxValue: Integer); cdecl;
   TSteamSetLeaderboardName = procedure(const Name: AnsiString); cdecl;
   TSteamLeaderboardFound = function: Boolean; cdecl;
   TSteamUploadScore = procedure(Score: Integer); cdecl;
   TSteamLocal = function(AppId: Integer): Boolean; cdecl;
   TSteamRunCallbacks = procedure; cdecl;
   TSteamUnlockAchievement = function(Index: Integer): Boolean; cdecl;
-  TSteamIncreaseStat = function(Index, Amount: Integer): Boolean; cdecl;
+  TSteamIncreaseStat = function (Index: Integer; Amount: Integer): Boolean; cdecl;
   TSteamFree = procedure; cdecl;
   TSteamAchievementsCount = function: Integer; cdecl;
 

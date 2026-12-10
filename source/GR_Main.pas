@@ -6,14 +6,16 @@ interface
 
 uses GR_Music, DirectSound, EC_Thread, GR_Sound, EC_Data, EC_OKGF, EC_Buf, GR_GraphBufPal, Direct3D9, EC_Cache, EC_BlockPar, EC_Str, GR_GraphBuf, SyncObjs, Classes, Types;
 
+type
+  PCCSnapshot = ^TCCSnapshot;
+
 // Unit attribution of the cursor registry is inferred from its VMT and
 // implementation region; it is not an explicit class RTTI unit name.
-type
-  TWindowMessageCallbackGR = procedure(Message, WParam: Cardinal; LParam: Integer) of object;
+  TWindowMessageCallbackGR = procedure (Message: Cardinal; WParam: Cardinal; LParam: Integer) of object;
   TRuntimeCallbackGR = procedure;
   TDebugKeyCallbackGR = procedure(Key: Word);
-  TTriangleRasterizer16 = procedure(Pixels: Pointer; Pitch, X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal; X3, Y3: Integer; Color3: Cardinal; Clip: PRect); cdecl;
-  TLineRasterizer16 = procedure(Pixels: Pointer; Pitch, X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal); cdecl;
+  TTriangleRasterizer16 = procedure (Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; Color1: Cardinal; X2: Integer; Y2: Integer; Color2: Cardinal; X3: Integer; Y3: Integer; Color3: Cardinal; Clip: PRect); cdecl;
+  TLineRasterizer16 = procedure (Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; Color1: Cardinal; X2: Integer; Y2: Integer; Color2: Cardinal); cdecl;
   TBlendPixel16 = procedure(Pixel: Pointer; Color: Word; Alpha: Byte); cdecl;
 
   TMemoryStatusEx = packed record // @size 64
@@ -38,7 +40,6 @@ type
   end;
 
   // VMT and methods share the native GR_Main contribution.
-  PCCSnapshot = ^TCCSnapshot;
   // Links hide the live snapshot among randomized decoys. Unidentified payload
   // slots remain explicit alongside the recovered status/checksum channels.
   TCCSnapshot = record // @size $30
@@ -47,6 +48,7 @@ type
     ResourceChecksumFailed: Boolean; // @offset $08
     TamperDetected: Boolean; // @offset $09
     Flag0A: Boolean; // @offset $0A
+    GapB: array[0..0] of Byte; { @offset 11 }
     ProtectedStateXorSeed: Integer; // @offset $0C Nonzero while galaxy state is XOR-obfuscated ($84564C/$8456A8).
     Value10: Integer; // @offset $10
     IntegrityStatus: Integer; // @offset $14
@@ -56,6 +58,7 @@ type
     IntegrityChecksum2: Cardinal; // @offset $24
     EncodedCheatPoints: Integer; // @offset $28
     EditableStateApplied: Boolean; // @offset $2C Set by ApplyEditableState ($83F3B8); saved and checked for score eligibility and cheat warnings.
+    Gap2D: array[0..2] of Byte; { @offset 45 }
   end;
   TCCInterface = class(TObject) // @size 0x10
   public
@@ -65,24 +68,24 @@ type
     constructor Create; // @addr $4B9C44 @ida "TCCInterface *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $4B9CC0 @ida "void __usercall $name(TCCInterface *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Reset; // @addr $4B9D10
-    function CreateEmptySnapshot: PCCSnapshot; // @addr $4B9EAC
     function GetSnapshot: PCCSnapshot; // @addr $4B9D58
     function CreateDecoy: PCCSnapshot; // @addr $4B9D9C
+    function CreateEmptySnapshot: PCCSnapshot; // @addr $4B9EAC
     function CopySnapshot(Source: PCCSnapshot): PCCSnapshot; // @addr $4B9F28
     procedure CommitSnapshot(Snapshot: PCCSnapshot); // @addr $4B9FD8
     procedure ClearSnapshots; // @addr $4BA10C
     function GetResourceChecksumFailed: Boolean; // @addr $4BA188
     procedure SetResourceChecksumFailed(Value: Boolean); // @addr $4BA1BC
-    procedure SetFlag0A(Value: Boolean); // @addr $4BA2C4
-    function GetValue10: Integer; // @addr $4BA41C Protected payload with unresolved purpose.
-    procedure SetValue10(Value: Integer); // @addr $4BA450
-    function GetFlag0A: Boolean; // @addr $4BA290 Protected flag consumed by the dormant galaxy checksum; purpose unresolved.
-    procedure SetEditableStateApplied(Value: Boolean); // @addr $4BA348 Replaces the protected score-mod warning flag.
-    function GetEditableStateApplied: Boolean; // @addr $4BA314 Read under Lock; used for the score-mod cheat warning.
-    procedure SetProtectedStateXorSeed(Value: Integer); // @addr $4BA3CC Protected-state XOR seed; zero denotes restored state.
-    function GetProtectedStateXorSeed: Integer; // @addr $4BA398 @note "Protected-state XOR seed; zero denotes restored state. Rangers reads it after the screen loop."
     function GetTamperDetected: Boolean; // @addr 0x4BA20C @note "Reads the protected tamper flag under Lock. SetMoney checks its encoded mirror and rereads after Sleep(1); NextDay similarly checks ammunition."
     procedure SetTamperDetected(Value: Boolean); // @addr 0x4BA240 @note "Copies the current snapshot, replaces byte 9 and commits it under Lock."
+    function GetFlag0A: Boolean; // @addr $4BA290 Protected flag consumed by the dormant galaxy checksum; purpose unresolved.
+    procedure SetFlag0A(Value: Boolean); // @addr $4BA2C4
+    function GetEditableStateApplied: Boolean; // @addr $4BA314 Read under Lock; used for the score-mod cheat warning.
+    procedure SetEditableStateApplied(Value: Boolean); // @addr $4BA348 Replaces the protected score-mod warning flag.
+    function GetProtectedStateXorSeed: Integer; // @addr $4BA398 @note "Protected-state XOR seed; zero denotes restored state. Rangers reads it after the screen loop."
+    procedure SetProtectedStateXorSeed(Value: Integer); // @addr $4BA3CC Protected-state XOR seed; zero denotes restored state.
+    function GetValue10: Integer; // @addr $4BA41C Protected payload with unresolved purpose.
+    procedure SetValue10(Value: Integer); // @addr $4BA450
     function GetIntegrityStatus: Integer; // @addr $4BA4A0
     procedure SetIntegrityStatus(Value: Integer); // @addr $4BA4D4
     function GetIntegrityError: Integer; // @addr $4BA524
@@ -97,198 +100,8 @@ type
     procedure SetEncodedCheatPoints(Value: Integer); // @addr $4BA768
   end;
 
-function AddCursorUnit: TCursorUnit; // @addr 0x4C6CC4
-procedure RemoveCursorUnit(Cursor: TCursorUnit); // @addr 0x4C6D28
-function FindCursorByName(const Name: WideString): TCursorUnit; // @addr 0x4C6D94 @note "Case-sensitive lookup; raises when absent."
-procedure PostMouseMoveMessage; // @addr 0x4C6E08 @note "Uses a zero key/button state."
-
-procedure CheckRuntimeWatchdog; // @addr $4BDE24 @note "Native uses an explicit indirect jump into a generated fault sequence if the watchdog stops."
-function MainWindowProc(Window, Message, WParam: Cardinal; LParam: Integer): Integer; stdcall; // @addr $4C4F50
-procedure CaptureSavePreview; // @addr $4C5684 Creates a 300x225 RGB preview and equally sized scratch buffer.
-procedure FreeSavePreviewBuffers; // @addr $4C5730
-function GetGameUserDirectory: WideString; // @addr 0x4C7CC0 @ida "void __usercall $name(unsigned __int16 **Result@<eax>);" @note "Returns a trailing directory separator."
-procedure CreateStartupLogFile; // @addr 0x4BDE5C
-function MeasureCpuClockMHz: Double; // @addr $4C6E4C @note "Samples the low 32 bits of RDTSC over 200ms; returns 1500 on an exception."
-function ReadRegistryText(Root: Cardinal; KeyPath, ValueName, DefaultValue: WideString): WideString; // @addr $4C6F28 @ida "void __userpurge $name(unsigned int Root@<eax>, unsigned __int16 *KeyPath@<edx>, unsigned __int16 *ValueName@<ecx>, unsigned __int16 *DefaultValue@<^4>, unsigned __int16 **Result@<^0>);" @note "ANSI registry API, fixed 2048-byte buffer, REG_SZ only."
-function ReadRegistryInteger(Root: Cardinal; KeyPath, ValueName: WideString; DefaultValue: Integer): Integer; // @addr $4C7070
-procedure ApplyProcessAffinity; // @addr $4BDDD8
-procedure CheckPlatformModules; // @addr $4B92E0 @note "Native entry exits before the retained module/process checks; the entire dormant body is preserved."
-procedure InitializePlatformRuntimeAndMainWindow; // @addr 0x4BDF20
-procedure LoadLanguageAndPackages; // @addr 0x4BE5A8 @note "Falls back to Russian when the selected language is unavailable; raises on package-open failure."
-procedure LoadSelectedModInstallBlocks; // @addr 0x4BE95C
-procedure ResetInstalledPackageState; // @addr 0x4BED50
-procedure FinalizePlatformRuntime; // @addr 0x4BEDDC
-function HasWow64Support: Boolean; // @addr 0x4BEE34 @note "Requires a WOW64 process and the filesystem-redirection and extended registry APIs."
-procedure ApplyMainWindowGeometry; // @addr 0x4BEF88
-procedure ShowAndFocusMainWindow; // @addr 0x4BF1C8
-procedure LoadDatConfigAndModOverrides; // @addr 0x4BF3D0
-procedure FreeDatConfigRoots; // @addr 0x4BFA68
-function IsInstallFeatureEnabled(const Path: WideString): Boolean; // @addr $4C6C50
-procedure LoadInformationColorTags; // @addr $4C7834
-procedure InitializeRuntimeAndSettings; // @addr 0x4BFB40
-procedure FinalizeRuntimeAndSettings; // @addr 0x4C2694
-
-procedure EnumerateAndSelectDisplayModes; // @addr 0x4C2788 @note "Keeps the highest refresh rate for each size. A zero-width entry means automatic resolution; a custom size may be appended."
-procedure ConfigureDefaultRenderState; // @addr $4C3224
-procedure PreparePresentationParameters; // @addr $4C32D4
-procedure FreeScreenRenderBuffers; // @addr $4C48A8
-procedure LogPresentationParameters; // @addr $4C8290
-function Direct3DErrorText(Code: Integer): AnsiString; // @addr $4C71D4 @ida "void __usercall $name(int Code@<eax>, char **Result@<edx>);"
-procedure GR_DXInit; // @addr 0x4C345C
-procedure ApplyGammaRamp(Brightness, Contrast: Single); // @addr $4C4900 @ida "void __userpurge $name(float Brightness@<^4>, float Contrast@<^0>);" @note "Linear RGB ramp with brightness/contrast endpoints; returns when no device is present."
-procedure GR_DXReset; // @addr 0x4C4720
-function BeginFramePresentation: Boolean; // @addr $4C5278 @note "Increments the nesting count and always returns true."
-procedure EndFramePresentation; // @addr $4C528C @note "Presents at the outermost level, subject to the frame-rate limit."
-procedure PresentScreenBuffer; // @addr $4C52EC @note "Hardware mode ends/presents/restarts the scene; software mode draws the buffer texture unless OffscreenTexture is assigned."
-function GR_WinMessage(Callback: TWindowMessageCallbackGR): Integer; // @addr $4C4C04 @note "Method callback receives Context/EAX, Message/EDX, WParam/ECX and LParam on stack. Returns zero when exiting."
-procedure DrawOffscreenTexture; // @addr $4C5450 @note "Presents OffscreenTexture, fitting or cropping it to the viewport."
-procedure CaptureScreenBackground(ApplyEffects: Boolean; UnusedOption: Byte); // @addr $4C5634
-procedure CopyBgraToRgb24(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, Width, Height: Integer); // @addr $4C5768
-procedure CaptureRecordingFrame; // @addr $4C586C @note "Copies a due software frame into the recording ring and flushes it when full."
-procedure FlushRecordingFrames; // @addr $4C58EC @note "Writes pending RGB565 frames as sequential Film\\NNNNNN.bmp files."
-function IsVirtualKeyDown(Key: Integer): Boolean; // @addr $4C689C @note "Tests bit 15 of GetAsyncKeyState."
-
-function LookupLocalizedTextByKey(const Path: WideString): WideString; // @addr 0x4C68C8 @ida "void __usercall $name(unsigned __int16 *Path@<eax>, unsigned __int16 **Result@<edx>);" @note "Returns one raw value, or a marker containing Path on lookup failure."
-function LookupLocalizedTextOrEmpty(const Path: WideString): WideString; // @addr 0x4C68E8 @ida "void __usercall $name(unsigned __int16 *Path@<eax>, unsigned __int16 **Result@<edx>);" @note "Returns one raw value; missing paths return empty and may create intermediate blocks."
-function FormatUnixDateTime(Value: Cardinal): WideString; // @addr $4C77C8 @ida "void __usercall $name(unsigned int Value@<eax>, unsigned __int16 **Result@<edx>);"
-
-function GiResourceSuffix: WideString; // @addr 0x4C6938 @ida "void __usercall $name(unsigned __int16 **Result@<eax>);" @note "Always returns 2 in this binary."
-function GiResourceVariant: Integer; // @addr $4C6924 @note "Always returns 2; variant 1 retains the legacy quest-picture downscaling branch."
-procedure AppendLogLineThreadSafe(const Text: AnsiString); // @addr 0x4C698C @note "Appends a line to the session log and closes the file. The lock is not released if a write raises."
-procedure AppendDebugLogLine(const Text: AnsiString); // @addr $4C6A4C Creates #####add.log when absent; native unchecked TextFile I/O.
-procedure AppendOptionalDebugLogLine(const Text: AnsiString); // @addr $4C6AF8 @note "Appends only when #####add.log already exists; shares SessionLogLock and native unchecked TextFile I/O."
-procedure AppendLogTextThreadSafe(const Text: AnsiString); // @addr 0x4C69EC @note "Appends without a newline, flushes and closes the file."
-procedure LogMemoryUsage; // @addr 0x4B993C
-
-// Delphi wrappers translate DLL exceptions into Exception objects.
-function BeginImageRead(Source: Pointer; SourceSize: Integer; out Width, Height: Integer): POkgfReadContext; // @addr 0x4BA8A0 @note "Borrows Source until ReadImagePixels consumes the context. Returns nil for unsupported input. Detection requires at least 34 bytes and accepts BMP, JFIF JPEG, PNG and supported PSD modes."
-function ReadImagePixels(Context: POkgfReadContext; Pixels: Pointer; PitchBytes: Integer; RedMask, GreenMask, BlueMask, AlphaMask: Cardinal; BytesPerPixel: Integer): Integer; // @addr 0x4BA938 @note "Consumes Context on success; returns nonzero on success."
-function BeginIndexedImageRead(Source: Pointer; SourceSize: Integer; out Width, Height, PaletteCount, BytesPerPixel: Integer): POkgfReadContext; // @addr 0x4BA9D8 @note "Borrows Source; accepts indexed PNG and indexed or grayscale PSD. Returns nil on failure. BytesPerPixel is one or two."
-function ReadIndexedImagePixels(Context: POkgfReadContext; Pixels: Pointer; PitchBytes: Integer; Palette: PColorRGBA): Integer; // @addr 0x4BAA7C @note "Consumes Context on success. Palette requires the count returned by BeginIndexedImageRead."
-function WritePngFile(FileName: PAnsiChar; Pixels: Pointer; PitchBytes, Width, Height, HasAlpha, SwapRedBlue: Integer): Integer; // @addr 0x4BAB10
-function WriteBmpFile(FileName: PAnsiChar; Pixels: Pointer; PitchBytes, BitsPerPixel: Integer; RedMask, GreenMask, BlueMask, AlphaMask: Cardinal; Width, Height: Integer): Integer; // @addr 0x4BABB8
-
-// Delphi exception wrappers around the named OKGF/OKGR DLL exports.
-// Ex_ distinguishes wrappers from DLL import symbols; full parameter types remain unresolved.
-function Ex_OKGF_MulTable256x256: Pointer; // @addr 0x4BA7B8
-function Ex_OKGF_DXVersion: Cardinal; // @addr 0x4BA830
-procedure Ex_OKGR_AlphaBuf_Draw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BAC6C
-procedure Ex_OKGR_TransAlphaBuf_Draw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BAD00
-procedure Ex_OKGR_AlphaIndexed_Draw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BAD98
-procedure Ex_OKGR_AlphaIndexed_AlphaDraw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BAE30
-procedure Ex_OKGR_TransBuf_Draw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BAECC
-procedure Ex_OKGR_TransBuf_DrawClip_WORD(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BAF60
-procedure Ex_OKGR_TransBuf_HADrawClip_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BB004
-function Ex_OKGR_TransBuf_Build_WORD(Source: Pointer; Pitch, Width, Height: Integer; Dest: Pointer; TransparentColor: Word): Integer; // @addr $4BB0A8
-function Ex_OKGR_TransBuf_BuildFromRGBA_16(Source: Pointer; Pitch, Width, Height: Integer; Dest: Pointer): Integer; // @addr $4BB150
-procedure Ex_OKGR_TransAlphaBuf_DrawClip_WORD(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BB1F8
-procedure Ex_OKGR_AlphaBuf_DrawClip_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BB2A0
-function Ex_OKGR_TransAlphaBuf_BuildFromRGBA_16(Source: Pointer; Pitch, Width, Height: Integer; Dest: Pointer): Integer; // @addr $4BB340
-function Ex_OKGR_AlphaBuf_BuildFromRGBA(Source: Pointer; Pitch, Width, Height: Integer; Dest: Pointer): Integer; // @addr $4BB3F0
-procedure Ex_OKGR_AlphaSimpleBuf_Draw_16(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer); // @addr $4BB498
-procedure Ex_OKGR_AlphaSimpleBufPalAlpha_Draw_16(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer; Palette: PColorRGBA); // @addr $4BB54C
-procedure Ex_OKGR_MaskBuf_DrawClip_DWORD(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; Color: Cardinal; const Clip: TRect); // @addr $4BB60C
-procedure Ex_OKGR_MaskBuf_DrawClip_WORD(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; Color: Word; const Clip: TRect); // @addr $4BB6B4
-procedure Ex_OKGR_TransBuf_FillAlphaClip_RGBA(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect; Color: Cardinal); // @addr $4BB758
-procedure Ex_OKGR_TransBuf_FillAlphaClip_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect; Color: Word); // @addr $4BB804
-procedure Ex_OKGR_AlphaIndexed_CopyDrawClip_WORD(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BB8AC
-procedure Ex_OKGR_AlphaIndexed_CopyDrawClip_Alpha_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect; Alpha: Byte); // @addr $4BB958
-procedure Ex_OKGR_AlphaIndexed_AlphaDrawClip_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BBA0C
-procedure Ex_OKGR_AlphaIndexed_AlphaDrawClip_Alpha_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect; Alpha: Byte); // @addr $4BBAB4
-function Ex_OKGR_RotateBuf_Build(Width, Height, SourceWidth, SourceHeight, CenterX, CenterY: Integer): Pointer; // @addr $4BBB68
-procedure Ex_OKGR_RotateBuf_Free(Buffer: Pointer); // @addr $4BBC0C
-procedure Ex_OKGR_RotateBuf_Size(X, Y: Integer; Angle: Byte; RotationMap: Pointer; var Bounds: TRect); // @addr $4BBC88
-procedure Ex_OKGR_RotateBuf_Draw_DWORD(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, CenterX, CenterY: Integer; Angle: Byte; RotationMap: Pointer); // @addr $4BBD20
-procedure Ex_OKGR_RotateBuf_Draw_BYTE(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, Width, Height: Integer; Angle: Byte; RotationMap: Pointer); // @addr $4BBDC8
-procedure Ex_OKGR_RotateBuf_DrawTransClip_WORD(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, CenterX, CenterY: Integer; Angle: Byte; RotationMap: Pointer; const Clip: TRect); // @addr $4BBE70
-function Ex_OKGR_LightBuf_Create(Width, Height: Integer): Pointer; // @addr $4BBF24
-procedure Ex_OKGR_LightBuf_Destroy(Buffer: Pointer); // @addr $4BBFB0
-procedure Ex_OKGR_LightBuf_SetSme(Buffer: Pointer; X, Y: Integer); // @addr $4BC02C
-procedure Ex_OKGR_LightBuf_Init(Buffer: Pointer; Value: Byte); // @addr $4BC0BC
-procedure Ex_OKGR_LightBuf_LoadFromPalBuf(Buffer, Source: Pointer; Width, Height, Pitch: Integer; Palette: PColorRGBA); // @addr $4BC140
-procedure Ex_OKGR_LightBuf_Rotate(Dest, Source, RotationMap: Pointer; Angle: Byte); // @addr $4BC1E4
-function Ex_OKGR_Planet2_TemplBuild(Source: Pointer; Pitch, Height, TextureWidth, TextureHeight: Integer; var ByteCount: Integer): Pointer; // @addr $4BC278
-function Ex_OKGR_Planet2_TemplDel(TemplateData: Pointer): Integer; // @addr $4BC320
-procedure Ex_OKGR_Planet2_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer); // @addr $4BC3A4
-procedure Ex_OKGR_Planet2_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer; const Clip: TRect); // @addr $4BC45C
-procedure Ex_OKGR_Planet3_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer); // @addr $4BC51C
-procedure Ex_OKGR_Planet3_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer; const Clip: TRect); // @addr $4BC5D4
-procedure Ex_OKGR_Planet4_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer); // @addr $4BC694
-procedure Ex_OKGR_Planet4_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer; const Clip: TRect); // @addr $4BC74C
-procedure Ex_OKGR_Copy_XY_XY_WORD(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer); // @addr $4BC80C
-procedure Ex_OKGR_PalCopy_XY_XY_WORD(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY: Integer; Palette: Pointer; Width, Height: Integer); // @addr $4BC8B8
-procedure Ex_OKGR_CopyTrans_XY_XY_WORD(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer; TransparentColor: Word); // @addr $4BC96C
-procedure Ex_OKGR_CopySingleBuf_XY_XY_WORD(Pixels: Pointer; Pitch, DestX, DestY, SourceX, SourceY, Width, Height: Integer); // @addr $4BCA20
-procedure Ex_OKGR_HACopy_XY_XY_16(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer); // @addr $4BCACC
-procedure Ex_OKGR_StretchGdi_WORD(Dest: Pointer; Width, Height: Cardinal; Source: Pointer; SourceWidth, SourceHeight: Cardinal); // @addr 0x4BCB78
-procedure Ex_OKGR_Fill_WORD(Pixels: Pointer; Pitch, Width, Height: Integer; Color: Word); // @addr 0x4BCC14
-procedure Ex_OKGF_ConvertRGBto565(Source, Dest: Pointer; Pitch, Width, Height: Integer); // @addr 0x4BCCA4
-procedure Ex_OKGF_Convert565toRGB(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch, Width, Height: Integer); // @addr 0x4BCD3C
-procedure Ex_OKGF_Convert565toBGR(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch, Width, Height: Integer); // @addr $4BCDD8
-procedure Ex_OKGF_Convert565toBGRA(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch, Width, Height: Integer); // @addr $4BCE74
-procedure Ex_OKGF_Convert_8888to565(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer); // @addr $4BCF10
-procedure Ex_OKGR_ShrLight_16(Pixels: Pointer; Pitch, Width, Height, Shift: Integer); // @addr 0x4BCFBC
-procedure Ex_OKGR_ShrLightMask_16(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, Width, Height: Integer); // @addr $4BD050
-procedure Ex_OKGR_Light_BYTE(Pixels: Pointer; PixelStride, Pitch, Width, Height: Integer; Alpha: Byte); // @addr $4BD0EC
-procedure Ex_OKGR_Circle_DrawClip_WORD(Pixels: Pointer; Pitch, X, Y, Radius: Integer; Color: Word; const Clip: TRect); // @addr 0x4BD184
-procedure Ex_OKGR_Circle_DrawClip_BYTE(Pixels: Pointer; Pitch, X, Y, Radius: Integer; Color: Byte; const Clip: TRect); // @addr 0x4BD228
-procedure Ex_OKGR_Circle_DrawFillClip_WORD(Pixels: Pointer; Pitch, X, Y, Radius: Integer; Color: Word; const Clip: TRect); // @addr 0x4BD2CC
-procedure Ex_OKGR_Circle_DrawFillClip_BYTE(Pixels: Pointer; Pitch, X, Y, Radius: Integer; Color: Byte; const Clip: TRect); // @addr 0x4BD374
-function Ex_OKGR_Line_Clip(var X1, Y1, X2, Y2: Integer; const Clip: TRect): Integer; // @addr $4BD41C @ida "int __userpurge $name@<eax>(int *X1@<eax>, int *Y1@<edx>, int *X2@<ecx>, int *Y2@<^4>, const TRect *Clip@<^0>);"
-procedure DrawGradientLine16Clipped(Pixels: Pointer; Pitch, X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal; Clip: TRect); // @addr $4C6820 @ida "void __userpurge $name(void *Pixels@<eax>, int Pitch@<edx>, int X1@<ecx>, int Y1@<^20>, unsigned int Color1@<^16>, int X2@<^12>, int Y2@<^8>, unsigned int Color2@<^4>, TRect *Clip@<^0>);" @note "Native implementation ignores Pixels/Pitch and draws into ScreenRenderBuffer."
-function Ex_OKGR_LineColor_Clip(var X1, Y1: Integer; var Color1: Cardinal; var X2, Y2: Integer; var Color2: Cardinal; const Clip: TRect): Integer; // @addr $4BD4B4 @ida "int __userpurge $name@<eax>(int *X1@<eax>, int *Y1@<edx>, unsigned int *Color1@<ecx>, int *X2@<^12>, int *Y2@<^8>, unsigned int *Color2@<^4>, const TRect *Clip@<^0>);"
-procedure Ex_OKGR_Line_Draw_WORD(Pixels: Pointer; Pitch, X1, Y1, X2, Y2: Integer; Color: Word); // @addr 0x4BD55C
-procedure Ex_OKGR_Line_DrawClip_WORD(Pixels: Pointer; Pitch, X1, Y1, X2, Y2: Integer; Color: Word; const Clip: TRect); // @addr 0x4BD5FC
-function Ex_OKGR_Line_CopyToBuf_WORD(Dest, Source: Pointer; Pitch, X1, Y1, X2, Y2: Integer): Integer; // @addr $4BD6A4
-function Ex_OKGR_Line_CopyFromBuf_WORD(Source, Dest: Pointer; Pitch, X1, Y1, X2, Y2: Integer): Integer; // @addr $4BD750 @note "Restores one saved 16-bit pixel per rasterized line point; returns the pixel count."
-procedure Ex_OKGR_Line_DrawClip_Alpha_16(Pixels: Pointer; Pitch, X1, Y1, X2, Y2: Integer; Color: Word; Alpha: Byte; const Clip: TRect); // @addr 0x4BD7FC
-procedure Ex_OKGR_AnimLine_Draw_16(Pixels: Pointer; Pitch, X1, Y1, X2, Y2: Integer; Color: Word; Phase: Integer; const Clip: TRect); // @addr 0x4BD8AC
-procedure Ex_OKGR_AnimShadowLine_Draw_16(Pixels: Pointer; Pitch, X1, Y1, X2, Y2: Integer; Color: Word; Phase: Integer; const Clip: TRect; ShadowPixels: Pointer; ShadowPitch: Integer); // @addr 0x4BD954
-procedure Ex_OKGR_Alpha64Trapezium_16(Pixels: Pointer; Pitch, X1, Y1, X2, Y2, X3, X4: Integer; Color: Word; const Clip: TRect); // @addr 0x4BDA0C
-procedure Ex_OKGR_Alpha128Trapezium_16(Pixels: Pointer; Pitch, X1, Y1, X2, Y2, X3, X4: Integer; Color: Word; const Clip: TRect); // @addr 0x4BDABC
-procedure Ex_OKGR_FillTrapezium_DWORD(Pixels: Pointer; Pitch, X1, X2, Y1, X3, X4, Y2: Integer; Color: Cardinal; const Clip: TRect); // @addr 0x4BDB6C
-procedure Ex_OKGF_Rescale(Dest: Pointer; Width, Height, DestPitch: Integer; Source: Pointer; SourceWidth, SourceHeight, SourcePitch, BytesPerPixel, Filter: Integer); // @addr 0x4BDC1C
-procedure Ex_OKGR_F5_DrawRGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BDCC0
-procedure Ex_OKGR_F6_DrawRGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BDD4C
-
-var
-  // Decoded: 'libogg-0', 'libvorbis-0', 'libvorbisfile', 'matrixgame',
-  // 'okgf', 'steam_ach', 'steam_api', 'xvidcore', 'zlib'.
-  // Differences from the 1024x768 UI baseline; may be negative.
-
-function GiScalePixels(Value: Integer): Integer; // @addr 0x4C6958 @note "Identity function in this binary."
-function GiScalePixelsEx(Value, AlternateValue: Integer): Integer; // @addr 0x4C6970 @note "Returns Value; AlternateValue is unused in this binary."
-
-procedure RaiseWideMessage(const Message: WideString); // @addr 0x4C7178 @note "Converts the borrowed UTF-16 message to AnsiString and raises Exception."
-
-procedure DrawTransparentBuffer16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; Clip: TRect; HalfAlpha: Boolean); // @addr $4C5B94 @ida "void __userpurge $name(void *Dest@<eax>, int Pitch@<edx>, int X@<ecx>, int Y@<^12>, void *Source@<^8>, TRect *Clip@<^4>, unsigned __int8 HalfAlpha@<^0>);"
-procedure CopyPalettedBuffer16Clipped(Dest: Pointer; DestPitch, X, Y: Integer; Source, Palette: Pointer; SourcePitch, Width, Height: Integer; Clip: TRect); // @addr $4C5C10 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^24>, void *Source@<^20>, void *Palette@<^16>, int SourcePitch@<^12>, int Width@<^8>, int Height@<^4>, TRect *Clip@<^0>);"
-procedure CopyBuffer16Clipped(Dest: Pointer; DestPitch, X, Y: Integer; Source: Pointer; SourcePitch, Width, Height: Integer; Clip: TRect; UnusedOption: Boolean); // @addr $4C5E74 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^24>, void *Source@<^20>, int SourcePitch@<^16>, int Width@<^12>, int Height@<^8>, TRect *Clip@<^4>, unsigned __int8 UnusedOption@<^0>);"
-procedure DrawAlphaBuffer16Clipped(Dest: Pointer; DestPitch, X, Y: Integer; Source: Pointer; SourcePitch, Width, Height: Integer; Clip: TRect); // @addr $4C61C4 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^20>, void *Source@<^16>, int SourcePitch@<^12>, int Width@<^8>, int Height@<^4>, TRect *Clip@<^0>);"
-procedure ExpandPaletteToBgra(Dest: Pointer; DestPitch: Integer; Width, Height: Cardinal; Source: Pointer; SourcePitch: Integer; Palette: Pointer); // @addr $4C63F0
-
-function GetStyleColorGI(StyleName: WideString; DefaultRed, DefaultGreen, DefaultBlue: Integer): Cardinal; // @addr 0x4C7A10 @note "Uses Data.StyleColor from Main.dat and the current pixel format. Missing entries use the defaults; malformed configured RGB text may raise."
-function GetStyleColorTagGI(StyleName: WideString; DefaultRed, DefaultGreen, DefaultBlue: Integer): WideString; // @addr 0x4C7B64 @ida "void __userpurge $name(unsigned __int16 *StyleName@<eax>, int DefaultRed@<edx>, int DefaultGreen@<ecx>, int DefaultBlue@<^4>, unsigned __int16 **Result@<^0>);" @note "Returns a complete opening <color=...> tag. Configured Data.StyleColor text is inserted verbatim; missing entries use the default RGB values."
-
-procedure CopyGraphBuffer16Clipped(Dest: Pointer; DestPitch, X, Y: Integer; Source: TGraphBufGR; Clip: TRect; HalfAlpha, UnusedOption: Boolean); // @addr $4C5D18 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^16>, TGraphBufGR *Source@<^12>, TRect *Clip@<^8>, bool HalfAlpha@<^4>, bool UnusedOption@<^0>);"
-
-procedure DrawAlphaGraphBuffer16Clipped(Dest: Pointer; DestPitch, X, Y: Integer; Source: TGraphBufGR; Clip: TRect); // @addr $4C60A0 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^8>, TGraphBufGR *Source@<^4>, TRect *Clip@<^0>);"
-
-procedure CopyTransparentGraphBuffer16Clipped(Dest: Pointer; DestPitch, X, Y: Integer; Source: TGraphBufGR; Clip: TRect; TransparentColor: Word); // @addr $4C5F78 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^12>, TGraphBufGR *Source@<^8>, TRect *Clip@<^4>, unsigned __int16 TransparentColor@<^0>);"
-
-procedure DrawPaletteAlphaBuffer16Clipped(Dest: Pointer; DestPitch, X, Y: Integer; Source: TGraphBufPalGR; Clip: TRect); // @addr $4C62C8 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^8>, TGraphBufPalGR *Source@<^4>, TRect *Clip@<^0>);"
-
-procedure BlendPaletteBuffer16Clipped(Dest: Pointer; DestPitch, X, Y: Integer; Source: TGraphBufPalGR; Clip: TRect); // @addr $4C64D4 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^8>, TGraphBufPalGR *Source@<^4>, TRect *Clip@<^0>);"
-
-function GetClipboardWideText: WideString; // @addr $4C8004 @ida "void __usercall $name(unsigned __int16 **Result@<eax>);"
-procedure SetClipboardWideText(Text: WideString); // @addr $4C8084
-procedure WriteTextFileThreadSafe(FileName, Text: AnsiString); // @addr $4C6B98
-
-function ComputeMachineFingerprintCRC: Cardinal; // @addr $4C7E6C CRC32 of the C: volume serial and ANSI processor name. Native code ignores volume-query failure.
-
 var
   // Managed globals follow the verified native finalization order.
-var
   RuntimeActive: Boolean; // @addr $888E60 @note "Message pump returns without sleeping when active; cleared during device loss."
   VSyncEnabled: Boolean; // @addr $888E61
   PathGrowEnabled: Boolean; // @addr $888E62 @note "User setting PathGrow; permits extending the shared path-node pool."
@@ -300,7 +113,6 @@ var
   RequestedLanguage: WideString; // @addr $888E74
   AvailableLanguageCodes: WideString; // @addr $888E78
   OverrideGameUserDirectory: WideString; // @addr $888E7C
-var
   CurrentPixelFormat: TPixelFormatGR; // @addr $888E80
   GameScreenWidth: Integer; // @addr $888E84
   GameScreenHeight: Integer; // @addr $888E88
@@ -313,9 +125,7 @@ var
   ScrollInteriorRect: TRect; // @addr $888EC0
   MainWindowHandle: Cardinal; // @addr 0x888ED0
   WideCaseTable: array of TWideCasePair; // @addr 0x888ED4
-
-function OKGF_ZLib_Compress(Dest, Source: Pointer; SourceSize, Mode: Integer): Integer; stdcall;
-  external 'ZLib.dll' name 'OKGF_ZLib_Compress'; // @addr 0x4B8DC8
+function OKGF_ZLib_Compress(Dest: Pointer; Source: Pointer; SourceSize: Integer; Mode: Integer): Integer; stdcall; external 'ZLib.dll' name 'OKGF_ZLib_Compress'; // @addr 0x4B8DC8
 function OKGF_ZLib_UnCompress(Dest: Pointer; DestCapacity: Integer; Source: Pointer; SourceSize: Integer): Integer; stdcall;
   external 'ZLib.dll' name 'OKGF_ZLib_UnCompress'; // @addr 0x4B8DD0
 
@@ -327,24 +137,14 @@ function OKGF_MulTable256x256: Pointer; cdecl;
 
 function OKGF_DXVersion: Cardinal; cdecl;
   external 'okgf.dll' name 'DXVersion'; // @addr $4B8DE8
-
-function OKGF_ReadStart_Buf(Source: Pointer; SourceSize: Integer; out Width, Height: Integer): POkgfReadContext; cdecl;
-  external 'okgf.dll' name 'OKGF_ReadStart_Buf'; // @addr $4B8DF0
-
-function OKGF_Read(Context: POkgfReadContext; Pixels: Pointer; PitchBytes: Integer; RedMask, GreenMask, BlueMask, AlphaMask: Cardinal; BytesPerPixel: Integer): Integer; cdecl;
-  external 'okgf.dll' name 'OKGF_Read'; // @addr $4B8DF8
-
-function OKGF_ReadStartPal_Buf(Source: Pointer; SourceSize: Integer; out Width, Height, PaletteCount, BytesPerPixel: Integer): POkgfReadContext; cdecl;
-  external 'okgf.dll' name 'OKGF_ReadStartPal_Buf'; // @addr $4B8E00
+function OKGF_ReadStart_Buf(Source: Pointer; SourceSize: Integer; out Width: Integer; out Height: Integer): POkgfReadContext; cdecl; external 'okgf.dll' name 'OKGF_ReadStart_Buf'; // @addr $4B8DF0
+function OKGF_Read(Context: POkgfReadContext; Pixels: Pointer; PitchBytes: Integer; RedMask: Cardinal; GreenMask: Cardinal; BlueMask: Cardinal; AlphaMask: Cardinal; BytesPerPixel: Integer): Integer; cdecl; external 'okgf.dll' name 'OKGF_Read'; // @addr $4B8DF8
+function OKGF_ReadStartPal_Buf(Source: Pointer; SourceSize: Integer; out Width: Integer; out Height: Integer; out PaletteCount: Integer; out BytesPerPixel: Integer): POkgfReadContext; cdecl; external 'okgf.dll' name 'OKGF_ReadStartPal_Buf'; // @addr $4B8E00
 
 function OKGF_ReadPal(Context: POkgfReadContext; Pixels: Pointer; PitchBytes: Integer; Palette: PColorRGBA): Integer; cdecl;
   external 'okgf.dll' name 'OKGF_ReadPal'; // @addr $4B8E08
-
-function OKGF_Write_PNG_File(FileName: PAnsiChar; Pixels: Pointer; PitchBytes, Width, Height, HasAlpha, SwapRedBlue: Integer): Integer; cdecl;
-  external 'okgf.dll' name 'OKGF_Write_PNG_File'; // @addr $4B8E10
-
-function OKGF_Write_BMP_File(FileName: PAnsiChar; Pixels: Pointer; PitchBytes, BitsPerPixel: Integer; RedMask, GreenMask, BlueMask, AlphaMask: Cardinal; Width, Height: Integer): Integer; cdecl;
-  external 'okgf.dll' name 'OKGF_Write_BMP_File'; // @addr $4B8E18
+function OKGF_Write_PNG_File(FileName: PAnsiChar; Pixels: Pointer; PitchBytes: Integer; Width: Integer; Height: Integer; HasAlpha: Integer; SwapRedBlue: Integer): Integer; cdecl; external 'okgf.dll' name 'OKGF_Write_PNG_File'; // @addr $4B8E10
+function OKGF_Write_BMP_File(FileName: PAnsiChar; Pixels: Pointer; PitchBytes: Integer; BitsPerPixel: Integer; RedMask: Cardinal; GreenMask: Cardinal; BlueMask: Cardinal; AlphaMask: Cardinal; Width: Integer; Height: Integer): Integer; cdecl; external 'okgf.dll' name 'OKGF_Write_BMP_File'; // @addr $4B8E18
 
 procedure OKGR_AlphaBuf_Draw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); cdecl;
   external 'okgf.dll' name 'OKGR_AlphaBuf_Draw_RGBA'; // @addr $4B8E20
@@ -360,232 +160,96 @@ procedure OKGR_AlphaIndexed_AlphaDraw_RGBA(Dest: Pointer; Pitch: Integer; Source
 
 procedure OKGR_TransBuf_Draw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); cdecl;
   external 'okgf.dll' name 'OKGR_TransBuf_Draw_RGBA'; // @addr $4B8E40
-
-procedure OKGR_TransBuf_DrawClip_WORD(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_TransBuf_DrawClip_WORD'; // @addr $4B8E48
-
-procedure OKGR_TransBuf_HADrawClip_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_TransBuf_HADrawClip_16'; // @addr $4B8E50
-
-function OKGR_TransBuf_Build_WORD(Source: Pointer; Pitch, Width, Height: Integer; Dest: Pointer; TransparentColor: Word): Integer; cdecl;
-  external 'okgf.dll' name 'OKGR_TransBuf_Build_WORD'; // @addr $4B8E58
-
-function OKGR_TransBuf_BuildFromRGBA_16(Source: Pointer; Pitch, Width, Height: Integer; Dest: Pointer): Integer; cdecl;
-  external 'okgf.dll' name 'OKGR_TransBuf_BuildFromRGBA_16'; // @addr $4B8E60
-
-procedure OKGR_TransAlphaBuf_DrawClip_WORD(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_TransAlphaBuf_DrawClip_WORD'; // @addr $4B8E68
-
-procedure OKGR_AlphaBuf_DrawClip_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_AlphaBuf_DrawClip_16'; // @addr $4B8E70
-
-function OKGR_TransAlphaBuf_BuildFromRGBA_16(Source: Pointer; Pitch, Width, Height: Integer; Dest: Pointer): Integer; cdecl;
-  external 'okgf.dll' name 'OKGR_TransAlphaBuf_BuildFromRGBA_16'; // @addr $4B8E78
-
-function OKGR_AlphaBuf_BuildFromRGBA(Source: Pointer; Pitch, Width, Height: Integer; Dest: Pointer): Integer; cdecl;
-  external 'okgf.dll' name 'OKGR_AlphaBuf_BuildFromRGBA'; // @addr $4B8E80
-
-procedure OKGR_AlphaSimpleBuf_Draw_16(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_AlphaSimpleBuf_Draw_16'; // @addr $4B8E88
-
-procedure OKGR_AlphaSimpleBufPalAlpha_Draw_16(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer; Palette: PColorRGBA); cdecl;
-  external 'okgf.dll' name 'OKGR_AlphaSimpleBufPalAlpha_Draw_16'; // @addr $4B8E90
-
-procedure OKGR_MaskBuf_DrawClip_DWORD(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; Color: Cardinal; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_MaskBuf_DrawClip_DWORD'; // @addr $4B8E98
-
-procedure OKGR_MaskBuf_DrawClip_WORD(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; Color: Word; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_MaskBuf_DrawClip_WORD'; // @addr $4B8EA0
-
-procedure OKGR_TransBuf_FillAlphaClip_RGBA(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect; Color: Cardinal); cdecl;
-  external 'okgf.dll' name 'OKGR_TransBuf_FillAlphaClip_RGBA'; // @addr $4B8EA8
-
-procedure OKGR_TransBuf_FillAlphaClip_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect; Color: Word); cdecl;
-  external 'okgf.dll' name 'OKGR_TransBuf_FillAlphaClip_16'; // @addr $4B8EB0
-
-procedure OKGR_AlphaIndexed_CopyDrawClip_WORD(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_AlphaIndexed_CopyDrawClip_WORD'; // @addr $4B8EB8
-
-procedure OKGR_AlphaIndexed_CopyDrawClip_Alpha_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect; Alpha: Byte); cdecl;
-  external 'okgf.dll' name 'OKGR_AlphaIndexed_CopyDrawClip_Alpha_16'; // @addr $4B8EC0
-
-procedure OKGR_AlphaIndexed_AlphaDrawClip_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_AlphaIndexed_AlphaDrawClip_16'; // @addr $4B8EC8
-
-procedure OKGR_AlphaIndexed_AlphaDrawClip_Alpha_16(Dest: Pointer; Pitch, X, Y: Integer; Source: Pointer; const Clip: TRect; Alpha: Byte); cdecl;
-  external 'okgf.dll' name 'OKGR_AlphaIndexed_AlphaDrawClip_Alpha_16'; // @addr $4B8ED0
-
-function OKGR_RotateBuf_Build(Width, Height, SourceWidth, SourceHeight, CenterX, CenterY: Integer): Pointer; cdecl;
-  external 'okgf.dll' name 'OKGR_RotateBuf_Build'; // @addr $4B8ED8
+procedure OKGR_TransBuf_DrawClip_WORD(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_TransBuf_DrawClip_WORD'; // @addr $4B8E48
+procedure OKGR_TransBuf_HADrawClip_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_TransBuf_HADrawClip_16'; // @addr $4B8E50
+function OKGR_TransBuf_Build_WORD(Source: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Dest: Pointer; TransparentColor: Word): Integer; cdecl; external 'okgf.dll' name 'OKGR_TransBuf_Build_WORD'; // @addr $4B8E58
+function OKGR_TransBuf_BuildFromRGBA_16(Source: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Dest: Pointer): Integer; cdecl; external 'okgf.dll' name 'OKGR_TransBuf_BuildFromRGBA_16'; // @addr $4B8E60
+procedure OKGR_TransAlphaBuf_DrawClip_WORD(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_TransAlphaBuf_DrawClip_WORD'; // @addr $4B8E68
+procedure OKGR_AlphaBuf_DrawClip_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_AlphaBuf_DrawClip_16'; // @addr $4B8E70
+function OKGR_TransAlphaBuf_BuildFromRGBA_16(Source: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Dest: Pointer): Integer; cdecl; external 'okgf.dll' name 'OKGR_TransAlphaBuf_BuildFromRGBA_16'; // @addr $4B8E78
+function OKGR_AlphaBuf_BuildFromRGBA(Source: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Dest: Pointer): Integer; cdecl; external 'okgf.dll' name 'OKGR_AlphaBuf_BuildFromRGBA'; // @addr $4B8E80
+procedure OKGR_AlphaSimpleBuf_Draw_16(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGR_AlphaSimpleBuf_Draw_16'; // @addr $4B8E88
+procedure OKGR_AlphaSimpleBufPalAlpha_Draw_16(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer; Palette: PColorRGBA); cdecl; external 'okgf.dll' name 'OKGR_AlphaSimpleBufPalAlpha_Draw_16'; // @addr $4B8E90
+procedure OKGR_MaskBuf_DrawClip_DWORD(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; Color: Cardinal; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_MaskBuf_DrawClip_DWORD'; // @addr $4B8E98
+procedure OKGR_MaskBuf_DrawClip_WORD(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; Color: Word; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_MaskBuf_DrawClip_WORD'; // @addr $4B8EA0
+procedure OKGR_TransBuf_FillAlphaClip_RGBA(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect; Color: Cardinal); cdecl; external 'okgf.dll' name 'OKGR_TransBuf_FillAlphaClip_RGBA'; // @addr $4B8EA8
+procedure OKGR_TransBuf_FillAlphaClip_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect; Color: Word); cdecl; external 'okgf.dll' name 'OKGR_TransBuf_FillAlphaClip_16'; // @addr $4B8EB0
+procedure OKGR_AlphaIndexed_CopyDrawClip_WORD(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_AlphaIndexed_CopyDrawClip_WORD'; // @addr $4B8EB8
+procedure OKGR_AlphaIndexed_CopyDrawClip_Alpha_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect; Alpha: Byte); cdecl; external 'okgf.dll' name 'OKGR_AlphaIndexed_CopyDrawClip_Alpha_16'; // @addr $4B8EC0
+procedure OKGR_AlphaIndexed_AlphaDrawClip_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_AlphaIndexed_AlphaDrawClip_16'; // @addr $4B8EC8
+procedure OKGR_AlphaIndexed_AlphaDrawClip_Alpha_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect; Alpha: Byte); cdecl; external 'okgf.dll' name 'OKGR_AlphaIndexed_AlphaDrawClip_Alpha_16'; // @addr $4B8ED0
+function OKGR_RotateBuf_Build(Width: Integer; Height: Integer; SourceWidth: Integer; SourceHeight: Integer; CenterX: Integer; CenterY: Integer): Pointer; cdecl; external 'okgf.dll' name 'OKGR_RotateBuf_Build'; // @addr $4B8ED8
 
 procedure OKGR_RotateBuf_Free(Buffer: Pointer); cdecl;
   external 'okgf.dll' name 'OKGR_RotateBuf_Free'; // @addr $4B8EE0
-
-procedure OKGR_RotateBuf_Size(X, Y: Integer; Angle: Byte; RotationMap: Pointer; var Bounds: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_RotateBuf_Size'; // @addr $4B8EE8
-
-procedure OKGR_RotateBuf_Draw_DWORD(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, CenterX, CenterY: Integer; Angle: Byte; RotationMap: Pointer); cdecl;
-  external 'okgf.dll' name 'OKGR_RotateBuf_Draw_DWORD'; // @addr $4B8EF0
-
-procedure OKGR_RotateBuf_Draw_BYTE(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, Width, Height: Integer; Angle: Byte; RotationMap: Pointer); cdecl;
-  external 'okgf.dll' name 'OKGR_RotateBuf_Draw_BYTE'; // @addr $4B8EF8
-
-procedure OKGR_RotateBuf_DrawTransClip_WORD(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, CenterX, CenterY: Integer; Angle: Byte; RotationMap: Pointer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_RotateBuf_DrawTransClip_WORD'; // @addr $4B8F00
-
-function OKGR_LightBuf_Create(Width, Height: Integer): Pointer; cdecl;
-  external 'okgf.dll' name 'OKGR_LightBuf_Create'; // @addr $4B8F08
+procedure OKGR_RotateBuf_Size(X: Integer; Y: Integer; Angle: Byte; RotationMap: Pointer; var Bounds: TRect); cdecl; external 'okgf.dll' name 'OKGR_RotateBuf_Size'; // @addr $4B8EE8
+procedure OKGR_RotateBuf_Draw_DWORD(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch: Integer; CenterX: Integer; CenterY: Integer; Angle: Byte; RotationMap: Pointer); cdecl; external 'okgf.dll' name 'OKGR_RotateBuf_Draw_DWORD'; // @addr $4B8EF0
+procedure OKGR_RotateBuf_Draw_BYTE(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch: Integer; Width: Integer; Height: Integer; Angle: Byte; RotationMap: Pointer); cdecl; external 'okgf.dll' name 'OKGR_RotateBuf_Draw_BYTE'; // @addr $4B8EF8
+procedure OKGR_RotateBuf_DrawTransClip_WORD(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch: Integer; CenterX: Integer; CenterY: Integer; Angle: Byte; RotationMap: Pointer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_RotateBuf_DrawTransClip_WORD'; // @addr $4B8F00
+function OKGR_LightBuf_Create(Width: Integer; Height: Integer): Pointer; cdecl; external 'okgf.dll' name 'OKGR_LightBuf_Create'; // @addr $4B8F08
 
 procedure OKGR_LightBuf_Destroy(Buffer: Pointer); cdecl;
   external 'okgf.dll' name 'OKGR_LightBuf_Destroy'; // @addr $4B8F10
-
-procedure OKGR_LightBuf_SetSme(Buffer: Pointer; X, Y: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_LightBuf_SetSme'; // @addr $4B8F18
+procedure OKGR_LightBuf_SetSme(Buffer: Pointer; X: Integer; Y: Integer); cdecl; external 'okgf.dll' name 'OKGR_LightBuf_SetSme'; // @addr $4B8F18
 
 procedure OKGR_LightBuf_Init(Buffer: Pointer; Value: Byte); cdecl;
   external 'okgf.dll' name 'OKGR_LightBuf_Init'; // @addr $4B8F20
-
-procedure OKGR_LightBuf_LoadFromPalBuf(Buffer, Source: Pointer; Width, Height, Pitch: Integer; Palette: PColorRGBA); cdecl;
-  external 'okgf.dll' name 'OKGR_LightBuf_LoadFromPalBuf'; // @addr $4B8F28
-
-procedure OKGR_LightBuf_Rotate(Dest, Source, RotationMap: Pointer; Angle: Byte); cdecl;
-  external 'okgf.dll' name 'OKGR_LightBuf_Rotate'; // @addr $4B8F30
-
-function OKGR_Planet2_TemplBuild(Source: Pointer; Pitch, Height, TextureWidth, TextureHeight: Integer; var ByteCount: Integer): Pointer; cdecl;
-  external 'okgf.dll' name 'OKGR_Planet2_TemplBuild'; // @addr $4B8F38
+procedure OKGR_LightBuf_LoadFromPalBuf(Buffer: Pointer; Source: Pointer; Width: Integer; Height: Integer; Pitch: Integer; Palette: PColorRGBA); cdecl; external 'okgf.dll' name 'OKGR_LightBuf_LoadFromPalBuf'; // @addr $4B8F28
+procedure OKGR_LightBuf_Rotate(Dest: Pointer; Source: Pointer; RotationMap: Pointer; Angle: Byte); cdecl; external 'okgf.dll' name 'OKGR_LightBuf_Rotate'; // @addr $4B8F30
+function OKGR_Planet2_TemplBuild(Source: Pointer; Pitch: Integer; Height: Integer; TextureWidth: Integer; TextureHeight: Integer; var ByteCount: Integer): Pointer; cdecl; external 'okgf.dll' name 'OKGR_Planet2_TemplBuild'; // @addr $4B8F38
 
 // The native Delphi binding preserves EAX, but the DLL defines no result contract.
 function OKGR_Planet2_TemplDel(TemplateData: Pointer): Integer; cdecl;
   external 'okgf.dll' name 'OKGR_Planet2_TemplDel'; // @addr $4B8F40
-
-procedure OKGR_Planet2_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_Planet2_DrawAndLight_32'; // @addr $4B8F48
-
-procedure OKGR_Planet2_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Planet2_DrawAndLightClip_16'; // @addr $4B8F50
-
-procedure OKGR_Planet3_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_Planet3_DrawAndLight_32'; // @addr $4B8F58
-
-procedure OKGR_Planet3_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Planet3_DrawAndLightClip_16'; // @addr $4B8F60
-
-procedure OKGR_Planet4_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_Planet4_DrawAndLight_32'; // @addr $4B8F68
-
-procedure OKGR_Planet4_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData, Source: Pointer; SourcePitch, WidthMask, MapOffset: Integer; LightBuffer, Palette: Pointer; X, Y: Integer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Planet4_DrawAndLightClip_16'; // @addr $4B8F70
-
-procedure OKGR_Copy_XY_XY_WORD(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_Copy_XY_XY_WORD'; // @addr $4B8F78
-
-procedure OKGR_PalCopy_XY_XY_WORD(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY: Integer; Palette: Pointer; Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_PalCopy_XY_XY_WORD'; // @addr $4B8F80
-
-procedure OKGR_CopyTrans_XY_XY_WORD(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer; TransparentColor: Word); cdecl;
-  external 'okgf.dll' name 'OKGR_CopyTrans_XY_XY_WORD'; // @addr $4B8F88
-
-procedure OKGR_CopySingleBuf_XY_XY_WORD(Pixels: Pointer; Pitch, DestX, DestY, SourceX, SourceY, Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_CopySingleBuf_XY_XY_WORD'; // @addr $4B8F90
-
-procedure OKGR_HACopy_XY_XY_16(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_HACopy_XY_XY_16'; // @addr $4B8F98
-
-procedure OKGR_StretchGdi_WORD(Dest: Pointer; Width, Height: Cardinal; Source: Pointer; SourceWidth, SourceHeight: Cardinal); cdecl;
-  external 'okgf.dll' name 'OKGR_StretchGdi_WORD'; // @addr $4B8FA0
-
-procedure OKGR_Fill_WORD(Pixels: Pointer; Pitch, Width, Height: Integer; Color: Word); cdecl;
-  external 'okgf.dll' name 'OKGR_Fill_WORD'; // @addr $4B8FA8
-
-procedure OKGF_ConvertRGBto565(Source, Dest: Pointer; Pitch, Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGF_ConvertRGBto565'; // @addr $4B8FB0
-
-procedure OKGF_Convert565toRGB(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch, Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGF_Convert565toRGB'; // @addr $4B8FB8
-
-procedure OKGF_Convert565toBGR(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch, Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGF_Convert565toBGR'; // @addr $4B8FC0
-
-procedure OKGF_Convert565toBGRA(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch, Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGF_Convert565toBGRA'; // @addr $4B8FC8
-
-procedure OKGF_Convert_8888to565(Dest: Pointer; DestPitch, DestX, DestY: Integer; Source: Pointer; SourcePitch, SourceX, SourceY, Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGF_Convert_8888to565'; // @addr $4B8FD0
-
-procedure OKGR_ShrLight_16(Pixels: Pointer; Pitch, Width, Height, Shift: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_ShrLight_16'; // @addr $4B8FD8
-
-procedure OKGR_ShrLightMask_16(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, Width, Height: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_ShrLightMask_16'; // @addr $4B8FE0
-
-procedure OKGR_Light_BYTE(Pixels: Pointer; PixelStride, Pitch, Width, Height: Integer; Alpha: Byte); cdecl;
-  external 'okgf.dll' name 'OKGR_Light_BYTE'; // @addr $4B8FE8
-
-procedure OKGR_Circle_DrawClip_WORD(Pixels: Pointer; Pitch, X, Y, Radius: Integer; Color: Word; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Circle_DrawClip_WORD'; // @addr $4B8FF0
-
-procedure OKGR_Circle_DrawClip_BYTE(Pixels: Pointer; Pitch, X, Y, Radius: Integer; Color: Byte; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Circle_DrawClip_BYTE'; // @addr $4B8FF8
-
-procedure OKGR_Circle_DrawFillClip_WORD(Pixels: Pointer; Pitch, X, Y, Radius: Integer; Color: Word; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Circle_DrawFillClip_WORD'; // @addr $4B9000
-
-procedure OKGR_Circle_DrawFillClip_BYTE(Pixels: Pointer; Pitch, X, Y, Radius: Integer; Color: Byte; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Circle_DrawFillClip_BYTE'; // @addr $4B9008
+procedure OKGR_Planet2_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer); cdecl; external 'okgf.dll' name 'OKGR_Planet2_DrawAndLight_32'; // @addr $4B8F48
+procedure OKGR_Planet2_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Planet2_DrawAndLightClip_16'; // @addr $4B8F50
+procedure OKGR_Planet3_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer); cdecl; external 'okgf.dll' name 'OKGR_Planet3_DrawAndLight_32'; // @addr $4B8F58
+procedure OKGR_Planet3_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Planet3_DrawAndLightClip_16'; // @addr $4B8F60
+procedure OKGR_Planet4_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer); cdecl; external 'okgf.dll' name 'OKGR_Planet4_DrawAndLight_32'; // @addr $4B8F68
+procedure OKGR_Planet4_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Planet4_DrawAndLightClip_16'; // @addr $4B8F70
+procedure OKGR_Copy_XY_XY_WORD(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGR_Copy_XY_XY_WORD'; // @addr $4B8F78
+procedure OKGR_PalCopy_XY_XY_WORD(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Palette: Pointer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGR_PalCopy_XY_XY_WORD'; // @addr $4B8F80
+procedure OKGR_CopyTrans_XY_XY_WORD(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer; TransparentColor: Word); cdecl; external 'okgf.dll' name 'OKGR_CopyTrans_XY_XY_WORD'; // @addr $4B8F88
+procedure OKGR_CopySingleBuf_XY_XY_WORD(Pixels: Pointer; Pitch: Integer; DestX: Integer; DestY: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGR_CopySingleBuf_XY_XY_WORD'; // @addr $4B8F90
+procedure OKGR_HACopy_XY_XY_16(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGR_HACopy_XY_XY_16'; // @addr $4B8F98
+procedure OKGR_StretchGdi_WORD(Dest: Pointer; Width: Cardinal; Height: Cardinal; Source: Pointer; SourceWidth: Cardinal; SourceHeight: Cardinal); cdecl; external 'okgf.dll' name 'OKGR_StretchGdi_WORD'; // @addr $4B8FA0
+procedure OKGR_Fill_WORD(Pixels: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Color: Word); cdecl; external 'okgf.dll' name 'OKGR_Fill_WORD'; // @addr $4B8FA8
+procedure OKGF_ConvertRGBto565(Source: Pointer; Dest: Pointer; Pitch: Integer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGF_ConvertRGBto565'; // @addr $4B8FB0
+procedure OKGF_Convert565toRGB(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch: Integer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGF_Convert565toRGB'; // @addr $4B8FB8
+procedure OKGF_Convert565toBGR(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch: Integer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGF_Convert565toBGR'; // @addr $4B8FC0
+procedure OKGF_Convert565toBGRA(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch: Integer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGF_Convert565toBGRA'; // @addr $4B8FC8
+procedure OKGF_Convert_8888to565(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGF_Convert_8888to565'; // @addr $4B8FD0
+procedure OKGR_ShrLight_16(Pixels: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Shift: Integer); cdecl; external 'okgf.dll' name 'OKGR_ShrLight_16'; // @addr $4B8FD8
+procedure OKGR_ShrLightMask_16(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch: Integer; Width: Integer; Height: Integer); cdecl; external 'okgf.dll' name 'OKGR_ShrLightMask_16'; // @addr $4B8FE0
+procedure OKGR_Light_BYTE(Pixels: Pointer; PixelStride: Integer; Pitch: Integer; Width: Integer; Height: Integer; Alpha: Byte); cdecl; external 'okgf.dll' name 'OKGR_Light_BYTE'; // @addr $4B8FE8
+procedure OKGR_Circle_DrawClip_WORD(Pixels: Pointer; Pitch: Integer; X: Integer; Y: Integer; Radius: Integer; Color: Word; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Circle_DrawClip_WORD'; // @addr $4B8FF0
+procedure OKGR_Circle_DrawClip_BYTE(Pixels: Pointer; Pitch: Integer; X: Integer; Y: Integer; Radius: Integer; Color: Byte; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Circle_DrawClip_BYTE'; // @addr $4B8FF8
+procedure OKGR_Circle_DrawFillClip_WORD(Pixels: Pointer; Pitch: Integer; X: Integer; Y: Integer; Radius: Integer; Color: Word; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Circle_DrawFillClip_WORD'; // @addr $4B9000
+procedure OKGR_Circle_DrawFillClip_BYTE(Pixels: Pointer; Pitch: Integer; X: Integer; Y: Integer; Radius: Integer; Color: Byte; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Circle_DrawFillClip_BYTE'; // @addr $4B9008
 
 procedure OKGR_PixelAlpha_16(Pixel: Pointer; Color: Word; Alpha: Byte); cdecl;
   external 'okgf.dll' name 'OKGR_PixelAlpha_16'; // @addr $4B9010
-
-function OKGR_Line_Clip(var X1, Y1, X2, Y2: Integer; const Clip: TRect): Integer; cdecl;
-  external 'okgf.dll' name 'OKGR_Line_Clip'; // @addr $4B9018
-
-function OKGR_LineColor_Clip(var X1, Y1: Integer; var Color1: Cardinal; var X2, Y2: Integer; var Color2: Cardinal; const Clip: TRect): Integer; cdecl;
-  external 'okgf.dll' name 'OKGR_LineColor_Clip'; // @addr $4B9020
-
-procedure OKGR_Line_Draw_WORD(Pixels: Pointer; Pitch, X1, Y1, X2, Y2: Integer; Color: Word); cdecl;
-  external 'okgf.dll' name 'OKGR_Line_Draw_WORD'; // @addr $4B9028
-
-procedure OKGR_Line_DrawClip_WORD(Pixels: Pointer; Pitch, X1, Y1, X2, Y2: Integer; Color: Word; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Line_DrawClip_WORD'; // @addr $4B9030
-
-function OKGR_Line_CopyToBuf_WORD(Dest, Source: Pointer; Pitch, X1, Y1, X2, Y2: Integer): Integer; cdecl;
-  external 'okgf.dll' name 'OKGR_Line_CopyToBuf_WORD'; // @addr $4B9038
-
-function OKGR_Line_CopyFromBuf_WORD(Source, Dest: Pointer; Pitch, X1, Y1, X2, Y2: Integer): Integer; cdecl;
-  external 'okgf.dll' name 'OKGR_Line_CopyFromBuf_WORD'; // @addr $4B9040
-
-procedure OKGR_Line_DrawClip_Alpha_16(Pixels: Pointer; Pitch, X1, Y1, X2, Y2: Integer; Color: Word; Alpha: Byte; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Line_DrawClip_Alpha_16'; // @addr $4B9048
-
-procedure OKGR_AnimLine_Draw_16(Pixels: Pointer; Pitch, X1, Y1, X2, Y2: Integer; Color: Word; Phase: Integer; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_AnimLine_Draw_16'; // @addr $4B9050
-
-procedure OKGR_AnimShadowLine_Draw_16(Pixels: Pointer; Pitch, X1, Y1, X2, Y2: Integer; Color: Word; Phase: Integer; const Clip: TRect; ShadowPixels: Pointer; ShadowPitch: Integer); cdecl;
-  external 'okgf.dll' name 'OKGR_AnimShadowLine_Draw_16'; // @addr $4B9058
-
-procedure OKGR_Alpha64Trapezium_16(Pixels: Pointer; Pitch, X1, Y1, X2, Y2, X3, X4: Integer; Color: Word; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Alpha64Trapezium_16'; // @addr $4B9060
-
-procedure OKGR_Alpha128Trapezium_16(Pixels: Pointer; Pitch, X1, Y1, X2, Y2, X3, X4: Integer; Color: Word; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_Alpha128Trapezium_16'; // @addr $4B9068
-
-procedure OKGR_FillTrapezium_DWORD(Pixels: Pointer; Pitch, X1, X2, Y1, X3, X4, Y2: Integer; Color: Cardinal; const Clip: TRect); cdecl;
-  external 'okgf.dll' name 'OKGR_FillTrapezium_DWORD'; // @addr $4B9070
-
-procedure OKGF_Rescale(Dest: Pointer; Width, Height, DestPitch: Integer; Source: Pointer; SourceWidth, SourceHeight, SourcePitch, BytesPerPixel, Filter: Integer); cdecl;
-  external 'okgf.dll' name 'OKGF_Rescale'; // @addr $4B9078
+function OKGR_Line_Clip(var X1: Integer; var Y1: Integer; var X2: Integer; var Y2: Integer; const Clip: TRect): Integer; cdecl; external 'okgf.dll' name 'OKGR_Line_Clip'; // @addr $4B9018
+function OKGR_LineColor_Clip(var X1: Integer; var Y1: Integer; var Color1: Cardinal; var X2: Integer; var Y2: Integer; var Color2: Cardinal; const Clip: TRect): Integer; cdecl; external 'okgf.dll' name 'OKGR_LineColor_Clip'; // @addr $4B9020
+procedure OKGR_Line_Draw_WORD(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word); cdecl; external 'okgf.dll' name 'OKGR_Line_Draw_WORD'; // @addr $4B9028
+procedure OKGR_Line_DrawClip_WORD(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Line_DrawClip_WORD'; // @addr $4B9030
+function OKGR_Line_CopyToBuf_WORD(Dest: Pointer; Source: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer): Integer; cdecl; external 'okgf.dll' name 'OKGR_Line_CopyToBuf_WORD'; // @addr $4B9038
+function OKGR_Line_CopyFromBuf_WORD(Source: Pointer; Dest: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer): Integer; cdecl; external 'okgf.dll' name 'OKGR_Line_CopyFromBuf_WORD'; // @addr $4B9040
+procedure OKGR_Line_DrawClip_Alpha_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word; Alpha: Byte; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Line_DrawClip_Alpha_16'; // @addr $4B9048
+procedure OKGR_AnimLine_Draw_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word; Phase: Integer; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_AnimLine_Draw_16'; // @addr $4B9050
+procedure OKGR_AnimShadowLine_Draw_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word; Phase: Integer; const Clip: TRect; ShadowPixels: Pointer; ShadowPitch: Integer); cdecl; external 'okgf.dll' name 'OKGR_AnimShadowLine_Draw_16'; // @addr $4B9058
+procedure OKGR_Alpha64Trapezium_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; X3: Integer; X4: Integer; Color: Word; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Alpha64Trapezium_16'; // @addr $4B9060
+procedure OKGR_Alpha128Trapezium_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; X3: Integer; X4: Integer; Color: Word; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_Alpha128Trapezium_16'; // @addr $4B9068
+procedure OKGR_FillTrapezium_DWORD(Pixels: Pointer; Pitch: Integer; X1: Integer; X2: Integer; Y1: Integer; X3: Integer; X4: Integer; Y2: Integer; Color: Cardinal; const Clip: TRect); cdecl; external 'okgf.dll' name 'OKGR_FillTrapezium_DWORD'; // @addr $4B9070
+procedure OKGF_Rescale(Dest: Pointer; Width: Integer; Height: Integer; DestPitch: Integer; Source: Pointer; SourceWidth: Integer; SourceHeight: Integer; SourcePitch: Integer; BytesPerPixel: Integer; Filter: Integer); cdecl; external 'okgf.dll' name 'OKGF_Rescale'; // @addr $4B9078
 
 procedure OKGR_F5_DrawRGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); cdecl;
   external 'okgf.dll' name 'OKGR_F5_DrawRGBA'; // @addr $4B9080
 
 procedure OKGR_F6_DrawRGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); cdecl;
   external 'okgf.dll' name 'OKGR_F6_DrawRGBA'; // @addr $4B9088
-
-procedure OKGF_Triangle_16(Pixels: Pointer; Pitch, X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal; X3, Y3: Integer; Color3: Cardinal; Clip: PRect); cdecl;
-  external 'okgf.dll' name 'OKGF_Triangle_16'; // @addr $4B9090 @note "Cdecl triangle ABI verified at native caller $60369C."
-
-procedure OKGF_LineIp_16(Pixels: Pointer; Pitch, X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal); cdecl;
-  external 'okgf.dll' name 'OKGF_LineIp_16'; // @addr $4B9098 @note "Cdecl gradient-line ABI verified at native caller $4C6820."
+procedure OKGF_Triangle_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; Color1: Cardinal; X2: Integer; Y2: Integer; Color2: Cardinal; X3: Integer; Y3: Integer; Color3: Cardinal; Clip: PRect); cdecl; external 'okgf.dll' name 'OKGF_Triangle_16'; // @addr $4B9090 @note "Cdecl triangle ABI verified at native caller $60369C."
+procedure OKGF_LineIp_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; Color1: Cardinal; X2: Integer; Y2: Integer; Color2: Cardinal); cdecl; external 'okgf.dll' name 'OKGF_LineIp_16'; // @addr $4B9098 @note "Cdecl gradient-line ABI verified at native caller $4C6820."
 
 var
   InstallConfig: TBlockParEC; // @addr 0x888ED8
@@ -597,7 +261,6 @@ var
   SelectedMods: WideString; // @addr $888EF0
   SelectedModsDisplaySuffix: WideString; // @addr $888EF4
   LoadedSaveModSet: WideString; // @addr 0x888EF8
-var
   SuppressModRetryPrompt: Boolean = False; // @addr $87A6DC @note "Startup failure guard; other writers remain to be recovered."
   SkipModsOnReload: Boolean = False; // @addr $87A6E0
   WindowedModeRequested: Boolean = False; // @addr $87A6E4
@@ -619,14 +282,12 @@ var
   ModLanguageInstallConfigs: TList = nil; // @addr $87A724 @note "Owns the selected mods' language-specific install blocks."
   ApplyEditableSaveOnLoad: Boolean = False; // @addr $87A728
   EditableSaveFileName: WideString = ''; // @addr $87A72C
-var
   // Both need initialized storage, including the nil pointer, so native dormant
   // checks adding 4 to PlatformCheckAnchor's address still target ModShipNameConfig.
   PlatformCheckAnchor: Integer = -35753766; // @addr $87A730 @note "Dormant checks write a random integer at byte offset 4 from this address, overlapping ModShipNameConfig. Original anchor meaning unresolved."
   ModShipNameConfig: TBlockParEC = nil; // @addr $87A734
   ModRuinNameConfig: TBlockParEC = nil; // @addr $87A738
   NewGameSeedText: WideString = ''; // @addr $87A73C User-supplied galaxy seed, edited by CheatSeed.
-var
   CacheLoadLoggingEnabled: Boolean = False; // @addr $87A740
   SoundManager: TSoundControl = nil; // @addr $87A744
   MusicManager: TMusicControl = nil; // @addr $87A748
@@ -654,7 +315,6 @@ var
   Direct3D: IDirect3D9 = nil; // @addr $87A794
   Direct3DDevice: IDirect3DDevice9 = nil; // @addr 0x87A798
   OffscreenTexture: IDirect3DTexture9 = nil; // @addr $87A79C
-var
   OffscreenFillViewport: Boolean = False; // @addr $87A7A0  Fill/crop instead of fitting the entire video frame.
   UseDesktopDisplayMode: Boolean = False; // @addr $87A7A4
   GameDisplayModeCount: Integer = 0; // @addr 0x87A7A8
@@ -668,8 +328,6 @@ var
   PresentationFrameRate: Cardinal = 0; // @addr $87A7C8
   RuntimeWatchdog: TThreadEC = nil; // @addr $87A7CC
   PresentationDepth: Integer = 0; // @addr $87A7D0
-
-var
   EditableSaveBlock: TBlockParEC; // @addr $888EFC
   GameDataConfig: TBlockParEC; // @addr 0x888F00 @note "Borrowed MainDataConfig.Data block; contains StyleColor."
   NewGameSettingsConfig: TBlockParEC; // @addr $888F04 @note "Optional user-directory newgame.txt."
@@ -692,10 +350,8 @@ var
   CCInterface: TCCInterface; // @addr $889114 @note "Owned here: direct startup/helper accesses; other units use reference cell $882218."
   RuntimeStartupTick: Cardinal; // @addr $889118
   MainRuntimeThreadId: Cardinal; // @addr $88911C
+
 type
-  // This value-object declaration advances DCC32's anonymous RTTI counter.
-  // Its position reproduces the display arrays' native names; original spelling is unknown.
-  PDisplayModeGR = ^TDisplayModeGR;
   TDisplayModeGR = object // @size 0x10
     Width: Cardinal; // @offset 0x00
     Height: Cardinal; // @offset 0x04
@@ -703,15 +359,12 @@ type
     Format: Cardinal; // @offset 0x0C
   end;
 
-  TDisplayModeArrayGR = array of TDisplayModeGR;
-
 var
   DesktopDisplayMode: TDisplayModeGR; // @addr $889120
   Direct3DPresentParameters: TD3DPresentParameters; // @addr $889130
   PreviousPresentParameters: TD3DPresentParameters; // @addr $889168
   GameDisplayModes: array of TDisplayModeGR; // @addr 0x8891A0
   RobotDisplayModes: array of TDisplayModeGR; // @addr 0x8891A4
-var
   ExtraScreenWidth: Integer; // @addr 0x8891A8
   ExtraScreenHeight: Integer; // @addr 0x8891AC
   EncodedPlatformModuleNames: array[0..8] of AnsiString = (
@@ -719,6 +372,195 @@ var
     'mhastorhinxagrakmae', 'ookogifa', 'sotoenalm^_^aucah', 'sotoenalm^_^aupki',
     'xavriadeccomrie', 'zoloimba'); // @addr $87A7D4 @note "Alternating-character DLL basenames consumed by dormant CheckPlatformModules."
   CachedGameUserDirectory: WideString = ''; // @addr $87A7F8
+procedure CheckPlatformModules; // @addr $4B92E0 @note "Native entry exits before the retained module/process checks; the entire dormant body is preserved."
+procedure LogMemoryUsage; // @addr 0x4B993C
+
+// Delphi exception wrappers around the named OKGF/OKGR DLL exports.
+// Ex_ distinguishes wrappers from DLL import symbols; full parameter types remain unresolved.
+function Ex_OKGF_MulTable256x256: Pointer; // @addr 0x4BA7B8
+function Ex_OKGF_DXVersion: Cardinal; // @addr 0x4BA830
+
+// Delphi wrappers translate DLL exceptions into Exception objects.
+function BeginImageRead(Source: Pointer; SourceSize: Integer; out Width: Integer; out Height: Integer): POkgfReadContext; // @addr 0x4BA8A0 @note "Borrows Source until ReadImagePixels consumes the context. Returns nil for unsupported input. Detection requires at least 34 bytes and accepts BMP, JFIF JPEG, PNG and supported PSD modes."
+function ReadImagePixels(Context: POkgfReadContext; Pixels: Pointer; PitchBytes: Integer; RedMask: Cardinal; GreenMask: Cardinal; BlueMask: Cardinal; AlphaMask: Cardinal; BytesPerPixel: Integer): Integer; // @addr 0x4BA938 @note "Consumes Context on success; returns nonzero on success."
+function BeginIndexedImageRead(Source: Pointer; SourceSize: Integer; out Width: Integer; out Height: Integer; out PaletteCount: Integer; out BytesPerPixel: Integer): POkgfReadContext; // @addr 0x4BA9D8 @note "Borrows Source; accepts indexed PNG and indexed or grayscale PSD. Returns nil on failure. BytesPerPixel is one or two."
+function ReadIndexedImagePixels(Context: POkgfReadContext; Pixels: Pointer; PitchBytes: Integer; Palette: PColorRGBA): Integer; // @addr 0x4BAA7C @note "Consumes Context on success. Palette requires the count returned by BeginIndexedImageRead."
+function WritePngFile(FileName: PAnsiChar; Pixels: Pointer; PitchBytes: Integer; Width: Integer; Height: Integer; HasAlpha: Integer; SwapRedBlue: Integer): Integer; // @addr 0x4BAB10
+function WriteBmpFile(FileName: PAnsiChar; Pixels: Pointer; PitchBytes: Integer; BitsPerPixel: Integer; RedMask: Cardinal; GreenMask: Cardinal; BlueMask: Cardinal; AlphaMask: Cardinal; Width: Integer; Height: Integer): Integer; // @addr 0x4BABB8
+procedure Ex_OKGR_AlphaBuf_Draw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BAC6C
+procedure Ex_OKGR_TransAlphaBuf_Draw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BAD00
+procedure Ex_OKGR_AlphaIndexed_Draw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BAD98
+procedure Ex_OKGR_AlphaIndexed_AlphaDraw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BAE30
+procedure Ex_OKGR_TransBuf_Draw_RGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BAECC
+procedure Ex_OKGR_TransBuf_DrawClip_WORD(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BAF60
+procedure Ex_OKGR_TransBuf_HADrawClip_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BB004
+function Ex_OKGR_TransBuf_Build_WORD(Source: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Dest: Pointer; TransparentColor: Word): Integer; // @addr $4BB0A8
+function Ex_OKGR_TransBuf_BuildFromRGBA_16(Source: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Dest: Pointer): Integer; // @addr $4BB150
+procedure Ex_OKGR_TransAlphaBuf_DrawClip_WORD(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BB1F8
+procedure Ex_OKGR_AlphaBuf_DrawClip_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BB2A0
+function Ex_OKGR_TransAlphaBuf_BuildFromRGBA_16(Source: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Dest: Pointer): Integer; // @addr $4BB340
+function Ex_OKGR_AlphaBuf_BuildFromRGBA(Source: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Dest: Pointer): Integer; // @addr $4BB3F0
+procedure Ex_OKGR_AlphaSimpleBuf_Draw_16(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer); // @addr $4BB498
+procedure Ex_OKGR_AlphaSimpleBufPalAlpha_Draw_16(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer; Palette: PColorRGBA); // @addr $4BB54C
+procedure Ex_OKGR_MaskBuf_DrawClip_DWORD(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; Color: Cardinal; const Clip: TRect); // @addr $4BB60C
+procedure Ex_OKGR_MaskBuf_DrawClip_WORD(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; Color: Word; const Clip: TRect); // @addr $4BB6B4
+procedure Ex_OKGR_TransBuf_FillAlphaClip_RGBA(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect; Color: Cardinal); // @addr $4BB758
+procedure Ex_OKGR_TransBuf_FillAlphaClip_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect; Color: Word); // @addr $4BB804
+procedure Ex_OKGR_AlphaIndexed_CopyDrawClip_WORD(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BB8AC
+procedure Ex_OKGR_AlphaIndexed_CopyDrawClip_Alpha_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect; Alpha: Byte); // @addr $4BB958
+procedure Ex_OKGR_AlphaIndexed_AlphaDrawClip_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect); // @addr $4BBA0C
+procedure Ex_OKGR_AlphaIndexed_AlphaDrawClip_Alpha_16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; const Clip: TRect; Alpha: Byte); // @addr $4BBAB4
+function Ex_OKGR_RotateBuf_Build(Width: Integer; Height: Integer; SourceWidth: Integer; SourceHeight: Integer; CenterX: Integer; CenterY: Integer): Pointer; // @addr $4BBB68
+procedure Ex_OKGR_RotateBuf_Free(Buffer: Pointer); // @addr $4BBC0C
+procedure Ex_OKGR_RotateBuf_Size(X: Integer; Y: Integer; Angle: Byte; RotationMap: Pointer; var Bounds: TRect); // @addr $4BBC88
+procedure Ex_OKGR_RotateBuf_Draw_DWORD(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch: Integer; CenterX: Integer; CenterY: Integer; Angle: Byte; RotationMap: Pointer); // @addr $4BBD20
+procedure Ex_OKGR_RotateBuf_Draw_BYTE(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch: Integer; Width: Integer; Height: Integer; Angle: Byte; RotationMap: Pointer); // @addr $4BBDC8
+procedure Ex_OKGR_RotateBuf_DrawTransClip_WORD(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch: Integer; CenterX: Integer; CenterY: Integer; Angle: Byte; RotationMap: Pointer; const Clip: TRect); // @addr $4BBE70
+function Ex_OKGR_LightBuf_Create(Width: Integer; Height: Integer): Pointer; // @addr $4BBF24
+procedure Ex_OKGR_LightBuf_Destroy(Buffer: Pointer); // @addr $4BBFB0
+procedure Ex_OKGR_LightBuf_SetSme(Buffer: Pointer; X: Integer; Y: Integer); // @addr $4BC02C
+procedure Ex_OKGR_LightBuf_Init(Buffer: Pointer; Value: Byte); // @addr $4BC0BC
+procedure Ex_OKGR_LightBuf_LoadFromPalBuf(Buffer: Pointer; Source: Pointer; Width: Integer; Height: Integer; Pitch: Integer; Palette: PColorRGBA); // @addr $4BC140
+procedure Ex_OKGR_LightBuf_Rotate(Dest: Pointer; Source: Pointer; RotationMap: Pointer; Angle: Byte); // @addr $4BC1E4
+function Ex_OKGR_Planet2_TemplBuild(Source: Pointer; Pitch: Integer; Height: Integer; TextureWidth: Integer; TextureHeight: Integer; var ByteCount: Integer): Pointer; // @addr $4BC278
+function Ex_OKGR_Planet2_TemplDel(TemplateData: Pointer): Integer; // @addr $4BC320
+procedure Ex_OKGR_Planet2_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer); // @addr $4BC3A4
+procedure Ex_OKGR_Planet2_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer; const Clip: TRect); // @addr $4BC45C
+procedure Ex_OKGR_Planet3_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer); // @addr $4BC51C
+procedure Ex_OKGR_Planet3_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer; const Clip: TRect); // @addr $4BC5D4
+procedure Ex_OKGR_Planet4_DrawAndLight_32(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer); // @addr $4BC694
+procedure Ex_OKGR_Planet4_DrawAndLightClip_16(Dest: Pointer; DestPitch: Integer; TemplateData: Pointer; Source: Pointer; SourcePitch: Integer; WidthMask: Integer; MapOffset: Integer; LightBuffer: Pointer; Palette: Pointer; X: Integer; Y: Integer; const Clip: TRect); // @addr $4BC74C
+procedure Ex_OKGR_Copy_XY_XY_WORD(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer); // @addr $4BC80C
+procedure Ex_OKGR_PalCopy_XY_XY_WORD(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Palette: Pointer; Width: Integer; Height: Integer); // @addr $4BC8B8
+procedure Ex_OKGR_CopyTrans_XY_XY_WORD(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer; TransparentColor: Word); // @addr $4BC96C
+procedure Ex_OKGR_CopySingleBuf_XY_XY_WORD(Pixels: Pointer; Pitch: Integer; DestX: Integer; DestY: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer); // @addr $4BCA20
+procedure Ex_OKGR_HACopy_XY_XY_16(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer); // @addr $4BCACC
+procedure Ex_OKGR_StretchGdi_WORD(Dest: Pointer; Width: Cardinal; Height: Cardinal; Source: Pointer; SourceWidth: Cardinal; SourceHeight: Cardinal); // @addr 0x4BCB78
+procedure Ex_OKGR_Fill_WORD(Pixels: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Color: Word); // @addr 0x4BCC14
+procedure Ex_OKGF_ConvertRGBto565(Source: Pointer; Dest: Pointer; Pitch: Integer; Width: Integer; Height: Integer); // @addr 0x4BCCA4
+procedure Ex_OKGF_Convert565toRGB(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch: Integer; Width: Integer; Height: Integer); // @addr 0x4BCD3C
+procedure Ex_OKGF_Convert565toBGR(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch: Integer; Width: Integer; Height: Integer); // @addr $4BCDD8
+procedure Ex_OKGF_Convert565toBGRA(Source: Pointer; SourcePitch: Integer; Dest: Pointer; DestPitch: Integer; Width: Integer; Height: Integer); // @addr $4BCE74
+procedure Ex_OKGF_Convert_8888to565(Dest: Pointer; DestPitch: Integer; DestX: Integer; DestY: Integer; Source: Pointer; SourcePitch: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer); // @addr $4BCF10
+procedure Ex_OKGR_ShrLight_16(Pixels: Pointer; Pitch: Integer; Width: Integer; Height: Integer; Shift: Integer); // @addr 0x4BCFBC
+procedure Ex_OKGR_ShrLightMask_16(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch: Integer; Width: Integer; Height: Integer); // @addr $4BD050
+procedure Ex_OKGR_Light_BYTE(Pixels: Pointer; PixelStride: Integer; Pitch: Integer; Width: Integer; Height: Integer; Alpha: Byte); // @addr $4BD0EC
+procedure Ex_OKGR_Circle_DrawClip_WORD(Pixels: Pointer; Pitch: Integer; X: Integer; Y: Integer; Radius: Integer; Color: Word; const Clip: TRect); // @addr 0x4BD184
+procedure Ex_OKGR_Circle_DrawClip_BYTE(Pixels: Pointer; Pitch: Integer; X: Integer; Y: Integer; Radius: Integer; Color: Byte; const Clip: TRect); // @addr 0x4BD228
+procedure Ex_OKGR_Circle_DrawFillClip_WORD(Pixels: Pointer; Pitch: Integer; X: Integer; Y: Integer; Radius: Integer; Color: Word; const Clip: TRect); // @addr 0x4BD2CC
+procedure Ex_OKGR_Circle_DrawFillClip_BYTE(Pixels: Pointer; Pitch: Integer; X: Integer; Y: Integer; Radius: Integer; Color: Byte; const Clip: TRect); // @addr 0x4BD374
+function Ex_OKGR_Line_Clip(var X1: Integer; var Y1: Integer; var X2: Integer; var Y2: Integer; const Clip: TRect): Integer; // @addr $4BD41C @ida "int __userpurge $name@<eax>(int *X1@<eax>, int *Y1@<edx>, int *X2@<ecx>, int *Y2@<^4>, const TRect *Clip@<^0>);"
+function Ex_OKGR_LineColor_Clip(var X1: Integer; var Y1: Integer; var Color1: Cardinal; var X2: Integer; var Y2: Integer; var Color2: Cardinal; const Clip: TRect): Integer; // @addr $4BD4B4 @ida "int __userpurge $name@<eax>(int *X1@<eax>, int *Y1@<edx>, unsigned int *Color1@<ecx>, int *X2@<^12>, int *Y2@<^8>, unsigned int *Color2@<^4>, const TRect *Clip@<^0>);"
+procedure Ex_OKGR_Line_Draw_WORD(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word); // @addr 0x4BD55C
+procedure Ex_OKGR_Line_DrawClip_WORD(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word; const Clip: TRect); // @addr 0x4BD5FC
+function Ex_OKGR_Line_CopyToBuf_WORD(Dest: Pointer; Source: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer): Integer; // @addr $4BD6A4
+function Ex_OKGR_Line_CopyFromBuf_WORD(Source: Pointer; Dest: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer): Integer; // @addr $4BD750 @note "Restores one saved 16-bit pixel per rasterized line point; returns the pixel count."
+procedure Ex_OKGR_Line_DrawClip_Alpha_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word; Alpha: Byte; const Clip: TRect); // @addr 0x4BD7FC
+procedure Ex_OKGR_AnimLine_Draw_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word; Phase: Integer; const Clip: TRect); // @addr 0x4BD8AC
+procedure Ex_OKGR_AnimShadowLine_Draw_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word; Phase: Integer; const Clip: TRect; ShadowPixels: Pointer; ShadowPitch: Integer); // @addr 0x4BD954
+procedure Ex_OKGR_Alpha64Trapezium_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; X3: Integer; X4: Integer; Color: Word; const Clip: TRect); // @addr 0x4BDA0C
+procedure Ex_OKGR_Alpha128Trapezium_16(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; X3: Integer; X4: Integer; Color: Word; const Clip: TRect); // @addr 0x4BDABC
+procedure Ex_OKGR_FillTrapezium_DWORD(Pixels: Pointer; Pitch: Integer; X1: Integer; X2: Integer; Y1: Integer; X3: Integer; X4: Integer; Y2: Integer; Color: Cardinal; const Clip: TRect); // @addr 0x4BDB6C
+procedure Ex_OKGF_Rescale(Dest: Pointer; Width: Integer; Height: Integer; DestPitch: Integer; Source: Pointer; SourceWidth: Integer; SourceHeight: Integer; SourcePitch: Integer; BytesPerPixel: Integer; Filter: Integer); // @addr 0x4BDC1C
+procedure Ex_OKGR_F5_DrawRGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BDCC0
+procedure Ex_OKGR_F6_DrawRGBA(Dest: Pointer; Pitch: Integer; Source: Pointer); // @addr $4BDD4C
+procedure ApplyProcessAffinity; // @addr $4BDDD8
+
+procedure CheckRuntimeWatchdog; // @addr $4BDE24 @note "Native uses an explicit indirect jump into a generated fault sequence if the watchdog stops."
+procedure CreateStartupLogFile; // @addr 0x4BDE5C
+procedure InitializePlatformRuntimeAndMainWindow; // @addr 0x4BDF20
+procedure LoadLanguageAndPackages; // @addr 0x4BE5A8 @note "Falls back to Russian when the selected language is unavailable; raises on package-open failure."
+procedure LoadSelectedModInstallBlocks; // @addr 0x4BE95C
+procedure ResetInstalledPackageState; // @addr 0x4BED50
+procedure FinalizePlatformRuntime; // @addr 0x4BEDDC
+function HasWow64Support: Boolean; // @addr 0x4BEE34 @note "Requires a WOW64 process and the filesystem-redirection and extended registry APIs."
+procedure ApplyMainWindowGeometry; // @addr 0x4BEF88
+procedure ShowAndFocusMainWindow; // @addr 0x4BF1C8
+procedure LoadDatConfigAndModOverrides; // @addr 0x4BF3D0
+procedure FreeDatConfigRoots; // @addr 0x4BFA68
+procedure InitializeRuntimeAndSettings; // @addr 0x4BFB40
+procedure FinalizeRuntimeAndSettings; // @addr 0x4C2694
+
+procedure EnumerateAndSelectDisplayModes; // @addr 0x4C2788 @note "Keeps the highest refresh rate for each size. A zero-width entry means automatic resolution; a custom size may be appended."
+procedure ConfigureDefaultRenderState; // @addr $4C3224
+procedure PreparePresentationParameters; // @addr $4C32D4
+procedure GR_DXInit; // @addr 0x4C345C
+procedure GR_DXReset; // @addr 0x4C4720
+procedure FreeScreenRenderBuffers; // @addr $4C48A8
+procedure ApplyGammaRamp(Brightness: Single; Contrast: Single); // @addr $4C4900 @ida "void __userpurge $name(float Brightness@<^4>, float Contrast@<^0>);" @note "Linear RGB ramp with brightness/contrast endpoints; returns when no device is present."
+function GR_WinMessage(Callback: TWindowMessageCallbackGR): Integer; // @addr $4C4C04 @note "Method callback receives Context/EAX, Message/EDX, WParam/ECX and LParam on stack. Returns zero when exiting."
+function MainWindowProc(Window: Cardinal; Message: Cardinal; WParam: Cardinal; LParam: Integer): Integer; stdcall; // @addr $4C4F50
+function BeginFramePresentation: Boolean; // @addr $4C5278 @note "Increments the nesting count and always returns true."
+procedure EndFramePresentation; // @addr $4C528C @note "Presents at the outermost level, subject to the frame-rate limit."
+procedure PresentScreenBuffer; // @addr $4C52EC @note "Hardware mode ends/presents/restarts the scene; software mode draws the buffer texture unless OffscreenTexture is assigned."
+procedure DrawOffscreenTexture; // @addr $4C5450 @note "Presents OffscreenTexture, fitting or cropping it to the viewport."
+procedure CaptureScreenBackground(ApplyEffects: Boolean; UnusedOption: Byte); // @addr $4C5634
+procedure CaptureSavePreview; // @addr $4C5684 Creates a 300x225 RGB preview and equally sized scratch buffer.
+procedure FreeSavePreviewBuffers; // @addr $4C5730
+procedure CopyBgraToRgb24(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch: Integer; Width: Integer; Height: Integer); // @addr $4C5768
+procedure CaptureRecordingFrame; // @addr $4C586C @note "Copies a due software frame into the recording ring and flushes it when full."
+procedure FlushRecordingFrames; // @addr $4C58EC @note "Writes pending RGB565 frames as sequential Film\\NNNNNN.bmp files."
+procedure DrawTransparentBuffer16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Source: Pointer; Clip: TRect; HalfAlpha: Boolean); // @addr $4C5B94 @ida "void __userpurge $name(void *Dest@<eax>, int Pitch@<edx>, int X@<ecx>, int Y@<^12>, void *Source@<^8>, TRect *Clip@<^4>, unsigned __int8 HalfAlpha@<^0>);"
+procedure CopyPalettedBuffer16Clipped(Dest: Pointer; DestPitch: Integer; X: Integer; Y: Integer; Source: Pointer; Palette: Pointer; SourcePitch: Integer; Width: Integer; Height: Integer; Clip: TRect); // @addr $4C5C10 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^24>, void *Source@<^20>, void *Palette@<^16>, int SourcePitch@<^12>, int Width@<^8>, int Height@<^4>, TRect *Clip@<^0>);"
+procedure CopyGraphBuffer16Clipped(Dest: Pointer; DestPitch: Integer; X: Integer; Y: Integer; Source: TGraphBufGR; Clip: TRect; HalfAlpha: Boolean; UnusedOption: Boolean); // @addr $4C5D18 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^16>, TGraphBufGR *Source@<^12>, TRect *Clip@<^8>, bool HalfAlpha@<^4>, bool UnusedOption@<^0>);"
+procedure CopyBuffer16Clipped(Dest: Pointer; DestPitch: Integer; X: Integer; Y: Integer; Source: Pointer; SourcePitch: Integer; Width: Integer; Height: Integer; Clip: TRect; UnusedOption: Boolean); // @addr $4C5E74 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^24>, void *Source@<^20>, int SourcePitch@<^16>, int Width@<^12>, int Height@<^8>, TRect *Clip@<^4>, unsigned __int8 UnusedOption@<^0>);"
+procedure CopyTransparentGraphBuffer16Clipped(Dest: Pointer; DestPitch: Integer; X: Integer; Y: Integer; Source: TGraphBufGR; Clip: TRect; TransparentColor: Word); // @addr $4C5F78 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^12>, TGraphBufGR *Source@<^8>, TRect *Clip@<^4>, unsigned __int16 TransparentColor@<^0>);"
+procedure DrawAlphaGraphBuffer16Clipped(Dest: Pointer; DestPitch: Integer; X: Integer; Y: Integer; Source: TGraphBufGR; Clip: TRect); // @addr $4C60A0 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^8>, TGraphBufGR *Source@<^4>, TRect *Clip@<^0>);"
+procedure DrawAlphaBuffer16Clipped(Dest: Pointer; DestPitch: Integer; X: Integer; Y: Integer; Source: Pointer; SourcePitch: Integer; Width: Integer; Height: Integer; Clip: TRect); // @addr $4C61C4 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^20>, void *Source@<^16>, int SourcePitch@<^12>, int Width@<^8>, int Height@<^4>, TRect *Clip@<^0>);"
+procedure DrawPaletteAlphaBuffer16Clipped(Dest: Pointer; DestPitch: Integer; X: Integer; Y: Integer; Source: TGraphBufPalGR; Clip: TRect); // @addr $4C62C8 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^8>, TGraphBufPalGR *Source@<^4>, TRect *Clip@<^0>);"
+procedure ExpandPaletteToBgra(Dest: Pointer; DestPitch: Integer; Width: Cardinal; Height: Cardinal; Source: Pointer; SourcePitch: Integer; Palette: Pointer); // @addr $4C63F0
+procedure BlendPaletteBuffer16Clipped(Dest: Pointer; DestPitch: Integer; X: Integer; Y: Integer; Source: TGraphBufPalGR; Clip: TRect); // @addr $4C64D4 @ida "void __userpurge $name(void *Dest@<eax>, int DestPitch@<edx>, int X@<ecx>, int Y@<^8>, TGraphBufPalGR *Source@<^4>, TRect *Clip@<^0>);"
+procedure DrawGradientLine16Clipped(Pixels: Pointer; Pitch: Integer; X1: Integer; Y1: Integer; Color1: Cardinal; X2: Integer; Y2: Integer; Color2: Cardinal; Clip: TRect); // @addr $4C6820 @ida "void __userpurge $name(void *Pixels@<eax>, int Pitch@<edx>, int X1@<ecx>, int Y1@<^20>, unsigned int Color1@<^16>, int X2@<^12>, int Y2@<^8>, unsigned int Color2@<^4>, TRect *Clip@<^0>);" @note "Native implementation ignores Pixels/Pitch and draws into ScreenRenderBuffer."
+function IsVirtualKeyDown(Key: Integer): Boolean; // @addr $4C689C @note "Tests bit 15 of GetAsyncKeyState."
+
+function LookupLocalizedTextByKey(const Path: WideString): WideString; // @addr 0x4C68C8 @ida "void __usercall $name(unsigned __int16 *Path@<eax>, unsigned __int16 **Result@<edx>);" @note "Returns one raw value, or a marker containing Path on lookup failure."
+function LookupLocalizedTextOrEmpty(const Path: WideString): WideString; // @addr 0x4C68E8 @ida "void __usercall $name(unsigned __int16 *Path@<eax>, unsigned __int16 **Result@<edx>);" @note "Returns one raw value; missing paths return empty and may create intermediate blocks."
+function GiResourceVariant: Integer; // @addr $4C6924 @note "Always returns 2; variant 1 retains the legacy quest-picture downscaling branch."
+
+function GiResourceSuffix: WideString; // @addr 0x4C6938 @ida "void __usercall $name(unsigned __int16 **Result@<eax>);" @note "Always returns 2 in this binary."
+  // Decoded: 'libogg-0', 'libvorbis-0', 'libvorbisfile', 'matrixgame',
+  // 'okgf', 'steam_ach', 'steam_api', 'xvidcore', 'zlib'.
+  // Differences from the 1024x768 UI baseline; may be negative.
+
+function GiScalePixels(Value: Integer): Integer; // @addr 0x4C6958 @note "Identity function in this binary."
+function GiScalePixelsEx(Value: Integer; AlternateValue: Integer): Integer; // @addr 0x4C6970 @note "Returns Value; AlternateValue is unused in this binary."
+procedure AppendLogLineThreadSafe(const Text: AnsiString); // @addr 0x4C698C @note "Appends a line to the session log and closes the file. The lock is not released if a write raises."
+procedure AppendLogTextThreadSafe(const Text: AnsiString); // @addr 0x4C69EC @note "Appends without a newline, flushes and closes the file."
+procedure AppendDebugLogLine(const Text: AnsiString); // @addr $4C6A4C Creates #####add.log when absent; native unchecked TextFile I/O.
+procedure AppendOptionalDebugLogLine(const Text: AnsiString); // @addr $4C6AF8 @note "Appends only when #####add.log already exists; shares SessionLogLock and native unchecked TextFile I/O."
+procedure WriteTextFileThreadSafe(FileName: AnsiString; Text: AnsiString); // @addr $4C6B98
+function IsInstallFeatureEnabled(const Path: WideString): Boolean; // @addr $4C6C50
+
+function AddCursorUnit: TCursorUnit; // @addr 0x4C6CC4
+procedure RemoveCursorUnit(Cursor: TCursorUnit); // @addr 0x4C6D28
+function FindCursorByName(const Name: WideString): TCursorUnit; // @addr 0x4C6D94 @note "Case-sensitive lookup; raises when absent."
+procedure PostMouseMoveMessage; // @addr 0x4C6E08 @note "Uses a zero key/button state."
+function MeasureCpuClockMHz: Double; // @addr $4C6E4C @note "Samples the low 32 bits of RDTSC over 200ms; returns 1500 on an exception."
+function ReadRegistryText(Root: Cardinal; KeyPath: WideString; ValueName: WideString; DefaultValue: WideString): WideString; // @addr $4C6F28 @ida "void __userpurge $name(unsigned int Root@<eax>, unsigned __int16 *KeyPath@<edx>, unsigned __int16 *ValueName@<ecx>, unsigned __int16 *DefaultValue@<^4>, unsigned __int16 **Result@<^0>);" @note "ANSI registry API, fixed 2048-byte buffer, REG_SZ only."
+function ReadRegistryInteger(Root: Cardinal; KeyPath: WideString; ValueName: WideString; DefaultValue: Integer): Integer; // @addr $4C7070
+
+procedure RaiseWideMessage(const Message: WideString); // @addr 0x4C7178 @note "Converts the borrowed UTF-16 message to AnsiString and raises Exception."
+function Direct3DErrorText(Code: Integer): AnsiString; // @addr $4C71D4 @ida "void __usercall $name(int Code@<eax>, char **Result@<edx>);"
+function FormatUnixDateTime(Value: Cardinal): WideString; // @addr $4C77C8 @ida "void __usercall $name(unsigned int Value@<eax>, unsigned __int16 **Result@<edx>);"
+procedure LoadInformationColorTags; // @addr $4C7834
+function GetStyleColorGI(StyleName: WideString; DefaultRed: Integer; DefaultGreen: Integer; DefaultBlue: Integer): Cardinal; // @addr 0x4C7A10 @note "Uses Data.StyleColor from Main.dat and the current pixel format. Missing entries use the defaults; malformed configured RGB text may raise."
+function GetStyleColorTagGI(StyleName: WideString; DefaultRed: Integer; DefaultGreen: Integer; DefaultBlue: Integer): WideString; // @addr 0x4C7B64 @ida "void __userpurge $name(unsigned __int16 *StyleName@<eax>, int DefaultRed@<edx>, int DefaultGreen@<ecx>, int DefaultBlue@<^4>, unsigned __int16 **Result@<^0>);" @note "Returns a complete opening <color=...> tag. Configured Data.StyleColor text is inserted verbatim; missing entries use the default RGB values."
+function GetGameUserDirectory: WideString; // @addr 0x4C7CC0 @ida "void __usercall $name(unsigned __int16 **Result@<eax>);" @note "Returns a trailing directory separator."
+
+function ComputeMachineFingerprintCRC: Cardinal; // @addr $4C7E6C CRC32 of the C: volume serial and ANSI processor name. Native code ignores volume-query failure.
+
+function GetClipboardWideText: WideString; // @addr $4C8004 @ida "void __usercall $name(unsigned __int16 **Result@<eax>);"
+procedure SetClipboardWideText(Text: WideString); // @addr $4C8084
+procedure LogPresentationParameters; // @addr $4C8290
+
+{$IFDEF DECOMP_METADATA}
+type
+  // This value-object declaration advances DCC32's anonymous RTTI counter.
+  // Its position reproduces the display arrays' native names; original spelling is unknown.
+  PDisplayModeGR = ^TDisplayModeGR;
+
+  TDisplayModeArrayGR = array of TDisplayModeGR;
+{$ENDIF}
 
 implementation
 

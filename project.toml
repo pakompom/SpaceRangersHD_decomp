@@ -1,4 +1,5 @@
 [project]
+toolchain = "pasmatch"
 binary = "game/Rangers.exe"
 source = "source"
 cache = ".local"
@@ -16,5 +17,5 @@ library_sources = []
 library = ".local/toolchains/lib"
 executable = ".local/toolchains/bin/DCC32.EXE"
 wine = "wine"
-# Source-parsed shared sets; rebuilding prevents DCU-dependent alignment changes.
+# The October 2025 release uses unoptimized Delphi code generation.
 flags = ["-$O-", "-$R-", "-$Q-", "-$B-", "--codepage:65001,1251"]

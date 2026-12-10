@@ -13,19 +13,19 @@ type
     ImageKindY: TImageKindYGI; // @offset 0x125
     HalfAlpha: Boolean; // @offset 0x126
     SourceRGBA: Boolean; // @offset 0x127
+    procedure Clear; override; // @addr 0x4853D0 @note "Preserves the cache control and its key."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x485EBC
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4855D4 @note "Image is optional."
+    procedure Draw(ClipRect: TRect); override; // @addr 0x485AFC @ida "void __usercall $name(TSimpleImageGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "CenterFill is unimplemented on both axes."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x48587C @note "Requires Image; does not update SourceRGBA from the key suffix."
 
     constructor Create(Owner: TObjectGI); // @addr 0x4852F4 @ida "TSimpleImageGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x485384 @ida "void __usercall $name(TSimpleImageGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4853D0 @note "Preserves the cache control and its key."
     procedure SetImagePath(const ImagePath: WideString); // @addr 0x48540C @note "The RGBA key suffix enables SourceRGBA; keys shorter than four characters preserve the previous flag."
     function GetContentSize: TPoint; // @addr 0x4854C0 @ida "void __usercall $name(TSimpleImageGI *Self@<eax>, TPoint *Result@<edx>);"
     procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x48552C
     procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x485564
     procedure SetHalfAlpha(Value: Boolean); // @addr 0x48559C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4855D4 @note "Image is optional."
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x48587C @note "Requires Image; does not update SourceRGBA from the key suffix."
-    procedure Draw(ClipRect: TRect); override; // @addr 0x485AFC @ida "void __usercall $name(TSimpleImageGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "CenterFill is unimplemented on both axes."
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x485EBC
   end;
 
 implementation

@@ -13,11 +13,12 @@ type
     Position: TPointF; // @offset $08
     Color: Word; // @offset $10
     Alpha: Byte; // @offset $12
+    Gap13: array[0..0] of Byte; { @offset 19 }
     Velocity: TPointF; // @offset $14
     State: Byte; // @offset $1C
+    Gap1D: array[0..2] of Byte; { @offset 29 }
   end;
   TEsodaferPalette = array[0..2] of Word;
-  TEsodaferPalettes = array of TEsodaferPalette;
 
 var
   EsodaferPalettes: array of TEsodaferPalette; // @addr $8895A4
@@ -30,32 +31,38 @@ type
     LastParticle: PEsodaferParticle; // @offset $138
     Colors: TEsodaferPalette; // @offset $13C
     ProjectionBounds: TRect; // @offset $142
+    Gap152: array[0..5] of Byte; { @offset 338 }
     OriginalLength: Double; // @offset $158
     LengthScale: Double; // @offset $160
+    procedure UpdateHitTestBounds; override; // @addr $4F12C0
+    procedure SetPosition(Position: TPoint); override; // @addr $4F0EDC @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $4F1320 @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, TRect *Result@<edx>);"
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4F1450 @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Draw(ClipRect: TRect); override; // @addr $4F1EEC @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F0F20 @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F156C
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F0D8C @ida "TPSWeapon16Esodafer *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4F0E5C @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SetColors(Primary, Secondary, Tertiary: Word); // @addr $4F0E98
-    procedure SetPosition(Position: TPoint); override; // @addr $4F0EDC @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F0F20 @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, TPoint *Point@<edx>);"
+    procedure SetColors(Primary: Word; Secondary: Word; Tertiary: Word); // @addr $4F0E98
     procedure UpdateProjectionBounds; // @addr $4F0F74
-    procedure UpdateHitTestBounds; override; // @addr $4F12C0
-    function GetLocalBounds: TRect; override; // @addr $4F1320 @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PEsodaferParticle; // @addr $4F1384
     procedure ClearParticles; // @addr $4F13FC
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4F1450 @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F156C
-    procedure Draw(ClipRect: TRect); override; // @addr $4F1EEC @ida "void __usercall $name(TPSWeapon16Esodafer *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 procedure LoadEsodaferPalettes; // @addr $4F2120
+
+{$IFDEF DECOMP_METADATA}
+type
+  TEsodaferPalettes = array of TEsodaferPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875808
 // @unit-finalization $4F23E8
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4F0D8C TPSWeapon16Esodafer_Create }
 constructor TPSWeapon16Esodafer.Create(Owner: TObjectGI; APaletteIndex: Integer);

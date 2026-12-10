@@ -12,6 +12,7 @@ type
     Position: TPointF; // @offset $04
     Color: Word; // @offset $0C
     Alpha: Byte; // @offset $0E
+    GapF: array[0..0] of Byte; { @offset 15 }
     Velocity: TPointF; // @offset $10
     DelayTicks: Byte; // @offset $18
     MovementDelay: Byte; // @offset $19
@@ -20,17 +21,15 @@ type
   end;
 
   TMResonatorPalette = array[0..0] of Word;
-  TMResonatorPalettes = array of TMResonatorPalette;
   TGAISet = array[0..0] of WideString;
-  TMResonatorAnimationPaths = array of TGAISet;
 
 var
   MResonatorPalettes: array of TMResonatorPalette; // @addr $8895DC
   MResonatorAnimationPaths: array of TGAISet; // @addr $8895E0
 
 type
-  TPSWeapon09MResonator = class;
   TPSWeapon09BranchGI = class;
+  TPSWeapon09MResonator = class;
 
   TPSWeapon09MResonator = class(TPSWeaponGI) // @size $160
   public
@@ -43,17 +42,18 @@ type
     AnimationPosition: TPointF; // @offset $148
     AnimationVelocity: TPointF; // @offset $150
     Unknown158: Byte; // @offset $158
+    Gap159: array[0..2] of Byte; { @offset 345 }
     AnimationPath: WideString; // @offset $15C
+    procedure UpdateHitTestBounds; override; // @addr $4F82D4
+    procedure SetPosition(Position: TPoint); override; // @addr $4F824C @ida "void __usercall $name(TPSWeapon09MResonator *Self@<eax>, TPoint *Position@<edx>);"
+    procedure Invalidate; override; // @addr $4F8240 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4F88A8 @ida "void __usercall $name(TPSWeapon09MResonator *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F8288 @ida "void __usercall $name(TPSWeapon09MResonator *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F8350
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F80F8 @ida "TPSWeapon09MResonator *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4F81E0 @ida "void __usercall $name(TPSWeapon09MResonator *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Invalidate; override; // @addr $4F8240 @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4F824C @ida "void __usercall $name(TPSWeapon09MResonator *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F8288 @ida "void __usercall $name(TPSWeapon09MResonator *Self@<eax>, TPoint *Point@<edx>);"
-    procedure UpdateHitTestBounds; override; // @addr $4F82D4
     procedure ClearParticles; // @addr $4F8308
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F8350
-    procedure Draw(ClipRect: TRect); override; // @addr $4F88A8 @ida "void __usercall $name(TPSWeapon09MResonator *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
   TPSWeapon09BranchGI = class(TPSWeaponGI) // @size $148
@@ -64,29 +64,36 @@ type
     ParticleCapacity: Integer; // @offset $13C
     OriginalLength: Single; // @offset $140
     Unknown144: Byte; // @offset $144
+    Gap145: array[0..0] of Byte; { @offset 325 }
     ParticleColor: Word; // @offset $146
+    procedure UpdateHitTestBounds; override; // @addr $4F7860
+    procedure SetPosition(Position: TPoint); override; // @addr $4F77D8 @ida "void __usercall $name(TPSWeapon09BranchGI *Self@<eax>, TPoint *Position@<edx>);"
+    procedure Invalidate; override; // @addr $4F77CC @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4F7E58 @ida "void __usercall $name(TPSWeapon09BranchGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F7814 @ida "void __usercall $name(TPSWeapon09BranchGI *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F796C
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F770C @ida "TPSWeapon09BranchGI *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4F7790 @ida "void __usercall $name(TPSWeapon09BranchGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Invalidate; override; // @addr $4F77CC @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4F77D8 @ida "void __usercall $name(TPSWeapon09BranchGI *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F7814 @ida "void __usercall $name(TPSWeapon09BranchGI *Self@<eax>, TPoint *Point@<edx>);"
-    procedure UpdateHitTestBounds; override; // @addr $4F7860
     procedure ClearParticles; // @addr $4F7894
     procedure GrowParticles; // @addr $4F78DC
     function AddParticle: PMResonatorParticle; // @addr $4F7914
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F796C
-    procedure Draw(ClipRect: TRect); override; // @addr $4F7E58 @ida "void __usercall $name(TPSWeapon09BranchGI *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 procedure LoadMResonatorPalettes; // @addr $4F8B48
+
+{$IFDEF DECOMP_METADATA}
+type
+  TMResonatorPalettes = array of TMResonatorPalette;
+  TMResonatorAnimationPaths = array of TGAISet;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875838
 // @unit-finalization $4F8E68
 
-uses SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4F770C TPSWeapon09BranchGI_Create }
 constructor TPSWeapon09BranchGI.Create(Owner: TObjectGI; APaletteIndex: Integer);

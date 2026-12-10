@@ -9,20 +9,20 @@ type
   TLineGI = class(TObjectGI) // @size 0x124
   public
     Color: Cardinal; // @offset 0x120
+    procedure Clear; override; // @addr 0x484FD8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x485040
+    procedure Draw(ClipRect: TRect); override; // @addr 0x485124 @ida "void __usercall $name(TLineGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x485078
 
     constructor Create(Owner: TObjectGI); // @addr 0x484F3C @ida "TLineGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x484FA4 @ida "void __usercall $name(TLineGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x484FD8
     procedure SetColor(Value: Cardinal); // @addr 0x485008
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x485040
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x485078
     procedure LoadLineProperties(Block: TBlockParEC); // @addr 0x4850A0
-    procedure Draw(ClipRect: TRect); override; // @addr 0x485124 @ida "void __usercall $name(TLineGI *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 implementation
 
-uses Classes, GI_Main, GR_DX, GR_Main;
+uses GlobalsV, Classes, GI_Main, GR_DX, GR_Main;
 
 { @routine $484F3C TLineGI_Create }
 constructor TLineGI.Create(Owner: TObjectGI);

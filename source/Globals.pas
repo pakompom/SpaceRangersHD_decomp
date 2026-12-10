@@ -61,8 +61,6 @@ type
     LifetimeTurns: Integer; // @offset $0C
   end;
 
-  TPlayerMessagePresentations = array[0..10] of TMessagePlayerTypeGraph;
-
 var
   PlayerMessagePresentations: array[0..10] of TMessagePlayerTypeGraph = (
     (NormalImage: 'GalaxyN'; ActiveImage: 'GalaxyA'; PressedImage: 'GalaxyD'; LifetimeTurns: 10),
@@ -84,6 +82,7 @@ type
     Next: TMessagePlayer; // @offset 0x08
     Key: WideString; // @offset 0x0C
     Kind: Byte; // @offset 0x10
+    Gap11: array[0..2] of Byte; { @offset 17 }
     ImageNameOverride: WideString; // @offset 0x14
     NotificationSoundKind: Integer; // @offset 0x18  0: new message; 1: system liberation; some message kinds override it.
     Turn: Integer; // @offset 0x1C
@@ -92,6 +91,7 @@ type
     Button: TGraphButtonGI; // @offset 0x3C  Borrowed UI object, rebuilt after loading.
     WasRead: Boolean; // @offset 0x40
     NotificationSoundPlayed: Boolean; // @offset 0x41
+    Gap42: array[0..1] of Byte; { @offset 66 }
     // Targets are serialized as all three ship IDs, then all three planet IDs.
     // Prev, Next and Button are not serialized; both flags are persistent.
 
@@ -102,52 +102,6 @@ type
     function GetActiveImageName: WideString; // @addr 0x807664 @ida "void __usercall $name(TMessagePlayer *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetPressedImageName: WideString; // @addr 0x8076B8 @ida "void __usercall $name(TMessagePlayer *Self@<eax>, unsigned __int16 **Result@<edx>);"
   end;
-
-function FindScriptTemplateIndex(const Name: WideString): Integer; // @addr $808200 @note "Case-sensitive; returns -1 when absent. Requires the template list. Native callers include UI loading and script builtins."
-
-procedure CollectInactiveScriptTemplates(Dest: TList); // @addr $808268 @note "Clears Dest, borrows templates with ActiveScriptIndex < 0, then performs twice Count seeded swaps. Chaotic RNG mode ignores the seeds."
-
-procedure RecreateSpaceProcess(const ConfigName: WideString); // @addr $80727C
-function ShowPlayerTipOnce(Index: Integer): Boolean; // @addr $808394 @note "Sets the shown bit and enqueues localized Tips.00-style player text; returns whether a new tip was shown."
-function HasShownPlayerTip(Index: Integer): Boolean; // @addr $8084E4
-
-function SelectSpaceImageTemplateFromSeed(Kind: Integer; Seed: Cardinal): Integer; // @addr $808504 @note "Weighted selection restricted to Kind; returns 0 if no weight is available."
-function SelectSpaceImageTemplate(Kind: Integer): Integer; // @addr $8085E8
-function FindPlanetSpaceTemplateIndex(Style, StyleVariant: Integer): Integer; // @addr $809290 @note "Raises when no template matches the two SE.Planet.Style values."
-procedure HandleRuntimeExitCheck1; // @addr $808614 @note "Retained empty ExitScreenLoop test; assigned by Rangers.start to an otherwise unread hook."
-procedure HandleRuntimeExitCheck2; // @addr $808620 @note "Retained empty ExitScreenLoop test; assigned by Rangers.start to an otherwise unread hook."
-
-procedure InitializeScriptHostRuntime; // @addr 0x80147C
-procedure FinalizeScriptHostRuntime; // @addr 0x8015BC
-function ParseRobotMapRaceMask(Text: WideString): TOwnerMask; // @addr $80862C @ida "unsigned __int8 __usercall $name@<al>(unsigned __int16 *Text@<eax>);"
-function FindRobotMapById(MapId: Integer): Integer; // @addr $809238 Returns -1 for an unknown map.
-procedure InitializeRobotMapDefinitions; // @addr $808880
-procedure InitializeShipGreetingDefinitions; // @addr $809360
-procedure InitializeGovernmentGreetingDefinitions; // @addr $80F8FC
-procedure InitializePlanetAdvertDefinitions; // @addr $812B18
-procedure InitializeGlobalUiRuntime; // @addr 0x8018C8
-procedure FinalizeGlobalUiRuntime; // @addr 0x806884
-procedure ResetScriptHostRuntimeState; // @addr 0x807038
-function FindMessageLoop(Name: WideString): TMessageLoopGI; // @addr 0x8067C8 @note "Case-sensitive; returns nil when absent."
-procedure RunMainScreenStateLoop; // @addr 0x8072B4 @note "Consumes RequestedScreenId before each run; zero ends dispatch. StarMap, Film and arcade battle use RunContinuous."
-
-procedure SwapTurnFilms; // @addr $80737C Exchanges the producer and playback films.
-function GetInnermostScreenLoop: TMessageLoopGI; // @addr $8135E0 Follows ChildLoop from the current registered screen.
-function FindPlayerMessageExceptKinds(const Key: WideString; ExcludedKinds: TPlayerMessageKindSet; SkipLock: Boolean): TMessagePlayer; // @addr $807D74 @ida "TMessagePlayer *__usercall $name@<eax>(unsigned __int16 *Key@<eax>, unsigned __int16 ExcludedKinds@<dx>, bool SkipLock@<cl>);" Key is an optional substring; returned queue node is borrowed.
-function RemovePlayerMessagesExceptKinds(Key: WideString; ExcludedKinds: TPlayerMessageKindSet; SkipLock: Boolean): Boolean; // @addr $80793C @ida "bool __usercall $name@<al>(unsigned __int16 *Key@<eax>, unsigned __int16 ExcludedKinds@<dx>, bool SkipLock@<cl>);" Returns whether any queued message was removed.
-procedure ClearPersistentPlayerMessages; // @addr 0x80770C
-function CountPersistentPlayerMessages: Integer; // @addr 0x807788
-function IsPersistentPlayerMessageQueued(MessageEntry: TMessagePlayer; SkipLock: Boolean): Boolean; // @addr 0x8077F8
-procedure RemovePersistentPlayerMessage(MessageEntry: TMessagePlayer; SkipLock: Boolean); // @addr 0x807884 @note "Requires a queued node; unlinks and frees it."
-function FindPlayerBubbleByText(const Text: WideString; SkipLock: Boolean): TMessagePlayer; // @addr 0x8079F8 @note "Returns a borrowed queue node or nil."
-function FindPlayerBubbleByKey(const Key: WideString; SkipLock: Boolean): TMessagePlayer; // @addr 0x807A90 @note "Returns a borrowed queue node or nil."
-procedure RemovePlayerBubblePages(const Prefix: WideString; FirstPage: Integer); // @addr $807C0C @note "Removes matching prefix keys whose integer suffix is at least FirstPage; leaves unnumbered keys alone."
-procedure RemovePlayerBubbleByKey(const Key: WideString); // @addr 0x807B28 @note "Removes only the first exact match."
-function CreatePersistentPlayerMessage: TMessagePlayer; // @addr 0x807E30 @note "Appends a new node owned by the global message queue."
-function AddOrUpdatePlayerBubble(Kind: Byte; Turn: Integer; const Text, Key: WideString): TMessagePlayer; // @addr 0x807ECC @note "Returns a borrowed queue node. An existing key updates kind/turn and nonempty text; otherwise an exact text match is returned unchanged."
-procedure PruneExpiredPersistentPlayerMessages; // @addr 0x808044
-
-var
 
 var
   MainMenuScreen: TfMainForm; // @addr 0x88BEC4
@@ -187,10 +141,8 @@ var
   LoadQuestScreen: TfLoadQuest; // @addr 0x88BF4C
   LoadArcadeScreen: TfLoadAB; // @addr $88BF50
   AchievementsScreen: TfAchievements; // @addr $88BF54 Native UI shutdown does not free this screen.
-var
   SpaceViewPosition: TPointF; // @addr $88BF58 Map scroll offset and scene sound attenuation origin.
   FilmCameraFollow: Boolean; // @addr $88BF60
-var
 
   TalkShip: TShip; // @addr 0x88BF64
   TalkPlanet: TPlanet; // @addr $88BF68 Planet dialogue target, assigned by TPlanet.RequestDialog.
@@ -199,7 +151,6 @@ var
   TalkAmount: Integer; // @addr $88BF70 Negotiated amount; ShowPlayerDialogue overwrites it only for positive inputs.
   TalkResponse: Byte; // @addr $88BF74 Response selected by the conversation UI.
   TalkText: WideString; // @addr $88BF78 Message supplied to the conversation UI.
-var
   ScriptUseItem: TItem; // @addr $88BF7C Item currently executing OnUse; native runner clears it after success.
   ScriptItemContextStack: TList; // @addr $88BF80
   ScriptItemInfoContextStack: TList; // @addr $88BF84
@@ -209,61 +160,47 @@ var
   ScriptActionParamStack: TList; // @addr $88BF94
   ScriptActionTypeStack: TList; // @addr $88BF98
   ScreenLoadMode: Byte; // @addr $88BF9C @note "Startup sets 0, or 3 for a screen with composite loading assets."
-var
 
   ScriptTemplates: TList; // @addr $88BFA0 @note "Owns native TScriptTemplUnit entries."
   SharedScriptVariables: TVarArrayEC; // @addr $88BFA4 @note "Shared scope used by script compilation, execution and text-quest external parameters."
   GlobalScriptVariables: TVarArrayEC; // @addr $88BFA8 @note "Persistent script globals, initially GRunFrom and GRunStar."
   ScriptTemplateStartRequested: Boolean; // @addr $88BFAC Set by script condition code; checked after running each inactive template.
   LastLoadedPlayerName: WideString; // @addr $88BFB0 Assigned by TPlayer.LoadFromBuffer; broader UI-cache role unresolved.
-var
   ReloadScriptTemplates: Boolean = True; // @addr $881FAC @note "Native initial value is True. Reset sets this flag; UI initialization reloads script and ship templates then clears it."
   ReloadModsRequested: Boolean = False; // @addr $881FB0
   StandaloneQuestMode: Boolean = False; // @addr $881FB4 @note "The quest selector sets True; planet/government/script launches set False. Guards campaign quest checks and turn advancement."
   ScannerTarget: TObject = nil; // @addr $881FB8 Borrowed target passed from the star map to the scanner screen.
   ScriptDialogIndex: Integer = -1; // @addr $881FBC Selected script dialogue; -1 while resolving a dialogue variable.
-var
   AwardSubject: TObject = nil; // @addr $881FC0 Borrowed ship selected by inventory, scanner or ranger ranking for the medals screen.
   PlayerStarDayPrepared: Boolean = False; // @addr 0x881FC4
-var
   PreviousFilmActivity: Cardinal = 0; // @addr $881FC8
   FilmSoundEffectsEnabled: Boolean = True; // @addr $881FCC Temporarily disabled while the film slider seeks through steps.
   TurnCalculationThread: TThreadCalc = nil; // @addr $881FD0 @note "Owned here; ThreadCalc and Rangers access it through the imported reference cell."
   DefaultArcadeLaserEffect: WideString = 'Laser.W1'; // @addr $881FD4 Native default; callers remain to be identified.
   DefaultArcadeHitEffect: WideString = 'Anim.H1'; // @addr $881FD8 Native default; callers remain to be identified.
   DefaultArcadeExplosionEffect: WideString = 'Anim.E1'; // @addr $881FDC Native default; callers remain to be identified.
-var
   FilmHistory: TFilmFile = nil; // @addr 0x881FE0
   CacheLoader: TCacheLoader = nil; // @addr 0x881FE4
-var
   SaveManagerMode: TSaveManagerMode = smmLoad; // @addr 0x881FE8
   TalkRequestEvent: Cardinal = 0; // @addr $881FEC @note "Auto-reset event: ship/planet turn workers request a player conversation."
   TalkCompletedEvent: Cardinal = 0; // @addr $881FF0 @note "Auto-reset event signaled when the star-map UI returns from conversation."
   ScriptUiRequestEvent: Cardinal = 0; // @addr $881FF4 @note "Raised by the turn thread when requesting a UI-side conversation."
   ScriptUiAbortEvent: Cardinal = 0; // @addr $881FF8 @note "Aborts a pending turn-thread conversation wait; the worker returns False."
   PlanetRenderTemplates: TList = nil; // @addr $881FFC Owns TPlanetTempl instances.
-var
   MinimapFrameCounter: Integer = 0; // @addr $882000 Film/star-map draw cadence; reset by manual minimap scrolling.
   Skip1C: Boolean = False; // @addr $882004
   SkipVideo: Boolean = False; // @addr $882008
   SkipIntro: Boolean = False; // @addr $88200C
-var
   NewGameGenerationThread: TThreadCreateNewGame; // @addr 0x88BFB4
   ShownPlayerTips: Cardinal; // @addr $88BFB8 Bit mask; native shifts use the low five bits of the tip index.
-var
   StarMapWeaponPanelOpen: Boolean; // @addr $88BFBC Toggled by TfStarMap.ToggleWeaponPanelClicked; reset on arcade exit.
-var
 
   PrimaryFilm: TEFilm; // @addr 0x88BFC0
   SecondaryFilm: TEFilm; // @addr 0x88BFC4
-var
   TrailingFilmEffects: TEFilmEnd; // @addr $88BFC8 Native shared trailing-effect owner.
-var
 
   SpaceProcess: TProcessSE; // @addr $88BFCC
-var
   ActiveLoadBuffer: TBufEC; // @addr 0x88BFD0 @note "Borrowed during LoadGameFromFile; exposed for progress reporting."
-var
 
   PersistentPlayerMessageLock: TCriticalSection; // @addr $88BFD4
   FirstPersistentPlayerMessage: TMessagePlayer; // @addr 0x88BFD8
@@ -273,9 +210,8 @@ var
   ArcadeHitSounds: array of WideString; // @addr $88BFE8 ABSound.Hit values.
   ArcadeWeaponFirstSounds: array[0..17] of WideString; // @addr $88BFEC ABSound.WeaponFirst.
   ArcadeWeaponLoopSounds: array[0..17] of WideString; // @addr $88C034 ABSound.WeaponLoop entries, after the time value.
-var
   ArcadeWeaponLoopTicks: array[0..17] of Integer; // @addr $88C07C First configured value divided by 20; -1 when absent.
-  RaceShipTemplates: array[0..7, 0..5] of TObjectSE; // @addr $88C0C4 @note "Retained SE.Ship templates indexed by race and six ordinary ship kinds."
+  RaceShipTemplates: array[0..7] of array[0..5] of TObjectSE; // @addr $88C0C4 @note "Retained SE.Ship templates indexed by race and six ordinary ship kinds."
   BlazerShipTemplates: array[0..7] of TObjectSE; // @addr $88C184
   KellerShipTemplates: array[0..7] of TObjectSE; // @addr $88C1A4
   TerronShipTemplates: array[0..7] of TObjectSE; // @addr $88C1C4
@@ -295,6 +231,7 @@ type
     PlanetRace: TOwnerMask; // @offset $1C Empty mask means Any.
     PlayerRace: TOwnerMask; // @offset $1D Empty mask means Any.
     PlayerStatus: TRobotMapPlayerStatuses; // @offset $1E Empty mask means Any.
+    Gap1F: array[0..0] of Byte; { @offset 31 }
     MinWins: Integer; // @offset $20
     MaxWins: Integer; // @offset $24
     Reiteration: Integer; // @offset $28
@@ -317,6 +254,8 @@ var
   RobotMapDefinitions: array of TRobotMap; // @addr $88C20C
 
 type
+
+  PPlanetAdvertDefinition = ^TPlanetAdvtGroup;
   // Native record RTTI at $8012AC.
   TShipGreetingsInfo = record // @size $88
     Name: WideString; // @offset $00
@@ -336,6 +275,7 @@ type
     ShipFlyToPlayer: Byte; // @offset $14
     PlayerFlyToShip: Byte; // @offset $15
     PlayerIsShipBad: Byte; // @offset $16
+    Gap17: array[0..0] of Byte; { @offset 23 }
     ShipTurnBeforeEndOrder: TGreetingCountMask; // @offset $18
     PlayerTurnBeforeEndOrder: TGreetingCountMask; // @offset $1A
     ShipBadTurnBeforeEndOrder: TGreetingCountMask; // @offset $1C
@@ -360,6 +300,7 @@ type
     ShipGoodsTypeCnt: TGreetingCountMask; // @offset $30
     PlayerGoodsTypeCnt: TGreetingCountMask; // @offset $32
     ShipMayScanPlayer: Byte; // @offset $34
+    Gap35: array[0..0] of Byte; { @offset 53 }
     RangerInCurStar: TGreetingCountMask; // @offset $36
     PirateInCurStar: TGreetingCountMask; // @offset $38
     KlingInCurStar: TGreetingCountMask; // @offset $3A
@@ -376,6 +317,7 @@ type
     LastPlanetEconomy: TGreetingMask; // @offset $48
     LastPlanetGovernment: TGreetingMask; // @offset $49
     LastPlanetInCurStar: Byte; // @offset $4A
+    Gap4B: array[0..0] of Byte; { @offset 75 }
     LastPlanetDistToShipInTurn: TGreetingCountMask; // @offset $4C
     RangerInLastPlanetStar: TGreetingCountMask; // @offset $4E
     PirateInLastPlanetStar: TGreetingCountMask; // @offset $50
@@ -403,6 +345,7 @@ type
     KlingInToStar: TGreetingCountMask; // @offset $6C
     WarriorInToStar: TGreetingCountMask; // @offset $6E
     TransportInToStar: TGreetingCountMask; // @offset $70
+    Gap72: array[0..1] of Byte; { @offset 114 }
     ItemType: WideString; // @offset $74
     ShipNeedInItem: Byte; // @offset $78
     ToShipType: TGreetingMask; // @offset $79
@@ -471,6 +414,7 @@ type
     CoalitionAlreadyDefeated: Byte; // @offset $3F
     DominatorsAlreadyDefeated: Byte; // @offset $40
     PlayerPirateRank: TGreetingMask; // @offset $41
+    Gap42: array[0..1] of Byte; { @offset 66 }
   end;
 
   // Native record RTTI at $801304.
@@ -481,6 +425,7 @@ type
     War: Integer; // @offset $0C Clamped to -1..1.
     Goods: Byte; // @offset $10 0..7, or 42 when absent/unrecognized.
     Owner: TOwnerMask; // @offset $11
+    Gap12: array[0..1] of Byte; { @offset 18 }
   end;
 
   // Native record-layout RTTI at $801360; object preserves anonymous numbering.
@@ -499,18 +444,61 @@ type
     Lists: array of TPlanetAdvtList; // @offset $14
   end;
 
-  PPlanetAdvertDefinition = ^TPlanetAdvtGroup;
-
 var
   ShipGreetingDefinitions: array of TShipGreetingsInfo; // @addr $88C210
-var
   ShipGreetingCount: Integer; // @addr $88C214
   GovernmentGreetingDefinitions: array of TGovGreetingsInfo; // @addr $88C218
-var
   GovernmentGreetingCount: Integer; // @addr $88C21C
   PlanetAdvertDefinitions: array of TPlanetAdvtGroup; // @addr $88C220
 
+procedure InitializeScriptHostRuntime; // @addr 0x80147C
+procedure FinalizeScriptHostRuntime; // @addr 0x8015BC
+procedure InitializeGlobalUiRuntime; // @addr 0x8018C8
+function FindMessageLoop(Name: WideString): TMessageLoopGI; // @addr 0x8067C8 @note "Case-sensitive; returns nil when absent."
+procedure FinalizeGlobalUiRuntime; // @addr 0x806884
+procedure ResetScriptHostRuntimeState; // @addr 0x807038
+
+procedure RecreateSpaceProcess(const ConfigName: WideString); // @addr $80727C
+procedure RunMainScreenStateLoop; // @addr 0x8072B4 @note "Consumes RequestedScreenId before each run; zero ends dispatch. StarMap, Film and arcade battle use RunContinuous."
+
+procedure SwapTurnFilms; // @addr $80737C Exchanges the producer and playback films.
+procedure ClearPersistentPlayerMessages; // @addr 0x80770C
+function CountPersistentPlayerMessages: Integer; // @addr 0x807788
+function IsPersistentPlayerMessageQueued(MessageEntry: TMessagePlayer; SkipLock: Boolean): Boolean; // @addr 0x8077F8
+procedure RemovePersistentPlayerMessage(MessageEntry: TMessagePlayer; SkipLock: Boolean); // @addr 0x807884 @note "Requires a queued node; unlinks and frees it."
+function RemovePlayerMessagesExceptKinds(Key: WideString; ExcludedKinds: TPlayerMessageKindSet; SkipLock: Boolean): Boolean; // @addr $80793C @ida "bool __usercall $name@<al>(unsigned __int16 *Key@<eax>, unsigned __int16 ExcludedKinds@<dx>, bool SkipLock@<cl>);" Returns whether any queued message was removed.
+function FindPlayerBubbleByText(const Text: WideString; SkipLock: Boolean): TMessagePlayer; // @addr 0x8079F8 @note "Returns a borrowed queue node or nil."
+function FindPlayerBubbleByKey(const Key: WideString; SkipLock: Boolean): TMessagePlayer; // @addr 0x807A90 @note "Returns a borrowed queue node or nil."
+procedure RemovePlayerBubbleByKey(const Key: WideString); // @addr 0x807B28 @note "Removes only the first exact match."
+procedure RemovePlayerBubblePages(const Prefix: WideString; FirstPage: Integer); // @addr $807C0C @note "Removes matching prefix keys whose integer suffix is at least FirstPage; leaves unnumbered keys alone."
+function FindPlayerMessageExceptKinds(const Key: WideString; ExcludedKinds: TPlayerMessageKindSet; SkipLock: Boolean): TMessagePlayer; // @addr $807D74 @ida "TMessagePlayer *__usercall $name@<eax>(unsigned __int16 *Key@<eax>, unsigned __int16 ExcludedKinds@<dx>, bool SkipLock@<cl>);" Key is an optional substring; returned queue node is borrowed.
+function CreatePersistentPlayerMessage: TMessagePlayer; // @addr 0x807E30 @note "Appends a new node owned by the global message queue."
+function AddOrUpdatePlayerBubble(Kind: Byte; Turn: Integer; const Text: WideString; const Key: WideString): TMessagePlayer; // @addr 0x807ECC @note "Returns a borrowed queue node. An existing key updates kind/turn and nonempty text; otherwise an exact text match is returned unchanged."
+procedure PruneExpiredPersistentPlayerMessages; // @addr 0x808044
+
+function FindScriptTemplateIndex(const Name: WideString): Integer; // @addr $808200 @note "Case-sensitive; returns -1 when absent. Requires the template list. Native callers include UI loading and script builtins."
+
+procedure CollectInactiveScriptTemplates(Dest: TList); // @addr $808268 @note "Clears Dest, borrows templates with ActiveScriptIndex < 0, then performs twice Count seeded swaps. Chaotic RNG mode ignores the seeds."
+function ShowPlayerTipOnce(Index: Integer): Boolean; // @addr $808394 @note "Sets the shown bit and enqueues localized Tips.00-style player text; returns whether a new tip was shown."
+function HasShownPlayerTip(Index: Integer): Boolean; // @addr $8084E4
+
+function SelectSpaceImageTemplateFromSeed(Kind: Integer; Seed: Cardinal): Integer; // @addr $808504 @note "Weighted selection restricted to Kind; returns 0 if no weight is available."
+function SelectSpaceImageTemplate(Kind: Integer): Integer; // @addr $8085E8
+procedure HandleRuntimeExitCheck1; // @addr $808614 @note "Retained empty ExitScreenLoop test; assigned by Rangers.start to an otherwise unread hook."
+procedure HandleRuntimeExitCheck2; // @addr $808620 @note "Retained empty ExitScreenLoop test; assigned by Rangers.start to an otherwise unread hook."
+function ParseRobotMapRaceMask(Text: WideString): TOwnerMask; // @addr $80862C @ida "unsigned __int8 __usercall $name@<al>(unsigned __int16 *Text@<eax>);"
+procedure InitializeRobotMapDefinitions; // @addr $808880
+function FindRobotMapById(MapId: Integer): Integer; // @addr $809238 Returns -1 for an unknown map.
+function FindPlanetSpaceTemplateIndex(Style: Integer; StyleVariant: Integer): Integer; // @addr $809290 @note "Raises when no template matches the two SE.Planet.Style values."
+procedure InitializeShipGreetingDefinitions; // @addr $809360
+procedure InitializeGovernmentGreetingDefinitions; // @addr $80F8FC
+procedure InitializePlanetAdvertDefinitions; // @addr $812B18
+function GetInnermostScreenLoop: TMessageLoopGI; // @addr $8135E0 Follows ChildLoop from the current registered screen.
+
+{$IFDEF DECOMP_METADATA}
 type
+
+  TPlayerMessagePresentations = array[0..10] of TMessagePlayerTypeGraph;
   TGovernmentGreetingDefinitions = array of TGovGreetingsInfo;
 
   TShipGreetingDefinitions = array of TShipGreetingsInfo;
@@ -526,6 +514,7 @@ type
   TRobotMapDefinitions = array of TRobotMap;
 
   TPlanetSpaceTemplates = array of TPlanetSpaceTemplate;
+{$ENDIF}
 
 implementation
 

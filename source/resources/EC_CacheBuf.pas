@@ -19,10 +19,10 @@ type
   TCBufEC = class(TCacheDataEC) // @size 0x24
   public
     Buffer: TBufEC; // @offset 0x20
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x4E8700 @note "Ignores LoadOption; ResidentBytes is not updated."
 
     constructor Create; // @addr 0x4E866C @ida "TCBufEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x4E86B0 @ida "void __usercall $name(TCBufEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x4E8700 @note "Ignores LoadOption; ResidentBytes is not updated."
   end;
 
 function AcquireOrCreateBuffer(Control: TCacheControlEC): TCBufEC; // @addr 0x4E8614 @note "Rewinds the shared buffer."

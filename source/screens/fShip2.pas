@@ -2,11 +2,10 @@ unit fShip2;
 // Unit bracket (inferred): .text 0x006D34E0..0x006F720D; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses EC_CacheFont, aGalaxy, Classes, EC_BlockPar, GI_GAI, GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GI_MessageLoop, GI_Panel, GI_Window, GI_Zone, GR_Sound, Types, aItem, aNormalShip, aPlayer, aShip, fPanelMain;
+uses aConst, EC_CacheFont, aGalaxy, Classes, EC_BlockPar, GI_GAI, GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GI_MessageLoop, GI_Panel, GI_Window, GI_Zone, GR_Sound, Types, aItem, aNormalShip, aPlayer, aShip, fPanelMain;
 
 type
-  TArtefactSlotZones = array of TZoneGI;
+  {$Z4}
 
   TPlayerHoldKind = (phkEmpty=0, phkGoods=1, phkEquipment=2, phkArtefact=3); // @size 0x4
   TPlayerHoldSort = (phsType=0, phsSize=1, phsPrice=2); // @size 0x4
@@ -15,20 +14,19 @@ type
   public
     Kind: TPlayerHoldKind; // @offset 0x04
     GoodsIndex: Byte; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     ItemId: Integer; // @offset 0x0C
     DisplayOrder: Integer; // @offset 0x10
     Item: TItem; // @offset 0x14
     Retained: Boolean; // @offset 0x18
-    // Item is borrowed. Retained marks entries still present during a hold refresh.
+    Gap19: array[0..2] of Byte; { @offset 25 }
   end;
 
   TfShip2 = class(TMessageLoopGIWithMainPanel) // @size 0x588
   public
-    function CanUseLocalStorage: Boolean; // @addr $6D8F0C Native Self/result stack ordering establishes this as a method.
-    function GetLocalStorageOwner: TObject; // @addr $6D8F6C Borrows the current planet or docked ship.
-    function SlotToTip(SlotName: WideString): Byte; // @addr 0x6DB4B8 @note "Matches the second underscore-delimited component against eight equipment slot names; raises on no match."
-    PlayServiceAnimations: Boolean; // @offset $D5 Restarts active hull/equipment repair animations on the next OnOpen.
     FlagD4: Boolean; // @offset $D4 Gates star-map input and selects OnOpen item-script events; full meaning unresolved.
+    PlayServiceAnimations: Boolean; // @offset $D5 Restarts active hull/equipment repair animations on the next OnOpen.
+    GapD6: array[0..1] of Byte; { @offset 214 }
     ItemInfoWindow: TWindowGI; // @offset 0xD8
     ItemImage: TImageGI; // @offset 0xDC
     ItemNameLabel: TLabelGI; // @offset 0xE0
@@ -41,118 +39,218 @@ type
     FreeSkillPointsLabel: TLabelGI; // @offset 0xFC
     ExperienceLabel: TLabelGI; // @offset 0x100
     SkillImages: array[0..5] of TImageGI; // @offset 0x104
+
+    SkillImagesP: array[0..5] of TImageGI; // @offset $11C
+    SkillImagesN: array[0..5] of TImageGI; // @offset $134
     SkillPanels: array[0..5] of TPanelGI; // @offset 0x14C
     SkillImageRestTop: array[0..5] of Integer; // @offset 0x164
     SkillButtons: array[0..5] of TGraphButtonGI; // @offset 0x17C
     SkillValueLabels: array[0..5] of TLabelGI; // @offset 0x194
-    HoldSlotZones: array[0..5] of TZoneGI; // @offset 0x1DC
-    BackgroundBuffer: TGraphBufGI; // @offset 0x338
-    RewardsBuffer: TGraphBufGI; // @offset 0x340
-    RewardsWindow: TWindowGI; // @offset $344 Verified by InitializeLayout assigning RewardWnd.
-    SelectedHoldKind: TPlayerHoldKind; // @offset $34C Reset by the main menu's New handler.
-    SelectedGoodsIndex: Byte; // @offset $350 Selected goods type.
-    SelectedGoodsQuantity: Integer; // @offset $354 Selected goods quantity.
-    SelectedGoodsCost: Integer; // @offset $358 Total purchase cost of the selected goods.
-    ItemImageCenter: TPoint; // @offset $398 Used by the shared item/arena hover panels.
-    ItemSizeLabelPosition: TPoint; // @offset $3A0 Offset from the information window's bottom.
-    ItemPriceLabelPosition: TPoint; // @offset $3A8 Offset from the information window's bottom.
-    ItemRaceImagePosition: TPoint; // @offset $3B0 Offset from the information window's bottom-right corner.
-    SelectedHoldItem: TItem; // @offset $35C Selected equipment or artefact; nil for goods.
-
-    PreserveSpaceMusic: Boolean; // @offset $3BD Suppresses space-music changes in SelectMusic.
-    Flag3BC: Boolean; // @offset $3BC Accumulated across modal ship-screen reopenings; full meaning unresolved.
-    PropertyHintRightEdge: Integer; // @offset $47C Captured RankWnd left edge; the scanner positions its property window immediately to its left.
-    ShipToInspect: TShip; // @offset $49C Native OnOpen selects this ship when non-nil.
-    ShipLoopSound: TSoundBufferControl; // @offset $48C
-    ScriptVideoStartedAt: Cardinal; // @offset $480
-    ScriptVideoTimer: PCallbackTimerGI; // @offset $484
-    RemoteHoldMode: Boolean; // @offset $4A4 Native constructor initializes False; meaning unresolved.
-
-    SkillImagesP: array[0..5] of TImageGI; // @offset $11C
-    SkillImagesN: array[0..5] of TImageGI; // @offset $134
     SkillProgressImages: array[0..5] of TImageGI; // @offset $1AC
     SkillGainImages: array[0..5] of TImageGI; // @offset $1C4
+    HoldSlotZones: array[0..5] of TZoneGI; // @offset 0x1DC
+    EquipmentSlotZones: array[0..7] of array[0..4] of TZoneGI; // @offset $1F4 Five slots per equipment category.
+    EquipmentSlotAnimations: array[0..7] of array[0..4] of TgaiGI; // @offset $294 Five slots per equipment category.
+    ArtefactSlotZones: array of TZoneGI; // @offset $334 Dynamically sized to the ship's artefact slot count.
+    BackgroundBuffer: TGraphBufGI; // @offset 0x338
     ExitButton: TGraphButtonGI; // @offset $33C
+    RewardsBuffer: TGraphBufGI; // @offset 0x340
+    RewardsWindow: TWindowGI; // @offset $344 Verified by InitializeLayout assigning RewardWnd.
+
+    HoldFirstIndex: Integer; // @offset $348
+    SelectedHoldKind: TPlayerHoldKind; // @offset $34C Reset by the main menu's New handler.
+    SelectedGoodsIndex: Byte; // @offset $350 Selected goods type.
+    Gap351: array[0..2] of Byte; { @offset 849 }
+    SelectedGoodsQuantity: Integer; // @offset $354 Selected goods quantity.
+    SelectedGoodsCost: Integer; // @offset $358 Total purchase cost of the selected goods.
+    SelectedHoldItem: TItem; // @offset $35C Selected equipment or artefact; nil for goods.
+    SelectedHoldOrigin: Integer; // @offset $360 Zero is ship inventory; nonzero returns to local storage.
+    SelectedHoldSlot: Integer; // @offset $364 Original hold/storage index; negative values encode equipment slots as -slot-1.
+    SelectedHoldUsesDisplayOrder: Boolean; // @offset $368 Interpret SelectedHoldSlot as a persistent display order.
+    Gap369: array[0..2] of Byte; { @offset 873 }
+    RightPanelSlideTimer: PCallbackTimerGI; // @offset $36C
+    RightPanelSlideStep: Integer; // @offset $370
     PanelSlideWidth: Integer; // @offset $374
     RightPanelRestLeft: Integer; // @offset $378
     DestrPanelSlideWidth: Integer; // @offset $37C
     DestrPanelRestLeft: Integer; // @offset $380
-    ShipImageCenter: TPoint; // @offset $390
-    GateLeftRestLeft: Integer; // @offset $3DC
-    GateRightRestLeft: Integer; // @offset $3E0
-    UseLeftRestLeft: Integer; // @offset $3EC
-    UseRightRestLeft: Integer; // @offset $3F0
-    StorageImages: array[0..20] of TImageGI; // @offset $410
-    StorageUpButton: TGraphButtonGI; // @offset $464
-    StoragePanelSlideHeight: Integer; // @offset $470
-    StoragePanelRestTop: Integer; // @offset $474
-    SavedCaptainFrame: Integer; // @offset $494
-    RemoteHoldVisible: Boolean; // @offset $498
-    RemoteHoldImages: array[0..54] of TImageGI; // @offset $4A8
-
-    HoldFirstIndex: Integer; // @offset $348
-    HoldScrollTimer: PCallbackTimerGI; // @offset $488
-    RemoteHoldFirstOrder: Integer; // @offset $584
-    StorageSlideTimer: PCallbackTimerGI; // @offset $468
-    GateSlideTimer: PCallbackTimerGI; // @offset $3D4
-    UseSlideTimer: PCallbackTimerGI; // @offset $3E4
-    StorageSlideOffset: Integer; // @offset $46C
-    StorageFirstSlot: Integer; // @offset $478
-    SavedShipExperience: Integer; // @offset $4A0
     NativeTimer384: PCallbackTimerGI; // @offset $384
     ItemInfoHideTimer: PCallbackTimerGI; // @offset $388
     PropertyInfoHideTimer: PCallbackTimerGI; // @offset $38C
+    ShipImageCenter: TPoint; // @offset $390
+    ItemImageCenter: TPoint; // @offset $398 Used by the shared item/arena hover panels.
+    ItemSizeLabelPosition: TPoint; // @offset $3A0 Offset from the information window's bottom.
+    ItemPriceLabelPosition: TPoint; // @offset $3A8 Offset from the information window's bottom.
+    ItemRaceImagePosition: TPoint; // @offset $3B0 Offset from the information window's bottom-right corner.
+    DisplayedItemKey: Integer; // @offset $3B8 Zero for no item, Good+1 for hold goods, or an item pointer for equipment/storage.
+    Flag3BC: Boolean; // @offset $3BC Accumulated across modal ship-screen reopenings; full meaning unresolved.
+
+    PreserveSpaceMusic: Boolean; // @offset $3BD Suppresses space-music changes in SelectMusic.
+    Gap3BE: array[0..1] of Byte; { @offset 958 }
+    SelectedReward: Integer; // @offset $3C0
+    MoneyWarningVisible: Boolean; // @offset $3C4
+    Gap3C5: array[0..2] of Byte; { @offset 965 }
+    MoneyWarningTicks: Integer; // @offset $3C8
     MoneyWarningTimer: PCallbackTimerGI; // @offset $3CC
+    HoveredEquipmentAnimation: TgaiGI; // @offset $3D0
+    GateSlideTimer: PCallbackTimerGI; // @offset $3D4
+    GateSlideOffset: Integer; // @offset $3D8
+    GateLeftRestLeft: Integer; // @offset $3DC
+    GateRightRestLeft: Integer; // @offset $3E0
+    UseSlideTimer: PCallbackTimerGI; // @offset $3E4
+    UseSlideOffset: Integer; // @offset $3E8
+    UseLeftRestLeft: Integer; // @offset $3EC
+    UseRightRestLeft: Integer; // @offset $3F0
     UsePanelSlideTimer: PCallbackTimerGI; // @offset $3F4
+    UsePanelSlideOffset: Integer; // @offset $3F8
+    Gap3FC: array[0..7] of Byte; { @offset 1020 }
     SpecialSlot1Timer: PCallbackTimerGI; // @offset $404
     SpecialSlot2Timer: PCallbackTimerGI; // @offset $408
     SpecialSlot3Timer: PCallbackTimerGI; // @offset $40C
-    RightPanelSlideTimer: PCallbackTimerGI; // @offset $36C
-    GateSlideOffset: Integer; // @offset $3D8
-    UseSlideOffset: Integer; // @offset $3E8
-    constructor Create; // @addr 0x6D4780 @ida "TfShip2 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x6D4828 @ida "void __usercall $name(TfShip2 *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure ProcessWindowMessage(Message, WParam: Cardinal; LParam: Integer); override; // @addr 0x6F4C98
+    StorageImages: array[0..20] of TImageGI; // @offset $410
+    StorageUpButton: TGraphButtonGI; // @offset $464
+    StorageSlideTimer: PCallbackTimerGI; // @offset $468
+    StorageSlideOffset: Integer; // @offset $46C
+    StoragePanelSlideHeight: Integer; // @offset $470
+    StoragePanelRestTop: Integer; // @offset $474
+    StorageFirstSlot: Integer; // @offset $478
+    PropertyHintRightEdge: Integer; // @offset $47C Captured RankWnd left edge; the scanner positions its property window immediately to its left.
+    ScriptVideoStartedAt: Cardinal; // @offset $480
+    ScriptVideoTimer: PCallbackTimerGI; // @offset $484
+    HoldScrollTimer: PCallbackTimerGI; // @offset $488
+    ShipLoopSound: TSoundBufferControl; // @offset $48C
+    HighlightRepairableEquipment: Boolean; // @offset $490
+    Gap491: array[0..2] of Byte; { @offset 1169 }
+    SavedCaptainFrame: Integer; // @offset $494
+    RemoteHoldVisible: Boolean; // @offset $498
+    Gap499: array[0..2] of Byte; { @offset 1177 }
+    ShipToInspect: TShip; // @offset $49C Native OnOpen selects this ship when non-nil.
+    SavedShipExperience: Integer; // @offset $4A0
+    RemoteHoldMode: Boolean; // @offset $4A4 Native constructor initializes False; meaning unresolved.
+    Gap4A5: array[0..2] of Byte; { @offset 1189 }
+    RemoteHoldImages: array[0..54] of TImageGI; // @offset $4A8
+    RemoteHoldFirstOrder: Integer; // @offset $584
+    procedure ProcessWindowMessage(Message: Cardinal; WParam: Cardinal; LParam: Integer); override; // @addr 0x6F4C98
     procedure OnOpen; override; // @addr 0x6D6574
     procedure OnClose; override; // @addr 0x6D8A28
     procedure ProcessCallbackTimers; override; // @addr 0x6F4C58
     procedure SelectMusic; override; // @addr 0x6F4CF0
-    procedure AdvanceScriptVideo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6EA98C
-    function StopScriptVideo: Boolean; // @addr $6EAA44 Returns whether a video timer was active.
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x6E5988 @ida "void __userpurge $name(TfShip2 *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
     procedure InitializeLayout; override; // @addr 0x6D4868
     procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x6DFFB8
     function GetActionParentLoop: TMessageLoopGI; override; // @addr 0x6F716C
     procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x6F7188
-    procedure LayoutItemInfo(Window: TWindowGI; Title, Text: TLabelGI; KeepMinimumHeight, WordWrap: Boolean; MinimumWidth: Integer); // @addr $6EDEC0
-    procedure LayoutObjectInfo(Window: TWindowGI; Title: TLabelGI; Left1, Right1, Left2, Right2, Left3, Right3, Left4, Right4, Left5, Right5, Left6, Right6, Left7, Right7, Left8, Right8: TLabelGI; Emblem: TObjectGI; KeepMinimumHeight: Boolean; MinimumWidth: Integer); // @addr $6EE380 Two-column planet/ship statistics, shared with live and recorded star-map panels.
+    constructor Create; // @addr 0x6D4780 @ida "TfShip2 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x6D4828 @ida "void __usercall $name(TfShip2 *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    function CanUseLocalStorage: Boolean; // @addr $6D8F0C Native Self/result stack ordering establishes this as a method.
+    function GetLocalStorageOwner: TObject; // @addr $6D8F6C Borrows the current planet or docked ship.
+    procedure RefreshRewards(Ship: TNormalShip); // @addr $6D8FB8
+    procedure RewardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D9550 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure RewardsMouseLeave(Sender: TObjectGI); // @addr $6D96F4
+    procedure ShowRewardTooltip(Ship: TNormalShip; Award: Integer); // @addr $6D970C
+    procedure HideRewardTooltip; // @addr $6D9B70
+    procedure SlideRightPanelTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6D9B98
     procedure CloseClicked(Sender: TObjectGI); // @addr $6D9CEC Checks integrity outside inspection mode, restores the return screen, closes and raises BreakUiMessage.
-    procedure EnterBridgeClicked(Sender: TObjectGI); // @addr $6F7118 Verified callback assignment in InitializeLayout.
-    procedure HoldLeftReleased(Sender: TObjectGI); // @addr $6E47E8 Verified callback assignment in InitializeLayout.
-    procedure HoldLeftPressed(Sender: TObjectGI); // @addr $6E4778 Verified callback assignment in InitializeLayout.
-    procedure HoldRightReleased(Sender: TObjectGI); // @addr $6E4890 Verified callback assignment in InitializeLayout.
-    procedure HoldRightPressed(Sender: TObjectGI); // @addr $6E4820 Verified callback assignment in InitializeLayout.
+    procedure RewardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D9D50 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure ShipNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D9E70 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure ShowShipPropertyInfo(Sender: TObjectGI); // @addr $6D9FC4
+    procedure HideShipPropertyInfo(Sender: TObjectGI); // @addr $6DB46C
+    procedure UpdateInfoHint(First: Integer; Second: Integer); // @addr $6DB4A4 Native empty three-register method; argument purposes unresolved.
+    function SlotToTip(SlotName: WideString): Byte; // @addr 0x6DB4B8 @note "Matches the second underscore-delimited component against eight equipment slot names; raises on no match."
+    function IsCompatibleSlot(ItemType: TItemType; SlotType: TItemType): Boolean; // @addr $6DB588
+    procedure RefreshEquipmentSlotControls; // @addr $6DB5C4
+    procedure RefreshShipView; // @addr $6DBBAC
+    procedure RefreshActionPanels(Kind: TPlayerHoldKind; Good: Byte; Quantity: Integer; Cost: Integer; Item: TItem; Origin: Integer); // @addr $6DF02C @ida "void __userpurge $name(TfShip2 *Self@<eax>, TPlayerHoldKind Kind@<edx>, unsigned __int8 Good@<cl>, int Quantity@<^12>, int Cost@<^8>, TItem *Item@<^4>, int Origin@<^0>);"
+    procedure TrainSkillClicked(Sender: TObjectGI); // @addr $6E01A0
+    procedure EquipmentSlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E0308 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0.4>);"
+    procedure ArtefactSlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E114C @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure UseOnArtefactSlot(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E1464 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure RemoteHoldItemMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E1834 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);" Verified callback assignment in InitializeLayout.
+    procedure TakeHoldEntry(Entry: TPlayerHoldUnit; Slot: Integer; UsesDisplayOrder: Boolean); // @addr $6E3A44
+    procedure HullMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E3C4C @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0.4>);"
     function ConfigureChameleon: Boolean; // @addr $6E452C
+    procedure HoldLeftPressed(Sender: TObjectGI); // @addr $6E4778 Verified callback assignment in InitializeLayout.
+    procedure HoldLeftReleased(Sender: TObjectGI); // @addr $6E47E8 Verified callback assignment in InitializeLayout.
+    procedure HoldRightPressed(Sender: TObjectGI); // @addr $6E4820 Verified callback assignment in InitializeLayout.
+    procedure HoldRightReleased(Sender: TObjectGI); // @addr $6E4890 Verified callback assignment in InitializeLayout.
+    procedure ScrollHoldTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6E48C8
+    procedure ReturnSelectedHoldEntry; // @addr $6E49B4
+    procedure RefreshEquipmentConfigurationButtons; // @addr $6E4F58
+    procedure SelectEquipmentConfiguration(Index: Integer); // @addr $6E5074
+    procedure EquipmentConfigurationClicked(Sender: TObjectGI); // @addr $6E522C Verified callback assignment in InitializeLayout.
     procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $6E5254
     procedure MainKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $6E5900 Verified callback assignment in InitializeLayout.
     procedure MainLeftButtonUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E5C80 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);" Verified callback assignment in InitializeLayout.
     procedure MainRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E65C8 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);" Verified callback assignment in InitializeLayout.
+    function TryDeployTranclucator(Ship: TShip): Boolean; // @addr $6E76B4
+    procedure DropSelectedOutside(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E77E8 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure DropSelectedInArcade; // @addr $6E898C Transfers the selected cargo to arcade space, or destroys it in arcade view mode.
+    procedure SpecialSlot1Clicked(Sender: TObjectGI); // @addr $6E900C
+    procedure SpecialSlot2Clicked(Sender: TObjectGI); // @addr $6E9AFC
+    procedure AdvanceScriptVideo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6EA98C
+    function StopScriptVideo: Boolean; // @addr $6EAA44 Returns whether a video timer was active.
+    procedure UseMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6EAB14 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);" Verified callback assignment in InitializeLayout.
+    procedure SpecialSlot3Clicked(Sender: TObjectGI); // @addr $6EB0C0
+    procedure RepairAllClicked(Sender: TObjectGI); // @addr $6EBD50
+    procedure RepairAllMouseEnter(Sender: TObjectGI); // @addr $6EC7B8
+    procedure RepairAllMouseLeave(Sender: TObjectGI); // @addr $6EC828
+    procedure LoadRockets(Equipped: Boolean); // @addr $6EC84C
+    procedure ToggleAfterburner(Sender: TObjectGI); // @addr $6ED224
+    procedure ShowItemInfo; // @addr $6ED3D4
+    procedure ShowItemInfoTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6EDDC4
+    procedure HideItemInfo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6EDDEC
+    procedure LayoutItemInfo(Window: TWindowGI; Title: TLabelGI; Text: TLabelGI; KeepMinimumHeight: Boolean; WordWrap: Boolean; MinimumWidth: Integer); // @addr $6EDEC0
+    procedure LayoutObjectInfo(Window: TWindowGI; Title: TLabelGI; Left1: TLabelGI; Right1: TLabelGI; Left2: TLabelGI; Right2: TLabelGI; Left3: TLabelGI; Right3: TLabelGI; Left4: TLabelGI; Right4: TLabelGI; Left5: TLabelGI; Right5: TLabelGI; Left6: TLabelGI; Right6: TLabelGI; Left7: TLabelGI; Right7: TLabelGI; Left8: TLabelGI; Right8: TLabelGI; Emblem: TObjectGI; KeepMinimumHeight: Boolean; MinimumWidth: Integer); // @addr $6EE380 Two-column planet/ship statistics, shared with live and recorded star-map panels.
+    procedure ShowEquipmentInfo(Item: TItem; FromStorage: Boolean); // @addr $6EE69C
+    procedure ShowHoldGoodsInfo(Good: Byte); // @addr $6EFB7C
+    procedure ShowStoredGoodsInfo(Goods: TGoods); // @addr $6F044C
+    procedure RefreshMoneyWarning; // @addr $6F0AF4
+    procedure StartMoneyWarning; // @addr $6F0C44
+    procedure AdvanceMoneyWarning(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F0CBC
+    procedure ShowNoDropMessage(Code: Integer); // @addr $6F0D20
     procedure GateMouseEnter(Sender: TObjectGI); // @addr $6F0E40 Verified callback assignment in InitializeLayout.
     procedure GateMouseLeave(Sender: TObjectGI); // @addr $6F0E9C Verified callback assignment in InitializeLayout.
+    procedure OpenGate; // @addr $6F0EB4
+    procedure CloseGate; // @addr $6F0F44
+    procedure SlideGateTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F0F9C
     procedure GateMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6F1108 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);" Verified callback assignment in InitializeLayout.
     procedure UseMouseEnter(Sender: TObjectGI); // @addr $6F113C Verified callback assignment in InitializeLayout.
     procedure UseMouseLeave(Sender: TObjectGI); // @addr $6F116C Verified callback assignment in InitializeLayout.
-    procedure DropSelectedInArcade; // @addr $6E898C Transfers the selected cargo to arcade space, or destroys it in arcade view mode.
-    procedure UseMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6EAB14 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);" Verified callback assignment in InitializeLayout.
-    procedure StorageUpClicked(Sender: TObjectGI); // @addr $6F1EA0 Verified callback assignment in InitializeLayout.
+    procedure OpenUsePanel; // @addr $6F1184
+    procedure CloseUsePanel; // @addr $6F1210
+    procedure SlideUseTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F1268
+    procedure OpenUseSidePanel; // @addr $6F13D0
+    procedure CloseUseSidePanel; // @addr $6F1434
+    procedure SlideUsePanelTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F148C
+    procedure OpenSpecialSlot1; // @addr $6F15A4
+    procedure CloseSpecialSlot1; // @addr $6F167C
+    procedure AnimateSpecialSlot1(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F171C
+    procedure OpenSpecialSlot2; // @addr $6F186C
+    procedure CloseSpecialSlot2; // @addr $6F1944
+    procedure AnimateSpecialSlot2(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F19E4
+    procedure OpenSpecialSlot3; // @addr $6F1B34
+    procedure CloseSpecialSlot3; // @addr $6F1C0C
+    procedure AnimateSpecialSlot3(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F1CAC
     procedure StorageDownClicked(Sender: TObjectGI); // @addr $6F1DFC Verified callback assignment in InitializeLayout.
+    procedure StorageUpClicked(Sender: TObjectGI); // @addr $6F1EA0 Verified callback assignment in InitializeLayout.
+    procedure SlideStorageTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F1F44
+    procedure RefreshStorageView; // @addr $6F2094
+    procedure ScrollStorageUp(Sender: TObjectGI); // @addr $6F2368
+    procedure ScrollStorageDown(Sender: TObjectGI); // @addr $6F23B0
+    procedure StorageItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6F2440 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    function CreateShipInfoImage(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $6F30C4
+    procedure BuildAdditionalInfoPanel; // @addr 0x6F35F0
+    procedure HideSender(Sender: TObjectGI); // @addr $6F4C3C
+    function IsHoldNormalShip: Boolean; // @addr $6F5048
+    function CanUsePlayerExperience: Boolean; // @addr $6F506C Ruins with modernization sponsorship or a player-owned tranclucator.
     procedure ToggleRemoteHoldClicked(Sender: TObjectGI); // @addr $6F50E8 Verified callback assignment in InitializeLayout.
-    procedure RemoteHoldItemMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E1834 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);" Verified callback assignment in InitializeLayout.
-    procedure SortRemoteHoldClicked(Sender: TObjectGI); // @addr $6F55C4 Verified callback assignment in InitializeLayout.
     procedure RemoteHoldUpPressed(Sender: TObjectGI); // @addr $6F52A8 Verified callback assignment in InitializeLayout.
     procedure RemoteHoldUpReleased(Sender: TObjectGI); // @addr $6F5340 Verified callback assignment in InitializeLayout.
     procedure RemoteHoldDownPressed(Sender: TObjectGI); // @addr $6F5378 Verified callback assignment in InitializeLayout.
     procedure RemoteHoldDownReleased(Sender: TObjectGI); // @addr $6F5420 Verified callback assignment in InitializeLayout.
+    procedure ScrollRemoteHoldTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F5458
+    function GetRemoteHoldScrollLimit: Integer; // @addr $6F551C
+    procedure SortRemoteHoldClicked(Sender: TObjectGI); // @addr $6F55C4 Verified callback assignment in InitializeLayout.
     procedure StorageToShipClicked(Sender: TObjectGI); // @addr $6F56CC Verified callback assignment in InitializeLayout.
     procedure SellStorageClicked(Sender: TObjectGI); // @addr $6F5790
     procedure ShipToStorageClicked(Sender: TObjectGI); // @addr $6F59F4 Verified callback assignment in InitializeLayout.
@@ -162,104 +260,16 @@ type
     procedure LoadHoldRocketsClicked(Sender: TObjectGI); // @addr $6F5B28 Verified callback assignment in InitializeLayout.
     procedure SellHoldClicked(Sender: TObjectGI); // @addr $6F5B50 Verified callback assignment in InitializeLayout.
     procedure LoadEquippedRocketsClicked(Sender: TObjectGI); // @addr $6F5E88 Verified callback assignment in InitializeLayout.
-    procedure EquipmentConfigurationClicked(Sender: TObjectGI); // @addr $6E522C Verified callback assignment in InitializeLayout.
-    procedure RefreshShipView; // @addr $6DBBAC
-    procedure ReturnSelectedHoldEntry; // @addr $6E49B4
-    procedure ScrollHoldTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6E48C8
-    procedure ScrollRemoteHoldTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F5458
-    function GetRemoteHoldScrollLimit: Integer; // @addr $6F551C
-    procedure SlideStorageTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F1F44
-    procedure OpenGate; // @addr $6F0EB4
-    procedure CloseGate; // @addr $6F0F44
-    procedure OpenUsePanel; // @addr $6F1184
-    procedure CloseUsePanel; // @addr $6F1210
-    procedure SlideGateTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F0F9C
-    procedure SlideUseTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F1268
     procedure SortStorage(Sort: TPlayerHoldSort); // @addr $6F61A8
-    procedure RefreshStorageView; // @addr $6F2094
-    procedure LoadRockets(Equipped: Boolean); // @addr $6EC84C
-    procedure SelectEquipmentConfiguration(Index: Integer); // @addr $6E5074
-    procedure ScrollStorageUp(Sender: TObjectGI); // @addr $6F2368
-    procedure ScrollStorageDown(Sender: TObjectGI); // @addr $6F23B0
-    function IsHoldNormalShip: Boolean; // @addr $6F5048
-    function CanUsePlayerExperience: Boolean; // @addr $6F506C Ruins with modernization sponsorship or a player-owned tranclucator.
-    procedure StorageItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6F2440 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure RefreshRewards(Ship: TNormalShip); // @addr $6D8FB8
-    procedure RewardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D9550 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure RewardsMouseLeave(Sender: TObjectGI); // @addr $6D96F4
-    procedure ShowRewardTooltip(Ship: TNormalShip; Award: Integer); // @addr $6D970C
-    procedure HideRewardTooltip; // @addr $6D9B70
-    procedure SlideRightPanelTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6D9B98
-    procedure RewardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D9D50 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure UpdateInfoHint(First, Second: Integer); // @addr $6DB4A4 Native empty three-register method; argument purposes unresolved.
-    RightPanelSlideStep: Integer; // @offset $370
-    UsePanelSlideOffset: Integer; // @offset $3F8
-    SelectedReward: Integer; // @offset $3C0
-    procedure ShipNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D9E70 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure RefreshEquipmentConfigurationButtons; // @addr $6E4F58
-    procedure SlideUsePanelTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F148C
-    procedure SpecialSlot1Clicked(Sender: TObjectGI); // @addr $6E900C
-    procedure OpenSpecialSlot1; // @addr $6F15A4
-    procedure CloseSpecialSlot1; // @addr $6F167C
-    procedure AnimateSpecialSlot1(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F171C
-    procedure SpecialSlot2Clicked(Sender: TObjectGI); // @addr $6E9AFC
-    procedure OpenSpecialSlot2; // @addr $6F186C
-    procedure CloseSpecialSlot2; // @addr $6F1944
-    procedure AnimateSpecialSlot2(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F19E4
-    procedure SpecialSlot3Clicked(Sender: TObjectGI); // @addr $6EB0C0
-    procedure OpenSpecialSlot3; // @addr $6F1B34
-    procedure CloseSpecialSlot3; // @addr $6F1C0C
-    procedure AnimateSpecialSlot3(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F1CAC
-    SelectedHoldOrigin: Integer; // @offset $360 Zero is ship inventory; nonzero returns to local storage.
-    SelectedHoldSlot: Integer; // @offset $364 Original hold/storage index; negative values encode equipment slots as -slot-1.
-    SelectedHoldUsesDisplayOrder: Boolean; // @offset $368 Interpret SelectedHoldSlot as a persistent display order.
-    function IsCompatibleSlot(ItemType, SlotType: TItemType): Boolean; // @addr $6DB588
-    procedure RefreshActionPanels(Kind: TPlayerHoldKind; Good: Byte; Quantity, Cost: Integer; Item: TItem; Origin: Integer); // @addr $6DF02C @ida "void __userpurge $name(TfShip2 *Self@<eax>, TPlayerHoldKind Kind@<edx>, unsigned __int8 Good@<cl>, int Quantity@<^12>, int Cost@<^8>, TItem *Item@<^4>, int Origin@<^0>);"
-    EquipmentSlotZones: array[0..7,0..4] of TZoneGI; // @offset $1F4 Five slots per equipment category.
-    EquipmentSlotAnimations: array[0..7,0..4] of TgaiGI; // @offset $294 Five slots per equipment category.
-    procedure RefreshEquipmentSlotControls; // @addr $6DB5C4
-    procedure ShowShipPropertyInfo(Sender: TObjectGI); // @addr $6D9FC4
-    procedure TrainSkillClicked(Sender: TObjectGI); // @addr $6E01A0
-    procedure RepairAllClicked(Sender: TObjectGI); // @addr $6EBD50
-    HighlightRepairableEquipment: Boolean; // @offset $490
-    procedure RepairAllMouseEnter(Sender: TObjectGI); // @addr $6EC7B8
-    procedure RepairAllMouseLeave(Sender: TObjectGI); // @addr $6EC828
-    DisplayedItemKey: Integer; // @offset $3B8 Zero for no item, Good+1 for hold goods, or an item pointer for equipment/storage.
-    procedure HideItemInfo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6EDDEC
-    MoneyWarningVisible: Boolean; // @offset $3C4
-    MoneyWarningTicks: Integer; // @offset $3C8
-    procedure HideShipPropertyInfo(Sender: TObjectGI); // @addr $6DB46C
-    procedure ToggleAfterburner(Sender: TObjectGI); // @addr $6ED224
-    procedure ShowItemInfo; // @addr $6ED3D4
-    procedure ShowItemInfoTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6EDDC4
-    procedure RefreshMoneyWarning; // @addr $6F0AF4
-    procedure StartMoneyWarning; // @addr $6F0C44
-    procedure AdvanceMoneyWarning(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6F0CBC
-    procedure ShowNoDropMessage(Code: Integer); // @addr $6F0D20
-    procedure DropSelectedOutside(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E77E8 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure OpenUseSidePanel; // @addr $6F13D0
-    procedure CloseUseSidePanel; // @addr $6F1434
-    procedure HideSender(Sender: TObjectGI); // @addr $6F4C3C
     procedure RefreshLoadEquippedRocketsButton; // @addr $6F6378
-    function TryDeployTranclucator(Ship: TShip): Boolean; // @addr $6E76B4
-    function CreateShipInfoImage(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $6F30C4
     procedure SellAllItems(Origin: Integer); // @addr $6F6818 Zero sells hold contents; one sells local storage.
-    procedure TakeHoldEntry(Entry: TPlayerHoldUnit; Slot: Integer; UsesDisplayOrder: Boolean); // @addr $6E3A44
-    procedure HullMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E3C4C @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0.4>);"
-    procedure EquipmentSlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E0308 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0.4>);"
-    procedure ArtefactSlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E114C @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure UseOnArtefactSlot(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6E1464 @ida "void __userpurge $name(TfShip2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    ArtefactSlotZones: array of TZoneGI; // @offset $334 Dynamically sized to the ship's artefact slot count.
-    HoveredEquipmentAnimation: TgaiGI; // @offset $3D0
-    procedure ShowEquipmentInfo(Item: TItem; FromStorage: Boolean); // @addr $6EE69C
-    procedure ShowHoldGoodsInfo(Good: Byte); // @addr $6EFB7C
-    procedure ShowStoredGoodsInfo(Goods: TGoods); // @addr $6F044C
-    procedure BuildAdditionalInfoPanel; // @addr 0x6F35F0
+    procedure EnterBridgeClicked(Sender: TObjectGI); // @addr $6F7118 Verified callback assignment in InitializeLayout.
   end;
 
-function RunShipEquipment(ParentLoop: TMessageLoopGI): Boolean; // @addr $6F55EC
-
-function CompareStoredItems(Left, Right: PStorageEntry; Sort: TPlayerHoldSort): Integer; // @addr $6F5F0C
+var
+  StorageImageCount: Integer = 21; // @addr $87BBD0
+  PlayerHoldEntries: TList = nil; // @addr 0x87BBD4
+  PlayerHoldShip: TShip = nil; // @addr 0x87BBD8
 
 function RankToImage(Rank: Byte): WideString; // @addr $6D362C @ida "void __usercall $name(unsigned __int8 Rank@<al>, unsigned __int16 **Result@<edx>);"
 
@@ -276,23 +286,27 @@ procedure RemoveEmptyPlayerHoldSlot(Index: Integer); // @addr 0x6D4054
 procedure ClearPlayerHoldEntries; // @addr 0x6D40A4
 procedure RemoveEmptyPlayerHoldSlots; // @addr 0x6D40F8
 function IsPlayerHoldSlotEmpty(Index: Integer): Boolean; // @addr 0x6D4154 @note "Returns true for out-of-range indices as well as empty slots."
-function ComparePlayerHoldEntries(Left, Right: TPlayerHoldUnit; Sort: TPlayerHoldSort): Integer; // @addr 0x6D4198 @note "Ascending order; goods prices are total purchase costs, not unit prices."
+function ComparePlayerHoldEntries(Left: TPlayerHoldUnit; Right: TPlayerHoldUnit; Sort: TPlayerHoldSort): Integer; // @addr 0x6D4198 @note "Ascending order; goods prices are total purchase costs, not unit prices."
 procedure SortPlayerHoldEntries(Sort: TPlayerHoldSort); // @addr 0x6D44AC
 procedure RestorePlayerHoldDisplayOrder; // @addr 0x6D45DC
 function FindPlayerHoldIndexByOrder(DisplayOrder: Integer): Integer; // @addr 0x6D46B4 @note "Returns -1 when absent."
 function FindFreePlayerHoldOrder: Integer; // @addr 0x6D4718
 
-var
-  StorageImageCount: Integer = 21; // @addr $87BBD0
-  PlayerHoldEntries: TList = nil; // @addr 0x87BBD4
-  PlayerHoldShip: TShip = nil; // @addr 0x87BBD8
+function RunShipEquipment(ParentLoop: TMessageLoopGI): Boolean; // @addr $6F55EC
+function CompareStoredItems(Left: PStorageEntry; Right: PStorageEntry; Sort: TPlayerHoldSort): Integer; // @addr $6F5F0C
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TArtefactSlotZones = array of TZoneGI;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $876A08
 // @unit-finalization $6F7210
 
-uses aAsteroid, aMissile, aRanger, SE_Ruins, SE_Weapon, aEFilmEnd, ab_Item, ab_Ship, GI_Tail, ab_Global, SE_Space, fChameleon, aKling, aGalaxyEvent, fHangar, GI_MessageBox, fTextBox, GR_GraphBuf, GR_gi, fRewards, aPlanet, aGalaxy, aConst, aScript, aMyFunction, ThreadCalc, SysUtils, Messages, fStarMap, aTranclucator, aRuins, aGalaxyStruct, fEquipmentShop, GI_PanelScrollBar, GI_ScrollBar, EC_Struct, EC_Str, Globals, GlobalsV, GR_Main, GR_Music, Math, GI_Main, GI_XviD, Windows, MMSystem;
+uses GI_GI, aCalc, fCount2, aAsteroid, aMissile, aRanger, SE_Ruins, SE_Weapon, aEFilmEnd, ab_Item, ab_Ship, GI_Tail, ab_Global, SE_Space, fChameleon, aKling, aGalaxyEvent, fHangar, GI_MessageBox, fTextBox, GR_GraphBuf, GR_gi, fRewards, aPlanet, aScript, aMyFunction, ThreadCalc, SysUtils, Messages, fStarMap, aTranclucator, aRuins, aGalaxyStruct, fEquipmentShop, GI_PanelScrollBar, GI_ScrollBar, EC_Struct, EC_Str, Globals, GlobalsV, GR_Main, GR_Music, Math, GI_Main, GI_XviD, Windows, MMSystem;
 
 var
   SelfSkillPointColor: Cardinal; // @addr $889CF0

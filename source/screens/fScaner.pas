@@ -2,8 +2,7 @@ unit fScaner;
 // Unit bracket (inferred): .text 0x0051B140..0x00524713; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses EC_BlockPar, GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GI_MessageLoop, GI_Panel, GI_Window, Types, EC_CacheFont, aShip, aItem, aNormalShip, aGalaxyStruct, GI_GAI, GI_Zone;
+uses aConst, EC_BlockPar, GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GI_MessageLoop, GI_Panel, GI_Window, Types, EC_CacheFont, aShip, aItem, aNormalShip, aGalaxyStruct, GI_GAI, GI_Zone;
 
 type
   TfScaner = class(TMessageLoopGI) // @size 0x27C
@@ -41,28 +40,32 @@ type
     PropertyHintTimer: PCallbackTimerGI; // @offset $1C0
     ShipImageCenter: TPoint; // @offset $1C4
     ArtefactZones: array of TZoneGI; // @offset $1CC
-    EquipmentAnimations: array[0..7, 0..4] of TgaiGI; // @offset $1D0
+    EquipmentAnimations: array[0..7] of array[0..4] of TgaiGI; // @offset $1D0
     HoveredItem: TItem; // @offset $270
     HoveredRewardId: Integer; // @offset $274
     CompactHullInfo: Boolean; // @offset $278 Suppresses the dedicated hull panel; OnOpen sets this for station types 6..13.
+    Gap279: array[0..2] of Byte; { @offset 633 }
 
-    procedure UpdateSkills; // @addr $523924
-    procedure BuildAdditionalInfo; // @addr $523F78
-    procedure ShowPropertyInfo(Sender: TObjectGI); // @addr $51E260
-    procedure ShowItemInfo(Item: TItem); // @addr $522110
-    procedure ShowGoodsInfo(ItemType: TItemType); // @addr $523130
-    function CreateAdditionalInfoIcon(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $523B10
+    procedure OnOpen; override; // @addr 0x51BBBC
+    procedure OnClose; override; // @addr 0x51D3A4
+    procedure SelectMusic; override; // @addr 0x524674
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x521648 @ida "void __userpurge $name(TfScaner *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr 0x51B2D0
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x524610
     procedure BuildRewardStrip(Ship: TShip); // @addr $51D464
     procedure RewardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $51DA28 @ida "void __userpurge $name(TfScaner *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure RewardMouseLeave(Sender: TObjectGI); // @addr $51DC04
     procedure ShowRewardInfo(Ship: TNormalShip; AwardId: Integer); // @addr $51DC1C
     procedure HideRewardInfo; // @addr $51E078
-    procedure RewardMouseLeave(Sender: TObjectGI); // @addr $51DC04
     procedure AdvancePanelSlide(Timer: PCallbackTimerGI; UserData: Integer); // @addr $51E0A0
+    procedure CloseClicked(Sender: TObjectGI); // @addr 0x51E168
     procedure RewardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $51E1A0 @ida "void __userpurge $name(TfScaner *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure ShowPropertyInfo(Sender: TObjectGI); // @addr $51E260
     procedure HidePropertyInfo(Sender: TObjectGI); // @addr $51F95C
     procedure RefreshRewardHint(Timer: PCallbackTimerGI; UserData: Integer); // @addr $51F994
     procedure CountCargoEntries; // @addr $51F9A8
     function GetCargoEntry(Index: Integer; var ItemType: TItemType; var Item: TItem): Boolean; // @addr $51FA74
+    procedure Update; // @addr 0x51FBD8
     procedure ScrollCargoLeft(Sender: TObjectGI); // @addr $521540
     procedure ScrollCargoRight(Sender: TObjectGI); // @addr $521564
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $521588
@@ -70,25 +73,19 @@ type
     procedure UpdateItemHover; // @addr $5218B0
     procedure AdvanceItemHover(Timer: PCallbackTimerGI; UserData: Integer); // @addr $521FBC
     procedure HideItemInfo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $521FD8
+    procedure ShowItemInfo(Item: TItem); // @addr $522110
+    procedure ShowGoodsInfo(ItemType: TItemType); // @addr $523130
 
-    procedure OnOpen; override; // @addr 0x51BBBC
-    procedure Update; // @addr 0x51FBD8
-    procedure OnClose; override; // @addr 0x51D3A4
-    procedure SelectMusic; override; // @addr 0x524674
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x521648 @ida "void __userpurge $name(TfScaner *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
-    procedure InitializeLayout; override; // @addr 0x51B2D0
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x524610
-    procedure CloseClicked(Sender: TObjectGI); // @addr 0x51E168
+    procedure UpdateSkills; // @addr $523924
+    function CreateAdditionalInfoIcon(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $523B10
+    procedure BuildAdditionalInfo; // @addr $523F78
   end;
 
 function GetPirateRankSmallImagePath(Rank: Byte): WideString; // @addr $51B204 @ida "void __usercall $name(unsigned __int8 Rank@<al>, unsigned __int16 **Result@<edx>);"
 
 implementation
 
-uses Classes, SysUtils, Math, Windows, EC_Struct, EC_Str, GR_Main, GR_GraphBuf,
-  GR_Music, Globals, GlobalsV, aGalaxy, aPlayer, aConst, aMyFunction, aScript,
-  ThreadCalc, fRewards, fStarMap, fShip2, GI_PanelScrollBar, GI_ScrollBar, fEquipmentShop,
-  aRanger, aKling, aRuins, aTranclucator;
+uses GI_GI, GI_Main, aCalc, Classes, SysUtils, Math, Windows, EC_Struct, EC_Str, GR_Main, GR_GraphBuf, GR_Music, Globals, GlobalsV, aGalaxy, aPlayer, aMyFunction, aScript, ThreadCalc, fRewards, fStarMap, fShip2, GI_PanelScrollBar, GI_ScrollBar, fEquipmentShop, aRanger, aKling, aRuins, aTranclucator;
 
 { @routine $51B204 GetPirateRankSmallImagePath }
 function GetPirateRankSmallImagePath(Rank: Byte): WideString;

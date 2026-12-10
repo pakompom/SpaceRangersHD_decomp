@@ -13,6 +13,7 @@ type
     LastTick: Cardinal; // @offset $120
     PauseRemaining: Cardinal; // @offset $124
     MovingUp: Boolean; // @offset $128
+    Gap129: array[0..2] of Byte; { @offset 297 }
     MotionRemainder: Single; // @offset $12C
     QueueLock: TCriticalSection; // @offset $130
     TextQueue: TList; // @offset $134  Entries point to WideString cells.
@@ -20,13 +21,14 @@ type
 
     constructor Create; // @addr $4B4F68 @ida "TfPopUpController *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $4B4FEC @note "Frees queued cells without finalizing their strings; does not call inherited Destroy." @ida "void __usercall $name(TfPopUpController *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    function CreatePopup(Text, ImagePath: WideString): TObjectGI; // @addr $4B50D0
-    procedure QueueNotification(Text, ImagePath: WideString); // @addr $4B57CC Enqueues parallel managed-string cells under QueueLock.
+    function CreatePopup(Text: WideString; ImagePath: WideString): TObjectGI; // @addr $4B50D0
     procedure AdvancePopups(Tick: Cardinal); // @addr $4B530C @note "Drains queued notifications, advances their vertical animation, and retires off-screen controls."
+    procedure QueueNotification(Text: WideString; ImagePath: WideString); // @addr $4B57CC Enqueues parallel managed-string cells under QueueLock.
   end;
 
 var
   PopupController: TfPopUpController = nil; // @addr $87A6D8  Created at $803A43..$803A55.
+
 implementation
 
 uses GI_Panel, GI_Image, GI_Label, GI_Main, GR_Main, GlobalsV, Math, Types;

@@ -6,14 +6,16 @@ interface
 uses EC_Struct, GI_Panel, GI_MessageLoop, EC_CacheGAI, EC_BlockPar, Types;
 
 type
+  PStarFieldPoint = ^TStarFieldPoint;
+  PStarFieldPixel = ^TStarFieldPixel;
   TStarFieldPoint = record // @size $14
     X: Single; // @offset $00
     Y: Single; // @offset $04
     Depth: Single; // @offset $08
     InverseDepth: Single; // @offset $0C
     Color: Word; // @offset $10
+    Gap12: array[0..1] of Byte; { @offset 18 }
   end;
-  PStarFieldPoint = ^TStarFieldPoint;
 
   TStarFieldPixel = record // @size $10
     ByteOffset: Integer; // @offset $00
@@ -21,7 +23,6 @@ type
     Color: Word; // @offset $0C
     SavedPixel: Word; // @offset $0E
   end;
-  PStarFieldPixel = ^TStarFieldPixel;
 
   TStarFieldList = class(TObject) // @size $10
   public
@@ -32,7 +33,7 @@ type
     destructor Destroy; override; // @addr $47EB70 @ida "void __usercall $name(TStarFieldList *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr $47EBAC
     function AllocatePoint: PStarFieldPoint; // @addr $47EBE4 @note "Grows by 100 when incremented Count reaches Capacity."
-    procedure AddPoint(X, Y, Depth: Single; Color: Integer); // @addr $47EC4C @ida "void __userpurge $name(TStarFieldList *Self@<eax>, int Color@<edx>, float X@<^8>, float Y@<^4>, float Depth@<^0>);" @note "Depth must be nonzero; retains the low 16 bits of Color."
+    procedure AddPoint(X: Single; Y: Single; Depth: Single; Color: Integer); // @addr $47EC4C @ida "void __userpurge $name(TStarFieldList *Self@<eax>, int Color@<edx>, float X@<^8>, float Y@<^4>, float Depth@<^0>);" @note "Depth must be nonzero; retains the low 16 bits of Color."
   end;
 
   TStarFieldGI = class(TPanelGI) // @size $190
@@ -42,6 +43,7 @@ type
     ViewPosition: TPointF; // @offset $148
     Unknown150: Integer; // @offset $150
     ViewDirty: Boolean; // @offset $154
+    Gap155: array[0..2] of Byte; { @offset 341 }
     Pixels: PStarFieldPixel; // @offset $158
     PixelCapacity: Integer; // @offset $15C
     PixelCount: Integer; // @offset $160
@@ -50,6 +52,15 @@ type
     BackgroundScale: Single; // @offset $16C
     PreviousBackgroundBounds: TRect; // @offset $170
     BackgroundBounds: TRect; // @offset $180
+    procedure SetSize(Size: TPoint); override; // @addr $47F0B8 @ida "void __usercall $name(TStarFieldGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $47F110
+    procedure Invalidate; override; // @addr $47F1E8 @note "Empty in native code."
+    procedure Draw(ClipRect: TRect); override; // @addr $47FAD0 @ida "void __usercall $name(TStarFieldGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "Draws all projected pixels, ignoring ClipRect."
+    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $47FA88 @ida "void __usercall $name(TStarFieldGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure CommitFrameDraw; override; // @addr $47FBAC
+    procedure ErasePreviousFrame; override; // @addr $47F358
+    procedure PrepareFrameDraw; override; // @addr $47F9DC
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $47F144
 
     constructor Create(Owner: TObjectGI); // @addr $47ECA4 @ida "TStarFieldGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $47ED58 @ida "void __usercall $name(TStarFieldGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
@@ -58,24 +69,15 @@ type
     procedure GrowPixelBuffers; // @addr $47EE6C
     procedure RebuildProjectedPixels; // @addr $47EEC8
     procedure SetViewPosition(Position: TPointF); // @addr $47F044 @ida "void __usercall $name(TStarFieldGI *Self@<eax>, TPointF *Position@<edx>);"
-    procedure SetSize(Size: TPoint); override; // @addr $47F0B8 @ida "void __usercall $name(TStarFieldGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure MarkViewDirty; // @addr $47F0FC
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $47F110
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $47F144
     procedure LoadStarFieldProperties(Block: TBlockParEC); // @addr $47F16C
-    procedure Invalidate; override; // @addr $47F1E8 @note "Empty in native code."
     procedure UpdateBackgroundBounds; // @addr $47F1F4 @note "Updates GlobalsV.SkipSavedPixelRestore from the background rectangle change."
-    procedure ErasePreviousFrame; override; // @addr $47F358
     procedure DrawBackground(ClipRect: TRect); // @addr $47F490 @ida "void __usercall $name(TStarFieldGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure PrepareFrameDraw; override; // @addr $47F9DC
-    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $47FA88 @ida "void __usercall $name(TStarFieldGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure Draw(ClipRect: TRect); override; // @addr $47FAD0 @ida "void __usercall $name(TStarFieldGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "Draws all projected pixels, ignoring ClipRect."
-    procedure CommitFrameDraw; override; // @addr $47FBAC
   end;
 
 implementation
 
-uses EC_Mem, EC_Cache, GR_Main, GR_DX, GR_Gi, GR_GraphBuf, GlobalsV, Classes, SysUtils, Windows;
+uses EC_Mem, EC_Cache, GR_Main, GR_DX, GR_gi, GR_GraphBuf, GlobalsV, Classes, SysUtils, Windows;
 
 { @routine $47EB2C TStarFieldList_Create }
 constructor TStarFieldList.Create;

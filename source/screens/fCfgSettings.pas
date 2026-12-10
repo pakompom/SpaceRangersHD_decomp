@@ -23,23 +23,24 @@ type
     ModeLeaveTimer: PCallbackTimerGI; // @offset 0x134
     RobotAvailability: Integer; // @offset 0x138
     HasInstalledPackages: Boolean; // @offset 0x13C
-
-    procedure InitializeLayout; override; // @addr 0x53E5E0
+    Gap13D: array[0..2] of Byte; { @offset 317 }
     procedure OnOpen; override; // @addr 0x53F124
     procedure OnClose; override; // @addr 0x5450B8
     procedure SelectMusic; override; // @addr 0x54E71C
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x54EA50
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x54B604 @ida "void __userpurge $name(TfCfgSettings *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+
+    procedure InitializeLayout; override; // @addr 0x53E5E0
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x54EA50
     procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x545108 @ida "void __userpurge $name(TfCfgSettings *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr 0x5452E4
     procedure GroupClicked(Sender: TObjectGI); // @addr 0x545358
     procedure RefreshVisibleGroup; // @addr 0x5454BC
-    function AddOptionLabel(OptionName, Caption: WideString; UnusedFlag: Boolean): TLabelGI; // @addr 0x5456BC
-    procedure AddOptionChoice(Value: Integer; Caption: WideString; Selected, Disabled: Boolean); // @addr 0x5459C0
+    function AddOptionLabel(OptionName: WideString; Caption: WideString; UnusedFlag: Boolean): TLabelGI; // @addr 0x5456BC
+    procedure AddOptionChoice(Value: Integer; Caption: WideString; Selected: Boolean; Disabled: Boolean); // @addr 0x5459C0
     procedure OptionChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x545E88 @ida "void __userpurge $name(TfCfgSettings *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure OptionChoiceMouseEnter(Sender: TObjectGI); // @addr 0x546070
     procedure OptionChoiceMouseLeave(Sender: TObjectGI); // @addr 0x5461AC
-    procedure AddOptionSlider(ValueLabel: TLabelGI; Minimum, Maximum, Position, UnusedStep: Integer; Callback: TOptionSliderEvent); // @addr 0x5462E8 @note "Invokes Callback immediately with the new slider."
+    procedure AddOptionSlider(ValueLabel: TLabelGI; Minimum: Integer; Maximum: Integer; Position: Integer; UnusedStep: Integer; Callback: TOptionSliderEvent); // @addr 0x5462E8 @note "Invokes Callback immediately with the new slider."
     function HasOptionValue(OptionName: WideString): Boolean; // @addr 0x546A60 @note "Searches only the active group."
     function GetOptionValue(OptionName: WideString): Integer; // @addr 0x546BC0 @note "Searches only the active group; raises when no selected choice or slider exists."
     procedure SetOptionValue(OptionName: WideString; Value: Integer); // @addr 0x546D7C @note "Searches only the active group; missing options are ignored."
@@ -56,9 +57,9 @@ type
     procedure LowPresetClicked(Sender: TObjectGI); // @addr 0x548F18
     procedure AutoPresetClicked(Sender: TObjectGI); // @addr 0x5497FC
     procedure CancelClicked(Sender: TObjectGI); // @addr 0x54A530
+    procedure RefreshModeUi; // @addr 0x54A55C
     procedure ModeMouseEnter(Sender: TObjectGI); // @addr 0x54B2E4
     procedure ModeMouseLeave(Sender: TObjectGI); // @addr 0x54B38C
-    procedure RefreshModeUi; // @addr 0x54A55C
     procedure ModeLeaveTimerTick(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x54B3F4
     procedure ModeMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x54B498 @ida "void __userpurge $name(TfCfgSettings *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure ModeMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x54B528 @ida "void __userpurge $name(TfCfgSettings *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
@@ -67,17 +68,15 @@ type
     function CreateWarningImage(Owner: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr 0x54E628 @note "Embedded-item data is ignored."
   end;
 
-function EstimateCpuClockMHz: Double; // @addr 0x53E504 @note "Uses the low 32 bits of a timestamp-counter delta across a 200 ms sleep; temporarily raises process/thread priority."
-
 var
   SettingsModeColorNormal: Cardinal; // @addr $889A4C
   SettingsModeColorHighlighted: Cardinal; // @addr $889A50
 
+function EstimateCpuClockMHz: Double; // @addr 0x53E504 @note "Uses the low 32 bits of a timestamp-counter delta across a 200 ms sleep; temporarily raises process/thread priority."
+
 implementation
 
-uses aGalaxyStruct, Windows, Classes, SysUtils, Math, GR_Main, GlobalsV, Globals, EC_Str,
-  aGalaxy, aPlayer, aPlanet, aShip, aItem, aConst, aMyFunction, aScript,
-  GI_GraphButton, GI_PanelScrollBar, GI_MessageBox, EC_Struct, GI_Main, Robot, EC_File, GR_DX, GR_Sound, fStarMap;
+uses SimpleSteamApi, aGalaxyStruct, Windows, Classes, SysUtils, Math, GR_Main, GlobalsV, Globals, EC_Str, aGalaxy, aPlayer, aPlanet, aShip, aItem, aConst, aMyFunction, aScript, GI_GraphButton, GI_PanelScrollBar, GI_MessageBox, EC_Struct, GI_Main, Robot, EC_File, GR_DX, GR_Sound, fStarMap;
 
 { @routine $53E504 EstimateCpuClockMHz }
 function EstimateCpuClockMHz: Double;

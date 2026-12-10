@@ -13,13 +13,14 @@ type
     Position: TPointF; // @offset $08
     Color: Word; // @offset $10
     Alpha: Byte; // @offset $12
+    Gap13: array[0..0] of Byte; { @offset 19 }
     Velocity: TPointF; // @offset $14
     State: Byte; // @offset $1C
+    Gap1D: array[0..0] of Byte; { @offset 29 }
     RemainingTicks: Word; // @offset $1E
     BaseAlpha: Integer; // @offset $20
   end;
   TDesintegratorPalette = array[0..0] of Word;
-  TDesintegratorPalettes = array of TDesintegratorPalette;
 
 var
   DesintegratorPalettes: array of TDesintegratorPalette; // @addr $8895C8
@@ -35,34 +36,40 @@ type
     PendingSparkSteps: Integer; // @offset $144
     Color: Word; // @offset $148
     ProjectionBounds: TRect; // @offset $14A
+    Gap15A: array[0..5] of Byte; { @offset 346 }
     LengthScale: Double; // @offset $160
     OriginalLength: Double; // @offset $168
+    procedure UpdateHitTestBounds; override; // @addr $4F54A4
+    procedure SetPosition(Position: TPoint); override; // @addr $4F50C8 @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $4F5510 @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TRect *Result@<edx>);"
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4F56D0 @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Invalidate; override; // @addr $4F56C4 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4F5FB8 @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F510C @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F579C
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F4FA4 @ida "TPSWeapon11Desintegrator *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4F508C @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SetPosition(Position: TPoint); override; // @addr $4F50C8 @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F510C @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TPoint *Point@<edx>);"
     procedure UpdateProjectionBounds; // @addr $4F5160
-    procedure UpdateHitTestBounds; override; // @addr $4F54A4
-    function GetLocalBounds: TRect; override; // @addr $4F5510 @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PDesintegratorParticle; // @addr $4F5574
     procedure RemoveParticle(Particle: PDesintegratorParticle); // @addr $4F55EC
-    procedure AdvanceImpactSparks(ClipRect: TRect); // @addr $4F5C24 @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TRect *ClipRect@<edx>);"
     procedure ClearParticles; // @addr $4F5670
-    procedure Invalidate; override; // @addr $4F56C4 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4F56D0 @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F579C
-    procedure Draw(ClipRect: TRect); override; // @addr $4F5FB8 @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure AdvanceImpactSparks(ClipRect: TRect); // @addr $4F5C24 @ida "void __usercall $name(TPSWeapon11Desintegrator *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 procedure LoadDesintegratorPalettes; // @addr $4F62A4
+
+{$IFDEF DECOMP_METADATA}
+type
+  TDesintegratorPalettes = array of TDesintegratorPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875828
 // @unit-finalization $4F6568
 
-uses SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4F4FA4 TPSWeapon11Desintegrator_Create }
 constructor TPSWeapon11Desintegrator.Create(Owner: TObjectGI; APaletteIndex: Integer);

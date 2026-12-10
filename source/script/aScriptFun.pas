@@ -16,7 +16,6 @@ procedure SF_GetValueFromScript(av: array of TVarEC; code: TCodeEC); // @addr 0x
 procedure SF_RunFunctionFromScript(av: array of TVarEC; code: TCodeEC); // @addr 0x623F84
 procedure SF_GetVariableName(av: array of TVarEC; code: TCodeEC); // @addr 0x624450
 procedure SF_GetVariableType(av: array of TVarEC; code: TCodeEC); // @addr 0x6244D4
-procedure SF_StatusPlayer(av: array of TVarEC; code: TCodeEC); // @addr 0x625868
 procedure SF_AddPlanetNews(av: array of TVarEC; code: TCodeEC); // @addr 0x62455C
 procedure SF_AddJournalRecord(av: array of TVarEC; code: TCodeEC); // @addr 0x624654
 procedure SF_AutoBattle(av: array of TVarEC; code: TCodeEC); // @addr 0x624820
@@ -26,9 +25,15 @@ procedure SF_GiveRewardByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x624
 procedure SF_CountReward(av: array of TVarEC; code: TCodeEC); // @addr 0x624AF0
 procedure SF_CountRewardByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x624D74
 procedure SF_DeleteRewardByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x624E6C
+procedure SF_ShipPicksItem(av: array of TVarEC; code: TCodeEC); // @addr 0x624FA0
+procedure SF_DropItem(av: array of TVarEC; code: TCodeEC); // @addr 0x62513C
+procedure SF_DropScriptItem(av: array of TVarEC; code: TCodeEC); // @addr 0x625490
+procedure SF_DeleteEquipment(av: array of TVarEC; code: TCodeEC); // @addr 0x625598
 procedure SF_Rnd(av: array of TVarEC; code: TCodeEC); // @addr 0x62568C
 procedure SF_GameDateTxtByTurn(av: array of TVarEC; code: TCodeEC); // @addr 0x6257A8
+procedure SF_StatusPlayer(av: array of TVarEC; code: TCodeEC); // @addr 0x625868
 procedure SF_Id(av: array of TVarEC; code: TCodeEC); // @addr 0x6258D4
+procedure SF_GalaxyMoney(av: array of TVarEC; code: TCodeEC); // @addr 0x625AAC
 procedure SF_SetName(av: array of TVarEC; code: TCodeEC); // @addr 0x625C08
 procedure SF_UseTranclucator(av: array of TVarEC; code: TCodeEC); // @addr 0x625D7C
 procedure SF_HullDamage(av: array of TVarEC; code: TCodeEC); // @addr 0x626054
@@ -65,12 +70,34 @@ procedure SF_GalaxyStars(av: array of TVarEC; code: TCodeEC); // @addr 0x62790C
 procedure SF_GalaxyStar(av: array of TVarEC; code: TCodeEC); // @addr 0x627950
 procedure SF_StarAngleBetween(av: array of TVarEC; code: TCodeEC); // @addr 0x627A08
 procedure SF_FindPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x627B30
+procedure SF_ShipCanJump(av: array of TVarEC; code: TCodeEC); // @addr 0x627EF4
+procedure SF_ShipInStar(av: array of TVarEC; code: TCodeEC); // @addr 0x628080
+procedure SF_ShipInPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x628130
+procedure SF_ShipStatistic(av: array of TVarEC; code: TCodeEC); // @addr 0x6281D4
+procedure SF_PlayerDominatorStatistic(av: array of TVarEC; code: TCodeEC); // @addr 0x6286A0
+procedure SF_ShipMoney(av: array of TVarEC; code: TCodeEC); // @addr 0x628770
+procedure SF_ShipFuel(av: array of TVarEC; code: TCodeEC); // @addr 0x62882C
+procedure SF_ShipFuelLow(av: array of TVarEC; code: TCodeEC); // @addr 0x62891C
+procedure SF_ShipStrengthInBestRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x6289EC
+procedure SF_ShipStrengthInAverageRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x628A8C
+procedure SF_ChanceToWin(av: array of TVarEC; code: TCodeEC); // @addr 0x628B28
+procedure SF_RangerStatus(av: array of TVarEC; code: TCodeEC); // @addr 0x628BFC
+procedure SF_RangerPlaceInRating(av: array of TVarEC; code: TCodeEC); // @addr 0x628F04
+procedure SF_RangerExcludedFromRating(av: array of TVarEC; code: TCodeEC); // @addr 0x628FF8
+procedure SF_ShipFind(av: array of TVarEC; code: TCodeEC); // @addr 0x629174
+procedure SF_ShipDestroy(av: array of TVarEC; code: TCodeEC); // @addr 0x629254 @note "Queues destruction without removing the ship immediately; returns the previous flag. An omitted second argument queues destruction, a negative one only queries."
+procedure SF_ShipDestroyType(av: array of TVarEC; code: TCodeEC); // @addr 0x629340
+procedure SF_ItemDestroy(av: array of TVarEC; code: TCodeEC); // @addr 0x629470
+procedure SF_RangersCapital(av: array of TVarEC; code: TCodeEC); // @addr 0x629550
+procedure SF_GroupToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x629590
+procedure SF_OrderJump(av: array of TVarEC; code: TCodeEC); // @addr 0x629688
+procedure SF_OrderLanding(av: array of TVarEC; code: TCodeEC); // @addr 0x6298DC
 procedure SF_IsPlayer(av: array of TVarEC; code: TCodeEC); // @addr 0x629A10
 procedure SF_GroupCount(av: array of TVarEC; code: TCodeEC); // @addr 0x629A9C
 procedure SF_GroupIn(av: array of TVarEC; code: TCodeEC); // @addr 0x629B70
 procedure SF_CountIn(av: array of TVarEC; code: TCodeEC); // @addr 0x629F58
-procedure SF_ChangeState(av: array of TVarEC; code: TCodeEC); // @addr 0x62A52C
 procedure SF_NearestGroup(av: array of TVarEC; code: TCodeEC); // @addr 0x62A3B4
+procedure SF_ChangeState(av: array of TVarEC; code: TCodeEC); // @addr 0x62A52C
 procedure SF_StarAngle(av: array of TVarEC; code: TCodeEC); // @addr 0x62A738
 procedure SF_NewsAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x62A7DC
 procedure SF_MsgAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x62A898
@@ -90,17 +117,12 @@ procedure SF_Dialog(av: array of TVarEC; code: TCodeEC); // @addr 0x62BBBC
 procedure SF_DText(av: array of TVarEC; code: TCodeEC); // @addr 0x62BF90
 procedure SF_DAddText(av: array of TVarEC; code: TCodeEC); // @addr 0x62C1AC
 procedure SF_DAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x62C3D8
-procedure SF_DChange(av: array of TVarEC; code: TCodeEC); // @addr 0x62E684
 procedure SF_DAnswer(av: array of TVarEC; code: TCodeEC); // @addr 0x62C454
+procedure SF_DChange(av: array of TVarEC; code: TCodeEC); // @addr 0x62E684
 procedure SF_Player(av: array of TVarEC; code: TCodeEC); // @addr 0x62E700
 procedure SF_ItemExist(av: array of TVarEC; code: TCodeEC); // @addr 0x62E73C
 procedure SF_ItemIn(av: array of TVarEC; code: TCodeEC); // @addr 0x62E7D8
-procedure SF_ItemCost(av: array of TVarEC; code: TCodeEC); // @addr 0x637A00
 procedure SF_ItemCount(av: array of TVarEC; code: TCodeEC); // @addr 0x62EAA4
-procedure SF_ShipPicksItem(av: array of TVarEC; code: TCodeEC); // @addr 0x624FA0
-procedure SF_DropItem(av: array of TVarEC; code: TCodeEC); // @addr 0x62513C
-procedure SF_DropScriptItem(av: array of TVarEC; code: TCodeEC); // @addr 0x625490
-procedure SF_DeleteEquipment(av: array of TVarEC; code: TCodeEC); // @addr 0x625598
 procedure SF_DecayGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x62EBBC
 procedure SF_UpsurgeGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x62EC78
 procedure SF_GoodsAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x62ED10
@@ -131,6 +153,7 @@ procedure SF_ShipWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x630B20
 procedure SF_ShipEqInSlot(av: array of TVarEC; code: TCodeEC); // @addr 0x630BDC
 procedure SF_ArtefactTypeInUse(av: array of TVarEC; code: TCodeEC); // @addr 0x630CC4
 procedure SF_ArtefactTypeBoosted(av: array of TVarEC; code: TCodeEC); // @addr 0x630EB8
+procedure SF_ShipGroup(av: array of TVarEC; code: TCodeEC); // @addr 0x630F9C
 procedure SF_ShipSpeed(av: array of TVarEC; code: TCodeEC); // @addr 0x631044
 procedure SF_EnginePower(av: array of TVarEC; code: TCodeEC); // @addr 0x6310C8
 procedure SF_ShipJump(av: array of TVarEC; code: TCodeEC); // @addr 0x631218
@@ -146,30 +169,6 @@ procedure SF_ShipHealthFactor(av: array of TVarEC; code: TCodeEC); // @addr 0x63
 procedure SF_ShipHealthFactorStatus(av: array of TVarEC; code: TCodeEC); // @addr 0x631BC0
 procedure SF_PlayerImmunity(av: array of TVarEC; code: TCodeEC); // @addr 0x631CF0
 procedure SF_ShipStatusEffect(av: array of TVarEC; code: TCodeEC); // @addr 0x631D50
-procedure SF_ShipGroup(av: array of TVarEC; code: TCodeEC); // @addr 0x630F9C
-procedure SF_ShipCanJump(av: array of TVarEC; code: TCodeEC); // @addr 0x627EF4
-procedure SF_ShipInStar(av: array of TVarEC; code: TCodeEC); // @addr 0x628080
-procedure SF_ShipInPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x628130
-procedure SF_ShipStatistic(av: array of TVarEC; code: TCodeEC); // @addr 0x6281D4
-procedure SF_PlayerDominatorStatistic(av: array of TVarEC; code: TCodeEC); // @addr 0x6286A0
-procedure SF_ShipMoney(av: array of TVarEC; code: TCodeEC); // @addr 0x628770
-procedure SF_ShipFuel(av: array of TVarEC; code: TCodeEC); // @addr 0x62882C
-procedure SF_ShipFuelLow(av: array of TVarEC; code: TCodeEC); // @addr 0x62891C
-procedure SF_ShipStrengthInBestRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x6289EC
-procedure SF_ShipStrengthInAverageRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x628A8C
-procedure SF_ChanceToWin(av: array of TVarEC; code: TCodeEC); // @addr 0x628B28
-procedure SF_ShipFind(av: array of TVarEC; code: TCodeEC); // @addr 0x629174
-procedure SF_RangerStatus(av: array of TVarEC; code: TCodeEC); // @addr 0x628BFC
-procedure SF_RangerPlaceInRating(av: array of TVarEC; code: TCodeEC); // @addr 0x628F04
-procedure SF_RangerExcludedFromRating(av: array of TVarEC; code: TCodeEC); // @addr 0x628FF8
-procedure SF_GalaxyMoney(av: array of TVarEC; code: TCodeEC); // @addr 0x625AAC
-procedure SF_ShipDestroy(av: array of TVarEC; code: TCodeEC); // @addr 0x629254 @note "Queues destruction without removing the ship immediately; returns the previous flag. An omitted second argument queues destruction, a negative one only queries."
-procedure SF_ShipDestroyType(av: array of TVarEC; code: TCodeEC); // @addr 0x629340
-procedure SF_ItemDestroy(av: array of TVarEC; code: TCodeEC); // @addr 0x629470
-procedure SF_RangersCapital(av: array of TVarEC; code: TCodeEC); // @addr 0x629550
-procedure SF_GroupToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x629590
-procedure SF_OrderLanding(av: array of TVarEC; code: TCodeEC); // @addr 0x6298DC
-procedure SF_OrderJump(av: array of TVarEC; code: TCodeEC); // @addr 0x629688
 procedure SF_GroupIs(av: array of TVarEC; code: TCodeEC); // @addr 0x631EA0
 procedure SF_StateIs(av: array of TVarEC; code: TCodeEC); // @addr 0x631FA8
 procedure SF_Dist(av: array of TVarEC; code: TCodeEC); // @addr 0x6320F4
@@ -207,7 +206,6 @@ procedure SF_BlockExist(av: array of TVarEC; code: TCodeEC); // @addr 0x634700
 procedure SF_GetMainData(av: array of TVarEC; code: TCodeEC); // @addr 0x634B3C
 procedure SF_GetGameOptions(av: array of TVarEC; code: TCodeEC); // @addr 0x634D9C
 procedure SF_ResourceExist(av: array of TVarEC; code: TCodeEC); // @addr 0x634F40
-procedure SF_SFT(av: array of TVarEC; code: TCodeEC); // @addr 0x63D008
 procedure SF_CurrentMods(av: array of TVarEC; code: TCodeEC); // @addr 0x635008
 procedure SF_RobotSupport(av: array of TVarEC; code: TCodeEC); // @addr 0x635158
 procedure SF_StarShips(av: array of TVarEC; code: TCodeEC); // @addr 0x6351B0
@@ -238,6 +236,7 @@ procedure SF_ItemFullName(av: array of TVarEC; code: TCodeEC); // @addr 0x6372E4
 procedure SF_ItemSize(av: array of TVarEC; code: TCodeEC); // @addr 0x6373EC
 procedure SF_ItemOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x637824
 procedure SF_ItemSubrace(av: array of TVarEC; code: TCodeEC); // @addr 0x63790C
+procedure SF_ItemCost(av: array of TVarEC; code: TCodeEC); // @addr 0x637A00
 procedure SF_ItemIsInUse(av: array of TVarEC; code: TCodeEC); // @addr 0x637AE4
 procedure SF_ItemIsInSet(av: array of TVarEC; code: TCodeEC); // @addr 0x637D84
 procedure SF_PlayerEqSet(av: array of TVarEC; code: TCodeEC); // @addr 0x637F44
@@ -292,14 +291,15 @@ procedure SF_GetShipPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x63CA6
 procedure SF_GetShipHomePlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x63CB14
 procedure SF_GetShipRuins(av: array of TVarEC; code: TCodeEC); // @addr 0x63CBA0
 procedure SF_GetTalkShip(av: array of TVarEC; code: TCodeEC); // @addr 0x63CC50
-procedure SF_GetTalkType(av: array of TVarEC; code: TCodeEC); // @addr 0x63CCE0
 procedure SF_TalkByAI(av: array of TVarEC; code: TCodeEC); // @addr 0x63CC8C
+procedure SF_GetTalkType(av: array of TVarEC; code: TCodeEC); // @addr 0x63CCE0
 procedure SF_ScriptRun(av: array of TVarEC; code: TCodeEC); // @addr 0x63CD20
+procedure SF_SFT(av: array of TVarEC; code: TCodeEC); // @addr 0x63D008
+procedure SF_StartTextQuest(av: array of TVarEC; code: TCodeEC); // @addr 0x63D104 @note "No arguments returns queue length; otherwise queues name and optional success/failure captions, setting GQuestStatus to 1."
 procedure SF_CreateABShip(av: array of TVarEC; code: TCodeEC); // @addr 0x63D288
 procedure SF_ConvertToABShip(av: array of TVarEC; code: TCodeEC); // @addr 0x63D4C0
 procedure SF_ABShipModifiers(av: array of TVarEC; code: TCodeEC); // @addr 0x63D870
 procedure SF_StartAB(av: array of TVarEC; code: TCodeEC); // @addr 0x63DB44
-procedure SF_StartTextQuest(av: array of TVarEC; code: TCodeEC); // @addr 0x63D104 @note "No arguments returns queue length; otherwise queues name and optional success/failure captions, setting GQuestStatus to 1."
 procedure SF_StartRobots(av: array of TVarEC; code: TCodeEC); // @addr 0x63DD3C
 procedure SF_MarkRobotsMapAsUsed(av: array of TVarEC; code: TCodeEC); // @addr 0x63DF54
 procedure SF_ShipOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x63E1E4
@@ -322,6 +322,7 @@ procedure SF_BuyDomik(av: array of TVarEC; code: TCodeEC); // @addr 0x6400D4
 procedure SF_BuyDomikExtremal(av: array of TVarEC; code: TCodeEC); // @addr 0x640168
 procedure SF_BuyTranclucator(av: array of TVarEC; code: TCodeEC); // @addr 0x640274
 procedure SF_TransferShip(av: array of TVarEC; code: TCodeEC); // @addr 0x640324
+procedure SF_OrderLock(av: array of TVarEC; code: TCodeEC); // @addr 0x64060C
 procedure SF_OrderForsage(av: array of TVarEC; code: TCodeEC); // @addr 0x6406B8
 procedure SF_OrderNone(av: array of TVarEC; code: TCodeEC); // @addr 0x64081C
 procedure SF_OrderMove(av: array of TVarEC; code: TCodeEC); // @addr 0x640924
@@ -380,8 +381,8 @@ procedure SF_HoleMap(av: array of TVarEC; code: TCodeEC); // @addr 0x644060
 procedure SF_HoleGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x64414C
 procedure SF_StarRuins(av: array of TVarEC; code: TCodeEC); // @addr 0x644298
 procedure SF_CreateQuestItem(av: array of TVarEC; code: TCodeEC); // @addr 0x644500
-procedure SF_ShipOrder(av: array of TVarEC; code: TCodeEC); // @addr 0x64469C
 procedure SF_ShipTurnBeforeEndOrder(av: array of TVarEC; code: TCodeEC); // @addr 0x644608
+procedure SF_ShipOrder(av: array of TVarEC; code: TCodeEC); // @addr 0x64469C
 procedure SF_ShipOrderData1(av: array of TVarEC; code: TCodeEC); // @addr 0x644928
 procedure SF_ShipOrderData2(av: array of TVarEC; code: TCodeEC); // @addr 0x6449F8
 procedure SF_ShipOrderObj(av: array of TVarEC; code: TCodeEC); // @addr 0x644AC8
@@ -422,7 +423,6 @@ procedure SF_GalaxyRangers(av: array of TVarEC; code: TCodeEC); // @addr 0x64794
 procedure SF_MakeShipEnterStar(av: array of TVarEC; code: TCodeEC); // @addr 0x6479DC
 procedure SF_ShipGetBad(av: array of TVarEC; code: TCodeEC); // @addr 0x647BB0
 procedure SF_ShipAddDropItem(av: array of TVarEC; code: TCodeEC); // @addr 0x647C40
-procedure SF_OrderLock(av: array of TVarEC; code: TCodeEC); // @addr 0x64060C
 procedure SF_BonusCount(av: array of TVarEC; code: TCodeEC); // @addr 0x647CF4
 procedure SF_SeriesCount(av: array of TVarEC; code: TCodeEC); // @addr 0x647D30
 procedure SF_BonusPriority(av: array of TVarEC; code: TCodeEC); // @addr 0x647D6C
@@ -464,6 +464,8 @@ procedure SF_CustomLose(av: array of TVarEC; code: TCodeEC); // @addr 0x64B750
 procedure SF_PirateWin(av: array of TVarEC; code: TCodeEC); // @addr 0x64B88C @note "Returns the previous ending; accepts only 1..5 when setting. Does not remove clan objects. Calling at turn zero leaves the ending timestamp zero."
 procedure SF_StartVideo(av: array of TVarEC; code: TCodeEC); // @addr 0x64B924
 procedure SF_StartMusic(av: array of TVarEC; code: TCodeEC); // @addr 0x64BC84
+
+procedure SF_MusicControls(av: array of TVarEC; code: TCodeEC); // @addr 0x64BE14
 procedure SF_NoComeKlingToStar(av: array of TVarEC; code: TCodeEC); // @addr 0x64C078
 procedure SF_NoDropToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x64C144
 procedure SF_NoTargetToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x64C20C
@@ -586,8 +588,8 @@ procedure SF_CurInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x655FB0
 procedure SF_ScriptItemActShip(av: array of TVarEC; code: TCodeEC); // @addr 0x656018
 procedure SF_ScriptItemActObject1(av: array of TVarEC; code: TCodeEC); // @addr 0x656080
 procedure SF_ScriptItemActObject2(av: array of TVarEC; code: TCodeEC); // @addr 0x6560E8
-procedure SF_ScriptItemActParam(av: array of TVarEC; code: TCodeEC); // @addr 0x656234
 procedure SF_ScriptItemActionType(av: array of TVarEC; code: TCodeEC); // @addr 0x656150
+procedure SF_ScriptItemActParam(av: array of TVarEC; code: TCodeEC); // @addr 0x656234
 procedure SF_OnUseCodeTranclucator(av: array of TVarEC; code: TCodeEC); // @addr 0x6562C8
 procedure SF_OnUseCodeTransmitter(av: array of TVarEC; code: TCodeEC); // @addr 0x656854
 procedure SF_OnUseCodeBlackHole(av: array of TVarEC; code: TCodeEC); // @addr 0x656BF4
@@ -615,9 +617,9 @@ procedure SF_InterfacePos(av: array of TVarEC; code: TCodeEC); // @addr 0x659C98
 procedure SF_InterfaceSize(av: array of TVarEC; code: TCodeEC); // @addr 0x659FB4
 procedure SF_ButtonClick(av: array of TVarEC; code: TCodeEC); // @addr 0x65A298
 procedure SF_SetFocus(av: array of TVarEC; code: TCodeEC); // @addr 0x65A5B4
-procedure SF_CurrentForm(av: array of TVarEC; code: TCodeEC); // @addr 0x65AF20
 procedure SF_FormShipCurItem(av: array of TVarEC; code: TCodeEC); // @addr 0x65A744
 procedure SF_UpdateFormShip(av: array of TVarEC; code: TCodeEC); // @addr 0x65AEAC
+procedure SF_CurrentForm(av: array of TVarEC; code: TCodeEC); // @addr 0x65AF20
 procedure SF_FormChange(av: array of TVarEC; code: TCodeEC); // @addr 0x65AF5C
 procedure SF_RunChildForm(av: array of TVarEC; code: TCodeEC); // @addr 0x65B208
 procedure SF_OpenCustomForm(av: array of TVarEC; code: TCodeEC); // @addr 0x65B580
@@ -633,18 +635,19 @@ procedure SF_StarMapCurPosX(av: array of TVarEC; code: TCodeEC); // @addr 0x65C7
 procedure SF_StarMapCurPosY(av: array of TVarEC; code: TCodeEC); // @addr 0x65C7C8
 procedure SF_StarMapCustomSelectionMode(av: array of TVarEC; code: TCodeEC); // @addr 0x65C810
 procedure SF_StarMapBlinkingMessage(av: array of TVarEC; code: TCodeEC); // @addr 0x65CA54
+procedure SF_BlinkingWarning(av: array of TVarEC; code: TCodeEC); // @addr 0x65CB14
 procedure SF_CustomWeaponTypes(av: array of TVarEC; code: TCodeEC); // @addr 0x65CD10
 procedure SF_InventNewCustomWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x65CDB8
 procedure SF_GetCustomWeaponInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x65D0E0
 procedure SF_GetCustomWeaponData(av: array of TVarEC; code: TCodeEC); // @addr 0x65D1AC
 procedure SF_GetCustomWeaponPrimaryDamageType(av: array of TVarEC; code: TCodeEC); // @addr 0x65DAB8
 procedure SF_SetCustomWeaponAvailability(av: array of TVarEC; code: TCodeEC); // @addr 0x65DBD8
-procedure SF_SetCustomWeaponSE(av: array of TVarEC; code: TCodeEC); // @addr 0x65E70C
 procedure SF_SetCustomWeaponPrimaryData(av: array of TVarEC; code: TCodeEC); // @addr 0x65DEF4
 procedure SF_SetCustomWeaponSizeAndCost(av: array of TVarEC; code: TCodeEC); // @addr 0x65DFD0
 procedure SF_SetCustomWeaponDamageData(av: array of TVarEC; code: TCodeEC); // @addr 0x65E084
 procedure SF_SetCustomWeaponShotData(av: array of TVarEC; code: TCodeEC); // @addr 0x65E340
 procedure SF_SetCustomMissileWeaponStats(av: array of TVarEC; code: TCodeEC); // @addr 0x65E630
+procedure SF_SetCustomWeaponSE(av: array of TVarEC; code: TCodeEC); // @addr 0x65E70C
 procedure SF_StarCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x65E838
 procedure SF_ShipCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x65E940
 procedure SF_EqCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x65EB08
@@ -652,21 +655,11 @@ procedure SF_PlanetCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0
 procedure SF_ImportedFunction(av: array of TVarEC; code: TCodeEC); // @addr 0x65ECD0
 procedure SF_ImportAll(av: array of TVarEC; code: TCodeEC); // @addr 0x65EE00
 procedure SF_GalaxyPtr(av: array of TVarEC; code: TCodeEC); // @addr 0x65EEEC
-
-procedure SF_MusicControls(av: array of TVarEC; code: TCodeEC); // @addr 0x64BE14
-procedure SF_BlinkingWarning(av: array of TVarEC; code: TCodeEC); // @addr 0x65CB14
 procedure InitializeScriptBuiltinsAndConstants(Scope: TVarArrayEC); // @addr 0x65F050
-
-// Nested helpers; ParentFrame is the compiler-supplied, caller-popped static link.
 
 implementation
 
-uses Classes, SysUtils, aMyFunction, aConst, aScript, aGalaxy, Globals,
-  GlobalsV, GI_MessageLoop, aPlanet, aPlayer, aNormalShip, aGalaxyStruct,
-  aMissile, aAsteroid, aWarrior, aRuins, EC_Str, GR_Main, ThreadCalc,
-  fTalk, fGov, fRuinsTalk, aRanger, fShip2, GI_XviD,
-  GR_Music, Windows, MMSystem, Math, aKling, SE_Space, SE_Planet, EC_Struct, SE_Hole, aEFilm, fStarMap, fEquipmentShop, GR_Sound, aTranclucator, aPirate, aGalaxyEvent, aTransport, Robot, EC_Mem, GI_MessageBox, Achievements, fHangar, fScaner,
-  aEFilmEnd, SE_Weapon, SE_GAIEffect, SE_Process, ab_Ship, ab_ShipAI, ab_W, SE_Ruins, GI_GraphButton, GI_Label, GI_Edit, GI_GAI, GI_GI, GI_Image, fTextBox, fListBox, fCount1, fCount2, fCustom, SE_Ship2, fScore, fAbout, fPanelMain, fGoodsShop2, fGalaxy2, GI_GraphBuf;
+uses BreakMessageGIException, aCalc, ab_Hit, Classes, SysUtils, aMyFunction, aConst, aScript, aGalaxy, Globals, GlobalsV, GI_MessageLoop, aPlanet, aPlayer, aNormalShip, aGalaxyStruct, aMissile, aAsteroid, aWarrior, aRuins, EC_Str, GR_Main, ThreadCalc, fTalk, fGov, fRuinsTalk, aRanger, fShip2, GI_XviD, GR_Music, Windows, MMSystem, Math, aKling, SE_Space, SE_Planet, EC_Struct, SE_Hole, aEFilm, fStarMap, fEquipmentShop, GR_Sound, aTranclucator, aPirate, aGalaxyEvent, aTransport, Robot, EC_Mem, GI_MessageBox, Achievements, fHangar, fScaner, aEFilmEnd, SE_Weapon, SE_GAIEffect, SE_Process, ab_Ship, ab_ShipAI, ab_W, SE_Ruins, GI_GraphButton, GI_Label, GI_Edit, GI_GAI, GI_GI, GI_Image, fTextBox, fListBox, fCount1, fCount2, fCustom, SE_Ship2, fScore, fAbout, fPanelMain, fGoodsShop2, fGalaxy2, GI_GraphBuf;
 
 { @routine $6236EC SF_GRun }
 procedure SF_GRun(av: array of TVarEC; code: TCodeEC);

@@ -6,6 +6,10 @@ interface
 uses jpeg, EC_Buf, EC_Struct, Direct3D9, Types;
 
 type
+  PColorRGBA = ^TColorRGBA;
+  PColorBGRA = ^TColorBGRA;
+  PColorRGBAArray = ^TColorRGBAArray;
+  PPixelWordsGR = ^TPixelWordsGR;
   TPixelFormatGR = class(TObject) // @size 0x4C
   public
     RedMask: Cardinal; // @offset 0x04
@@ -26,15 +30,14 @@ type
     AlphaBits: Cardinal; // @offset 0x40
     BytesPerPixel: Integer; // @offset 0x44
     TotalChannelBits: Cardinal; // @offset 0x48
-
-    function InterpolateRgb(First, Second: Cardinal; Amount: Single): Cardinal; // @addr $8308B8 @ida "unsigned int __userpurge $name@<eax>(TPixelFormatGR *Self@<eax>, unsigned int First@<edx>, unsigned int Second@<ecx>, float Amount@<^0>);"
+    procedure RebuildChannelMetrics; // @addr 0x8305C4 @note "Ignores disjoint bits after each mask's first contiguous run; BytesPerPixel is unchanged."
+    function PackRgbBytes(Red: Byte; Green: Byte; Blue: Byte): Cardinal; // @addr 0x83076C
+    function PackRgb(Red: Integer; Green: Integer; Blue: Integer): Cardinal; // @addr 0x8307DC
+    function PackNormalizedRgb(Red: Double; Green: Double; Blue: Double): Cardinal; // @addr 0x830834 @ida "unsigned int __userpurge $name@<eax>(TPixelFormatGR *Self@<eax>, double Red@<^16>, double Green@<^8>, double Blue@<^0>);" @note "Does not clamp inputs or include alpha."
+    function InterpolateRgb(First: Cardinal; Second: Cardinal; Amount: Single): Cardinal; // @addr $8308B8 @ida "unsigned int __userpurge $name@<eax>(TPixelFormatGR *Self@<eax>, unsigned int First@<edx>, unsigned int Second@<ecx>, float Amount@<^0>);"
     function UnpackRed(Color: Cardinal): Byte; // @addr $8309D0
     function UnpackGreen(Color: Cardinal): Byte; // @addr $830A00
     function UnpackBlue(Color: Cardinal): Byte; // @addr $830A30
-    procedure RebuildChannelMetrics; // @addr 0x8305C4 @note "Ignores disjoint bits after each mask's first contiguous run; BytesPerPixel is unchanged."
-    function PackRgbBytes(Red, Green, Blue: Byte): Cardinal; // @addr 0x83076C
-    function PackRgb(Red, Green, Blue: Integer): Cardinal; // @addr 0x8307DC
-    function PackNormalizedRgb(Red, Green, Blue: Double): Cardinal; // @addr 0x830834 @ida "unsigned int __userpurge $name@<eax>(TPixelFormatGR *Self@<eax>, double Red@<^16>, double Green@<^8>, double Blue@<^0>);" @note "Does not clamp inputs or include alpha."
   end;
 
   TColorRGBA = packed record // @size 0x04
@@ -43,9 +46,7 @@ type
     B: Byte; // @offset 0x02
     A: Byte; // @offset 0x03
   end;
-  PColorRGBA = ^TColorRGBA;
   TColorRGBAArray = array[0..0] of TColorRGBA;
-  PColorRGBAArray = ^TColorRGBAArray;
   // Screen/texture byte order used by the brightness and grayscale routines.
   TColorBGRA = packed record // @size $04
     B: Byte; // @offset $00
@@ -53,100 +54,100 @@ type
     R: Byte; // @offset $02
     A: Byte; // @offset $03
   end;
-  PColorBGRA = ^TColorBGRA;
   TPixelWordsGR = array[0..0] of Word;
-  PPixelWordsGR = ^TPixelWordsGR;
   TGraphBufGR = class(TObjectEx) // @size 0x2C
   public
-    function GetPixel16(X, Y: Integer): Cardinal; // @addr $83179C
-    procedure SetPixel16(X, Y: Integer; Color: Cardinal); // @addr $8317E8
-    function GetBrightness16(X, Y: Integer): Cardinal; // @addr $831834
-    function GetPixel32(X, Y: Integer): Cardinal; // @addr $8319B8
-    procedure DrawHorizontalLine16(X, Y, Count: Integer; Color: Cardinal); // @addr $831A04
-    procedure DrawVerticalLine16(X, Y, Count: Integer; Color: Cardinal); // @addr $831A68
-    procedure DrawHorizontalLine16Clipped(X, Y, Count: Integer; Color: Cardinal; Clip: TRect); // @addr $831ADC @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X@<edx>, int Y@<ecx>, int Count@<^8>, unsigned int Color@<^4>, TRect *Clip@<^0>);"
-    procedure DrawVerticalLine16Clipped(X, Y, Count: Integer; Color: Cardinal; Clip: TRect); // @addr $831B80 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X@<edx>, int Y@<ecx>, int Count@<^8>, unsigned int Color@<^4>, TRect *Clip@<^0>);"
-    procedure ClearPixels; // @addr $8327F0
-    procedure FillPixels(Value: Byte); // @addr $832820
-    procedure FillRect32(Rect: TRect; Color: Cardinal); // @addr $832898 @ida "void __usercall $name(TGraphBufGR *Self@<eax>, TRect *Rect@<edx>, unsigned int Color@<ecx>);"
-    procedure BlendPixel16(X, Y: Integer; Color: Cardinal; Alpha: Byte); // @addr $831904
-    procedure DrawAlphaLine16(X1, Y1, X2, Y2: Integer; Color: Word; Alpha: Byte; Clip: TRect); // @addr $83195C @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X1@<edx>, int Y1@<ecx>, int X2@<^16>, int Y2@<^12>, unsigned __int16 Color@<^8>, unsigned __int8 Alpha@<^4>, TRect *Clip@<^0>);"
-    procedure DrawLine16(First, Last: TPoint; Color: Cardinal); // @addr $831C24 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^0>);"
-    procedure DrawAnimatedLine16(First, Last: TPoint; Color: Cardinal; Phase: Integer; Clip: TRect); // @addr $831CBC @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^8>, int Phase@<^4>, TRect *Clip@<^0>);"
-    procedure DrawShadowLine16(First, Last: TPoint; Color: Cardinal; Phase: Integer; Clip: TRect; ShadowPixels: Pointer; ShadowPitch: Integer); // @addr $831D20 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^16>, int Phase@<^12>, TRect *Clip@<^8>, void *ShadowPixels@<^4>, int ShadowPitch@<^0>);"
-    procedure DrawAlphaTrapezium16(X1, Y1, X2, Y2, X3, X4: Integer; Color: Word; Alpha: Byte; Clip: TRect); // @addr $831D8C @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X1@<edx>, int Y1@<ecx>, int X2@<^24>, int Y2@<^20>, int X3@<^16>, int X4@<^12>, unsigned __int16 Color@<^8>, unsigned __int8 Alpha@<^4>, TRect *Clip@<^0>);"
-    procedure DrawLine16Clipped(First, Last: TPoint; Color: Cardinal; Clip: TRect); // @addr $831E2C @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^4>, TRect *Clip@<^0>);"
-    procedure FillPixels16(Color: Word); // @addr $832858
-    procedure ScaleAlpha(Rect: TRect; Alpha: Byte); // @addr $832928 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TRect *Rect@<edx>, unsigned __int8 Alpha@<cl>);"
-    procedure FlipHorizontal16; // @addr $8329D4
-    procedure RotateLeft16; // @addr $832A8C
-    procedure Stretch16(Width, Height: Cardinal); // @addr $832BFC
-    procedure ConvertRgbTo565; // @addr $832CAC
-    procedure Convert565ToRgb; // @addr $832DEC
-    procedure ShiftLight16(Shift: Integer; Rect: TRect); // @addr $832EC8 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int Shift@<edx>, TRect *Rect@<ecx>);"
-    procedure DrawCircle16(Center: TPoint; Radius: Integer; OutlineColor, FillColor: Cardinal; Clip: TRect); // @addr $832F38 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *Center@<edx>, int Radius@<ecx>, unsigned int OutlineColor@<^8>, unsigned int FillColor@<^4>, TRect *Clip@<^0>);"
-    procedure DrawCircle8(Center: TPoint; Radius: Integer; OutlineColor, FillColor: Cardinal; Clip: TRect); // @addr $832FD8 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *Center@<edx>, int Radius@<ecx>, unsigned int OutlineColor@<^8>, unsigned int FillColor@<^4>, TRect *Clip@<^0>);"
-    procedure ApplyOperations(const Operations: WideString); // @addr $833074
-    procedure RescaleRgb(Width, Height: Integer); // @addr $833234
-    procedure RescaleRgba(Width, Height, Filter: Integer); // @addr $833318
-    procedure RescaleBilinearRgba(Width, Height: Integer); // @addr $833400
-    procedure FillPolygon32(Points: array of TPoint; Color: Cardinal); // @addr $833704
-    function GetPixelCentroid: TPoint; // @addr $833A2C @ida "void __usercall $name(TGraphBufGR *Self@<eax>, TPoint *Result@<edx>);"
-    procedure CopyRect32(Dest: TPoint; Source: TGraphBufGR; Rect: TRect); // @addr $833AF4 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *Dest@<edx>, TGraphBufGR *Source@<ecx>, TRect *Rect@<^0>);"
-    procedure BlendRect32(Dest: TPoint; Source: TGraphBufGR; Rect: TRect); // @addr $833BCC @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *Dest@<edx>, TGraphBufGR *Source@<ecx>, TRect *Rect@<^0>);"
-    procedure MakeShadow; // @addr $833D54
-    procedure AdjustBrightness(Percent: Integer); // @addr $83511C
-    procedure ConvertToGrayscale; // @addr $83534C
-    function GetTexture: IDirect3DTexture9; // @addr $835640 @ida "void __usercall $name(TGraphBufGR *Self@<eax>, IDirect3DTexture9 **Result@<edx>);"
-    procedure Crop(Rect: TRect); // @addr $834ED4 @ida "void __usercall $name(TGraphBufGR *Self@<eax>, TRect *Rect@<edx>);"
-    procedure DrawNinePatch(X, Y, Width, Height: Integer; Source: TGraphBufGR; SourceRect, Borders: TRect); // @addr $8342E4 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X@<edx>, int Y@<ecx>, int Width@<^16>, int Height@<^12>, TGraphBufGR *Source@<^8>, TRect *SourceRect@<^4>, TRect *Borders@<^0>);"
-    procedure RescaleWithAspect(Width, Height: Cardinal; CropToAspect: Boolean; HorizontalAlign, VerticalAlign, Filter: Integer); // @addr $8345B8
-    procedure RescaleRGBA_HW(Width, Height: Cardinal; CropToAspect: Boolean; HorizontalAlign, VerticalAlign: Integer); // @addr 0x83491C @note "Alignment values: 0=start, 1=center, 2=end."
-    procedure LoadFromScreen(UnusedOption: Byte); // @addr $83587C @note "The byte-sized option is ignored in this build."
-    procedure ConvertBgraToRgb24; // @addr $835F04
-    procedure DrawAntialiasedCircle16(Center: TPoint; Radius: Integer; Color: Cardinal; Clip: TRect); // @addr $836110 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *Center@<edx>, int Radius@<ecx>, unsigned int Color@<^4>, TRect *Clip@<^0>);"
-    procedure DrawAntialiasedLine16(X1, Y1, X2, Y2: Integer; Color: Cardinal; Alpha: Integer; Clip: TRect); // @addr $836410 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X1@<edx>, int Y1@<ecx>, int X2@<^16>, int Y2@<^12>, unsigned int Color@<^8>, int Alpha@<^4>, TRect *Clip@<^0>);"
     Width: Integer; // @offset 0x04
     Height: Integer; // @offset 0x08
     PitchBytes: Integer; // @offset 0x0C
+    Pixels: Pointer; // @offset 0x10
     // Zero owns software pixels; one borrows them.
     StorageKind: Integer; // @offset $14
-    Pixels: Pointer; // @offset 0x10
     BitsPerPixel: Integer; // @offset 0x18
     BytesPerPixel: Integer; // @offset 0x1C
     UseTexture: Boolean; // @offset 0x20
     UsesTextureStorage: Boolean; // @offset 0x21
     // Cleared on allocation and reset; purpose unresolved.
     TextureFlag22: Boolean; // @offset $22
+    Gap23: array[0..0] of Byte; { @offset 35 }
     Texture: IDirect3DTexture9; // @offset 0x24
     TextureLocked: Boolean; // @offset 0x28
     TextureLockedReadOnly: Boolean; // @offset 0x29
+    Gap2A: array[0..1] of Byte; { @offset 42 }
 
     constructor Create(AUseTexture: Boolean); // @addr 0x830A4C @ida "TGraphBufGR *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, bool AUseTexture@<cl>);"
     destructor Destroy; override; // @addr 0x830AF0 @ida "void __usercall $name(TGraphBufGR *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr 0x830B2C
     function GetPixels: Pointer; // @addr 0x830BB8 @note "Locks texture storage for writing if necessary."
-    procedure AllocateNativePitch(Width, Height, PitchBytes: Integer); // @addr $830D50
-    procedure AttachPixels(Width, Height, PitchBytes: Integer; Data: Pointer); // @addr $830E54
-    procedure AllocateNative(Width, Height: Integer); // @addr 0x830BDC @note "Records 16-bit pixels; software pitch uses CurrentPixelFormat.BytesPerPixel and four-byte alignment."
-    procedure AllocateRgbaTight(Width, Height: Integer); // @addr 0x830EC4 @note "Software storage uses Width*4 pitch; texture storage uses the returned surface pitch."
-    procedure AllocateRgba(Width, Height, PitchBytes: Integer); // @addr 0x830FC8
-    procedure AllocateRgbTight(Width, Height: Integer); // @addr 0x8310CC
-    procedure AllocateRgb(Width, Height, PitchBytes: Integer); // @addr 0x831130 @note "Always allocates software storage, even when UseTexture is enabled."
-    procedure AllocateGrayscale(Width, Height: Integer); // @addr 0x831194 @note "Eight-bit software pixels with four-byte-aligned pitch."
+    procedure AllocateNative(Width: Integer; Height: Integer); // @addr 0x830BDC @note "Records 16-bit pixels; software pitch uses CurrentPixelFormat.BytesPerPixel and four-byte alignment."
+    procedure AllocateNativePitch(Width: Integer; Height: Integer; PitchBytes: Integer); // @addr $830D50
+    procedure AttachPixels(Width: Integer; Height: Integer; PitchBytes: Integer; Data: Pointer); // @addr $830E54
+    procedure AllocateRgbaTight(Width: Integer; Height: Integer); // @addr 0x830EC4 @note "Software storage uses Width*4 pitch; texture storage uses the returned surface pitch."
+    procedure AllocateRgba(Width: Integer; Height: Integer; PitchBytes: Integer); // @addr 0x830FC8
+    procedure AllocateRgbTight(Width: Integer; Height: Integer); // @addr 0x8310CC
+    procedure AllocateRgb(Width: Integer; Height: Integer; PitchBytes: Integer); // @addr 0x831130 @note "Always allocates software storage, even when UseTexture is enabled."
+    procedure AllocateGrayscale(Width: Integer; Height: Integer); // @addr 0x831194 @note "Eight-bit software pixels with four-byte-aligned pitch."
     // Decode the entire file payload, ignoring Buffer.Position. Failures raise.
     procedure LoadImage(Buffer: TBufEC); // @addr 0x831260 @note "Uses CurrentPixelFormat masks and byte width."
     procedure LoadImageRgba(Buffer: TBufEC); // @addr 0x8314D8 @note "Produces BGRA byte order, with alpha in the high byte."
     procedure LoadImageRgb(Buffer: TBufEC); // @addr 0x8315C8 @note "Produces RGB byte order."
     procedure LoadImageGrayscale(Buffer: TBufEC); // @addr 0x8316B0
+    function GetPixel16(X: Integer; Y: Integer): Cardinal; // @addr $83179C
+    procedure SetPixel16(X: Integer; Y: Integer; Color: Cardinal); // @addr $8317E8
+    function GetBrightness16(X: Integer; Y: Integer): Cardinal; // @addr $831834
+    procedure BlendPixel16(X: Integer; Y: Integer; Color: Cardinal; Alpha: Byte); // @addr $831904
+    procedure DrawAlphaLine16(X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word; Alpha: Byte; Clip: TRect); // @addr $83195C @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X1@<edx>, int Y1@<ecx>, int X2@<^16>, int Y2@<^12>, unsigned __int16 Color@<^8>, unsigned __int8 Alpha@<^4>, TRect *Clip@<^0>);"
+    function GetPixel32(X: Integer; Y: Integer): Cardinal; // @addr $8319B8
+    procedure DrawHorizontalLine16(X: Integer; Y: Integer; Count: Integer; Color: Cardinal); // @addr $831A04
+    procedure DrawVerticalLine16(X: Integer; Y: Integer; Count: Integer; Color: Cardinal); // @addr $831A68
+    procedure DrawHorizontalLine16Clipped(X: Integer; Y: Integer; Count: Integer; Color: Cardinal; Clip: TRect); // @addr $831ADC @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X@<edx>, int Y@<ecx>, int Count@<^8>, unsigned int Color@<^4>, TRect *Clip@<^0>);"
+    procedure DrawVerticalLine16Clipped(X: Integer; Y: Integer; Count: Integer; Color: Cardinal; Clip: TRect); // @addr $831B80 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X@<edx>, int Y@<ecx>, int Count@<^8>, unsigned int Color@<^4>, TRect *Clip@<^0>);"
+    procedure DrawLine16(First: TPoint; Last: TPoint; Color: Cardinal); // @addr $831C24 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^0>);"
+    procedure DrawAnimatedLine16(First: TPoint; Last: TPoint; Color: Cardinal; Phase: Integer; Clip: TRect); // @addr $831CBC @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^8>, int Phase@<^4>, TRect *Clip@<^0>);"
+    procedure DrawShadowLine16(First: TPoint; Last: TPoint; Color: Cardinal; Phase: Integer; Clip: TRect; ShadowPixels: Pointer; ShadowPitch: Integer); // @addr $831D20 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^16>, int Phase@<^12>, TRect *Clip@<^8>, void *ShadowPixels@<^4>, int ShadowPitch@<^0>);"
+    procedure DrawAlphaTrapezium16(X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; X3: Integer; X4: Integer; Color: Word; Alpha: Byte; Clip: TRect); // @addr $831D8C @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X1@<edx>, int Y1@<ecx>, int X2@<^24>, int Y2@<^20>, int X3@<^16>, int X4@<^12>, unsigned __int16 Color@<^8>, unsigned __int8 Alpha@<^4>, TRect *Clip@<^0>);"
+    procedure DrawLine16Clipped(First: TPoint; Last: TPoint; Color: Cardinal; Clip: TRect); // @addr $831E2C @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^4>, TRect *Clip@<^0>);"
+    procedure DrawAntialiasedLine(FirstPoint: TPoint; SecondPoint: TPoint; Color: Cardinal); // @addr 0x8321DC @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *FirstPoint@<edx>, TPoint *SecondPoint@<ecx>, unsigned int Color@<^0>);" @note "RGBA pixels; coverage replaces the color alpha. Blending preserves an existing pixel's alpha unless coverage is fully opaque."
+    procedure ClearPixels; // @addr $8327F0
+    procedure FillPixels(Value: Byte); // @addr $832820
+    procedure FillPixels16(Color: Word); // @addr $832858
+    procedure FillRect32(Rect: TRect; Color: Cardinal); // @addr $832898 @ida "void __usercall $name(TGraphBufGR *Self@<eax>, TRect *Rect@<edx>, unsigned int Color@<ecx>);"
+    procedure ScaleAlpha(Rect: TRect; Alpha: Byte); // @addr $832928 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TRect *Rect@<edx>, unsigned __int8 Alpha@<cl>);"
+    procedure FlipHorizontal16; // @addr $8329D4
+    procedure RotateLeft16; // @addr $832A8C
+    procedure Stretch16(Width: Cardinal; Height: Cardinal); // @addr $832BFC
+    procedure ConvertRgbTo565; // @addr $832CAC
+    procedure Convert565ToRgb; // @addr $832DEC
+    procedure ShiftLight16(Shift: Integer; Rect: TRect); // @addr $832EC8 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int Shift@<edx>, TRect *Rect@<ecx>);"
+    procedure DrawCircle16(Center: TPoint; Radius: Integer; OutlineColor: Cardinal; FillColor: Cardinal; Clip: TRect); // @addr $832F38 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *Center@<edx>, int Radius@<ecx>, unsigned int OutlineColor@<^8>, unsigned int FillColor@<^4>, TRect *Clip@<^0>);"
+    procedure DrawCircle8(Center: TPoint; Radius: Integer; OutlineColor: Cardinal; FillColor: Cardinal; Clip: TRect); // @addr $832FD8 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *Center@<edx>, int Radius@<ecx>, unsigned int OutlineColor@<^8>, unsigned int FillColor@<^4>, TRect *Clip@<^0>);"
+    procedure ApplyOperations(const Operations: WideString); // @addr $833074
+    procedure RescaleRgb(Width: Integer; Height: Integer); // @addr $833234
+    procedure RescaleRgba(Width: Integer; Height: Integer; Filter: Integer); // @addr $833318
+    procedure RescaleBilinearRgba(Width: Integer; Height: Integer); // @addr $833400
+    procedure FillPolygon32(Points: array of TPoint; Color: Cardinal); // @addr $833704
+    function GetPixelCentroid: TPoint; // @addr $833A2C @ida "void __usercall $name(TGraphBufGR *Self@<eax>, TPoint *Result@<edx>);"
+    procedure CopyRect32(Dest: TPoint; Source: TGraphBufGR; Rect: TRect); // @addr $833AF4 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *Dest@<edx>, TGraphBufGR *Source@<ecx>, TRect *Rect@<^0>);"
+    procedure BlendRect32(Dest: TPoint; Source: TGraphBufGR; Rect: TRect); // @addr $833BCC @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *Dest@<edx>, TGraphBufGR *Source@<ecx>, TRect *Rect@<^0>);"
+    procedure MakeShadow; // @addr $833D54
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x833DC4 @note "Replaces Buffer with width, height, pitch and raw pixels. Leaves Position at 12, before the pixel data."
     procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x833E50 @note "Accepts zlib-packed or raw buffer data. Allocates software pixels and leaves Position immediately after the 12-byte image header."
     procedure SavePng(FileName: WideString); // @addr 0x833F38 @note "Assumes four-byte BGRA pixels. Converts FileName to ANSI and ignores the writer's status."
     procedure SaveBmp(FileName: WideString); // @addr 0x833FCC @note "Assumes 32-bit BGRA pixels; alpha is excluded. Converts FileName to ANSI and ignores the writer's status."
     procedure SaveJpeg(FileName: WideString; Quality: Integer); // @addr 0x834070 @note "Writes an intermediate BMP to FileName, then replaces it with JPEG. Quality is truncated to one byte; exceptions after the BMP write are swallowed."
-    procedure DrawAntialiasedLine(FirstPoint, SecondPoint: TPoint; Color: Cardinal); // @addr 0x8321DC @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *FirstPoint@<edx>, TPoint *SecondPoint@<ecx>, unsigned int Color@<^0>);" @note "RGBA pixels; coverage replaces the color alpha. Blending preserves an existing pixel's alpha unless coverage is fully opaque."
+    procedure DrawNinePatch(X: Integer; Y: Integer; Width: Integer; Height: Integer; Source: TGraphBufGR; SourceRect: TRect; Borders: TRect); // @addr $8342E4 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X@<edx>, int Y@<ecx>, int Width@<^16>, int Height@<^12>, TGraphBufGR *Source@<^8>, TRect *SourceRect@<^4>, TRect *Borders@<^0>);"
+    procedure RescaleWithAspect(Width: Cardinal; Height: Cardinal; CropToAspect: Boolean; HorizontalAlign: Integer; VerticalAlign: Integer; Filter: Integer); // @addr $8345B8
+    procedure RescaleRGBA_HW(Width: Cardinal; Height: Cardinal; CropToAspect: Boolean; HorizontalAlign: Integer; VerticalAlign: Integer); // @addr 0x83491C @note "Alignment values: 0=start, 1=center, 2=end."
+    procedure Crop(Rect: TRect); // @addr $834ED4 @ida "void __usercall $name(TGraphBufGR *Self@<eax>, TRect *Rect@<edx>);"
+    procedure AdjustBrightness(Percent: Integer); // @addr $83511C
+    procedure ConvertToGrayscale; // @addr $83534C
+    function GetTexture: IDirect3DTexture9; // @addr $835640 @ida "void __usercall $name(TGraphBufGR *Self@<eax>, IDirect3DTexture9 **Result@<edx>);"
+    procedure LoadFromScreen(UnusedOption: Byte); // @addr $83587C @note "The byte-sized option is ignored in this build."
     procedure LockTexture(ReadOnly: Boolean); // @addr 0x835E14
     procedure UnlockTexture; // @addr 0x835EB8
+    procedure ConvertBgraToRgb24; // @addr $835F04
+    procedure DrawAntialiasedCircle16(Center: TPoint; Radius: Integer; Color: Cardinal; Clip: TRect); // @addr $836110 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TPoint *Center@<edx>, int Radius@<ecx>, unsigned int Color@<^4>, TRect *Clip@<^0>);"
+    procedure DrawAntialiasedLine16(X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Cardinal; Alpha: Integer; Clip: TRect); // @addr $836410 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int X1@<edx>, int Y1@<ecx>, int X2@<^16>, int Y2@<^12>, unsigned int Color@<^8>, int Alpha@<^4>, TRect *Clip@<^0>);"
   end;
 
 implementation

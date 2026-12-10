@@ -13,13 +13,13 @@ type
     Position: TPointF; // @offset $08
     Color: Word; // @offset $10
     Alpha: Byte; // @offset $12
+    Gap13: array[0..0] of Byte; { @offset 19 }
     Velocity: TPointF; // @offset $14
     State: Byte; // @offset $1C
+    Gap1D: array[0..2] of Byte; { @offset 29 }
   end;
   TKafacitorPalette = array[0..1] of Word;
   TGAISet = array[0..0] of WideString;
-  TKafacitorAnimationPaths = array of TGAISet;
-  TKafacitorPalettes = array of TKafacitorPalette;
 
 var
   KafacitorPalettes: array of TKafacitorPalette; // @addr $889598
@@ -36,22 +36,28 @@ type
     ProjectionBounds: TRect; // @offset $140
     OriginalLength: Double; // @offset $150
     LengthScale: Double; // @offset $158
+    procedure UpdateHitTestBounds; override; // @addr $4EFF84
+    procedure SetPosition(Position: TPoint); override; // @addr $4EFBBC @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $4EFFE4 @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, TRect *Result@<edx>);"
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4F00C0 @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Draw(ClipRect: TRect); override; // @addr $4F06A0 @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EFC00 @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F018C
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4EFA9C @ida "TPSWeapon17Kafacitor *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4EFB54 @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SetColors(Primary, Secondary: Word); // @addr $4EFB88
-    procedure SetPosition(Position: TPoint); override; // @addr $4EFBBC @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EFC00 @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, TPoint *Point@<edx>);"
+    procedure SetColors(Primary: Word; Secondary: Word); // @addr $4EFB88
     procedure UpdateProjectionBounds; // @addr $4EFC54
-    procedure UpdateHitTestBounds; override; // @addr $4EFF84
-    function GetLocalBounds: TRect; override; // @addr $4EFFE4 @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PKafacitorParticle; // @addr $4F0048
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4F00C0 @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F018C
-    procedure Draw(ClipRect: TRect); override; // @addr $4F06A0 @ida "void __usercall $name(TPSWeapon17Kafacitor *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 procedure LoadKafacitorPalettes; // @addr $4F08B8
+
+{$IFDEF DECOMP_METADATA}
+type
+  TKafacitorAnimationPaths = array of TGAISet;
+  TKafacitorPalettes = array of TKafacitorPalette;
+{$ENDIF}
 
 implementation
 

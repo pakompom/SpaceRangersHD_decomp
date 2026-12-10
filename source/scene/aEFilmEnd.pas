@@ -25,15 +25,14 @@ type
 
     constructor Create; // @addr 0x7D266C @ida "TEFilmEnd *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x7D26B0 @ida "void __usercall $name(TEFilmEnd *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure RemoveLinkedWeaponEffects; // @addr $7D2ED4 Removes weapon entries whose Projectile is nonzero.
     procedure Clear; // @addr 0x7D26EC
     function AppendEntry: PEFilmEndEntry; // @addr 0x7D2710
     procedure RemoveEntry(Entry: PEFilmEndEntry); // @addr 0x7D2790 @note "Detaches and releases all three retained scene references, then frees Entry."
     procedure TakeTrailingEffects(Film: TEFilm); // @addr 0x7D2860 @note "Transfers selected scene references from Film. Requires its 0x18 command marker."
     procedure AdvanceEffects; // @addr 0x7D2A38
     procedure ReleaseObjectReferences(Obj: TObjectSE); // @addr 0x7D2E48 @note "Clears matching references without unlinking entries."
+    procedure RemoveLinkedWeaponEffects; // @addr $7D2ED4 Removes weapon entries whose Projectile is nonzero.
   end;
-
 
 implementation
 

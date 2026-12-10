@@ -11,9 +11,7 @@ type
     InfoPanel: TPanelScrollBarGI; // @offset 0xD4
     ContentHeight: Integer; // @offset $D8 Accumulated height while building entries.
     JournalSelected: Boolean; // @offset 0xDC
-
-    constructor Create; // @addr 0x5F344C @ida "TfJournal *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x5F3498 @ida "void __usercall $name(TfJournal *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    GapDD: array[0..2] of Byte; { @offset 221 }
     procedure OnOpen; override; // @addr 0x5F368C
     procedure OnClose; override; // @addr 0x5F3BE8
     procedure ProcessCallbackTimers; override; // @addr 0x5F5800
@@ -21,17 +19,17 @@ type
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5F5140 @ida "void __userpurge $name(TfJournal *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
     procedure InitializeLayout; override; // @addr 0x5F34CC
     procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x5F63CC
-    procedure ToggleJournalNews(Sender: TObjectGI); // @addr 0x5F4D44
-    procedure CloseClicked(Sender: TObjectGI); // @addr 0x5F6184
-    procedure ClearInputClicked(Sender: TObjectGI); // @addr 0x5F61A4
-    procedure CopyInputClicked(Sender: TObjectGI); // @addr 0x5F61F8
-    procedure PasteInputClicked(Sender: TObjectGI); // @addr 0x5F6250
+
+    constructor Create; // @addr 0x5F344C @ida "TfJournal *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x5F3498 @ida "void __usercall $name(TfJournal *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure RefreshTelevisionAnimation(Sender: TObjectGI); // @addr 0x5F3CDC
 
     procedure ClearEntries; // @addr $5F3FD0
     procedure FinishEntries; // @addr $5F4028
     procedure AddEntrySpacing(Height: Integer); // @addr $5F415C
-    procedure AddEntryHeading(Text, MessageText: WideString; Compact: Integer; RecordIndex: Integer); // @addr $5F4180
+    procedure AddEntryHeading(Text: WideString; MessageText: WideString; Compact: Integer; RecordIndex: Integer); // @addr $5F4180
     procedure AddEntryText(Text: WideString; Align: TTextAlignXGI; FontName: WideString); // @addr $5F4B0C
+    procedure ToggleJournalNews(Sender: TObjectGI); // @addr 0x5F4D44
     procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5F4E98 @ida "void __userpurge $name(TfJournal *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5F4EEC
     procedure MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $5F512C
@@ -40,22 +38,24 @@ type
     procedure DeleteEntryClicked(Sender: TObjectGI); // @addr $5F52C8
     procedure ClearEntriesConfirmed; // @addr $5F541C
     procedure ExportEntriesConfirmed; // @addr $5F5554
-    procedure AddRecordClicked(Sender: TObjectGI); // @addr $5F605C
 
     procedure RebuildNewsEntries; // @addr 0x5F5B70
     procedure RebuildJournalEntries; // @addr 0x5F5D44
-    procedure RefreshTelevisionAnimation(Sender: TObjectGI); // @addr 0x5F3CDC
+    procedure AddRecordClicked(Sender: TObjectGI); // @addr $5F605C
+    procedure CloseClicked(Sender: TObjectGI); // @addr 0x5F6184
+    procedure ClearInputClicked(Sender: TObjectGI); // @addr 0x5F61A4
+    procedure CopyInputClicked(Sender: TObjectGI); // @addr 0x5F61F8
+    procedure PasteInputClicked(Sender: TObjectGI); // @addr 0x5F6250
   end;
 
 function RunJournal(ParentLoop: TMessageLoopGI): Boolean; // @addr $5F62DC
-
 
 implementation
 
 // @unit-initialization $8758A8
 // @unit-finalization $5F6430
 
-uses Classes, Windows, Math, SysUtils, EC_Str, GR_GraphBuf, GR_Music, GR_Sound, GI_Panel, GI_Edit, GI_Image, GI_GraphBuf, GI_GraphButton, GI_Label, GI_GAI, GI_MessageBox, aPlayer, aShip, aPlanet, aGalaxy, aGalaxyStruct, aConst, aMyFunction, fStarMap, fGov, GlobalsV, Globals, GR_Main;
+uses ThreadCalc, aCalc, aScript, Classes, Windows, Math, SysUtils, EC_Str, GR_GraphBuf, GR_Music, GR_Sound, GI_Panel, GI_Edit, GI_Image, GI_GraphBuf, GI_GraphButton, GI_Label, GI_GAI, GI_MessageBox, aPlayer, aShip, aPlanet, aGalaxy, aGalaxyStruct, aConst, aMyFunction, fStarMap, fGov, GlobalsV, Globals, GR_Main;
 
 { @routine $5F344C TfJournal_Create }
 constructor TfJournal.Create;

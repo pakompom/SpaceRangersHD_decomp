@@ -7,19 +7,24 @@ interface
 
 type
   TGAISet = array[0..0] of WideString;
-  TMissileHitAnimationPaths = array of TGAISet;
-
-procedure LoadMissileHitAnimationPaths; // @addr $4ED69C
 
 var
   MissileHitAnimationPaths: array of TGAISet; // @addr $889590
+
+procedure LoadMissileHitAnimationPaths; // @addr $4ED69C
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TMissileHitAnimationPaths = array of TGAISet;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $8757F8
 // @unit-finalization $4ED858
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, Globals;
+uses GR_Main, SysUtils, Math, EC_BlockPar, EC_Str, Globals;
 
 { @routine $4ED69C LoadMissileHitAnimationPaths }
 procedure LoadMissileHitAnimationPaths;

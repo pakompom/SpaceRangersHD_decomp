@@ -32,26 +32,21 @@ type
     MaximumLabel: TLabelGI; // @offset 0x1C8
     PositionLabel: TLabelGI; // @offset 0x1CC
     PositionChangedCallback: TObjectNotifyEventGI; // @offset $1D0
+    procedure Clear; override; // @addr 0x494138 @note "Resets the range to 0..99 and clears callbacks; does not call inherited Clear."
+    procedure SetSize(Size: TPoint); override; // @addr 0x494DC4 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure SetConfigPath(const Path: WideString); override; // @addr 0x494D8C
+    procedure SetActive(Enabled: Boolean); override; // @addr $494DF8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x496A1C
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4960D0 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure OnMouseEnter; override; // @addr $4963E8
+    procedure OnMouseLeave; override; // @addr $4963FC
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $496444 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $49685C @ida "void __usercall $name(TScrollBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint); override; // @addr $4968D4 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x496A50
 
     constructor Create(Owner: TObjectGI); // @addr 0x493B94 @ida "TScrollBarGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x493FE0 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x494138 @note "Resets the range to 0..99 and clears callbacks; does not call inherited Clear."
-    function GetHitRegion(Point: TPoint): Integer; // @addr 0x4944CC @ida "int __usercall $name@<eax>(TScrollBarGI *Self@<eax>, TPoint *Point@<edx>);" @note "Returns 0 outside, 1/2 arrows, 3/4 page regions, or 5 thumb; only tests the scrolling axis."
-    procedure SetRange(MinValue, MaxValue: Integer); // @addr 0x494680
-    procedure SetPositionInternal(NewPosition: Integer); // @addr 0x494824 @note "Does not invoke PositionChangedCallback."
-    procedure SetPosition(NewPosition: Integer); reintroduce; // @addr 0x4949F8 @note "Notifies only while Active and only when the clamped position changes."
-    procedure SetSmallChange(Value: Integer); // @addr 0x494BEC
-    procedure SetLargeChange(Value: Integer); // @addr 0x494C34 @note "A value equal to SmallChange is ignored even if LargeChange differs."
-    procedure SetPageSize(Value: Integer); // @addr 0x494C7C @note "Caps at Maximum-Minimum+1; no lower bound check."
-    procedure SetOrientation(Value: Integer); // @addr 0x494CFC @note "Value 1 is horizontal; other values use vertical layout."
-    procedure SetKindCalcMode(Value: Integer); // @addr 0x494D44
-    procedure SetConfigPath(const Path: WideString); override; // @addr 0x494D8C
-    procedure SetSize(Size: TPoint); override; // @addr 0x494DC4 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, TPoint *Size@<edx>);"
-    procedure UpdateLayout; // @addr 0x494E24
-    procedure UpdateSizeForOrientation; // @addr 0x496068 @note "Uses the up-arrow image for scrollbar thickness."
-    procedure StartAutoRepeat(DelayMs, RepeatMs: Integer); // @addr 0x4968F0
-    procedure StopAutoRepeat; // @addr 0x496930
-    procedure AutoRepeat(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x496968
     procedure SetUpPosition(Point: TPoint); // @addr $4941D4 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, TPoint *Point@<edx>);"
     procedure SetBeforeThumbBarPosition(Point: TPoint); // @addr $494220 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, TPoint *Point@<edx>);"
     procedure SetThumbTopPosition(Point: TPoint); // @addr $49426C @ida "void __usercall $name(TScrollBarGI *Self@<eax>, TPoint *Point@<edx>);"
@@ -62,15 +57,20 @@ type
     procedure SetBeforeThumbBarSize(Size: TPoint); // @addr $4943E8 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure SetThumbCenterSize(Size: TPoint); // @addr $494434 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure SetAfterThumbBarSize(Size: TPoint); // @addr $494480 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, TPoint *Size@<edx>);"
-    procedure SetActive(Enabled: Boolean); override; // @addr $494DF8
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4960D0 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $496444 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $49685C @ida "void __usercall $name(TScrollBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint); override; // @addr $4968D4 @ida "void __usercall $name(TScrollBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure OnMouseEnter; override; // @addr $4963E8
-    procedure OnMouseLeave; override; // @addr $4963FC
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x496A1C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x496A50
+    function GetHitRegion(Point: TPoint): Integer; // @addr 0x4944CC @ida "int __usercall $name@<eax>(TScrollBarGI *Self@<eax>, TPoint *Point@<edx>);" @note "Returns 0 outside, 1/2 arrows, 3/4 page regions, or 5 thumb; only tests the scrolling axis."
+    procedure SetRange(MinValue: Integer; MaxValue: Integer); // @addr 0x494680
+    procedure SetPositionInternal(NewPosition: Integer); // @addr 0x494824 @note "Does not invoke PositionChangedCallback."
+    procedure SetPosition(NewPosition: Integer); // @addr 0x4949F8 @note "Notifies only while Active and only when the clamped position changes."
+    procedure SetSmallChange(Value: Integer); // @addr 0x494BEC
+    procedure SetLargeChange(Value: Integer); // @addr 0x494C34 @note "A value equal to SmallChange is ignored even if LargeChange differs."
+    procedure SetPageSize(Value: Integer); // @addr 0x494C7C @note "Caps at Maximum-Minimum+1; no lower bound check."
+    procedure SetOrientation(Value: Integer); // @addr 0x494CFC @note "Value 1 is horizontal; other values use vertical layout."
+    procedure SetKindCalcMode(Value: Integer); // @addr 0x494D44
+    procedure UpdateLayout; // @addr 0x494E24
+    procedure UpdateSizeForOrientation; // @addr 0x496068 @note "Uses the up-arrow image for scrollbar thickness."
+    procedure StartAutoRepeat(DelayMs: Integer; RepeatMs: Integer); // @addr 0x4968F0
+    procedure StopAutoRepeat; // @addr 0x496930
+    procedure AutoRepeat(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x496968
     procedure LoadScrollBarProperties(Block: TBlockParEC); // @addr 0x496A78
   end;
 

@@ -19,6 +19,7 @@ type
     PanUp: Boolean; // @offset 0xD6
     PanDown: Boolean; // @offset 0xD7
     Playing: Boolean; // @offset 0xD8
+    GapD9: array[0..2] of Byte; { @offset 217 }
     CenterShipButton: TGraphButtonGI; // @offset 0xDC
     SpacePanel: TPanelGI; // @offset 0xE0
     MapPanel: TObjectGI; // @offset 0xE4
@@ -39,10 +40,12 @@ type
     EffectsTimer: PCallbackTimerGI; // @offset 0x124
     StepIndex: Integer; // @offset 0x128
     NextCommand: PEFilmCommand; // @offset 0x12C
-
-    procedure InitializeLayout; override; // @addr 0x52DFA4
+    procedure DrawFrame; override; // @addr 0x530580
     procedure OnOpen; override; // @addr 0x52E6B8
     procedure OnClose; override; // @addr 0x52EA50
+    procedure SelectMusic; override; // @addr 0x5306E0
+
+    procedure InitializeLayout; override; // @addr 0x52DFA4
     function GetViewOffset: TPoint; // @addr 0x52EBDC @ida "void __usercall $name(TfFilm *Self@<eax>, TPoint *Result@<edx>);"
     procedure SetViewOffset(Offset: TPoint); // @addr 0x52EC48 @ida "void __usercall $name(TfFilm *Self@<eax>, TPoint *Offset@<edx>);" @note "Disables automatic camera following."
     procedure FollowViewOffset(Offset: TPoint); // @addr 0x52ECE0 @ida "void __usercall $name(TfFilm *Self@<eax>, TPoint *Offset@<edx>);" @note "Ignored while automatic camera following is disabled."
@@ -68,17 +71,11 @@ type
     procedure AdvancePlayback(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x53036C @note "Automatically advances to the following retained recording when this one ends."
     procedure AdvanceOneStep; // @addr 0x5303D8 @note "Requires NextCommand <> nil."
     procedure InvalidateAnimatedControls; // @addr 0x530548
-    procedure DrawFrame; override; // @addr 0x530580
-    procedure SelectMusic; override; // @addr 0x5306E0
   end;
 
 implementation
 
-uses SysUtils, Math, Windows, fFilmFile, Globals, GlobalsV, GR_Main,
-  GR_Sound, GI_Main, aMyFunction, aPlayer, aShip, aEFilmEnd, SE_Process,
-  SE_Space, SE_Ship2, SE_Weapon, SE_Star, SE_Planet, SE_Sputnik, SE_Asteroid,
-  aGalaxy, aPlanet, aAsteroid, GI_StarField, GI_StarFieldImg, GI_SpaceImg,
-  GR_Rect, GR_GraphBuf, Classes, fStarMap;
+uses SysUtils, Math, Windows, fFilmFile, Globals, GlobalsV, GR_Main, GR_Sound, GI_Main, aMyFunction, aPlayer, aShip, aEFilmEnd, SE_Process, SE_Space, SE_Ship2, SE_Weapon, SE_Star, SE_Planet, SE_Sputnik, SE_Asteroid, aGalaxy, aPlanet, aAsteroid, GI_StarField, GI_StarFieldImg, GI_SpaceImg, GR_Rect, GR_GraphBuf, Classes, fStarMap;
 
 { @routine $52DF38 TfFilmLoader_Execute }
 procedure TfFilmLoader.Execute;

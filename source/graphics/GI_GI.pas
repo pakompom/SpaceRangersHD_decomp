@@ -13,25 +13,25 @@ type
     ImageKindY: TImageKindYGI; // @offset 0x125
     Alpha: Byte; // @offset 0x126
     HardwareMirrorHorizontal: Boolean; // @offset $127  Passed to the hardware texture draw only.
+    procedure Clear; override; // @addr 0x486C10 @note "Preserves alpha and the cache key."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x487B18
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x487500
+    procedure Draw(ClipRect: TRect); override; // @addr 0x487704 @ida "void __usercall $name(TgiGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x487534
 
     constructor Create(Owner: TObjectGI); // @addr 0x486B34 @ida "TgiGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x486BC4 @ida "void __usercall $name(TgiGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x486C10 @note "Preserves alpha and the cache key."
     procedure SetImagePath(const ImagePath: WideString); // @addr 0x486C38
     function GetImagePath: WideString; // @addr 0x486C7C @ida "void __usercall $name(TgiGI *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetContentSize: TPoint; // @addr 0x486CA0 @ida "void __usercall $name(TgiGI *Self@<eax>, TPoint *Result@<edx>);"
     function GetContentOrigin: TPoint; // @addr 0x486D00 @ida "void __usercall $name(TgiGI *Self@<eax>, TPoint *Result@<edx>);"
     procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x486D70
     procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x486DA8
-    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $4876E8
     procedure SetAlpha(Value: Byte); // @addr 0x486DE0
     function HitTestPixel(Point: TPoint): Boolean; // @addr 0x486E18 @ida "bool __usercall $name@<al>(TgiGI *Self@<eax>, TPoint *Point@<edx>);" @note "Black pixels do not count as hits."
     function GetVisualCenter: TPoint; // @addr 0x487138 @ida "void __usercall $name(TgiGI *Self@<eax>, TPoint *Result@<edx>);" @note "Returns the mean coordinates of nonzero rendered pixels, or (0,0) when none exist."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x487500
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x487534
     procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x48755C
-    procedure Draw(ClipRect: TRect); override; // @addr 0x487704 @ida "void __usercall $name(TgiGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x487B18
+    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $4876E8
   end;
 
 procedure LoadGiByPathIntoGraphBuf(const GiPath: WideString; Destination: TGraphBufGR); // @addr 0x487B3C

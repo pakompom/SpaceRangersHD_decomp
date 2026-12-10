@@ -9,15 +9,16 @@ type
   TValuesList = class(TObjectEx) // @size 0x10
   public
     AcceptListed: Boolean; // @offset 0x04
+    Gap5: array[0..2] of Byte; { @offset 5 }
     // Delphi dynamic array; entries 1..Count are used.
     Values: array of Integer; // @offset 0x08
     Count: Integer; // @offset 0x0C
+    function NormalizeSemicolonText(Text: WideString): WideString; // @addr 0x4D9400 @ida "void __usercall $name(TValuesList *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "The initial character filter is overwritten; unrelated characters survive. Does not modify Self."
 
     constructor Create; // @addr 0x4D9720 @ida "TValuesList *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x4D976C @ida "void __usercall $name(TValuesList *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; // @addr 0x4D9830
     procedure LoadFromReader(Reader: TBufEC); // @addr 0x4D97B0
-    function NormalizeSemicolonText(Text: WideString): WideString; // @addr 0x4D9400 @ida "void __usercall $name(TValuesList *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "The initial character filter is overwritten; unrelated characters survive. Does not modify Self."
+    procedure Clear; // @addr 0x4D9830
     procedure LoadFromSemicolonText(Text: WideString); // @addr 0x4D9864
     function AcceptsValue(Value: Integer): Boolean; // @addr 0x4D99EC @note "An empty list accepts every value, regardless of AcceptListed."
     function AcceptsMultiple(Value: Integer): Boolean; // @addr 0x4D9A4C @note "Zero divisors are unchecked."

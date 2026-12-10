@@ -6,21 +6,26 @@ interface
 uses GR_Rect, Classes, EC_BlockPar, EC_Str, EC_Struct, Types;
 
 type
+  TFormSoundGroup = class;
+  TMessageLoopGI = class;
+
+  TObjectGI = class;
+
+  PCallbackTimerGI = ^TCallbackTimerGI;
+
+  PCursorStateGI = ^TCursorStateGI;
   TDialogChoiceEventGI = procedure(Value: Integer) of object;
   TObjectNotifyEventGI = procedure(Sender: TObjectGI) of object;
   TObjectMouseEventGI = procedure(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint) of object;
   TObjectHelpEventGI = procedure(Sender: TObjectGI; Visible: Boolean) of object;
   TObjectKeyEventGI = procedure(Sender: TObjectGI; Key: Cardinal) of object;
 
-  TObjectGI = class;
-  TFormSoundGroup = class;
-  TMessageLoopGI = class;
-
   TCursorStateGI = record // @size 0x18 // Native RTTI at $4C9014 includes three trailing padding bytes.
     ImagePath: WideString; // @offset 0x00
     Active: Boolean; // @offset 0x04
     HotSpot: TPoint; // @offset 0x05
     Position: TPoint; // @offset 0x0D
+    Gap15: array[0..2] of Byte; { @offset 21 }
   end;
 
   TObjectGI = class(TObjectEx) // @size 0x120
@@ -39,8 +44,10 @@ type
     PositionModeW: Boolean; // @offset 0x40
     Active: Boolean; // @offset 0x41
     HitTestDisabled: Boolean; // @offset 0x42
+    Gap43: array[0..0] of Byte; { @offset 67 }
     ConfigPath: WideString; // @offset 0x44
     AutoOffsetEnabled: Boolean; // @offset $48
+    Gap49: array[0..2] of Byte; { @offset 73 }
     AutoOffsetScale: TPointF; // @offset $4C
     ScrollOffset: TPoint; // @offset $54  Copied as one point by panel scrolling.
     SkipOwnQueuedDraw: Integer; // @offset $5C  Nonzero skips this object's queued draw, after visiting children ($4CAD96).
@@ -57,6 +64,7 @@ type
     UserIndex: Integer; // @offset $90  Embedded object index in TLabelGI; other uses remain unresolved.
     UserData: Integer; // @offset $94  Fixed-width quest parameter text stores Boolean-as-Integer here; other uses remain unresolved.
     UserState: Integer; // @offset $98  One selects the disabled quest-choice inline image; other uses remain unresolved.
+    Gap9C: array[0..3] of Byte; { @offset 156 }
     MouseMoveCallback: TObjectMouseEventGI; // @offset 0xA0
     LeftButtonDownCallback: TObjectMouseEventGI; // @offset 0xA8
     LeftButtonUpCallback: TObjectMouseEventGI; // @offset 0xB0
@@ -75,6 +83,56 @@ type
     OnMouseEnterCode: TBlockParEC; // @offset 0x114
     OnMouseLeaveCode: TBlockParEC; // @offset 0x118
     OnRightButtonDownCode: TBlockParEC; // @offset 0x11C
+    procedure Clear; virtual; // @addr 0x4C9554 @slot 0x00 @note "Does not free children."
+    function GetChildAbsolutePosition(LocalPosition: TPoint; ModeW: Boolean): TPoint; virtual; // @addr 0x4C98C8 @slot 0x04 @calls "0x4C9867" @ida "void __userpurge $name(TObjectGI *Self@<eax>, TPoint *LocalPosition@<edx>, bool ModeW@<cl>, TPoint *Result@<^0>);" @note "Base implementation ignores ModeW."
+    procedure UpdateHitTestBounds; virtual; // @addr 0x4C9904 @slot 0x08 @calls "0x4C997A"
+    procedure SetPosition(Position: TPoint); virtual; // @addr 0x4C9AD4 @slot 0x0C @ida "void __usercall $name(TObjectGI *Self@<eax>, TPoint *Position@<edx>);"
+    procedure SetDepth(NewDepth: Double); virtual; // @addr 0x4C9B54 @slot 0x10 @ida "void __userpurge $name(TObjectGI *Self@<eax>, double NewDepth@<^0>);" @note "Does nothing without Parent." @calls "0x5EE3B4 0x5EE920 0x5EF5FF 0x5EF66F 0x5EF815 0x5EF885 0x5EF948 0x5EFA4F 0x5EFC3C 0x5EFDDF 0x5EFEC2 0x6BBD40 0x6BBE30 0x6BBEA4"
+    procedure SetDepthByName(const Name: WideString); virtual; // @addr $4C9C0C @slot $14
+    procedure SetSize(Size: TPoint); virtual; // @addr 0x4C9C9C @slot 0x18 @ida "void __usercall $name(TObjectGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure SetOrigin(Origin: TPoint); virtual; // @addr 0x4C9D1C @slot 0x1C @ida "void __usercall $name(TObjectGI *Self@<eax>, TPoint *Origin@<edx>);"
+    procedure SetConfigPath(const Path: WideString); virtual; // @addr 0x4C9DFC @slot 0x20 @note "Virtual loading sees the previous ConfigPath."
+    function GetLocalBounds: TRect; virtual; // @addr 0x4C9E28 @slot 0x24 @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *Result@<edx>);"
+    procedure SetActive(Enabled: Boolean); virtual; // @addr 0x4C9EAC @slot 0x28
+    procedure SetHitTestDisabled(Disabled: Boolean); virtual; // @addr 0x4C9F18 @slot 0x2C
+    procedure QueueImageLoad(PendingLoads: TList); virtual; // @addr 0x4CA020 @slot 0x30
+    procedure LoadFromConfigPath(const Path: WideString); virtual; // @addr 0x4CB148 @slot 0x34
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA030 @slot 0x38 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure OnMouseEnter; virtual; // @addr 0x4CA12C @slot 0x3C
+    procedure OnMouseLeave; virtual; // @addr 0x4CA1C0 @slot 0x40
+    procedure OnActivate; virtual; // @addr 0x4CA28C @slot 0x44
+    procedure NativeHook48; virtual; // @addr $4CA2EC @slot $48 @note "Purpose unresolved; the base hook visits children whose Active flag equals True."
+    procedure OnDeactivate; virtual; // @addr 0x4CA328 @slot 0x4C
+    procedure NativeHook50; virtual; // @addr $4CA37C @slot $50 @note "Purpose unresolved; the base hook visits children whose Active flag equals True."
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA3B8 @slot 0x54 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA440 @slot 0x58 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessRightButtonDown(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA4C8 @slot 0x5C @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessRightButtonUp(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA574 @slot 0x60 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA5FC @slot 0x64 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessRightButtonDoubleClick(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA684 @slot 0x68 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure BroadcastKeyDown(Key: Cardinal); virtual; // @addr 0x4CA70C @slot 0x6C
+    procedure BroadcastKeyUp(Key: Cardinal); virtual; // @addr 0x4CA78C @slot 0x70
+    procedure OnHoverGained; virtual; // @addr $4CA7EC @slot $74 @calls "0x4CF203"
+    procedure OnHoverLost; virtual; // @addr $4CA7F8 @slot $78 @calls "0x4CF1E6"
+    procedure OnFocusGained; virtual; // @addr 0x4CA804 @slot 0x7C @calls "0x4CF1A8"
+    procedure OnFocusLost; virtual; // @addr 0x4CA810 @slot 0x80 @calls "0x4CF188"
+    procedure ProcessKeyDown(Key: Integer); virtual; // @addr 0x4CA81C @slot 0x84
+    procedure ProcessCharacter(Character: WideChar); virtual; // @addr 0x4CA82C @slot 0x88
+    procedure OnCaretBlink; virtual; // @addr $4CA840 @slot $8C @note "Called on the focused control when CaretBlinkOn changes."
+    function ToLocalPoint(Point: TPoint): TPoint; virtual; // @addr 0x4CA950 @slot 0x90 @ida "void __usercall $name(TObjectGI *Self@<eax>, TPoint *Point@<edx>, TPoint *Result@<ecx>);"
+    function ToAbsolutePoint(Point: TPoint): TPoint; virtual; // @addr 0x4CA988 @slot 0x94 @ida "void __usercall $name(TObjectGI *Self@<eax>, TPoint *Point@<edx>, TPoint *Result@<ecx>);"
+    procedure InvalidateRect(Rect: TRect); virtual; // @addr $4CAA04 @slot $98 @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Invalidate; virtual; // @addr 0x4CAAA0 @slot 0x9C
+    procedure Draw(ClipRect: TRect); virtual; // @addr 0x4CAC4C @slot 0xA0 @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "Suppressed while PendingRedraw is set."
+    procedure DrawUpdateRects(ClipRect: TRect); virtual; // @addr 0x4CACC0 @slot 0xA4 @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure CommitFrameDraw; virtual; // @addr $4CB010 @slot $A8 @note "After a successful frame; derived controls retain state needed to erase their previous drawing."
+    procedure ErasePreviousFrame; virtual; // @addr $4CB050 @slot $AC @note "Before queued drawing; derived controls restore their saved background pixels."
+    procedure NativeHookB0; virtual; // @addr $4CB090 @slot $B0 @note "Purpose unresolved; the base hook visits active children."
+    procedure PrepareFrameDraw; virtual; // @addr $4CB0D0 @slot $B4 @note "Before DrawUpdateRects; derived controls capture backgrounds or prepare geometry."
+    procedure PrepareRegionDraw(ClipRect: TRect); virtual; // @addr $4CB110 @slot $B8 @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "Empty base hook called before queued drawing for RegionDrawControl."
+    procedure NativeHookBC(Rect: TRect); virtual; // @addr $4CB12C @slot $BC @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *Rect@<edx>);" @note "Empty base hook; purpose unresolved."
+    procedure LoadFromBlock(Block: TBlockParEC); virtual; // @addr 0x4CB82C @slot 0xC0
+    procedure UpdateAutoGeometry; virtual; // @addr 0x4CC030 @slot 0xC4
     // Callback pairs contain a Delphi method's code and instance pointers.
     // Mouse move and button callbacks receive Context/EAX, Sender/EDX, key state/ECX and Point on stack;
     // key callbacks receive Context/EAX, Sender/EDX and virtual key/ECX.
@@ -84,82 +142,30 @@ type
 
     constructor Create(Owner: TObjectGI); // @addr 0x4C93A8 @ida "TObjectGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4C946C @ida "void __usercall $name(TObjectGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; virtual; // @addr 0x4C9554 @slot 0x00 @note "Does not free children."
     procedure FreeOwnedChildren; // @addr 0x4C9530
     procedure AttachOwnedChild(Child: TObjectGI); // @addr 0x4C95D8 @note "Takes ownership; caller must detach an existing parent. Descendants' MessageLoop values are unchanged."
-    procedure InsertOwnedChildBefore(BeforeChild, Child: TObjectGI); // @addr 0x4C9644
+    procedure InsertOwnedChildBefore(BeforeChild: TObjectGI; Child: TObjectGI); // @addr 0x4C9644
     procedure InsertOwnedChildByDepth(Child: TObjectGI; NewDepth: Double); // @addr 0x4C96C8 @ida "void __userpurge $name(TObjectGI *Self@<eax>, TObjectGI *Child@<edx>, double NewDepth@<^0>);" @note "Inserts in descending Depth order."
     procedure FreeOwnedChild(Child: TObjectGI); // @addr 0x4C9738
     procedure UnlinkOwnedChild(Child: TObjectGI); // @addr 0x4C975C @note "Leaves sibling pointers and MessageLoop unchanged."
     procedure Reparent(NewParent: TObjectGI); // @addr 0x4C97D4 @note "Preserves Depth."
     procedure SetMouseViewUpdates(Enabled: Boolean); // @addr 0x4C9808
     procedure UpdateAbsolutePosition; // @addr 0x4C983C @note "Updates this control and recurses through active children."
-    function GetChildAbsolutePosition(LocalPosition: TPoint; ModeW: Boolean): TPoint; virtual; // @addr 0x4C98C8 @slot 0x04 @calls "0x4C9867" @ida "void __userpurge $name(TObjectGI *Self@<eax>, TPoint *LocalPosition@<edx>, bool ModeW@<cl>, TPoint *Result@<^0>);" @note "Base implementation ignores ModeW."
-    procedure UpdateHitTestBounds; virtual; // @addr 0x4C9904 @slot 0x08 @calls "0x4C997A"
     procedure UpdateSubtreeHitBounds; // @addr 0x4C996C @note "Updates this control's hit-test rectangle and recurses through active children."
-    procedure SetPosition(Position: TPoint); virtual; // @addr 0x4C9AD4 @slot 0x0C @ida "void __usercall $name(TObjectGI *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetDepth(NewDepth: Double); virtual; // @addr 0x4C9B54 @slot 0x10 @ida "void __userpurge $name(TObjectGI *Self@<eax>, double NewDepth@<^0>);" @note "Does nothing without Parent." @calls "0x5EE3B4 0x5EE920 0x5EF5FF 0x5EF66F 0x5EF815 0x5EF885 0x5EF948 0x5EFA4F 0x5EFC3C 0x5EFDDF 0x5EFEC2 0x6BBD40 0x6BBE30 0x6BBEA4"
-    procedure SetDepthByName(const Name: WideString); virtual; // @addr $4C9C0C @slot $14
-    procedure SetSize(Size: TPoint); virtual; // @addr 0x4C9C9C @slot 0x18 @ida "void __usercall $name(TObjectGI *Self@<eax>, TPoint *Size@<edx>);"
-    procedure SetOrigin(Origin: TPoint); virtual; // @addr 0x4C9D1C @slot 0x1C @ida "void __usercall $name(TObjectGI *Self@<eax>, TPoint *Origin@<edx>);"
-    procedure SetPositionModeW(Enabled: Boolean); // @addr 0x4C9D9C
-    procedure SetConfigPath(const Path: WideString); virtual; // @addr 0x4C9DFC @slot 0x20 @note "Virtual loading sees the previous ConfigPath."
-    function GetLocalBounds: TRect; virtual; // @addr 0x4C9E28 @slot 0x24 @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *Result@<edx>);"
-    procedure SetName(const Name: WideString); // @addr 0x4C9E8C
-    procedure SetActive(Enabled: Boolean); virtual; // @addr 0x4C9EAC @slot 0x28
-    procedure SetHitTestDisabled(Disabled: Boolean); virtual; // @addr 0x4C9F18 @slot 0x2C
-    procedure QueueImageLoad(PendingLoads: TList); virtual; // @addr 0x4CA020 @slot 0x30
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA030 @slot 0x38 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA3B8 @slot 0x54 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA440 @slot 0x58 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessRightButtonDown(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA4C8 @slot 0x5C @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessRightButtonUp(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA574 @slot 0x60 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA5FC @slot 0x64 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessRightButtonDoubleClick(KeyState: Cardinal; Point: TPoint); virtual; // @addr 0x4CA684 @slot 0x68 @ida "void __usercall $name(TObjectGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure OnMouseEnter; virtual; // @addr 0x4CA12C @slot 0x3C
-    procedure OnMouseLeave; virtual; // @addr 0x4CA1C0 @slot 0x40
-    procedure BroadcastKeyDown(Key: Cardinal); virtual; // @addr 0x4CA70C @slot 0x6C
-    procedure BroadcastKeyUp(Key: Cardinal); virtual; // @addr 0x4CA78C @slot 0x70
-    procedure DispatchNamedEvent(EventKind, Param1, Param2: Integer); // @addr 0x4CA9C0
     procedure SetHelpCallbackRecursive(Callback: TObjectHelpEventGI); // @addr $4C99B0
-    procedure OnHoverGained; virtual; // @addr $4CA7EC @slot $74 @calls "0x4CF203"
-    procedure OnHoverLost; virtual; // @addr $4CA7F8 @slot $78 @calls "0x4CF1E6"
-    procedure OnFocusGained; virtual; // @addr 0x4CA804 @slot 0x7C @calls "0x4CF1A8"
-    procedure OnFocusLost; virtual; // @addr 0x4CA810 @slot 0x80 @calls "0x4CF188"
-    procedure ProcessKeyDown(Key: Integer); virtual; // @addr 0x4CA81C @slot 0x84
-    procedure ProcessCharacter(Character: WideChar); virtual; // @addr 0x4CA82C @slot 0x88
-    procedure OnCaretBlink; virtual; // @addr $4CA840 @slot $8C @note "Called on the focused control when CaretBlinkOn changes."
-    procedure NativeHook48; virtual; // @addr $4CA2EC @slot $48 @note "Purpose unresolved; the base hook visits children whose Active flag equals True."
-    procedure NativeHook50; virtual; // @addr $4CA37C @slot $50 @note "Purpose unresolved; the base hook visits children whose Active flag equals True."
-    procedure NativeHookB0; virtual; // @addr $4CB090 @slot $B0 @note "Purpose unresolved; the base hook visits active children."
-    procedure NativeHookBC(Rect: TRect); virtual; // @addr $4CB12C @slot $BC @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *Rect@<edx>);" @note "Empty base hook; purpose unresolved."
-    procedure OnActivate; virtual; // @addr 0x4CA28C @slot 0x44
-    procedure OnDeactivate; virtual; // @addr 0x4CA328 @slot 0x4C
-    procedure PrepareRegionDraw(ClipRect: TRect); virtual; // @addr $4CB110 @slot $B8 @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "Empty base hook called before queued drawing for RegionDrawControl."
-    procedure CommitFrameDraw; virtual; // @addr $4CB010 @slot $A8 @note "After a successful frame; derived controls retain state needed to erase their previous drawing."
-    procedure ErasePreviousFrame; virtual; // @addr $4CB050 @slot $AC @note "Before queued drawing; derived controls restore their saved background pixels."
-    procedure PrepareFrameDraw; virtual; // @addr $4CB0D0 @slot $B4 @note "Before DrawUpdateRects; derived controls capture backgrounds or prepare geometry."
-    procedure InvalidateChildren(IncludePanels: Boolean); // @addr $4CAAE4
-    function InvalidateScrollOverlap(Rect: TRect; Delta: TPoint; StartControl: TObjectGI): TObjectGI; // @addr $4CAB4C @note "Walks active panel subtrees until StartControl, then invalidates affected controls by moving them out and back. Rect is passed through but unused." @ida "TObjectGI *__userpurge $name@<eax>(TObjectGI *Self@<eax>, TRect *Rect@<edx>, TPoint *Delta@<ecx>, TObjectGI *StartControl@<^0>);"
-    procedure Draw(ClipRect: TRect); virtual; // @addr 0x4CAC4C @slot 0xA0 @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "Suppressed while PendingRedraw is set."
-    procedure DrawUpdateRects(ClipRect: TRect); virtual; // @addr 0x4CACC0 @slot 0xA4 @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure LoadFromConfigPath(const Path: WideString); virtual; // @addr 0x4CB148 @slot 0x34
-    procedure LoadFromBlock(Block: TBlockParEC); virtual; // @addr 0x4CB82C @slot 0xC0
     function OffsetChildRect(Rect: TRect; ModeW: Boolean): TRect; // @addr $4C9A1C @ida "void __userpurge $name(TObjectGI *Self@<eax>, TRect *Rect@<edx>, bool ModeW@<cl>, TRect *Result@<^0>);" @note "Adds LocalPosition and subtracts ScrollOffset when ModeW is set."
-    procedure InvalidateRect(Rect: TRect); virtual; // @addr $4CAA04 @slot $98 @ida "void __usercall $name(TObjectGI *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Invalidate; virtual; // @addr 0x4CAAA0 @slot 0x9C
-    procedure ReloadFromBlock; // @addr $4CC00C
-    procedure UpdateAutoGeometry; virtual; // @addr 0x4CC030 @slot 0xC4
+    procedure SetPositionModeW(Enabled: Boolean); // @addr 0x4C9D9C
+    procedure SetName(const Name: WideString); // @addr 0x4C9E8C
     function FindDeepestChildAtPoint(Point: TPoint): TObjectGI; // @addr 0x4C9F84 @ida "TObjectGI *__usercall $name@<eax>(TObjectGI *Self@<eax>, TPoint *Point@<edx>);" @note "Returns Self when no child contains Point."
     function IsOccludedAtPoint(Point: TPoint): Boolean; // @addr 0x4C9FE4 @ida "bool __usercall $name@<al>(TObjectGI *Self@<eax>, TPoint *Point@<edx>);"
     function ContainsPoint(Point: TPoint): Boolean; // @addr 0x4CA84C @ida "bool __usercall $name@<al>(TObjectGI *Self@<eax>, TPoint *Point@<edx>);" @note "Requires Active and enabled hit testing; right and bottom edges are exclusive."
-    function ToLocalPoint(Point: TPoint): TPoint; virtual; // @addr 0x4CA950 @slot 0x90 @ida "void __usercall $name(TObjectGI *Self@<eax>, TPoint *Point@<edx>, TPoint *Result@<ecx>);"
-    function ToAbsolutePoint(Point: TPoint): TPoint; virtual; // @addr 0x4CA988 @slot 0x94 @ida "void __usercall $name(TObjectGI *Self@<eax>, TPoint *Point@<edx>, TPoint *Result@<ecx>);"
     function HitTestCursor: Boolean; // @addr 0x4CA8B8
     function FindByNameRecursive(const Name: WideString): TObjectGI; // @addr 0x4CA8E4 @note "Case-sensitive; includes Self. Duplicate names resolve in child-list order."
+    procedure DispatchNamedEvent(EventKind: Integer; Param1: Integer; Param2: Integer); // @addr 0x4CA9C0
+    procedure InvalidateChildren(IncludePanels: Boolean); // @addr $4CAAE4
+    function InvalidateScrollOverlap(Rect: TRect; Delta: TPoint; StartControl: TObjectGI): TObjectGI; // @addr $4CAB4C @note "Walks active panel subtrees until StartControl, then invalidates affected controls by moving them out and back. Rect is passed through but unused." @ida "TObjectGI *__userpurge $name@<eax>(TObjectGI *Self@<eax>, TRect *Rect@<edx>, TPoint *Delta@<ecx>, TObjectGI *StartControl@<^0>);"
+    procedure ReloadFromBlock; // @addr $4CC00C
   end;
-
-  PCursorStateGI = ^TCursorStateGI;
   TFormSoundGroup = class(TObjectEx) // @size 0x1C
   public
     Section: Integer; // @offset 0x04
@@ -177,8 +183,6 @@ type
     procedure ScheduleNextPlayback; // @addr 0x4CC364
     procedure PlayIfDue; // @addr 0x4CC390
   end;
-
-  PCallbackTimerGI = ^TCallbackTimerGI;
   TCallbackTimerEventGI = procedure(Timer: PCallbackTimerGI; UserData: Integer) of object;
   TCallbackTimerGI = record // @size 0x20
     // Callback ABI: Context in EAX, this timer in EDX, UserData in ECX.
@@ -189,6 +193,7 @@ type
     Prev: PCallbackTimerGI; // @offset 0x14
     Next: PCallbackTimerGI; // @offset 0x18
     // The final dword is not initialized or read by the timer list routines.
+    Gap1C: array[0..3] of Byte; { @offset 28 }
   end;
 
   TSavedLineGI = record // @size $18
@@ -197,7 +202,6 @@ type
     Pixels: Pointer; // @offset $10
     Heap: Cardinal; // @offset $14
   end;
-  TSavedLinesGI = array of TSavedLineGI;
 
   TMessageLoopGI = class(TObjectEx) // @size 0xD0
   public
@@ -217,12 +221,15 @@ type
     RegionDrawControl: TObjectGI; // @offset $38
     MouseViewUpdateControls: TList; // @offset 0x3C
     RegionDrawPending: Boolean; // @offset $40
+    Gap41: array[0..2] of Byte; { @offset 65 }
     CursorImagePath: WideString; // @offset 0x44
     ViewportRect: TRect; // @offset 0x48
     UpdateRectsEnabled: Boolean; // @offset 0x58
+    Gap59: array[0..2] of Byte; { @offset 89 }
     UpdateRects: TArrayRectGR; // @offset 0x5C
     ExitCode: Integer; // @offset 0x60
     CaretBlinkOn: Boolean; // @offset 0x64
+    Gap65: array[0..2] of Byte; { @offset 101 }
     TimerTick: Cardinal; // @offset 0x68
     FirstTimer: PCallbackTimerGI; // @offset 0x6C
     LastTimer: PCallbackTimerGI; // @offset 0x70
@@ -238,8 +245,10 @@ type
     SavedLineCount: Integer; // @offset $98
     PendingRedraw: Boolean; // @offset 0x9C
     ContinuousLoop: Boolean; // @offset 0x9D
+    Gap9E: array[0..1] of Byte; { @offset 158 }
     FramesPerSecond: Integer; // @offset 0xA0
     PlayTransitionSounds: Boolean; // @offset 0xA4
+    GapA5: array[0..2] of Byte; { @offset 165 }
     OpenSoundName: WideString; // @offset 0xA8
     CloseSoundName: WideString; // @offset 0xAC
     SoundSection: Integer; // @offset 0xB0
@@ -247,66 +256,53 @@ type
     TransientControl: TObjectGI; // @offset $B8  Freed when Run/RunContinuous finishes; creation path not yet recovered.
     TransientData: TObject; // @offset $BC  Owned object freed before TransientControl; concrete class unresolved.
     IsOpen: Boolean; // @offset 0xC0
+    GapC1: array[0..2] of Byte; { @offset 193 }
     SavedBackgroundControl: TObjectGI; // @offset 0xC4
     DeferredCodeBlocks: TList; // @offset 0xC8
     RefreshMouseAfterCode: Boolean; // @offset 0xCC
-
-    constructor Create; // @addr 0x4CC44C @ida "TMessageLoopGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x4CC50C @ida "void __usercall $name(TMessageLoopGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    GapCD: array[0..2] of Byte; { @offset 205 }
     function Run: Integer; virtual; // @addr 0x4CC90C @slot 0x00 @calls "0x80735A"
-    procedure ProcessWindowMessage(Message, WParam: Cardinal; LParam: Integer); virtual; // @addr 0x4CDD08 @slot 0x04 @note "Dispatches mouse/keyboard messages, deferred UI code and layout-inspector keys. Button coordinates are unsigned words; move and wheel coordinates are signed."
+    procedure ProcessWindowMessage(Message: Cardinal; WParam: Cardinal; LParam: Integer); virtual; // @addr 0x4CDD08 @slot 0x04 @note "Dispatches mouse/keyboard messages, deferred UI code and layout-inspector keys. Button coordinates are unsigned words; move and wheel coordinates are signed."
     function RunContinuous: Integer; virtual; // @addr 0x4CD164 @slot 0x08 @calls "0x80730A"
     procedure AdvanceTimerTick; virtual; // @addr 0x4CD960 @slot 0x0C
     procedure DrawFrame; virtual; // @addr 0x4CDC00 @slot 0x10
     procedure Present; virtual; // @addr 0x4CDC28 @slot 0x14
-    procedure ProcessNamedControlEvent(ControlName: WideString; EventKind, Param1, Param2: Integer); virtual; // @addr 0x4CF20C @slot 0x18
+    procedure ProcessNamedControlEvent(ControlName: WideString; EventKind: Integer; Param1: Integer; Param2: Integer); virtual; // @addr 0x4CF20C @slot 0x18
     procedure OnOpen; virtual; // @addr 0x4CF254 @slot 0x1C
     procedure OnClose; virtual; // @addr 0x4CF268 @slot 0x20
+    procedure ProcessCallbackTimers; virtual; // @slot 0x24 @addr 0x4CF27C @note "May wait for a timer or Windows message; zero RepeatMs still repeats."
     procedure SelectMusic; virtual; // @addr 0x4CF350 @slot 0x28
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); virtual; // @addr 0x4CFCCC @slot 0x2C @ida "void __userpurge $name(TMessageLoopGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
     procedure InitializeLayout; virtual; // @addr 0x4D02B4 @slot 0x30
     procedure UpdateActionCursor(CanTake: Boolean); virtual; // @addr 0x4D02CC @slot 0x34
     function GetActionParentLoop: TMessageLoopGI; virtual; // @addr 0x4D02DC @slot 0x38 @note "Base returns nil."
     procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); virtual; // @addr 0x4D0358 @slot 0x3C @note "Key is zero for deferred mouse actions; key-down handlers pass the virtual key."
-    procedure QueueUiCode(Block: TBlockParEC; RefreshMouse: Boolean); // @addr 0x4D02F4 @note "Borrows Block until event completion or Run exits."
-    procedure RefreshMouseDispatch; // @addr 0x4D0328
-    procedure SetHelpCallback(Callback: TObjectHelpEventGI); // @addr $4CEFA8
-    procedure InitializeFromConfig(ConfigRoot: TBlockParEC; const ScreenName: WideString; UnusedFlag: Boolean); // @addr 0x4CFFA8
-    procedure FreeSavedPixels16; // @addr $4CF978
-    procedure RestoreSavedPixels16; // @addr $4CF9B4 @note "Contains a native handwritten PUSHAD/POPAD loop at $4CF9ED..$4CFA09."
-    procedure FreeSecondaryPixelBuffer; // @addr $4CFA1C
-    procedure ResetSecondaryPixelCount; // @addr $4CFA64
-    procedure FreeSavedLines; // @addr $4CFA88 @note "Frees every allocated array slot, including slots beyond SavedLineCount."
-    procedure AddSavedLine(First, Last: TPoint; Pixels: Pointer); // @addr $4CFB04 @ida "void __userpurge $name(TMessageLoopGI *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, void *Pixels@<^0>);" @note "Takes the pixel allocation; records the process heap."
-    procedure RestoreSavedLines; // @addr $4CFBF0 @note "Restores SavedLineCount lines unless SkipSavedPixelRestore is set; retains the count."
-    procedure ResetSavedLineCount; // @addr $4CFCB4
-    procedure InvalidateMouseViewControls; // @addr $4CC794
-    procedure ClearTransientControl; // @addr $4CFCEC
-    procedure InvalidateTransientControl; // @addr $4CFD58 @note "Temporarily enables queued invalidation; an exception leaves it enabled."
+
+    constructor Create; // @addr 0x4CC44C @ida "TMessageLoopGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x4CC50C @ida "void __usercall $name(TMessageLoopGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure ResetRuntime; // @addr 0x4CC590 @note "Frees the root tree and cancels callback timers."
     procedure QueueUpdateRect(Rect: TRect); // @addr 0x4CC654 @ida "void __usercall $name(TMessageLoopGI *Self@<eax>, TRect *Rect@<edx>);" @note "Clips to GameScreenRect; does nothing when update rectangles are disabled."
     procedure InvalidateViewport; // @addr 0x4CC69C
     function FindMouseViewUpdateControl(Control: TObjectGI): Integer; // @addr 0x4CC6D4
     procedure AddMouseViewUpdateControl(Control: TObjectGI); // @addr 0x4CC730 @note "Duplicates are ignored."
     procedure RemoveMouseViewUpdateControl(Control: TObjectGI); // @addr 0x4CC760
+    procedure InvalidateMouseViewControls; // @addr $4CC794
+    procedure DrawQueuedUpdateRects; // @addr 0x4CC7E4 @note "Leaves queued rectangles in place."
     procedure DrawQueuedControlRects; // @addr $4CC85C @note "Sets PendingRedraw and traverses queued drawing through the root tree."
+    procedure FinishQueuedDraw; // @addr $4CC8B0 @note "Clears RegionDrawPending."
     procedure CommitFrameDraw; // @addr $4CC8C4
     procedure ErasePreviousFrame; // @addr $4CC8DC
     procedure PrepareFrameDraw; // @addr $4CC8F4
-    procedure FinishQueuedDraw; // @addr $4CC8B0 @note "Clears RegionDrawPending."
-    procedure SetSystemCursorPosition(Point: TPoint); // @addr $4CF860 @ida "void __usercall $name(TMessageLoopGI *Self@<eax>, TPoint *Point@<edx>);" @note "Uses screen coordinates."
-    function ConsumeTimerTickChange: Boolean; // @addr $4CF888 @note "Returns true once for each changed TimerTick."
-    procedure DrawQueuedUpdateRects; // @addr 0x4CC7E4 @note "Leaves queued rectangles in place."
     procedure CaptureScreenshot; // @addr $4CED18 @note "Uses the first free Shot000..Shot999 name; silently skips when all names are occupied."
     procedure RequestClose(ResultCode: Integer); // @addr 0x4CEF8C
+    procedure SetHelpCallback(Callback: TObjectHelpEventGI); // @addr $4CEFA8
     function GetByName(const Name: WideString): TObjectGI; // @addr 0x4CEFC8 @note "Search is limited to ContentPanel; raises when absent."
     function FindControlByPath(const Path: WideString): TObjectGI; // @addr 0x4CF0A0 @note "Each component may match a descendant, not just a direct child. Returns nil when absent."
     procedure SetFocusedControl(Control: TObjectGI); // @addr 0x4CF160
     procedure SetHoveredControl(Control: TObjectGI); // @addr 0x4CF1B0
-    procedure ProcessCallbackTimers; virtual; // @slot 0x24 @addr 0x4CF27C @note "May wait for a timer or Windows message; zero RepeatMs still repeats."
-    function ScheduleCallbackTimer(DelayMs, RepeatMs: Integer; Callback: TCallbackTimerEventGI; UserData: Integer = 0): PCallbackTimerGI; // @addr 0x4CF35C @note "Computes DueTick from the stored TimerTick, not a new clock sample."
+    function ScheduleCallbackTimer(DelayMs: Integer; RepeatMs: Integer; Callback: TCallbackTimerEventGI; UserData: Integer = 0): PCallbackTimerGI; // @addr 0x4CF35C @note "Computes DueTick from the stored TimerTick, not a new clock sample."
     procedure CancelCallbackTimer(Timer: PCallbackTimerGI); // @addr 0x4CF408
-    procedure UpdateCallbackTimer(Timer: PCallbackTimerGI; DelayMs, RepeatMs: Integer); // @addr 0x4CF4A0
+    procedure UpdateCallbackTimer(Timer: PCallbackTimerGI; DelayMs: Integer; RepeatMs: Integer); // @addr 0x4CF4A0
     procedure ReinsertCallbackTimer(Timer: PCallbackTimerGI); // @addr 0x4CF4FC @note "Equal deadlines run in reverse insertion order; clock wraparound is not handled."
     procedure RefreshTimerTick; // @addr 0x4CF62C
     procedure SetCursorImage(const ImagePath: WideString; HotSpot: TPoint); // @addr 0x4CF644 @ida "void __usercall $name(TMessageLoopGI *Self@<eax>, unsigned __int16 *ImagePath@<edx>, TPoint *HotSpot@<ecx>);" @note "Does nothing when custom cursors are disabled."
@@ -318,17 +314,38 @@ type
     procedure RestoreCursorState(State: PCursorStateGI); // @addr 0x4CF7B0 @note "Reads caller-owned state through a pointer; ignored when custom cursors are disabled."
     procedure UpdateCursorPosition; // @addr 0x4CF7FC @note "Moves the image cursor to the system mouse position, converted to client coordinates in windowed mode."
     function GetCursorPoint: TPoint; // @addr 0x4CF83C @ida "void __usercall $name(TMessageLoopGI *Self@<eax>, TPoint *Result@<edx>);" @note "Returns CursorControl's local position."
-    function QueryPointOcclusionState(Point: TPoint; IgnoreControl, StartControl: TObjectGI): Integer; // @addr 0x4CF8BC @ida "int __userpurge $name@<eax>(TMessageLoopGI *Self@<eax>, TPoint *Point@<edx>, TObjectGI *IgnoreControl@<ecx>, TObjectGI *StartControl@<^0>);" @note "Starts at RootUiObject when StartControl is nil; returns 1 for a blocker, -1 for IgnoreControl, or 0 for no hit."
+    procedure SetSystemCursorPosition(Point: TPoint); // @addr $4CF860 @ida "void __usercall $name(TMessageLoopGI *Self@<eax>, TPoint *Point@<edx>);" @note "Uses screen coordinates."
+    function ConsumeTimerTickChange: Boolean; // @addr $4CF888 @note "Returns true once for each changed TimerTick."
+    function QueryPointOcclusionState(Point: TPoint; IgnoreControl: TObjectGI; StartControl: TObjectGI): Integer; // @addr 0x4CF8BC @ida "int __userpurge $name@<eax>(TMessageLoopGI *Self@<eax>, TPoint *Point@<edx>, TObjectGI *IgnoreControl@<ecx>, TObjectGI *StartControl@<^0>);" @note "Starts at RootUiObject when StartControl is nil; returns 1 for a blocker, -1 for IgnoreControl, or 0 for no hit."
+    procedure FreeSavedPixels16; // @addr $4CF978
+    procedure RestoreSavedPixels16; // @addr $4CF9B4 @note "Contains a native handwritten PUSHAD/POPAD loop at $4CF9ED..$4CFA09."
+    procedure FreeSecondaryPixelBuffer; // @addr $4CFA1C
+    procedure ResetSecondaryPixelCount; // @addr $4CFA64
+    procedure FreeSavedLines; // @addr $4CFA88 @note "Frees every allocated array slot, including slots beyond SavedLineCount."
+    procedure AddSavedLine(First: TPoint; Last: TPoint; Pixels: Pointer); // @addr $4CFB04 @ida "void __userpurge $name(TMessageLoopGI *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, void *Pixels@<^0>);" @note "Takes the pixel allocation; records the process heap."
+    procedure RestoreSavedLines; // @addr $4CFBF0 @note "Restores SavedLineCount lines unless SkipSavedPixelRestore is set; retains the count."
+    procedure ResetSavedLineCount; // @addr $4CFCB4
+    procedure ClearTransientControl; // @addr $4CFCEC
+    procedure InvalidateTransientControl; // @addr $4CFD58 @note "Temporarily enables queued invalidation; an exception leaves it enabled."
     procedure InitializeDefaults; // @addr 0x4CFD9C
+    procedure InitializeFromConfig(ConfigRoot: TBlockParEC; const ScreenName: WideString; UnusedFlag: Boolean); // @addr 0x4CFFA8
+    procedure QueueUiCode(Block: TBlockParEC; RefreshMouse: Boolean); // @addr 0x4D02F4 @note "Borrows Block until event completion or Run exits."
+    procedure RefreshMouseDispatch; // @addr 0x4D0328
   end;
-
-procedure PushMessageLoop(Loop: TMessageLoopGI); // @addr $4C92F4
-procedure PopMessageLoop(Loop: TMessageLoopGI); // @addr $4C9328
 
 var
   MessageLoopStack: TList = nil; // @addr $87A7FC
   IgnoreWarpMouseMove: Boolean = False; // @addr $87A800  Consumes the mouse move generated by viewport cursor recentering.
   LastMousePosition: TPoint; // @addr $8891C8  Written by ProcessWindowMessage and reused by RefreshMouseDispatch.
+
+procedure PushMessageLoop(Loop: TMessageLoopGI); // @addr $4C92F4
+procedure PopMessageLoop(Loop: TMessageLoopGI); // @addr $4C9328
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TSavedLinesGI = array of TSavedLineGI;
+{$ENDIF}
 
 implementation
 

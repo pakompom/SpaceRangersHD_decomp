@@ -1,6 +1,72 @@
 {
   "input_sha256": "83300344af802bc51e64389c58f047e5afdf195c133048098be3881fae29ed98",
   "method": "Half-open VA intervals, used only to classify otherwise unresolved code by subsystem. Native routines and metadata support the family; interpolation inside each interval is an inference, not proof of the original Pascal unit or complete implementation understanding.",
+  "code_regions": [
+    {
+      "routine": 8514580,
+      "ranges": [
+        [
+          8518853,
+          8518875
+        ],
+        [
+          8519016,
+          8519038
+        ]
+      ],
+      "reason": "Two exception-construction and System.@RaiseExcept sequences follow unconditional error exits in TExpressionEC.Compile. The class/literal loads and direct runtime calls identify skipped instructions, not an inline table."
+    },
+    {
+      "routine": 4675676,
+      "ranges": [
+        [
+          4676064,
+          4676168
+        ]
+      ],
+      "reason": "PrepareFrameDraw branches directly to its register-restore epilogue before a complete linked-segment background-capture loop. The skipped interval consists of field accesses, calls and a backward conditional branch."
+    },
+    {
+      "routine": 4952800,
+      "ranges": [
+        [
+          4952835,
+          4953969
+        ]
+      ],
+      "reason": "CheckPlatformModules installs its managed-local exception frame and branches over module/process checking instructions to the matching frame cleanup. The skipped interval retains named string/API calls and local branches."
+    },
+    {
+      "routine": 8673492,
+      "ranges": [
+        [
+          8673514,
+          8677379
+        ]
+      ],
+      "reason": "ComputeIntegrityChecksum initializes its result and jumps to the result-load epilogue. The intervening interval is the disabled checksum walk, with calls to its nested accumulators and bounded instruction-level branches."
+    },
+    {
+      "routine": 8678320,
+      "ranges": [
+        [
+          8678381,
+          8680514
+        ]
+      ],
+      "reason": "AppendIntegritySnapshot installs its managed-local exception frame and branches over the serializer to frame cleanup. The skipped interval contains the recovered buffer/CRC/encryption calls and ordinary instruction branches."
+    },
+    {
+      "routine": 8861208,
+      "ranges": [
+        [
+          8861241,
+          8861609
+        ]
+      ],
+      "reason": "HandleApplicationDeactivated clears RuntimeActive and jumps to its frame epilogue. The intervening wait/snapshot path consists of event/API calls and conditional instruction branches."
+    }
+  ],
   "not_code": [
     {"low": "0x41EA08", "high": "0x41EA18", "bytes": "24227b1aae1e1343bad63c32f8f77085", "reason": "16-byte interface GUID passed in EDX at 0x41E9AF to QueryInterface wrapper 0x40F78C. IDA incorrectly starts a function on it; the real prologue follows at 0x41EA18."},
     {"low": "0x408c88", "high": "0x408c90", "bytes": "c2ff0000f4678800", "reason": "False function entry within the repeated 8-byte constant table beginning at 0x408C60: 16-bit code/padding followed by the relocated 0x8867F4 data pointer. No code xrefs; RET/RETF decoding is accidental."},

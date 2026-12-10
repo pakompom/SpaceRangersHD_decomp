@@ -15,186 +15,193 @@ type
   TConstructionEquipment = record // @size $08 Borrowed item selection and source: 0=hold, 1=storage, 2=shop.
     Item: TEquipment; // @offset $00
     Source: Byte; // @offset $04
+    Gap5: array[0..2] of Byte; { @offset 5 }
   end;
 
   TResearchItemSortKey = record // @size $0C Native sort helpers at $56760C..$567795.
     Priority: Byte; // @offset $00
+    Gap1: array[0..2] of Byte; { @offset 1 }
     Cost: Integer; // @offset $04
     Weight: Integer; // @offset $08
   end;
-  TResearchItemVisited = array of Boolean;
-  TResearchItemIndexes = array of Integer;
 
   TfRuinsTalk = class(TMessageLoopGIWithMainPanel) // @size 0x10C
   public
+    StationPanel: TfPanelRuins; // @offset $D4 Owned.
+    LoadPanel: TfPanelLoad; // @offset $D8 Owned.
+    DialogText: WideString; // @offset 0xDC
+    PresentedTextLength: Integer; // @offset $E0
+    TextPresentationTimer: PCallbackTimerGI; // @offset $E4
+    ChoiceHeight: Integer; // @offset $E8 Accumulated dialogue-choice row height.
+    NextPortraitCycleAlternate: Boolean; // @offset $EC
+    ShowArrivalVideo: Boolean; // @offset $ED Set after docked hyperspace travel; OnOpen tests this together with SkipVideo.
+    StationOwner: Byte; // @offset $EE Copied from the docked ship on entry.
+    StationType: Byte; // @offset $EF Copied from the docked ship on entry.
+    ScriptVideoStartedAt: Cardinal; // @offset $F0 timeGetTime timestamp used by the queued-video callback.
+    ScriptVideoTimer: PCallbackTimerGI; // @offset $F4
     ResearchItemVisited: array of Boolean; // @offset $F8
     ResearchItemIndexes: array of Integer; // @offset $FC Negative entries terminate the sorted sale list.
+    PortraitFlag100: Boolean; // @offset $100
+    PortraitFlag101: Boolean; // @offset $101
+    Gap102: array[0..1] of Byte; { @offset 258 }
+    StationTransientControl: TObjectGI; // @offset $104
+    SavedChoiceScroll: Integer; // @offset $108
+    procedure ProcessWindowMessage(Message: Cardinal; WParam: Cardinal; LParam: Integer); override; // @addr $569DB4
+    procedure OnOpen; override; // @addr 0x5668F8 @note "Native diagnostic name: TfRuinsTalk.BeforeRun."
+
+    procedure OnClose; override; // @addr $567544
+    procedure SelectMusic; override; // @addr $569E10
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $56976C @ida "void __userpurge $name(TfRuinsTalk *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr $565BEC
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $59BC60
+    constructor Create; // @addr $5658B8 @ida "TfRuinsTalk *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr $565924 @ida "void __usercall $name(TfRuinsTalk *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure LayoutStationPortrait(Panel: TObjectGI); // @addr $56637C
+    procedure HideStationTransientControl; // @addr $5668D0
     function SortResearchItems(Series: Byte): Integer; // @addr $567798 Returns inventory count; unused sorted slots are -1.
     function IsResearchItemQuestLetter(Item: TItem): Boolean; // @addr $567934
     function CountResearchRemains(Series: Byte; Count: Integer): Integer; // @addr $567A98
     function CountResearchEquipment(Count: Integer): Integer; // @addr $567B4C
     procedure BuildResearchItemChoices(Series: Byte; var Text: WideString); // @addr $567BE4
-    StationOwner: Byte; // @offset $EE Copied from the docked ship on entry.
-    StationType: Byte; // @offset $EF Copied from the docked ship on entry.
-    procedure ContinueDominatorVictoryDialog(Action: Integer); // @addr $56ABDC
-    function ShowDominatorVictoryDialog: Boolean; // @addr $56A39C
-    procedure ShowMilitaryBaseRepairQuote(Action: Integer); // @addr $57C1F4
-    procedure AcceptMilitaryBaseRepair(Action: Integer); // @addr $57C648
-    procedure AcceptMilitaryBasePrograms(Action: Integer); // @addr $57CBF4
-    procedure AcceptMilitaryBaseWarOperation(Action: Integer); // @addr $57D144
-    procedure ConfirmMilitaryBaseTravel(Action: Integer); // @addr $57D8FC
-    procedure DeclineMilitaryBaseTravel(Action: Integer); // @addr $57DED8
-    procedure ShowMilitaryBaseArrivalInfo(Action: Integer); // @addr $57E074
-    procedure ShowMilitaryBaseArrivalQuestions(Action: Integer); // @addr $57E4BC
-    procedure ShowMilitaryBaseArrivalDialog(Action: Integer); // @addr $57DC7C
-    procedure RunInjectedDialog(Action: Integer); // @addr $591140
-    procedure RunInjectedDialogKeepingScroll(Action: Integer); // @addr $59130C
-    PresentedTextLength: Integer; // @offset $E0
-    TextPresentationTimer: PCallbackTimerGI; // @offset $E4
-    PortraitFlag100: Boolean; // @offset $100
-    PortraitFlag101: Boolean; // @offset $101
-    procedure AdvanceTextPresentation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $568F50
-    procedure PortraitCycleComplete(Sender: TObjectGI); // @addr $5693D8
-    procedure SelectPortraitAnimation(Alternate: Boolean); // @addr $569414
-    procedure ShowDominionWarOperationDialog(Action: Integer); // @addr $5995E4
-    procedure ShowDominionRelocationDialog(Action: Integer); // @addr $597610
-    procedure ShowDominionAmbushDialog(Action: Integer); // @addr $59A4C0
-    procedure ShowDominionAssaultDialog(Action: Integer); // @addr $59B254
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $568CFC @ida "void __userpurge $name(TfRuinsTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $568D7C @ida "void __userpurge $name(TfRuinsTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    function CreateChoiceBullet(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $569688
-    StationTransientControl: TObjectGI; // @offset $104
-    SavedChoiceScroll: Integer; // @offset $108
-    NextPortraitCycleAlternate: Boolean; // @offset $EC
-    StationPanel: TfPanelRuins; // @offset $D4 Owned.
-    LoadPanel: TfPanelLoad; // @offset $D8 Owned.
-    constructor Create; // @addr $5658B8 @ida "TfRuinsTalk *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr $565924 @ida "void __usercall $name(TfRuinsTalk *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    ChoiceHeight: Integer; // @offset $E8 Accumulated dialogue-choice row height.
-    DialogText: WideString; // @offset 0xDC
-    ShowArrivalVideo: Boolean; // @offset $ED Set after docked hyperspace travel; OnOpen tests this together with SkipVideo.
-    ScriptVideoStartedAt: Cardinal; // @offset $F0 timeGetTime timestamp used by the queued-video callback.
-    ScriptVideoTimer: PCallbackTimerGI; // @offset $F4
-    procedure AdvanceScriptVideo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $569C1C Advances Film over the native 138-second interval.
-
-    procedure OnClose; override; // @addr $567544
     procedure EndTurnClicked(Sender: TObjectGI); // @addr $568194
     procedure ShipClicked(Sender: TObjectGI); // @addr $56841C
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $56976C @ida "void __userpurge $name(TfRuinsTalk *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+
+    procedure RememberChoiceScroll; // @addr $5684A4
+    procedure ClearChoices; // @addr $5684F0 Native diagnostic name: TfRuinsTalk.A_Start.
+    procedure AddChoice(Text: WideString; Value: Integer; Callback: TDialogChoiceEventGI); // @addr 0x5686F0 @note "Text filters may disable or suppress the choice. Invokes the method callback with Value in EDX."
+    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $568CBC
+    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $568CDC
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $568CFC @ida "void __userpurge $name(TfRuinsTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $568D7C @ida "void __userpurge $name(TfRuinsTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure RestartTextPresentation; // @addr $568EB0 Clears the dialogue panel state and restarts its ten-millisecond presentation timer.
+    procedure AdvanceTextPresentation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $568F50
+    procedure ResetPortraitCycle; // @addr $5693C4
+    procedure PortraitCycleComplete(Sender: TObjectGI); // @addr $5693D8
+    procedure SelectPortraitAnimation(Alternate: Boolean); // @addr $569414
+    function CreateChoiceBullet(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $569688
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $569864
     procedure AddMessageClicked(Sender: TObjectGI); // @addr $569AAC
-    procedure SelectMusic; override; // @addr $569E10
-    procedure InitializeLayout; override; // @addr $565BEC
-    procedure LayoutStationPortrait(Panel: TObjectGI); // @addr $56637C
-    procedure OnOpen; override; // @addr 0x5668F8 @note "Native diagnostic name: TfRuinsTalk.BeforeRun."
-    procedure DepartWithStation(Action: Integer); // @addr $57DBD8
-    procedure ClearChoices; // @addr $5684F0 Native diagnostic name: TfRuinsTalk.A_Start.
-    procedure RestartTextPresentation; // @addr $568EB0 Clears the dialogue panel state and restarts its ten-millisecond presentation timer.
+    procedure AdvanceScriptVideo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $569C1C Advances Film over the native 138-second interval.
+    function StopScriptVideo(Unused: Boolean): Boolean; // @addr $569CD8
     procedure I_Start; // @addr 0x56A1D0 Rebuilds the station dialogue root; receiver-only entry verified at native prologue and CheatNextRank.
+    function ShowDominatorVictoryDialog: Boolean; // @addr $56A39C
+    procedure ContinueDominatorVictoryDialog(Action: Integer); // @addr $56ABDC
     procedure M_Main(KeepText: Boolean); // @addr 0x56AC00 Rebuilds choices; KeepText preserves the current greeting and skips rank rewards.
-    procedure I_WarWithKlingAndPirates(Action: Integer); // @addr 0x57B198
-    procedure I_CBWarWithKlingAndCoalition(Action: Integer); // @addr 0x5986A8
-    procedure AddChoice(Text: WideString; Value: Integer; Callback: TDialogChoiceEventGI); // @addr 0x5686F0 @note "Text filters may disable or suppress the choice. Invokes the method callback with Value in EDX."
+    procedure CloseHullMode(Action: Integer); // @addr $56DD00
+    procedure ToggleImpulseShields(Action: Integer); // @addr $56DD1C
     procedure ShowBridgeBlackHoleDialog(Action: Integer); // @addr $56DD94
-    procedure ShowInterceptorDialog(Action: Integer); // @addr $56E184
     procedure SelectBridgeBlackHoleDestination(Action: Integer); // @addr $56E0E0
+    procedure ShowInterceptorDialog(Action: Integer); // @addr $56E184
+    procedure ShowActiveInterceptors(Action: Integer); // @addr $56F020
     procedure RecallInterceptorsFromTarget(Action: Integer); // @addr $56F4AC
     procedure RecallAllInterceptors(Action: Integer); // @addr $56F4E8
+    procedure ShowInterceptorPassDialog(Action: Integer); // @addr $56F58C
     procedure IncreaseInterceptorPassCount(Action: Integer); // @addr $56FA80
     procedure DecreaseInterceptorPassCount(Action: Integer); // @addr $56FABC
+    procedure ShowInterceptorTargetDialog(Action: Integer); // @addr $56FAF8
     procedure SelectInterceptorTarget(Action: Integer); // @addr $56FF34
     procedure ClearInterceptorTarget(Action: Integer); // @addr $56FF60
-    procedure SelectInterceptorStrategy(Action: Integer); // @addr $57078C
-    procedure ShowBridgeHelpAnswer(Action: Integer); // @addr $5709A8
-    procedure ShowInterceptorTargetDialog(Action: Integer); // @addr $56FAF8
     procedure ShowInterceptorStrategyDialog(Action: Integer); // @addr $56FF8C
-    procedure ShowActiveInterceptors(Action: Integer); // @addr $56F020
-    procedure ShowInterceptorPassDialog(Action: Integer); // @addr $56F58C
+    procedure SelectInterceptorStrategy(Action: Integer); // @addr $57078C
     procedure ShowBridgeHelp(Action: Integer); // @addr $5707BC
-    procedure BuyRangerCenterMicroModule(Action: Integer); // @addr $574F2C
-    procedure ExchangeMicroModuleForNodes(Action: Integer); // @addr $575EAC
+    procedure ShowBridgeHelpAnswer(Action: Integer); // @addr $5709A8
+    procedure BuildBuiltinServiceOptions; // @addr 0x570C8C
+    procedure ContinueScriptDialog; // @addr $57344C
+    procedure AddScriptTakeoffChoice(Caption: WideString); // @addr $573478
+    procedure AddScriptNewsExitChoice(Caption: WideString); // @addr $573574
+    procedure AddScriptHangarChoice(Caption: WideString); // @addr $5735FC
+    procedure AddScriptGoodsChoice(Caption: WideString); // @addr $573684
+    procedure AddScriptGameEndChoice(Caption: WideString); // @addr $57370C
+    procedure SelectScriptDialog(ScriptValue: Integer); // @addr $573794 @note "Choice callback value carries a TScript pointer."
+    procedure RunScriptAnswer(Answer: Integer); // @addr $5737CC
+    procedure RunScriptAnswerKeepingScroll(Answer: Integer); // @addr $573840
+    procedure RunScriptTakeoff(Answer: Integer); // @addr $573864
+    procedure RunScriptNewsExit(Answer: Integer); // @addr $573920
+    procedure RunScriptHangar(Answer: Integer); // @addr $573950
+    procedure OpenHangar(Action: Integer); // @addr $573980
+    procedure RunScriptGoods(Answer: Integer); // @addr $5739A0
+    procedure RunScriptGameEnd(Answer: Integer); // @addr $5739D0
+    procedure ReturnToMain(Action: Integer); // @addr $573A10
+    procedure OpenStationModernization(QuotedCost: Integer); // @addr 0x573A2C @note "Zero requests a quote; a nonzero quote is charged and enables sponsorship. Sponsored stations open the equipment-refit screen."
+    procedure DeclineStationModernization(Action: Integer); // @addr $573F08
+    procedure DepositNodesAtRangerCenter(Action: Integer); // @addr 0x5740DC @note "Deposits every carried node stack."
     procedure ShowRangerCenterTakeNodeDialog(Action: Integer); // @addr $5742C4
+    procedure BuyRangerCenterMicroModule(Action: Integer); // @addr $574F2C
+    procedure DeclineRangerCenterNodeDeposit(Action: Integer); // @addr $5752C4
     procedure ShowRangerCenterGiveNodeDialog(Action: Integer); // @addr $57537C
+    procedure ExchangeMicroModuleForNodes(Action: Integer); // @addr $575EAC
+    procedure DeclineRangerCenterNodeReward(Action: Integer); // @addr $5761A0
+    procedure ShowRangerCenterNodeInfo(Action: Integer); // @addr 0x576248
+    procedure ShowRangerCenterNodeInfoContinuation(Action: Integer); // @addr $5763F4
+    procedure ShowRangerCenterRatingAnswer(Action: Integer); // @addr $576528
+    procedure ShowRangerCenterPirateClanAnswer(Action: Integer); // @addr $5765D0
+    procedure ShowRangerCenterBestRangerAnswer(Action: Integer); // @addr $576680
+    procedure ShowPirateBaseNationalityDialog(Action: Integer); // @addr 0x576730
     procedure AcceptPirateBaseNationality(Action: Integer); // @addr $576DFC
-    procedure BuyPirateBaseNodes(Action: Integer); // @addr $578834
-    procedure BuyPirateBaseProgram(Action: Integer); // @addr $5792E8
-    procedure AcceptPirateBaseRepair(Action: Integer); // @addr $579C5C
-    procedure BuyPirateBaseChameleon(Action: Integer); // @addr $57AF18
-    procedure ShowPirateBaseProgramDialog(Action: Integer); // @addr $578B40
+    procedure DeclinePirateBaseNationality(Action: Integer); // @addr $577758
+    procedure ShowPirateBaseSideChangeDialog(Action: Integer); // @addr 0x5778B4
+    procedure AcceptPirateBaseSideChange(Action: Integer); // @addr 0x577CF4 @note "Recalculates the fee at acceptance time."
+    procedure DeclinePirateBaseSideChange(Action: Integer); // @addr $578188
     procedure ShowPirateBaseNodeDialog(Action: Integer); // @addr $5782EC
+    procedure BuyPirateBaseNodes(Action: Integer); // @addr $578834
+    procedure DeclinePirateBaseNodes(Action: Integer); // @addr $578A94
+    procedure ShowPirateBaseProgramDialog(Action: Integer); // @addr $578B40
+    procedure BuyPirateBaseProgram(Action: Integer); // @addr $5792E8
+    procedure DeclinePirateBaseProgram(Action: Integer); // @addr $57950C
     procedure ShowPirateBaseRepairDialog(Action: Integer); // @addr $579640
-    procedure ShowPirateBaseChameleonDialog(Action: Integer); // @addr $57A98C
+    procedure AcceptPirateBaseRepair(Action: Integer); // @addr $579C5C
+    procedure DeclinePirateBaseRepair(Action: Integer); // @addr $579F48
+    procedure ShowPirateBaseSubCrackDialog(Action: Integer); // @addr $579FF8
     procedure ConfirmPirateBaseSubCrack(Action: Integer); // @addr $57A1F0
     procedure BuyPirateBaseSubCrack(Action: Integer); // @addr $57A52C
     procedure BuyPirateBaseSubCrackHalfPrice(Action: Integer); // @addr $57A6C8
     procedure DeclinePirateBaseSubCrack(Action: Integer); // @addr $57A878
-    procedure DeclinePirateBaseNationality(Action: Integer); // @addr $577758
-    procedure DeclinePirateBaseSideChange(Action: Integer); // @addr $578188
-    procedure DeclinePirateBaseProgram(Action: Integer); // @addr $57950C
-    procedure DeclinePirateBaseRepair(Action: Integer); // @addr $579F48
+    procedure ShowPirateBaseChameleonDialog(Action: Integer); // @addr $57A98C
+    procedure BuyPirateBaseChameleon(Action: Integer); // @addr $57AF18
     procedure DeclinePirateBaseChameleon(Action: Integer); // @addr $57B05C
-    procedure ShowPirateBaseSubCrackDialog(Action: Integer); // @addr $579FF8
+    procedure I_WarWithKlingAndPirates(Action: Integer); // @addr 0x57B198
+    procedure ShowMilitaryBaseNextRankDialog(Action: Integer); // @addr 0x57BBD0 @note "Does not promote the player."
     procedure ShowMilitaryBaseRepairDialog(Action: Integer); // @addr $57C064
-    procedure ShowMilitaryBaseWarOperationDialog(Action: Integer); // @addr $57CD20
-    procedure ShowMilitaryBaseTravelDialog(Action: Integer); // @addr $57D7B4
+    procedure ShowMilitaryBaseRepairQuote(Action: Integer); // @addr $57C1F4
+    procedure AcceptMilitaryBaseRepair(Action: Integer); // @addr $57C648
+    procedure DeclineMilitaryBaseRepair(Action: Integer); // @addr $57C750
     procedure ShowMilitaryBaseProgramsDialog(Action: Integer); // @addr $57C7F8
+    procedure AcceptMilitaryBasePrograms(Action: Integer); // @addr $57CBF4
+    procedure ShowMilitaryBaseWarOperationDialog(Action: Integer); // @addr $57CD20
+    procedure AcceptMilitaryBaseWarOperation(Action: Integer); // @addr $57D144
+    procedure DeclineMilitaryBaseWarOperation(Action: Integer); // @addr $57D700
+    procedure ShowMilitaryBaseTravelDialog(Action: Integer); // @addr $57D7B4
+    procedure ConfirmMilitaryBaseTravel(Action: Integer); // @addr $57D8FC
+    procedure DepartWithStation(Action: Integer); // @addr $57DBD8
+    procedure ShowMilitaryBaseArrivalDialog(Action: Integer); // @addr $57DC7C
+    procedure DeclineMilitaryBaseTravel(Action: Integer); // @addr $57DED8
+    procedure ShowMilitaryBaseArrivalInfo(Action: Integer); // @addr $57E074
+    procedure ShowMilitaryBaseArrivalQuestions(Action: Integer); // @addr $57E4BC
+    procedure ShowScienceBaseImprovementDialog(Action: Integer); // @addr $57E60C
     procedure ShowScienceBaseImprovementItems(Action: Integer); // @addr $57E748
+    procedure DeclineScienceBaseImprovement(Action: Integer); // @addr $57EE48
     procedure ShowScienceBaseImprovementQuote(Action: Integer); // @addr $57EF0C
     procedure SelectScienceBaseImprovementKind(Action: Integer); // @addr $57F834
     procedure AcceptScienceBaseImprovement(Action: Integer); // @addr $57FBC0
+    procedure DeclineScienceBaseRepeatImprovement(Action: Integer); // @addr $580024
+    procedure ShowScienceBaseRepairDialog(Action: Integer); // @addr $5800E8
     procedure ShowScienceBaseRepairQuote(Action: Integer); // @addr $580278
     procedure AcceptScienceBaseRepair(Action: Integer); // @addr $580910
-    procedure ShowScienceBaseImprovementDialog(Action: Integer); // @addr $57E60C
-    procedure ShowScienceBaseRepairDialog(Action: Integer); // @addr $5800E8
+    procedure DeclineScienceBaseRepair(Action: Integer); // @addr $580B18
+    procedure ShowScienceBaseSatelliteOfferDialog(Refresh: Integer); // @addr 0x580BC0
+    procedure ShowSatelliteInstructions(Action: Integer); // @addr $58129C
+    procedure BuyScienceBaseSatellite(Action: Integer); // @addr 0x581358 @note "Transfers the existing SatelliteOffer into inventory."
+    procedure DeclineScienceBaseSatellite(Action: Integer); // @addr $581524
+    procedure ShowScienceBaseResearchDialog(Action: Integer); // @addr $5815D4
+    procedure SelectScienceBaseResearchSection(Action: Integer); // @addr $581C8C
     procedure SellResearchRemains(Action: Integer); // @addr $582058
     procedure SellResearchEquipment(Action: Integer); // @addr $582664
     procedure SellResearchItem(Action: Integer); // @addr $582C5C
-    procedure SelectScienceBaseResearchSection(Action: Integer); // @addr $581C8C
     procedure DeclineScienceBaseResearch(Action: Integer); // @addr $583214
+    procedure BuyScienceBaseResearchProgram(Action: Integer); // @addr $583418
     procedure AcceptScienceBaseResearchProgram(Action: Integer); // @addr $5837D4
     procedure DeclineScienceBaseResearchProgram(Action: Integer); // @addr $5839E8
-    procedure ShowScienceBaseResearchDialog(Action: Integer); // @addr $5815D4
-    procedure BuyScienceBaseResearchProgram(Action: Integer); // @addr $583418
     procedure ShowScienceBaseHistoryDialog(Action: Integer); // @addr $583B04
-    procedure AcceptBusinessCenterInvestment(Action: Integer); // @addr $589E4C
-    procedure DeclineBusinessCenterInvestment(Action: Integer); // @addr $58BF2C
-    procedure ShowBusinessCenterInvestmentDialog(Action: Integer); // @addr $5867B4
-    procedure BuyBusinessCenterTradeAdvice(Action: Integer); // @addr $58CD20
-    procedure DeclineBusinessCenterTradeAdvice(Action: Integer); // @addr $58D228
-    procedure ShowBusinessCenterTradeDialog(Action: Integer); // @addr $58C048
-    procedure ShowDominionImprovementItems(Action: Integer); // @addr $59425C
-    procedure ShowDominionImprovementQuote(Action: Integer); // @addr $594A20
-    procedure AcceptDominionImprovement(Action: Integer); // @addr $594FD0
-    procedure BuyDominionPirateLicense(Action: Integer); // @addr $595964
-    procedure DeclineDominionPirateLicense(Action: Integer); // @addr $595B0C
-    function CheckDominionServiceStanding(RequiredRank: Byte; Prefix: WideString; CreditCost: Single): Boolean; // @addr $595CDC @ida "bool __userpurge $name@<al>(TfRuinsTalk *Self@<eax>, unsigned __int8 RequiredRank@<dl>, unsigned __int16 *Prefix@<ecx>, float CreditCost@<^0>);"
-    procedure SpendDominionServiceCredit(CreditCost: Single); // @addr $595FE0 @ida "void __userpurge $name(TfRuinsTalk *Self@<eax>, float CreditCost@<^0>);"
-    function CheckDominionAvailable: Boolean; // @addr $596070
-    procedure ConfirmDominionTravel(Action: Integer); // @addr $596B10
-    procedure AcceptDominionTravel(Action: Integer); // @addr $596E84
-    procedure DeclineDominionCancelTravel(Action: Integer); // @addr $5973E0
-    procedure AcceptDominionRelocation(Action: Integer); // @addr $597D88
-    procedure AcceptDominionWarOperation(Action: Integer); // @addr $599A14
-    procedure AcceptDominionAmbush(Action: Integer); // @addr $59AF18
-    procedure AcceptDominionAssault(Action: Integer); // @addr $59B99C
-    procedure ShowDominionImprovementDialog(Action: Integer); // @addr $594120
-    procedure BuyStationSpecialShip(Action: Integer); // @addr $590DD8
-    procedure DeclineStationSpecialShip(Action: Integer); // @addr $590CF8
-    procedure ShowStationSpecialShipDialog(Action: Integer); // @addr $590064
-    procedure BuildBuiltinServiceOptions; // @addr 0x570C8C
-    procedure OpenStationModernization(QuotedCost: Integer); // @addr 0x573A2C @note "Zero requests a quote; a nonzero quote is charged and enables sponsorship. Sponsored stations open the equipment-refit screen."
-    procedure DeclineStationModernization(Action: Integer); // @addr $573F08
-    procedure ShowRangerCenterNodeInfoContinuation(Action: Integer); // @addr $5763F4
-    procedure DepositNodesAtRangerCenter(Action: Integer); // @addr 0x5740DC @note "Deposits every carried node stack."
-    procedure ShowRangerCenterNodeInfo(Action: Integer); // @addr 0x576248
-    procedure ShowPirateBaseNationalityDialog(Action: Integer); // @addr 0x576730
-    procedure ShowPirateBaseSideChangeDialog(Action: Integer); // @addr 0x5778B4
-    procedure AcceptPirateBaseSideChange(Action: Integer); // @addr 0x577CF4 @note "Recalculates the fee at acceptance time."
-    procedure ShowMilitaryBaseNextRankDialog(Action: Integer); // @addr 0x57BBD0 @note "Does not promote the player."
-    procedure ShowScienceBaseSatelliteOfferDialog(Refresh: Integer); // @addr 0x580BC0
-    procedure BuyScienceBaseSatellite(Action: Integer); // @addr 0x581358 @note "Transfers the existing SatelliteOffer into inventory."
-    procedure ShowBusinessCenterPolicyDetails(Action: Integer); // @addr $586514
-    procedure DeclineBusinessCenterPolicy(Action: Integer); // @addr $586628
     procedure ShowBusinessCenterDebtDialog(Action: Integer); // @addr 0x583EB0
     procedure AcceptBusinessCenterDebtQuote(Quote: Integer); // @addr 0x584C5C @note "Quotes 1/2/3 use the large/medium/small principal, with 20/15/10 percent interest included in DebtAmount."
     procedure DeclineBusinessCenterDebtDialog(Action: Integer); // @addr 0x585028
@@ -205,16 +212,34 @@ type
     procedure WithdrawBusinessCenterDeposit(Action: Integer); // @addr 0x585D44
     procedure ShowBusinessCenterMedicalPolicyDialog(Refresh: Integer); // @addr 0x585F6C
     procedure BuyBusinessCenterMedicalPolicy(Action: Integer); // @addr 0x5862F4 @note "Policy duration is 1825 ticks."
-    procedure DeclineMedicalCenterTreatment(Action: Integer); // @addr $58E8EC
-    procedure LeaveMedicalCenterTreatment(Action: Integer); // @addr $58E9FC
-    procedure DeclineMedicalCenterStimulants(Action: Integer); // @addr $58FEB0
+    procedure ShowBusinessCenterPolicyDetails(Action: Integer); // @addr $586514
+    procedure DeclineBusinessCenterPolicy(Action: Integer); // @addr $586628
+    procedure ShowBusinessCenterInvestmentDialog(Action: Integer); // @addr $5867B4
+    procedure AcceptBusinessCenterInvestment(Action: Integer); // @addr $589E4C
+    procedure DeclineBusinessCenterInvestment(Action: Integer); // @addr $58BF2C
+    procedure ShowBusinessCenterTradeDialog(Action: Integer); // @addr $58C048
+    procedure BuyBusinessCenterTradeAdvice(Action: Integer); // @addr $58CD20
+    procedure DeclineBusinessCenterTradeAdvice(Action: Integer); // @addr $58D228
     procedure ShowMedicalCenterIllnessTreatmentDialog(Refresh: Integer); // @addr 0x58D330
     procedure TreatSelectedDiseaseAtMedicalCenter(DiseaseIndex: Integer); // @addr 0x58E21C @note "Treats disease indexes 1..12; valid insurance halves the fee outside pirate-owned systems."
     procedure TreatAllDiseasesAtMedicalCenter(QuotedCost: Integer); // @addr 0x58E654 @note "Trusts QuotedCost from the menu."
+    procedure DeclineMedicalCenterTreatment(Action: Integer); // @addr $58E8EC
+    procedure LeaveMedicalCenterTreatment(Action: Integer); // @addr $58E9FC
     procedure ShowMedicalCenterStimulantDialog(Action: Integer); // @addr 0x58EBA8
     procedure BuySelectedStimulantAtMedicalCenter(StimulantIndex: Integer); // @addr 0x58FA78 @note "Stimulants use effect indices 13..24; valid insurance halves the fee outside pirate-owned systems."
+    procedure DeclineMedicalCenterStimulants(Action: Integer); // @addr $58FEB0
+    procedure ShowStationSpecialShipDialog(Action: Integer); // @addr $590064
+    procedure DeclineStationSpecialShip(Action: Integer); // @addr $590CF8
+    procedure BuyStationSpecialShip(Action: Integer); // @addr $590DD8
+    procedure RunInjectedDialog(Action: Integer); // @addr $591140
+    procedure RunInjectedDialogKeepingScroll(Action: Integer); // @addr $59130C
+    procedure RunScriptRestart(Answer: Integer); // @addr $591330
+    procedure AddScriptRestartChoice(Caption: WideString); // @addr $591368
+    procedure CloseRuinsMode(Sender: TObjectGI); // @addr $5913F0
     function BuildConstructionItemChoices(Kind: Byte): Integer; // @addr $591B04
+    procedure ShowDominionShipConstructionDialog(Action: Integer); // @addr 0x5920A8
     procedure ConfirmDominionConstructionLimit(Action: Integer); // @addr $592364
+    procedure DeclineDominionShipConstruction(Action: Integer); // @addr $592424
     procedure SelectConstructionHeldItem(Action: Integer); // @addr $592574
     procedure SelectConstructionStoredItem(Action: Integer); // @addr $5925E8
     procedure SelectConstructionShopItem(Action: Integer); // @addr $59265C
@@ -227,79 +252,43 @@ type
     procedure PickConstructionRepairRobot(Action: Integer); // @addr $593914
     procedure PickConstructionDefGenerator(Action: Integer); // @addr $593A1C
     procedure CompleteDominionConstruction(Action: Integer); // @addr $593C20
-    procedure ShowDominionShipConstructionDialog(Action: Integer); // @addr 0x5920A8
+    procedure ShowDominionImprovementDialog(Action: Integer); // @addr $594120
+    procedure ShowDominionImprovementItems(Action: Integer); // @addr $59425C
+    procedure DeclineDominionImprovement(Action: Integer); // @addr $594958
+    procedure ShowDominionImprovementQuote(Action: Integer); // @addr $594A20
+    procedure AcceptDominionImprovement(Action: Integer); // @addr $594FD0
+    procedure DeclineDominionRepeatImprovement(Action: Integer); // @addr $595340
     procedure ShowDominionPirateLicenseDialog(Action: Integer); // @addr 0x595408
+    procedure BuyDominionPirateLicense(Action: Integer); // @addr $595964
+    procedure DeclineDominionPirateLicense(Action: Integer); // @addr $595B0C
+    function CheckDominionServiceStanding(RequiredRank: Byte; Prefix: WideString; CreditCost: Single): Boolean; // @addr $595CDC @ida "bool __userpurge $name@<al>(TfRuinsTalk *Self@<eax>, unsigned __int8 RequiredRank@<dl>, unsigned __int16 *Prefix@<ecx>, float CreditCost@<^0>);"
+    procedure SpendDominionServiceCredit(CreditCost: Single); // @addr $595FE0 @ida "void __userpurge $name(TfRuinsTalk *Self@<eax>, float CreditCost@<^0>);"
+    function CheckDominionAvailable: Boolean; // @addr $596070
     procedure ShowDominionTravelDialog(Action: Integer); // @addr 0x596228
+    procedure ConfirmDominionTravel(Action: Integer); // @addr $596B10
+    procedure DeclineDominionTravel(Action: Integer); // @addr $596DC0
+    procedure AcceptDominionTravel(Action: Integer); // @addr $596E84
+    procedure DeclineDominionTravelConfirmation(Action: Integer); // @addr $597054
     procedure ShowDominionCancelTravelDialog(Action: Integer); // @addr 0x59711C
     procedure CancelDominionTravel(Action: Integer); // @addr 0x597300
-    procedure AddScriptTakeoffChoice(Caption: WideString); // @addr $573478
-    procedure ContinueScriptDialog; // @addr $57344C
-    procedure AddScriptNewsExitChoice(Caption: WideString); // @addr $573574
-    procedure AddScriptGameEndChoice(Caption: WideString); // @addr $57370C
-    procedure AddScriptHangarChoice(Caption: WideString); // @addr $5735FC
-    procedure AddScriptRestartChoice(Caption: WideString); // @addr $591368
-    procedure AddScriptGoodsChoice(Caption: WideString); // @addr $573684
-    procedure RunScriptAnswerKeepingScroll(Answer: Integer); // @addr $573840
-    procedure RunScriptAnswer(Answer: Integer); // @addr $5737CC
-
-    procedure RememberChoiceScroll; // @addr $5684A4
-    procedure HideStationTransientControl; // @addr $5668D0
-    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $568CBC
-    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $568CDC
-    procedure ResetPortraitCycle; // @addr $5693C4
-    procedure SelectScriptDialog(ScriptValue: Integer); // @addr $573794 @note "Choice callback value carries a TScript pointer."
-    procedure RunScriptNewsExit(Answer: Integer); // @addr $573920
-    procedure RunScriptHangar(Answer: Integer); // @addr $573950
-    procedure RunScriptGoods(Answer: Integer); // @addr $5739A0
-    procedure OpenHangar(Action: Integer); // @addr $573980
-    procedure RunScriptGameEnd(Answer: Integer); // @addr $5739D0
-    procedure ReturnToMain(Action: Integer); // @addr $573A10
-    procedure RunScriptRestart(Answer: Integer); // @addr $591330
-    procedure RunScriptTakeoff(Answer: Integer); // @addr $573864
-    procedure CloseHullMode(Action: Integer); // @addr $56DD00
-    procedure CloseRuinsMode(Sender: TObjectGI); // @addr $5913F0
-    procedure ToggleImpulseShields(Action: Integer); // @addr $56DD1C
-    function StopScriptVideo(Unused: Boolean): Boolean; // @addr $569CD8
-    procedure ProcessWindowMessage(Message, WParam: Cardinal; LParam: Integer); override; // @addr $569DB4
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $59BC60
-    procedure DeclineRangerCenterNodeDeposit(Action: Integer); // @addr $5752C4
-    procedure DeclineRangerCenterNodeReward(Action: Integer); // @addr $5761A0
-    procedure ShowRangerCenterRatingAnswer(Action: Integer); // @addr $576528
-    procedure ShowRangerCenterPirateClanAnswer(Action: Integer); // @addr $5765D0
-    procedure ShowRangerCenterBestRangerAnswer(Action: Integer); // @addr $576680
-    procedure DeclinePirateBaseNodes(Action: Integer); // @addr $578A94
-    procedure DeclineMilitaryBaseRepair(Action: Integer); // @addr $57C750
-    procedure DeclineMilitaryBaseWarOperation(Action: Integer); // @addr $57D700
-    procedure DeclineScienceBaseImprovement(Action: Integer); // @addr $57EE48
-    procedure DeclineScienceBaseRepeatImprovement(Action: Integer); // @addr $580024
-    procedure DeclineScienceBaseRepair(Action: Integer); // @addr $580B18
-    procedure ShowSatelliteInstructions(Action: Integer); // @addr $58129C
-    procedure DeclineScienceBaseSatellite(Action: Integer); // @addr $581524
-    procedure DeclineDominionShipConstruction(Action: Integer); // @addr $592424
-    procedure DeclineDominionImprovement(Action: Integer); // @addr $594958
-    procedure DeclineDominionRepeatImprovement(Action: Integer); // @addr $595340
-    procedure DeclineDominionTravel(Action: Integer); // @addr $596DC0
-    procedure DeclineDominionTravelConfirmation(Action: Integer); // @addr $597054
+    procedure DeclineDominionCancelTravel(Action: Integer); // @addr $5973E0
+    procedure ShowDominionRelocationDialog(Action: Integer); // @addr $597610
+    procedure AcceptDominionRelocation(Action: Integer); // @addr $597D88
     procedure DeclineDominionRelocation(Action: Integer); // @addr $5980CC
+    procedure BuildDominionWarOptions; // @addr $598194
+    procedure I_CBWarWithKlingAndCoalition(Action: Integer); // @addr 0x5986A8
     procedure ShowDominionCaptureAnswer(Action: Integer); // @addr $599248
     procedure ShowDominionRanksAnswer(Action: Integer); // @addr $59930C
+    procedure ShowDominionWarOperationDialog(Action: Integer); // @addr $5995E4
+    procedure AcceptDominionWarOperation(Action: Integer); // @addr $599A14
     procedure DeclineDominionWarOperation(Action: Integer); // @addr $59A3F8
+    procedure ShowDominionAmbushDialog(Action: Integer); // @addr $59A4C0
+    procedure AcceptDominionAmbush(Action: Integer); // @addr $59AF18
     procedure DeclineDominionAmbush(Action: Integer); // @addr $59B190
+    procedure ShowDominionAssaultDialog(Action: Integer); // @addr $59B254
+    procedure AcceptDominionAssault(Action: Integer); // @addr $59B99C
     procedure DeclineDominionAssault(Action: Integer); // @addr $59BB9C
-    procedure BuildDominionWarOptions; // @addr $598194
   end;
-
-function GetDominionRelocationCost(Star: TStar): Integer; // @addr $597514
-
-function ApplyRecentDominionOrderSurcharge(Cost: Single): Integer; // @addr $599404 @ida "int __stdcall $name(float Cost);"
-
-function GetConstructionShopCost: Integer; // @addr $59140C
-function GetConstructionFreeSpace: Integer; // @addr $591498
-procedure SelectConstructionItem(Item: TEquipment; Source: Byte); // @addr $5924E0
-
-function GetStationBackgroundPath: WideString; // @addr $5659A0 @ida "void __usercall $name(unsigned __int16 **Result@<eax>);"
-
-procedure ResetStationImprovement; // @addr $5658A0
 
 var
   BusinessQuoteSmallAmount: Integer; // @addr 0x889A54
@@ -339,9 +328,28 @@ var
   ConstructionWeapons: array[1..5] of TConstructionEquipment; // @addr $889B74
   DominionTravelQuotes: array[1..4] of TDominionTravelQuote; // @addr $889B9C
 
+procedure ResetStationImprovement; // @addr $5658A0
+
+function GetStationBackgroundPath: WideString; // @addr $5659A0 @ida "void __usercall $name(unsigned __int16 **Result@<eax>);"
+
+function GetConstructionShopCost: Integer; // @addr $59140C
+function GetConstructionFreeSpace: Integer; // @addr $591498
+procedure SelectConstructionItem(Item: TEquipment; Source: Byte); // @addr $5924E0
+
+function GetDominionRelocationCost(Star: TStar): Integer; // @addr $597514
+
+function ApplyRecentDominionOrderSurcharge(Cost: Single): Integer; // @addr $599404 @ida "int __stdcall $name(float Cost);"
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TResearchItemVisited = array of Boolean;
+  TResearchItemIndexes = array of Integer;
+{$ENDIF}
+
 implementation
 
-uses aPirate, aWarrior, aGroup, aPlanet, fSelectFace, aGalaxyEvent, fShip2, fGalaxy2, aMyFunction, aRanger, EC_Expression, SysUtils, EC_Str, Globals, GlobalsV, GR_Main, fEquipmentShop, aGalaxy, aPlayer, aShip, Math, Windows, MMSystem, GI_XviD, GI_PanelScrollBar, ThreadCalc, aCalc, Messages, Classes, fTalk, GI_Main, GI_Panel, GI_Image, GI_ScrollBar, aSaveLoad, fSaveManager, fHangar, GI_GraphButton, GI_GAI, aConst, aGalaxyStruct, aRuins;
+uses Achievements, aKling, aPirate, aWarrior, aGroup, fSelectFace, aGalaxyEvent, fShip2, fGalaxy2, aMyFunction, aRanger, EC_Expression, SysUtils, EC_Str, Globals, GlobalsV, GR_Main, fEquipmentShop, aPlayer, aShip, Math, Windows, MMSystem, GI_XviD, GI_PanelScrollBar, ThreadCalc, aCalc, Messages, Classes, fTalk, GI_Main, GI_Panel, GI_Image, GI_ScrollBar, aSaveLoad, fSaveManager, fHangar, GI_GraphButton, GI_GAI, aConst, aGalaxyStruct, aRuins;
 
 { @routine $5658A0 ResetStationImprovement }
 procedure ResetStationImprovement;

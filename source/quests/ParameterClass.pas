@@ -20,6 +20,7 @@ type
     CriticalAtMinimum: Boolean; // @offset 0x22
     Enabled: Boolean; // @offset 0x23
     IsMoney: Boolean; // @offset 0x24
+    Gap25: array[0..2] of Byte; { @offset 37 }
     ValueText: TTextField; // @offset 0x28
     // Delphi dynamic array of owned entries, indexed from one.
     ViewStrings: array of TParViewString; // @offset 0x2C
@@ -30,17 +31,17 @@ type
     constructor Create(Index: Integer); // @addr 0x4DAA30 @ida "TParameter *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, int Index@<ecx>);"
     destructor Destroy; override; // @addr 0x4DAAFC @ida "void __usercall $name(TParameter *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Reset(Index: Integer); // @addr 0x4DABD0
-    procedure EnsureViewStringCapacity(RequiredCapacity, ParameterIndex: Integer); // @addr 0x4DAE20 @note "ParameterIndex labels new entries; ViewStringCount is unchanged."
+    procedure EnsureViewStringCapacity(RequiredCapacity: Integer; ParameterIndex: Integer); // @addr 0x4DAE20 @note "ParameterIndex labels new entries; ViewStringCount is unchanged."
+    function GetValueText(Value: Integer): WideString; // @addr 0x4DAF50 @ida "void __usercall $name(TParameter *Self@<eax>, int Value@<edx>, unsigned __int16 **Result@<ecx>);"
     function GetNonCriticalMinimum: Integer; // @addr 0x4DB010
     function GetNonCriticalMaximum: Integer; // @addr 0x4DB048
     procedure SetValue(NewValue: Integer); // @addr 0x4DB080 @note "Clamps ordinary parameters to their bounds; money is only clamped at zero."
     procedure LoadFromReader(Reader: TBufEC); // @addr 0x4DB0F0 @note "Parameter format used by quest versions 1111111125 and later."
-    procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x4DB824 @note "Quest versions 1111111111..1111111112."
-    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x4DB6B4 @note "Quest versions 1111111113..1111111117."
-    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x4DB540 @note "Quest version 1111111118."
-    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x4DB3BC @note "Quest versions 1111111119..1111111120."
     procedure LoadLegacyV4FromReader(Reader: TBufEC); // @addr 0x4DB260 @note "Quest versions 1111111121..1111111124."
-    function GetValueText(Value: Integer): WideString; // @addr 0x4DAF50 @ida "void __usercall $name(TParameter *Self@<eax>, int Value@<edx>, unsigned __int16 **Result@<ecx>);"
+    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x4DB3BC @note "Quest versions 1111111119..1111111120."
+    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x4DB540 @note "Quest version 1111111118."
+    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x4DB6B4 @note "Quest versions 1111111113..1111111117."
+    procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x4DB824 @note "Quest versions 1111111111..1111111112."
   end;
 
 implementation

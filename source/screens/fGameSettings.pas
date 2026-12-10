@@ -12,22 +12,21 @@ type
   public
     PlayerRace: Byte; // @offset 0x2C
     DifficultyLevels: TGalaxyDifficultyLevels; // @offset 0x2D
+    Gap35: array[0..2] of Byte; { @offset 53 }
     CaptainPortraitIndex: Integer; // @offset 0x38
     PlayerName: WideString; // @offset 0x3C
     CharacterPreset: Integer; // @offset 0x40
     StartingItemTypes: array[0..1] of Byte; // @offset 0x44
     StartingSkills: array[0..1] of Byte; // @offset 0x46
     IronWill: Boolean; // @offset 0x48
+    Gap49: array[0..2] of Byte; { @offset 73 }
 
     procedure Execute; override; // @addr 0x5D36D8
   end;
 
 implementation
 
-uses Classes, Windows, SysUtils, Math, EC_Str, EC_Struct, GI_GraphButton,
-  GI_Edit, GI_PanelScrollBar, GI_Main, GR_Main, Globals, GlobalsV, aConst,
-  aMyFunction, fFilmFile, GI_gai, GR_DX, aGalaxy, aPlayer, aPlanet, aRanger,
-  aShip, aItem, aKling, aRuins, fIntroduction, ThreadCalc, aCalc, aScript;
+uses Classes, Windows, SysUtils, Math, EC_Str, EC_Struct, GI_GraphButton, GI_Edit, GI_PanelScrollBar, GI_Main, GR_Main, Globals, GlobalsV, aConst, aMyFunction, fFilmFile, GI_GAI, GR_DX, aGalaxy, aPlayer, aPlanet, aRanger, aShip, aItem, aKling, aRuins, fIntroduction, ThreadCalc, aCalc, aScript;
 
 { @routine $5D36D8 TThreadCreateNewGame_Execute }
 procedure TThreadCreateNewGame.Execute;

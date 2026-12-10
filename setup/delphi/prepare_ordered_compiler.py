@@ -1,7 +1,7 @@
 """Prepare DCC32 with recovered layout and build date.
 
 Usage: python3 prepare_ordered_compiler.py input.exe output.exe
-This modifies linker behavior; it is not the stock compiler. See docs/development.md#inputs-and-reproduction.
+This modifies linker behavior; it is not the stock compiler. See docs/development.md#source-and-compiler.
 """
 
 from pathlib import Path

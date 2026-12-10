@@ -16,11 +16,11 @@ type
     ItemIconImage: TImageGI; // @offset 0x1C
     ItemAnimation: TgaiGI; // @offset 0x20
     MicroModuleImage: TImageGI; // @offset 0x24
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr $6AADB0
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr $6AAE44
     // Owns Item while the location's shop list is detached, and frees remaining controls.
     constructor Create; // @addr 0x6AAC74 @ida "TShopSlot *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x6AACB8 @ida "void __usercall $name(TShopSlot *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr $6AADB0
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr $6AAE44
   end;
 
   TfEquipmentShop = class(TMessageLoopGIWithMainPanel) // @size 0x120
@@ -40,39 +40,46 @@ type
     HullSizeOffset: TPoint; // @offset 0x108
     HullPriceOffset: TPoint; // @offset 0x110
     HullRaceOffset: TPoint; // @offset 0x118
-
-    constructor Create; // @addr 0x6AAEC0 @ida "TfEquipmentShop *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x6AAF40 @ida "void __usercall $name(TfEquipmentShop *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure OnOpen; override; // @addr 0x6AB5C4
     procedure OnClose; override; // @addr 0x6ABD6C
     procedure SelectMusic; override; // @addr 0x6B15C4
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x6B1310 @ida "void __userpurge $name(TfEquipmentShop *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
     procedure InitializeLayout; override; // @addr 0x6AAFE0
     procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x6B1550
+
+    constructor Create; // @addr 0x6AAEC0 @ida "TfEquipmentShop *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x6AAF40 @ida "void __usercall $name(TfEquipmentShop *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure BuildGoodsControls; // @addr 0x6ABF68
     procedure ClearGoodsControls; // @addr 0x6ACEBC
-    procedure UpdateScrollButtons; // @addr 0x6AD434
-    procedure ScrollLeft(Sender: TObjectGI); // @addr 0x6AD8C4
-    procedure ScrollRight(Sender: TObjectGI); // @addr 0x6AD9B0
-    procedure ItemMouseEnter(Sender: TObjectGI); // @addr 0x6AD5FC
-    procedure ItemMouseLeave(Sender: TObjectGI); // @addr 0x6AD7A8
-    procedure RefreshItemInfo(Item: TItem); // @addr 0x6AEE28
 
     procedure EndTurnClicked(Sender: TObjectGI); // @addr $6AD02C
     procedure ShipClicked(Sender: TObjectGI); // @addr $6AD304
+    procedure UpdateScrollButtons; // @addr 0x6AD434
+
+    procedure StartSlotAnimatedPreview(Slot: TShopSlot); // @addr 0x6AD544
+    procedure ScheduleSlotPreviewStop(Slot: TShopSlot); // @addr 0x6AD5C8 @note "Playback continues until the current animation cycle ends."
+    procedure ItemMouseEnter(Sender: TObjectGI); // @addr 0x6AD5FC
+    procedure ItemMouseLeave(Sender: TObjectGI); // @addr 0x6AD7A8
+    procedure ScrollLeft(Sender: TObjectGI); // @addr 0x6AD8C4
+    procedure ScrollRight(Sender: TObjectGI); // @addr 0x6AD9B0
     procedure ScrollTick(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6ADAD0
+    procedure PanelScrollChanged(Sender: TObjectGI); // @addr 0x6ADC0C
     procedure ItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6ADC60 @ida "void __userpurge $name(TfEquipmentShop *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure ChooseAnimatedPreview(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6AEBD0
     procedure PreviewCycleComplete(Sender: TObjectGI); // @addr $6AECD8
     procedure HideItemInfo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6AECFC
-    procedure BuildHullSlotOverlays(Parent: TObjectGI; Hull: THull; OffsetX, OffsetY: Integer); // @addr $6AFCA8
+    procedure RefreshItemInfo(Item: TItem); // @addr 0x6AEE28
+    procedure BuildHullSlotOverlays(Parent: TObjectGI; Hull: THull; OffsetX: Integer; OffsetY: Integer); // @addr $6AFCA8
     procedure RefreshHullInfo(Target: TMessageLoopGI; Hull: THull; Text: WideString; SuppressImage: Boolean); // @addr $6B00CC
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $6B13C8
-
-    procedure StartSlotAnimatedPreview(Slot: TShopSlot); // @addr 0x6AD544
-    procedure ScheduleSlotPreviewStop(Slot: TShopSlot); // @addr 0x6AD5C8 @note "Playback continues until the current animation cycle ends."
-    procedure PanelScrollChanged(Sender: TObjectGI); // @addr 0x6ADC0C
   end;
+
+var
+  ShopGridRowCount: Integer = 4; // @addr 0x87B878
+  ShopVisibleColumnCount: Integer = 6; // @addr 0x87B87C
+  TemporaryShopSlots: TList = nil; // @addr 0x87B880
+  TemporaryShopPlanet: TPlanet = nil; // @addr 0x87B884
+  TemporaryShopStation: TRuins = nil; // @addr 0x87B888
 
 procedure TemporaryShopStockHook(Argument: Pointer); // @addr $6AA5F4 Native no-op. Sole caller passes nil; original parameter meaning is unresolved.
 procedure BuildTemporaryShopSlotGrid; // @addr 0x6AA600 @note "Transfers ownership of market inventory into the temporary slots."
@@ -82,16 +89,9 @@ function FindShopSlotByGridPoint(Point: TPoint): TShopSlot; // @addr 0x6AAB28 @i
 function FindShopSlotByItem(Item: TItem): TShopSlot; // @addr 0x6AAB9C
 function GetShopItemIconName(Item: TItem): WideString; // @addr 0x6AABF8 @ida "void __usercall $name(TItem *Item@<eax>, unsigned __int16 **Result@<edx>);"
 
-var
-  ShopGridRowCount: Integer = 4; // @addr 0x87B878
-  ShopVisibleColumnCount: Integer = 6; // @addr 0x87B87C
-  TemporaryShopSlots: TList = nil; // @addr 0x87B880
-  TemporaryShopPlanet: TPlanet = nil; // @addr 0x87B884
-  TemporaryShopStation: TRuins = nil; // @addr 0x87B888
-
 implementation
 
-uses aGalaxyEvent, GI_MessageBox, SE_Space, aKling, aScript, GI_GraphBuf, GI_GI, fShip2, fRuinsTalk, aPlayer, aGalaxyStruct, aConst, aShip, aMyFunction, EC_Str, Math, Windows, SysUtils, GI_Panel, GI_PanelScrollBar, GI_GraphButton, GI_Label, GR_Main, GR_Music, Globals, GlobalsV;
+uses GI_Main, ThreadCalc, aCalc, aGalaxyEvent, GI_MessageBox, SE_Space, aKling, aScript, GI_GraphBuf, GI_GI, fShip2, fRuinsTalk, aPlayer, aGalaxyStruct, aConst, aShip, aMyFunction, EC_Str, Math, Windows, SysUtils, GI_Panel, GI_PanelScrollBar, GI_GraphButton, GI_Label, GR_Main, GR_Music, Globals, GlobalsV;
 { @routine $6AA5F4 TemporaryShopStockHook }
 procedure TemporaryShopStockHook(Argument: Pointer);
 begin

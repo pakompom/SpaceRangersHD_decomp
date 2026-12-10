@@ -14,6 +14,8 @@ type
     FormattedTextLength: Integer; // @offset 0xE0
     DialogRefreshTimer: PCallbackTimerGI; // @offset 0xE4
     NextChoiceTop: Integer; // @offset 0xE8
+    AnimationRestartRequested: Boolean; // @offset $EC
+    GapED: array[0..2] of Byte; { @offset 237 }
     QuestOffer: TQuest; // @offset 0xF0
     QuestNegotiationLevel: Integer; // @offset 0x114  -1..1.
     QuestRewardStep: Integer; // @offset 0x118
@@ -21,92 +23,92 @@ type
 
     ScriptDialogNames: TStringsEC; // @offset $120 Script names with borrowed TScript data.
     ScriptDialogCursor: Integer; // @offset $124
-    AnimationRestartRequested: Boolean; // @offset $EC
     PlanetBattleMapId: Integer; // @offset $128
     PendingTransition: Integer; // @offset $12C 1=launch/exit to menu, 2=loss, 3=win, 4=cancel; launch is consumed on reopening.
     UseHdPortrait: Boolean; // @offset $130
     UseClassicPortrait: Boolean; // @offset $131
+    Gap132: array[0..1] of Byte; { @offset 306 }
     PortraitPanel: TObjectGI; // @offset $134
     SavedChoiceScroll: Integer; // @offset $138
+    procedure OnOpen; override; // @addr 0x525414 @note "Native diagnostic name: TfGov.BeforeRun."
+    procedure OnClose; override; // @addr $527230
+    procedure SelectMusic; override; // @addr $5289B0
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $528434 @ida "void __userpurge $name(TfGov *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr $524D50
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $52DDD0
 
     constructor Create; // @addr 0x5247FC @ida "TfGov *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x52487C @ida "void __usercall $name(TfGov *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr $524D50
-    procedure OnOpen; override; // @addr 0x525414 @note "Native diagnostic name: TfGov.BeforeRun."
-    procedure AddChoice(Text: WideString; Value: Integer; Callback: TDialogChoiceEventGI); // @addr $527768
-    procedure ClearDialogChoices; // @addr 0x5276EC
-    procedure BuildGovernmentChoices(SkipScriptResponseText: Boolean); // @addr 0x5290DC @note "DL flag: true suppresses selecting/appending response text from the script-choice list; script execution and choice construction still run. Callers pass 0 or 1."
-    procedure BuildQuestOfferChoices; // @addr 0x529E34
-    procedure RequestQuest(Action: Integer); // @addr 0x52ADF4
-    procedure MakeQuestEasier(Action: Integer); // @addr 0x52B518
-    procedure MakeQuestHarder(Action: Integer); // @addr 0x52B810
-    procedure AcceptQuest(Action: Integer); // @addr 0x52BB08
-    procedure RejectQuest(Action: Integer); // @addr 0x52BD7C
-    procedure PermanentlyDeclineQuest(Action: Integer); // @addr 0x52BE6C
-    procedure AddScriptTakeoffChoice(Caption: WideString); // @addr $529BDC
-    procedure AddScriptPlanetChoice(Caption: WideString); // @addr $529C40
-    procedure AddScriptGoodsChoice(Caption: WideString); // @addr $529CA4
-    procedure AddScriptShopChoice(Caption: WideString); // @addr $529D08
-    procedure AddScriptHangarChoice(Caption: WideString); // @addr $529D6C
-    procedure AddScriptRestartChoice(Caption: WideString); // @addr $52DD48
-    procedure AddScriptNewsExitChoice(Caption: WideString); // @addr $529DD0
-    procedure ContinueScriptDialog; // @addr $529AA8
-    procedure RunScriptAnswerKeepingScroll(Answer: Integer); // @addr $52A130
-    procedure RunScriptAnswer(Answer: Integer); // @addr $52A0BC
-    procedure OnClose; override; // @addr $527230
     procedure EndTurnClicked(Sender: TObjectGI); // @addr $5272BC
     procedure ShipClicked(Sender: TObjectGI); // @addr $527374
     procedure RequestAnimationRestart; // @addr $5273EC
     procedure PortraitAnimationComplete(Sender: TObjectGI); // @addr $527400
     procedure UpdatePortraitAnimation(Talking: Boolean); // @addr $52743C
     procedure RememberChoiceScroll; // @addr $5276A0
+    procedure ClearDialogChoices; // @addr 0x5276EC
+    procedure AddChoice(Text: WideString; Value: Integer; Callback: TDialogChoiceEventGI); // @addr $527768
     procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $527D34
     procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $527D54
     procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $527D74 @ida "void __userpurge $name(TfGov *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $527DF4 @ida "void __userpurge $name(TfGov *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure RestartTextPresentation(RestartAnimation: Boolean); // @addr $527F14
     procedure AdvanceTextPresentation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $527FC0
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $528434 @ida "void __userpurge $name(TfGov *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
     function CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $52852C
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $528610
     procedure AddMessageClicked(Sender: TObjectGI); // @addr $528840
+    procedure RefreshGovernmentDialog; // @addr $528B34
+    procedure BuildGovernmentChoices(SkipScriptResponseText: Boolean); // @addr 0x5290DC @note "DL flag: true suppresses selecting/appending response text from the script-choice list; script execution and choice construction still run. Callers pass 0 or 1."
+    procedure AddBuiltinGovernmentChoices; // @addr $5297FC
+    procedure ContinueScriptDialog; // @addr $529AA8
+    procedure AddScriptTakeoffChoice(Caption: WideString); // @addr $529BDC
+    procedure AddScriptPlanetChoice(Caption: WideString); // @addr $529C40
+    procedure AddScriptGoodsChoice(Caption: WideString); // @addr $529CA4
+    procedure AddScriptShopChoice(Caption: WideString); // @addr $529D08
+    procedure AddScriptHangarChoice(Caption: WideString); // @addr $529D6C
+    procedure AddScriptNewsExitChoice(Caption: WideString); // @addr $529DD0
+    procedure BuildQuestOfferChoices; // @addr 0x529E34
     procedure StartScriptMessage(Action: Integer); // @addr $52A084
-    procedure RunInjectedAnswerKeepingScroll(Answer: Integer); // @addr $52DCF0
+    procedure RunScriptAnswer(Answer: Integer); // @addr $52A0BC
+    procedure RunScriptAnswerKeepingScroll(Answer: Integer); // @addr $52A130
     procedure RunScriptTakeoffAnswer(Answer: Integer); // @addr $52A154
     procedure RunScriptPlanetAnswer(Answer: Integer); // @addr $52A210
     procedure RunScriptGoodsAnswer(Answer: Integer); // @addr $52A244
     procedure RunScriptShopAnswer(Answer: Integer); // @addr $52A278
     procedure RunScriptHangarAnswer(Answer: Integer); // @addr $52A2AC
     procedure RunScriptNewsExitAnswer(Answer: Integer); // @addr $52A2E0
-    procedure RunScriptRestartAnswer(Answer: Integer); // @addr $52DD14
-    procedure ReturnToPlanet(Action: Integer); // @addr $52DADC
-    procedure ExitGovernment(Action: Integer); // @addr $52DB04
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $52DDD0
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $528610
-    procedure SelectMusic; override; // @addr $5289B0
+    procedure EnterPrison(Action: Integer); // @addr $52A314
+    procedure ContinueAfterPrison(Action: Integer); // @addr $52A528
+    procedure ShowBribeOffer(Action: Integer); // @addr $52A668
+    procedure PayBribe(Action: Integer); // @addr $52AA40
+    procedure DeclineBribe(Action: Integer); // @addr $52AD28
+    procedure RequestQuest(Action: Integer); // @addr 0x52ADF4
+    procedure MakeQuestEasier(Action: Integer); // @addr 0x52B518
+    procedure MakeQuestHarder(Action: Integer); // @addr 0x52B810
+    procedure AcceptQuest(Action: Integer); // @addr 0x52BB08
+    procedure RejectQuest(Action: Integer); // @addr 0x52BD7C
+    procedure PermanentlyDeclineQuest(Action: Integer); // @addr 0x52BE6C
     procedure DeclinePlanetBattle(Action: Integer); // @addr $52BFB4
     procedure ConfirmDeclineAllPlanetBattles(Action: Integer); // @addr $52C148
     procedure DeclineAllPlanetBattles(Action: Integer); // @addr $52C300
     procedure CancelDeclineAllPlanetBattles(Action: Integer); // @addr $52C3D8
-    procedure CancelPrisonBail(Action: Integer); // @addr $52DA28
     procedure ShowPlanetBattleSupport(Action: Integer); // @addr $52C4A0
     procedure StartPlanetBattleWithoutSupport(Action: Integer); // @addr $52C7FC
     procedure StartPlanetBattleWithReinforcements(Action: Integer); // @addr $52C8DC
     procedure StartPlanetBattleWithBombardment(Action: Integer); // @addr $52C9BC
     procedure DeclineBattleAndLeave(Action: Integer); // @addr $52CA9C
     procedure ChoosePrisonInsteadOfBattle(Action: Integer); // @addr $52CBCC
-    procedure EnterPrison(Action: Integer); // @addr $52A314
     procedure ShowMapOffer(Action: Integer); // @addr $52CEDC
     procedure BuyMap(Action: Integer); // @addr $52D190
     procedure DeclineMapOffer(Action: Integer); // @addr $52D330
     procedure ShowPrisonBail(Action: Integer); // @addr $52D3F8
     procedure PayPrisonBail(Action: Integer); // @addr $52D888
-    procedure ContinueAfterPrison(Action: Integer); // @addr $52A528
-    procedure ShowBribeOffer(Action: Integer); // @addr $52A668
-    procedure PayBribe(Action: Integer); // @addr $52AA40
-    procedure DeclineBribe(Action: Integer); // @addr $52AD28
-    procedure AddBuiltinGovernmentChoices; // @addr $5297FC
-    procedure RefreshGovernmentDialog; // @addr $528B34
+    procedure CancelPrisonBail(Action: Integer); // @addr $52DA28
+    procedure ReturnToPlanet(Action: Integer); // @addr $52DADC
+    procedure ExitGovernment(Action: Integer); // @addr $52DB04
     procedure RunInjectedAnswer(Answer: Integer); // @addr $52DB2C
+    procedure RunInjectedAnswerKeepingScroll(Answer: Integer); // @addr $52DCF0
+    procedure RunScriptRestartAnswer(Answer: Integer); // @addr $52DD14
+    procedure AddScriptRestartChoice(Caption: WideString); // @addr $52DD48
   end;
 
 var
@@ -114,7 +116,7 @@ var
 
 implementation
 
-uses Classes, SysUtils, Math, Windows, Globals, GlobalsV, GR_Main, GI_Main, GI_Panel, GI_Image, GI_GAI, GI_PanelScrollBar, GI_ScrollBar, GI_GraphButton, aGalaxy, aGalaxyStruct, aConst, aShip, aPlayer, aPlanet, aScript, aMyFunction, aSaveLoad, fSaveManager, fHangar, fShip2, fTalk, ThreadCalc, aCalc, aItem, Achievements, aPirate, aNormalShip, Robot, fPlanetQuest;
+uses GI_MessageBox, aGalaxyEvent, fEquipmentShop, fGalaxy2, Classes, SysUtils, Math, Windows, Globals, GlobalsV, GR_Main, GI_Main, GI_Panel, GI_Image, GI_GAI, GI_PanelScrollBar, GI_ScrollBar, GI_GraphButton, aGalaxy, aGalaxyStruct, aConst, aShip, aPlayer, aPlanet, aScript, aMyFunction, aSaveLoad, fSaveManager, fHangar, fShip2, fTalk, ThreadCalc, aCalc, aItem, Achievements, aPirate, aNormalShip, Robot, fPlanetQuest;
 
 { @routine $5247FC TfGov_Create }
 constructor TfGov.Create;

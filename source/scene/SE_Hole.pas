@@ -13,27 +13,27 @@ type
     Animation: TgaiGI; // @offset $54
     MapImage: TImageGI; // @offset $58
     SavedSequenceFrameIndex: Integer; // @offset $5C
+    State: Integer; // @offset $60
+    HitRadius: Integer; // @offset $64 Used by star-map film-object hit testing.
     GalaxyImagePath: WideString; // @offset $68
     GalaxyPriority: Integer; // @offset $6C
     NameTextPath: WideString; // @offset $70 Localization key read by TfStarMap.ShowFilmObjectInfo.
     InfoTextPath: WideString; // @offset $74 Localization key read by TfStarMap.ShowFilmObjectInfo.
-    State: Integer; // @offset $60
-    HitRadius: Integer; // @offset $64 Used by star-map film-object hit testing.
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $768AE4
     procedure DetachFromSpace; override; // @addr $768D50
     procedure SetPosition(APosition: TPointF); override; // @addr $768DEC @ida "void __usercall $name(THoleSE *Self@<eax>, TPointF *APosition@<edx>);"
-    procedure DrawMap; override; // @addr $768E7C
     function HitTestCursor: Boolean; override; // @addr $768EFC
+    procedure DrawMap; override; // @addr $768E7C
     procedure LoadTemplate(Block: TBlockParEC); override; // @addr $768F2C
     procedure ApplyConfig(Block: TBlockParEC); override; // @addr $769230
-    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $76924C
     procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $76939C
     procedure SetState(Value: Integer); // @addr $768DB8 Preserves state 1 when asked to reset an attached effect to state 0.
+    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $76924C
   end;
 
 implementation
 
-uses Globals, GR_Main, GI_Main, EC_Str, SE_Process;
+uses aMyFunction, Globals, GR_Main, GI_Main, EC_Str, SE_Process;
 
 { @routine $768AE4 THoleSE_AttachToSpace }
 procedure THoleSE.AttachToSpace(ASpace: TSpaceSE);

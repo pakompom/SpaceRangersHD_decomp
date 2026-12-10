@@ -12,38 +12,38 @@ type
     RotationCache: TCRotateBufControlEC; // @offset $124
     RotatedImage: TGraphBufPalGR; // @offset $128
     RenderedAngle: Byte; // @offset $12C
-    RenderedFrameIndex: Integer; // @offset $130
-    FrameIndexTable: PInteger; // @offset $13C
-    FrameDelayTable: PInteger; // @offset $140
-    ImageSize: TPoint; // @offset $148
-    Vertices: array[0..3] of TScreenVertexGR; // @offset $150
-    FrameTexture: IDirect3DTexture9; // @offset $1C0
-    destructor Destroy; override; // @addr $4ADC28 @ida "void __usercall $name(TRotateImageGaiGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr $4ADCBC
-    procedure ClearFrameSequence; // @addr $4AE20C
-    function GetFrameSourceIndex(Index: Integer): Integer; // @addr $4AE284
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4AE2BC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4AE2F0
-    procedure LoadImageProperties(Block: TBlockParEC); // @addr $4AE340
-    procedure Draw(ClipRect: TRect); override; // @addr $4AE6A0 @ida "void __usercall $name(TRotateImageGaiGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4AEEE4
     Angle: Byte; // @offset $12D
     Alpha: Byte; // @offset $12E
     ImageDirty: Boolean; // @offset $12F
+    RenderedFrameIndex: Integer; // @offset $130
     FrameIndex: Integer; // @offset $134
     FrameCount: Integer; // @offset $138
+    FrameIndexTable: PInteger; // @offset $13C
+    FrameDelayTable: PInteger; // @offset $140
     AnimationIndex: Integer; // @offset $144
+    ImageSize: TPoint; // @offset $148
+    Vertices: array[0..3] of TScreenVertexGR; // @offset $150
+    FrameTexture: IDirect3DTexture9; // @offset $1C0
+    procedure Clear; override; // @addr $4ADCBC
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4AEEE4
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4AE2BC
+    procedure Draw(ClipRect: TRect); override; // @addr $4AE6A0 @ida "void __usercall $name(TRotateImageGaiGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4AE2F0
+    procedure UpdateAutoGeometry; override; // @addr 0x4AE508 @note "Diagnostic retains TgaiGI.AfterLoad, but this is TRotateImageGaiGI's geometry-update override."
+    constructor Create(Owner: TObjectGI); // @addr $4ADB34 @ida "TRotateImageGaiGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
+    destructor Destroy; override; // @addr $4ADC28 @ida "void __usercall $name(TRotateImageGaiGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure SetAngle(Value: Byte); // @addr $4ADD0C
     procedure SetAlpha(Value: Byte); // @addr $4ADD4C
+    procedure SetImage(Path: WideString; ImageSize: TPoint; Pivot: TPoint); // @addr 0x4ADD8C @ida "void __userpurge $name(TRotateImageGaiGI *Self@<eax>, unsigned __int16 *Path@<edx>, TPoint *ImageSize@<ecx>, TPoint *Pivot@<^0>);"
     procedure SetFrame(Value: Integer); // @addr $4AE1CC
-    constructor Create(Owner: TObjectGI); // @addr $4ADB34 @ida "TRotateImageGaiGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
-    procedure SetImage(Path: WideString; ImageSize, Pivot: TPoint); // @addr 0x4ADD8C @ida "void __userpurge $name(TRotateImageGaiGI *Self@<eax>, unsigned __int16 *Path@<edx>, TPoint *ImageSize@<ecx>, TPoint *Pivot@<^0>);"
-    procedure UpdateAutoGeometry; override; // @addr 0x4AE508 @note "Diagnostic retains TgaiGI.AfterLoad, but this is TRotateImageGaiGI's geometry-update override."
+    procedure ClearFrameSequence; // @addr $4AE20C
+    function GetFrameSourceIndex(Index: Integer): Integer; // @addr $4AE284
+    procedure LoadImageProperties(Block: TBlockParEC); // @addr $4AE340
   end;
 
 implementation
 
-uses SysUtils, Math, EC_Cache, EC_Mem, GI_GAI, GI_Main, GR_Main, GR_GraphBuf, GR_gi;
+uses GlobalsV, SysUtils, Math, EC_Cache, EC_Mem, GI_GAI, GI_Main, GR_Main, GR_GraphBuf, GR_gi;
 
 { @routine $4ADB34 TRotateImageGaiGI_Create }
 constructor TRotateImageGaiGI.Create(Owner: TObjectGI);

@@ -28,11 +28,8 @@ unit FGIntRSA;
 
 {$H+}
 interface
-
 uses FGInt;
-
-
-Procedure FGIntEncodeBlocks(P : AnsiString; Var exp, modb : TFGInt; Var E : AnsiString); // @addr $6C8B30
+procedure FGIntEncodeBlocks(P: AnsiString; var exp: TFGInt; var modb: TFGInt; var E: AnsiString); // @addr $6C8B30
 
 implementation
 

@@ -6,6 +6,7 @@ interface
 uses EC_Thread;
 
 type
+  {$Z4}
   TTurnCalculationJob = (tcjGalaxy = 1, tcjPlayerStar = 2, tcjPreparePlayerStar = 3); // @size 0x4
   TTurnCalculationPhase = (
     tcpIdle = 0, // Zero-initialized phase; accepted by the native debug-key callback.
@@ -21,6 +22,10 @@ type
     procedure Execute; override; // @addr 0x72F91C
   end;
 
+var
+  AdaptiveBeginCalcNextTurn: Single = 0.5; // @addr $87BFF4 Smoothed film-progress threshold derived from measured galaxy-turn duration.
+  LastGalaxyTurnDuration: Integer; // @addr $889CF8 Measured milliseconds; native smoothing uses signed arithmetic.
+
 procedure StartGalaxyTurnCalculation; // @addr 0x72F628
 procedure StartPlayerStarTurnCalculation; // @addr 0x72F644
 procedure StartPlayerStarPreparation; // @addr 0x72F660
@@ -28,14 +33,9 @@ function IsTurnCalculationRunning: Boolean; // @addr 0x72F67C
 procedure WaitForTurnCalculation; // @addr 0x72F6A8 @note "Requires an initialized calculation thread."
 procedure ProcessPlayerStarTurn; // @addr 0x72F6C8
 
-
-var
-  AdaptiveBeginCalcNextTurn: Single = 0.5; // @addr $87BFF4 Smoothed film-progress threshold derived from measured galaxy-turn duration.
-  LastGalaxyTurnDuration: Integer; // @addr $889CF8 Measured milliseconds; native smoothing uses signed arithmetic.
-
 implementation
 
-uses Windows, MMSystem, SysUtils, Math, Globals, GlobalsV, GR_Main, aGalaxy, aPlayer, aShip;
+uses GI_MessageLoop, aCalc, Windows, MMSystem, SysUtils, Math, Globals, GlobalsV, GR_Main, aGalaxy, aPlayer, aShip;
 
 { @routine $72F628 StartGalaxyTurnCalculation }
 procedure StartGalaxyTurnCalculation;

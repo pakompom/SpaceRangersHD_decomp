@@ -27,8 +27,8 @@ type
     function AllocateRectNode: TRectGR; // @addr 0x4C89D0
     procedure RemoveRectNode(RectNode: TRectGR); // @addr 0x4C8A3C
     procedure AddRect(Rect: TRect); // @addr 0x4C8AB4 @ida "void __usercall $name(TArrayRectGR *Self@<eax>, TRect *Rect@<edx>);" @note "Maintains nonoverlapping coverage."
-    procedure InsertRectFragment(Left, Top, Right, Bottom: Integer); // @addr 0x4C8BA8
-    procedure AddScreenClippedRect(Rect: TRect; UnusedPoint1, UnusedPoint2: TPoint); // @addr 0x4C8FC4 @ida "void __userpurge $name(TArrayRectGR *Self@<eax>, TRect *Rect@<edx>, TPoint *UnusedPoint1@<ecx>, TPoint *UnusedPoint2@<^0>);"
+    procedure InsertRectFragment(Left: Integer; Top: Integer; Right: Integer; Bottom: Integer); // @addr 0x4C8BA8
+    procedure AddScreenClippedRect(Rect: TRect; UnusedPoint1: TPoint; UnusedPoint2: TPoint); // @addr 0x4C8FC4 @ida "void __userpurge $name(TArrayRectGR *Self@<eax>, TRect *Rect@<edx>, TPoint *UnusedPoint1@<ecx>, TPoint *UnusedPoint2@<^0>);"
   end;
 
 implementation

@@ -9,20 +9,20 @@ type
   public
     ReservedBeforeText: WideString; // @offset $D0 Native cleanup at $621F10; purpose unresolved.
     ReservedAfterText: WideString; // @offset $D4
-    procedure InitializeLayout; override; // @addr $621F38
     procedure ProcessCallbackTimers; override; // @addr $621F4C
+    procedure InitializeLayout; override; // @addr $621F38
     procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $621F80
   end;
-
-// Native TfCustomLoop VMT $621ED0 and the surrounding modal launcher establish ownership.
-function ShowCustomDialog(Parent: TMessageLoopGI; const ScreenName: WideString): Integer; // @addr $621FF8 @note "Loads the named layout and executes its opening/closing script text. Restores the previous active custom dialog on return."
 
 var
   CurrentCustomDialog: TMessageLoopGI = nil; // @addr $87B7A0 Borrowed while ShowCustomDialog is active; nested custom dialogs restore the previous value.
 
+// Native TfCustomLoop VMT $621ED0 and the surrounding modal launcher establish ownership.
+function ShowCustomDialog(Parent: TMessageLoopGI; const ScreenName: WideString): Integer; // @addr $621FF8 @note "Loads the named layout and executes its opening/closing script text. Restores the previous active custom dialog on return."
+
 implementation
 
-uses GR_Main, Globals, GlobalsV, GI_GraphBuf, aGalaxy, aGalaxyStruct, aScript;
+uses ThreadCalc, aCalc, GR_Main, Globals, GlobalsV, GI_GraphBuf, aGalaxy, aGalaxyStruct, aScript;
 
 { @routine $621F38 TfCustomLoop_InitializeLayout }
 procedure TfCustomLoop.InitializeLayout;

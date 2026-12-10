@@ -7,9 +7,10 @@ uses Classes, EC_Struct;
 
 type
   TSequence = class(TObjectEx) // @size 0x14
-  public
     // Initialized to zero; its purpose remains unresolved.
+  public
     UnknownFlag: Byte; // @offset 0x04
+    Gap5: array[0..2] of Byte; { @offset 5 }
     TraversalLimit: Integer; // @offset 0x08
     Locations: TList; // @offset 0x0C // Owns the list, not its TLocation entries.
     Paths: TList; // @offset 0x10 // Owns the list, not its TPath entries.

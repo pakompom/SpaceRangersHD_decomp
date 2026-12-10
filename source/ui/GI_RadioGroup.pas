@@ -9,19 +9,19 @@ type
   TRadioGroupGI = class(TObjectGI) // @size 0x128
   public
     SelectionChangedCallback: TObjectNotifyEventGI; // @offset $120
+    procedure Clear; override; // @addr 0x49BB88 @note "Empty implementation."
+    procedure SetSize(Size: TPoint); override; // @addr 0x49BBC4 @ida "void __usercall $name(TRadioGroupGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure SetConfigPath(const Path: WideString); override; // @addr 0x49BB94
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x49BF44
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x49BF60
 
     constructor Create(Owner: TObjectGI); // @addr 0x49BB0C @ida "TRadioGroupGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x49BB54 @ida "void __usercall $name(TRadioGroupGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x49BB88 @note "Empty implementation."
-    procedure SetConfigPath(const Path: WideString); override; // @addr 0x49BB94
-    procedure SetSize(Size: TPoint); override; // @addr 0x49BBC4 @ida "void __usercall $name(TRadioGroupGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure AddItem(Name: WideString; Position: TPoint); // @addr 0x49BBE8 @ida "void __usercall $name(TRadioGroupGI *Self@<eax>, unsigned __int16 *Name@<edx>, TPoint *Position@<ecx>);"
     procedure RefreshItemImages; // @addr 0x49BCE8
     procedure ClearSelection; // @addr 0x49BDE4
     procedure SelectItem(Name: WideString); // @addr 0x49BE34
     procedure ItemClick(Sender: TObjectGI; MouseState: Cardinal; Point: TPoint); // @addr 0x49BEF4 @ida "void __userpurge $name(TRadioGroupGI *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int MouseState@<ecx>, TPoint *Point@<^0>);"
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x49BF44
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x49BF60
   end;
 
 implementation

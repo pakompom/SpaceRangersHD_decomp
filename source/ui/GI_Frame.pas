@@ -10,27 +10,29 @@ type
   TFrameGI = class(TObjectGI) // @size 0x130
   public
     Kind: TFrameKindGI; // @offset 0x120
+    Gap121: array[0..2] of Byte; { @offset 289 }
     Color: Cardinal; // @offset 0x124
     FillColor: Cardinal; // @offset 0x128
     Fill: Boolean; // @offset 0x12C
     FillAlpha: Byte; // @offset 0x12D
+    Gap12E: array[0..1] of Byte; { @offset 302 }
+    procedure Clear; override; // @addr 0x4847AC @note "Preserves fill and color fields."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4848A8
+    procedure Draw(ClipRect: TRect); override; // @addr 0x484AB0 @ida "void __usercall $name(TFrameGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "Fill is independent of Kind. FillAlpha values other than 255 all produce alpha 64."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4848DC
 
     constructor Create(Owner: TObjectGI); // @addr 0x484710 @ida "TFrameGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x484778 @ida "void __usercall $name(TFrameGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4847AC @note "Preserves fill and color fields."
     procedure SetKind(Value: TFrameKindGI); // @addr 0x4847C8
     procedure SetColor(Value: Cardinal); // @addr 0x484800
     procedure SetFillColor(Value: Cardinal); // @addr 0x484838
     procedure SetFill(Value: Boolean); // @addr 0x484870
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4848A8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4848DC
     procedure LoadFrameProperties(Block: TBlockParEC); // @addr 0x484904
-    procedure Draw(ClipRect: TRect); override; // @addr 0x484AB0 @ida "void __usercall $name(TFrameGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "Fill is independent of Kind. FillAlpha values other than 255 all produce alpha 64."
   end;
 
 implementation
 
-uses Classes, EC_Mem, GI_Main, GR_DX, GR_Main;
+uses GlobalsV, Classes, EC_Mem, GI_Main, GR_DX, GR_Main;
 
 { @routine $484710 TFrameGI_Create }
 constructor TFrameGI.Create(Owner: TObjectGI);

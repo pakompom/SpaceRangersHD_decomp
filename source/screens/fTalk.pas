@@ -2,8 +2,7 @@ unit fTalk;
 // Unit bracket (inferred): .text 0x00605590..0x0061B070; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses EC_Struct, EC_CacheFont, GI_Label, GI_Panel, GI_MessageLoop, Types, aScript, aItem, aGalaxyStruct;
+uses aGalaxy, EC_Struct, EC_CacheFont, GI_Label, GI_Panel, GI_MessageLoop, Types, aScript, aItem, aGalaxyStruct;
 
 type
   TDialogTextChoiceEvent = procedure(Text: WideString) of object;
@@ -24,11 +23,14 @@ type
   public
     MainPanel: TPanelGI; // @offset $D0
     DialogPanel: TPanelGI; // @offset $D4
+    DialogText: WideString; // @offset $D8
     PresentedTextLength: Integer; // @offset $DC
     TextPresentationTimer: PCallbackTimerGI; // @offset $E0
     ChoiceHeight: Integer; // @offset $E4
+    GapE8: array[0..7] of Byte; { @offset 232 }
     SkipShipScriptAdvance: Boolean; // @offset $F0
     ChoiceMousePressed: Boolean; // @offset $F1
+    GapF2: array[0..1] of Byte; { @offset 242 }
     RequestedMapCenter: TObject; // @offset $F4
     CurrentMapCenter: TObject; // @offset $F8
     MapSelectionTimer: PCallbackTimerGI; // @offset $FC
@@ -39,17 +41,130 @@ type
     MinimapEnabled: Boolean; // @offset $110
     MapDragging: Boolean; // @offset $111
     MapDragPoint: TPoint; // @offset $112
+    Gap11A: array[0..1] of Byte; { @offset 282 }
     SlideTimer: PCallbackTimerGI; // @offset $11C
     SlideProgress: Single; // @offset $120
     DialogPanelLeft: Integer; // @offset $124
+    Flag128: Integer; // @offset $128 Nonzero suppresses parent star-map presentation during modal transitions; other uses unresolved.
+    Flag12C: Boolean; // @offset $12C Set after the star-map goods-trading modal returns; remaining readers need recovery.
+    Gap12D: array[0..2] of Byte; { @offset 301 }
     SavedChoiceScroll: Integer; // @offset $130
+    procedure OnOpen; override; // @addr $605B5C
+    procedure OnClose; override; // @addr $6068DC
+    procedure ProcessCallbackTimers; override; // @addr $608460
+    procedure SelectMusic; override; // @addr $608E2C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $607BC8 @ida "void __userpurge $name(TfTalk *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr $605718
+    procedure RememberChoiceScroll; // @addr $606B2C
+    procedure EnableCloseButton; // @addr $606B78
+    procedure CloseClicked(Sender: TObjectGI); // @addr $606BBC
+    procedure ClearChoices(AllowClose: Boolean); // @addr $606BD8
+    procedure AddChoice(Text: WideString; Value: Integer; Callback: TDialogChoiceEventGI; ExtraValue: Integer); // @addr $606C8C ExtraValue is stored in the choice object at $1C; its wider meaning remains unresolved.
+    function CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $60727C
+    procedure CenterEmbeddedObject(Sender: TObjectGI); // @addr $607610
+    procedure CenterShipClicked(Sender: TObjectGI); // @addr $60766C
+    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $607724 @ida "void __userpurge $name(TfTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $607A04 @ida "void __userpurge $name(TfTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $607B5C @ida "void __userpurge $name(TfTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $607CC0
+    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $607CE0
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $607D00 @ida "void __userpurge $name(TfTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $607D88 @ida "void __userpurge $name(TfTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure RestartTextPresentation; // @addr $607E78
+    procedure AdvanceTextPresentation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $607F10
+    procedure AddDialogEffect(Position: TPointF; ImagePath: WideString; DelayMs: Integer); // @addr $6082B8 @ida "void __userpurge $name(TfTalk *Self@<eax>, TPointF *Position@<edx>, unsigned __int16 *ImagePath@<ecx>, int DelayMs@<^0>);"
+    procedure ClearDialogEffects; // @addr $6083E0
+    procedure DialogEffectComplete(Sender: TObjectGI); // @addr $608438
+    procedure ApplyMapSelection(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6084A0
+    procedure AddMessageClicked(Sender: TObjectGI); // @addr $6087A8
+    procedure MinimapScrolled; // @addr $60898C
+    procedure FlushMinimapRefresh(Timer: PCallbackTimerGI; UserData: Integer); // @addr $608A2C
+    procedure AdvanceSlide(Timer: PCallbackTimerGI; UserData: Integer); // @addr $608AC0
+    procedure UpdateSlidePosition; // @addr $608B50
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $608C6C
+    procedure BuildStandardChoices(KeepGreeting: Boolean); // @addr $60903C
+    procedure BuildBuiltinChoices; // @addr $6096F8
+    procedure AddScriptExitChoice(Caption: WideString); // @addr $60C8DC
+    procedure CodeMsgOut(KeepGreeting: Boolean); // @addr $60C9CC
+    procedure RunScriptAnswer(Answer: Integer); // @addr $60D170
+    procedure RunScriptAnswerKeepingScroll(Answer: Integer); // @addr $60D1E4
+    procedure FastExit(Answer: Integer); // @addr $60D208
+    procedure RunScriptExitAnswer(Action: Integer); // @addr $60D270
+    procedure ShowGreeting(Action: Integer); // @addr $60D2D0
+    procedure AcceptScriptedConversation(Action: Integer); // @addr $60D338
+    procedure ReturnToMap(Action: Integer); // @addr $60D390
+    procedure ShowTrade(Action: Integer); // @addr $60D3E8
+    procedure OpenTrade(Action: Integer); // @addr $60DAA0
+    procedure CancelTrade(Action: Integer); // @addr $60DAF8
     procedure ShowMoneyDemand(Action: Integer); // @addr $60DB98
+    procedure DemandMoney(Action: Integer); // @addr $60E15C
+    procedure HalveMoneyDemand(Action: Integer); // @addr $60E1F4
+    procedure DoubleMoneyDemand(Action: Integer); // @addr $60E220
+    procedure DemandCargo(Action: Integer); // @addr $60E248
     procedure ShowTruceOffer(Action: Integer); // @addr $60E2AC
+    procedure AcceptTruceOffer(Action: Integer); // @addr $60E888
+    procedure HalveTruceOffer(Action: Integer); // @addr $60E99C
+    procedure DoubleTruceOffer(Action: Integer); // @addr $60E9E4
+    procedure ShowAttackTargets(Action: Integer); // @addr $60EC18
+    procedure RequestAttackTarget(Action: Integer); // @addr $60F254
+    procedure AcceptJointAttack(Action: Integer); // @addr $60F6A8
+    procedure RequestProtection(Action: Integer); // @addr $60F91C
+    procedure RequestPreserveItems(Action: Integer); // @addr $6103DC
     procedure ShowPartnerOffer(Action: Integer); // @addr $61067C
+    procedure AcceptPartnerOffer(Action: Integer); // @addr $610E40
+    procedure HalvePartnerOffer(Action: Integer); // @addr $610EB4
+    procedure DoublePartnerOffer(Action: Integer); // @addr $610EE0
+    procedure OrderPartnerFollow(Action: Integer); // @addr $610F30
+    procedure OrderPartnerLand(Action: Integer); // @addr $6111E4
+    procedure OrderPartnerJump(Action: Integer); // @addr $611590
+    procedure OrderPartnerDropCargo(Action: Integer); // @addr $6118C8
+    procedure ShowPartnerFinances(Action: Integer); // @addr $611B04
     procedure ShowPartnerGift(Action: Integer); // @addr $611D60
+    procedure GivePartnerGift(Action: Integer); // @addr $612088
+    procedure HalvePartnerGift(Action: Integer); // @addr $6122FC
+    procedure DoublePartnerGift(Action: Integer); // @addr $612328
+    procedure ApplyOrderToAllPartners(Action: Integer); // @addr $612374
+    procedure ExitPartnerConversation(Action: Integer); // @addr $6124D4
+    procedure OrderTranclucatorFollow(Action: Integer); // @addr $6124F0
+    procedure OrderTranclucatorReturn(Action: Integer); // @addr $61264C
+    procedure OrderTranclucatorSeekItems(Action: Integer); // @addr $6127A8
+    procedure CancelTranclucatorSeekItems(Action: Integer); // @addr $612910
+    procedure ShowTranclucatorOptions(Action: Integer); // @addr $6134DC
+    procedure OrderTranclucatorDropCargo(Action: Integer); // @addr $613954
+    procedure OrderTranclucatorLand(Action: Integer); // @addr $613AA8
+    procedure OrderTranclucatorStoreCargo(Action: Integer); // @addr $613D04
+    procedure AddTranclucatorGroupChoice; // @addr $613F48
+    procedure ApplyOrderToAllTranclucators(Action: Integer); // @addr $6140A8
     procedure ShowPiratePartnerOffer(Action: Integer); // @addr $614264
+    procedure AcceptPiratePartnerOffer(Action: Integer); // @addr $614928
+    procedure HalvePiratePartnerOffer(Action: Integer); // @addr $6149B4
+    procedure DoublePiratePartnerOffer(Action: Integer); // @addr $6149E0
+    procedure ShowPirateAttackTargets(Action: Integer); // @addr $614A30
+    procedure OrderPiratePartnerAttack(Action: Integer); // @addr $614CEC
+    procedure OrderPiratePartnerFollow(Action: Integer); // @addr $61500C
+    procedure OrderPiratePartnerLand(Action: Integer); // @addr $6152BC
+    procedure OrderPiratePartnerJump(Action: Integer); // @addr $615738
+    procedure ShowPiratePartnerFinances(Action: Integer); // @addr $615BC4
     procedure ShowPiratePartnerGift(Action: Integer); // @addr $615E18
+    procedure GivePiratePartnerGift(Action: Integer); // @addr $61613C
+    procedure HalvePiratePartnerGift(Action: Integer); // @addr $616414
+    procedure DoublePiratePartnerGift(Action: Integer); // @addr $616440
+    procedure ShowPartnerDismissal(Action: Integer); // @addr $61648C
+    procedure ShipDismissAct(Action: Integer); // @addr 0x61679C
+    procedure RunDominatorProgram(Action: Integer); // @addr $616B14
+    procedure ShowDominatorGreeting(Action: Integer); // @addr $616EB8
+    procedure ShowDominatorPeace(Action: Integer); // @addr $616F84
+    procedure ShowDominatorGoods(Action: Integer); // @addr $617058
+    procedure ShowDominatorCommand(Action: Integer); // @addr $61712C
+    function AddImmediateAttackChoices: Boolean; // @addr $617204
+    function GetShipGreeting: WideString; // @addr $6175EC @ida "void __usercall $name(TfTalk *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    procedure RunInjectedAnswer(Action: Integer); // @addr $617668
+    procedure RunInjectedAnswerKeepingScroll(Action: Integer); // @addr $617854
+    procedure StartScriptMessage(Script: TScript); // @addr $617878
+    procedure BuildMilitarySupportChoices; // @addr $6178B0
     procedure ShowMilitarySupport(Action: Integer); // @addr $617D68
+    procedure CancelMilitarySupport(Action: Integer); // @addr $6180F4
+    procedure DeclineMilitarySupport(Action: Integer); // @addr $6181AC
     procedure ShowMilitaryHullRepair(Action: Integer); // @addr $618318
     procedure AcceptMilitaryHullRepair(Action: Integer); // @addr $618784
     procedure ShowMilitaryEquipmentRepair(Action: Integer); // @addr $618B08
@@ -57,132 +172,12 @@ type
     procedure ShowMilitaryRemains(Action: Integer); // @addr $6192CC
     procedure SellAllMilitaryRemains(Action: Integer); // @addr $61988C
     procedure SellIndividualMilitaryRemains(Action: Integer); // @addr $619A90
+    procedure ShowMilitaryBuff(Action: Integer); // @addr $61A058
     procedure AcceptMilitaryBuff(Action: Integer); // @addr $61A36C
     procedure DiscussOldHull(Action: Integer); // @addr $61A520
-    procedure ShowMilitaryBuff(Action: Integer); // @addr $61A058
-    procedure BuildMilitarySupportChoices; // @addr $6178B0
-    procedure AcceptScriptedConversation(Action: Integer); // @addr $60D338
-    procedure RunScriptExitAnswer(Action: Integer); // @addr $60D270
-    function GetShipGreeting: WideString; // @addr $6175EC @ida "void __usercall $name(TfTalk *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    procedure ShowGreeting(Action: Integer); // @addr $60D2D0
-    procedure OpenTrade(Action: Integer); // @addr $60DAA0
-    procedure CancelTrade(Action: Integer); // @addr $60DAF8
-    procedure DemandMoney(Action: Integer); // @addr $60E15C
-    procedure DemandCargo(Action: Integer); // @addr $60E248
-    procedure HalveMoneyDemand(Action: Integer); // @addr $60E1F4
-    procedure HalvePartnerOffer(Action: Integer); // @addr $610EB4
-    procedure HalvePartnerGift(Action: Integer); // @addr $6122FC
-    procedure HalvePiratePartnerOffer(Action: Integer); // @addr $6149B4
-    procedure HalvePiratePartnerGift(Action: Integer); // @addr $616414
-    procedure DoubleMoneyDemand(Action: Integer); // @addr $60E220
-    procedure HalveTruceOffer(Action: Integer); // @addr $60E99C
-    procedure DoubleTruceOffer(Action: Integer); // @addr $60E9E4
-    procedure DoublePartnerOffer(Action: Integer); // @addr $610EE0
-    procedure DoublePiratePartnerOffer(Action: Integer); // @addr $6149E0
-    procedure DoublePartnerGift(Action: Integer); // @addr $612328
-    procedure DoublePiratePartnerGift(Action: Integer); // @addr $616440
-    procedure AcceptPartnerOffer(Action: Integer); // @addr $610E40
-    procedure AcceptPiratePartnerOffer(Action: Integer); // @addr $614928
-    procedure ExitPartnerConversation(Action: Integer); // @addr $6124D4
-    procedure ShowDominatorGreeting(Action: Integer); // @addr $616EB8
-    procedure ShowDominatorPeace(Action: Integer); // @addr $616F84
-    procedure ShowDominatorGoods(Action: Integer); // @addr $617058
-    procedure ShowDominatorCommand(Action: Integer); // @addr $61712C
-    procedure RunInjectedAnswer(Action: Integer); // @addr $617668
-    procedure RunInjectedAnswerKeepingScroll(Action: Integer); // @addr $617854
-    procedure StartScriptMessage(Script: TScript); // @addr $617878
-    procedure CancelMilitarySupport(Action: Integer); // @addr $6180F4
-    procedure DeclineMilitarySupport(Action: Integer); // @addr $6181AC
     procedure RunScriptRestartAnswer(Action: Integer); // @addr $61AFB0
-    procedure ShowTrade(Action: Integer); // @addr $60D3E8
-    procedure AcceptTruceOffer(Action: Integer); // @addr $60E888
-    procedure GivePartnerGift(Action: Integer); // @addr $612088
-    procedure GivePiratePartnerGift(Action: Integer); // @addr $61613C
-    procedure OrderPartnerFollow(Action: Integer); // @addr $610F30
-    procedure OrderPiratePartnerFollow(Action: Integer); // @addr $61500C
-    procedure OrderPartnerLand(Action: Integer); // @addr $6111E4
-    procedure OrderPartnerJump(Action: Integer); // @addr $611590
-    procedure OrderPiratePartnerLand(Action: Integer); // @addr $6152BC
-    procedure OrderPiratePartnerJump(Action: Integer); // @addr $615738
-    procedure OrderPiratePartnerAttack(Action: Integer); // @addr $614CEC
-    procedure ApplyOrderToAllPartners(Action: Integer); // @addr $612374
-    procedure OrderPartnerDropCargo(Action: Integer); // @addr $6118C8
-    procedure ShowPartnerFinances(Action: Integer); // @addr $611B04
-    procedure ShowPiratePartnerFinances(Action: Integer); // @addr $615BC4
-    procedure ShowPartnerDismissal(Action: Integer); // @addr $61648C
-    procedure ShowPirateAttackTargets(Action: Integer); // @addr $614A30
-    procedure OrderTranclucatorFollow(Action: Integer); // @addr $6124F0
-    procedure OrderTranclucatorReturn(Action: Integer); // @addr $61264C
-    procedure OrderTranclucatorSeekItems(Action: Integer); // @addr $6127A8
-    procedure CancelTranclucatorSeekItems(Action: Integer); // @addr $612910
-    procedure OrderTranclucatorDropCargo(Action: Integer); // @addr $613954
-    procedure OrderTranclucatorLand(Action: Integer); // @addr $613AA8
-    procedure OrderTranclucatorStoreCargo(Action: Integer); // @addr $613D04
-    procedure AddTranclucatorGroupChoice; // @addr $613F48
-    procedure ApplyOrderToAllTranclucators(Action: Integer); // @addr $6140A8
-    procedure ShowTranclucatorOptions(Action: Integer); // @addr $6134DC
-    procedure ShowAttackTargets(Action: Integer); // @addr $60EC18
-    procedure RequestAttackTarget(Action: Integer); // @addr $60F254
-    procedure AcceptJointAttack(Action: Integer); // @addr $60F6A8
-    procedure RunDominatorProgram(Action: Integer); // @addr $616B14
-    function AddImmediateAttackChoices: Boolean; // @addr $617204
-    procedure RequestProtection(Action: Integer); // @addr $60F91C
-    procedure RequestPreserveItems(Action: Integer); // @addr $6103DC
-    procedure BuildBuiltinChoices; // @addr $6096F8
-    procedure BuildStandardChoices(KeepGreeting: Boolean); // @addr $60903C
-    procedure OnOpen; override; // @addr $605B5C
-    procedure OnClose; override; // @addr $6068DC
-    procedure InitializeLayout; override; // @addr $605718
-    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $607724 @ida "void __userpurge $name(TfTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $607A04 @ida "void __userpurge $name(TfTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $607B5C @ida "void __userpurge $name(TfTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure AddDialogEffect(Position: TPointF; ImagePath: WideString; DelayMs: Integer); // @addr $6082B8 @ida "void __userpurge $name(TfTalk *Self@<eax>, TPointF *Position@<edx>, unsigned __int16 *ImagePath@<ecx>, int DelayMs@<^0>);"
-    procedure MinimapScrolled; // @addr $60898C
-    procedure FlushMinimapRefresh(Timer: PCallbackTimerGI; UserData: Integer); // @addr $608A2C
-    procedure AdvanceSlide(Timer: PCallbackTimerGI; UserData: Integer); // @addr $608AC0
-    procedure UpdateSlidePosition; // @addr $608B50
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $608C6C
-    procedure ApplyMapSelection(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6084A0
-    DialogText: WideString; // @offset $D8
-    Flag128: Integer; // @offset $128 Nonzero suppresses parent star-map presentation during modal transitions; other uses unresolved.
-    Flag12C: Boolean; // @offset $12C Set after the star-map goods-trading modal returns; remaining readers need recovery.
-    procedure RememberChoiceScroll; // @addr $606B2C
-    procedure EnableCloseButton; // @addr $606B78
-    procedure CloseClicked(Sender: TObjectGI); // @addr $606BBC
-    procedure ClearChoices(AllowClose: Boolean); // @addr $606BD8
-    function CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $60727C
-    procedure CenterEmbeddedObject(Sender: TObjectGI); // @addr $607610
-    procedure CenterShipClicked(Sender: TObjectGI); // @addr $60766C
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $607BC8 @ida "void __userpurge $name(TfTalk *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
-    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $607CC0
-    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $607CE0
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $607D00 @ida "void __userpurge $name(TfTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $607D88 @ida "void __userpurge $name(TfTalk *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure RestartTextPresentation; // @addr $607E78
-    procedure AdvanceTextPresentation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $607F10
-    procedure ClearDialogEffects; // @addr $6083E0
-    procedure DialogEffectComplete(Sender: TObjectGI); // @addr $608438
-    procedure ProcessCallbackTimers; override; // @addr $608460
-    procedure AddMessageClicked(Sender: TObjectGI); // @addr $6087A8
-    procedure ReturnToMap(Action: Integer); // @addr $60D390
-    procedure SelectMusic; override; // @addr $608E2C
-    procedure AddChoice(Text: WideString; Value: Integer; Callback: TDialogChoiceEventGI; ExtraValue: Integer); // @addr $606C8C ExtraValue is stored in the choice object at $1C; its wider meaning remains unresolved.
-    procedure CodeMsgOut(KeepGreeting: Boolean); // @addr $60C9CC
-    procedure ShipDismissAct(Action: Integer); // @addr 0x61679C
-    procedure AddScriptExitChoice(Caption: WideString); // @addr $60C8DC
     procedure AddScriptRestartChoice(Caption: WideString); // @addr $61AFF4
-    procedure FastExit(Answer: Integer); // @addr $60D208
-    procedure RunScriptAnswerKeepingScroll(Answer: Integer); // @addr $60D1E4
-    procedure RunScriptAnswer(Answer: Integer); // @addr $60D170
   end;
-
-function IsMilitaryProtectedQuestItem(Item: TItem): Boolean; // @addr $61916C
-procedure DonateMilitaryResearchMaterial(Series: TDominatorSeries; Amount: Integer); // @addr $619780
-
-function GetMilitaryHullRepairCost: Integer; // @addr $618258
-function GetMilitaryEquipmentRepairCost: Integer; // @addr $6189D0
-
-function RunTalk(ParentLoop: TMessageLoopGI): Boolean; // @addr $608EE8 Native modal conversation wrapper.
 
 var
   ScriptDialogBlockCallback: TDialogChoiceEventGI = nil; // @addr $87B6F4 Shared disabled-choice callback.
@@ -193,9 +188,17 @@ var
   TalkDialogActive: Boolean = False; // @addr $87B6FC Set by native conversation setup at $605B5C; cleared by cleanup at $6068DC. Suppresses recursive SF_Dialog dispatch.
   TalkSlideCurve: array[0..15] of Single = (0, 0.033, 0.078, 0.149, 0.273, 0.44, 0.611, 0.753, 0.888, 0.963, 1.009, 1.025, 1.02, 1.012, 1.008, 1); // @addr $87B700
 
+function RunTalk(ParentLoop: TMessageLoopGI): Boolean; // @addr $608EE8 Native modal conversation wrapper.
+
+function GetMilitaryHullRepairCost: Integer; // @addr $618258
+function GetMilitaryEquipmentRepairCost: Integer; // @addr $6189D0
+
+function IsMilitaryProtectedQuestItem(Item: TItem): Boolean; // @addr $61916C
+procedure DonateMilitaryResearchMaterial(Series: TDominatorSeries; Amount: Integer); // @addr $619780
+
 implementation
 
-uses Globals, GlobalsV, aPlayer, aShip, aGalaxy, aConst, aMyFunction, fStarMap, GI_PanelScrollBar, GI_ScrollBar, GI_Image, GI_GraphButton, GI_Main, GI_GAI, EC_Str, SysUtils, Classes, Math, GR_Main, Windows, aPlanet, aItem, SE_Space, SE_Process, GI_GraphBuf, aRanger, aRuins, aKling, aNormalShip, aGalaxyStruct, aPirate, aTranclucator, SE_Weapon, Achievements, aWarrior;
+uses BreakMessageGIException, aGalaxyEvent, Globals, GlobalsV, aPlayer, aShip, aConst, aMyFunction, fStarMap, GI_PanelScrollBar, GI_ScrollBar, GI_Image, GI_GraphButton, GI_Main, GI_GAI, EC_Str, SysUtils, Classes, Math, GR_Main, Windows, aPlanet, SE_Space, SE_Process, GI_GraphBuf, aRanger, aRuins, aKling, aNormalShip, aPirate, aTranclucator, SE_Weapon, Achievements, aWarrior;
 
 { @routine $6056A0 TfTalkA_Create }
 constructor TfTalkA.Create;

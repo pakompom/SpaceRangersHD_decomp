@@ -28,18 +28,17 @@ type
     OffsetX: Integer; // @offset $DC
     OffsetY: Integer; // @offset $E0
     procedure OnOpen; override; // @addr $4D55D4
+    procedure ProcessCallbackTimers; override; // @addr $4D64B4
     procedure AcceptClick(Sender: TObjectGI); // @addr $4D63C8
     procedure CancelClick(Sender: TObjectGI); // @addr $4D6400
     procedure DialogKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $4D6438
-    procedure ProcessCallbackTimers; override; // @addr $4D64B4
   end;
 
 function ShowMessageBoxGI(Parent: TMessageLoopGI; const Text: WideString; Options: Cardinal; UnusedOption: Integer = 0; OffsetX: Integer = 0; OffsetY: Integer = 0): Cardinal; // @addr $4D64E8
 
 implementation
 
-uses Classes, EC_Str, GI_GraphButton, GI_Image, GI_Label, GI_Main, GI_Window,
-  Globals, GR_Main, Types, Windows;
+uses GlobalsV, Classes, EC_Str, GI_GraphButton, GI_Image, GI_Label, GI_Main, GI_Window, Globals, GR_Main, Types, Windows;
 
 { @routine $4D55D4 TMessageBoxGI_OnOpen }
 procedure TMessageBoxGI.OnOpen;

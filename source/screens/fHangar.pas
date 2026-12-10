@@ -20,58 +20,59 @@ type
     StationPanel: TfPanelRuins; // @offset 0xD8
     LoadPanel: TfPanelLoad; // @offset 0xDC
     ShipInfoWindow: TWindowGI; // @offset 0xE0
-    ShipSlots: array[0..8] of THangarShipSlot; // @offset 0xF8
     HoveredShip: TShip; // @offset $E4 Borrowed ship currently described by ShipInfoWindow.
     ShipInfoHideTimer: PCallbackTimerGI; // @offset $E8
     TakeOffPending: Boolean; // @offset $EC
+    GapED: array[0..2] of Byte; { @offset 237 }
     AmbientAnimationTimer: PCallbackTimerGI; // @offset $F0
     DockedShipsTimer: PCallbackTimerGI; // @offset $F4
+    ShipSlots: array[0..8] of THangarShipSlot; // @offset 0xF8
     SelectedShip: TShip; // @offset 0x1AC Borrowed inspected ship; forwarded to ShipScreen.ShipToInspect and used by CheatSkill.
-
-    constructor Create; // @addr 0x61B118 @ida "TfHangar *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x61B1D0 @ida "void __usercall $name(TfHangar *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure OnOpen; override; // @addr 0x61BD38
     procedure OnClose; override; // @addr 0x61C8DC
     procedure SelectMusic; override; // @addr 0x61D718
     procedure InitializeLayout; override; // @addr 0x61B2B8
     procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x621DFC
 
-    procedure RepairHullClicked(Sender: TObjectGI); // @addr 0x61DE0C @note "Insufficient funds buy a proportional partial repair."
-    procedure RefuelClicked(Sender: TObjectGI); // @addr 0x61E1B8 @note "Requires enough money to fill the tank completely."
-    procedure TakeOffClicked(Sender: TObjectGI); // @addr 0x61E470
+    constructor Create; // @addr 0x61B118 @ida "TfHangar *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x61B1D0 @ida "void __usercall $name(TfHangar *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure CaptureDispatcherMirror(Sender: TObjectGI); // @addr $61CAD8
+    procedure DispatcherAnimationComplete(Sender: TObjectGI); // @addr $61CC48
     function TryTakeOff: Boolean; // @addr $61CF4C @note "Orders player takeoff and runs campaign turn/transitions when accepted. Self is unused."
-    procedure ShipClicked(Sender: TObjectGI); // @addr 0x61D348
-    function RefreshTakeOffStatus: Boolean; // @addr $61E68C Refreshes hull, fuel and engine warnings and reports whether takeoff is allowed.
-    procedure RefreshServiceButtons; // @addr 0x61DA58
-    procedure MainMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $620094 @ida "void __userpurge $name(TfHangar *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0.4>);"
-    procedure MainRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $620244 @ida "void __userpurge $name(TfHangar *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0.4>);"
     procedure EndTurnClicked(Sender: TObjectGI); // @addr $61D0C8
+    procedure ShipClicked(Sender: TObjectGI); // @addr 0x61D348
     procedure BeginTakeOff; // @addr $61D490
     procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $61D4F0
     function IsServiceButtonDown: Boolean; // @addr $61D990
+    procedure RefreshServiceButtons; // @addr 0x61DA58
+
+    procedure RepairHullClicked(Sender: TObjectGI); // @addr 0x61DE0C @note "Insufficient funds buy a proportional partial repair."
+    procedure RefuelClicked(Sender: TObjectGI); // @addr 0x61E1B8 @note "Requires enough money to fill the tank completely."
+    procedure TakeOffClicked(Sender: TObjectGI); // @addr 0x61E470
     procedure StopAnimation(Sender: TObjectGI); // @addr $61E658
+    function RefreshTakeOffStatus: Boolean; // @addr $61E68C Refreshes hull, fuel and engine warnings and reports whether takeoff is allowed.
     procedure AmbientAnimationComplete(Sender: TObjectGI); // @addr $61F1F0
     procedure StartAmbientAnimation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $61F300
-    procedure ShowShipInfo(Ship: TShip); // @addr $62048C
-    procedure HideShipInfo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $620434
-    procedure CaptureDispatcherMirror(Sender: TObjectGI); // @addr $61CAD8
-    procedure DispatcherAnimationComplete(Sender: TObjectGI); // @addr $61CC48
     function GetShipPortraitScale(Ship: TShip): Single; // @addr $61F3D8
     procedure LoadDockedShipImage(Index: Integer; ImagePath: WideString; LargeHull: Boolean; Scale: Single); // @addr $61F478 @ida "void __userpurge $name(TfHangar *Self@<eax>, int Index@<edx>, unsigned __int16 *ImagePath@<ecx>, bool LargeHull@<^4.4>, float Scale@<^0.4>);"
     procedure SetDockedShipOpacity(Index: Integer; Alpha: Byte); // @addr $61F6D0
     procedure AnimateDockedShips(Timer: PCallbackTimerGI; UserData: Integer); // @addr $61F864
     procedure RefreshDockedShips; // @addr 0x61FA28
+    procedure MainMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $620094 @ida "void __userpurge $name(TfHangar *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0.4>);"
+    procedure MainRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $620244 @ida "void __userpurge $name(TfHangar *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0.4>);"
+    procedure HideShipInfo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $620434
+    procedure ShowShipInfo(Ship: TShip); // @addr $62048C
   end;
 
 const
-  HangarDominatorPortraitScales: array[0..2,0..7] of Single = (
+  HangarDominatorPortraitScales: array[0..2] of array[0..7] of Single = (
     (1.0,1.1,1.1,0.7,0.7,0.3,1.0,0.5),
     (1.0,1.2,0.9,0.9,0.8,0.7,1.0,0.5),
     (1.0,1.1,0.9,0.7,0.6,0.5,1.0,0.5)); // @addr $87B740
 
 implementation
 
-uses Windows, Math, aRanger, aPirate, SE_Ship2, SE_Ruins, SE_Star, aTranclucator, fShip2, fStarMap, fRuinsTalk, aRuins, GI_GI, aKling, EC_Str, GI_Image, aConst, aPlanet, EC_Data, GI_Label, aItem, aSaveLoad, aScript, GI_Main, GI_MessageBox, EC_Cache, GR_DX, GR_Music, fGalaxy2, fSaveManager, GR_Main, Classes, SysUtils, Globals, GlobalsV, GI_GAI, GI_GraphButton, GR_Sound, aGalaxy, aGalaxyStruct, aPlayer, aMyFunction, EC_Struct, ThreadCalc, aCalc;
+uses fEquipmentShop, Windows, Math, aRanger, aPirate, SE_Ship2, SE_Ruins, SE_Star, aTranclucator, fShip2, fStarMap, fRuinsTalk, aRuins, GI_GI, aKling, EC_Str, GI_Image, aConst, aPlanet, EC_Data, GI_Label, aItem, aSaveLoad, aScript, GI_Main, GI_MessageBox, EC_Cache, GR_DX, GR_Music, fGalaxy2, fSaveManager, GR_Main, Classes, SysUtils, Globals, GlobalsV, GI_GAI, GI_GraphButton, GR_Sound, aGalaxy, aGalaxyStruct, aPlayer, aMyFunction, EC_Struct, ThreadCalc, aCalc;
 
 { @routine $61B118 TfHangar_Create }
 constructor TfHangar.Create;

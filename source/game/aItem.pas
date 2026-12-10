@@ -2,8 +2,7 @@ unit aItem;
 // Unit bracket (inferred): .text 0x00730524..0x0074FD78; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses Classes, EC_BlockPar, EC_Buf, EC_Struct, SE_Space, Windows, aEFilm, aGalaxy, aGalaxyStruct;
+uses aConst, Classes, EC_BlockPar, EC_Buf, EC_Struct, SE_Space, Windows, aEFilm, aGalaxy, aGalaxyStruct;
 
 const
   // AssignedSlotData is also copied into TabWeapon.SlotData. The arcade group
@@ -12,8 +11,33 @@ const
   EquipmentSecondaryFireFlag = $80;
 
 type
-  TItemTypeNameTable = array[0..75] of WideString;
-  PItemTypeNameTable = ^TItemTypeNameTable;
+  TArtefact = class;
+  TArtefactCustom = class;
+  TArtefactTranclucator = class;
+  TArtefactTransmitter = class;
+  TCargoHook = class;
+  TCistern = class;
+  TCountableItem = class;
+  TCustomWeapon = class;
+  TDefGenerator = class;
+  TEngine = class;
+  TEquipment = class;
+  TEquipmentWithActCode = class;
+  TFuelTanks = class;
+  TGoods = class;
+  THull = class;
+
+  TItem = class;
+  TMicroModule = class;
+  TProtoplasm = class;
+  TRadar = class;
+  TRepairRobot = class;
+  TSatellite = class;
+  TScaner = class;
+  TTreasureMap = class;
+  TUselessItem = class;
+  TWeapon = class;
+  PExtraSpecial = ^TExtraSpecial;
 
   TItemLootPool = (
     ilpArcadeBattle = 0,
@@ -21,12 +45,6 @@ type
     ilpReward = 2,
     ilpAnyAvailable = 3
   ); // @size 0x1
-  TArtefactLootPool = array of TItemType;
-  TArtefactLootPools = array[0..3] of TArtefactLootPool;
-  PArtefactLootPools = ^TArtefactLootPools;
-  TNamedItemLootPool = array of WideString;
-  TNamedItemLootPools = array[0..3] of TNamedItemLootPool;
-  PNamedItemLootPools = ^TNamedItemLootPools;
 
   TInterceptorTargetingStrategy = (
     itsManual = 0,
@@ -57,55 +75,24 @@ type
     ModuleIndexPlusOne: Integer; // @offset 0x00
     Count: Integer; // @offset 0x04
   end;
-  PExtraSpecial = ^TExtraSpecial;
-
-  TItem = class;
-  TEquipment = class;
-  THull = class;
-  TFuelTanks = class;
-  TEngine = class;
-  TRadar = class;
-  TScaner = class;
-  TRepairRobot = class;
-  TCargoHook = class;
-  TDefGenerator = class;
-  TWeapon = class;
-  TCustomWeapon = class;
-  TGoods = class;
-  TCountableItem = class;
-  TProtoplasm = class;
-  TEquipmentWithActCode = class;
-  TUselessItem = class;
-  TCistern = class;
-  TSatellite = class;
-  TTreasureMap = class;
-  TMicroModule = class;
-  TArtefact = class;
-  TArtefactTransmitter = class;
-  TArtefactTranclucator = class;
-  TArtefactCustom = class;
 
   TItem = class(TObjectEx) // @size 0x38
   public
     GraphObject: TObjectSE; // @offset 0x04  Retained scene reference; released on destruction.
     Id: Integer; // @offset 0x08
     ItemType: TItemType; // @offset 0x0C
+    GapD: array[0..2] of Byte; { @offset 13 }
     Position: TPointF; // @offset 0x10
     Weight: Integer; // @offset 0x18  Hull capacity for hull items.
     OwnerId: Byte; // @offset 0x1C
+    Gap1D: array[0..2] of Byte; { @offset 29 }
     Cost: Integer; // @offset 0x20
     NameOverride: WideString; // @offset 0x24
     FilmObject: TEFilmObj; // @offset 0x28  Borrowed from the active film; not an integer object ID.
     ScriptItem: TObject; // @offset 0x2C  Borrowed TScriptItem; cleared when the wrapper is destroyed.
     DestroyFlag: Integer; // @offset 0x30  Script.ItemDestroy.
     NoDropFlag: Byte; // @offset 0x34  Script.NoDropItem; not restricted to Boolean values.
-
-    // Native TItem VMT slots $18, $24 and $28 point to the RTL abstract-method handler.
-    function GetDisplayName: WideString; virtual; abstract; // @slot $18 @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetDescriptionText: WideString; virtual; abstract; // @slot $24 @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetBitmapResourceName: WideString; virtual; abstract; // @slot $28 @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetShortName: WideString; virtual; // @addr 0x732068 @slot 0x1C @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; virtual; // @addr 0x732080 @slot 0x20 @ida "void __userpurge $name(TItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    Gap35: array[0..2] of Byte; { @offset 53 }
 
     procedure SaveToBuffer(Buffer: TBufEC); virtual; // @addr 0x7316D8 @slot 0x00 @calls "0x733A28"
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); virtual; // @addr 0x73179C @slot 0x04 @calls "0x733A53" @note "Object-reference fields in descendants hold saved IDs until ResolveLoadedReferences; updates Galaxy.NextItemId."
@@ -114,15 +101,22 @@ type
     procedure SaveToBlock(Block: TBlockParEC); virtual; // @addr 0x7318A8 @slot 0x10
     procedure LoadFromBlock(Block: TBlockParEC); virtual; // @addr 0x731B2C @slot 0x14
 
+    // Native TItem VMT slots $18, $24 and $28 point to the RTL abstract-method handler.
+    function GetDisplayName: WideString; virtual; abstract; // @slot $18 @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetShortName: WideString; virtual; // @addr 0x732068 @slot 0x1C @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; virtual; // @addr 0x732080 @slot 0x20 @ida "void __userpurge $name(TItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; virtual; abstract; // @slot $24 @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetBitmapResourceName: WideString; virtual; abstract; // @slot $28 @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
+
     constructor Create; // @addr 0x7315B0 @ida "TItem *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x731620 @ida "void __usercall $name(TItem *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    function GetGraphObject: TObjectSE; // @addr 0x732184 @note "Lazily creates and initializes the retained scene container; returns a borrowed reference. Appearance depends on item kind, size, faction, and drop flags."
-    procedure ReleaseGraphObject; // @addr 0x732F84
     function GetSmallInfoText: WideString; // @addr 0x731E44 @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Generic Items.SmallInfo label used outside radar range."
     function CalculateResaleValue(TradingSkill: Byte): Integer; // @addr 0x731E88 @note "Applies the trading-skill percentage to Cost minus repair cost; equipment has a minimum value of 1. Goods use Cost directly."
     function GetConditionAdjustedCost: Integer; // @addr 0x731F74 @note "Equipment deducts repair cost, with a minimum result of 1; goods return Cost unchanged."
 
     function GetCategoryConfigName: WideString; // @addr 0x731FDC @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Groups weapon types under Weapon and built-in artefacts under Artefact; otherwise returns the item-type configuration name."
+    function GetGraphObject: TObjectSE; // @addr 0x732184 @note "Lazily creates and initializes the retained scene container; returns a borrowed reference. Appearance depends on item kind, size, faction, and drop flags."
+    procedure ReleaseGraphObject; // @addr 0x732F84
     function GetOwnerConfigName: WideString; // @addr 0x733084 @ida "void __usercall $name(TItem *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Manufacturer/faction resource key, including custom factions and Dominator series."
   end;
 
@@ -133,6 +127,7 @@ type
     ConditionPercent: Double; // @offset 0x40  100 is fully maintained; hull integrity is tracked separately.
     BrokenFlag: Byte; // @offset 0x48
     EquippedFlag: Byte; // @offset 0x49
+    Gap4A: array[0..1] of Byte; { @offset 74 }
     AssignedSlotData: Dword; // @offset 0x4C  Low 7 bits: zero-based slot index; bit 7 selects secondary fire in arcade combat.
     // One-based MicroModuleTemplates indexes; zero means no module.
     // For a standalone TMicroModule, MicroModuleIndex identifies the item itself.
@@ -141,46 +136,47 @@ type
     ExtraSpecials: TList; // @offset 0x58  Owns PExtraSpecial entries and the list; nil when absent.
     DominatorSeries: TDominatorSeries; // @offset 0x5C  Script.ItemSubrace.
     DetailImprovement: Byte; // @offset 0x5D  Transient selector: 0 chooses automatically; 1/2 emphasize different stats; weapons also accept 3 for range. Consumed by engine, gripper and weapon upgrades.
-
-    function GetDisplayName: WideString; override; // @addr 0x7357C8 @slot 0x18 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetShortName: WideString; override; // @addr 0x735A98 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    Gap5E: array[0..1] of Byte; { @offset 94 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x73328C
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x733550
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x733A90
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x733F88
 
-    constructor Create; // @addr 0x7331B0 @ida "TEquipment *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x733200 @ida "void __usercall $name(TEquipment *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Equip; // @addr 0x73420C
-    procedure Unequip; virtual; // @addr 0x734284 @slot 0x2C
-    procedure Repair; virtual; // @addr 0x7342FC @slot 0x30
-    function NeedsRepair: Boolean; // @addr 0x73431C @note "Tests hull damage or supported equipment below 90 percent condition."
-    function Clone: TItem; virtual; // @addr 0x7339EC @slot 0x48 @note "Allocates a new item ID and resolves references in the current galaxy; changes LoadedSaveVersion."
-
-    function GetLevel: Integer; // @addr 0x735490 @note "Returns 0 for unsupported item types."
-    function CalculateRepairCost: Integer; // @addr 0x7343A0 @note "Undiscounted cost; hulls use HullPoints, other supported equipment uses ConditionPercent and BrokenFlag."
-    function HasMicroModule: Boolean; // @addr 0x735C20
-    function GetStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x736278
-    function GetFragilityFactor(DamageFlags: TDamageFlagSet): Single; virtual; // @addr 0x7360B8 @slot 0x40 @ida "float __usercall $name@<st0>(TEquipment *Self@<eax>, unsigned int DamageFlags@<edx>);"
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); virtual; // @addr 0x736230 @slot 0x44
-    function GetMicroModuleQuotedName: WideString; // @addr 0x735C3C @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetSpecialModuleName: WideString; // @addr 0x735CE0 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetDisplayName: WideString; override; // @addr 0x7357C8 @slot 0x18 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetShortName: WideString; override; // @addr 0x735A98 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
 
     function GetDescriptionText: WideString; override; // @addr 0x73564C @slot 0x24 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBitmapResourceName: WideString; override; // @addr 0x735E24 @slot 0x28 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    procedure Unequip; virtual; // @addr 0x734284 @slot 0x2C
+    procedure Repair; virtual; // @addr 0x7342FC @slot 0x30
     procedure Improve(Kind: TImprovementKind); virtual; // @addr 0x735D24 @slot 0x34 @calls "0x651B22 0x651B38" @note "Base is a no-op. Overrides change statistics and Cost without checking CanImprove or charging money; ikAny selects one of the three strengths."
     function CalculateImprovementCost(Kind: TImprovementKind): Integer; virtual; // @addr 0x735D34 @slot 0x38 @calls "0x7383D5 0x73A821 0x73B91B 0x73CCF2 0x73DAE8 0x73E974 0x73FD71 0x741248 0x7432DA" @note "Only ikMinor, ikMedium and ikMajor are valid: Cost times 0.3, 0.6 or 1.2, rounded then truncated to a multiple of 10, before service discounts."
     function HasStandardStats: Boolean; virtual; // @addr 0x735E10 @slot 0x3C @calls "0x651A99" @note "Tests expected generated statistics after accounting for installed bonuses; this is not a stored upgraded flag. The base implementation returns True."
-    procedure ImproveAtScientificBase; // @addr 0x735BBC @note "Selects strength and stat emphasis from Id, then calls Improve. Charging and eligibility checks belong to the caller."
-    function CanImprove: Boolean; // @addr 0x7370DC @note "Requires HasStandardStats and no special module that blocks the special slot; does not check technology access."
-    function GetDescriptionStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x736420 @note "Aggregate used by the bonus description, with SeparatedNumbers effects handled separately."
-    function GetBonusDescription(ColorTag: WideString): WideString; // @addr 0x7369D0 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 **Result@<ecx>);"
+    function GetFragilityFactor(DamageFlags: TDamageFlagSet): Single; virtual; // @addr 0x7360B8 @slot 0x40 @ida "float __usercall $name@<st0>(TEquipment *Self@<eax>, unsigned int DamageFlags@<edx>);"
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); virtual; // @addr 0x736230 @slot 0x44
+    function Clone: TItem; virtual; // @addr 0x7339EC @slot 0x48 @note "Allocates a new item ID and resolves references in the current galaxy; changes LoadedSaveVersion."
+
+    constructor Create; // @addr 0x7331B0 @ida "TEquipment *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x733200 @ida "void __usercall $name(TEquipment *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure Equip; // @addr 0x73420C
+    function NeedsRepair: Boolean; // @addr 0x73431C @note "Tests hull damage or supported equipment below 90 percent condition."
+    function CalculateRepairCost: Integer; // @addr 0x7343A0 @note "Undiscounted cost; hulls use HullPoints, other supported equipment uses ConditionPercent and BrokenFlag."
     function GetConditionText(PrefixNewLine: Boolean): WideString; // @addr 0x734630 @ida "void __usercall $name(TEquipment *Self@<eax>, bool PrefixNewLine@<dl>, unsigned __int16 **Result@<ecx>);" @note "Includes player technology restrictions as well as wear and breakage."
     function GetBrokenInBattleText: WideString; // @addr 0x734D48 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBrokenInUseText: WideString; // @addr 0x734FB0 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBrokenByForceText: WideString; // @addr 0x735210 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
+
+    function GetLevel: Integer; // @addr 0x735490 @note "Returns 0 for unsupported item types."
     function GetLevelLetter: WideString; // @addr 0x735608 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "A through H for levels 1 through 8; empty for unsupported levels."
+    procedure ImproveAtScientificBase; // @addr 0x735BBC @note "Selects strength and stat emphasis from Id, then calls Improve. Charging and eligibility checks belong to the caller."
+    function HasMicroModule: Boolean; // @addr 0x735C20
+    function GetMicroModuleQuotedName: WideString; // @addr 0x735C3C @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetSpecialModuleName: WideString; // @addr 0x735CE0 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x736278
+    function GetDescriptionStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x736420 @note "Aggregate used by the bonus description, with SeparatedNumbers effects handled separately."
+    function GetBonusDescription(ColorTag: WideString): WideString; // @addr 0x7369D0 @ida "void __usercall $name(TEquipment *Self@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 **Result@<ecx>);"
+    function CanImprove: Boolean; // @addr 0x7370DC @note "Requires HasStandardStats and no special module that blocks the special slot; does not check technology access."
   end;
 
   THull = class(TEquipment) // @size 0x84
@@ -189,6 +185,7 @@ type
     TechLevel: Byte; // @offset 0x64
     Armor: ShortInt; // @offset 0x65
     HullType: Byte; // @offset 0x66 ht* categories in aGalaxyStruct.
+    Gap67: array[0..0] of Byte; { @offset 103 }
     HullSeries: Integer; // @offset 0x68  -1 means no series.
     OwnerShip: Pointer; // @offset 0x6C  Borrowed; not serialized by the hull.
     CapitalShip: Byte; // @offset 0x70  Script.CapitalShipStats.
@@ -200,10 +197,7 @@ type
     InterceptorTarget: Pointer; // @offset 0x7C  Saved as an ID until ResolveLoadedReferences.
     InterceptorTargetingStrategy: TInterceptorTargetingStrategy; // @offset 0x80  Automatic target selection for the player.
     InterceptorPassCountOverride: Byte; // @offset 0x81  Zero selects five passes.
-
-    function GetDisplayName: WideString; override; // @addr 0x738470 @ida "void __usercall $name(THull *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetShortName: WideString; override; // @addr 0x738A50 @ida "void __usercall $name(THull *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x738ABC @ida "void __userpurge $name(THull *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    Gap82: array[0..1] of Byte; { @offset 130 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7372EC
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7374D0
@@ -212,195 +206,198 @@ type
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7377D8
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x737AA4
 
-    procedure Init(Capacity: Integer; Level, Owner, HullType: Byte; Series: Integer; PirateBuilt: Boolean); // @addr 0x737124
-    procedure Repair; override; // @addr 0x7381C8
-    function GetSlotCount(Kind: TShipSlotKind): Integer; // @addr 0x73997C
-    function GetFragilityFactor(DamageFlags: TDamageFlagSet): Single; override; // @addr 0x739E68 @ida "float __usercall $name@<st0>(THull *Self@<eax>, unsigned int DamageFlags@<edx>);" @note "Zero flags return the average of energy, splinter and missile factors."
-    function CalculateMass: Integer; // @addr 0x739DE4 @note "Round(capacity * (0.6 + 0.2 * (clamped level - 1) / 7)); excludes carried cargo and ship mass modifiers."
-    function CalculateGeneratedArmor: ShortInt; // @addr 0x737D40
+    function GetDisplayName: WideString; override; // @addr 0x738470 @ida "void __usercall $name(THull *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetShortName: WideString; override; // @addr 0x738A50 @ida "void __usercall $name(THull *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x738ABC @ida "void __userpurge $name(THull *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     function GetBitmapResourceName: WideString; override; // @addr 0x739484 @ida "void __usercall $name(THull *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    procedure Repair; override; // @addr 0x7381C8
     procedure Improve(Kind: TImprovementKind); override; // @addr 0x7381E8
     function HasStandardStats: Boolean; override; // @addr 0x7383F8
+    function GetFragilityFactor(DamageFlags: TDamageFlagSet): Single; override; // @addr 0x739E68 @ida "float __usercall $name@<st0>(THull *Self@<eax>, unsigned int DamageFlags@<edx>);" @note "Zero flags return the average of energy, splinter and missile factors."
     procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x738DAC
+    procedure Init(Capacity: Integer; Level: Byte; Owner: Byte; HullType: Byte; Series: Integer; PirateBuilt: Boolean); // @addr 0x737124
     procedure ApplySeriesSizeAndCost; // @addr 0x7371EC @note "Applies the current hull series, resets HullPoints to capacity, and bounds Cost."
+    function CalculateGeneratedArmor: ShortInt; // @addr 0x737D40
     function CalculateGeneratedCost: Integer; // @addr 0x73812C @note "If cost generation overflows negative, repeatedly halves capacity and resets HullPoints before retrying."
     function GetSeriesName: WideString; // @addr 0x7388FC @ida "void __usercall $name(THull *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetSpecialKindGraph: WideString; // @addr 0x739914 @ida "void __usercall $name(THull *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Returns the special module KindGraph, or the literal 1 as fallback."
+    function GetSlotCount(Kind: TShipSlotKind): Integer; // @addr 0x73997C
+    function CalculateMass: Integer; // @addr 0x739DE4 @note "Round(capacity * (0.6 + 0.2 * (clamped level - 1) / 7)); excludes carried cargo and ship mass modifiers."
     function EstimateCapacityWithoutBonuses: Integer; // @addr 0x73A0E8 @note "Reverses module and series size percentages with rounding; extra-special multiplicities are not used."
   end;
 
   TFuelTanks = class(TEquipment) // @size 0x6C
   public
     TechLevel: Byte; // @offset 0x60
+    Gap61: array[0..2] of Byte; { @offset 97 }
     Fuel: Integer; // @offset 0x64
     Capacity: Byte; // @offset 0x68
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73A970 @ida "void __userpurge $name(TFuelTanks *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    Gap69: array[0..2] of Byte; { @offset 105 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x73A230
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x73A278
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x73A2C8
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x73A45C
 
-    procedure Init(Weight: Integer; Level, Owner: Byte); // @addr 0x73A1C0
-    function CalculateGeneratedCapacity: Byte; // @addr 0x73A5E8
-    function CalculateGeneratedCost: Integer; // @addr 0x73A6D0
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73A970 @ida "void __userpurge $name(TFuelTanks *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure Improve(Kind: TImprovementKind); override; // @addr 0x73A6FC
     function HasStandardStats: Boolean; override; // @addr 0x73A838
     procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x73ABE0
+    procedure Init(Weight: Integer; Level: Byte; Owner: Byte); // @addr 0x73A1C0
+    function CalculateGeneratedCapacity: Byte; // @addr 0x73A5E8
+    function CalculateGeneratedCost: Integer; // @addr 0x73A6D0
   end;
 
   TEngine = class(TEquipment) // @size 0x6C
   public
     TechLevel: Byte; // @offset 0x60
+    Gap61: array[0..2] of Byte; { @offset 97 }
     Speed: Integer; // @offset 0x64
     JumpRange: ShortInt; // @offset 0x68
     OutputPercent: Byte; // @offset 0x69
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73BA1C @ida "void __userpurge $name(TEngine *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    Gap6A: array[0..1] of Byte; { @offset 106 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x73B030
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x73B084
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x73B104
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x73B290
 
-    procedure Init(Weight: Integer; Level, Owner: Byte); // @addr 0x73AFB8
-    function CalculateGeneratedSpeed: Integer; // @addr 0x73B414
-    function CalculateGeneratedJumpRange: ShortInt; // @addr 0x73B43C
-    function CalculateGeneratedCost: Integer; // @addr 0x73B4F4
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73BA1C @ida "void __userpurge $name(TEngine *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure Improve(Kind: TImprovementKind); override; // @addr 0x73B520
     function HasStandardStats: Boolean; override; // @addr 0x73B93C
     procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x73BC20
+    procedure Init(Weight: Integer; Level: Byte; Owner: Byte); // @addr 0x73AFB8
+    function CalculateGeneratedSpeed: Integer; // @addr 0x73B414
+    function CalculateGeneratedJumpRange: ShortInt; // @addr 0x73B43C
+    function CalculateGeneratedCost: Integer; // @addr 0x73B4F4
   end;
 
   TRadar = class(TEquipment) // @size 0x68
   public
     TechLevel: Byte; // @offset 0x60
+    Gap61: array[0..2] of Byte; { @offset 97 }
     Range: Integer; // @offset 0x64
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73CD7C @ida "void __userpurge $name(TRadar *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x73C7C0
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x73C7F8
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x73C838
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x73C960
 
-    procedure Init(Weight: Integer; Level, Owner: Byte); // @addr 0x73C75C
-    function CalculateGeneratedRange: Integer; // @addr 0x73CA84
-    function CalculateGeneratedCost: Integer; // @addr 0x73CB40
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73CD7C @ida "void __userpurge $name(TRadar *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure Improve(Kind: TImprovementKind); override; // @addr 0x73CB6C
     function HasStandardStats: Boolean; override; // @addr 0x73CD08
     procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x73CF7C
+    procedure Init(Weight: Integer; Level: Byte; Owner: Byte); // @addr 0x73C75C
+    function CalculateGeneratedRange: Integer; // @addr 0x73CA84
+    function CalculateGeneratedCost: Integer; // @addr 0x73CB40
   end;
 
   TScaner = class(TEquipment) // @size 0x64
   public
     TechLevel: Byte; // @offset 0x60
     ScanPower: ShortInt; // @offset 0x61
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73DB78 @ida "void __userpurge $name(TScaner *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    Gap62: array[0..1] of Byte; { @offset 98 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x73D59C
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x73D5D4
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x73D640
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x73D764
 
-    procedure Init(Weight: Integer; Level, Owner: Byte); // @addr 0x73D538
-    function CalculateGeneratedScanPower: Integer; // @addr 0x73D880
-    function CalculateGeneratedCost: Integer; // @addr 0x73D944
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73DB78 @ida "void __userpurge $name(TScaner *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure Improve(Kind: TImprovementKind); override; // @addr 0x73D970
     function HasStandardStats: Boolean; override; // @addr 0x73DB00
     procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x73DD7C
+    procedure Init(Weight: Integer; Level: Byte; Owner: Byte); // @addr 0x73D538
+    function CalculateGeneratedScanPower: Integer; // @addr 0x73D880
+    function CalculateGeneratedCost: Integer; // @addr 0x73D944
   end;
 
   TRepairRobot = class(TEquipment) // @size 0x64
   public
     TechLevel: Byte; // @offset 0x60
     RepairPoints: Byte; // @offset 0x61
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73EA04 @ida "void __userpurge $name(TRepairRobot *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    Gap62: array[0..1] of Byte; { @offset 98 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x73E39C
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x73E3D4
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x73E4D0
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x73E5F8
 
-    procedure Init(Weight: Integer; Level, Owner: Byte); // @addr 0x73E338
-    function CalculateGeneratedRepairPoints: Byte; // @addr 0x73E718
-    function CalculateGeneratedCost: Integer; // @addr 0x73E7D0
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73EA04 @ida "void __userpurge $name(TRepairRobot *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure Improve(Kind: TImprovementKind); override; // @addr 0x73E7FC
     function HasStandardStats: Boolean; override; // @addr 0x73E98C
     procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x73EC28
+    procedure Init(Weight: Integer; Level: Byte; Owner: Byte); // @addr 0x73E338
+    function CalculateGeneratedRepairPoints: Byte; // @addr 0x73E718
+    function CalculateGeneratedCost: Integer; // @addr 0x73E7D0
   end;
 
   TCargoHook = class(TEquipment) // @size 0x74
   public
     TechLevel: Byte; // @offset 0x60
+    Gap61: array[0..2] of Byte; { @offset 97 }
     PickupPower: Integer; // @offset 0x64
     Range: Integer; // @offset 0x68
     MinPullSpeed: Single; // @offset 0x6C
     MaxPullSpeed: Single; // @offset 0x70
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73FE70 @ida "void __userpurge $name(TCargoHook *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x73F2D8
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x73F33C
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x73F3AC
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x73F630
 
-    procedure Init(Weight: Integer; Level, Owner: Byte); // @addr 0x73F248
-    function CalculateGeneratedPickupPower: Integer; // @addr 0x73F860
-    function CalculateGeneratedRange: Integer; // @addr 0x73F888
-    function CalculateGeneratedMinPullSpeed: Single; // @addr 0x73F8B0
-    function CalculateGeneratedMaxPullSpeed: Single; // @addr 0x73F8D8
-    function CalculateGeneratedCost: Integer; // @addr 0x73F994
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x73FE70 @ida "void __userpurge $name(TCargoHook *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure Improve(Kind: TImprovementKind); override; // @addr 0x73F9C0
     function HasStandardStats: Boolean; override; // @addr 0x73FD94
     procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x740088
     constructor Create; // @addr 0x73F204 @ida "TCargoHook *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    procedure Init(Weight: Integer; Level: Byte; Owner: Byte); // @addr 0x73F248
+    function CalculateGeneratedPickupPower: Integer; // @addr 0x73F860
+    function CalculateGeneratedRange: Integer; // @addr 0x73F888
+    function CalculateGeneratedMinPullSpeed: Single; // @addr 0x73F8B0
+    function CalculateGeneratedMaxPullSpeed: Single; // @addr 0x73F8D8
+    function CalculateGeneratedCost: Integer; // @addr 0x73F994
   end;
 
   TDefGenerator = class(TEquipment) // @size 0x68
   public
     TechLevel: Byte; // @offset 0x60
+    Gap61: array[0..2] of Byte; { @offset 97 }
     DamageFactor: Single; // @offset 0x64
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7412F4 @ida "void __userpurge $name(TDefGenerator *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x740D74
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x740DAC
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x740DEC
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x740F20
 
-    procedure Init(Weight: Integer; Level, Owner: Byte); // @addr 0x740D08
-    function CalculateGeneratedDamageFactor: Single; // @addr 0x741028
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7412F4 @ida "void __userpurge $name(TDefGenerator *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure Improve(Kind: TImprovementKind); override; // @addr 0x741168
     function HasStandardStats: Boolean; override; // @addr 0x74125C
     procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x74151C
+    procedure Init(Weight: Integer; Level: Byte; Owner: Byte); // @addr 0x740D08
+    function CalculateGeneratedDamageFactor: Single; // @addr 0x741028
   end;
 
   TWeapon = class(TEquipment) // @size 0x80
   public
     TechLevel: Byte; // @offset 0x60
+    Gap61: array[0..2] of Byte; { @offset 97 }
     Range: Integer; // @offset 0x64
     MinDamage: Integer; // @offset 0x68
     MaxDamage: Integer; // @offset 0x6C
     Target: TObject; // @offset 0x70  Saved as an ID until ResolveLoadedReferences.
     LoadedTargetKind: TWeaponTargetKind; // @offset 0x74  Discriminator read from the save, not a live target classification.
+    Gap75: array[0..2] of Byte; { @offset 117 }
     Ammo: Integer; // @offset 0x78
     AmmoCapacity: Integer; // @offset 0x7C
-
-    function GetDisplayName: WideString; override; // @addr 0x74333C @ida "void __usercall $name(TWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetShortName: WideString; override; // @addr 0x74344C @ida "void __usercall $name(TWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x743508 @ida "void __userpurge $name(TWeapon *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x741CF0
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x741EC0
@@ -409,30 +406,33 @@ type
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7420F0
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x742470
 
-    procedure Init(ItemType: TItemType; Weight: Integer; Level, Owner: Byte); // @addr 0x741B4C
+    function GetDisplayName: WideString; override; // @addr 0x74333C @ida "void __usercall $name(TWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetShortName: WideString; override; // @addr 0x74344C @ida "void __usercall $name(TWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x743508 @ida "void __userpurge $name(TWeapon *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+
+    function GetDescriptionText: WideString; override; // @addr 0x74493C @ida "void __usercall $name(TWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetBitmapResourceName: WideString; override; // @addr 0x744AF8 @ida "void __usercall $name(TWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
     procedure Unequip; override; // @addr 0x7428E8
+    procedure Improve(Kind: TImprovementKind); override; // @addr 0x742B8C
+    function HasStandardStats: Boolean; override; // @addr 0x743300
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x7437B8
     function GetConfigName: WideString; virtual; // @addr 0x745120 @slot 0x4C @ida "void __usercall $name(TWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetWeaponInfo: PWeaponInfo; virtual; // @addr 0x7450D4 @slot 0x50 @calls "0x70995B 0x744DA3 0x7429F1 0x742BC3"
+    destructor Destroy; override; // @addr 0x741B18 @ida "void __usercall $name(TWeapon *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure Init(ItemType: TItemType; Weight: Integer; Level: Byte; Owner: Byte); // @addr 0x741B4C
     function CalculateGeneratedAmmoCapacity: Integer; // @addr 0x742904
     function CalculateGeneratedMinDamage: Integer; // @addr 0x742924
     function CalculateGeneratedMaxDamage: Integer; // @addr 0x742964
     function CalculateGeneratedRange: Integer; // @addr 0x7429A4
-    function GetAttackCount: Integer; // @addr 0x745004
-    function GetShotCount: Integer; // @addr 0x744F14
+    function CalculateStandardMaxDamage: Integer; // @addr 0x7429D8 @note "Generated maximum plus ordinary and special module damage bonuses; used by HasStandardStats."
+    function CalculateStandardRange: Integer; // @addr 0x742A68 @note "Generated range plus ordinary and special module range bonuses; used by HasStandardStats."
     function GetShotDelayFactor: Double; // @addr 0x7449E8
     function NeedsAmmo: Boolean; // @addr 0x744D58
     function CalculateAmmoRefillCost: Integer; // @addr 0x744D90
     function GetShotPalette: Integer; // @addr 0x744E04
     function GetDamageFlags: TDamageFlagSet; // @addr 0x744E5C @ida "unsigned int __usercall $name@<eax>(TWeapon *Self@<eax>);" @note "Combines the weapon template and installed ordinary, special and extra-special module flags."
-
-    function GetDescriptionText: WideString; override; // @addr 0x74493C @ida "void __usercall $name(TWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetBitmapResourceName: WideString; override; // @addr 0x744AF8 @ida "void __usercall $name(TWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    procedure Improve(Kind: TImprovementKind); override; // @addr 0x742B8C
-    function HasStandardStats: Boolean; override; // @addr 0x743300
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x7437B8
-    destructor Destroy; override; // @addr 0x741B18 @ida "void __usercall $name(TWeapon *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    function CalculateStandardMaxDamage: Integer; // @addr 0x7429D8 @note "Generated maximum plus ordinary and special module damage bonuses; used by HasStandardStats."
-    function CalculateStandardRange: Integer; // @addr 0x742A68 @note "Generated range plus ordinary and special module range bonuses; used by HasStandardStats."
+    function GetShotCount: Integer; // @addr 0x744F14
+    function GetAttackCount: Integer; // @addr 0x745004
   end;
 
   // Native class-name spelling.
@@ -445,49 +445,50 @@ type
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7423D4
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x742748
 
-    procedure InitCustom(Info: PWeaponInfo; Equipped: Boolean; Weight: Integer; Level, Owner: Byte); // @addr 0x741C10
-    function GetWeaponInfo: PWeaponInfo; override; // @addr 0x745104
-    function GetConfigName: WideString; override; // @addr 0x745180 @ida "void __usercall $name(TCustomWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
-
     function GetBitmapResourceName: WideString; override; // @addr 0x744C20 @ida "void __usercall $name(TCustomWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetConfigName: WideString; override; // @addr 0x745180 @ida "void __usercall $name(TCustomWeapon *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetWeaponInfo: PWeaponInfo; override; // @addr 0x745104
+    procedure InitCustom(Info: PWeaponInfo; Equipped: Boolean; Weight: Integer; Level: Byte; Owner: Byte); // @addr 0x741C10
   end;
 
   TGoods = class(TItem) // @size 0x40
   public
     Quantity: Integer; // @offset 0x38
     NaturalFlag: Boolean; // @offset 0x3C
-
-    function GetDisplayName: WideString; override; // @addr 0x745274 @slot 0x18 @ida "void __usercall $name(TGoods *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7452C4 @ida "void __userpurge $name(TGoods *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    Gap3D: array[0..2] of Byte; { @offset 61 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7451FC
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x745234
 
-    procedure Init(ItemType: TItemType; Quantity: Integer); // @addr 0x7451A4
+    function GetDisplayName: WideString; override; // @addr 0x745274 @slot 0x18 @ida "void __usercall $name(TGoods *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7452C4 @ida "void __userpurge $name(TGoods *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     function GetDescriptionText: WideString; override; // @addr 0x7453BC @slot 0x24 @ida "void __usercall $name(TGoods *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBitmapResourceName: WideString; override; // @addr 0x745464 @slot 0x28 @ida "void __usercall $name(TGoods *Self@<eax>, unsigned __int16 **Result@<edx>);"
+
+    procedure Init(ItemType: TItemType; Quantity: Integer); // @addr 0x7451A4
   end;
 
   TCountableItem = class(TEquipment) // @size 0x68
   public
     StackCount: Integer; // @offset 0x60
     DropFlag: Byte; // @offset 0x64
-
-    function GetDisplayName: WideString; override; // @addr 0x745610 @ida "void __usercall $name(TCountableItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7456DC @ida "void __userpurge $name(TCountableItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    Gap65: array[0..2] of Byte; { @offset 101 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7454EC
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x745524
 
-    procedure Init(ConfigName: WideString; Count: Integer; DropFlag: Byte); // @addr 0x745564
-    function GetUnitSize: Integer; // @addr 0x745A70 @note "Defaults to 1 when UnitSize is not configured."
-    function CanMerge(Other: TObject): Boolean; // @addr 0x745E2C
-    function Merge(Other: TObject): Boolean; // @addr 0x745EA8 @note "Leaves Other unchanged."
+    function GetDisplayName: WideString; override; // @addr 0x745610 @ida "void __usercall $name(TCountableItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7456DC @ida "void __userpurge $name(TCountableItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     function GetDescriptionText: WideString; override; // @addr 0x745820 @ida "void __usercall $name(TCountableItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBitmapResourceName: WideString; override; // @addr 0x7458DC @ida "void __usercall $name(TCountableItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
+
+    procedure Init(ConfigName: WideString; Count: Integer; DropFlag: Byte); // @addr 0x745564
+    function GetUnitSize: Integer; // @addr 0x745A70 @note "Defaults to 1 when UnitSize is not configured."
     function Split(Count: Integer): TCountableItem; // @addr 0x745B68 @note "Allocates a new stack and removes up to Count units from Self; preserves the nodes subtype and may create a script wrapper. Self must be nonempty and Count positive."
+    function CanMerge(Other: TObject): Boolean; // @addr 0x745E2C
+    function Merge(Other: TObject): Boolean; // @addr 0x745EA8 @note "Leaves Other unchanged."
   end;
 
   TProtoplasm = class(TCountableItem) // @size 0x68
@@ -496,10 +497,10 @@ type
     function GetDisplayName: WideString; override; // @addr 0x745F68 @ida "void __usercall $name(TProtoplasm *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x746074 @ida "void __userpurge $name(TProtoplasm *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
-    procedure Init(Count: Integer; DropFlag: Byte); // @addr 0x745F04
-
     function GetDescriptionText: WideString; override; // @addr 0x746140 @ida "void __usercall $name(TProtoplasm *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBitmapResourceName: WideString; override; // @addr 0x746190 @ida "void __usercall $name(TProtoplasm *Self@<eax>, unsigned __int16 **Result@<edx>);"
+
+    procedure Init(Count: Integer; DropFlag: Byte); // @addr 0x745F04
   end;
 
   TEquipmentWithActCode = class(TEquipment) // @size 0x68
@@ -507,6 +508,7 @@ type
     ActionCode: Pointer; // @offset 0x60  Borrowed.
     ActCodeInitialized: Boolean; // @offset 0x64
     DisplayAsArtefact: Boolean; // @offset 0x65
+    Gap66: array[0..1] of Byte; { @offset 102 }
 
     constructor Create; // @addr 0x746318 @ida "TEquipmentWithActCode *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x746368 @ida "void __usercall $name(TEquipmentWithActCode *Self@<eax>, __int8 DestroyFlags@<dl>);"
@@ -517,57 +519,56 @@ type
     CustomText: WideString; // @offset 0x68  Script.UselessItemText.
     Data: array[0..2] of Integer; // @offset 0x6C  Script.UselessItemData uses indexes 1..3.
 
-    function GetDisplayName: WideString; override; // @addr 0x746B58 @ida "void __usercall $name(TUselessItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x746C5C @ida "void __userpurge $name(TUselessItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7468D4
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x746928
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x746A20
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x746AB0
 
-    constructor Create; // @addr 0x7463A4 @ida "TUselessItem *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x7463EC @ida "void __usercall $name(TUselessItem *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Init(ConfigName: WideString; Series: TDominatorSeries; Seed: Cardinal; ForceArtefactDisplay: Boolean); // @addr 0x746454
-    procedure CheckIfWeDisplayAsArtefact; // @addr 0x747294
-    function GetActionCode: Pointer; // @addr 0x74738C
+    function GetDisplayName: WideString; override; // @addr 0x746B58 @ida "void __usercall $name(TUselessItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x746C5C @ida "void __userpurge $name(TUselessItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     function GetDescriptionText: WideString; override; // @addr 0x746E60 @ida "void __usercall $name(TUselessItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBitmapResourceName: WideString; override; // @addr 0x746F54 @ida "void __usercall $name(TUselessItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
+
+    constructor Create; // @addr 0x7463A4 @ida "TUselessItem *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x7463EC @ida "void __usercall $name(TUselessItem *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure Init(ConfigName: WideString; Series: TDominatorSeries; Seed: Cardinal; ForceArtefactDisplay: Boolean); // @addr 0x746454
     function IsDominatorRemains: Boolean; // @addr 0x747244 @note "Owner is Dominator and ConfigBlockName starts with Remains_."
+    procedure CheckIfWeDisplayAsArtefact; // @addr 0x747294
     function GetOnUseCodeText: WideString; // @addr 0x7472F4 @ida "void __usercall $name(TUselessItem *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetActionCode: Pointer; // @addr 0x74738C
   end;
 
   TCistern = class(TEquipment) // @size 0x68
   public
     Fuel: Integer; // @offset 0x60
     Capacity: Byte; // @offset 0x64
-
-    function GetDisplayName: WideString; override; // @addr 0x747744 @ida "void __usercall $name(TCistern *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7477AC @ida "void __userpurge $name(TCistern *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    Gap65: array[0..2] of Byte; { @offset 101 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7474A4
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7474DC
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x74751C
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x747634
 
-    procedure Init(Fuel: Integer; Capacity, Owner: Byte); // @addr 0x747424
+    function GetDisplayName: WideString; override; // @addr 0x747744 @ida "void __usercall $name(TCistern *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7477AC @ida "void __userpurge $name(TCistern *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     function GetDescriptionText: WideString; override; // @addr 0x7478E8 @ida "void __usercall $name(TCistern *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBitmapResourceName: WideString; override; // @addr 0x747940 @ida "void __usercall $name(TCistern *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    procedure Init(Fuel: Integer; Capacity: Byte; Owner: Byte); // @addr 0x747424
   end;
 
   TSatellite = class(TEquipment) // @size 0x74
   public
     SatelliteTypeId: Byte; // @offset 0x60
+    Gap61: array[0..2] of Byte; { @offset 97 }
     TargetPlanet: Pointer; // @offset 0x64
     TrajectoryIndex: Integer; // @offset 0x68
     WearPerTurn: Single; // @offset 0x6C
     WaterExplorationRate: Byte; // @offset 0x70
     LandExplorationRate: Byte; // @offset 0x71
     HillExplorationRate: Byte; // @offset 0x72
-
-    function GetDisplayName: WideString; override; // @addr 0x748568 @calls "0x7489D8 0x748B42" @ida "void __usercall $name(TSatellite *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7486F4 @ida "void __userpurge $name(TSatellite *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    Gap73: array[0..0] of Byte; { @offset 115 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x747F8C
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x74802C
@@ -576,10 +577,12 @@ type
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7480B0
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7482FC
 
-    procedure InitGenerated(TypeId, Owner: Byte; Seed: Cardinal); // @addr 0x747A10 @note "Clears deployment state."
+    function GetDisplayName: WideString; override; // @addr 0x748568 @calls "0x7489D8 0x748B42" @ida "void __usercall $name(TSatellite *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7486F4 @ida "void __userpurge $name(TSatellite *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     function GetDescriptionText: WideString; override; // @addr 0x748C60 @ida "void __usercall $name(TSatellite *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBitmapResourceName: WideString; override; // @addr 0x748D20 @ida "void __usercall $name(TSatellite *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    procedure InitGenerated(TypeId: Byte; Owner: Byte; Seed: Cardinal); // @addr 0x747A10 @note "Clears deployment state."
     function GetBrokenInUseText: WideString; // @addr 0x74894C @ida "void __usercall $name(TSatellite *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetIdleInfoText: WideString; // @addr 0x748AB4 @ida "void __usercall $name(TSatellite *Self@<eax>, unsigned __int16 **Result@<edx>);"
   end;
@@ -591,71 +594,71 @@ type
     PreviewTablePage1: WideString; // @offset 0x68
     PreviewTablePage2: WideString; // @offset 0x6C
 
-    function GetDisplayName: WideString; override; // @addr 0x7490F4 @ida "void __usercall $name(TTreasureMap *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x749164 @ida "void __userpurge $name(TTreasureMap *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x748F6C
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x748FE4
     procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x74909C
     procedure ClearReferences; override; // @addr 0x7490D8
 
-    procedure Init(Planet: Pointer; Victim: Pointer); // @addr 0x748E20
-    function GetTargetPlanetName: WideString; // @addr 0x749454 @ida "void __usercall $name(TTreasureMap *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function BuildPreviewTable(PageIndex: Integer; Planet: Pointer): WideString; // @addr 0x7495E0 @ida "void __userpurge $name(TTreasureMap *Self@<eax>, int PageIndex@<edx>, TPlanet *Planet@<ecx>, unsigned __int16 **Result@<^0>);" @note "PageIndex is 1 or 2; Planet must be assigned."
+    function GetDisplayName: WideString; override; // @addr 0x7490F4 @ida "void __usercall $name(TTreasureMap *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x749164 @ida "void __userpurge $name(TTreasureMap *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     function GetDescriptionText: WideString; override; // @addr 0x7492F8 @ida "void __usercall $name(TTreasureMap *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBitmapResourceName: WideString; override; // @addr 0x749358 @ida "void __usercall $name(TTreasureMap *Self@<eax>, unsigned __int16 **Result@<edx>);"
+
+    procedure Init(Planet: Pointer; Victim: Pointer); // @addr 0x748E20
+    function GetTargetPlanetName: WideString; // @addr 0x749454 @ida "void __usercall $name(TTreasureMap *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function BuildPreviewTable(PageIndex: Integer; Planet: Pointer): WideString; // @addr 0x7495E0 @ida "void __userpurge $name(TTreasureMap *Self@<eax>, int PageIndex@<edx>, TPlanet *Planet@<ecx>, unsigned __int16 **Result@<^0>);" @note "PageIndex is 1 or 2; Planet must be assigned."
   end;
 
   TMicroModule = class(TEquipment) // @size 0x60
   public
 
-    function GetDisplayName: WideString; override; // @addr 0x74A2D0 @ida "void __usercall $name(TMicroModule *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x74A588 @ida "void __userpurge $name(TMicroModule *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x74A26C
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x74A288
 
-    procedure Init(ModuleIndex: Integer); // @addr 0x74A128 @note "ModuleIndex is zero-based and must identify an existing template."
-    function GetPlainName: WideString; // @addr 0x74A438 @ida "void __usercall $name(TMicroModule *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetDisplayName: WideString; override; // @addr 0x74A2D0 @ida "void __usercall $name(TMicroModule *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x74A588 @ida "void __userpurge $name(TMicroModule *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     function GetDescriptionText: WideString; override; // @addr 0x74A9F0 @ida "void __usercall $name(TMicroModule *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetBitmapResourceName: WideString; override; // @addr 0x74AA08 @ida "void __usercall $name(TMicroModule *Self@<eax>, unsigned __int16 **Result@<edx>);"
+
+    procedure Init(ModuleIndex: Integer); // @addr 0x74A128 @note "ModuleIndex is zero-based and must identify an existing template."
+    function GetPlainName: WideString; // @addr 0x74A438 @ida "void __usercall $name(TMicroModule *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function CalculateNodeExchangeValue(LowPriorityOfferCost: Integer; MediumPriorityOfferCost: Integer): Integer; // @addr 0x74BD20 @note "Node refund at the current ranger center, using priority and docked station ID. Priorities 31..69 are capped by half LowPriorityOfferCost; 70..100 by half MediumPriorityOfferCost. Minimum 5 nodes."
     function GetHighlightedName: WideString; // @addr 0x74C090 @ida "void __usercall $name(TMicroModule *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Template name wrapped in the standard yellow highlight color."
-    function CalculateNodeExchangeValue(LowPriorityOfferCost, MediumPriorityOfferCost: Integer): Integer; // @addr 0x74BD20 @note "Node refund at the current ranger center, using priority and docked station ID. Priorities 31..69 are capped by half LowPriorityOfferCost; 70..100 by half MediumPriorityOfferCost. Minimum 5 nodes."
     function CanInstallOn(Item: TEquipment): Boolean; // @addr 0x74C0F0 @note "Uses this micromodule item's template and checks slot blockers and equipment compatibility."
   end;
 
   TArtefact = class(TEquipmentWithActCode) // @size 0x68
   public
 
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x74CB20
+
     function GetDisplayName: WideString; override; // @addr 0x74D698 @ida "void __usercall $name(TArtefact *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x74D758 @ida "void __userpurge $name(TArtefact *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x74CB20
+    function GetDescriptionText: WideString; override; // @addr 0x74D910 @ida "void __usercall $name(TArtefact *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetBitmapResourceName: WideString; override; // @addr 0x74D590 @ida "void __usercall $name(TArtefact *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    procedure Init(Owner: Byte; ItemType: TItemType); virtual; // @addr 0x74CB68 @slot 0x4C
 
     constructor Create; // @addr 0x74CA68 @ida "TArtefact *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x74CAB8 @ida "void __usercall $name(TArtefact *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Init(Owner: Byte; ItemType: TItemType); virtual; // @addr 0x74CB68 @slot 0x4C
-    function GetEffectiveType: TItemType; // @addr 0x74DBDC @note "Custom artefacts with SharedEffect use CountsAsItemType; otherwise returns ItemType."
     function GetOnUseCodeText: WideString; // @addr 0x74D9C0 @ida "void __usercall $name(TArtefact *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Returns empty when the OnUseCode block is absent."
     function GetActionCode: Pointer; // @addr 0x74DAB4 @note "Borrowed cached result, possibly nil. Marks initialization before resolving the configuration."
+    function GetEffectiveType: TItemType; // @addr 0x74DBDC @note "Custom artefacts with SharedEffect use CountsAsItemType; otherwise returns ItemType."
     function GetBoostStatusText: WideString; // @addr 0x74F1F0 @ida "void __usercall $name(TArtefact *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Uses the active equipment screen's ship; empty for broken artefacts or without a supported screen context."
-
-    function GetDescriptionText: WideString; override; // @addr 0x74D910 @ida "void __usercall $name(TArtefact *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetBitmapResourceName: WideString; override; // @addr 0x74D590 @ida "void __usercall $name(TArtefact *Self@<eax>, unsigned __int16 **Result@<edx>);"
   end;
 
   TArtefactTransmitter = class(TArtefact) // @size 0x6C
   public
     Power: Integer; // @offset 0x68
 
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x74DE18 @ida "void __userpurge $name(TArtefactTransmitter *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x74DC70
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x74DC9C
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x74DCCC
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x74DD74
+
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x74DE18 @ida "void __userpurge $name(TArtefactTransmitter *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure InitTransmitter(Owner: Byte); // @addr 0x74DC18
   end;
@@ -664,8 +667,6 @@ type
   public
     Ship: Pointer; // @offset 0x68  Owned while stored in the artefact; deployment transfers ownership.
 
-    function GetDisplayName: WideString; override; // @addr 0x74E3D8 @ida "void __usercall $name(TArtefactTranclucator *Self@<eax>, unsigned __int16 **Result@<edx>);"
-
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x74E14C
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x74E180
     procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x74E37C
@@ -673,9 +674,11 @@ type
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x74E1EC
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x74E2B4
 
+    function GetDisplayName: WideString; override; // @addr 0x74E3D8 @ida "void __usercall $name(TArtefactTranclucator *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function Clone: TItem; override; // @addr 0x74E1D4 @note "Always returns nil."
+
     destructor Destroy; override; // @addr 0x74DF68 @ida "void __usercall $name(TArtefactTranclucator *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure InitTranclucator(Owner: Byte; OwnerShip: Pointer; ExistingShip: Pointer); // @addr 0x74DFB8 @note "Takes ownership of ExistingShip, or creates a ship when nil."
-    function Clone: TItem; override; // @addr 0x74E1D4 @note "Always returns nil."
   end;
 
   TArtefactCustom = class(TArtefact) // @size 0x84
@@ -683,44 +686,42 @@ type
     CountsAsItemType: TItemType; // @offset 0x68
     SharedUse: Boolean; // @offset 0x69  Shares the equipped-artefact duplicate check with CountsAsItemType.
     SharedEffect: Boolean; // @offset 0x6A  Shares the effective artefact type with CountsAsItemType.
+    Gap6B: array[0..0] of Byte; { @offset 107 }
     Data: array[1..3] of Integer; // @offset 0x6C  Description tokens <Data1> through <Data3>.
     TextData1: WideString; // @offset $78
     TextData2: WideString; // @offset $7C
     TextData3: WideString; // @offset $80
-
-    function GetDisplayName: WideString; override; // @addr 0x74F058 @ida "void __usercall $name(TArtefactCustom *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x74EDB8 @ida "void __userpurge $name(TArtefactCustom *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x74E814
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x74E8F8
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x74EA08
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x74EBF8
 
-    procedure LoadConfig(ApplyConfiguredWeight: Boolean); // @addr 0x74E578 @note "Uses ConfigBlockName. Reloads NoWear, CountsAs, SharedUse and SharedEffect; preserves Data and TextData."
+    function GetDisplayName: WideString; override; // @addr 0x74F058 @ida "void __usercall $name(TArtefactCustom *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x74EDB8 @ida "void __userpurge $name(TArtefactCustom *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
     function GetDescriptionText: WideString; override; // @addr 0x74F12C @ida "void __usercall $name(TArtefactCustom *Self@<eax>, unsigned __int16 **Result@<edx>);"
+
+    procedure LoadConfig(ApplyConfiguredWeight: Boolean); // @addr 0x74E578 @note "Uses ConfigBlockName. Reloads NoWear, CountsAs, SharedUse and SharedEffect; preserves Data and TextData."
   end;
 
-// Nested native helpers include the caller's saved EBP explicitly in the IDA ABI.
-
-function CreateRandomLootItem(Pool: TItemLootPool; Owner: Byte; Seed: Cardinal): TEquipmentWithActCode; // @addr 0x74C8E0 @note "Selects across built-in artefacts, custom artefacts and configured useless items. Pool must be nonempty; AnyAvailable is the union of the three eligibility flags."
+function CanCargoHookHandleItem(Item: TItem; Ship: Pointer): Boolean; // @addr 0x732FA4
 
 function ReadSavedMicroModuleIndex(Buffer: TBufEC): Integer; // @addr 0x733458 @note "Returns a one-based template index, or 0 if the saved template cannot be resolved."
-function MigrateSavedItemType(ItemType: Byte): TItemType; // @addr 0x74FD00 @note "Applies the ordered item-type insertions for save versions before 164, 78, 131, 78 and 127; arithmetic wraps in a byte."
-
-function GetBaseHullSlotCount(Kind: TShipSlotKind; HullType, Owner: Byte; Ship: Pointer): Integer; // @addr 0x739B98
-function CalculateGeneratedHullCost(Capacity, Level: Cardinal; Owner, HullType: Byte): Integer; // @addr 0x737D68
+function CalculateGeneratedHullCost(Capacity: Cardinal; Level: Cardinal; Owner: Byte; HullType: Byte): Integer; // @addr 0x737D68
+function GetBaseHullSlotCount(Kind: TShipSlotKind; HullType: Byte; Owner: Byte; Ship: Pointer): Integer; // @addr 0x739B98
 function CalculateGeneratedFuelCapacity(Weight: Cardinal; Level: Integer): Integer; // @addr 0x73A610
 function CalculateGeneratedFuelTanksCost(Weight: Cardinal; Level: Integer; Owner: Byte): Integer; // @addr 0x73A664
-function CalculateGeneratedEngineCost(Weight: Cardinal; Level, Owner: Byte): Integer; // @addr 0x73B460
-function CalculateGeneratedRadarCost(Weight: Cardinal; Level, Owner: Byte): Integer; // @addr 0x73CAAC
-function CalculateGeneratedScanerCost(Weight: Cardinal; Level, Owner: Byte): Integer; // @addr 0x73D8B0
-function CalculateGeneratedRepairRobotCost(Weight: Cardinal; Level, Owner: Byte): Integer; // @addr 0x73E73C
-function CalculateGeneratedCargoHookCost(Weight: Cardinal; Level, Owner: Byte): Integer; // @addr 0x73F900
-function CalculateGeneratedDefGeneratorCost(Weight: Cardinal; Level, Owner: Byte): Integer; // @addr 0x7410D4
+function CalculateGeneratedEngineCost(Weight: Cardinal; Level: Byte; Owner: Byte): Integer; // @addr 0x73B460
+function CalculateGeneratedRadarCost(Weight: Cardinal; Level: Byte; Owner: Byte): Integer; // @addr 0x73CAAC
+function CalculateGeneratedScanerCost(Weight: Cardinal; Level: Byte; Owner: Byte): Integer; // @addr 0x73D8B0
+function CalculateGeneratedRepairRobotCost(Weight: Cardinal; Level: Byte; Owner: Byte): Integer; // @addr 0x73E73C
+function CalculateGeneratedCargoHookCost(Weight: Cardinal; Level: Byte; Owner: Byte): Integer; // @addr 0x73F900
 function GetGeneratedDefenseDamageFactor(Level: Byte): Double; // @addr 0x74104C
 function DefenseDamageFactorToPercent(Factor: Double): TPercent; // @addr 0x741070 @ida "unsigned __int8 __userpurge $name@<al>(double Factor@<^0>);"
 function DefensePercentToDamageFactor(Percent: Integer): Double; // @addr 0x74109C
+function CalculateGeneratedDefGeneratorCost(Weight: Cardinal; Level: Byte; Owner: Byte): Integer; // @addr 0x7410D4
+function CalculateGeneratedWeaponCost(Info: PWeaponInfo; Weight: Cardinal; Level: Byte; Owner: Byte): Integer; // @addr 0x742AC8
 
 function GetMicroModuleInfoText(ModuleIndex: Integer; ColorTag: WideString): WideString; // @addr 0x74A5E4 @ida "void __usercall $name(int ModuleIndex@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 **Result@<ecx>);" @note "ModuleIndex is zero-based. Expands all bonus tokens in the configured description."
 
@@ -728,39 +729,53 @@ function GetMicroModulePriorityColorTier(ModuleIndex: Integer): Byte; // @addr 0
 function GetMicroModuleNameColorTag(ModuleIndex: Integer): WideString; // @addr 0x74AAEC @ida "void __usercall $name(int ModuleIndex@<eax>, unsigned __int16 **Result@<edx>);"
 function GetMicroModuleTextColorTag(ModuleIndex: Integer): WideString; // @addr 0x74AC14 @ida "void __usercall $name(int ModuleIndex@<eax>, unsigned __int16 **Result@<edx>);"
 function GetMicroModuleBitmapResourceName(ModuleIndex: Integer): WideString; // @addr 0x74ACBC @ida "void __usercall $name(int ModuleIndex@<eax>, unsigned __int16 **Result@<edx>);"
-
-function CreateConfiguredArtefactByItemType(ItemType: TItemType; Owner: Byte): TArtefact; // @addr 0x74C874 @note "Returns nil outside item types 10..41."
-
-function CalculateGeneratedWeaponCost(Info: PWeaponInfo; Weight: Cardinal; Level, Owner: Byte): Integer; // @addr 0x742AC8
-
-function CreateItemByType(ItemType: TItemType): TItem; // @addr 0x74F41C @note "Constructs the instance without calling its Init routine."
-function CreateDefaultItemByType(ItemType: TItemType): TItem; // @addr 0x74F6D4
-function CreateGeneratedEquipment(ItemType: TItemType; Weight, Level: Integer; Owner: Byte): TEquipment; // @addr 0x74F8DC @note "Clamps Level to 1..8; custom weapons require CreateGeneratedWeapon."
-function CreateGeneratedWeapon(Info: PWeaponInfo; Weight, Level: Integer; Owner: Byte): TWeapon; // @addr 0x74FAD4
+function ApplyMicroModule(ModuleIndex: Integer; Item: TEquipment): Boolean; // @addr 0x74ADEC @note "Does not check compatibility or remove an existing module; -1 or nil returns False."
+procedure RemoveMicroModule(Item: TEquipment); // @addr 0x74B354
+procedure ApplySpecialMicroModule(ModuleIndex: Integer; Item: TEquipment); // @addr 0x74B808
+procedure RemoveSpecialMicroModule(Item: TEquipment); // @addr 0x74BAB4
 
 // Module indices are zero-based; compatibility checks also accept special bonuses.
 function CanInstallMicroModule(ModuleIndex: Integer; Item: TEquipment): Boolean; // @addr 0x74C1E0
 function IsBonusCompatibleWithEquipment(ModuleIndex: Integer; Item: TEquipment): Boolean; // @addr 0x74C2D0
 function IsBonusCompatibleWithHull(ModuleIndex: Integer; Hull: THull): Boolean; // @addr 0x74C430
 function IsBonusCompatibleWithWeapon(ModuleIndex: Integer; Weapon: TWeapon): Boolean; // @addr 0x74C5A0
-function ApplyMicroModule(ModuleIndex: Integer; Item: TEquipment): Boolean; // @addr 0x74ADEC @note "Does not check compatibility or remove an existing module; -1 or nil returns False."
-procedure ApplySpecialMicroModule(ModuleIndex: Integer; Item: TEquipment); // @addr 0x74B808
-procedure RemoveMicroModule(Item: TEquipment); // @addr 0x74B354
-procedure RemoveSpecialMicroModule(Item: TEquipment); // @addr 0x74BAB4
 
-function CanCargoHookHandleItem(Item: TItem; Ship: Pointer): Boolean; // @addr 0x732FA4
+function CreateConfiguredArtefactByItemType(ItemType: TItemType; Owner: Byte): TArtefact; // @addr 0x74C874 @note "Returns nil outside item types 10..41."
+
+// Nested native helpers include the caller's saved EBP explicitly in the IDA ABI.
+
+function CreateRandomLootItem(Pool: TItemLootPool; Owner: Byte; Seed: Cardinal): TEquipmentWithActCode; // @addr 0x74C8E0 @note "Selects across built-in artefacts, custom artefacts and configured useless items. Pool must be nonempty; AnyAvailable is the union of the three eligibility flags."
+
+function CreateItemByType(ItemType: TItemType): TItem; // @addr 0x74F41C @note "Constructs the instance without calling its Init routine."
+function CreateDefaultItemByType(ItemType: TItemType): TItem; // @addr 0x74F6D4
+function CreateGeneratedEquipment(ItemType: TItemType; Weight: Integer; Level: Integer; Owner: Byte): TEquipment; // @addr 0x74F8DC @note "Clamps Level to 1..8; custom weapons require CreateGeneratedWeapon."
+function CreateGeneratedWeapon(Info: PWeaponInfo; Weight: Integer; Level: Integer; Owner: Byte): TWeapon; // @addr 0x74FAD4
 
 function GetItemTypeBitmapPath(ItemType: TItemType): WideString; // @addr $74FB38 @ida "void __usercall $name(unsigned __int8 ItemType@<al>, unsigned __int16 **Result@<edx>);"
 
 function GetStackableItemTypeName(ItemType: TItemType): WideString; // @addr $74FBBC @ida "void __usercall $name(unsigned __int8 ItemType@<al>, unsigned __int16 **Result@<edx>);" @note "Goods use their market display name; nodes use the generic node name; other types return empty."
 function GetStackableItemName(Item: TItem): WideString; // @addr $74FC30 @ida "void __usercall $name(TItem *Item@<eax>, unsigned __int16 **Result@<edx>);" @note "Custom countables use their configured name; all other types use GetStackableItemTypeName. Ignores per-instance name overrides."
+function MigrateSavedItemType(ItemType: Byte): TItemType; // @addr 0x74FD00 @note "Applies the ordered item-type insertions for save versions before 164, 78, 131, 78 and 127; arithmetic wraps in a byte."
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TItemTypeNameTable = array[0..75] of WideString;
+  PItemTypeNameTable = ^TItemTypeNameTable;
+  TArtefactLootPool = array of TItemType;
+  TArtefactLootPools = array[0..3] of TArtefactLootPool;
+  PArtefactLootPools = ^TArtefactLootPools;
+  TNamedItemLootPool = array of WideString;
+  TNamedItemLootPools = array[0..3] of TNamedItemLootPool;
+  PNamedItemLootPools = ^TNamedItemLootPools;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $876A1C
 // @unit-finalization $74FD7C
 
-uses aPlanet, aTranclucator, aPirate, SysUtils, SE_Process, GR_Main, aConst, aPlayer, aScript, aMyFunction, Math, aShip, aKling, EC_Str, aAsteroid, aMissile, Globals, fShip2;
+uses GlobalsV, aPlanet, aTranclucator, aPirate, SysUtils, SE_Process, GR_Main, aPlayer, aScript, aMyFunction, Math, aShip, aKling, EC_Str, aAsteroid, aMissile, Globals, fShip2;
 
 { @routine $7315B0 TItem_Create }
 constructor TItem.Create;

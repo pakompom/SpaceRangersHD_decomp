@@ -18,31 +18,35 @@ type
     FrameIndex: Integer; // @offset $64
     Alpha: Byte; // @offset $68
     AlphaLimit: Byte; // @offset $69
+    Gap6A: array[0..1] of Byte; { @offset 106 }
     WeaponPortCount: Cardinal; // @offset $6C
     WeaponPorts: array[1..10] of TPointF; // @offset $70
     HasTransitionImages: Boolean; // @offset $C0
+    GapC1: array[0..2] of Byte; { @offset 193 }
     State: Integer; // @offset $C4  2 disappears, 3 appears, 4 finishes the To animation.
     FadeTimer: PCallbackTimerGI; // @offset $C8
     KeepSize: Boolean; // @offset $CC
+    GapCD: array[0..2] of Byte; { @offset 205 }
     PanelPartnerImage: WideString; // @offset $D0
     HideOnStarInfo: Boolean; // @offset $D4
-    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $6C8EC8 @ida "TRuinsSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
+    GapD5: array[0..2] of Byte; { @offset 213 }
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $6C9064
     procedure DetachFromSpace; override; // @addr $6C9620
-    procedure SetState(Value: Integer); // @addr $6C96E4
-    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $6C97DC
-    procedure AdvanceFade(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6C9938
     procedure SetPosition(APosition: TPointF); override; // @addr $6C9A2C @ida "void __usercall $name(TRuinsSE *Self@<eax>, TPointF *APosition@<edx>);"
     procedure SetDepth(Value: Single); override; // @addr $6C9AEC @ida "void __userpurge $name(TRuinsSE *Self@<eax>, float Value@<^0>);"
     function GetDepth: Single; override; // @addr $6C9B34 @ida "float __usercall $name@<st0>(TRuinsSE *Self@<eax>);"
     function GetAlpha: Byte; override; // @addr $6C9B78
     procedure SetAlpha(Value: Byte); override; // @addr $6C9B94
-    procedure DrawMap; override; // @addr $6C9C54
-    function GetWeaponPortPoint(Seed: Cardinal): TPointF; // @addr $6C9CB4 @ida "void __usercall $name(TRuinsSE *Self@<eax>, unsigned int Seed@<edx>, TPointF *Result@<ecx>);"
     function HitTestCursor: Boolean; override; // @addr $6C9D2C
+    procedure DrawMap; override; // @addr $6C9C54
     procedure LoadTemplate(Block: TBlockParEC); override; // @addr $6C9FE0
     procedure ApplyConfig(Block: TBlockParEC); override; // @addr $6CA2D8
     procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $6CA2F4
+    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $6C8EC8 @ida "TRuinsSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
+    procedure SetState(Value: Integer); // @addr $6C96E4
+    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $6C97DC
+    procedure AdvanceFade(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6C9938
+    function GetWeaponPortPoint(Seed: Cardinal): TPointF; // @addr $6C9CB4 @ida "void __usercall $name(TRuinsSE *Self@<eax>, unsigned int Seed@<edx>, TPointF *Result@<ecx>);"
   end;
 
 implementation

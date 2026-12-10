@@ -12,12 +12,13 @@ type
     Damage: Integer; // @offset $B0
     Image: PabWorldImage; // @offset $B4
     Exploding: Boolean; // @offset $B8
+    GapB9: array[0..2] of Byte; { @offset 185 }
+    procedure Advance; override; // @addr $561718
+    procedure UpdateVisuals; override; // @addr $561854
     constructor Create; // @addr $5613E0 @ida "TabW03 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $5614C8 @ida "void __usercall $name(TabW03 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $561524 @ida "void __userpurge $name(TabW03 *Self@<eax>, TabObject *Owner@<edx>, int Amount@<ecx>, float Offset@<^0>);"
     procedure Explode; // @addr $56165C
-    procedure Advance; override; // @addr $561718
-    procedure UpdateVisuals; override; // @addr $561854
   end;
 
 var

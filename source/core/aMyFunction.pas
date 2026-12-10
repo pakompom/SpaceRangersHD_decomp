@@ -28,75 +28,71 @@ type
     procedure FreeItems; // @addr 0x871228 @note "Inherited Clear/Delete do not free objects."
   end;
 
+const
+  PolarDegreesToRadians: Single = 0.01745329238474369049; // @addr $8820B4
+
 // Integer ranges include both endpoints and accept either endpoint order.
 // Seeded helpers read the supplied seed; Next helpers advance it, except in chaotic mode.
-function RandomIntRange(BoundA, BoundB: Integer): Integer; // @addr 0x871288 @note "Accepts either endpoint order."
-function SeededRandomIntRange(BoundA, BoundB: Integer; Seed: Cardinal): Integer; // @addr 0x8712CC @note "Chaotic mode ignores Seed."
+function RandomIntRange(BoundA: Integer; BoundB: Integer): Integer; // @addr 0x871288 @note "Accepts either endpoint order."
+function SeededRandomIntRange(BoundA: Integer; BoundB: Integer; Seed: Cardinal): Integer; // @addr 0x8712CC @note "Chaotic mode ignores Seed."
 function RandomUnitFloat: Single; // @addr 0x871368 @note "One of 1000 discrete values from 0.001 through 1.0 inclusive."
 function SeededRandomUnitFloat(Seed: Cardinal): Single; // @addr 0x871398 @note "Chaotic mode ignores Seed."
-function RandomFloatRange(BoundA, BoundB: Double): Double; // @addr 0x8713D0 @ida "double __userpurge $name@<st0>(double BoundA@<^8>, double BoundB@<^0>);" @note "Endpoints are quantized as Trunc(bound*1000+1)/1000; results have 0.001 resolution."
-function SeededRandomFloatRange(Seed: Cardinal; BoundA, BoundB: Double): Double; // @addr 0x871428 @ida "double __userpurge $name@<st0>(unsigned int Seed@<eax>, double BoundA@<^8>, double BoundB@<^0>);" @note "Uses RandomFloatRange's endpoint quantization; chaotic mode ignores Seed."
+function RandomFloatRange(BoundA: Double; BoundB: Double): Double; // @addr 0x8713D0 @ida "double __userpurge $name@<st0>(double BoundA@<^8>, double BoundB@<^0>);" @note "Endpoints are quantized as Trunc(bound*1000+1)/1000; results have 0.001 resolution."
+function SeededRandomFloatRange(Seed: Cardinal; BoundA: Double; BoundB: Double): Double; // @addr 0x871428 @ida "double __userpurge $name@<st0>(unsigned int Seed@<eax>, double BoundA@<^8>, double BoundB@<^0>);" @note "Uses RandomFloatRange's endpoint quantization; chaotic mode ignores Seed."
 function StepRandomSeed(Seed: Cardinal): Cardinal; // @addr 0x871484
 function AdvanceRandomSeed(var Seed: Cardinal): Cardinal; // @addr 0x8714A4
-function NextRandomIntRange(BoundA, BoundB: Integer; var Seed: Cardinal): Integer; // @addr 0x871518 @note "Chaotic mode leaves Seed unchanged."
+function NextRandomIntRange(BoundA: Integer; BoundB: Integer; var Seed: Cardinal): Integer; // @addr 0x871518 @note "Chaotic mode leaves Seed unchanged."
 // Original source calls RndDoubleOut(BoundA, BoundB, FRndOut); see the market_match fixture evidence.
-function NextRandomFloatRange(BoundA, BoundB: Double; var Seed: Cardinal): Double; // @addr 0x8715F0 @ida "double __userpurge $name@<st0>(unsigned int *Seed@<eax>, double BoundA@<^8>, double BoundB@<^0>);" @note "Uses RandomFloatRange's endpoint quantization; chaotic mode leaves Seed unchanged."
+function NextRandomFloatRange(BoundA: Double; BoundB: Double; var Seed: Cardinal): Double; // @addr 0x8715F0 @ida "double __userpurge $name@<st0>(unsigned int *Seed@<eax>, double BoundA@<^8>, double BoundB@<^0>);" @note "Uses RandomFloatRange's endpoint quantization; chaotic mode leaves Seed unchanged."
 function NextRandomUnitFloat(var Seed: Cardinal): Double; // @addr 0x8716DC @note "Normally in [0,1). Chaotic mode leaves Seed unchanged and instead yields 0.001..1.001."
-function RemapClamped(Value, InMin, InMax, OutMin, OutMax: Double): Double; // @addr 0x8729AC @ida "double __userpurge $name@<st0>(double Value@<^32>, double InMin@<^24>, double InMax@<^16>, double OutMin@<^8>, double OutMax@<^0>);"
+function FractionalQuotient(Numerator: Integer; Denominator: Integer): Double; // @addr $871780
+function RoundAndTruncateToFives(Value: Double): Integer; // @addr $8717AC @ida "int __userpurge $name@<eax>(double Value@<^0>);"
 
 function RoundAndTruncateToTens(Value: Double): Integer; // @addr 0x8717D0 @ida "int __userpurge $name@<eax>(double Value@<^0>);" @note "Round(Value), then signed integer division by ten and multiplication by ten."
-
-function PointDistanceSquared(PointA, PointB: TPointF): Single; // @addr 0x8728AC @ida "float __usercall $name@<st0>(TPointF *PointA@<eax>, TPointF *PointB@<edx>);"
+function RoundAndTruncateToHundreds(Value: Double): Integer; // @addr $8717F8 @ida "int __userpurge $name@<eax>(double Value@<^0>);"
+function PointFromRadiusAngle(Radius: Single; Angle: Single): TPointF; // @addr $87181C @ida "void __userpurge $name(TPointF *Result@<eax>, float Radius@<^4>, float Angle@<^0>);" @note "Angle is in radians, measured from the positive X axis."
+function OffsetPointByRadiusAngle(Origin: TPointF; Radius: Single; Angle: Single): TPointF; // @addr $87183C @ida "void __userpurge $name(TPointF *Origin@<eax>, TPointF *Result@<edx>, float Radius@<^4>, float Angle@<^0>);"
+function RotateAndTranslatePoint(Point: TPointF; Translation: TPointF; Angle: Single): TPointF; // @addr $871874 @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *Translation@<edx>, TPointF *Result@<ecx>, float Angle@<^0>);"
 function PolarToPoint(Polar: TPolarPoint): TPointF; // @addr 0x8718C8 @ida "void __usercall $name(TPolarPoint *Polar@<eax>, TPointF *Result@<edx>);" @note "Copies the 16-byte input; X = sin(angle)*radius, Y = -cos(angle)*radius."
-function PointDistance(PointA, PointB: TPointF): Double; // @addr 0x8728F4 @ida "double __usercall $name@<st0>(TPointF *PointA@<eax>, TPointF *PointB@<edx>);"
+function IntegerPointToPolar(Point: TPoint): TPolarRadiansPoint; // @addr $871900 @ida "void __usercall $name(TPoint *Point@<eax>, TPolarRadiansPoint *Result@<edx>);" @note "Angle is ArcTan2(X,Y), measured from positive Y; squared radius uses signed 32-bit integer arithmetic."
+function HeadingDegreesToByte(Angle: Double): Byte; // @addr $871960 @ida "unsigned __int8 __userpurge $name@<al>(double Angle@<^0>);"
+function ByteToHeadingDegrees(Angle: Byte): Double; // @addr $87198C
 function RadiansToHeadingDegrees(Angle: Double): Double; // @addr 0x8719B8 @ida "double __userpurge $name@<st0>(double Angle@<^0>);" @note "Adds 360 only once for negative angles; does not fully normalize arbitrary inputs."
 function HeadingDegreesToRadians(Angle: Double): Double; // @addr 0x871A04 @ida "double __userpurge $name@<st0>(double Angle@<^0>);" @note "Subtracts 360 only once for angles above 180; does not fully normalize arbitrary inputs."
-function PointBearingDegrees(PointA, PointB: TPointF): Double; // @addr 0x871A50 @ida "double __usercall $name@<st0>(TPointF *PointA@<eax>, TPointF *PointB@<edx>);" @note "Bearing from A to B: zero points upward and angles increase clockwise in screen coordinates."
-function HeadingDifferenceDegrees(FromHeading, ToHeading: Double): Double; // @addr 0x871AA0 @ida "double __userpurge $name@<st0>(double FromHeading@<^8>, double ToHeading@<^0>);" @note "Signed shortest turn from FromHeading to ToHeading; requires headings normalized to [0,360)."
+function PointBearingDegrees(PointA: TPointF; PointB: TPointF): Double; // @addr 0x871A50 @ida "double __usercall $name@<st0>(TPointF *PointA@<eax>, TPointF *PointB@<edx>);" @note "Bearing from A to B: zero points upward and angles increase clockwise in screen coordinates."
+function HeadingDifferenceDegrees(FromHeading: Double; ToHeading: Double): Double; // @addr 0x871AA0 @ida "double __userpurge $name@<st0>(double FromHeading@<^8>, double ToHeading@<^0>);" @note "Signed shortest turn from FromHeading to ToHeading; requires headings normalized to [0,360)."
 function WrapHeadingDegrees(Angle: Single): Single; // @addr 0x871B10 @ida "float __userpurge $name@<st0>(float Angle@<^0>);" @note "Repeatedly adds or subtracts 360 to reach [0,360); requires a finite value small enough for Single-precision steps to change it."
+function WrapSignedHeadingDegrees(Angle: Single): Single; // @addr $871B68 @ida "float __userpurge $name@<st0>(float Angle@<^0>);" @note "Normalizes finite angles to [-180,180)."
+function HeadingWithinArc(ArcStart: Single; Heading: Single; ArcEnd: Single): Boolean; // @addr $871BC4 @ida "bool __userpurge $name@<al>(float ArcStart@<^8>, float Heading@<^4>, float ArcEnd@<^0>);"
+function PushPointOutsideCircleBand(Point: TPointF; Radius: Single; Margin: Single): TPointF; // @addr $871CD8 @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *Result@<edx>, float Radius@<^4>, float Margin@<^0>);" @note "Within Margin of Radius, scales Point to Radius+Margin; otherwise returns Point."
+function RotatePointQuarterTurn(Center: TPointF; Point: TPointF): TPointF; // @addr $871D5C @ida "void __usercall $name(TPointF *Center@<eax>, TPointF *Point@<edx>, TPointF *Result@<ecx>);"
+function IntersectLines(A1: TPointF; A2: TPointF; B1: TPointF; B2: TPointF; out Intersection: TPointF): Boolean; // @addr $871D9C @ida "bool __userpurge $name@<al>(TPointF *A1@<eax>, TPointF *A2@<edx>, TPointF *B1@<ecx>, TPointF *B2@<^4>, TPointF *Intersection@<^0>);"
+function SegmentIntersectsRectEdges(StartPoint: TPointF; EndPoint: TPointF; TopLeft: TPointF; BottomRight: TPointF; out Intersection: TPointF): Boolean; // @addr $871E90 @ida "bool __userpurge $name@<al>(TPointF *StartPoint@<eax>, TPointF *EndPoint@<edx>, TPointF *TopLeft@<ecx>, TPointF *BottomRight@<^4>, TPointF *Intersection@<^0>);" @note "Tests top, bottom, left, then right; returns the first edge hit, not the nearest. Corners must be ordered."
+function SegmentIntersectsCircle(StartPoint: TPointF; EndPoint: TPointF; Center: TPointF; Radius: Single): Boolean; // @addr $8721B0 @ida "bool __userpurge $name@<al>(TPointF *StartPoint@<eax>, TPointF *EndPoint@<edx>, TPointF *Center@<ecx>, float Radius@<^0>);" @note "Accepts a start inside the circle; rejects tangencies."
+function SegmentCrossesOriginCircle(StartPoint: TPointF; EndPoint: TPointF; Radius: Single): Boolean; // @addr $872390 @ida "bool __userpurge $name@<al>(TPointF *StartPoint@<eax>, TPointF *EndPoint@<edx>, float Radius@<^0>);" @note "Requires both endpoints outside and segment length at least the start's distance from the origin."
+function RayIntersectsOriginCircle(StartPoint: TPointF; ThroughPoint: TPointF; out Intersection: TPointF; Radius: Single): Boolean; // @addr 0x872488 @ida "bool __userpurge $name@<al>(TPointF *StartPoint@<eax>, TPointF *ThroughPoint@<edx>, TPointF *Intersection@<ecx>, float Radius@<^0>);" @note "Normalizes the ray direction, rejects tangencies, and returns whether the selected intersection is ahead of StartPoint. No segment-length bound."
+function CalculateTangentArcOffset(StartPoint: TPointF; EndPoint: TPointF; Heading: Double; Angle: Double): Double; // @addr $872600 @ida "double __userpurge $name@<st0>(TPointF *StartPoint@<eax>, TPointF *EndPoint@<edx>, double Heading@<^8>, double Angle@<^0>);" @note "Returns sin(Angle) times the radius of the circle through the endpoints tangent to Heading at StartPoint; angles are degrees."
+procedure CircleTangentPoints(Point: TPointF; Radius: Single; out LeftPoint: TPointF; out RightPoint: TPointF); // @addr $872734 @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *LeftPoint@<edx>, TPointF *RightPoint@<ecx>, float Radius@<^0>);"
+function PointBehindHeading(Origin: TPointF; Heading: Double; Distance: Double; Seed: Cardinal): TPointF; // @addr $872818 @ida "void __userpurge $name(TPointF *Origin@<eax>, unsigned int Seed@<edx>, TPointF *Result@<ecx>, double Heading@<^8>, double Distance@<^0>);" @note "Seed selects a heading offset in [90,269] degrees without advancing."
+function PointDistanceSquared(PointA: TPointF; PointB: TPointF): Single; // @addr 0x8728AC @ida "float __usercall $name@<st0>(TPointF *PointA@<eax>, TPointF *PointB@<edx>);"
+function PointDistance(PointA: TPointF; PointB: TPointF): Double; // @addr 0x8728F4 @ida "double __usercall $name@<st0>(TPointF *PointA@<eax>, TPointF *PointB@<edx>);"
+function IntegerPointDistancePlusOne(PointA: TPoint; PointB: TPoint): Integer; // @addr $872948 @ida "int __usercall $name@<eax>(TPoint *PointA@<eax>, TPoint *PointB@<edx>);"
+function RemapClamped(Value: Double; InMin: Double; InMax: Double; OutMin: Double; OutMax: Double): Double; // @addr 0x8729AC @ida "double __userpurge $name@<st0>(double Value@<^32>, double InMin@<^24>, double InMax@<^16>, double OutMin@<^8>, double OutMax@<^0>);"
+function MakeFloatPoint(X: Integer; Y: Integer): TPointF; // @addr $872A0C @ida "void __usercall $name(int X@<eax>, int Y@<edx>, TPointF *Result@<ecx>);"
 
 // Original unit ownership of this formatting family (aMyFunction/MessageText) is unresolved.
 // ColorTag is a complete opening tag; empty disables coloring. Replacements are
 // case-sensitive and append </color> even when the replacement text is empty.
-procedure ReplaceTextToken(var Text: WideString; Token, Replacement, ColorTag: WideString); // @addr 0x872A34
-function ReplaceColoredToken(Text, Token, Replacement, ColorTag: WideString): WideString; // @addr 0x872AFC @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *Token@<edx>, unsigned __int16 *Replacement@<ecx>, unsigned __int16 *ColorTag@<^4>, unsigned __int16 **Result@<^0>);"
-function FormatText1(Text, ColorTag, Token, Replacement: WideString): WideString; // @addr 0x872BB8 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 *Token@<ecx>, unsigned __int16 *Replacement@<^4>, unsigned __int16 **Result@<^0>);"
+procedure ReplaceTextToken(var Text: WideString; Token: WideString; Replacement: WideString; ColorTag: WideString); // @addr 0x872A34
+function ReplaceColoredToken(Text: WideString; Token: WideString; Replacement: WideString; ColorTag: WideString): WideString; // @addr 0x872AFC @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *Token@<edx>, unsigned __int16 *Replacement@<ecx>, unsigned __int16 *ColorTag@<^4>, unsigned __int16 **Result@<^0>);"
+function FormatText1(Text: WideString; ColorTag: WideString; Token: WideString; Replacement: WideString): WideString; // @addr 0x872BB8 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 *Token@<ecx>, unsigned __int16 *Replacement@<^4>, unsigned __int16 **Result@<^0>);"
 // Multiple replacements run in order, including matches in text inserted earlier.
-function FormatText2(Text, ColorTag, Token1, Replacement1, Token2, Replacement2: WideString): WideString; // @addr 0x872C74 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 *Token1@<ecx>, unsigned __int16 *Replacement1@<^12>, unsigned __int16 *Token2@<^8>, unsigned __int16 *Replacement2@<^4>, unsigned __int16 **Result@<^0>);"
-function FormatText3(Text, ColorTag, Token1, Replacement1, Token2, Replacement2, Token3, Replacement3: WideString): WideString; // @addr 0x872D78 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 *Token1@<ecx>, unsigned __int16 *Replacement1@<^20>, unsigned __int16 *Token2@<^16>, unsigned __int16 *Replacement2@<^12>, unsigned __int16 *Token3@<^8>, unsigned __int16 *Replacement3@<^4>, unsigned __int16 **Result@<^0>);"
-function WrapTextInColor(Text, ColorTag: WideString): WideString; // @addr 0x872EB8 @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 **Result@<ecx>);" @note "Returns Text unchanged when either argument is empty."
-
-function RayIntersectsOriginCircle(StartPoint, ThroughPoint: TPointF; out Intersection: TPointF; Radius: Single): Boolean; // @addr 0x872488 @ida "bool __userpurge $name@<al>(TPointF *StartPoint@<eax>, TPointF *ThroughPoint@<edx>, TPointF *Intersection@<ecx>, float Radius@<^0>);" @note "Normalizes the ray direction, rejects tangencies, and returns whether the selected intersection is ahead of StartPoint. No segment-length bound."
-
-function DecrementWrappedValue(Value, Minimum, Maximum: Integer): Integer; // @addr $8731A0 Returns a decremented value, wrapping below Minimum to Maximum. Value is passed by value.
-function IncrementWrapped(var Value: Integer; Minimum, Maximum: Integer): Integer; // @addr 0x873168 @note "Increments Value, or resets it to Minimum when Value + 1 exceeds Maximum; returns the updated value."
-
-function FractionalQuotient(Numerator, Denominator: Integer): Double; // @addr $871780
-function RoundAndTruncateToFives(Value: Double): Integer; // @addr $8717AC @ida "int __userpurge $name@<eax>(double Value@<^0>);"
-function RoundAndTruncateToHundreds(Value: Double): Integer; // @addr $8717F8 @ida "int __userpurge $name@<eax>(double Value@<^0>);"
-function PointFromRadiusAngle(Radius, Angle: Single): TPointF; // @addr $87181C @ida "void __userpurge $name(TPointF *Result@<eax>, float Radius@<^4>, float Angle@<^0>);" @note "Angle is in radians, measured from the positive X axis."
-function OffsetPointByRadiusAngle(Origin: TPointF; Radius, Angle: Single): TPointF; // @addr $87183C @ida "void __userpurge $name(TPointF *Origin@<eax>, TPointF *Result@<edx>, float Radius@<^4>, float Angle@<^0>);"
-function RotateAndTranslatePoint(Point, Translation: TPointF; Angle: Single): TPointF; // @addr $871874 @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *Translation@<edx>, TPointF *Result@<ecx>, float Angle@<^0>);"
-function IntegerPointToPolar(Point: TPoint): TPolarRadiansPoint; // @addr $871900 @ida "void __usercall $name(TPoint *Point@<eax>, TPolarRadiansPoint *Result@<edx>);" @note "Angle is ArcTan2(X,Y), measured from positive Y; squared radius uses signed 32-bit integer arithmetic."
-function HeadingDegreesToByte(Angle: Double): Byte; // @addr $871960 @ida "unsigned __int8 __userpurge $name@<al>(double Angle@<^0>);"
-function ByteToHeadingDegrees(Angle: Byte): Double; // @addr $87198C
-function WrapSignedHeadingDegrees(Angle: Single): Single; // @addr $871B68 @ida "float __userpurge $name@<st0>(float Angle@<^0>);" @note "Normalizes finite angles to [-180,180)."
-function HeadingWithinArc(ArcStart, Heading, ArcEnd: Single): Boolean; // @addr $871BC4 @ida "bool __userpurge $name@<al>(float ArcStart@<^8>, float Heading@<^4>, float ArcEnd@<^0>);"
-function PushPointOutsideCircleBand(Point: TPointF; Radius, Margin: Single): TPointF; // @addr $871CD8 @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *Result@<edx>, float Radius@<^4>, float Margin@<^0>);" @note "Within Margin of Radius, scales Point to Radius+Margin; otherwise returns Point."
-function RotatePointQuarterTurn(Center, Point: TPointF): TPointF; // @addr $871D5C @ida "void __usercall $name(TPointF *Center@<eax>, TPointF *Point@<edx>, TPointF *Result@<ecx>);"
-function IntersectLines(A1, A2, B1, B2: TPointF; out Intersection: TPointF): Boolean; // @addr $871D9C @ida "bool __userpurge $name@<al>(TPointF *A1@<eax>, TPointF *A2@<edx>, TPointF *B1@<ecx>, TPointF *B2@<^4>, TPointF *Intersection@<^0>);"
-function SegmentIntersectsRectEdges(StartPoint, EndPoint, TopLeft, BottomRight: TPointF; out Intersection: TPointF): Boolean; // @addr $871E90 @ida "bool __userpurge $name@<al>(TPointF *StartPoint@<eax>, TPointF *EndPoint@<edx>, TPointF *TopLeft@<ecx>, TPointF *BottomRight@<^4>, TPointF *Intersection@<^0>);" @note "Tests top, bottom, left, then right; returns the first edge hit, not the nearest. Corners must be ordered."
-function SegmentIntersectsCircle(StartPoint, EndPoint, Center: TPointF; Radius: Single): Boolean; // @addr $8721B0 @ida "bool __userpurge $name@<al>(TPointF *StartPoint@<eax>, TPointF *EndPoint@<edx>, TPointF *Center@<ecx>, float Radius@<^0>);" @note "Accepts a start inside the circle; rejects tangencies."
-function SegmentCrossesOriginCircle(StartPoint, EndPoint: TPointF; Radius: Single): Boolean; // @addr $872390 @ida "bool __userpurge $name@<al>(TPointF *StartPoint@<eax>, TPointF *EndPoint@<edx>, float Radius@<^0>);" @note "Requires both endpoints outside and segment length at least the start's distance from the origin."
-function CalculateTangentArcOffset(StartPoint, EndPoint: TPointF; Heading, Angle: Double): Double; // @addr $872600 @ida "double __userpurge $name@<st0>(TPointF *StartPoint@<eax>, TPointF *EndPoint@<edx>, double Heading@<^8>, double Angle@<^0>);" @note "Returns sin(Angle) times the radius of the circle through the endpoints tangent to Heading at StartPoint; angles are degrees."
-procedure CircleTangentPoints(Point: TPointF; Radius: Single; out LeftPoint, RightPoint: TPointF); // @addr $872734 @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *LeftPoint@<edx>, TPointF *RightPoint@<ecx>, float Radius@<^0>);"
-function PointBehindHeading(Origin: TPointF; Heading, Distance: Double; Seed: Cardinal): TPointF; // @addr $872818 @ida "void __userpurge $name(TPointF *Origin@<eax>, unsigned int Seed@<edx>, TPointF *Result@<ecx>, double Heading@<^8>, double Distance@<^0>);" @note "Seed selects a heading offset in [90,269] degrees without advancing."
-function IntegerPointDistancePlusOne(PointA, PointB: TPoint): Integer; // @addr $872948 @ida "int __usercall $name@<eax>(TPoint *PointA@<eax>, TPoint *PointB@<edx>);"
-function MakeFloatPoint(X, Y: Integer): TPointF; // @addr $872A0C @ida "void __usercall $name(int X@<eax>, int Y@<edx>, TPointF *Result@<ecx>);"
+function FormatText2(Text: WideString; ColorTag: WideString; Token1: WideString; Replacement1: WideString; Token2: WideString; Replacement2: WideString): WideString; // @addr 0x872C74 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 *Token1@<ecx>, unsigned __int16 *Replacement1@<^12>, unsigned __int16 *Token2@<^8>, unsigned __int16 *Replacement2@<^4>, unsigned __int16 **Result@<^0>);"
+function FormatText3(Text: WideString; ColorTag: WideString; Token1: WideString; Replacement1: WideString; Token2: WideString; Replacement2: WideString; Token3: WideString; Replacement3: WideString): WideString; // @addr 0x872D78 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 *Token1@<ecx>, unsigned __int16 *Replacement1@<^20>, unsigned __int16 *Token2@<^16>, unsigned __int16 *Replacement2@<^12>, unsigned __int16 *Token3@<^8>, unsigned __int16 *Replacement3@<^4>, unsigned __int16 **Result@<^0>);"
+function WrapTextInColor(Text: WideString; ColorTag: WideString): WideString; // @addr 0x872EB8 @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 **Result@<ecx>);" @note "Returns Text unchanged when either argument is empty."
 function NormalizeTextHighlightColors(Text: WideString): WideString; // @addr $872F60 @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 **Result@<edx>);"
-
-const
-  PolarDegreesToRadians: Single = 0.01745329238474369049; // @addr $8820B4
+function IncrementWrapped(var Value: Integer; Minimum: Integer; Maximum: Integer): Integer; // @addr 0x873168 @note "Increments Value, or resets it to Minimum when Value + 1 exceeds Maximum; returns the updated value."
+function DecrementWrappedValue(Value: Integer; Minimum: Integer; Maximum: Integer): Integer; // @addr $8731A0 Returns a decremented value, wrapping below Minimum to Maximum. Value is passed by value.
 
 implementation
 

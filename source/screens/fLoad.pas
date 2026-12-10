@@ -2,8 +2,7 @@ unit fLoad;
 // Unit bracket (inferred): .text 0x00603988..0x00605568; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses Classes, EC_Thread, EC_BlockPar, GI_MessageLoop, fPanelLoad;
+uses Types, Classes, EC_Thread, EC_BlockPar, GI_MessageLoop, fPanelLoad;
 
 type
   TCacheLoader = class(TThreadEC) // @size 0x38
@@ -21,6 +20,7 @@ type
     LoadProgress: Single; // @offset 0xD4
     DisplayedProgress: Single; // @offset 0xD8
     LoadingFinished: Boolean; // @offset 0xDC
+    GapDD: array[0..2] of Byte; { @offset 221 }
     IntroSkipRequest: Integer; // @offset $E0  1 skips this item; 2 skips the remaining intro.
     IntroTimer: PCallbackTimerGI; // @offset $E4
     IntroStartedAt: Cardinal; // @offset $E8
@@ -31,18 +31,22 @@ type
     IntroImageKind: Integer; // @offset $FC  0 video, 1 GAI.
     LoadPanel: TfPanelLoad; // @offset 0x100
     BackgroundStyle: Integer; // @offset $104
+    procedure OnOpen; override; // @addr 0x6047A0
+    procedure OnClose; override; // @addr 0x6049D8
+    procedure InitializeLayout; override; // @addr 0x604618
 
     constructor Create; // @addr 0x604568 @ida "TfLoad *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x6045C0 @ida "void __usercall $name(TfLoad *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr 0x604618
-    procedure OnOpen; override; // @addr 0x6047A0
-    procedure OnClose; override; // @addr 0x6049D8
     procedure UpdateLoadingProgress(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x604C88
     procedure IntroMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $604DD8 @ida "void __userpurge $name(TfLoad *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure IntroKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $604E08
     procedure StartIntroItem(Index: Integer); // @addr $604E40
     procedure UpdateIntro(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6053B4
   end;
+
+var
+  IntroFinished: Boolean = False; // @addr $87B6F0
+  IntroPlaying: Boolean; // @addr $889C34
 
 procedure QueueCommonLoadingAssets(PendingLoads: TList; Owner: TObjectGI); // @addr $603A7C
 procedure QueueSpaceLoadingAssets(PendingLoads: TList; Owner: TObjectGI); // @addr $603F50
@@ -52,14 +56,9 @@ procedure RemoveDuplicateCacheLoads(PendingLoads: TList); // @addr $6041B0
 procedure QueueConfiguredLoadingAssets(PendingLoads: TList; Path: WideString); // @addr $604274
 procedure LoadPendingAssets(PendingLoads: TList); // @addr $6043C0
 
-var
-  IntroFinished: Boolean = False; // @addr $87B6F0
-  IntroPlaying: Boolean; // @addr $889C34
-
 implementation
 
-uses Windows, SysUtils, Math, MMSystem, EC_Cache, EC_Str, GR_Main, Globals,
-  GlobalsV, GI_GAI, GI_XviD, ab_Object, aGalaxy, SE_Gate;
+uses EC_CacheGAI, Windows, SysUtils, Math, MMSystem, EC_Cache, EC_Str, GR_Main, Globals, GlobalsV, GI_GAI, GI_XviD, ab_Object, aGalaxy, SE_Gate;
 
 { @routine $603A7C QueueCommonLoadingAssets }
 procedure QueueCommonLoadingAssets(PendingLoads: TList; Owner: TObjectGI);

@@ -37,8 +37,15 @@ type
   TSign = (negative, positive); // @size 1
   TFGInt = record // @size $08 Native record RTTI $6C5BA4.
     Sign: TSign; // @offset $00
+    Gap1: array[0..2] of Byte; { @offset 1 }
     Number: array of LongWord; // @offset $04 Count followed by 31-bit limbs.
   end;
+
+var
+  chr64: array[1..64] of Char = ('a', 'A', 'b', 'B', 'c', 'C', 'd', 'D', 'e', 'E', 'f', 'F',
+    'g', 'G', 'h', 'H', 'i', 'I', 'j', 'J', 'k', 'K', 'l', 'L', 'm', 'M', 'n', 'N', 'o', 'O', 'p',
+    'P', 'q', 'Q', 'r', 'R', 's', 'S', 't', 'T', 'u', 'U', 'v', 'V', 'w', 'W', 'x', 'X', 'y', 'Y',
+    'z', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '='); // @addr $87B8A8
 
 Procedure zeronetochar8(Var g : char; Const x : AnsiString); // @addr $6C5BBC
 Procedure zeronetochar6(Var g : integer; Const x : AnsiString); // @addr $6C5C58
@@ -52,36 +59,33 @@ Procedure Base2StringToFGInt(S : AnsiString; Var FGInt : TFGInt); // @addr $6C64
 Procedure FGIntFromBytes(str256 : AnsiString; Var FGInt : TFGInt); // @addr $6C668C
 Procedure Base10StringToFGInt(Base10 : AnsiString; Var FGInt : TFGInt); // @addr $6C687C
 Procedure FGIntClear(Var FGInt : TFGInt); // @addr $6C6B48
-Function FGIntCompareAbs(Const FGInt1, FGInt2 : TFGInt) : TCompare; // @addr $6C6B64
-Procedure FGIntAdd(Const FGInt1, FGInt2 : TFGInt; Var Sum : TFGInt); // @addr $6C6C3C
+function FGIntCompareAbs(const FGInt1: TFGInt; const FGInt2: TFGInt): TCompare; // @addr $6C6B64
+procedure FGIntAdd(const FGInt1: TFGInt; const FGInt2: TFGInt; var Sum: TFGInt); // @addr $6C6C3C
 Procedure FGIntChangeSign(Var FGInt : TFGInt); // @addr $6C6F48
-Procedure FGIntSub(Var FGInt1, FGInt2, dif : TFGInt); // @addr $6C6F6C
+procedure FGIntSub(var FGInt1: TFGInt; var FGInt2: TFGInt; var dif: TFGInt); // @addr $6C6F6C
 Procedure FGIntMulByIntbis(Var FGInt : TFGInt; by : LongWord); // @addr $6C6FA0
 Procedure FGIntDivByIntBis(Var FGInt : TFGInt; by : LongWord; Var modres : LongWord); // @addr $6C70A0
 Procedure FGIntAbs(Var FGInt : TFGInt); // @addr $6C719C
 Procedure FGIntCopy(Const FGInt1 : TFGInt; Var FGInt2 : TFGInt); // @addr $6C71AC
 Procedure FGIntShiftRightBy31(Var FGInt : TFGInt); // @addr $6C71FC
 Procedure FGIntSubBis(Var FGInt1 : TFGInt; Const FGInt2 : TFGInt); // @addr $6C7284
-Procedure FGIntMul(Const FGInt1, FGInt2 : TFGInt; Var Prod : TFGInt); // @addr $6C73C4
+procedure FGIntMul(const FGInt1: TFGInt; const FGInt2: TFGInt; var Prod: TFGInt); // @addr $6C73C4
 Procedure FGIntSquare(Const FGInt : TFGInt; Var Square : TFGInt); // @addr $6C7598
 Procedure FGIntShiftLeftBy31(Var FGInt : TFGInt); // @addr $6C77BC
-Procedure FGIntDivMod(Var FGInt1, FGInt2, QFGInt, MFGInt : TFGInt); // @addr $6C7844
-Procedure FGIntMod(Var FGInt1, FGInt2, MFGInt : TFGInt); // @addr $6C7C60
-Procedure FGIntMulMod(Var FGInt1, FGInt2, base, FGIntres : TFGInt); // @addr $6C7F54
-Procedure FGIntModBis(Const FGInt : TFGInt; Var FGIntOut : TFGInt; b, head : LongWord); // @addr $6C7FCC
-Procedure FGIntMulModBis(Const FGInt1, FGInt2 : TFGInt; Var Prod : TFGInt; b, head : LongWord); // @addr $6C80B8
-Procedure FGIntMontgomeryMod(Const GInt, base, baseInv : TFGInt; Var MGInt : TFGInt; b : Longword; head : LongWord); // @addr $6C8330
-Procedure FGIntMontgomeryModExp(Var FGInt, exp, modb, res : TFGInt); // @addr $6C8488
-Procedure FGIntGCD(Const FGInt1, FGInt2 : TFGInt; Var GCD : TFGInt); // @addr $6C87BC
-Procedure FGIntModInv(Const FGInt1, base : TFGInt; Var Inverse : TFGInt); // @addr $6C8900
+procedure FGIntDivMod(var FGInt1: TFGInt; var FGInt2: TFGInt; var QFGInt: TFGInt; var MFGInt: TFGInt); // @addr $6C7844
+procedure FGIntMod(var FGInt1: TFGInt; var FGInt2: TFGInt; var MFGInt: TFGInt); // @addr $6C7C60
+procedure FGIntMulMod(var FGInt1: TFGInt; var FGInt2: TFGInt; var base: TFGInt; var FGIntres: TFGInt); // @addr $6C7F54
+procedure FGIntModBis(const FGInt: TFGInt; var FGIntOut: TFGInt; b: LongWord; head: LongWord); // @addr $6C7FCC
+procedure FGIntMulModBis(const FGInt1: TFGInt; const FGInt2: TFGInt; var Prod: TFGInt; b: LongWord; head: LongWord); // @addr $6C80B8
+procedure FGIntMontgomeryMod(const GInt: TFGInt; const base: TFGInt; const baseInv: TFGInt; var MGInt: TFGInt; b: Longword; head: LongWord); // @addr $6C8330
+procedure FGIntMontgomeryModExp(var FGInt: TFGInt; var exp: TFGInt; var modb: TFGInt; var res: TFGInt); // @addr $6C8488
+procedure FGIntGCD(const FGInt1: TFGInt; const FGInt2: TFGInt; var GCD: TFGInt); // @addr $6C87BC
+procedure FGIntModInv(const FGInt1: TFGInt; const base: TFGInt; var Inverse: TFGInt); // @addr $6C8900
+
+{$IFDEF DECOMP_METADATA}
 
 Procedure GIntDivByIntBis1(Var GInt: TFGInt; by: LongWord; Var modres: Word); // @addr $6C67B0 @ida "void __usercall $name(TFGInt *GInt@<eax>, unsigned int by@<edx>, unsigned __int16 *modres@<ecx>, void *ParentFrame@<^0>);" @stackpop 0 @calls "0x6C6A8F" Nested in Base10StringToFGInt.
-
-var
-  chr64: array[1..64] of Char = ('a', 'A', 'b', 'B', 'c', 'C', 'd', 'D', 'e', 'E', 'f', 'F',
-    'g', 'G', 'h', 'H', 'i', 'I', 'j', 'J', 'k', 'K', 'l', 'L', 'm', 'M', 'n', 'N', 'o', 'O', 'p',
-    'P', 'q', 'Q', 'r', 'R', 's', 'S', 't', 'T', 'u', 'U', 'v', 'V', 'w', 'W', 'x', 'X', 'y', 'Y',
-    'z', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '='); // @addr $87B8A8
+{$ENDIF}
 
 implementation
 

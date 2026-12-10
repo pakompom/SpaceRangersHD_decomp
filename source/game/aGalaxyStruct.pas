@@ -111,6 +111,7 @@ const
   AwardNotFound = $FF;
 
 type
+  PGoodsTradePriceEntry = ^TGoodsTradePriceEntry;
   TPercent = 0..100;
   TProgramIndex = 0..11;
 
@@ -146,7 +147,6 @@ type
     waGaalOnly = 9,
     waSystemOnly = 10
   ); // @size 0x1
-
 
   TStationType = (
     rstRangerCenter = 6,
@@ -232,17 +232,14 @@ type
     PurchasePrice: Integer; // @offset 0x08
     BaseSalePrice: Integer; // @offset 0x0C  Before the ship's Trading skill bonus.
   end;
-  PGoodsTradePriceEntry = ^TGoodsTradePriceEntry;
 
   TGoodsTextOrder = array[0..7] of Byte;
-  PGoodsTextOrder = ^TGoodsTextOrder;
-  TDominatorSeriesNameTable = array[0..2] of WideString;
-  PDominatorSeriesNameTable = ^TDominatorSeriesNameTable;
   // Native record RTTI at $7D9704.
 
   TEngineLevelStats = record // @size $04
     Speed: Word; // @offset $00
     JumpRange: ShortInt; // @offset $02
+    Gap3: array[0..0] of Byte; { @offset 3 }
   end;
   TEngineLevelStatsTable = array[1..8] of TEngineLevelStats;
 
@@ -307,14 +304,15 @@ type
     InitialInventionBoostCount: Integer; // @offset 0x04
     GoodsFactors: array[0..7] of TPlanetGoodsFactors; // @offset 0x08
     GovernmentRollThresholds: array[0..4] of Byte; // @offset 0x88  Cumulative thresholds indexed by TPlanetGovernment.
+    Gap8D: array[0..2] of Byte; { @offset 141 }
     RevolutionChance: Single; // @offset 0x90
     FriendlyRelationScale: Single; // @offset $94 Scales transport-to-transport relations ($5C19C4) and partner-gift gains ($612088/$61613C).
     PirateRelationFactor: Single; // @offset 0x98  Multiplies owner-table relations for pirates at Coalition planets.
     UnknownFactor9C: Single; // @offset $9C Native race factor; gameplay meaning unresolved.
     PirateRelationCeiling: Byte; // @offset 0xA0  Upper bound before the fixed minimum relation of 30.
+    GapA1: array[0..6] of Byte; { @offset 161 }
   end;
   TPlanetRaceMarketTable = array[0..4] of TPlanetRaceMarketInfo;
-  PPlanetRaceMarketTable = ^TPlanetRaceMarketTable;
 
   // Native record RTTI at $7DBF14.
 
@@ -323,33 +321,28 @@ type
   // Nine quotas per Coalition race: types 42..49, then the shared weapon bucket 50.
   TPlanetEquipmentOfferQuotaRow = array[0..8] of Integer;
   TPlanetEquipmentOfferQuotaTable = array[0..4] of TPlanetEquipmentOfferQuotaRow;
-  PPlanetEquipmentOfferQuotaTable = ^TPlanetEquipmentOfferQuotaTable;
 
   TPlanetOwnerMasks = packed record // @size 0x03
     Coalition: Byte; // @offset 0x00  OwnerId bits 0..4 (0x1F).
     Dominators: Byte; // @offset 0x01  OwnerId bit 5 (0x20).
     PirateClan: Byte; // @offset 0x02  OwnerId bit 7 (0x80).
   end;
-  PPlanetOwnerMasks = ^TPlanetOwnerMasks;
   TOwnerMask = set of 0..7; // @size 0x01
   TOwnerRelationRow = array[0..7] of Byte;
   TOwnerRelationTable = array[0..7] of TOwnerRelationRow;
-  POwnerRelationTable = ^TOwnerRelationTable;
   TFactionStandingMasks = array[0..2] of Word;
-  PFactionStandingMasks = ^TFactionStandingMasks;
   TQuestType = (qtSendLetter = 0, qtKillShip = 1, qtPlanetQuest = 2,
     qtDefendSystem = 3, qtDefendShip = 4); // @size 0x1
   TQuestTypes = set of TQuestType; // @size 0x1
 
   TQuestTuning = record // @size 0x0C
     RewardCapitalPercent: Byte; // @offset 0x00
+    Gap1: array[0..2] of Byte; { @offset 1 }
     BaseDuration: Integer; // @offset 0x04
     BaseRewardMoney: Integer; // @offset 0x08
   end;
   TQuestTuningTable = array[0..4] of TQuestTuning;
-  PQuestTuningTable = ^TQuestTuningTable;
   TQuestExperienceTable = array[0..4] of Integer;
-  PQuestExperienceTable = ^TQuestExperienceTable;
 
   TRelationLevel = (rlHostile = 0, rlBad = 1, rlNormal = 2,
     rlGood = 3, rlExcellent = 4); // @size 0x1
@@ -365,16 +358,32 @@ type
     QuestMoneyFactor: Single; // @offset 0x14
     DifficultyValue18: Integer; // @offset $18 Extrapolated geometrically; gameplay meaning unresolved.
     DifficultyValue1C: Byte; // @offset $1C Extrapolated linearly and rounded; gameplay meaning unresolved.
+    Gap1D: array[0..2] of Byte; { @offset 29 }
     MarketPriceBandSqueeze: Single; // @offset 0x20
     RandomHoleSpawnRollMaximum: Integer; // @offset 0x24  Roll 0..maximum; zero creates a hole when other conditions allow.
     MaximumDominatorResearchRate: Single; // @offset 0x28  Before the per-series multiplier.
     MaximumResearchMaterialConsumption: Byte; // @offset 0x2C  Inclusive random upper bound per consumption event.
     MaximumQuestProgramRewardCount: Byte; // @offset 0x2D  Upper end before owned-program scaling.
+    Gap2E: array[0..1] of Byte; { @offset 46 }
     ArcadeDamageTakenScale: Single; // @offset $30 Indexed by DifficultyLevels[6].
     DifficultyFactor34: Single; // @offset $34 Extrapolated geometrically; gameplay meaning unresolved.
   end;
   TGalaxyDifficultyTuningTable = array[0..9] of TGalaxyDifficultyTuning;
+
+{$IFDEF DECOMP_METADATA}
+type
+  PGoodsTextOrder = ^TGoodsTextOrder;
+  TDominatorSeriesNameTable = array[0..2] of WideString;
+  PDominatorSeriesNameTable = ^TDominatorSeriesNameTable;
+  PPlanetRaceMarketTable = ^TPlanetRaceMarketTable;
+  PPlanetEquipmentOfferQuotaTable = ^TPlanetEquipmentOfferQuotaTable;
+  PPlanetOwnerMasks = ^TPlanetOwnerMasks;
+  POwnerRelationTable = ^TOwnerRelationTable;
+  PFactionStandingMasks = ^TFactionStandingMasks;
+  PQuestTuningTable = ^TQuestTuningTable;
+  PQuestExperienceTable = ^TQuestExperienceTable;
   PGalaxyDifficultyTuningTable = ^TGalaxyDifficultyTuningTable;
+{$ENDIF}
 
 implementation
 end.

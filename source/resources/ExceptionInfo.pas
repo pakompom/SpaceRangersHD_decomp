@@ -6,21 +6,21 @@ interface
 uses SysUtils;
 
 type
-  TRaiseExceptionCallback = procedure(Code, Flags, ArgumentCount: Cardinal; Arguments: Pointer); stdcall;
+  TRaiseExceptionCallback = procedure (Code: Cardinal; Flags: Cardinal; ArgumentCount: Cardinal; Arguments: Pointer); stdcall;
 
+const
+  ExportHexDigits: array[0..15] of WideChar = ('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'); // @addr $87B6C0
 
-function ExceptionLogTimestamp: AnsiString; // @addr $602800 @ida "void __usercall $name(char **Result@<eax>);"
-procedure ReportUnhandledException(E: Exception; var Handled: Boolean); // @addr $602884
-procedure RaiseExceptionWithLogging(Code, Flags, ArgumentCount: Cardinal; Arguments: Pointer); stdcall; // @addr $602B24
+var
+  ReportingException: Boolean = False; // @addr $87B6E0
+  PreviousRaiseException: TRaiseExceptionCallback = nil; // @addr $87B6E4
 
 function HexDigit(Value: Byte): WideChar; // @addr $602794
 function ByteToHexText(Value: Byte): WideString; // @addr $6027B8 @ida "void __usercall $name(unsigned __int8 Value@<al>, unsigned __int16 **Result@<edx>);"
 
-const
-  ExportHexDigits: array[0..15] of WideChar = ('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'); // @addr $87B6C0
-var
-  ReportingException: Boolean = False; // @addr $87B6E0
-  PreviousRaiseException: TRaiseExceptionCallback = nil; // @addr $87B6E4
+function ExceptionLogTimestamp: AnsiString; // @addr $602800 @ida "void __usercall $name(char **Result@<eax>);"
+procedure ReportUnhandledException(E: Exception; var Handled: Boolean); // @addr $602884
+procedure RaiseExceptionWithLogging(Code: Cardinal; Flags: Cardinal; ArgumentCount: Cardinal; Arguments: Pointer); stdcall; // @addr $602B24
 
 implementation
 

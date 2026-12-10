@@ -12,11 +12,13 @@ type
     RotationCache: TCRotateBufControlEC; // @offset 0x124
     RotatedImage: TGraphBufPalGR; // @offset 0x128
     RenderedAngle: Byte; // @offset 0x12C
+    Gap12D: array[0..2] of Byte; { @offset 301 }
     RenderedFrameIndex: Cardinal; // @offset 0x130
     FrameIndex: Cardinal; // @offset 0x134
     Angle: Byte; // @offset 0x138
     Alpha: Byte; // @offset 0x139
     ImageDirty: Boolean; // @offset 0x13A
+    Gap13B: array[0..0] of Byte; { @offset 315 }
     Unknown13C: TObject; // @offset $13C  Optional owned object; purpose unresolved.
     Vertices: array[0..3] of TScreenVertexGR; // @offset 0x140
     FrameTexture: IDirect3DTexture9; // @offset 0x1B0
@@ -29,19 +31,19 @@ type
     BottomRightY: array[0..256] of Single; // @offset 0x15C8
     BottomLeftX: array[0..256] of Single; // @offset 0x19CC
     BottomLeftY: array[0..256] of Single; // @offset 0x1DD0
+    procedure Clear; override; // @addr 0x4AF9E4 @note "Preserves cache keys, image storage and FrameTexture."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4B0628
+    procedure Draw(ClipRect: TRect); override; // @addr 0x4B0874 @ida "void __usercall $name(TRotateImage5GI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4B065C
 
     constructor Create(Owner: TObjectGI); // @addr 0x4AF568 @ida "TRotateImage5GI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4AF934 @ida "void __usercall $name(TRotateImage5GI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4AF9E4 @note "Preserves cache keys, image storage and FrameTexture."
     procedure SetAngle(Value: Byte); // @addr 0x4AFA34 @note "A full turn has 256 steps."
     procedure SetFrameIndex(Value: Cardinal); // @addr 0x4AFA74 @note "Does not validate against the frame count."
     procedure SetAlpha(Value: Byte); // @addr 0x4AFAB4
-    procedure SetImage(Path: WideString; ImageSize, Pivot: TPoint); // @addr 0x4AFAF4 @ida "void __userpurge $name(TRotateImage5GI *Self@<eax>, unsigned __int16 *Path@<edx>, TPoint *ImageSize@<ecx>, TPoint *Pivot@<^0>);" @note "Replaces size and origin with a centered square enclosing all rotations."
+    procedure SetImage(Path: WideString; ImageSize: TPoint; Pivot: TPoint); // @addr 0x4AFAF4 @ida "void __userpurge $name(TRotateImage5GI *Self@<eax>, unsigned __int16 *Path@<edx>, TPoint *ImageSize@<ecx>, TPoint *Pivot@<^0>);" @note "Replaces size and origin with a centered square enclosing all rotations."
     function HitTestPixel(Point: TPoint): Boolean; // @addr 0x4B01EC @ida "bool __usercall $name@<al>(TRotateImage5GI *Self@<eax>, TPoint *Point@<edx>);" @note "Uses the last rendered image. Alpha must exceed 8 in software, or 0 in hardware."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4B0628
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4B065C
     procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x4B06AC
-    procedure Draw(ClipRect: TRect); override; // @addr 0x4B0874 @ida "void __usercall $name(TRotateImage5GI *Self@<eax>, TRect *ClipRect@<edx>);"
     function GetFrameCount: Cardinal; // @addr 0x4B0EB8
     procedure QueueImagePath(PendingLoads: TList; Path: WideString); // @addr 0x4B0F20 @note "Queues an arbitrary HSAI path; does not change this object's image."
   end;
@@ -51,7 +53,7 @@ var
 
 implementation
 
-uses SysUtils, Math, EC_Cache, EC_Str, GR_Main, GI_Main, GR_GraphBuf, EC_Mem;
+uses GlobalsV, SysUtils, Math, EC_Cache, EC_Str, GR_Main, GI_Main, GR_GraphBuf, EC_Mem;
 
 { @routine $4AF568 TRotateImage5GI_Create }
 constructor TRotateImage5GI.Create(Owner: TObjectGI);

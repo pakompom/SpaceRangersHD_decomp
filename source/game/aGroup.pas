@@ -8,12 +8,13 @@ uses Classes, EC_Buf, EC_Struct, Windows, aGalaxy, aShip;
 type
   TGroupRouteOrder = record // @size $18
     Kind: Byte; // @offset $00 Same numeric orders as TShipOrder.
+    Gap1: array[0..2] of Byte; { @offset 1 }
     Target: TObject; // @offset $04 Serialized as an object ID until ResolveLoadedReferences.
     Destination: TPointF; // @offset $08
     WaitMode: Byte; // @offset $10 0: arrival, 2: group assembly, 3: WaitUntilTurn.
+    Gap11: array[0..2] of Byte; { @offset 17 }
     WaitUntilTurn: Integer; // @offset $14
   end;
-  TGroupRoute = array of TGroupRouteOrder;
 
   TGroup = class(TObjectEx) // @size 0x20
   public
@@ -24,25 +25,31 @@ type
     Route: array of TGroupRouteOrder; // @offset $14 Owned route; references in each order are borrowed.
     TargetStar: TStar; // @offset 0x18  Destination of the liberation attack.
     AssemblyStar: TStar; // @offset 0x1C  Nearby Coalition staging system.
-    function GetShipGreeting(Ship: Pointer): WideString; // @addr $5025A8 @ida "void __usercall $name(TGroup *Self@<eax>, TShip *Ship@<edx>, unsigned __int16 **Result@<ecx>);"
-    procedure Save(Buffer: TBufEC); // @addr $501774
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr $501B74 Rebinds ship and route target IDs after Load.
-    function AreShipsAssembled: Boolean; // @addr $50248C Requires a nonempty member list; same route index, no land/jump order, and within 300 units.
-    procedure AdvanceRouteForShips; // @addr $50253C Advances members in reverse order, detaching completed members.
-    function FindCentralMemberStar: TStar; // @addr $502818 Chooses a member's current star minimizing summed rounded distances to all galaxy planets.
-    procedure AddShip(Ship: TShip); // @addr 0x501DBC @note "Appends Ship, assigns LiberationGroup and resets its order index."
-    function SelectLiberationTarget: Boolean; // @addr 0x501ED4 @note "Chooses TargetStar and a Coalition AssemblyStar within 28 parsecs. Failure disbands and frees Self."
-    function BuildLiberationOrders: Boolean; // @addr 0x501FE8 @note "Builds staging, landing and attack orders and publishes news. May disband and free Self when no suitable staging planet exists."
     constructor Create; // @addr 0x501644 @ida "TGroup *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x501724 @ida "void __usercall $name(TGroup *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure Save(Buffer: TBufEC); // @addr $501774
     procedure Load(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x501960 @note "Ships initially contains serialized IDs, pending reference resolution. Does not clear existing entries."
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr $501B74 Rebinds ship and route target IDs after Load.
+    procedure AddShip(Ship: TShip); // @addr 0x501DBC @note "Appends Ship, assigns LiberationGroup and resets its order index."
     procedure NextDay; // @addr 0x501DF4 @note "May remove and free Self when empty or older than 150 days."
     procedure Disband; // @addr 0x501E60 @note "Detaches member ships, removes Self from Galaxy.LiberationGroups, and frees Self."
+    function SelectLiberationTarget: Boolean; // @addr 0x501ED4 @note "Chooses TargetStar and a Coalition AssemblyStar within 28 parsecs. Failure disbands and frees Self."
+    function BuildLiberationOrders: Boolean; // @addr 0x501FE8 @note "Builds staging, landing and attack orders and publishes news. May disband and free Self when no suitable staging planet exists."
+    function AreShipsAssembled: Boolean; // @addr $50248C Requires a nonempty member list; same route index, no land/jump order, and within 300 units.
+    procedure AdvanceRouteForShips; // @addr $50253C Advances members in reverse order, detaching completed members.
+    function GetShipGreeting(Ship: Pointer): WideString; // @addr $5025A8 @ida "void __usercall $name(TGroup *Self@<eax>, TShip *Ship@<edx>, unsigned __int16 **Result@<ecx>);"
+    function FindCentralMemberStar: TStar; // @addr $502818 Chooses a member's current star minimizing summed rounded distances to all galaxy planets.
   end;
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TGroupRoute = array of TGroupRouteOrder;
+{$ENDIF}
 
 implementation
 
-uses SysUtils, Math, aPlanet, aMyFunction, Globals, GlobalsV;
+uses aConst, aGalaxyStruct, SysUtils, Math, aPlanet, aMyFunction, Globals, GlobalsV;
 
 { @routine $501644 TGroup_Create }
 constructor TGroup.Create;

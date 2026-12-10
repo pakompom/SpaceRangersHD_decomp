@@ -23,13 +23,12 @@ type
     AlphaBuf: Pointer; // @offset 0x28
     PixelSize: TPoint; // @offset $2C  Native controls copy these dimensions as one point.
     SurfaceCache: TTextureGR; // @offset 0x34
-
-    procedure Draw16(Dest: Pointer; Pitch, X, Y: Integer; Clip: TRect); // @addr $488084 @ida "void __userpurge $name(TCAlphaBitmapEC *Self@<eax>, void *Dest@<edx>, int Pitch@<ecx>, int X@<^8>, int Y@<^4>, TRect *Clip@<^0>);"
-    procedure DecodeToGraphBuf(Buffer: TGraphBufGR); // @addr $488118
-    function GetTexture: IDirect3DTexture9; // @addr $488190 @ida "void __usercall $name(TCAlphaBitmapEC *Self@<eax>, IDirect3DTexture9 **Result@<edx>);"
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x487E80
     constructor Create; // @addr 0x487D90 @ida "TCAlphaBitmapEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x487DDC @ida "void __usercall $name(TCAlphaBitmapEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x487E80
+    procedure Draw16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Clip: TRect); // @addr $488084 @ida "void __userpurge $name(TCAlphaBitmapEC *Self@<eax>, void *Dest@<edx>, int Pitch@<ecx>, int X@<^8>, int Y@<^4>, TRect *Clip@<^0>);"
+    procedure DecodeToGraphBuf(Buffer: TGraphBufGR); // @addr $488118
+    function GetTexture: IDirect3DTexture9; // @addr $488190 @ida "void __usercall $name(TCAlphaBitmapEC *Self@<eax>, IDirect3DTexture9 **Result@<edx>);"
   end;
 
 function AcquireOrCreateAlphaBitmap(Control: TCacheControlEC): TCAlphaBitmapEC; // @addr 0x487D48

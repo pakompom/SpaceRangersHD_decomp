@@ -20,20 +20,33 @@ type
     TextShadowOffset: Integer; // @offset 0x138
     TextShadowColor: Cardinal; // @offset 0x13C
     BorderEnabled: Boolean; // @offset 0x140
+    Gap141: array[0..2] of Byte; { @offset 321 }
     BorderLightColor: Cardinal; // @offset 0x144
     BorderDarkColor: Cardinal; // @offset 0x148
     TextAlignX: TTextAlignXGI; // @offset 0x14C
     TextAlignY: TTextAlignYGI; // @offset 0x14D
+    Gap14E: array[0..1] of Byte; { @offset 334 }
     TextLeft: Integer; // @offset 0x150
     TextTop: Integer; // @offset 0x154
     WordWrapEnabled: Boolean; // @offset 0x158
+    Gap159: array[0..2] of Byte; { @offset 345 }
     AutoHeightPadding: Integer; // @offset 0x15C
     CreateEmbeddedControl: TCreateLabelControlEventGI; // @offset $160
     TextTexture: TTextureGR; // @offset 0x168
+    procedure Clear; override; // @addr 0x48FE90
+    procedure UpdateHitTestBounds; override; // @addr 0x490C80 @note "May resize the control to fit its text."
+    procedure SetSize(Size: TPoint); override; // @addr 0x490E58 @ida "void __usercall $name(TLabelGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4933D4
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x49118C
+    procedure OnMouseEnter; override; // @addr $491084
+    procedure OnMouseLeave; override; // @addr $4910E4
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $491134 @ida "void __usercall $name(TLabelGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $491160 @ida "void __usercall $name(TLabelGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure Draw(ClipRect: TRect); override; // @addr 0x491B64 @ida "void __usercall $name(TLabelGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4915A0
 
     constructor Create(Owner: TObjectGI); // @addr 0x48FCD4 @ida "TLabelGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x48FE08 @ida "void __usercall $name(TLabelGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x48FE90
     procedure SetFontName(const FontName: WideString); // @addr 0x48FF80
     procedure SetTextBorderWidth(Value: Integer); // @addr 0x48FFD4
     procedure SetTextBorderColor(Value: Cardinal); // @addr 0x490024
@@ -56,24 +69,13 @@ type
     function MeasureContentSize(TopAdjustment: PInteger): TPoint; // @addr 0x490760 @ida "void __usercall $name(TLabelGI *Self@<eax>, PInteger TopAdjustment@<edx>, TPoint *Result@<ecx>);" @note "TopAdjustment is optional; includes text outline/shadow padding."
     function GetLineHeight: Integer; // @addr 0x490ADC
     function GetRenderedLineCount: Integer; // @addr 0x490B44 @note "Includes word wrapping when enabled."
-    procedure UpdateHitTestBounds; override; // @addr 0x490C80 @note "May resize the control to fit its text."
-    procedure SetSize(Size: TPoint); override; // @addr 0x490E58 @ida "void __usercall $name(TLabelGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure UpdateEmbeddedControls(Font: TCFontEC); // @addr 0x490E98 @note "Missing embedded controls are requested through the creation callback."
     procedure RemoveUnusedEmbeddedControls(Font: TCFontEC); // @addr 0x491000
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x49118C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4915A0
-    procedure Draw(ClipRect: TRect); override; // @addr 0x491B64 @ida "void __usercall $name(TLabelGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure OnMouseEnter; override; // @addr $491084
-    procedure OnMouseLeave; override; // @addr $4910E4
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $491134 @ida "void __usercall $name(TLabelGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $491160 @ida "void __usercall $name(TLabelGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4933D4
   end;
-
-function MeasureLabelTextBounds(const Text, FontName: WideString): TRect; // @addr $4933F8 @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 *FontName@<edx>, TRect *Result@<ecx>);" Includes the native right/bottom padding.
+function MeasureLabelTextBounds(const Text: WideString; const FontName: WideString): TRect; // @addr $4933F8 @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 *FontName@<edx>, TRect *Result@<ecx>);" Includes the native right/bottom padding.
 function MeasureWrappedLabelBounds(Width: Integer; TextLines: TStringsEC; Font: TCFontEC): TRect; // @addr $4934C4 @ida "void __userpurge $name(int Width@<eax>, TStringsEC *TextLines@<edx>, TCFontEC *Font@<ecx>, TRect *Result@<^0>);"
-procedure DrawWrappedLabelLines(Buffer: TGraphBufGR; Width, X, Y: Integer; TextLines: TStringsEC; Font: TCFontEC); // @addr $493670
-procedure RenderLabelTextToBuffer(Buffer: TGraphBufGR; Width, BorderWidth, ShadowOffset: Integer; const Text, FontName: WideString; TextColor, BorderColor, ShadowColor: Cardinal); // @addr $493808
+procedure DrawWrappedLabelLines(Buffer: TGraphBufGR; Width: Integer; X: Integer; Y: Integer; TextLines: TStringsEC; Font: TCFontEC); // @addr $493670
+procedure RenderLabelTextToBuffer(Buffer: TGraphBufGR; Width: Integer; BorderWidth: Integer; ShadowOffset: Integer; const Text: WideString; const FontName: WideString; TextColor: Cardinal; BorderColor: Cardinal; ShadowColor: Cardinal); // @addr $493808
 
 implementation
 

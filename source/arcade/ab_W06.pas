@@ -12,19 +12,19 @@ type
     Damage: Integer; // @offset $B0
     Image: PabWorldImage; // @offset $B4
     Exploding: Boolean; // @offset $B8
+    GapB9: array[0..2] of Byte; { @offset 185 }
     ExpireTick: Integer; // @offset $BC
     TurnSpeed: Single; // @offset $C0
+    procedure Advance; override; // @addr $560168
+    procedure UpdateVisuals; override; // @addr $5603A8
     constructor Create; // @addr $55FEF4 @ida "TabW06 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $55FF88 @ida "void __usercall $name(TabW06 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $55FFE0 @ida "void __userpurge $name(TabW06 *Self@<eax>, TabObject *Owner@<edx>, int Amount@<ecx>, float Offset@<^0>);"
-    procedure Advance; override; // @addr $560168
-    procedure UpdateVisuals; override; // @addr $5603A8
   end;
-
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
 { @routine $55FEF4 TabW06_Create }
 constructor TabW06.Create;

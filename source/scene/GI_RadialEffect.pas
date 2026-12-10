@@ -13,11 +13,10 @@ type
     Position: TPoint; // @offset $08
     Color: Word; // @offset $10
     Alpha: array[0..11] of Byte; // @offset $12
+    Gap1E: array[0..1] of Byte; { @offset 30 }
     EdgeDistance: array[0..11] of Integer; // @offset $20
   end;
   TRadiationPalette = array[0..5] of Single;
-  TRadiationPalettes = array of TRadiationPalette;
-  TAuraAnimationPaths = array of WideString;
 
 var
   AuraAnimationPaths: array of WideString; // @addr $889400
@@ -30,29 +29,30 @@ type
     FirstParticle: PRadiationParticle; // @offset $130
     LastParticle: PRadiationParticle; // @offset $134
     Color: Word; // @offset $138
+    Gap13A: array[0..1] of Byte; { @offset 314 }
     Radius: Integer; // @offset $13C
     Alpha: Byte; // @offset $140
+    Gap141: array[0..2] of Byte; { @offset 321 }
     PaletteIndex: Integer; // @offset $144
     ProjectionBounds: TRect; // @offset $148
     LatticeOffset: TPointF; // @offset $158
     PositionInitialized: Boolean; // @offset $160
+    Gap161: array[0..2] of Byte; { @offset 353 }
+    procedure UpdateHitTestBounds; override; // @addr $4EC100
+    procedure SetPosition(Position: TPoint); override; // @addr $4EBE44 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $4EC160 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, TRect *Result@<edx>);"
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4EC290 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Draw(ClipRect: TRect); override; // @addr $4ECDA4 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EC034 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4EC35C
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4EBD18 @ida "TPSRadEffectGI *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4EBDE8 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure SetColor(Value: Word); // @addr $4EBE24
-    procedure SetPosition(Position: TPoint); override; // @addr $4EBE44 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EC034 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, TPoint *Point@<edx>);"
     procedure UpdateProjectionBounds; // @addr $4EC088
-    procedure UpdateHitTestBounds; override; // @addr $4EC100
-    function GetLocalBounds: TRect; override; // @addr $4EC160 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PRadiationParticle; // @addr $4EC1C4
     procedure ClearParticles; // @addr $4EC23C
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4EC290 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4EC35C
-    procedure Draw(ClipRect: TRect); override; // @addr $4ECDA4 @ida "void __usercall $name(TPSRadEffectGI *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
-
-procedure LoadRadiationPalettes; // @addr $4ED0B0
 
 var
   RadiationEdgeStarts: array[0..23] of TPoint; // @addr $88940C
@@ -62,15 +62,20 @@ var
     (X: 0.866025404; Y: 0.5), (X: 0.866025404; Y: -0.5),
     (X: 0; Y: -1), (X: -0.866025404; Y: -0.5)); // @addr $87A9C8
 
-var
-  // Managed globals follow the verified native finalization order.
+procedure LoadRadiationPalettes; // @addr $4ED0B0
+
+{$IFDEF DECOMP_METADATA}
+type
+  TRadiationPalettes = array of TRadiationPalette;
+  TAuraAnimationPaths = array of WideString;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $8757F0
 // @unit-finalization $4ED5F8
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4EBD18 TPSRadEffectGI_Create }
 constructor TPSRadEffectGI.Create(Owner: TObjectGI; APaletteIndex: Integer);

@@ -20,12 +20,12 @@ type
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $6F7398
     procedure DetachFromSpace; override; // @addr $6F76B4
     procedure SetPosition(APosition: TPointF); override; // @addr $6F7738 @ida "void __usercall $name(TStarSE *Self@<eax>, TPointF *APosition@<edx>);"
-    function GetSequenceFrameIndex: Integer; // @addr $6F77F8
-    procedure SetSequenceFrameIndex(FrameIndex: Integer); // @addr $6F782C
     function HitTestCursor: Boolean; override; // @addr $6F785C
     procedure DrawMap; override; // @addr $6F78B0
     procedure LoadTemplate(Block: TBlockParEC); override; // @addr $6F78F0
     procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $6F7A6C
+    function GetSequenceFrameIndex: Integer; // @addr $6F77F8
+    procedure SetSequenceFrameIndex(FrameIndex: Integer); // @addr $6F782C
   end;
 
 implementation

@@ -23,14 +23,14 @@ type
     HoveredIndex: Integer; // @offset $D8
     Category: Integer; // @offset $DC
     KeyHistory: WideString; // @offset $E0
-
-    constructor Create; // @addr $5FE45C @ida "TfLoadAB *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr $5FE4B8 @ida "void __usercall $name(TfLoadAB *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure OnOpen; override; // @addr $5FE82C
     procedure OnClose; override; // @addr $5FE948
     procedure SelectMusic; override; // @addr $600120
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5FEC14 @ida "void __userpurge $name(TfLoadAB *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
     procedure InitializeLayout; override; // @addr $5FE4EC
+
+    constructor Create; // @addr $5FE45C @ida "TfLoadAB *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr $5FE4B8 @ida "void __usercall $name(TfLoadAB *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure ReturnToMenu(Sender: TObjectGI); // @addr $5FE984
     procedure ArenaListKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $5FE9B8
     function AppendEntry(IgnoredAccess: Integer): Integer; // @addr $5FED68
@@ -54,9 +54,7 @@ var
 
 implementation
 
-uses GlobalsV, GR_Main, SysUtils, Classes, EC_BlockPar, EC_Buf, EC_File, EC_Str,
-  GI_GraphBuf, GI_GraphButton, GI_Label, GI_Main, GI_Panel, GI_PanelScrollBar,
-  GI_ScrollBar, Globals, Windows;
+uses GlobalsV, GR_Main, SysUtils, Classes, EC_BlockPar, EC_Buf, EC_File, EC_Str, GI_GraphBuf, GI_GraphButton, GI_Label, GI_Main, GI_Panel, GI_PanelScrollBar, GI_ScrollBar, Globals, Windows;
 
 { @routine $5FE45C TfLoadAB_Create }
 constructor TfLoadAB.Create;

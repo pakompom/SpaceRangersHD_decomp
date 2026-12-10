@@ -10,28 +10,25 @@ type
   public
     PlanetPanel: TfPanelPlanet; // @offset 0xD4
     LoadPanel: TfPanelLoad; // @offset 0xD8
-
-    constructor Create; // @addr 0x50A074 @ida "TfPlanet *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x50A0E0 @ida "void __usercall $name(TfPlanet *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure RefreshTextQuestPrompt; // @addr 0x50AD8C
-    procedure RefreshPlanetInfo; // @addr 0x50A740
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x50B580
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x50B5F8
-    procedure StartTextQuest(Sender: TObjectGI); // @addr 0x50AC24
+    GapDC: array[0..3] of Byte; { @offset 220 }
     procedure OnOpen; override; // @addr 0x50A380
     procedure OnClose; override; // @addr 0x50A6E0
     procedure SelectMusic; override; // @addr 0x50B760
     procedure InitializeLayout; override; // @addr 0x50A15C
     procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x50B6EC
+
+    constructor Create; // @addr 0x50A074 @ida "TfPlanet *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x50A0E0 @ida "void __usercall $name(TfPlanet *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure RefreshPlanetInfo; // @addr 0x50A740
+    procedure StartTextQuest(Sender: TObjectGI); // @addr 0x50AC24
+    procedure RefreshTextQuestPrompt; // @addr 0x50AD8C
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x50B580
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x50B5F8
   end;
 
 implementation
 
-uses Classes, SysUtils, Windows, Types, GR_Main, Globals, GlobalsV, GI_Main,
-  GI_GraphButton, GI_GraphBuf, GI_Image, GI_Label, GI_Window, GI_TransImage,
-  GI_MessageBox, aConst, aMyFunction, aGalaxy, aGalaxyStruct, aGalaxyEvent,
-  aPlanet, aPlayer, aRanger, aSaveLoad, aScript, fEquipmentShop, fGalaxy2,
-  fSaveManager, fShip2, fPlanetQuest, ThreadCalc;
+uses aCalc, Classes, SysUtils, Windows, Types, GR_Main, Globals, GlobalsV, GI_Main, GI_GraphButton, GI_GraphBuf, GI_Image, GI_Label, GI_Window, GI_TransImage, GI_MessageBox, aConst, aMyFunction, aGalaxy, aGalaxyStruct, aGalaxyEvent, aPlanet, aPlayer, aRanger, aSaveLoad, aScript, fEquipmentShop, fGalaxy2, fSaveManager, fShip2, fPlanetQuest, ThreadCalc;
 
 { @routine $50A074 TfPlanet_Create }
 constructor TfPlanet.Create;

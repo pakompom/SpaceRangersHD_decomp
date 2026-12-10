@@ -24,6 +24,7 @@ type
     Caption: TTextField; // @offset 0x30
     Event: TEvent; // @offset 0x34
     ConditionExpression: TTextField; // @offset 0x38
+    Gap3C: array[0..167] of Byte; { @offset 60 }
     // No recovered routine accesses +0x3C..+0xE3.
     Sequence: TSequence; // @offset 0xE4
 
@@ -33,23 +34,23 @@ type
     function GetParameterChangeCount: Integer; // @addr 0x4E394C
     function GetParameterChange(Index: Integer): TParameterDelta; // @addr 0x4E3968 @note "Index is one-based."
     procedure AddParameterChange(Change: TParameterDelta); // @addr 0x4E3990
-    function FindParameterChange(ParameterIndex: Integer): TParameterDelta; // @addr 0x4E3BF8
-    procedure PruneParameterChanges(Parameters: TList); // @addr 0x4E3A24 @note "Removed entries are not freed."
     procedure ApplyParameterChanges(var Parameters: TList); // @addr 0x4E39B0 @note "Evaluates every expression before applying any change."
+    procedure PruneParameterChanges(Parameters: TList); // @addr 0x4E3A24 @note "Removed entries are not freed."
     function CheckAvailable(Parameters: TList): Boolean; // @addr 0x4E3AC8 @note "Updates Available. Invalid condition expressions are ignored; parameter constraints still apply."
+    function FindParameterChange(ParameterIndex: Integer): TParameterDelta; // @addr 0x4E3BF8
     procedure LoadFromReader(Reader: TBufEC; Parameters: TList); // @addr 0x4E3C54 @note "Path format used by quest versions 1111111125 and later."
+    procedure LoadLegacyV9FromReader(Reader: TBufEC); // @addr 0x4E3ED0 @note "Quest version 1111111124."
+    procedure LoadLegacyV8FromReader(Reader: TBufEC); // @addr 0x4E404C @note "Quest version 1111111123."
+    procedure LoadLegacyV7FromReader(Reader: TBufEC); // @addr 0x4E41C8 @note "Quest version 1111111122."
+    procedure LoadLegacyV6FromReader(Reader: TBufEC); // @addr 0x4E4344 @note "Quest versions 1111111119..1111111121."
+    procedure LoadLegacyV5FromReader(Reader: TBufEC); // @addr 0x4E44B4 @note "Quest versions 1111111117..1111111118."
+    procedure LoadLegacyV4FromReader(Reader: TBufEC); // @addr 0x4E4614 @note "Quest version 1111111116."
+    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x4E4774 @note "Quest version 1111111115."
+    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x4E48B8 @note "Quest version 1111111114."
+    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x4E49FC @note "Quest versions 1111111112..1111111113."
 
     // Legacy readers derive IsAutomatic from the trimmed caption.
     procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x4E4B30 @note "Quest version 1111111111."
-    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x4E49FC @note "Quest versions 1111111112..1111111113."
-    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x4E48B8 @note "Quest version 1111111114."
-    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x4E4774 @note "Quest version 1111111115."
-    procedure LoadLegacyV4FromReader(Reader: TBufEC); // @addr 0x4E4614 @note "Quest version 1111111116."
-    procedure LoadLegacyV5FromReader(Reader: TBufEC); // @addr 0x4E44B4 @note "Quest versions 1111111117..1111111118."
-    procedure LoadLegacyV6FromReader(Reader: TBufEC); // @addr 0x4E4344 @note "Quest versions 1111111119..1111111121."
-    procedure LoadLegacyV7FromReader(Reader: TBufEC); // @addr 0x4E41C8 @note "Quest version 1111111122."
-    procedure LoadLegacyV8FromReader(Reader: TBufEC); // @addr 0x4E404C @note "Quest version 1111111123."
-    procedure LoadLegacyV9FromReader(Reader: TBufEC); // @addr 0x4E3ED0 @note "Quest version 1111111124."
   end;
 
 implementation

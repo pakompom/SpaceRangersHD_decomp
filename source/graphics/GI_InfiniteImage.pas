@@ -9,20 +9,20 @@ type
   TInfiniteImageGI = class(TObjectGI) // @size 0x124
   public
     ImageCache: TCBitmapControlEC; // @offset 0x120
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4AD9D8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4AD72C
+    procedure Draw(ClipRect: TRect); override; // @addr 0x4AD850 @ida "void __usercall $name(TInfiniteImageGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "The hardware drawing path is unimplemented."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4AD760
 
     constructor Create(Owner: TObjectGI); // @addr 0x4AD5CC @ida "TInfiniteImageGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4AD640 @ida "void __usercall $name(TInfiniteImageGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure SetImagePath(Path: WideString); // @addr 0x4AD68C @note "Resets size to two billion pixels on each axis and centers the origin."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4AD72C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4AD760
     procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x4AD788
-    procedure Draw(ClipRect: TRect); override; // @addr 0x4AD850 @ida "void __usercall $name(TInfiniteImageGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "The hardware drawing path is unimplemented."
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4AD9D8
   end;
 
 implementation
 
-uses Math, GR_Main, GI_Main, EC_Cache;
+uses GlobalsV, Math, GR_Main, GI_Main, EC_Cache;
 { @routine $4AD5CC TInfiniteImageGI_Create }
 constructor TInfiniteImageGI.Create(Owner: TObjectGI);
 begin

@@ -4,8 +4,9 @@ interface
 
 uses Types;
 
-
 type
+  POkgfReadContext = ^TOkgfReadContext;
+  {$Z4}
   TOkgfImageKind = (oikUnknown = 0, oikBmp = 1, oikIndexedBmp = 2,
     oikJpeg = 3, oikPng = 4, oikIndexedPsd = 5, oikGrayscalePsd = 6,
     oikRgbPsd = 7, oikCmykPsd = 8); // @size 0x04
@@ -20,7 +21,6 @@ type
     SourceSize: Integer; // @offset 0x18
     OwnsSource: Integer; // @offset 0x1C
   end;
-  POkgfReadContext = ^TOkgfReadContext;
 
 function OKGF_ZLib_UnCompress2(Dest: Pointer; DestCapacity: Integer; Source: Pointer; SourceSize: Integer): Integer; stdcall; external 'ZLib.dll' name 'OKGF_ZLib_UnCompress2'; // @addr $4B81C4 @note "Accepts a ZL02 header followed by a zlib stream. Returns the decompressed byte count or zero on invalid input/decompression failure. Native DLL export uses four stack arguments and RET 16."
 

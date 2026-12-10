@@ -14,17 +14,17 @@ type
     Phase: Integer; // @offset $B8  0 parent, 1 parent explosion, 2 child, 3 child explosion.
     ExpireTick: Integer; // @offset $BC
     ParentProjectile: TabW16; // @offset $C0
+    procedure Advance; override; // @addr $55BB74
+    procedure UpdateVisuals; override; // @addr $55C02C
     constructor Create; // @addr $55B7C4 @ida "TabW16 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $55B848 @ida "void __usercall $name(TabW16 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Launch(Owner: TabObject; Amount: Integer); // @addr $55B900 @ida "void __usercall $name(TabW16 *Self@<eax>, TabObject *Owner@<edx>, int Amount@<ecx>);"
     procedure LaunchChild(Parent: TabW16; Angle: Single); // @addr $55BA04 @ida "void __userpurge $name(TabW16 *Self@<eax>, TabW16 *Parent@<edx>, float Angle@<^0>);"
-    procedure Advance; override; // @addr $55BB74
-    procedure UpdateVisuals; override; // @addr $55C02C
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
 { @routine $55B7C4 TabW16_Create }
 constructor TabW16.Create;

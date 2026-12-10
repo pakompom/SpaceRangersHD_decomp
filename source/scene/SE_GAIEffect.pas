@@ -15,19 +15,19 @@ type
     Animation: TgaiGI; // @offset $60
     StepsPerFrame: Integer; // @offset $64
     StepIndex: Integer; // @offset $68
-    destructor Destroy; override; // @addr $69F724 @ida "void __usercall $name(TGAIEffectSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $69F758
     procedure DetachFromSpace; override; // @addr $69F934
-    procedure SetImagePosition(Value: TPoint); // @addr $69F964 @ida "void __usercall $name(TGAIEffectSE *Self@<eax>, TPoint *Value@<edx>);"
-    procedure SetDurationScale(Value: Single); // @addr $69F98C @ida "void __userpurge $name(TGAIEffectSE *Self@<eax>, float Value@<^0>);"
     procedure Advance; override; // @addr $69F9A4
     procedure LoadTemplate(Block: TBlockParEC); override; // @addr $69FA30
     constructor Create(const GraphKey: WideString; UnusedPosition: TPoint); // @addr $69F6C0 @ida "TGAIEffectSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
+    destructor Destroy; override; // @addr $69F724 @ida "void __usercall $name(TGAIEffectSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure SetImagePosition(Value: TPoint); // @addr $69F964 @ida "void __usercall $name(TGAIEffectSE *Self@<eax>, TPoint *Value@<edx>);"
+    procedure SetDurationScale(Value: Single); // @addr $69F98C @ida "void __userpurge $name(TGAIEffectSE *Self@<eax>, float Value@<^0>);"
   end;
 
 implementation
 
-uses Math, EC_Struct, GlobalsV, GR_Sound;
+uses GR_Main, Globals, Math, EC_Struct, GlobalsV, GR_Sound;
 { @routine $69F6C0 TGAIEffectSE_Create }
 constructor TGAIEffectSE.Create(const GraphKey: WideString; UnusedPosition: TPoint);
 begin

@@ -9,6 +9,11 @@ type
   TfGameMenu = class(TMessageLoopGI) // @size 0xD0
   public
 
+    procedure OnOpen; override; // @addr 0x53D978
+    procedure OnClose; override; // @addr 0x53D9EC
+    procedure SelectMusic; override; // @addr 0x53E100
+    procedure InitializeLayout; override; // @addr 0x53D5DC
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x53E0B4
 
     procedure ResumeClicked(Sender: TObjectGI); // @addr $53DA0C
     procedure SaveClicked(Sender: TObjectGI); // @addr $53DA38
@@ -19,19 +24,11 @@ type
     procedure AchievementsClicked(Sender: TObjectGI); // @addr $53DD90
     procedure BackgroundMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $53DDC4 @ida "void __userpurge $name(TfGameMenu *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $53DFF8
-
-    procedure OnOpen; override; // @addr 0x53D978
-    procedure OnClose; override; // @addr 0x53D9EC
-    procedure SelectMusic; override; // @addr 0x53E100
-    procedure InitializeLayout; override; // @addr 0x53D5DC
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x53E0B4
   end;
 
 implementation
 
-uses aGalaxyStruct, Classes, Windows, ShellAPI, GR_Main, GR_Music, Globals, GlobalsV,
-  GI_Main, GI_GraphBuf, GI_GraphButton, GI_Image, aConst, aMyFunction,
-  aPlayer, aGalaxy, fLoad, fSaveManager, fStarMap;
+uses EC_Cache, GI_MessageBox, GR_DX, aSaveLoad, aScript, aGalaxyStruct, Classes, Windows, ShellAPI, GR_Main, GR_Music, Globals, GlobalsV, GI_Main, GI_GraphBuf, GI_GraphButton, GI_Image, aConst, aMyFunction, aPlayer, aGalaxy, fLoad, fSaveManager, fStarMap;
 
 { @routine $53D5DC TfGameMenu_InitializeLayout }
 procedure TfGameMenu.InitializeLayout;

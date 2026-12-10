@@ -2,10 +2,12 @@ unit ab_MainForm;
 // Unit bracket (inferred): .text 0x0068ECE0..0x0069F5CF; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses aGalaxyStruct, Classes, aItem, EC_Buf, EC_Struct, aScript, aMyFunction, ab_Space, GI_GAI, GI_Image, GI_Label, GI_StarField, GI_Window, GI_GraphButton, GI_MessageLoop, GI_Panel, GI_PolyLine, SE_Space, fLoad, fPanelLoad, aPath, ab_Item, ab_Zone;
+uses Types, aGalaxyStruct, Classes, aItem, EC_Buf, EC_Struct, aScript, aMyFunction, ab_Space, GI_GAI, GI_Image, GI_Label, GI_StarField, GI_Window, GI_GraphButton, GI_MessageLoop, GI_Panel, GI_PolyLine, SE_Space, fLoad, fPanelLoad, aPath, ab_Item, ab_Zone;
 
 type
+  PArcadeMapColorHeader = ^TArcadeMapColorHeader;
+  PArcadeMapColorSequence = ^TArcadeMapColorSequence;
+  PArcadeMapColorVariant = ^TArcadeMapColorVariant;
   // Variable-length map-color blocks read by LoadMap and used at
   // $6978E0/$696B68. Offsets are relative to the start of each color block.
   // PInteger(@Field)^ below preserves the native separate address calculation.
@@ -15,17 +17,14 @@ type
     SelectedVariant: Integer; // @offset $08
     ByteSize: Integer; // @offset $0C
   end;
-  PArcadeMapColorHeader = ^TArcadeMapColorHeader;
   TArcadeMapColorVariant = packed record // @size $08
     SequenceOffset: Integer; // @offset $00 Relative to the containing color header.
     AppearanceTag: Integer; // @offset $04
   end;
-  PArcadeMapColorVariant = ^TArcadeMapColorVariant;
   TArcadeMapColorSequence = packed record // @size $08
     FrameIndex: Integer; // @offset $00
     FrameCount: Integer; // @offset $04 Followed by FrameCount packed 32-bit colors.
   end;
-  PArcadeMapColorSequence = ^TArcadeMapColorSequence;
 
   TArcadeMapDrag = packed record // @size $09
     Active: Boolean; // @offset $00
@@ -51,6 +50,7 @@ type
     ShipPath: TSPath; // @offset $10C
     RouteSpaces: TList; // @offset $110
     MapDrag: TArcadeMapDrag; // @offset $114
+    Gap11D: array[0..2] of Byte; { @offset 285 }
     ScrollTimer: PCallbackTimerGI; // @offset $120
     MapBackgroundPath: WideString; // @offset $124
     WeaponButtons: array[0..4] of TObjectGI; // @offset $128 Native access includes explicit graph-button casts.
@@ -58,6 +58,7 @@ type
     WeaponChargeImages: array[0..4] of TImageGI; // @offset $150
     WeaponPrimaryImages: array[0..4] of TImageGI; // @offset $164
     WeaponSecondaryImages: array[0..4] of TImageGI; // @offset $178
+    Gap18C: array[0..3] of Byte; { @offset 396 }
     PlayButton: TGraphButtonGI; // @offset $190
     PauseButton: TGraphButtonGI; // @offset $194
     WorldLines: TPolyLineGI; // @offset $198
@@ -80,14 +81,18 @@ type
     TurnRightKeyDown: Boolean; // @offset $2C0
     PrimaryFireKeyDown: Boolean; // @offset $2C1 Ctrl.
     SecondaryFireKeyDown: Boolean; // @offset $2C2 Space/Shift.
+    Gap2C3: array[0..0] of Byte; { @offset 707 }
     GridLines: TList; // @offset $2C4 Borrowed nodes owned by the world-line list.
     MapState2C8: Integer; // @offset $2C8 Reset by ClearBattle; remaining meaning unresolved.
     Text2CC: WideString; // @offset $2CC Native managed field; role unresolved.
+    Gap2D0: array[0..15] of Byte; { @offset 720 }
     OverlaySegments: array[0..3] of PPolyLineSegmentGI; // @offset $2E0
+    Gap2F0: array[0..31] of Byte; { @offset 752 }
     TransitionSpeed: Double; // @offset $310 Set to 10 by BeginMapTransition.
     CampaignTransitionStarted: Boolean; // @offset $318
     CampaignLoadStarted: Boolean; // @offset $319
     CampaignLoadFinished: Boolean; // @offset $31A
+    Gap31B: array[0..0] of Byte; { @offset 795 }
     CacheLoader: TCacheLoader; // @offset $31C
     DefeatCountdownTicks: Integer; // @offset $320 Starts at 150; decremented after player death.
     CampaignLoadProgress: Single; // @offset $324
@@ -100,43 +105,20 @@ type
     RandomSeed: Cardinal; // @offset $340
     ViewModeBeforeDefeat: Byte; // @offset $344
     SimulationPaused: Boolean; // @offset $345 P/Pause toggles; distinct from route pause.
+    Gap346: array[0..1] of Byte; { @offset 838 }
     VictoryTimer: PCallbackTimerGI; // @offset $348
     ListedObjects: TList; // @offset $34C Owned list; borrowed objects supply text to the battle list controls.
     LoadPanel: TfPanelLoad; // @offset $350 Owned.
     SelectedMapName: WideString; // @offset $354 Arena Map value supplied by the standalone selector.
+    procedure DrawFrame; override; // @addr $69B6BC
+    procedure OnOpen; override; // @addr $68FDA0
+    procedure OnClose; override; // @addr $690EC0
+    procedure SelectMusic; override; // @addr $69F59C
+    procedure InitializeLayout; override; // @addr $68EE7C
 
     constructor Create; // @addr $68ED94 @ida "TfAB *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $68EE00 @ida "void __usercall $name(TfAB *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    function ScreenPointToSphere(Point: TPoint; var Longitude, PolarAngle: Double): Boolean; // @addr $6926F0 @ida "bool __userpurge $name@<al>(TfAB *Self@<eax>, TPoint *Point@<edx>, double *Longitude@<ecx>, double *PolarAngle@<^0>);"
-    function RandomRange(BoundA, BoundB: Integer): Integer; // @addr $69EE78
-    function RandomFloat(BoundA, BoundB: Double): Double; // @addr $69EF04 @ida "double __userpurge $name@<st0>(TfAB *Self@<eax>, double BoundA@<^8>, double BoundB@<^0>);"
-    procedure UpdateHelp(Sender: TObjectGI; Show: Boolean); // @addr $69EF98
-    procedure ControlMouseEnter(Sender: TObjectGI); // @addr $69EFD8
-    procedure ControlMouseLeave(Sender: TObjectGI); // @addr $69EFF8
-    procedure HideHelp; // @addr $69F010
-    procedure HideObjectInfo; // @addr $69D8A4
-    procedure TogglePause(Sender: TObjectGI); // @addr $6948EC
-    procedure WeaponSelect(Sender: TObjectGI); // @addr $6945AC
-    procedure ToggleWeaponGroup(Sender: TObjectGI); // @addr $694604
-    procedure WeaponButtonClick(Sender: TObjectGI); // @addr $694700
-    procedure NormalizeWeaponSelection; // @addr $69471C
-    procedure ClearWeaponPanel; // @addr $693AA8
-    procedure InvalidateFrame; // @addr $699FE4
-    procedure DrawShipHealthBars; // @addr $69A06C
-    procedure UpdateShipStatusIcons; // @addr $69A598
-    procedure WeaponStateChanged(Sender: TObjectGI); // @addr $693650
-    procedure UpdateWeaponPanel; // @addr $6928BC
-    procedure UpdateWeaponHighlights(Force: Boolean); // @addr $693CC4
-    procedure OpenShipEquipment(Sender: TObjectGI); // @addr $69E838
     procedure RequestExit(Sender: TObjectGI); // @addr $691084
-    procedure BeginKellerDialogTransition; // @addr $69C730
-    procedure FinishCampaignTransition; // @addr $699DE8
-    procedure ReportSurvivingShips; // @addr $694998
-    procedure BeginBattleExit; // @addr $69C750
-    procedure SyncWeaponInventory; // @addr $69EA20
-    procedure EnterMapView; // @addr $696754
-    procedure AdvanceMapColors; // @addr $6978E0
-    procedure EnterCurrentSpace; // @addr $696B68
     procedure BattleKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $691234
     procedure BattleKeyUp(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $691C08
     procedure BattleMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $691DE4 @ida "void __userpurge $name(TfAB *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
@@ -144,34 +126,20 @@ type
     procedure BattleRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $69216C @ida "void __userpurge $name(TfAB *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure BattleRightMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $692214 @ida "void __userpurge $name(TfAB *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure BattleMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $692298 @ida "void __userpurge $name(TfAB *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure BuildSpaceRoute(Route: TList; Origin, Destination: TabSpace); // @addr $69BF98 @ida "void __userpurge $name(TfAB *Self@<eax>, TList *Route@<edx>, TabSpace *Origin@<ecx>, TabSpace *Destination@<^0>);"
-    procedure AppendShipPathArc(Destination: TPointF); // @addr $69B968 @ida "void __usercall $name(TfAB *Self@<eax>, TPointF *Destination@<edx>);"
-    procedure AppendShipPathLine(Destination: TPointF); // @addr $69BC68 @ida "void __usercall $name(TfAB *Self@<eax>, TPointF *Destination@<edx>);"
-    procedure AppendShipPath(Destination: TPointF); // @addr $69BF14 @ida "void __usercall $name(TfAB *Self@<eax>, TPointF *Destination@<edx>);"
-    procedure UpdateShipPathImages; // @addr $69C56C
-    procedure RebuildShipPath; // @addr $69C1FC
-    procedure BuildShipPathImages; // @addr $69C268
-    procedure ShowSpaceInfo(Space: TabSpace); // @addr $69C8FC
-    procedure ShowItemInfo(Item: TabItem); // @addr $69D928
+    procedure ClearOverlaySegments; // @addr $692698
+    function ScreenPointToSphere(Point: TPoint; var Longitude: Double; var PolarAngle: Double): Boolean; // @addr $6926F0 @ida "bool __userpurge $name@<al>(TfAB *Self@<eax>, TPoint *Point@<edx>, double *Longitude@<ecx>, double *PolarAngle@<^0>);"
+    procedure UpdateWeaponPanel; // @addr $6928BC
+    procedure WeaponStateChanged(Sender: TObjectGI); // @addr $693650
+    procedure ClearWeaponPanel; // @addr $693AA8
+    procedure UpdateWeaponHighlights(Force: Boolean); // @addr $693CC4
+    procedure WeaponSelect(Sender: TObjectGI); // @addr $6945AC
+    procedure ToggleWeaponGroup(Sender: TObjectGI); // @addr $694604
+    procedure WeaponButtonClick(Sender: TObjectGI); // @addr $694700
+    procedure NormalizeWeaponSelection; // @addr $69471C
     procedure UpdateAutopilotButtons; // @addr $694878
     procedure ToggleAutopilot(Sender: TObjectGI); // @addr $6948B4
-    procedure ResetBattleControls; // @addr $6965F4
-    procedure BeginMapTransition; // @addr $6966DC
-    procedure CancelCargoPickup; // @addr $69E7B4
-    procedure PickUpItem(Item: TabItem); // @addr $69EBE0
-    procedure ShowVictory; // @addr $69F02C
-    procedure CloseVictory(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $69F518
-    procedure ClearEnemyStatus(Index: Integer); // @addr $69A450
-    procedure ClearTrackedShipStatus(Index: Integer); // @addr $69A524
-    procedure ClearShipPath; // @addr $69C6B4
-    procedure DrawFrame; override; // @addr $69B6BC
-    procedure OnOpen; override; // @addr $68FDA0
-    procedure OnClose; override; // @addr $690EC0
-    procedure SelectMusic; override; // @addr $69F59C
-    procedure InitializeLayout; override; // @addr $68EE7C
-    procedure ABSpaceBuild(GridSize: Integer; Angle: Single); // @addr 0x6952F0 @ida "void __userpurge $name(TfAB *Self@<eax>, int GridSize@<edx>, float Angle@<^0>);"
-    procedure WorldImageCycleComplete(Sender: TObjectGI); // @addr $69B92C
-    procedure ClearOverlaySegments; // @addr $692698
+    procedure TogglePause(Sender: TObjectGI); // @addr $6948EC
+    procedure ReportSurvivingShips; // @addr $694998
     procedure ClearBattle; // @addr $694B58
     procedure ClearMap; // @addr $694BD0
     procedure LoadMap(Buffer: TBufEC; LoadPolygons: Boolean); // @addr $694C20
@@ -179,8 +147,46 @@ type
     procedure LoadMapFile(Path: WideString; LoadPolygons: Boolean); // @addr $694ED4
     procedure ClearGrid; // @addr $695000
     procedure BuildGrid; // @addr $69506C
-    procedure ScrollMapTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $699B54
+    procedure ABSpaceBuild(GridSize: Integer; Angle: Single); // @addr 0x6952F0 @ida "void __userpurge $name(TfAB *Self@<eax>, int GridSize@<edx>, float Angle@<^0>);"
+    procedure ResetBattleControls; // @addr $6965F4
+    procedure BeginMapTransition; // @addr $6966DC
+    procedure EnterMapView; // @addr $696754
+    procedure EnterCurrentSpace; // @addr $696B68
+    procedure AdvanceMapColors; // @addr $6978E0
     procedure TimerTakt(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x6979A4
+    procedure ScrollMapTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $699B54
+    procedure FinishCampaignTransition; // @addr $699DE8
+    procedure InvalidateFrame; // @addr $699FE4
+    procedure DrawShipHealthBars; // @addr $69A06C
+    procedure ClearEnemyStatus(Index: Integer); // @addr $69A450
+    procedure ClearTrackedShipStatus(Index: Integer); // @addr $69A524
+    procedure UpdateShipStatusIcons; // @addr $69A598
+    procedure WorldImageCycleComplete(Sender: TObjectGI); // @addr $69B92C
+    procedure AppendShipPathArc(Destination: TPointF); // @addr $69B968 @ida "void __usercall $name(TfAB *Self@<eax>, TPointF *Destination@<edx>);"
+    procedure AppendShipPathLine(Destination: TPointF); // @addr $69BC68 @ida "void __usercall $name(TfAB *Self@<eax>, TPointF *Destination@<edx>);"
+    procedure AppendShipPath(Destination: TPointF); // @addr $69BF14 @ida "void __usercall $name(TfAB *Self@<eax>, TPointF *Destination@<edx>);"
+    procedure BuildSpaceRoute(Route: TList; Origin: TabSpace; Destination: TabSpace); // @addr $69BF98 @ida "void __userpurge $name(TfAB *Self@<eax>, TList *Route@<edx>, TabSpace *Origin@<ecx>, TabSpace *Destination@<^0>);"
+    procedure RebuildShipPath; // @addr $69C1FC
+    procedure BuildShipPathImages; // @addr $69C268
+    procedure UpdateShipPathImages; // @addr $69C56C
+    procedure ClearShipPath; // @addr $69C6B4
+    procedure BeginKellerDialogTransition; // @addr $69C730
+    procedure BeginBattleExit; // @addr $69C750
+    procedure ShowSpaceInfo(Space: TabSpace); // @addr $69C8FC
+    procedure HideObjectInfo; // @addr $69D8A4
+    procedure ShowItemInfo(Item: TabItem); // @addr $69D928
+    procedure CancelCargoPickup; // @addr $69E7B4
+    procedure OpenShipEquipment(Sender: TObjectGI); // @addr $69E838
+    procedure SyncWeaponInventory; // @addr $69EA20
+    procedure PickUpItem(Item: TabItem); // @addr $69EBE0
+    function RandomRange(BoundA: Integer; BoundB: Integer): Integer; // @addr $69EE78
+    function RandomFloat(BoundA: Double; BoundB: Double): Double; // @addr $69EF04 @ida "double __userpurge $name@<st0>(TfAB *Self@<eax>, double BoundA@<^8>, double BoundB@<^0>);"
+    procedure UpdateHelp(Sender: TObjectGI; Show: Boolean); // @addr $69EF98
+    procedure ControlMouseEnter(Sender: TObjectGI); // @addr $69EFD8
+    procedure ControlMouseLeave(Sender: TObjectGI); // @addr $69EFF8
+    procedure HideHelp; // @addr $69F010
+    procedure ShowVictory; // @addr $69F02C
+    procedure CloseVictory(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $69F518
   end;
 
 var
@@ -189,8 +195,7 @@ var
 
 implementation
 
-uses aKling, Windows, SysUtils, Math, GI_Tail, ab_Global, GlobalsV, GR_Main, GR_Music, GI_Main, ab_WorldImage, ab_Ship, aConst, aItem, aPlayer, aGalaxy,
-  EC_CacheBuf, GR_DX, GR_Rect, GI_MultiImage, ab_Polygon, ab_StopLine, ab_WorldLine, ab_Object, ab_ShipAI, ab_W, aSaveLoad, GI_MessageBox, EC_BlockPar, SE_Process, SE_Ship2, SE_Ruins, ab_Hit, aShip, abWall, Globals, fShip2, fTalk, fStarMap, ThreadCalc, aCalc, aGalaxyEvent, aTranclucator, EC_Str, GI_RotateImage5, GI_GraphBuf, aPlanet, aRuins, SE_Star, SE_Planet;
+uses GI_GI, aKling, Windows, SysUtils, Math, GI_Tail, ab_Global, GlobalsV, GR_Main, GR_Music, GI_Main, ab_WorldImage, ab_Ship, aConst, aPlayer, aGalaxy, EC_CacheBuf, GR_DX, GR_Rect, GI_MultiImage, ab_Polygon, ab_StopLine, ab_WorldLine, ab_Object, ab_ShipAI, ab_W, aSaveLoad, GI_MessageBox, EC_BlockPar, SE_Process, SE_Ship2, SE_Ruins, ab_Hit, aShip, abWall, Globals, fShip2, fTalk, fStarMap, ThreadCalc, aCalc, aGalaxyEvent, aTranclucator, EC_Str, GI_RotateImage5, GI_GraphBuf, aPlanet, aRuins, SE_Star, SE_Planet;
 
 
 { @routine $68ED94 TfAB_Create }

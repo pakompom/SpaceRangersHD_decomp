@@ -16,6 +16,7 @@ type
     EventCount: Integer; // @offset 0x18
     Events: array of TEvent; // @offset 0x1C  Owned, one-based dynamic array.
     UseEventExpression: Boolean; // @offset 0x20
+    Gap21: array[0..2] of Byte; { @offset 33 }
     NextEventIndex: Integer; // @offset 0x24
     EventExpression: TTextField; // @offset 0x28
     IsDeath: Boolean; // @offset 0x2C
@@ -23,6 +24,7 @@ type
     IsStart: Boolean; // @offset 0x2E
     IsSuccess: Boolean; // @offset 0x2F
     IsFailure: Boolean; // @offset 0x30
+    Gap31: array[0..2] of Byte; { @offset 49 }
     VisitLimit: Integer; // @offset 0x34
     VisitCount: Integer; // @offset 0x38
     Sequence: TSequence; // @offset 0x3C
@@ -33,22 +35,22 @@ type
     function GetParameterChangeCount: Integer; // @addr 0x4E1B90
     function GetParameterChange(Index: Integer): TParameterDelta; // @addr 0x4E1BAC @note "Index is one-based."
     procedure AddParameterChange(Change: TParameterDelta); // @addr 0x4E1BD4
-    function FindParameterChange(ParameterIndex: Integer): TParameterDelta; // @addr 0x4E1CF0
-    procedure PruneParameterChanges(Parameters: TList); // @addr 0x4E1C68 @note "Removed entries are not freed."
     procedure ApplyParameterChanges(var Parameters: TList); // @addr 0x4E1BF4 @note "Evaluates every expression before applying any change."
+    procedure PruneParameterChanges(Parameters: TList); // @addr 0x4E1C68 @note "Removed entries are not freed."
+    function FindParameterChange(ParameterIndex: Integer): TParameterDelta; // @addr 0x4E1CF0
     procedure AddEvent; // @addr 0x4E1D4C
     procedure RemoveLastEvent; // @addr 0x4E1F8C @note "Retains at least one event."
-    function SelectEvent(var Parameters: TList): TEvent; // @addr 0x4E3020 @note "Expression selection falls back to random choice."
     procedure LoadFromReader(Reader: TBufEC); // @addr 0x4E1FDC @note "Location format used by quest versions 1111111126 and later."
-    procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x4E2EEC @note "Quest versions 1111111111..1111111114."
-    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x4E2DB8 @note "Quest version 1111111115."
-    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x4E2C20 @note "Quest version 1111111116."
-    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x4E2A88 @note "Quest versions 1111111117..1111111118."
-    procedure LoadLegacyV4FromReader(Reader: TBufEC); // @addr 0x4E28E0 @note "Quest versions 1111111119..1111111120."
-    procedure LoadLegacyV5FromReader(Reader: TBufEC); // @addr 0x4E272C @note "Quest versions 1111111121..1111111122."
-    procedure LoadLegacyV6FromReader(Reader: TBufEC); // @addr 0x4E2578 @note "Quest version 1111111123."
-    procedure LoadLegacyV7FromReader(Reader: TBufEC); // @addr 0x4E23C4 @note "Quest version 1111111124."
     procedure LoadLegacyV8FromReader(Reader: TBufEC); // @addr 0x4E21D4 @note "Quest version 1111111125; repeated parameter indices overwrite earlier changes."
+    procedure LoadLegacyV7FromReader(Reader: TBufEC); // @addr 0x4E23C4 @note "Quest version 1111111124."
+    procedure LoadLegacyV6FromReader(Reader: TBufEC); // @addr 0x4E2578 @note "Quest version 1111111123."
+    procedure LoadLegacyV5FromReader(Reader: TBufEC); // @addr 0x4E272C @note "Quest versions 1111111121..1111111122."
+    procedure LoadLegacyV4FromReader(Reader: TBufEC); // @addr 0x4E28E0 @note "Quest versions 1111111119..1111111120."
+    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x4E2A88 @note "Quest versions 1111111117..1111111118."
+    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x4E2C20 @note "Quest version 1111111116."
+    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x4E2DB8 @note "Quest version 1111111115."
+    procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x4E2EEC @note "Quest versions 1111111111..1111111114."
+    function SelectEvent(var Parameters: TList): TEvent; // @addr 0x4E3020 @note "Expression selection falls back to random choice."
   end;
 
 implementation

@@ -20,32 +20,29 @@ type
     ActionRange: Integer; // @offset 0x44
     ActionColor: Cardinal; // @offset 0x48
     SystemRadius: Integer; // @offset $4C
+    procedure OpenSpace(MapPanel: TPanelGI; Screen: TMessageLoopGI); virtual; // @addr 0x7CD624 @slot 0x00
+    procedure BindMinimap(Control: TObjectGI); virtual; // @addr 0x7CD69C @slot 0x04
+    procedure CloseSpace; virtual; // @addr 0x7CD750 @slot 0x08
+    procedure LoadFromBlock(Block: TBlockParEC); virtual; // @addr 0x7CE2CC @slot 0x0C
 
     constructor Create(const ConfigName: WideString); // @addr 0x7CD3E0 @ida "TProcessSE *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *ConfigName@<ecx>);"
     destructor Destroy; override; // @addr 0x7CD4A0 @ida "void __usercall $name(TProcessSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AddObject(Obj: TObjectSE); // @addr 0x7CD550 @note "Retains Obj and links it into the process list; does not attach it to Space."
     procedure RemoveObject(Obj: TObjectSE); // @addr 0x7CD5AC @note "Unlinks and releases Obj."
-    procedure OpenSpace(MapPanel: TPanelGI; Screen: TMessageLoopGI); virtual; // @addr 0x7CD624 @slot 0x00
-    procedure BindMinimap(Control: TObjectGI); virtual; // @addr 0x7CD69C @slot 0x04
-    procedure CloseSpace; virtual; // @addr 0x7CD750 @slot 0x08
     function IsSpaceOpen: Boolean; // @addr 0x7CD78C
-    procedure PopulateAmbientObjects(Radius, BackgroundImage: Integer; Seed: Cardinal); // @addr $7CD7B0
+    procedure PopulateAmbientObjects(Radius: Integer; BackgroundImage: Integer; Seed: Cardinal); // @addr $7CD7B0
     procedure StartBackgroundEffects; // @addr $7CDF10
     procedure StopBackgroundEffects; // @addr $7CDF94
     procedure AdvanceBackgroundEffects(Timer: PSpaceTimerSE; UserData: Integer); // @addr $7CE014
-    function SelectBackgroundAnimation: WideString; // @addr $7CE1B0 @ida "void __usercall $name(TProcessSE *Self@<eax>, unsigned __int16 **Result@<edx>);"
     procedure UpdateViewRect; // @addr $7CE170
-    procedure LoadFromBlock(Block: TBlockParEC); virtual; // @addr 0x7CE2CC @slot 0x0C
+    function SelectBackgroundAnimation: WideString; // @addr $7CE1B0 @ida "void __usercall $name(TProcessSE *Self@<eax>, unsigned __int16 **Result@<edx>);"
   end;
-
-function CreateSpaceObjectByName(const ClassName, GraphKey: WideString; UnusedPosition: TPoint): TObjectSE; // @addr 0x7CE410 @ida "TObjectSE *__usercall $name@<eax>(unsigned __int16 *ClassName@<eax>, unsigned __int16 *GraphKey@<edx>, TPoint *UnusedPosition@<ecx>);" @note "Film-tag factory; copies the eight-byte point and forwards it to the selected constructor. Returns nil for an unknown case-sensitive tag."
+function CreateSpaceObjectByName(const ClassName: WideString; const GraphKey: WideString; UnusedPosition: TPoint): TObjectSE; // @addr 0x7CE410 @ida "TObjectSE *__usercall $name@<eax>(unsigned __int16 *ClassName@<eax>, unsigned __int16 *GraphKey@<edx>, TPoint *UnusedPosition@<ecx>);" @note "Film-tag factory; copies the eight-byte point and forwards it to the selected constructor. Returns nil for an unknown case-sensitive tag."
 function ClassSEtoName(Obj: TObjectSE): WideString; // @addr 0x7CE860 @ida "void __usercall $name(TObjectSE *Obj@<eax>, unsigned __int16 **Result@<edx>);" @note "Returns the film type tag; raises for an unsupported scene class."
 
 implementation
 
-uses Windows, SysUtils, Math, GR_Main, GlobalsV, Globals, aGalaxy, aMyFunction, EC_Str, GI_Main,
-  SE_Comet, SE_Angel, SE_Meteorite, SE_Star, SE_StarsField, SE_Planet, SE_Sputnik, SE_Asteroid, SE_Hole, SE_Ruins,
-  SE_Ship2, SE_Container, SE_Laser, SE_Anim, SE_BGObj, SE_Weapon, SE_GAIEffect, SE_Gate, SE_Missile;
+uses Windows, SysUtils, Math, GR_Main, GlobalsV, Globals, aGalaxy, aMyFunction, EC_Str, GI_Main, SE_Comet, SE_Angel, SE_Meteorite, SE_Star, SE_StarsField, SE_Planet, SE_Sputnik, SE_Asteroid, SE_Hole, SE_Ruins, SE_Ship2, SE_Container, SE_Laser, SE_Anim, SE_BGObj, SE_Weapon, SE_GAIEffect, SE_Gate, SE_Missile;
 
 { @routine $7CD3E0 TProcessSE_Create }
 constructor TProcessSE.Create(const ConfigName: WideString);

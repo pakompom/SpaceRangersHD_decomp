@@ -17,13 +17,16 @@ type
     VictoryAchieved: Boolean; // @offset 0x04
     Disqualified: Boolean; // @offset 0x05
     DifficultyLevels: array[0..7] of Byte; // @offset 0x06
+    GapE: array[0..1] of Byte; { @offset 14 }
     DifficultyPercent: Integer; // @offset 0x10
     PlayerName: WideString; // @offset 0x14
     PortraitFaceId: Integer; // @offset 0x18
     PilotRace: Byte; // @offset 0x1C
+    Gap1D: array[0..2] of Byte; { @offset 29 }
     FinishedTurn: Integer; // @offset 0x20
     Rank: Byte; // @offset 0x24
     PirateRank: Byte; // @offset 0x25
+    Gap26: array[0..1] of Byte; { @offset 38 }
     OtherShipKillCount: Integer; // @offset 0x28
     PirateKillCount: Integer; // @offset 0x2C
     DominatorKillCount: Integer; // @offset 0x30
@@ -36,6 +39,7 @@ type
     AwardIds: array of Byte; // @offset 0x4C
     TotalExperience: Integer; // @offset 0x50
     SkillLevels: array[0..5] of Byte; // @offset 0x54
+    Gap5A: array[0..1] of Byte; { @offset 90 }
     GenerationSeed: Integer; // @offset 0x5C
     ScoreTags: TBufEC; // @offset 0x60  Owned buffer.
     QuestResults: array of TScoreQuestResult; // @offset 0x64
@@ -47,6 +51,7 @@ type
     PirateEndingState: Byte; // @offset 0x73
     TotalScore: Integer; // @offset 0x74
     Exported: Boolean; // @offset 0x78  Session-only; not serialized.
+    Gap79: array[0..2] of Byte; { @offset 121 }
 
     constructor Create; // @addr 0x6B7CB4 @ida "TfScoreUnit *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x6B7D08 @ida "void __usercall $name(TfScoreUnit *Self@<eax>, __int8 DestroyFlags@<dl>);"
@@ -62,13 +67,10 @@ type
   public
     Entries: TList; // @offset 0xD0  Owned TfScoreUnit objects; table capacity is 11.
     SelectedIndex: Integer; // @offset 0xD4
-
-    constructor Create; // @addr 0x6BB20C @ida "TfScore *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x6BB264 @ida "void __usercall $name(TfScore *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr 0x6BB2AC @slot 0x30
     procedure OnOpen; override; // @addr 0x6BB528 @slot 0x1C @note "Releases the active galaxy and memory save snapshot."
     procedure OnClose; override; // @addr 0x6BC344 @slot 0x20
     procedure SelectMusic; override; // @addr 0x6BFBFC @slot 0x28
+    procedure InitializeLayout; override; // @addr 0x6BB2AC @slot 0x30
     procedure SortAndTrimEntries; // @addr 0x6B96F4 @note "Keeps 11 entries. Equal-score comparison only favors an earlier finish when candidate difficulty is at least the incumbent's; this is not a lexicographic comparison."
     procedure InitializeDefaultEntry(Index: Integer; var Entry: TfScoreUnit); // @addr 0x6B97FC @note "Index must be 0..10; Entry must already be allocated."
     procedure CreateDefaultTable; // @addr 0x6BA834
@@ -78,6 +80,9 @@ type
     procedure LoadTableFromDisk; // @addr 0x6BAC3C @note "Appends to Entries; the caller must clear it first. Reads file version 2 and verifies its checksum."
     procedure ReloadTable; // @addr 0x6BAEFC @note "Clears Entries, loads score.dat when present, otherwise creates defaults."
     procedure SaveTableToDisk; // @addr 0x6BAFA8 @note "Replaces the table with defaults if its count is not 11."
+
+    constructor Create; // @addr 0x6BB20C @ida "TfScore *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x6BB264 @ida "void __usercall $name(TfScore *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure EntryMouseEnter(Sender: TObjectGI); // @addr 0x6BC3D0
     procedure EntryMouseLeave(Sender: TObjectGI); // @addr 0x6BC578
     procedure DeleteEntryClicked(Sender: TObjectGI); // @addr 0x6BC720
@@ -94,9 +99,7 @@ type
 
 implementation
 
-uses aKling, SysUtils, Windows, Math, EC_File, EC_Str, GR_Main, GlobalsV, Globals,
-  aGalaxy, SimpleSteamApi, aConst, aMyFunction, aRanger, aShip, Achievements,
-  GI_GraphButton, GI_Image, GI_Label, GI_Panel, GI_MessageBox, aSaveLoad, GI_GAI, ExceptionInfo;
+uses GI_Main, aKling, SysUtils, Windows, Math, EC_File, EC_Str, GR_Main, GlobalsV, Globals, aGalaxy, SimpleSteamApi, aConst, aMyFunction, aRanger, aShip, Achievements, GI_GraphButton, GI_Image, GI_Label, GI_Panel, GI_MessageBox, aSaveLoad, GI_GAI, ExceptionInfo;
 
 { @routine $6B7CB4 TfScoreUnit_Create }
 constructor TfScoreUnit.Create;

@@ -14,16 +14,16 @@ type
     Phase: Integer; // @offset $B8  0 launch, 1 armed, 2 explosion.
     ExpireTick: Integer; // @offset $BC
     ArmTick: Integer; // @offset $C0
+    procedure Advance; override; // @addr $561B08
+    procedure UpdateVisuals; override; // @addr $561E1C
     constructor Create; // @addr $5618D0 @ida "TabW02 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $561954 @ida "void __usercall $name(TabW02 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $5619AC @ida "void __userpurge $name(TabW02 *Self@<eax>, TabObject *Owner@<edx>, int Amount@<ecx>, float Offset@<^0>);"
-    procedure Advance; override; // @addr $561B08
-    procedure UpdateVisuals; override; // @addr $561E1C
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
 { @routine $5618D0 TabW02_Create }
 constructor TabW02.Create;

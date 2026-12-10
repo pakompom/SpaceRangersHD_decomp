@@ -9,23 +9,26 @@ uses EC_Buf, EC_Struct, GI_PolyLine, GI_Tail, ab_Global, ab_WorldImage, ab_World
 
 type
   PabStopPoint = ^TabStopPoint;
+
+  PabStopLine = ^TabStopLine;
   TabStopPoint = record // @size $70
     Prev: PabStopPoint; // @offset $00
     Next: PabStopPoint; // @offset $04
     Longitude: Double; // @offset $08
     PolarAngle: Double; // @offset $10
     Radius: Single; // @offset $18
+    Gap1C: array[0..3] of Byte; { @offset 28 }
     Position: TVector3D; // @offset $20
     ScreenX: Integer; // @offset $38
     ScreenY: Integer; // @offset $3C
     Projected: Boolean; // @offset $40
+    Gap41: array[0..2] of Byte; { @offset 65 }
     Kind: Integer; // @offset $44  Set to 1 by the latitude-ring builder; wider meaning unresolved.
     WorldImage: PabWorldImage; // @offset $48
+    Gap4C: array[0..7] of Byte; { @offset 76 }
     Segments: array[0..3] of PPolyLineSegmentGI; // @offset $54
+    Gap64: array[0..11] of Byte; { @offset 100 }
   end;
-  TabStopPointArray = array of PabStopPoint;
-
-  PabStopLine = ^TabStopLine;
   TabStopLine = record // @size $34
     Prev: PabStopLine; // @offset $00
     Next: PabStopLine; // @offset $04
@@ -38,31 +41,10 @@ type
     WorldLine: PabWorldLine; // @offset $20
     Collidable: Boolean; // @offset $24
     Visible: Boolean; // @offset $25
+    Gap26: array[0..1] of Byte; { @offset 38 }
     Segments: array[0..1] of PPolyLineSegmentGI; // @offset $28
+    Gap30: array[0..3] of Byte; { @offset 48 }
   end;
-
-procedure ab_StopPoint_Clear; // @addr $68A560
-function ab_StopPoint_Add: PabStopPoint; // @addr $68A598 @note "Allocates and links a node owned by the world list."
-procedure ab_StopPoint_Delete(Point: PabStopPoint); // @addr $68A66C
-procedure ab_StopPoint_UpdatePosition(Point: PabStopPoint); // @addr $68A75C @note "Nil updates every point."
-procedure ab_StopPoint_ClearImages; // @addr $68A834
-procedure ab_StopPoint_ClearSegments(Point: PabStopPoint); // @addr $68A874
-procedure ab_StopPoint_BuildIndex; // @addr $68A8C4
-procedure ab_StopPoint_ClearIndex; // @addr $68A92C
-function ab_StopPoint_Count: Integer; // @addr $68A940
-procedure ab_StopLine_Clear; // @addr $68A974
-function ab_StopLine_Add: PabStopLine; // @addr $68A9A8 @note "Allocates and links a node owned by the world list."
-procedure ab_StopLine_Delete(Line: PabStopLine); // @addr $68AA84
-procedure ab_StopLine_AddLatitude(PolarAngle, Step: Double); // @addr $68AB30 @ida "void __userpurge $name(double PolarAngle@<^8>, double Step@<^0>);"
-procedure ab_StopLine_UpdateWorldLines; // @addr $68AC14
-procedure ab_StopLine_UpdateColors; // @addr $68ACF8
-procedure ab_StopLine_ClearSegments(Line: PabStopLine); // @addr $68AD48
-procedure ab_StopLine_PrepareCollision(Line: PabStopLine); // @addr $68AD98 @note "Empty in this native version."
-procedure ab_StopLine_BuildCollisionList; // @addr $68ADA4
-function ab_StopLine_ReflectMovement(Source, Target: TSphericalBearingState; var HeadingDelta, Speed, UnusedResult: Double): Boolean; // @addr $68AF6C @ida "bool __userpurge $name@<al>(TSphericalBearingState *Source@<eax>, TSphericalBearingState *Target@<edx>, double *HeadingDelta@<ecx>, double *Speed@<^4>, double *UnusedResult@<^0>);"
-procedure ab_StopLine_GetDistances(Source: TSphericalBearingState; var ForwardDistance, BackwardDistance: Double); // @addr $68B5CC @ida "void __usercall $name(TSphericalBearingState *Source@<eax>, double *ForwardDistance@<edx>, double *BackwardDistance@<ecx>);"
-function ab_StopLine_IsBlocked(SourceLongitude, SourcePolarAngle, TargetLongitude, TargetPolarAngle: Double): Boolean; // @addr $68B9E8 @ida "bool __userpurge $name@<al>(double SourceLongitude@<^24>, double SourcePolarAngle@<^16>, double TargetLongitude@<^8>, double TargetPolarAngle@<^0>);"
-procedure ab_StopLine_Load(Buffer: TBufEC); // @addr $68BA60
 
 var
   StopPointHeap: Cardinal = 0; // @addr $87B80C
@@ -76,12 +58,41 @@ var
   FirstCollisionLine: PabStopLine = nil; // @addr $87B82C
   StopPointIndex: array of PabStopPoint; // @addr $889CD8
 
+procedure ab_StopPoint_Clear; // @addr $68A560
+function ab_StopPoint_Add: PabStopPoint; // @addr $68A598 @note "Allocates and links a node owned by the world list."
+procedure ab_StopPoint_Delete(Point: PabStopPoint); // @addr $68A66C
+procedure ab_StopPoint_UpdatePosition(Point: PabStopPoint); // @addr $68A75C @note "Nil updates every point."
+procedure ab_StopPoint_ClearImages; // @addr $68A834
+procedure ab_StopPoint_ClearSegments(Point: PabStopPoint); // @addr $68A874
+procedure ab_StopPoint_BuildIndex; // @addr $68A8C4
+procedure ab_StopPoint_ClearIndex; // @addr $68A92C
+function ab_StopPoint_Count: Integer; // @addr $68A940
+procedure ab_StopLine_Clear; // @addr $68A974
+function ab_StopLine_Add: PabStopLine; // @addr $68A9A8 @note "Allocates and links a node owned by the world list."
+procedure ab_StopLine_Delete(Line: PabStopLine); // @addr $68AA84
+procedure ab_StopLine_AddLatitude(PolarAngle: Double; Step: Double); // @addr $68AB30 @ida "void __userpurge $name(double PolarAngle@<^8>, double Step@<^0>);"
+procedure ab_StopLine_UpdateWorldLines; // @addr $68AC14
+procedure ab_StopLine_UpdateColors; // @addr $68ACF8
+procedure ab_StopLine_ClearSegments(Line: PabStopLine); // @addr $68AD48
+procedure ab_StopLine_PrepareCollision(Line: PabStopLine); // @addr $68AD98 @note "Empty in this native version."
+procedure ab_StopLine_BuildCollisionList; // @addr $68ADA4
+function ab_StopLine_ReflectMovement(Source: TSphericalBearingState; Target: TSphericalBearingState; var HeadingDelta: Double; var Speed: Double; var UnusedResult: Double): Boolean; // @addr $68AF6C @ida "bool __userpurge $name@<al>(TSphericalBearingState *Source@<eax>, TSphericalBearingState *Target@<edx>, double *HeadingDelta@<ecx>, double *Speed@<^4>, double *UnusedResult@<^0>);"
+procedure ab_StopLine_GetDistances(Source: TSphericalBearingState; var ForwardDistance: Double; var BackwardDistance: Double); // @addr $68B5CC @ida "void __usercall $name(TSphericalBearingState *Source@<eax>, double *ForwardDistance@<edx>, double *BackwardDistance@<ecx>);"
+function ab_StopLine_IsBlocked(SourceLongitude: Double; SourcePolarAngle: Double; TargetLongitude: Double; TargetPolarAngle: Double): Boolean; // @addr $68B9E8 @ida "bool __userpurge $name@<al>(double SourceLongitude@<^24>, double SourcePolarAngle@<^16>, double TargetLongitude@<^8>, double TargetPolarAngle@<^0>);"
+procedure ab_StopLine_Load(Buffer: TBufEC); // @addr $68BA60
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TabStopPointArray = array of PabStopPoint;
+{$ENDIF}
+
 implementation
 
 // @unit-initialization $8758E8
 // @unit-finalization $68BBA4
 
-uses Windows, SysUtils, Math, EC_Mem, Globals, GlobalsV;
+uses aMyFunction, Windows, SysUtils, Math, EC_Mem, Globals, GlobalsV;
 
 { @routine $68A560 ab_StopPoint_Clear }
 procedure ab_StopPoint_Clear;

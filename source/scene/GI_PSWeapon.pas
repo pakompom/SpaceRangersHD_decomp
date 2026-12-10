@@ -11,12 +11,12 @@ type
     TargetPoint: TPoint; // @offset $120
     RemainingTicks: Integer; // @offset 0x128
     LifetimeTicks: Integer; // @offset 0x12C
-
-    constructor Create(Owner: TObjectGI); // @addr 0x4EB9C4 @ida "TPSWeaponGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     procedure SetTargetPoint(Point: TPoint); virtual; abstract; // @slot $C8 @ida "void __usercall $name(TPSWeaponGI *Self@<eax>, TPoint *Point@<edx>);"
     procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); virtual; abstract; // @slot $CC
-    function IsFinished: Boolean; // @addr $4EBA2C
     function GetElapsedTicks: Integer; virtual; // @addr 0x4EBA4C @slot 0xD0 @note "Returns LifetimeTicks minus RemainingTicks without clamping."
+
+    constructor Create(Owner: TObjectGI); // @addr 0x4EB9C4 @ida "TPSWeaponGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
+    function IsFinished: Boolean; // @addr $4EBA2C
     function SampleGradientColor(const ColorValues: array of Single; Phase: Single): Cardinal; // @addr 0x4EBA74 @ida "unsigned int __userpurge $name@<eax>(TPSWeaponGI *Self@<eax>, float *ColorValues@<edx>, int ColorValuesHigh@<ecx>, float Phase@<^0>);" @note "Cyclic interpolation of normalized RGB triples in the current pixel format. Requires at least one triple and nonnegative Phase; trailing incomplete triples are ignored."
   end;
 

@@ -9,15 +9,17 @@ type
   TabShip = class(TabHit) // @size $2E0
   public
     Visual: TObjectSE; // @offset $D0
+    VisualDiameter: Integer; // @offset $D4
     OffscreenMarker: TObjectSE; // @offset $D8
     OffscreenLabel: TObjectGI; // @offset $DC
-    VisualDiameter: Integer; // @offset $D4
     Enemies: TList; // @offset $E0
     InitialEnemies: TList; // @offset $E4
     TrackedShips: TList; // @offset $E8
+    GapEC: array[0..3] of Byte; { @offset 236 }
     TurnSpeed: Double; // @offset $F0
     TurnInput: Double; // @offset $F8
     WeaponCount: Integer; // @offset $100
+    Gap104: array[0..3] of Byte; { @offset 260 }
     Weapons: array[0..4] of TabWeapon; // @offset $108
     PrimaryWeapon: Integer; // @offset $1F8
     SecondaryWeapon: Integer; // @offset $1FC
@@ -27,23 +29,33 @@ type
     LastSecondaryFireTick: Integer; // @offset $20C
     BonusTicks: array[0..7] of Integer; // @offset $210  Repair, speed, slow, weapon lock, damage, recharge, shield, invisibility.
     RevealTicks: Integer; // @offset $230
+    Gap234: array[0..3] of Byte; { @offset 564 }
     OuterAvoidanceDistance: Double; // @offset $238
     MiddleAvoidanceDistance: Double; // @offset $240
     InnerAvoidanceDistance: Double; // @offset $248
     NextObstacleScanTick: Integer; // @offset $250
+    Gap254: array[0..3] of Byte; { @offset 596 }
     ObstacleDistances: array[0..7] of Double; // @offset $258
     ObstacleLevels: array[0..7] of Integer; // @offset $298
     EncounterTag: Integer; // @offset $2B8 Population tag; native campaign encounters set 1.
     TickCounter: Integer; // @offset $2BC  Modulo-10000 per-ship tick counter.
     ConvertedFromGameShip: Boolean; // @offset $2C0 Marks a converted game ship ($63D5FA); preserves copied health and weapons during encounter setup.
     RandomRewardsDisabled: Boolean; // @offset $2C1 Scripted ships disable random rewards unless the reward argument is -1 ($63D40D).
+    Gap2C2: array[0..1] of Byte; { @offset 706 }
     SpawnGraphKey: WideString; // @offset $2C4 CreateABShip graph argument; consumed by PopulateScriptedEncounter.
     ScriptLabel: WideString; // @offset $2C8 Label included in LabeledShipKilledInAB / LabeledShipSurvivedInAB events.
     RewardObject: TObject; // @offset $2CC Owned until transferred as a reward. The script API also accepts unchecked objects ($63D431/$63D43F).
     Team: Byte; // @offset $2D0 Scripted encounter allegiance; 1 joins the player.
+    Gap2D1: array[0..2] of Byte; { @offset 721 }
     HealthScalePercent: Integer; // @offset $2D4 Scripted encounter health multiplier.
     DamageScalePercent: Integer; // @offset $2D8 Scripted encounter weapon damage multiplier.
     HasFiredWeapon: Boolean; // @offset $2DC Set by firing; retained for the no-shots victory check.
+    Gap2DD: array[0..2] of Byte; { @offset 733 }
+    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $688438
+    procedure UpdateState; override; // @addr $688E34
+    procedure Advance; override; // @addr $689170
+    procedure UpdateVisuals; override; // @addr $6894B0
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $6881F4
     constructor Create; // @addr $687A68 @ida "TabShip *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $687B90 @ida "void __usercall $name(TabShip *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure CreateShipVisual(const GraphKey: WideString; Diameter: Integer); // @addr $687F38
@@ -70,27 +82,20 @@ type
     procedure AddWeapon(Kind: Integer); // @addr $688DEC
     procedure UpdateAvoidanceDistances; // @addr $689F78
     procedure UpdateObstacleSensors; // @addr $68A090
-    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $688438
-    procedure UpdateState; override; // @addr $688E34
-    procedure Advance; override; // @addr $689170
-    procedure UpdateVisuals; override; // @addr $6894B0
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $6881F4
   end;
-
-procedure ab_Ship_RepelOverlaps; // @addr $68A2C0
 
 var
   PlayerArcadeShip: TabShip = nil; // @addr $87B800
   KellerArcadeShip: TabShip = nil; // @addr $87B804
   KellerAuxiliaryShip: TabShip = nil; // @addr $87B808 Keeps Keller alive while present; exact visual role under review.
-
-var
   ArcadePaused: Boolean; // @addr $889CD4
   ArcadePauseWithShift: Boolean; // @addr $889CD5
 
+procedure ab_Ship_RepelOverlaps; // @addr $68A2C0
+
 implementation
 
-uses aItem, aConst, Math, EC_Struct, aMyFunction, GR_Main, GlobalsV, SE_Process, SE_Ship2, SE_Ruins, ab_MainForm, ab_StopLine, ab_Zone, abWall, ab_ShipAI, aPlayer, aShip, aGalaxy;
+uses Globals, Types, ab_Space, aItem, aConst, Math, EC_Struct, aMyFunction, GR_Main, GlobalsV, SE_Process, SE_Ship2, SE_Ruins, ab_MainForm, ab_StopLine, ab_Zone, abWall, ab_ShipAI, aPlayer, aShip, aGalaxy;
 
 { @routine $687A68 TabShip_Create }
 constructor TabShip.Create;

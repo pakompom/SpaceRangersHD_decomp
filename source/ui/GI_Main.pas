@@ -18,8 +18,6 @@ type
   TTextAlignXGI = (taxLeft=0, taxCenter=1, taxRight=2, taxAuto=3); // @size 0x01
   TTextAlignYGI = (tayTop=0, tayCenter=1, tayCenterEx=2, tayBottom=3, tayAuto=4); // @size 0x01
 
-procedure BreakUiMessage; // @addr $4B8190 @note "Sets the shared exception-log-copy suppression flag and raises EBreakMessageGI. Placement in GI_Main is inferred."
-
 function CreateControlByName(Name: WideString; Owner: TObjectGI): TObjectGI; // @addr $4B6840 @note "Exact type-name lookup; returns nil for unknown names. Placement in GI_Main is inferred from its configuration-helper region."
 
 function ParseImageKindXName(Name: WideString): TImageKindXGI; // @addr 0x4B7358 @note "Exact spelling required; unknown names raise."
@@ -30,10 +28,12 @@ function ParseEnabledNameGI(Name: WideString): Boolean; // @addr 0x4B79C0 @note 
 function GetColorGI(ColorText: WideString): Cardinal; // @addr 0x4B7AB8 @note "At least three comma-separated components are required; only their low bytes are used."
 function GetPointGI(PointText: WideString): TPoint; // @addr 0x4B7C48 @ida "void __usercall $name(unsigned __int16 *PointText@<eax>, TPoint *Result@<edx>);"
 
-function ParseAutoGeometryFlagsGI(Values: WideString): Integer; // @addr $4B8080 @note "Comma-separated pos and size names, trimmed and case-insensitive; unknown names are ignored. Placement in GI_Main is inferred."
-
 function GetFloatPointGI(PointText: WideString): TPointF; // @addr $4B7D8C @ida "void __usercall $name(unsigned __int16 *PointText@<eax>, TPointF *Result@<edx>);"
 function GetRectGI(RectText: WideString): TRect; // @addr $4B7EB8 @ida "void __usercall $name(unsigned __int16 *RectText@<eax>, TRect *Result@<edx>);"
+
+function ParseAutoGeometryFlagsGI(Values: WideString): Integer; // @addr $4B8080 @note "Comma-separated pos and size names, trimmed and case-insensitive; unknown names are ignored. Placement in GI_Main is inferred."
+
+procedure BreakUiMessage; // @addr $4B8190 @note "Sets the shared exception-log-copy suppression flag and raises EBreakMessageGI. Placement in GI_Main is inferred."
 
 implementation
 

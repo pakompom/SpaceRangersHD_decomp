@@ -6,19 +6,21 @@ interface
 uses Classes, EC_Buf, EC_Cache, GR_DX, GR_GraphBuf, Direct3D9;
 
 type
+
+  TCHSAIControlEC = class;
+  TCHSAIEC = class;
+  PHSAIHeaderEC = ^THSAIHeaderEC;
   THSAIHeaderEC = packed record // @size 0x34
     // The leading dword and format metadata at +0x18..+0x2C remain unresolved.
+    Gap0: array[0..3] of Byte; { @offset 0 }
     Width: Integer; // @offset 0x04
     Height: Integer; // @offset 0x08
     PitchBytes: Integer; // @offset 0x0C
     FrameCount: Cardinal; // @offset 0x10
     FrameStride: Cardinal; // @offset 0x14
+    Gap18: array[0..23] of Byte; { @offset 24 }
     PalettePresent: Cardinal; // @offset 0x30
   end;
-  PHSAIHeaderEC = ^THSAIHeaderEC;
-
-  TCHSAIControlEC = class;
-  TCHSAIEC = class;
 
   TCHSAIControlEC = class(TCacheControlEC) // @size 0x18
   public
@@ -34,6 +36,7 @@ type
     Width: Integer; // @offset 0x28
     Height: Integer; // @offset 0x2C
     FrameSurfaceCache: TTextureGR; // @offset 0x30
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x4AF388 @note "Only the minimum 0x34-byte header size is validated. Ignores LoadOption."
 
     constructor Create; // @addr 0x4AF0C8 @ida "TCHSAIEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x4AF114 @ida "void __usercall $name(TCHSAIEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
@@ -42,7 +45,6 @@ type
     function GetFramePalette(FrameIndex: Cardinal): PColorRGBA; // @addr 0x4AF1E8 @note "Returns nil for an invalid frame or absent palette."
     function GetOrCreateFrameSurface(FrameIndex: Cardinal): IDirect3DTexture9; // @addr 0x4AF25C @ida "void __usercall $name(TCHSAIEC *Self@<eax>, unsigned int FrameIndex@<edx>, IDirect3DTexture9 **Result@<ecx>);" @note "Requires a valid frame and palette; uses Width rather than PitchBytes as the source pitch."
     function GetSourcePitchBytes: Integer; // @addr 0x4AF36C
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x4AF388 @note "Only the minimum 0x34-byte header size is validated. Ignores LoadOption."
   end;
 
 function AcquireCachedHSAI(Control: TCacheControlEC): TCHSAIEC; // @addr 0x4AF080

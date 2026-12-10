@@ -16,41 +16,42 @@ type
     constructor Create; // @addr 0x82EAB0 @ida "TBufEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x82EAF4 @ida "void __usercall $name(TBufEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr 0x82EB30
-    function IsAtEnd: Boolean; // @addr 0x82EBD8
     procedure SetSize(NewSize: Integer); // @addr 0x82EB70 @note "Nonpositive sizes clear the buffer; shrinking clamps Position."
+    function IsAtEnd: Boolean; // @addr 0x82EBD8
     procedure SetPosition(NewPosition: Integer); // @addr 0x82EC00
     procedure EnsureWriteCapacity(AddedBytes: Integer); // @addr 0x82ECB4 @note "AddedBytes must be positive. Extends DataSize without advancing Position."
-    procedure EnsureWriteCapacityAtOffset(Offset, AddedBytes: Integer); // @addr 0x82EDDC @note "AddedBytes must be positive; Offset must be in 0..DataSize. Position is unchanged."
+    procedure EnsureWriteCapacityAtOffset(Offset: Integer; AddedBytes: Integer); // @addr 0x82EDDC @note "AddedBytes must be positive; Offset must be in 0..DataSize. Position is unchanged."
     procedure EnsureReadable(Bytes: Integer); // @addr 0x82EF40
-    procedure EnsureReadableAtOffset(Offset, Bytes: Integer); // @addr 0x82EFF0 @note "Rejects nonpositive counts and ranges ending past DataSize; does not reject negative Offset."
+    procedure EnsureReadableAtOffset(Offset: Integer; Bytes: Integer); // @addr 0x82EFF0 @note "Rejects nonpositive counts and ranges ending past DataSize; does not reject negative Offset."
 
     procedure SetByteAt(Offset: Integer; Value: Byte); // @addr 0x82F0CC
     procedure SetInt32At(Offset: Integer; Value: Integer); // @addr 0x82F108
-    function GetByteAt(Offset: Integer): Byte; // @addr 0x82F69C
-    function GetUInt32At(Offset: Integer): Cardinal; // @addr 0x82F6D4
-    function GetInt32At(Offset: Integer): Integer; // @addr 0x82F70C
 
     // Sequential operations use Position, including writes into existing data.
     procedure AddBytes(Source: Pointer; ByteCount: Integer); // @addr 0x82F144
+
+    procedure AddAnsiStringZ(const Value: AnsiString); // @addr 0x82F18C
+    procedure AddWideStringZ(const Value: WideString); // @addr 0x82F200
+    procedure AddAnsiStringRaw(const Value: AnsiString); // @addr 0x82F26C
+    procedure AddWideStringRaw(const Value: WideString); // @addr 0x82F2E0
     procedure AddByte(Value: Byte); // @addr 0x82F344
     procedure AddWord(Value: Word); // @addr 0x82F38C
     procedure AddInt32(Value: Integer); // @addr 0x82F3D8
     procedure AddInteger(Value: Integer); // @addr 0x82F420
+    procedure AddAnsiChar(Value: AnsiChar); // @addr 0x82F468
+    procedure AddWideChar(Value: WideChar); // @addr 0x82F4B0
     procedure AddDWord(Value: Cardinal); // @addr 0x82F4FC
     procedure AddIntegerValue(Value: Integer); // @addr 0x82F544
     procedure AddSingle(Value: Single); // @addr 0x82F58C @ida "void __userpurge $name(TBufEC *Self@<eax>, float Value@<^0>);"
     procedure AddDouble(Value: Double); // @addr 0x82F5D0 @ida "void __userpurge $name(TBufEC *Self@<eax>, double Value);"
     procedure AddBoolean(Value: Boolean); // @addr 0x82F618
     procedure AddBuffer(Value: TBufEC); // @addr 0x82F660 @note "Writes a four-byte size followed by the entire source payload, ignoring its Position."
-
-    procedure AddAnsiStringZ(const Value: AnsiString); // @addr 0x82F18C
-    procedure AddWideStringZ(const Value: WideString); // @addr 0x82F200
-    procedure AddAnsiStringRaw(const Value: AnsiString); // @addr 0x82F26C
-    procedure AddWideStringRaw(const Value: WideString); // @addr 0x82F2E0
-    procedure AddAnsiChar(Value: AnsiChar); // @addr 0x82F468
-    procedure AddWideChar(Value: WideChar); // @addr 0x82F4B0
+    function GetByteAt(Offset: Integer): Byte; // @addr 0x82F69C
+    function GetUInt32At(Offset: Integer): Cardinal; // @addr 0x82F6D4
+    function GetInt32At(Offset: Integer): Integer; // @addr 0x82F70C
 
     function ReadBytes(Dest: Pointer; ByteCount: Integer): Pointer; // @addr 0x82F744 @note "Returns Dest; requires a positive ByteCount."
+    function ReadWideStringToBuffer(Dest: PWideChar): PWideChar; // @addr 0x82F798 @note "Consumes the terminating zero; an empty scan advances Position by two even at the buffer end."
     // Several scalar readers contain native inline assembly after the bounds check.
     function GetByte: Byte; // @addr 0x82F81C
     function GetWideChar: WideChar; // @addr 0x82F854
@@ -73,9 +74,8 @@ type
     // Dest must have room for the text and a terminating zero; returns Dest.
     // Line readers stop at NUL, CR or LF and consume up to two such characters.
     function ReadAnsiTextLineToBuffer(Dest: PAnsiChar): PAnsiChar; // @addr 0x82FC84
-    function ReadWideTextLineToBuffer(Dest: PWideChar): PWideChar; // @addr 0x82FDC4
-    function ReadWideStringToBuffer(Dest: PWideChar): PWideChar; // @addr 0x82F798 @note "Consumes the terminating zero; an empty scan advances Position by two even at the buffer end."
     function ReadAnsiTextLine: AnsiString; // @addr 0x82FD58 @ida "void __usercall $name(TBufEC *Self@<eax>, char **Result@<edx>);"
+    function ReadWideTextLineToBuffer(Dest: PWideChar): PWideChar; // @addr 0x82FDC4
     function ReadWideTextLine: WideString; // @addr 0x82FEAC @ida "void __usercall $name(TBufEC *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function ReadWideString: WideString; // @addr 0x82FF18 @ida "void __usercall $name(TBufEC *Self@<eax>, unsigned __int16 **Result@<edx>);"
 
@@ -85,8 +85,8 @@ type
     function ExpandZlibPayloadInPlace: Boolean; // @addr 0x830034
     procedure ApplyDatXorCipher(Seed: Integer); // @addr 0x830148 @note "Leaves Position unchanged."
     function ComputeCrc32: Cardinal; // @addr 0x830198
-    function ComputeCrc32Range(StartOffset, EndOffset: Integer): Cardinal; // @addr 0x8301BC @note "EndOffset is exclusive; offsets are not validated."
-    procedure UpdateEmbeddedCrc32(StartOffset, EndOffset, CrcOffset: Integer); // @addr 0x8301EC @note "CrcOffset reserves eight bytes inside the half-open range. Stores the range CRC followed by a correction word preserving the previous prefix CRC through that slot."
+    function ComputeCrc32Range(StartOffset: Integer; EndOffset: Integer): Cardinal; // @addr 0x8301BC @note "EndOffset is exclusive; offsets are not validated."
+    procedure UpdateEmbeddedCrc32(StartOffset: Integer; EndOffset: Integer; CrcOffset: Integer); // @addr 0x8301EC @note "CrcOffset reserves eight bytes inside the half-open range. Stores the range CRC followed by a correction word preserving the previous prefix CRC through that slot."
 
     // Loaders replace the payload and leave Position at zero.
     procedure LoadFromFileChunk(SourceFile: TFileEC; ByteCount: Integer); // @addr 0x8302D4 @note "Consumes from the current file position; balances its own handle acquisition."

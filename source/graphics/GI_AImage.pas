@@ -12,28 +12,29 @@ type
     ImageKindX: TImageKindXGI; // @offset 0x124
     ImageKindY: TImageKindYGI; // @offset 0x125
     HalfAlpha: Boolean; // @offset 0x126
+    Gap127: array[0..0] of Byte; { @offset 295 }
     CurrentFrame: TObjectGI; // @offset 0x128
+    procedure Clear; override; // @addr 0x4892EC @note "Does not call inherited Clear."
+    procedure SetSize(Size: TPoint); override; // @addr 0x4894DC @ida "void __usercall $name(TAImageGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x48993C
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x48968C
+    procedure OnActivate; override; // @addr 0x489668
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4896C0
 
     constructor Create(Owner: TObjectGI); // @addr 0x489264 @ida "TAImageGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4892B8 @ida "void __usercall $name(TAImageGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4892EC @note "Does not call inherited Clear."
     function GetContentSize: TPoint; // @addr 0x489338 @ida "void __usercall $name(TAImageGI *Self@<eax>, TPoint *Result@<edx>);" @note "Returns the componentwise maximum size over child frames."
     procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x4893E0
     procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x489434
     procedure SetHalfAlpha(Value: Boolean); // @addr 0x489488
-    procedure SetSize(Size: TPoint); override; // @addr 0x4894DC @ida "void __usercall $name(TAImageGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure AdvanceFrame(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x489528
     function HitTest(Point: TPoint): Boolean; // @addr 0x489624 @ida "bool __usercall $name@<al>(TAImageGI *Self@<eax>, TPoint *Point@<edx>);" @note "Uses rectangular child bounds, regardless of transparent pixels."
-    procedure OnActivate; override; // @addr 0x489668
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x48968C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4896C0
     procedure LoadAnimationProperties(Block: TBlockParEC); // @addr 0x4896E8 @note "Numeric parameter names supply frame delays; values select child images."
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x48993C
   end;
 
 implementation
 
-uses GI_Image, EC_Str, SysUtils, GlobalsV;
+uses GR_Main, GI_Image, EC_Str, SysUtils, GlobalsV;
 
 
 { @routine $489264 TAImageGI_Create }

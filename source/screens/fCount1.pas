@@ -16,13 +16,16 @@ type
     Value: Integer; // @offset $E8
     Items: TList; // @offset $EC Optional borrowed PWideString labels indexed by Value - Minimum.
     Dragging: Boolean; // @offset $F0
+    GapF1: array[0..2] of Byte; { @offset 241 }
     RepeatTimer: PCallbackTimerGI; // @offset $F4
     RepeatCount: Cardinal; // @offset $F8
-    constructor Create; override; // @addr $622310 @ida "TfCount1 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr $622354 @ida "void __usercall $name(TfCount1 *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr $622388
     procedure OnOpen; override; // @addr $6224A8
     procedure OnClose; override; // @addr $6228A4
+    procedure ProcessCallbackTimers; override; // @addr $623410
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $623398 @ida "void __userpurge $name(TfCount1 *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr $622388
+    constructor Create; // @addr $622310 @ida "TfCount1 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr $622354 @ida "void __usercall $name(TfCount1 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure RefreshValue; // @addr $6228D8
     procedure AddPressed(Sender: TObjectGI); // @addr $622D80
     procedure SubPressed(Sender: TObjectGI); // @addr $622E1C
@@ -35,18 +38,15 @@ type
     procedure BarMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $623188 @ida "void __userpurge $name(TfCount1 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure MainMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6231C8 @ida "void __userpurge $name(TfCount1 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure MainMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6231F4 @ida "void __userpurge $name(TfCount1 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $623398 @ida "void __userpurge $name(TfCount1 *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
-    procedure ProcessCallbackTimers; override; // @addr $623410
     procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $623444
   end;
 
 // Native TfCount1 VMT $6222A4 confirms the inferred unit ownership.
-function ShowNumberDialog(Parent: TMessageLoopGI; const ImagePath, KindImagePath, Caption: WideString; Minimum, Maximum, Limit: Integer; Items: TList; var Value: Integer): Cardinal; // @addr $623530 @note "Borrows optional PWideString choices. Maximum bounds the slider; Limit bounds acceptance and the Max button."
+function ShowNumberDialog(Parent: TMessageLoopGI; const ImagePath: WideString; const KindImagePath: WideString; const Caption: WideString; Minimum: Integer; Maximum: Integer; Limit: Integer; Items: TList; var Value: Integer): Cardinal; // @addr $623530 @note "Borrows optional PWideString choices. Maximum bounds the slider; Limit bounds acceptance and the Max button."
 
 implementation
 
-uses Math, SysUtils, Windows, GR_Main, Globals, GlobalsV,
-  GI_GraphBuf, GI_Image, GI_Label, GI_GraphButton;
+uses GI_Main, Math, SysUtils, Windows, GR_Main, Globals, GlobalsV, GI_GraphBuf, GI_Image, GI_Label, GI_GraphButton;
 
 
 { @routine $622310 TfCount1_Create }

@@ -14,10 +14,12 @@ type
     LevelPanelTop: Integer; // @offset 0xD4
     LevelPanelTimer: PCallbackTimerGI; // @offset 0xD8
     PlayerRace: Byte; // @offset 0xDC
+    GapDD: array[0..2] of Byte; { @offset 221 }
     CharacterPreset: Integer; // @offset 0xE0
     CaptainPortraitIndex: Integer; // @offset 0xE4
     LastPortraitByRace: array[0..4] of Integer; // @offset 0xE8
     StartingSkills: array[0..1] of Byte; // @offset 0xFC
+    GapFE: array[0..1] of Byte; { @offset 254 }
     SelectedSkillSlot: Integer; // @offset 0x100
     StartingItemChoices: array[0..1] of Integer; // @offset 0x104 // Choice values are 1..12; ItemTypeByChoice is zero-based.
     SelectedItemSlot: Integer; // @offset 0x10C
@@ -26,23 +28,25 @@ type
     DifficultyLevels: TGalaxyDifficultyLevels; // @offset 0x11D
     PlayerNameEdited: Boolean; // @offset 0x125
     PlayerNameValid: Boolean; // @offset 0x126
+    Gap127: array[0..0] of Byte; { @offset 295 }
     IronWillImage: TImageGI; // @offset 0x128
     IronWillLabel: TLabelGI; // @offset 0x12C
     IronWill: Boolean; // @offset 0x130
+    Gap131: array[0..2] of Byte; { @offset 305 }
     ActiveExtendedGroup: Integer; // @offset 0x134
     ExtendedGroupPanels: array[0..3] of TPanelGI; // @offset 0x138
     ExtendedGroupNextY: array[0..3] of Integer; // @offset 0x148
     BuildExtendedGroup: Integer; // @offset 0x158
     CurrentExtendedOption: WideString; // @offset 0x15C
     ExtendedGroupButtonTops: array[0..2] of Integer; // @offset 0x160
-
-    procedure InitializeLayout; override; // @addr 0x5D6E44
     procedure OnOpen; override; // @addr 0x5D86C0
     procedure OnClose; override; // @addr 0x5DD628
     procedure SelectMusic; override; // @addr 0x5E1EBC
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x5E4A28
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5E4194 @ida "void __userpurge $name(TfGameSettings2 *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
-    procedure AddIronWillChoice(Value, X, Y: Integer; Caption, Help: WideString; Selected, Disabled: Boolean); // @addr 0x5DD6CC
+
+    procedure InitializeLayout; override; // @addr 0x5D6E44
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x5E4A28
+    procedure AddIronWillChoice(Value: Integer; X: Integer; Y: Integer; Caption: WideString; Help: WideString; Selected: Boolean; Disabled: Boolean); // @addr 0x5DD6CC
     procedure IronWillMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5DDAF0 @ida "void __userpurge $name(TfGameSettings2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure IronWillMouseEnter(Sender: TObjectGI); // @addr 0x5DDCE8
     procedure IronWillMouseLeave(Sender: TObjectGI); // @addr 0x5DDE24
@@ -52,53 +56,50 @@ type
     procedure AnimateLevelPanel(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x5DE218
     procedure RaceClicked(Sender: TObjectGI); // @addr 0x5DE4BC
     procedure CharacterPresetClicked(Sender: TObjectGI); // @addr 0x5DE6C4
+    procedure RefreshPortrait; // @addr 0x5DE814
     procedure PreviousPortraitClicked(Sender: TObjectGI); // @addr 0x5DEB10
     procedure NextPortraitClicked(Sender: TObjectGI); // @addr 0x5DEB34
+    procedure RefreshStartingSkills; // @addr 0x5DEB58
     procedure StartingSkillClicked(Sender: TObjectGI); // @addr 0x5DEC98
+    procedure RefreshStartingItems; // @addr 0x5DED3C
     procedure StartingItemClicked(Sender: TObjectGI); // @addr 0x5DEE9C
+    procedure RefreshDifficulty; // @addr 0x5DEF3C
     procedure DifficultyComponentClicked(Sender: TObjectGI); // @addr 0x5DF448
     procedure DifficultyPresetClicked(Sender: TObjectGI); // @addr 0x5DF798
     procedure CustomDifficultyClicked(Sender: TObjectGI); // @addr 0x5DFE44
+    procedure CustomDifficultyMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5DFE68 @ida "void __userpurge $name(TfGameSettings2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure StartNewGameGeneration; // @addr 0x5DFE9C
     procedure ApplyClicked(Sender: TObjectGI); // @addr 0x5DFFA4
     procedure CancelClicked(Sender: TObjectGI); // @addr 0x5E16AC
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x5E1710
     procedure PlayerNameChanged(Sender: TObjectGI); // @addr 0x5E1818
+    function ValidatePlayerName(Name: WideString): Boolean; // @addr 0x5E1A28 @note "Also removes <>{} from the edit control and adjusts its caret; rejects empty names and unsupported glyphs."
+    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr 0x5E1C88
     procedure HelpMouseEnter(Sender: TObjectGI); // @addr 0x5E1E7C
     procedure HelpMouseLeave(Sender: TObjectGI); // @addr 0x5E1E9C
     procedure ExtendedSettingsPressed(Sender: TObjectGI); // @addr 0x5E1EE8
     procedure ToggleExtendedSettings(Sender: TObjectGI); // @addr 0x5E1EF8
     procedure ResetExtendedSettingsClicked(Sender: TObjectGI); // @addr 0x5E1FE0
     procedure ExtendedGroupClicked(Sender: TObjectGI); // @addr 0x5E274C
-    procedure RefreshPortrait; // @addr 0x5DE814
-    procedure RefreshStartingSkills; // @addr 0x5DEB58
-    procedure RefreshStartingItems; // @addr 0x5DED3C
-    procedure RefreshDifficulty; // @addr 0x5DEF3C
-    procedure StartNewGameGeneration; // @addr 0x5DFE9C
     procedure RefreshExtendedGroup; // @addr 0x5E2840
-    procedure IncreaseAllDifficulties; // @addr 0x5E4284
-    procedure DecreaseAllDifficulties; // @addr 0x5E4324
-    procedure RefreshDifficultyHelp; // @addr 0x5E43BC
-    procedure CustomDifficultyMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5DFE68 @ida "void __userpurge $name(TfGameSettings2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x5E1710
-    function ValidatePlayerName(Name: WideString): Boolean; // @addr 0x5E1A28 @note "Also removes <>{} from the edit control and adjusts its caret; rejects empty names and unsupported glyphs."
-    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr 0x5E1C88
-    function AddExtendedOptionLabel(OptionName, Caption: WideString; UnusedFlag: Boolean): TLabelGI; // @addr 0x5E29D4
-    procedure AddExtendedOptionChoice(Value: Integer; Caption: WideString; Selected, Disabled: Boolean); // @addr 0x5E2C60
-    procedure AddExtendedOptionSlider(ValueLabel: TLabelGI; Minimum, Maximum, Position, UnusedStep: Integer; Callback: TNewGameSliderEvent); // @addr 0x5E324C @note "Invokes Callback immediately with the new slider."
+    function AddExtendedOptionLabel(OptionName: WideString; Caption: WideString; UnusedFlag: Boolean): TLabelGI; // @addr 0x5E29D4
+    procedure AddExtendedOptionChoice(Value: Integer; Caption: WideString; Selected: Boolean; Disabled: Boolean); // @addr 0x5E2C60
     procedure ExtendedChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5E30CC @ida "void __userpurge $name(TfGameSettings2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure AddExtendedOptionSlider(ValueLabel: TLabelGI; Minimum: Integer; Maximum: Integer; Position: Integer; UnusedStep: Integer; Callback: TNewGameSliderEvent); // @addr 0x5E324C @note "Invokes Callback immediately with the new slider."
     function GetExtendedOptionValue(OptionName: WideString): Integer; // @addr 0x5E3944 @note "Searches only the active extended group; raises when no value is found."
     procedure SetExtendedOptionValue(OptionName: WideString; Value: Integer); // @addr 0x5E3AD0 @note "Searches only the active extended group; missing options are ignored."
     procedure FormatExtendedInteger(Sender: TCountBarGI); // @addr 0x5E3BD8
     procedure FormatExtendedAutoPercent(Sender: TCountBarGI); // @addr 0x5E3CDC
     procedure FormatExtendedDifficultyPercent(Sender: TCountBarGI); // @addr 0x5E3F4C
     procedure FormatExtendedPercent(Sender: TCountBarGI); // @addr 0x5E407C
+    procedure IncreaseAllDifficulties; // @addr 0x5E4284
+    procedure DecreaseAllDifficulties; // @addr 0x5E4324
+    procedure RefreshDifficultyHelp; // @addr 0x5E43BC
   end;
 
 implementation
 
-uses fGameSettings, Classes, Windows, SysUtils, Math, EC_Str, EC_Struct, GI_GraphButton,
-  GI_Edit, GI_PanelScrollBar, GI_Main, GR_Main, Globals, GlobalsV, aConst,
-  aMyFunction, fFilmFile, GI_gai, GR_DX, aGalaxy, aPlayer, aPlanet, aRanger,
-  aShip, aItem, aKling, aRuins, fIntroduction, ThreadCalc, aScript;
+uses fGameSettings, Classes, Windows, SysUtils, Math, EC_Str, EC_Struct, GI_GraphButton, GI_Edit, GI_PanelScrollBar, GI_Main, GR_Main, Globals, GlobalsV, aConst, aMyFunction, fFilmFile, GI_GAI, GR_DX, aGalaxy, aPlayer, aPlanet, aRanger, aShip, aItem, aKling, aRuins, fIntroduction, ThreadCalc, aScript;
 
 
 

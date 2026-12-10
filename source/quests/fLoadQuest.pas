@@ -18,6 +18,7 @@ type
     BackgroundImage: TImageGI; // @offset 0x1C // Borrowed from the row control.
     RequiredAccess: Integer; // @offset 0x20
     AlternateGroup: Boolean; // @offset 0x24
+    Gap25: array[0..2] of Byte; { @offset 37 }
     Difficulty: Integer; // @offset 0x28
   end;
 
@@ -31,15 +32,17 @@ type
     Category: Integer; // @offset 0xE4
     AccessLevel: Integer; // @offset 0xE8
     KeyHistory: WideString; // @offset 0xEC
+    procedure OnOpen; override; // @addr 0x5FB09C
+    procedure OnClose; override; // @addr 0x5FB210
+    procedure SelectMusic; override; // @addr 0x5FE344 @note "Empty implementation."
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5FB7FC @ida "void __userpurge $name(TfLoadQuest *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr 0x5FAC98
 
     constructor Create; // @addr 0x5FABD0 @ida "TfLoadQuest *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x5FAC40 @ida "void __usercall $name(TfLoadQuest *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr 0x5FAC98
-    procedure OnOpen; override; // @addr 0x5FB09C
-    procedure OnClose; override; // @addr 0x5FB210
     procedure ReturnToMenu(Sender: TObjectGI); // @addr 0x5FB25C
     procedure QuestListKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr 0x5FB284
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5FB7FC @ida "void __userpurge $name(TfLoadQuest *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    function InsertEntryByAccess(RequiredAccess: Integer): Integer; // @addr 0x5FB950 @note "Returns a zero-based index; inserts after entries with equal access."
     procedure RebuildQuestList; // @addr 0x5FBA30
     procedure InitializeQuestRow(Row: TObjectGI); // @addr 0x5FC1E8
     procedure SelectQuest(Index: Integer); // @addr 0x5FCA18 @note "Index is zero-based; locked entries clear the selection."
@@ -53,12 +56,10 @@ type
     procedure ShowSelectedQuestDetails; // @addr 0x5FD0C0 @note "Loads the quest with HeaderOnly enabled."
     procedure LoadCompletionData; // @addr 0x5FDAA4 @note "QuestComplate.dat: CRC32, Int32 count, then Int32 entries."
     procedure SaveCompletionData; // @addr 0x5FDC5C
-    procedure RecordCompletion(QuestId, Value, Status: Integer); // @addr 0x5FDDA8 @note "QuestId must be 0..9999. Higher status wins; equal status minimizes an existing nonzero Value."
+    procedure RecordCompletion(QuestId: Integer; Value: Integer; Status: Integer); // @addr 0x5FDDA8 @note "QuestId must be 0..9999. Higher status wins; equal status minimizes an existing nonzero Value."
     function CalculateAccessLevel: Integer; // @addr 0x5FDF08 @note "Advances past a group when all but one quest is completed."
     function GetCompletionCounts: TPoint; // @addr 0x5FE04C @ida "void __usercall $name(TfLoadQuest *Self@<eax>, TPoint *Result@<edx>);" @note "X is completed, Y is total; includes only numeric quests with positive Access."
     function GetCompletionSummary: WideString; // @addr 0x5FE1E8 @ida "void __usercall $name(TfLoadQuest *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "The displayed total includes groups below 3."
-    procedure SelectMusic; override; // @addr 0x5FE344 @note "Empty implementation."
-    function InsertEntryByAccess(RequiredAccess: Integer): Integer; // @addr 0x5FB950 @note "Returns a zero-based index; inserts after entries with equal access."
   end;
 
 var

@@ -18,11 +18,12 @@ type
     ErrorCounts: array of Integer; // @offset $EC
     InvalidSelections: array of Boolean; // @offset $F0
     NeedsValidation: Boolean; // @offset $F4
-    destructor Destroy; override; // @addr $532DEC @ida "void __usercall $name(TfModsManager *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr $533B68
+    GapF5: array[0..2] of Byte; { @offset 245 }
     procedure OnOpen; override; // @addr $534F28
     procedure SelectMusic; override; // @addr $5388FC
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5360F0 @ida "void __userpurge $name(TfModsManager *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr $533B68
+    destructor Destroy; override; // @addr $532DEC @ida "void __usercall $name(TfModsManager *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure TabClick(Sender: TObjectGI); // @addr $5352C0
     procedure UpdateTabDisplay; // @addr $535388
     procedure ValidateSelection; // @addr $5355C0
@@ -53,7 +54,7 @@ function ShowModsManager(Parent: TMessageLoopGI): Integer; // @addr $538928
 
 implementation
 
-uses Windows, EC_Str, GR_Main, GI_PanelScrollBar, GI_ScrollBar, GI_Label, GI_MessageBox, GI_Main, Globals, aConst, GI_GraphBuf, EC_BlockPar, aMyFunction, fListBox;
+uses GlobalsV, Windows, EC_Str, GR_Main, GI_PanelScrollBar, GI_ScrollBar, GI_Label, GI_MessageBox, GI_Main, Globals, aConst, GI_GraphBuf, EC_BlockPar, aMyFunction, fListBox;
 
 { @routine $532DEC TfModsManager_Destroy }
 destructor TfModsManager.Destroy;

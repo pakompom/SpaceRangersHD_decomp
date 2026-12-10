@@ -14,26 +14,27 @@ type
     HalfAlpha: Boolean; // @offset 0x126
     SourceHasPerPixelAlpha: Boolean; // @offset 0x127
     UsesExternalGraphBuf: Boolean; // @offset 0x128
+    Gap129: array[0..2] of Byte; { @offset 297 }
+    procedure Clear; override; // @addr 0x482B6C @note "Detaches borrowed buffers without freeing them."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x48372C
+    procedure Draw(ClipRect: TRect); override; // @addr 0x483AF8 @ida "void __usercall $name(TGraphBufGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x483760
 
     constructor Create(Owner: TObjectGI; UseTexture: Boolean); // @addr 0x482A18 @ida "TGraphBufGI *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, bool UseTexture@<^0>);"
     destructor Destroy; override; // @addr 0x482AA4 @ida "void __usercall $name(TGraphBufGI *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Frees GraphBuf only when it is owned."
     procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x482AFC
     procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x482B34
-    procedure Clear; override; // @addr 0x482B6C @note "Detaches borrowed buffers without freeing them."
     procedure SetHalfAlpha(Value: Boolean); // @addr 0x482BD8
-    procedure AllocateBuffer(Width, Height: Integer; UseTexture: Boolean); // @addr 0x482C10 @note "Does not modify a previously borrowed buffer; the resulting buffer is owned."
+    procedure AllocateBuffer(Width: Integer; Height: Integer; UseTexture: Boolean); // @addr 0x482C10 @note "Does not modify a previously borrowed buffer; the resulting buffer is owned."
     procedure ClearOwnedBuffer; // @addr 0x482C74
-    procedure CopyScreenRectToBuffer(ScreenRect, BufferRect: TRect); // @addr 0x482C98 @ida "void __usercall $name(TGraphBufGI *Self@<eax>, TRect *ScreenRect@<edx>, TRect *BufferRect@<ecx>);" @note "Requires equal nonempty extents, in-bounds rectangles and a buffer without per-pixel alpha."
+    procedure CopyScreenRectToBuffer(ScreenRect: TRect; BufferRect: TRect); // @addr 0x482C98 @ida "void __usercall $name(TGraphBufGI *Self@<eax>, TRect *ScreenRect@<edx>, TRect *BufferRect@<ecx>);" @note "Requires equal nonempty extents, in-bounds rectangles and a buffer without per-pixel alpha."
     procedure LoadBitmapPathAsRgba(const BitmapPath: WideString); // @addr 0x482E00
     procedure LoadBitmapPathAsRgb(const BitmapPath: WideString); // @addr 0x482EE4
     function HitTestPixel(Point: TPoint): Boolean; // @addr 0x482FC8 @ida "bool __usercall $name@<al>(TGraphBufGI *Self@<eax>, TPoint *Point@<edx>);" @note "Black pixels do not count as hits."
     function GetVisualCenter: TPoint; // @addr 0x483338 @ida "void __usercall $name(TGraphBufGI *Self@<eax>, TPoint *Result@<edx>);" @note "Uses nonzero pixels. CenterFill is unsupported and can leave bounds changed and temporary storage leaked."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x48372C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x483760
     procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x483788
     procedure LoadScaledBitmapPathAsRgba(const BitmapPath: WideString); // @addr 0x4838A0 @note "Fits the image inside the control size while preserving its aspect ratio."
     procedure LoadScaledGiPath(const GiPath: WideString); // @addr 0x48398C
-    procedure Draw(ClipRect: TRect); override; // @addr 0x483AF8 @ida "void __usercall $name(TGraphBufGI *Self@<eax>, TRect *ClipRect@<edx>);"
     procedure BindExternalGraphBuf(Buffer: TGraphBufGR); // @addr 0x483EA0 @note "Buffer is borrowed; alpha flags are unchanged."
   end;
 

@@ -3,12 +3,13 @@ unit SE_Garbage;
 // from the native aGalaxy dependency family beside FGInt/FGIntRSA and the
 // process API units; the original discarded declarations remain unknown.
 interface
-procedure CheckMemoryUsage; // @addr $813934
+
 var
   PreviousVirtualUsageMB: Int64 = 0; // @addr $88203C
   PreviousPhysicalUsageMB: Int64 = 0; // @addr $882044
   CheckingMemoryUsage: Boolean = False; // @addr $88204C Recursive checks return immediately.
   LowMemoryWarningShown: Boolean = False; // @addr $882050 At most one warning per process.
+procedure CheckMemoryUsage; // @addr $813934
 
 implementation
 uses AclAPI, AccCtrl, PsAPI, TlHelp32, Windows, GR_Main, SysUtils, aGalaxy;

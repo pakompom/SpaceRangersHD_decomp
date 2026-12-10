@@ -27,20 +27,30 @@ type
     FrameTimer: PCallbackTimerGI; // @offset $16C
     ImageKindX: TImageKindXGI; // @offset $170
     ImageKindY: TImageKindYGI; // @offset $171
+    Gap172: array[0..1] of Byte; { @offset 370 }
     CurrentFrame: Integer; // @offset $174
     SequenceFrameCount: Integer; // @offset $178
     SequenceFrames: Pointer; // @offset $17C
     FrameDelays: Pointer; // @offset $180
     UsePlaybackBuffer: Boolean; // @offset $184
+    Gap185: array[0..2] of Byte; { @offset 389 }
     PlaybackBuffer: TGraphBufGR; // @offset $188
     LastBufferedFrame: Integer; // @offset $18C
     TransparentColor: Cardinal; // @offset $190
+    Gap194: array[0..3] of Byte; { @offset 404 }
     CycleCompleteCallback: TObjectNotifyEventGI; // @offset $198
     Stopped: Boolean; // @offset $1A0
+    Gap1A1: array[0..2] of Byte; { @offset 417 }
     AutoUpdateFlags: Cardinal; // @offset $1A4
+    procedure Clear; override; // @addr $4ABF48
+    procedure SetSize(Size: TPoint); override; // @addr $4AC630 @ida "void __usercall $name(TGAIFileGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4AC9FC
+    procedure OnDeactivate; override; // @addr $4AC9BC
+    procedure Draw(ClipRect: TRect); override; // @addr $4ACEC0 @ida "void __usercall $name(TGAIFileGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4ACA30
+    procedure UpdateAutoGeometry; override; // @addr $4ACD48
     constructor Create(Owner: TObjectGI); // @addr $4ABCF0 @ida "TGAIFileGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $4ABDE0 @ida "void __usercall $name(TGAIFileGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr $4ABF48
     procedure OpenImage; // @addr $4ABF64
     procedure CloseImage; // @addr $4AC010
     function GetFrameData(FrameIndex: Integer): Pointer; // @addr $4AC120
@@ -50,17 +60,11 @@ type
     function GetContentOrigin: TPoint; // @addr $4AC524 @ida "void __usercall $name(TGAIFileGI *Self@<eax>, TPoint *Result@<edx>);"
     procedure SetImageKindX(Value: TImageKindXGI); // @addr $4AC5C0
     procedure SetImageKindY(Value: TImageKindYGI); // @addr $4AC5F8
-    procedure SetSize(Size: TPoint); override; // @addr $4AC630 @ida "void __usercall $name(TGAIFileGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure SetFrameSequence(Sequence: WideString); // @addr $4AC654
     function GetSequenceFrame(Index: Integer): Integer; // @addr $4AC94C
     function GetFrameDelay(Index: Integer): Integer; // @addr $4AC984
-    procedure OnDeactivate; override; // @addr $4AC9BC
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4AC9FC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4ACA30
     procedure LoadImageProperties(Block: TBlockParEC); // @addr $4ACA58
-    procedure UpdateAutoGeometry; override; // @addr $4ACD48
     procedure AdvanceFrame(Timer: PCallbackTimerGI; UserData: Integer); // @addr $4ACDBC
-    procedure Draw(ClipRect: TRect); override; // @addr $4ACEC0 @ida "void __usercall $name(TGAIFileGI *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 implementation

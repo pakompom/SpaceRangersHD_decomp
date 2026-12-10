@@ -16,14 +16,14 @@ type
     FrameDelays: array of Integer; // @offset $130
     FrameIndex: Integer; // @offset $134
     AnimationTimer: PCallbackTimerGI; // @offset $138
+    procedure Clear; override; // @addr $4B5BB8 @note "Clears cursor resources and the image child, retaining the child object."
+    procedure SetOrigin(Origin: TPoint); override; // @addr $4B5EB0 @ida "void __usercall $name(TCursorGI *Self@<eax>, TPoint *Origin@<edx>);"
+    procedure SetActive(Enabled: Boolean); override; // @addr $4B5D48
+    procedure Draw(ClipRect: TRect); override; // @addr $4B5F08 @ida "void __usercall $name(TCursorGI *Self@<eax>, TRect *ClipRect@<edx>);"
 
     constructor Create(Owner: TObjectGI); // @addr $4B5A50 @ida "TCursorGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $4B5AB8 @ida "void __usercall $name(TCursorGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr $4B5BB8 @note "Clears cursor resources and the image child, retaining the child object."
     procedure SetImagePath(const Path: WideString); // @addr $4B5CA0
-    procedure SetActive(Enabled: Boolean); override; // @addr $4B5D48
-    procedure SetOrigin(Origin: TPoint); override; // @addr $4B5EB0 @ida "void __usercall $name(TCursorGI *Self@<eax>, TPoint *Origin@<edx>);"
-    procedure Draw(ClipRect: TRect); override; // @addr $4B5F08 @ida "void __usercall $name(TCursorGI *Self@<eax>, TRect *ClipRect@<edx>);"
     procedure RebuildSystemCursor; // @addr $4B5F30 @note "Builds Windows cursor handles from GI/GAI resources and schedules animation when active."
     function CreateCursorBitmap(Buffer: TGraphBufGR): Cardinal; // @addr $4B65C8 @note "Copies a 32-bit image to a top-down Windows DIB; caller owns the bitmap."
     procedure AdvanceAnimation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $4B6764 @note "Timer and UserData are unused; replaces AnimationTimer after advancing the sequence."
@@ -277,8 +277,8 @@ end;
 { @end $4B5F30 }
 
 // This local import has its own native thunk and IAT entry, separate from Windows.
-function CreateDIBSection(DC: HDC; const BitmapInfo: TBitmapInfo; Usage: Cardinal;
-  var Bits: Pointer; Section: THandle; Offset: Cardinal): HBITMAP; stdcall;
+function CreateDIBSection(DC: Cardinal; const BitmapInfo; Usage: Cardinal;
+  var Bits: Pointer; Section: Cardinal; Offset: Cardinal): Cardinal; stdcall;
   external 'gdi32.dll' name 'CreateDIBSection'; // @addr $4B65C0
 
 { @routine $4B65C8 TCursorGI_CreateCursorBitmap }

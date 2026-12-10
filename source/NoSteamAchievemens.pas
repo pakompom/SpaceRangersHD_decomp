@@ -6,20 +6,20 @@ unit NoSteamAchievemens;
 interface
 
 uses SimpleSteamApi, EC_BlockPar;
-
-procedure GetLocalAchievementData(Key: WideString; Data: PAchievementData); // @addr $4D4C90 Fills caller-owned strings/counters for a registered local achievement.
+procedure NotifyLocalAchievement(Block: TBlockParEC); // @addr $4D3FF4 Queues the localized achievement toast when its controller exists.
 
 procedure LoadLocalAchievements; // @addr $4D41D8 @note "Reads achievements.dat, expands zlib, decodes its payload and verifies the additive checksum. Unknown keys do not consume their value fields in the native reader."
+
+procedure SaveLocalAchievements; // @addr $4D45B8 Writes the native checksummed, encoded and compressed achievements.dat format.
 
 function UnlockLocalAchievement(Block: TBlockParEC): Boolean; // @addr $4D4928 Returns true even if already unlocked; absent timestamps allow a fresh unlock.
 function IncreaseLocalAchievementProgress(Block: TBlockParEC; Amount: Integer): Boolean; // @addr $4D4A48 Positive increments only; clamps to MaxValue and saves accepted changes.
 
-procedure SaveLocalAchievements; // @addr $4D45B8 Writes the native checksummed, encoded and compressed achievements.dat format.
-procedure NotifyLocalAchievement(Block: TBlockParEC); // @addr $4D3FF4 Queues the localized achievement toast when its controller exists.
+procedure GetLocalAchievementData(Key: WideString; Data: PAchievementData); // @addr $4D4C90 Fills caller-owned strings/counters for a registered local achievement.
 
 implementation
 
-uses SysUtils, EC_Buf, GR_Main, GI_MessageLoop, Achievements, EC_File, DateUtils, Math, GlobalsV, aConst;
+uses GI_Main, PopUp, aMyFunction, SysUtils, EC_Buf, GR_Main, GI_MessageLoop, Achievements, EC_File, DateUtils, Math, GlobalsV, aConst;
 
 { @routine $4D3FF4 NotifyLocalAchievement }
 procedure NotifyLocalAchievement(Block: TBlockParEC);

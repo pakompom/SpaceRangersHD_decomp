@@ -13,12 +13,13 @@ type
     Position: TPointF; // @offset $08
     Color: Word; // @offset $10
     Alpha: Byte; // @offset $12
+    Gap13: array[0..0] of Byte; { @offset 19 }
     Velocity: TPointF; // @offset $14
     State: Byte; // @offset $1C
+    Gap1D: array[0..0] of Byte; { @offset 29 }
     Unknown1E: Word; // @offset $1E  Initialized to 30000; unused by the native update.
   end;
   TFragCannonPalette = array[0..1] of Word;
-  TFragCannonPalettes = array of TFragCannonPalette;
 
 var
   FragCannonPalettes: array of TFragCannonPalette; // @addr $889814
@@ -32,34 +33,39 @@ type
     PrimaryColor: Word; // @offset $13C
     SecondaryColor: Word; // @offset $13E
     ProjectionBounds: TRect; // @offset $140
+    procedure UpdateHitTestBounds; override; // @addr $4FEF68
+    procedure SetPosition(Position: TPoint); override; // @addr $4FEB8C @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $4FEFD4 @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, TRect *Result@<edx>);"
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4FF104 @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Invalidate; override; // @addr $4FF1D0 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4FF9FC @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4FEBD0 @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4FF1DC
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4FEAA4 @ida "TPSWeapon02FragCannon *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4FEB50 @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SetPosition(Position: TPoint); override; // @addr $4FEB8C @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4FEBD0 @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, TPoint *Point@<edx>);"
     procedure UpdateProjectionBounds; // @addr $4FEC24
-    procedure UpdateHitTestBounds; override; // @addr $4FEF68
-    function GetLocalBounds: TRect; override; // @addr $4FEFD4 @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PFragCannonParticle; // @addr $4FF038
     procedure ClearParticles; // @addr $4FF0B0
-    procedure Invalidate; override; // @addr $4FF1D0 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4FF104 @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4FF1DC
-    procedure Draw(ClipRect: TRect); override; // @addr $4FF9FC @ida "void __usercall $name(TPSWeapon02FragCannon *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
+
+var
+  FragCannonRandomIndex: Integer = 0; // @addr $87A9FC
 
 function NextFragCannonRandom: Integer; // @addr $4FEA7C
 procedure LoadFragCannonPalettes; // @addr $4FFC70
 
-var
-  FragCannonRandomIndex: Integer = 0; // @addr $87A9FC
+{$IFDEF DECOMP_METADATA}
+type
+  TFragCannonPalettes = array of TFragCannonPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875868
 // @unit-finalization $4FFF58
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 var
   FragCannonRandomValues: array[0..127] of Integer; // @addr $88981C

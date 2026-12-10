@@ -31,14 +31,15 @@ type
     PreviewTimer: PCallbackTimerGI; // @offset 0xD8
     PreviewSound: TSoundBufferControl; // @offset 0xDC
     Closing: Boolean; // @offset 0xE0
-
-    constructor Create; // @addr 0x79B830 @ida "TfSaveManager *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x79B8EC @ida "void __usercall $name(TfSaveManager *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr 0x79B93C
+    GapE1: array[0..2] of Byte; { @offset 225 }
     procedure OnOpen; override; // @addr 0x79BBE0 @note "Waits for the save writer before scanning slots."
     procedure OnClose; override; // @addr 0x79C018
     procedure SelectMusic; override; // @addr 0x7A0F80
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x79EB90 @ida "void __userpurge $name(TfSaveManager *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr 0x79B93C
+
+    constructor Create; // @addr 0x79B830 @ida "TfSaveManager *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x79B8EC @ida "void __usercall $name(TfSaveManager *Self@<eax>, __int8 DestroyFlags@<dl>);"
 
     procedure RebuildSlotControls; // @addr 0x79C1B0
     procedure InitializeSlotPanel(Panel: TPanelGI); // @addr 0x79C5C0
@@ -77,9 +78,7 @@ implementation
 // @unit-initialization $876A30
 // @unit-finalization $7A0F8C
 
-uses aGalaxyStruct, GR_Main, SysUtils, Math, EC_Str, EC_File, EC_Buf, EC_BlockPar,
-  GI_Main, GI_GAI, GI_Image, GI_Edit, GI_Label, GI_GraphBuf, GI_PanelScrollBar, GI_GraphButton,
-  Globals, GlobalsV, aConst, aMyFunction, aPlayer, aGalaxy, aSaveLoad, fMainForm, fShip2;
+uses GI_MessageBox, GR_DX, aGalaxyStruct, GR_Main, SysUtils, Math, EC_Str, EC_File, EC_Buf, EC_BlockPar, GI_Main, GI_GAI, GI_Image, GI_Edit, GI_Label, GI_GraphBuf, GI_PanelScrollBar, GI_GraphButton, Globals, GlobalsV, aConst, aMyFunction, aPlayer, aGalaxy, aSaveLoad, fMainForm, fShip2;
 
 var
   NewSaveNormalColor: Cardinal; // @addr $889D18

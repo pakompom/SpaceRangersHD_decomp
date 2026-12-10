@@ -9,27 +9,24 @@ interface
 uses ab_Global, Classes;
 
 type
-  TCheatCallback = procedure;
   PCheatEntry = ^TCheatEntry;
+  TCheatCallback = procedure;
   TCheatEntry = record // @size 8
     Text: WideString; // @offset 0
     Callback: TCheatCallback; // @offset 4
   end;
   TCheatList = class(TList) // @size $10
   public
-    destructor Destroy; override; // @addr $6B1940 @ida "void __usercall $name(TCheatList *Self@<eax>, __int8 DestroyFlags@<dl>);"
     function AddEntry(Entry: PCheatEntry): Integer; // @addr $6B191C
-    function AddCheat(Text: WideString; Callback: TCheatCallback): Integer; // @addr $6B19CC
+    destructor Destroy; override; // @addr $6B1940 @ida "void __usercall $name(TCheatList *Self@<eax>, __int8 DestroyFlags@<dl>);"
     function GetEntry(Index: Integer): PCheatEntry; // @addr $6B19A8
+    function AddCheat(Text: WideString; Callback: TCheatCallback): Integer; // @addr $6B19CC
   end;
 
 var
   CheatCandidateIndex: Integer = 0; // @addr $87B898
   CheatPrefixLength: Integer = 0; // @addr $87B89C
   CheatPrefixSum: Integer = 0; // @addr $87B8A0
-
-function IsCheatMessageBoxOpen: Boolean; // @addr $6B6864
-procedure HandleDebugKey(Key: Word); // @addr $6B6908 @note "Ctrl+Shift key callback installed by Rangers. Ignores input during message boxes, disabled cheats and active calculation phases."
 // Nested in HandleDebugKey; the native parent frame is passed but not read.
 
 // Actions registered by the native unit initializer.
@@ -92,6 +89,9 @@ procedure CheatExpa; // @addr $6B65E0
 procedure CheatMadeinchina; // @addr $6B6660
 procedure CheatZawarudo; // @addr $6B6738
 procedure ShowCheatFeedback(Text: WideString); // @addr $6B67F0
+
+function IsCheatMessageBoxOpen: Boolean; // @addr $6B6864
+procedure HandleDebugKey(Key: Word); // @addr $6B6908 @note "Ctrl+Shift key callback installed by Rangers. Ignores input during message boxes, disabled cheats and active calculation phases."
 procedure CheatMakedump; // @addr $6B6A5C
 procedure CheatFitness; // @addr $6B6B70
 procedure CheatExtraone; // @addr $6B6EC8
@@ -105,8 +105,7 @@ implementation
 // @unit-initialization $875904
 // @unit-finalization $6B7B00
 
-uses aKling, GI_MessageLoop, GI_MessageBox, aGalaxy, ThreadCalc, aPlayer, aShip,
-  aItem, aConst, aMyFunction, fStarMap, Globals, GlobalsV, aPlanet, aGalaxyEvent, SysUtils, GR_Main, fShip2, fRating2, EC_Mem, Math, ab_Ship, ab_Hit, ab_Object, fPanelMain, aGalaxyStruct, fEquipmentShop, fScore, fAbout, fHangar, fScaner, fGoodsShop2, fPlanet, fPlanetNO, fInfo, aRanger, aTranclucator, aRuins, aNormalShip, SE_Space, SE_Process, EC_Struct, fRuinsTalk, EC_BlockPar, fListBox, fTextBox, SE_Hole, aScript, fGameSettings2, GI_GraphButton, fGalaxy2, fSaveManager, EC_Str;
+uses aCalc, aKling, GI_MessageLoop, GI_MessageBox, aGalaxy, ThreadCalc, aPlayer, aShip, aItem, aConst, aMyFunction, fStarMap, Globals, GlobalsV, aPlanet, aGalaxyEvent, SysUtils, GR_Main, fShip2, fRating2, EC_Mem, Math, ab_Ship, ab_Hit, ab_Object, fPanelMain, aGalaxyStruct, fEquipmentShop, fScore, fAbout, fHangar, fScaner, fGoodsShop2, fPlanet, fPlanetNO, fInfo, aRanger, aTranclucator, aRuins, aNormalShip, SE_Space, SE_Process, EC_Struct, fRuinsTalk, EC_BlockPar, fListBox, fTextBox, SE_Hole, aScript, fGameSettings2, GI_GraphButton, fGalaxy2, fSaveManager, EC_Str;
 
 var
   CheatEntries: TCheatList; // @addr $889CE8

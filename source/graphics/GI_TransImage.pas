@@ -12,19 +12,20 @@ type
     ImageKindX: TImageKindXGI; // @offset 0x124
     ImageKindY: TImageKindYGI; // @offset 0x125
     HalfAlpha: Boolean; // @offset 0x126
+    Gap127: array[0..0] of Byte; { @offset 295 }
+    procedure Clear; override; // @addr 0x4860D8 @note "Preserves HalfAlpha and the cache key."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4869F4
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x486250
+    procedure Draw(ClipRect: TRect); override; // @addr 0x486744 @ida "void __usercall $name(TTransImageGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4864DC
 
     constructor Create(Owner: TObjectGI); // @addr 0x486004 @ida "TTransImageGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x48608C @ida "void __usercall $name(TTransImageGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4860D8 @note "Preserves HalfAlpha and the cache key."
     procedure SetImagePath(const ImagePath: WideString); // @addr 0x486100
     function GetContentSize: TPoint; // @addr 0x486144 @ida "void __usercall $name(TTransImageGI *Self@<eax>, TPoint *Result@<edx>);"
     procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x4861A8
     procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x4861E0
     procedure SetHalfAlpha(Value: Boolean); // @addr 0x486218
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x486250
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4864DC
-    procedure Draw(ClipRect: TRect); override; // @addr 0x486744 @ida "void __usercall $name(TTransImageGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4869F4
   end;
 
 implementation

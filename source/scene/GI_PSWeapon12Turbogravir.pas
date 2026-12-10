@@ -14,14 +14,15 @@ type
     FloatPosition: TPointF; // @offset $10
     Color: Word; // @offset $18
     Alpha: Byte; // @offset $1A
+    Gap1B: array[0..0] of Byte; { @offset 27 }
     Velocity: TPoint; // @offset $1C
     FloatVelocity: TPointF; // @offset $24
     State: Byte; // @offset $2C
+    Gap2D: array[0..0] of Byte; { @offset 45 }
     Unknown2E: Word; // @offset $2E Initialized to 30000; unused by native update.
     Radius: Integer; // @offset $30
   end;
   TTurbogravirPalette = array[0..8] of Single;
-  TTurbogravirPalettes = array of TTurbogravirPalette;
 
 var
   TurbogravirPrimaryPalettes: array of TTurbogravirPalette; // @addr $8895BC
@@ -40,24 +41,25 @@ type
     FirstParticle: PTurbogravirParticle; // @offset $284
     LastParticle: PTurbogravirParticle; // @offset $288
     ProjectionBounds: TRect; // @offset $28C
+    Gap29C: array[0..3] of Byte; { @offset 668 }
     LengthScale: Double; // @offset $2A0
     OriginalLength: Double; // @offset $2A8
     PaletteIndex: Integer; // @offset $2B0
+    procedure UpdateHitTestBounds; override; // @addr $4F3C20
+    procedure SetPosition(Position: TPoint); override; // @addr $4F3844 @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $4F3C80 @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, TRect *Result@<edx>);"
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4F3DBC @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Invalidate; override; // @addr $4F3DB0 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4F475C @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F3888 @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F3E88
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F3660 @ida "TPSWeapon12Turbogravir *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4F3740 @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure BuildWaveTables; // @addr $4F377C
-    procedure SetPosition(Position: TPoint); override; // @addr $4F3844 @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F3888 @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, TPoint *Point@<edx>);"
     procedure UpdateProjectionBounds; // @addr $4F38DC
-    procedure UpdateHitTestBounds; override; // @addr $4F3C20
-    function GetLocalBounds: TRect; override; // @addr $4F3C80 @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PTurbogravirParticle; // @addr $4F3CE4
     procedure ClearParticles; // @addr $4F3D5C
-    procedure Invalidate; override; // @addr $4F3DB0 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4F3DBC @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4F3E88
-    procedure Draw(ClipRect: TRect); override; // @addr $4F475C @ida "void __usercall $name(TPSWeapon12Turbogravir *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
   TPSBlueWhirlGI = class(TPSWeapon12Turbogravir) // @size $2B8
@@ -68,12 +70,17 @@ type
 
 procedure LoadTurbogravirPalettes; // @addr $4F4A58
 
+{$IFDEF DECOMP_METADATA}
+type
+  TTurbogravirPalettes = array of TTurbogravirPalette;
+{$ENDIF}
+
 implementation
 
 // @unit-initialization $875820
 // @unit-finalization $4F4DE4
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4F3660 TPSWeapon12Turbogravir_Create }
 constructor TPSWeapon12Turbogravir.Create(Owner: TObjectGI; APaletteIndex: Integer);

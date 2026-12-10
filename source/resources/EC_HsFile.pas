@@ -7,7 +7,7 @@ uses SyncObjs;
 
 type
   THsFolderEC = class;
-  PHsFolderEC = ^THsFolderEC;
+  PPackEntryEC = ^TPackEntryEC;
 
   TPackEntryEC = packed record // @size 0x9E
     StoredSize: Cardinal; // @offset 0x00
@@ -19,10 +19,10 @@ type
     KindCopy: Integer; // @offset 0x8A
     Flags: Cardinal; // @offset 0x8E
     // The four bytes at +0x92 remain unresolved.
+    Gap92: array[0..3] of Byte; { @offset 146 }
     TargetOffset: Cardinal; // @offset 0x96
     ChildFolder: THsFolderEC; // @offset 0x9A
   end;
-  PPackEntryEC = ^TPackEntryEC;
 
   THsFolderEC = class(TObject) // @size 0x24
   public
@@ -35,6 +35,7 @@ type
     EntryBuffer: PPackEntryEC; // @offset 0x1C
     ChangedFlag: Boolean; // @offset 0x20
     InitializedEmptyFlag: Boolean; // @offset 0x21
+    Gap22: array[0..1] of Byte; { @offset 34 }
 
     constructor Create(FolderName: AnsiString); // @addr 0x82C758 @ida "THsFolderEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, char *FolderName@<ecx>);"
     constructor CreateChild(FolderName: AnsiString; Parent: THsFolderEC); // @addr 0x82C834 @ida "THsFolderEC *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, char *FolderName@<ecx>, THsFolderEC *Parent);"
@@ -42,7 +43,7 @@ type
     function GetEntry(Index: Cardinal): PPackEntryEC; // @addr 0x82C940 @note "Returns nil for an out-of-range index."
     function FindEntry(EntryName: AnsiString): PPackEntryEC; // @addr 0x82C980 @note "Uppercases EntryName and skips entries with nonzero Flags."
     procedure InitializeEmpty; // @addr 0x82CA48 @note "Requires an unloaded folder."
-    function Load(FileHandle, SubtreeOffset: Cardinal): Boolean; // @addr 0x82CA90 @note "Returns false when already loaded; flagged child folders are skipped."
+    function Load(FileHandle: Cardinal; SubtreeOffset: Cardinal): Boolean; // @addr 0x82CA90 @note "Returns false when already loaded; flagged child folders are skipped."
     procedure Unload; // @addr 0x82CCCC @note "Marks this folder and its parent changed."
     function ResolveEntryByPath(EntryPath: AnsiString): PPackEntryEC; // @addr 0x82CD90 @note "Accepts slash and backslash separators; returns nil when absent."
     procedure UpdateParentEntry; // @addr 0x82CE74 @note "Invalidates the parent's stored target offset."
@@ -55,6 +56,7 @@ type
     Unknown0C: Integer; // @offset 0x0C
     KeySuffix: array[0..31] of AnsiChar; // @offset 0x10
     // +0x0C is set to one on insertion; +0x30 remains unresolved.
+    Gap30: array[0..3] of Byte; { @offset 48 }
   end;
   THashSlotArray = array[0..1023] of THashSlotEC;
 
@@ -76,11 +78,13 @@ type
     NextPack: TPackFileEC; // @offset 0x04
     PrevPack: TPackFileEC; // @offset 0x08
     UseLooseFiles: Boolean; // @offset 0x0C
+    GapD: array[0..2] of Byte; { @offset 13 }
     PackageHandle: Cardinal; // @offset 0x10
     PackagePath: AnsiString; // @offset 0x14
     RootFolder: THsFolderEC; // @offset 0x18
     OpenSlots: TPackOpenSlotArray; // @offset 0x1C
     RootSubtreeOffset: Cardinal; // @offset 0x1FC
+    Gap200: array[0..11] of Byte; { @offset 512 }
     CollectionIndex: Integer; // @offset 0x20C
 
     constructor Create; // @addr 0x82AEF8 @ida "TPackFileEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
@@ -94,10 +98,10 @@ type
     function OpenEntryByPath(EntryPath: AnsiString; DesiredAccess: Cardinal): Integer; // @addr 0x82B428 @note "Returns a slot or -1; DesiredAccess applies only to loose files."
     function CreateLooseFile(FilePath: WideString): Integer; // @addr 0x82B8F0 @note "Creates or truncates a loose file for read/write access; returns a slot or -1."
     function CloseEntrySlot(SlotIndex: Cardinal): Boolean; // @addr 0x82BA3C
-    function GetChainedBlockStoredSizeAtIndex(FirstBlockOffset, BlockIndex: Cardinal): Cardinal; // @addr 0x82BCC4 @note "Leaves PackageHandle at the selected payload; I/O errors are unchecked."
+    function GetChainedBlockStoredSizeAtIndex(FirstBlockOffset: Cardinal; BlockIndex: Cardinal): Cardinal; // @addr 0x82BCC4 @note "Leaves PackageHandle at the selected payload; I/O errors are unchecked."
     function ReadEntrySlot(SlotIndex: Cardinal; Buffer: Pointer; ByteCount: Cardinal): Boolean; // @addr 0x82BD2C @note "Compressed reads do not enforce logical EOF or report decompressor and short-block failures."
     function WriteEntrySlot(SlotIndex: Cardinal; Buffer: Pointer; ByteCount: Cardinal): Boolean; // @addr 0x82C05C @note "Rejects compressed entries."
-    function SeekEntrySlot(SlotIndex, Offset: Cardinal; Origin: Integer): Boolean; // @addr 0x82C294 @note "Origin 1 adds to the current position, 2 subtracts from size, otherwise Offset is absolute. Only compressed entries reject positions beyond DataSize."
+    function SeekEntrySlot(SlotIndex: Cardinal; Offset: Cardinal; Origin: Integer): Boolean; // @addr 0x82C294 @note "Origin 1 adds to the current position, 2 subtracts from size, otherwise Offset is absolute. Only compressed entries reject positions beyond DataSize."
     function GetEntrySlotPosition(SlotIndex: Cardinal): Cardinal; // @addr 0x82C524 @note "Returns 0xFFFFFFFF for an unavailable slot or SlotIndex=0xFFFFFFFF."
     function GetEntrySlotSize(SlotIndex: Cardinal): Cardinal; // @addr 0x82C648 @note "Returns 0xFFFFFFFF for an unavailable slot or SlotIndex=0xFFFFFFFF."
   end;
@@ -116,11 +120,11 @@ type
 
     constructor Create; // @addr 0x82DA20 @ida "THashEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x82DA64 @ida "void __usercall $name(THashEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    function InitializeEmptyTable(BucketCount: Integer): Boolean; // @addr 0x82DD50 @note "Ignores BucketCount; the table has 1024 buckets. Always returns true."
-    function ReleaseTable: Boolean; // @addr 0x82DDB0 @note "Returns true without changing the table."
     function ComputeLookupBucketAndFullHash(var Key: AnsiString; out FullHash: Cardinal): Integer; // @addr 0x82DA90 @note "Key is not modified; only its trailing 32 bytes contribute to the hash."
     function FindOrInsertKeySlot(Key: AnsiString): Integer; // @addr 0x82DB2C @note "Returns -1 on failure. Native probing can reach slot 1024; promoted hits return the pre-swap index."
-    procedure SetSlotMappedValue(SlotIndex, Value: Integer); // @addr 0x82DD2C
+    procedure SetSlotMappedValue(SlotIndex: Integer; Value: Integer); // @addr 0x82DD2C
+    function InitializeEmptyTable(BucketCount: Integer): Boolean; // @addr 0x82DD50 @note "Ignores BucketCount; the table has 1024 buckets. Always returns true."
+    function ReleaseTable: Boolean; // @addr 0x82DDB0 @note "Returns true without changing the table."
     function GetSlotMappedValue(SlotIndex: Integer): Integer; // @addr 0x82DDC4
     procedure MaybeResetStatistics; // @addr 0x82DDE8
     procedure NoteStaleMappedValue; // @addr 0x82DE38
@@ -132,6 +136,7 @@ type
     LastPack: TPackFileEC; // @offset 0x08
     NameToPackIndexHash: THashEC; // @offset 0x0C
     UseFastNameIndex: Boolean; // @offset 0x10
+    Gap11: array[0..2] of Byte; { @offset 17 }
     PackByIndex: TPackFileArray; // @offset 0x14
 
     constructor Create; // @addr 0x82CFC0 @ida "TPackCollectionEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
@@ -159,12 +164,18 @@ var
   PackageCollection: TPackCollectionEC; // @addr 0x88C278
   PackageFileLock: TCriticalSection; // @addr 0x88C27C
   LooseFileRoot: AnsiString; // @addr 0x88C280
+function OffsetPackPointer(Data: Pointer; ByteOffset: Cardinal): Pointer; // @addr $82AD18
+function AnsiBeforeFirstDelimiter(Text: AnsiString; Delimiters: AnsiString): AnsiString; // @addr 0x82AD34 @ida "void __usercall $name(char *Text@<eax>, char *Delimiters@<edx>, char **Result@<ecx>);" @note "Returns Text when no delimiter occurs."
+function AnsiAfterFirstDelimiter(Text: AnsiString; Delimiters: AnsiString): AnsiString; // @addr 0x82AE08 @ida "void __usercall $name(char *Text@<eax>, char *Delimiters@<edx>, char **Result@<ecx>);" @note "Returns an empty string when no delimiter occurs."
 
 function MatchLookupKeySuffix(var Key: AnsiString; SuffixBytes: Pointer; SuffixLength: Integer): Boolean; // @addr 0x82D900 @note "Ignores SuffixLength; compares up to 32 trailing key bytes without checking stored length. Key is not modified."
 procedure CopyLookupKeySuffix(DestSuffixBytes: Pointer; SuffixLength: Integer; var Key: AnsiString); // @addr 0x82D998 @note "Ignores SuffixLength; copies up to 32 trailing key bytes without terminator or padding. Key is not modified."
-function AnsiBeforeFirstDelimiter(Text, Delimiters: AnsiString): AnsiString; // @addr 0x82AD34 @ida "void __usercall $name(char *Text@<eax>, char *Delimiters@<edx>, char **Result@<ecx>);" @note "Returns Text when no delimiter occurs."
-function AnsiAfterFirstDelimiter(Text, Delimiters: AnsiString): AnsiString; // @addr 0x82AE08 @ida "void __usercall $name(char *Text@<eax>, char *Delimiters@<edx>, char **Result@<ecx>);" @note "Returns an empty string when no delimiter occurs."
-function OffsetPackPointer(Data: Pointer; ByteOffset: Cardinal): Pointer; // @addr $82AD18
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  PHsFolderEC = ^THsFolderEC;
+{$ENDIF}
 
 implementation
 

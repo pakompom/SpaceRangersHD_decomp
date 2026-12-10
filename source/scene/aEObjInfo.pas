@@ -2,12 +2,21 @@ unit aEObjInfo;
 // Unit bracket (inferred): .text 0x005067D8..0x00509023; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses EC_Struct, EC_Buf, aGalaxy, aGalaxyStruct;
+uses aConst, EC_Struct, EC_Buf, aGalaxy, aGalaxyStruct;
 
 type
-  PEPlanetInfo = ^TEOTPlanet;
   TEObjInfo = class;
+
+  PEAsteroidInfo = ^TEOTAsteroid;
+
+  PECustomSystemInfo = ^TEOTCustomStarInfo;
+
+  PEItemInfo = ^TEOTItem;
+
+  PEMissileInfo = ^TEOTMissile;
+  PEPlanetInfo = ^TEOTPlanet;
+
+  PEShipInfo = ^TEOTShip;
 
   // Native record RTTI at $506684.
   TEOTCustomStarInfo = record // @size $10
@@ -16,28 +25,24 @@ type
     Text: WideString; // @offset $08
     Distance: Integer; // @offset $0C
   end;
-  TEPlanetInfos = array of TEOTPlanet;
-
-  PEShipInfo = ^TEOTShip;
   // Native record RTTI at $5066BC.
   TEOTPlanet = record // @size $28
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
     OwnerId: Byte; // @offset $08
     RaceId: Byte; // @offset $09
+    GapA: array[0..1] of Byte; { @offset 10 }
     Population: Integer; // @offset $0C
     Economy: TPlanetEconomy; // @offset $10
     Government: TPlanetGovernment; // @offset $11
     Relation: TRelationLevel; // @offset $12
+    Gap13: array[0..0] of Byte; { @offset 19 }
     UnexploredWater: Integer; // @offset $14
     UnexploredLand: Integer; // @offset $18
     UnexploredHills: Integer; // @offset $1C
     TreasureHint: WideString; // @offset $20
     Faction: WideString; // @offset $24
   end;
-  TEShipInfos = array of TEOTShip;
-
-  PEItemInfo = ^TEOTItem;
   // Native record RTTI at $5066EC.
   TEOTShip = record // @size $50
     Id: Cardinal; // @offset $00
@@ -45,6 +50,7 @@ type
     FullName: WideString; // @offset $08
     OwnerId: Byte; // @offset $0C
     DominatorSeries: TDominatorSeries; // @offset $0D
+    GapE: array[0..1] of Byte; { @offset 14 }
     TypeName: WideString; // @offset $10
     Speed: Integer; // @offset $14
     HullCapacity: Integer; // @offset $18
@@ -52,53 +58,48 @@ type
     HullFragility: Double; // @offset $20
     OutsideNormalSpace: Boolean; // @offset $28 Live snapshot only; absent from the serialized format.
     ScannerResolved: Boolean; // @offset $29
+    Gap2A: array[0..1] of Byte; { @offset 42 }
     DefenseText: WideString; // @offset $2C
     DamageText: WideString; // @offset $30
     RepairPoints: Integer; // @offset $34
     Relation: TRelationLevel; // @offset $38
+    Gap39: array[0..2] of Byte; { @offset 57 }
     WinChance: Integer; // @offset $3C
     PortraitImage: WideString; // @offset $40
     CombatStatusCount: Integer; // @offset $44
     CombatStatusText: WideString; // @offset $48
     Faction: WideString; // @offset $4C
   end;
-  TEItemInfos = array of TEOTItem;
-
-  PEAsteroidInfo = ^TEOTAsteroid;
   // Native record RTTI at $506744.
   TEOTItem = record // @size $38
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
     ImagePath: WideString; // @offset $08
     ItemType: TItemType; // @offset $0C
+    GapD: array[0..2] of Byte; { @offset 13 }
     InfoText: WideString; // @offset $10
     Weight: Integer; // @offset $14
     Cost: Integer; // @offset $18
     OwnerId: Byte; // @offset $1C
+    Gap1D: array[0..2] of Byte; { @offset 29 }
     ConditionPercent: Double; // @offset $20
     Fragility: Double; // @offset $28
     DominatorSeries: TDominatorSeries; // @offset $30
+    Gap31: array[0..2] of Byte; { @offset 49 }
     Faction: WideString; // @offset $34
   end;
-  TEAsteroidInfos = array of TEOTAsteroid;
-
-  PEMissileInfo = ^TEOTMissile;
   // Native record RTTI at $50677C.
   TEOTAsteroid = record // @size $0C
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
     InfoText: WideString; // @offset $08
   end;
-  TEMissileInfos = array of TEOTMissile;
-
-  PECustomSystemInfo = ^TEOTCustomStarInfo;
   // Native record RTTI at $5067A8.
   TEOTMissile = record // @size $0C
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
     InfoText: WideString; // @offset $08
   end;
-  TECustomSystemInfos = array of TEOTCustomStarInfo;
 
   TEObjInfo = class(TObjectEx) // @size 0x24
   public
@@ -124,9 +125,20 @@ type
     procedure LoadFromBuffer(Buffer: TBufEC; Version: Integer); // @addr $5086C8 Legacy versions omit scanner, repair, faction or custom-system fields.
   end;
 
+{$IFDEF DECOMP_METADATA}
+
+type
+  TEPlanetInfos = array of TEOTPlanet;
+  TEShipInfos = array of TEOTShip;
+  TEItemInfos = array of TEOTItem;
+  TEAsteroidInfos = array of TEOTAsteroid;
+  TEMissileInfos = array of TEOTMissile;
+  TECustomSystemInfos = array of TEOTCustomStarInfo;
+{$ENDIF}
+
 implementation
 
-uses Classes, SysUtils, aPlanet, aShip, aItem, aAsteroid, aMissile, aPlayer, aConst, aMyFunction, aKling, aRanger, aRuins, GR_Main;
+uses Classes, SysUtils, aPlanet, aShip, aItem, aAsteroid, aMissile, aPlayer, aMyFunction, aKling, aRanger, aRuins, GR_Main;
 
 { @routine $506944 TEObjInfo_Create }
 constructor TEObjInfo.Create;

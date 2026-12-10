@@ -11,15 +11,15 @@ type
     NormalPlanet: TPlanetGI; // @offset 0x140
     HoverPlanet: TPlanetGI; // @offset 0x144
     TextLabel: TLabelGI; // @offset 0x148
-
-    constructor Create(Owner: TObjectGI); // @addr 0x49FF60 @ida "TPlanetButtonGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
-    destructor Destroy; override; // @addr 0x4A0040 @ida "void __usercall $name(TPlanetButtonGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; override; // @addr 0x4A009C @note "The native implementation is empty; it does not reset panel or child state."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A0150
     procedure OnMouseEnter; override; // @addr 0x4A00A8
     procedure OnMouseLeave; override; // @addr 0x4A00DC
     procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr 0x4A0110 @ida "void __usercall $name(TPlanetButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A0150
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4A016C
+
+    constructor Create(Owner: TObjectGI); // @addr 0x49FF60 @ida "TPlanetButtonGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
+    destructor Destroy; override; // @addr 0x4A0040 @ida "void __usercall $name(TPlanetButtonGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
   end;
 
 implementation

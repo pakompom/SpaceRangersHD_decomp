@@ -6,26 +6,27 @@ interface
 uses EC_BlockPar, GI_Frame, GI_Image, GI_Label, GI_MessageLoop, GI_PanelScrollBar, Types;
 
 type
+  PInteger = ^Integer;
   TGridTypeGI = (gtHide = 0, gtCell = 1, gtRow = 2, gtCol = 3); // @size 1
 
   TGridRowGI = record // @size 0x0C
     Height: Integer; // @offset 0x00
     AutoHeightMinimum: Integer; // @offset 0x04
     AutoHeight: Boolean; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
   end;
-  PGridRowGI = ^TGridRowGI;
-  TGridRowsGI = array of TGridRowGI;
   TGridCanSelectCellEventGI = function(Sender: TObjectGI; Cell: TPoint): Boolean of object;
 
   TGridGI = class(TPanelScrollBarGI) // @size 0x1C0
   public
     ColumnCount: Integer; // @offset 0x170
     RowCount: Integer; // @offset 0x174
-    ColumnWidths: ^Integer; // @offset 0x178
+    ColumnWidths: PInteger; // @offset 0x178
     Rows: array of TGridRowGI; // @offset 0x17C
     FontName: WideString; // @offset 0x180
     TextColor: Cardinal; // @offset 0x184
     GridType: TGridTypeGI; // @offset 0x188
+    Gap189: array[0..2] of Byte; { @offset 393 }
     GridColor: Cardinal; // @offset 0x18C
     BackgroundImage: TImageGI; // @offset 0x190
     ActiveCellImage: TImageGI; // @offset 0x194
@@ -33,15 +34,23 @@ type
     ActiveCell: TPoint; // @offset 0x19C
     RowSelect: Boolean; // @offset 0x1A4
     ColSelect: Boolean; // @offset 0x1A5
+    Gap1A6: array[0..1] of Byte; { @offset 422 }
     SelectionChangedCallback: TObjectNotifyEventGI; // @offset $1A8
     CanSelectCellCallback: TGridCanSelectCellEventGI; // @offset $1B0
     RepeatedCellClickCallback: TObjectNotifyEventGI; // @offset $1B8
+    procedure Clear; override; // @addr 0x498D38
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x49A9F4
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $49A8B0 @ida "void __usercall $name(TGridGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure OnFocusGained; override; // @addr $49A900
+    procedure OnFocusLost; override; // @addr $49A914
+    procedure ProcessKeyDown(Key: Integer); override; // @addr $49A928
+    procedure Draw(ClipRect: TRect); override; // @addr $49B9C0 @ida "void __usercall $name(TGridGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x49AA2C
     // Rows points into a Delphi dynamic array. ColumnWidths uses the EC heap.
     // Each cell is a TLabelGI child with column/row packed into the dword at +0x8C.
 
     constructor Create(Owner: TObjectGI); // @addr 0x498BD0 @ida "TGridGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x498D00 @ida "void __usercall $name(TGridGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x498D38
     procedure LayoutCell(Child: TObjectGI); // @addr 0x498E28
     procedure LayoutCells; // @addr 0x498F98
     procedure UpdateGridExtent; // @addr 0x498FD4
@@ -52,11 +61,11 @@ type
     procedure SetRowCount(Value: Integer); // @addr 0x4998F0 @note "New rows default to 15 pixels."
     procedure SetGridType(Value: TGridTypeGI); // @addr 0x499A94
     function GetColumnWidth(ColumnIndex: Integer): Integer; // @addr 0x499ADC
-    procedure SetColumnWidth(ColumnIndex, Width: Integer); // @addr 0x499C0C
+    procedure SetColumnWidth(ColumnIndex: Integer; Width: Integer); // @addr 0x499C0C
     function GetRowHeight(RowIndex: Integer): Integer; // @addr 0x499C70
-    procedure SetRowHeight(RowIndex, Height: Integer); // @addr 0x499D90 @note "Also updates AutoHeightMinimum when the row's AutoHeight flag is set."
+    procedure SetRowHeight(RowIndex: Integer; Height: Integer); // @addr 0x499D90 @note "Also updates AutoHeightMinimum when the row's AutoHeight flag is set."
     procedure SetRowAutoHeightEnabled(RowIndex: Integer; Enabled: Boolean); // @addr 0x499E50 @note "Does not validate RowIndex."
-    function GetCell(CellX, CellY: Integer): TLabelGI; // @addr 0x499E9C @note "Raises for out-of-range coordinates or a missing cell label."
+    function GetCell(CellX: Integer; CellY: Integer): TLabelGI; // @addr 0x499E9C @note "Raises for out-of-range coordinates or a missing cell label."
     procedure SetRowSelectEnabled(Value: Boolean); // @addr 0x49A0B8
     procedure SetColSelectEnabled(Value: Boolean); // @addr 0x49A0F0
     procedure SetBackgroundImagePath(Path: WideString); // @addr 0x49A128
@@ -65,15 +74,15 @@ type
     procedure SetActiveCell(Cell: TPoint); // @addr 0x49A350 @ida "void __usercall $name(TGridGI *Self@<eax>, TPoint *Cell@<edx>);" @note "Invalid coordinates become (-1,-1); valid cells are scrolled into view."
     procedure SelectCell(Cell: TPoint); // @addr 0x49A700 @ida "void __usercall $name(TGridGI *Self@<eax>, TPoint *Cell@<edx>);" @note "Selection can be vetoed by the callback."
     procedure CellClick(Sender: TObjectGI; MouseState: Cardinal; Point: TPoint); // @addr 0x49A794 @ida "void __userpurge $name(TGridGI *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int MouseState@<ecx>, TPoint *Point@<^0>);"
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x49A9F4
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x49AA2C
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $49A8B0 @ida "void __usercall $name(TGridGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure OnFocusGained; override; // @addr $49A900
-    procedure OnFocusLost; override; // @addr $49A914
-    procedure ProcessKeyDown(Key: Integer); override; // @addr $49A928
-    procedure Draw(ClipRect: TRect); override; // @addr $49B9C0 @ida "void __usercall $name(TGridGI *Self@<eax>, TRect *ClipRect@<edx>);"
     procedure LoadGridProperties(Block: TBlockParEC); // @addr 0x49AA54
   end;
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  PGridRowGI = ^TGridRowGI;
+  TGridRowsGI = array of TGridRowGI;
+{$ENDIF}
 
 implementation
 

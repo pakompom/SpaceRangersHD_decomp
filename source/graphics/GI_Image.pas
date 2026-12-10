@@ -17,10 +17,16 @@ type
     GraphBufControl: TGraphBufGI; // @offset 0x138
     ImagePath: WideString; // @offset 0x13C
     AutoUpdateFlags: Cardinal; // @offset 0x140
+    procedure Clear; override; // @addr 0x489B38
+    procedure SetSize(Size: TPoint); override; // @addr 0x48A66C @ida "void __usercall $name(TImageGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure SetOrigin(Origin: TPoint); override; // @addr 0x48A76C @ida "void __usercall $name(TImageGI *Self@<eax>, TPoint *Origin@<edx>);"
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x48AC28 @note "GI and GraphBuf children are skipped."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x48A9B8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x48A9EC
+    procedure UpdateAutoGeometry; override; // @addr 0x48ABAC @note "Auto-geometry bit 0 uses content origin; bit 1 uses content size."
 
     constructor Create(Owner: TObjectGI); // @addr 0x489ABC @ida "TImageGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x489B04 @ida "void __usercall $name(TImageGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x489B38
     procedure SetImagePath(Path: WideString); // @addr 0x489B4C @note "Empty paths remove the child; unknown modes raise."
     function GetImagePath: WideString; // @addr 0x48A204 @ida "void __usercall $name(TImageGI *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetContentSize: TPoint; // @addr 0x48A228 @ida "void __usercall $name(TImageGI *Self@<eax>, TPoint *Result@<edx>);"
@@ -30,18 +36,12 @@ type
     procedure SetHalfAlpha(Value: Boolean); // @addr 0x48A560 @note "Only affects Simple, Trans and Anim children."
     function GetAlpha: Byte; // @addr 0x48A5CC @note "Returns GI/GAI alpha, or 255 for other kinds."
     procedure SetAlpha(Value: Byte); // @addr 0x48A620 @note "Only affects GI/GAI children."
-    procedure SetSize(Size: TPoint); override; // @addr 0x48A66C @ida "void __usercall $name(TImageGI *Self@<eax>, TPoint *Size@<edx>);"
-    procedure SetOrigin(Origin: TPoint); override; // @addr 0x48A76C @ida "void __usercall $name(TImageGI *Self@<eax>, TPoint *Origin@<edx>);"
     function HitTestPixel(Point: TPoint): Boolean; // @addr 0x48A87C @ida "bool __usercall $name@<al>(TImageGI *Self@<eax>, TPoint *Point@<edx>);" @note "Returns false for kinds other than Alpha, Anim, GI and GAI."
     function GetVisualCenter: TPoint; // @addr 0x48A924 @ida "void __usercall $name(TImageGI *Self@<eax>, TPoint *Result@<edx>);" @note "Only GI and GraphBuf write the result; other kinds leave it untouched."
     procedure RestartPlayback; // @addr 0x48A970
     procedure StopPlayback; // @addr 0x48A994
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x48A9B8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x48A9EC
     procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x48AA14
-    procedure UpdateAutoGeometry; override; // @addr 0x48ABAC @note "Auto-geometry bit 0 uses content origin; bit 1 uses content size."
     procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $48ACD4 Delegates to the GAI or GI child.
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x48AC28 @note "GI and GraphBuf children are skipped."
   end;
 
 implementation

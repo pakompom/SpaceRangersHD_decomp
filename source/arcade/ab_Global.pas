@@ -39,49 +39,19 @@ type
     Distance: Double; // @offset 0x08
   end;
 
-function MakeSphericalBearingState(LongitudeDegrees, PolarAngleDegrees, BearingDegrees: Double): TSphericalBearingState; // @addr 0x4E873C @ida "void __userpurge $name(TSphericalBearingState *Result@<eax>, double LongitudeDegrees@<^16>, double PolarAngleDegrees@<^8>, double BearingDegrees@<^0>);"
-function SphericalToVector3D(LongitudeRadians, PolarAngleRadians, Radius: Double): TVector3D; // @addr 0x4E8774 @ida "void __userpurge $name(TVector3D *Result@<eax>, double LongitudeRadians@<^16>, double PolarAngleRadians@<^8>, double Radius@<^0>);"
-procedure VectorToSphericalAngles(Vector: TVector3D; var LongitudeDegrees, PolarAngleDegrees: Double); // @addr 0x4E87FC @ida "void __usercall $name(TVector3D *Vector@<eax>, double *LongitudeDegrees@<edx>, double *PolarAngleDegrees@<ecx>);" @note "Requires a nonzero vector."
-procedure AdvanceSphericalBearingState(var LongitudeDegrees, PolarAngleDegrees, BearingDegrees: Double; SphereRadius, ArcDistance: Double); // @addr 0x4E88B4 @ida "void __userpurge $name(double *LongitudeDegrees@<eax>, double *PolarAngleDegrees@<edx>, double *BearingDegrees@<ecx>, double SphereRadius@<^8>, double ArcDistance@<^0>);" @note "Negative distance moves backward. Longitude and bearing pass through Single precision when wrapped."
-function AdvanceSphericalStateOnCurrentSphere(Source: TSphericalBearingState; ArcDistance: Double): TSphericalBearingState; // @addr 0x4E8CA0 @ida "void __userpurge $name(TSphericalBearingState *Source@<eax>, TSphericalBearingState *Result@<edx>, double ArcDistance@<^0>);"
-function AdvanceSphericalStateAlongBearing(Source: TSphericalBearingState; TravelBearingDegrees, ArcDistance: Double): TSphericalBearingState; // @addr 0x4E8CF4 @ida "void __userpurge $name(TSphericalBearingState *Source@<eax>, TSphericalBearingState *Result@<edx>, double TravelBearingDegrees@<^8>, double ArcDistance@<^0>);" @note "Uses the current sphere radius; preserves the body's bearing relative to travel."
-function AdvanceSphericalStateAndTravelBearing(Source: TSphericalBearingState; var TravelBearingDegrees: Double; ArcDistance: Double): TSphericalBearingState; // @addr 0x4E8D78 @ida "void __userpurge $name(TSphericalBearingState *Source@<eax>, double *TravelBearingDegrees@<edx>, TSphericalBearingState *Result@<ecx>, double ArcDistance@<^0>);" @note "Uses the current sphere radius; updates travel bearing and preserves the body's bearing relative to it."
-procedure ComputeSphericalBearingAndDistance(var BearingDeltaDegrees, Distance: Double; SourceLongitudeDegrees, SourcePolarAngleDegrees, SourceBearingDegrees, TargetLongitudeDegrees, TargetPolarAngleDegrees, SphereRadius: Double); // @addr 0x4E8E04 @ida "void __userpurge $name(double *BearingDeltaDegrees@<eax>, double *Distance@<edx>, double SourceLongitudeDegrees@<^40>, double SourcePolarAngleDegrees@<^32>, double SourceBearingDegrees@<^24>, double TargetLongitudeDegrees@<^16>, double TargetPolarAngleDegrees@<^8>, double SphereRadius@<^0>);" @note "Bearing is relative to SourceBearingDegrees; coincident points return zero bearing delta and distance."
-procedure ComputeSphericalDistance(var Distance: Double; SourceLongitudeDegrees, SourcePolarAngleDegrees, UnusedSourceBearingDegrees, TargetLongitudeDegrees, TargetPolarAngleDegrees, SphereRadius: Double); // @addr 0x4E9094 @ida "void __userpurge $name(double *Distance@<eax>, double SourceLongitudeDegrees@<^40>, double SourcePolarAngleDegrees@<^32>, double UnusedSourceBearingDegrees@<^24>, double TargetLongitudeDegrees@<^16>, double TargetPolarAngleDegrees@<^8>, double SphereRadius@<^0>);"
-function GetSphericalBearingAndDistance(Source, Target: TSphericalBearingState): TSphericalBearingDistance; // @addr 0x4E91E4 @ida "void __usercall $name(TSphericalBearingState *Source@<eax>, TSphericalBearingState *Target@<edx>, TSphericalBearingDistance *Result@<ecx>);" @note "Uses the current sphere radius; ignores Target.BearingDegrees."
-procedure UpdateSphereProjectionMetrics; // @addr 0x4E924C @note "Uses the shared sphere radius, camera distance, field of view and projection scale."
-function IsDepthBeforeSphereHorizon(ProjectedDepth: Double): Boolean; // @addr 0x4E9558 @ida "bool __userpurge $name@<al>(double ProjectedDepth@<^0>);" @note "Compares against the horizon depth set by UpdateSphereProjectionMetrics."
-
-function NormalizeVector3D(const Source: TVector3D): TVector3D; // @addr 0x4E9578 @ida "void __usercall $name(const TVector3D *Source@<eax>, TVector3D *Result@<edx>);" @note "Requires a nonzero vector."
-function CrossProduct3D(const A, B: TVector3D): TVector3D; // @addr 0x4E95F8 @ida "void __usercall $name(const TVector3D *A@<eax>, const TVector3D *B@<edx>, TVector3D *Result@<ecx>);"
-function DotProduct3D(const A, B: TVector3D): Double; // @addr 0x4E966C @ida "double __usercall $name@<st0>(const TVector3D *A@<eax>, const TVector3D *B@<edx>);"
-
-procedure ClearMatrix4D(var Matrix: TMatrix4D); // @addr 0x4E96AC
-procedure SetIdentityMatrix4D(var Matrix: TMatrix4D); // @addr 0x4E96F0
-function BuildZAxisRotationMatrix(AngleRadians: Double): TMatrix4D; // @addr 0x4E97BC @ida "void __userpurge $name(TMatrix4D *Result@<eax>, double AngleRadians@<^0>);" @note "Rotates clockwise in the XY plane for positive angles."
-function BuildPerspectiveProjectionMatrix(NearPlane, FarPlane, FovRadians, ProjectionScale: Double): TMatrix4D; // @addr 0x4E9834 @ida "void __userpurge $name(TMatrix4D *Result@<eax>, double NearPlane@<^24>, double FarPlane@<^16>, double FovRadians@<^8>, double ProjectionScale@<^0>);" @note "Uses the same scale for X and Y; projects NearPlane to depth 0 and FarPlane to depth 1."
-function BuildLookAtMatrix(const CameraPos, TargetPos, UpVector: TVector3D): TMatrix4D; // @addr 0x4E98E0 @ida "void __userpurge $name(const TVector3D *CameraPos@<eax>, const TVector3D *TargetPos@<edx>, const TVector3D *UpVector@<ecx>, TMatrix4D *Result@<^0>);" @note "CameraPos must differ from TargetPos; UpVector must not be parallel to the viewing direction."
-function InvertMatrix4D(const Matrix: TMatrix4D): TMatrix4D; // @addr 0x4E9F00 @ida "void __usercall $name(const TMatrix4D *Matrix@<eax>, TMatrix4D *Result@<edx>);" @note "Does not report singularity; zero pivots are replaced by 1e-20."
-function MultiplyMatrix4D(const Left, Right: TMatrix4D): TMatrix4D; // @addr 0x4E9FB4 @ida "void __usercall $name(const TMatrix4D *Left@<eax>, const TMatrix4D *Right@<edx>, TMatrix4D *Result@<ecx>);"
-function ProjectPointByMatrix(const Matrix: TMatrix4D; const Source: TVector3D): TVector3D; // @addr 0x4EA044 @ida "void __usercall $name(const TMatrix4D *Matrix@<eax>, const TVector3D *Source@<edx>, TVector3D *Result@<ecx>);" @note "Includes perspective division; homogeneous W must be nonzero."
-function TryIntersectRayWithSphere(RayOrigin, RayPointOnRay, SphereCenter: TVector3D; SphereRadius: Double; var HitPoint: TVector3D): Boolean; // @addr 0x4EA0C4 @ida "bool __userpurge $name@<al>(TVector3D *RayOrigin@<eax>, TVector3D *RayPointOnRay@<edx>, TVector3D *SphereCenter@<ecx>, double SphereRadius@<^4>, TVector3D *HitPoint@<^0>);" @note "Ray points must differ. Rejects tangency. May write HitPoint on false; true requires forward distance greater than 0.001."
+var
 
 // Nested helpers of InvertMatrix4D. ParentFrame is a hidden, caller-popped argument.
-
-var
   ArcadeViewMode: Byte = 0; // @addr $87A828 Shared camera/transition state; native TfAB accesses it through an external reference cell. Original unit unresolved.
   ArcadeSpaceProcess: TProcessSE = nil; // @addr $87A82C Shared scene process; native TfAB accesses it through external reference $882D3C. Original unit unresolved.
-var
   ArcadeTickCount: Integer; // @addr $88922C
   ArcadeFrameCount: Integer; // @addr $889230
   ArcadeMapVersion: Cardinal; // @addr $889234 Second dword of the native abwm map header.
-var
 
   SphereViewState: TSphericalBearingState; // @addr $889238 Shared view state via $882CAC; original data ownership unresolved.
   SphereViewMatrix: TMatrix4D; // @addr $889250
   SpherePerspectiveMatrix: TMatrix4D; // @addr $8892D0
   SphereProjectionMatrix: TMatrix4D; // @addr $889350 Shared projection matrix via reference cell $882638; original data ownership unresolved.
-var
   ArcadeMapViewPosition: TPoint; // @addr $8893D0
   ArcadeMapCenter: TPoint; // @addr $8893D8
   ArcadeMapBounds: TRect; // @addr $8893E0
@@ -90,7 +60,6 @@ var
   ArcadeAutopilotEnabled: Boolean; // @addr $8893F8
   ArcadeEnemiesDefeated: Boolean; // @addr $8893F9
   ArcadeLastInputTick: Integer; // @addr $8893FC
-var
 
   SphereRadius: Double = 1000; // @addr $87A830
   SphereCameraDistance: Double = 2300; // @addr $87A838
@@ -147,10 +116,36 @@ var
   ArcadeHighDangerThreshold: Single = 70; // @addr $87A9BC
   ManualCargoPickupDistance: Single = 200; // @addr $87A9C0
   CargoPickupDistance: Single = 80; // @addr $87A9C4
+function MakeSphericalBearingState(LongitudeDegrees: Double; PolarAngleDegrees: Double; BearingDegrees: Double): TSphericalBearingState; // @addr 0x4E873C @ida "void __userpurge $name(TSphericalBearingState *Result@<eax>, double LongitudeDegrees@<^16>, double PolarAngleDegrees@<^8>, double BearingDegrees@<^0>);"
+function SphericalToVector3D(LongitudeRadians: Double; PolarAngleRadians: Double; Radius: Double): TVector3D; // @addr 0x4E8774 @ida "void __userpurge $name(TVector3D *Result@<eax>, double LongitudeRadians@<^16>, double PolarAngleRadians@<^8>, double Radius@<^0>);"
+procedure VectorToSphericalAngles(Vector: TVector3D; var LongitudeDegrees: Double; var PolarAngleDegrees: Double); // @addr 0x4E87FC @ida "void __usercall $name(TVector3D *Vector@<eax>, double *LongitudeDegrees@<edx>, double *PolarAngleDegrees@<ecx>);" @note "Requires a nonzero vector."
+procedure AdvanceSphericalBearingState(var LongitudeDegrees: Double; var PolarAngleDegrees: Double; var BearingDegrees: Double; SphereRadius: Double; ArcDistance: Double); // @addr 0x4E88B4 @ida "void __userpurge $name(double *LongitudeDegrees@<eax>, double *PolarAngleDegrees@<edx>, double *BearingDegrees@<ecx>, double SphereRadius@<^8>, double ArcDistance@<^0>);" @note "Negative distance moves backward. Longitude and bearing pass through Single precision when wrapped."
+function AdvanceSphericalStateOnCurrentSphere(Source: TSphericalBearingState; ArcDistance: Double): TSphericalBearingState; // @addr 0x4E8CA0 @ida "void __userpurge $name(TSphericalBearingState *Source@<eax>, TSphericalBearingState *Result@<edx>, double ArcDistance@<^0>);"
+function AdvanceSphericalStateAlongBearing(Source: TSphericalBearingState; TravelBearingDegrees: Double; ArcDistance: Double): TSphericalBearingState; // @addr 0x4E8CF4 @ida "void __userpurge $name(TSphericalBearingState *Source@<eax>, TSphericalBearingState *Result@<edx>, double TravelBearingDegrees@<^8>, double ArcDistance@<^0>);" @note "Uses the current sphere radius; preserves the body's bearing relative to travel."
+function AdvanceSphericalStateAndTravelBearing(Source: TSphericalBearingState; var TravelBearingDegrees: Double; ArcDistance: Double): TSphericalBearingState; // @addr 0x4E8D78 @ida "void __userpurge $name(TSphericalBearingState *Source@<eax>, double *TravelBearingDegrees@<edx>, TSphericalBearingState *Result@<ecx>, double ArcDistance@<^0>);" @note "Uses the current sphere radius; updates travel bearing and preserves the body's bearing relative to it."
+procedure ComputeSphericalBearingAndDistance(var BearingDeltaDegrees: Double; var Distance: Double; SourceLongitudeDegrees: Double; SourcePolarAngleDegrees: Double; SourceBearingDegrees: Double; TargetLongitudeDegrees: Double; TargetPolarAngleDegrees: Double; SphereRadius: Double); // @addr 0x4E8E04 @ida "void __userpurge $name(double *BearingDeltaDegrees@<eax>, double *Distance@<edx>, double SourceLongitudeDegrees@<^40>, double SourcePolarAngleDegrees@<^32>, double SourceBearingDegrees@<^24>, double TargetLongitudeDegrees@<^16>, double TargetPolarAngleDegrees@<^8>, double SphereRadius@<^0>);" @note "Bearing is relative to SourceBearingDegrees; coincident points return zero bearing delta and distance."
+procedure ComputeSphericalDistance(var Distance: Double; SourceLongitudeDegrees: Double; SourcePolarAngleDegrees: Double; UnusedSourceBearingDegrees: Double; TargetLongitudeDegrees: Double; TargetPolarAngleDegrees: Double; SphereRadius: Double); // @addr 0x4E9094 @ida "void __userpurge $name(double *Distance@<eax>, double SourceLongitudeDegrees@<^40>, double SourcePolarAngleDegrees@<^32>, double UnusedSourceBearingDegrees@<^24>, double TargetLongitudeDegrees@<^16>, double TargetPolarAngleDegrees@<^8>, double SphereRadius@<^0>);"
+function GetSphericalBearingAndDistance(Source: TSphericalBearingState; Target: TSphericalBearingState): TSphericalBearingDistance; // @addr 0x4E91E4 @ida "void __usercall $name(TSphericalBearingState *Source@<eax>, TSphericalBearingState *Target@<edx>, TSphericalBearingDistance *Result@<ecx>);" @note "Uses the current sphere radius; ignores Target.BearingDegrees."
+procedure UpdateSphereProjectionMetrics; // @addr 0x4E924C @note "Uses the shared sphere radius, camera distance, field of view and projection scale."
+function IsDepthBeforeSphereHorizon(ProjectedDepth: Double): Boolean; // @addr 0x4E9558 @ida "bool __userpurge $name@<al>(double ProjectedDepth@<^0>);" @note "Compares against the horizon depth set by UpdateSphereProjectionMetrics."
+
+function NormalizeVector3D(const Source: TVector3D): TVector3D; // @addr 0x4E9578 @ida "void __usercall $name(const TVector3D *Source@<eax>, TVector3D *Result@<edx>);" @note "Requires a nonzero vector."
+function CrossProduct3D(const A: TVector3D; const B: TVector3D): TVector3D; // @addr 0x4E95F8 @ida "void __usercall $name(const TVector3D *A@<eax>, const TVector3D *B@<edx>, TVector3D *Result@<ecx>);"
+function DotProduct3D(const A: TVector3D; const B: TVector3D): Double; // @addr 0x4E966C @ida "double __usercall $name@<st0>(const TVector3D *A@<eax>, const TVector3D *B@<edx>);"
+
+procedure ClearMatrix4D(var Matrix: TMatrix4D); // @addr 0x4E96AC
+procedure SetIdentityMatrix4D(var Matrix: TMatrix4D); // @addr 0x4E96F0
+function BuildZAxisRotationMatrix(AngleRadians: Double): TMatrix4D; // @addr 0x4E97BC @ida "void __userpurge $name(TMatrix4D *Result@<eax>, double AngleRadians@<^0>);" @note "Rotates clockwise in the XY plane for positive angles."
+function BuildPerspectiveProjectionMatrix(NearPlane: Double; FarPlane: Double; FovRadians: Double; ProjectionScale: Double): TMatrix4D; // @addr 0x4E9834 @ida "void __userpurge $name(TMatrix4D *Result@<eax>, double NearPlane@<^24>, double FarPlane@<^16>, double FovRadians@<^8>, double ProjectionScale@<^0>);" @note "Uses the same scale for X and Y; projects NearPlane to depth 0 and FarPlane to depth 1."
+function BuildLookAtMatrix(const CameraPos: TVector3D; const TargetPos: TVector3D; const UpVector: TVector3D): TMatrix4D; // @addr 0x4E98E0 @ida "void __userpurge $name(const TVector3D *CameraPos@<eax>, const TVector3D *TargetPos@<edx>, const TVector3D *UpVector@<ecx>, TMatrix4D *Result@<^0>);" @note "CameraPos must differ from TargetPos; UpVector must not be parallel to the viewing direction."
+function InvertMatrix4D(const Matrix: TMatrix4D): TMatrix4D; // @addr 0x4E9F00 @ida "void __usercall $name(const TMatrix4D *Matrix@<eax>, TMatrix4D *Result@<edx>);" @note "Does not report singularity; zero pivots are replaced by 1e-20."
+function MultiplyMatrix4D(const Left: TMatrix4D; const Right: TMatrix4D): TMatrix4D; // @addr 0x4E9FB4 @ida "void __usercall $name(const TMatrix4D *Left@<eax>, const TMatrix4D *Right@<edx>, TMatrix4D *Result@<ecx>);"
+function ProjectPointByMatrix(const Matrix: TMatrix4D; const Source: TVector3D): TVector3D; // @addr 0x4EA044 @ida "void __usercall $name(const TMatrix4D *Matrix@<eax>, const TVector3D *Source@<edx>, TVector3D *Result@<ecx>);" @note "Includes perspective division; homogeneous W must be nonzero."
+function TryIntersectRayWithSphere(RayOrigin: TVector3D; RayPointOnRay: TVector3D; SphereCenter: TVector3D; SphereRadius: Double; var HitPoint: TVector3D): Boolean; // @addr 0x4EA0C4 @ida "bool __userpurge $name@<al>(TVector3D *RayOrigin@<eax>, TVector3D *RayPointOnRay@<edx>, TVector3D *SphereCenter@<ecx>, double SphereRadius@<^4>, TVector3D *HitPoint@<^0>);" @note "Ray points must differ. Rejects tangency. May write HitPoint on false; true requires forward distance greater than 0.001."
 
 implementation
 
-uses Math, aMyFunction, GR_Main;
+uses FGInt, Math, aMyFunction, GR_Main;
 
 { @routine $4E873C MakeSphericalBearingState }
 function MakeSphericalBearingState(LongitudeDegrees, PolarAngleDegrees, BearingDegrees: Double): TSphericalBearingState;

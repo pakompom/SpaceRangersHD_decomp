@@ -13,16 +13,16 @@ type
     Image: PabWorldImage; // @offset $B4
     Phase: Integer; // @offset $B8
     ExpireTick: Integer; // @offset $BC
+    procedure Advance; override; // @addr $55C950
+    procedure UpdateVisuals; override; // @addr $55CB3C
     constructor Create; // @addr $55C758 @ida "TabW14 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $55C7DC @ida "void __usercall $name(TabW14 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $55C834 @ida "void __userpurge $name(TabW14 *Self@<eax>, TabObject *Owner@<edx>, int Amount@<ecx>, float Angle@<^0>);"
-    procedure Advance; override; // @addr $55C950
-    procedure UpdateVisuals; override; // @addr $55CB3C
   end;
 
 implementation
 
-uses GlobalsV, ab_Ship;
+uses aMyFunction, GlobalsV, ab_Ship;
 
 { @routine $55C758 TabW14_Create }
 constructor TabW14.Create;

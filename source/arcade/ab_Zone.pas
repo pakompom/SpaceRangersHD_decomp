@@ -7,12 +7,14 @@ interface
 uses Classes, EC_Buf, EC_Struct, GI_PolyLine, GI_Tail, ab_Global, ab_WorldImage, ab_WorldLine;
 
 type
-  TabZoneWorldLines = array of PabWorldLine;
   PabZone = ^TabZone;
+
+  PabZoneLink = ^TabZoneLink;
   TabZone = record // @size $90
     Prev: PabZone; // @offset $00
     Next: PabZone; // @offset $04
     RouteIndex: Integer; // @offset $08
+    GapC: array[0..3] of Byte; { @offset 12 }
     Longitude: Double; // @offset $10
     PolarAngle: Double; // @offset $18
     RadiusDegrees: Double; // @offset $20
@@ -31,9 +33,8 @@ type
     NextBonusTick: Integer; // @offset $74 -1 while a spawned bonus is present.
     Kind: Integer; // @offset $78  Native numeric tags retained; <5 participates in route tables.
     Segments: array[0..3] of PPolyLineSegmentGI; // @offset $7C
+    Gap8C: array[0..3] of Byte; { @offset 140 }
   end;
-
-  PabZoneLink = ^TabZoneLink;
   TabZoneLink = record // @size $28
     Prev: PabZoneLink; // @offset $00
     Next: PabZoneLink; // @offset $04
@@ -45,38 +46,6 @@ type
     Segments: array[0..1] of PPolyLineSegmentGI; // @offset $20
   end;
 
-procedure ab_Zone_Clear; // @addr $68C954
-function ab_Zone_Add: PabZone; // @addr $68C988
-procedure ab_Zone_Delete(Zone: PabZone); // @addr $68CA48
-procedure ab_Zone_UpdatePosition(Zone: PabZone); // @addr $68CBD0
-procedure ab_Zone_UpdateImages(Zone: PabZone); // @addr $68CC60
-procedure ab_Zone_ClearImages; // @addr $68D03C
-procedure ab_Zone_ClearSegments(Zone: PabZone); // @addr $68D0F4
-function ab_Zone_CountKind(Kind: Integer): Integer; // @addr $68D144
-function ab_Zone_Get(Index: Integer): PabZone; // @addr $68D184
-function ab_Zone_GetKind(Kind, Index: Integer): PabZone; // @addr $68D1C8
-procedure ab_ZoneLink_Clear; // @addr $68D21C
-function ab_ZoneLink_Add: PabZoneLink; // @addr $68D250
-procedure ab_ZoneLink_Delete(Link: PabZoneLink); // @addr $68D314
-procedure ab_ZoneLink_UpdateDistance(Link: PabZoneLink); // @addr $68D3C0
-procedure ab_ZoneLink_ClearImages; // @addr $68D41C
-procedure ab_ZoneLink_ClearSegments(Link: PabZoneLink); // @addr $68D45C
-procedure ab_Zone_Load(Buffer: TBufEC); // @addr $68D4AC
-function ab_Zone_RandomKind(Kind: Integer): PabZone; // @addr $68D638
-function ab_Zone_RandomPosition(Zone: PabZone): TSphericalBearingState; // @addr $68D668 @ida "void __usercall $name(TabZone *Zone@<eax>, TSphericalBearingState *Result@<edx>);"
-function ab_Zone_FindContainingOrNearest(Longitude, PolarAngle: Double; var Nearest: PabZone): Boolean; // @addr $68D6E4 @ida "bool __userpurge $name@<al>(double Longitude@<^8>, double PolarAngle@<^0>, TabZone **Nearest@<eax>);"
-function ab_Zone_FindNearestOutside(Longitude, PolarAngle: Double): PabZone; // @addr $68D7C4 @ida "TabZone *__userpurge $name@<eax>(double Longitude@<^8>, double PolarAngle@<^0>);"
-function ab_Zone_FindNearestEnabled(Longitude, PolarAngle: Double): PabZone; // @addr $68D870 @ida "TabZone *__userpurge $name@<eax>(double Longitude@<^8>, double PolarAngle@<^0>);"
-function ab_Zone_IsInsideKind10(Longitude, PolarAngle: Double): Boolean; // @addr $68D940 @ida "bool __userpurge $name@<al>(double Longitude@<^8>, double PolarAngle@<^0>);"
-
-function ab_Zone_FindRoute(Source, Target: PabZone): PabZone; // @addr $68DA90
-procedure ab_Zone_BuildRoutes(Zone: PabZone); // @addr $68DBB8
-procedure ab_Zone_BuildAllRoutes; // @addr $68DC2C
-function ab_Zone_GetRoute(Source, Target: PabZone): PabZone; // @addr $68DC78
-function ab_Zone_IsHeadingInside(Source: TSphericalBearingState; Zone: PabZone; var BearingDelta, AngularRadius: Double): Boolean; // @addr $68DCB0 @ida "bool __userpurge $name@<al>(TSphericalBearingState *Source@<eax>, TabZone *Zone@<edx>, double *BearingDelta@<ecx>, double *AngularRadius@<^0>);"
-function ab_Zone_FindReachableRouteZone(Source: PabZone): PabZone; // @addr $68DD78
-function ab_Zone_RandomRoute(Source: PabZone; Steps: Integer): PabZone; // @addr $68DE74
-
 var
   ZoneHeap: Cardinal = 0; // @addr $87B848
   FirstZone: PabZone = nil; // @addr $87B84C
@@ -86,6 +55,43 @@ var
   FirstZoneLink: PabZoneLink = nil; // @addr $87B85C
   LastZoneLink: PabZoneLink = nil; // @addr $87B860
   SelectedZoneLink: PabZoneLink = nil; // @addr $87B864
+
+procedure ab_Zone_Clear; // @addr $68C954
+function ab_Zone_Add: PabZone; // @addr $68C988
+procedure ab_Zone_Delete(Zone: PabZone); // @addr $68CA48
+procedure ab_Zone_UpdatePosition(Zone: PabZone); // @addr $68CBD0
+procedure ab_Zone_UpdateImages(Zone: PabZone); // @addr $68CC60
+procedure ab_Zone_ClearImages; // @addr $68D03C
+procedure ab_Zone_ClearSegments(Zone: PabZone); // @addr $68D0F4
+function ab_Zone_CountKind(Kind: Integer): Integer; // @addr $68D144
+function ab_Zone_Get(Index: Integer): PabZone; // @addr $68D184
+function ab_Zone_GetKind(Kind: Integer; Index: Integer): PabZone; // @addr $68D1C8
+procedure ab_ZoneLink_Clear; // @addr $68D21C
+function ab_ZoneLink_Add: PabZoneLink; // @addr $68D250
+procedure ab_ZoneLink_Delete(Link: PabZoneLink); // @addr $68D314
+procedure ab_ZoneLink_UpdateDistance(Link: PabZoneLink); // @addr $68D3C0
+procedure ab_ZoneLink_ClearImages; // @addr $68D41C
+procedure ab_ZoneLink_ClearSegments(Link: PabZoneLink); // @addr $68D45C
+procedure ab_Zone_Load(Buffer: TBufEC); // @addr $68D4AC
+function ab_Zone_RandomKind(Kind: Integer): PabZone; // @addr $68D638
+function ab_Zone_RandomPosition(Zone: PabZone): TSphericalBearingState; // @addr $68D668 @ida "void __usercall $name(TabZone *Zone@<eax>, TSphericalBearingState *Result@<edx>);"
+function ab_Zone_FindContainingOrNearest(Longitude: Double; PolarAngle: Double; var Nearest: PabZone): Boolean; // @addr $68D6E4 @ida "bool __userpurge $name@<al>(double Longitude@<^8>, double PolarAngle@<^0>, TabZone **Nearest@<eax>);"
+function ab_Zone_FindNearestOutside(Longitude: Double; PolarAngle: Double): PabZone; // @addr $68D7C4 @ida "TabZone *__userpurge $name@<eax>(double Longitude@<^8>, double PolarAngle@<^0>);"
+function ab_Zone_FindNearestEnabled(Longitude: Double; PolarAngle: Double): PabZone; // @addr $68D870 @ida "TabZone *__userpurge $name@<eax>(double Longitude@<^8>, double PolarAngle@<^0>);"
+function ab_Zone_IsInsideKind10(Longitude: Double; PolarAngle: Double): Boolean; // @addr $68D940 @ida "bool __userpurge $name@<al>(double Longitude@<^8>, double PolarAngle@<^0>);"
+function ab_Zone_FindRoute(Source: PabZone; Target: PabZone): PabZone; // @addr $68DA90
+procedure ab_Zone_BuildRoutes(Zone: PabZone); // @addr $68DBB8
+procedure ab_Zone_BuildAllRoutes; // @addr $68DC2C
+function ab_Zone_GetRoute(Source: PabZone; Target: PabZone): PabZone; // @addr $68DC78
+function ab_Zone_IsHeadingInside(Source: TSphericalBearingState; Zone: PabZone; var BearingDelta: Double; var AngularRadius: Double): Boolean; // @addr $68DCB0 @ida "bool __userpurge $name@<al>(TSphericalBearingState *Source@<eax>, TabZone *Zone@<edx>, double *BearingDelta@<ecx>, double *AngularRadius@<^0>);"
+function ab_Zone_FindReachableRouteZone(Source: PabZone): PabZone; // @addr $68DD78
+function ab_Zone_RandomRoute(Source: PabZone; Steps: Integer): PabZone; // @addr $68DE74
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TabZoneWorldLines = array of PabWorldLine;
+{$ENDIF}
 
 implementation
 

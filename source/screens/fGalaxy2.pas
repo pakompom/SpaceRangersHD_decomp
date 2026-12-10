@@ -10,7 +10,7 @@ type
   public
     MapPanel: TPanelGI; // @offset 0xD4
     ViewMode: Byte; // @offset $D8 1 for modal HUD navigation, 2 for the star-map transition.
-    CapturePreviewOnOpen: Boolean; // @offset $134 Set by CaptureGalaxyPreview; consumed by OnOpen.
+    GapD9: array[0..2] of Byte; { @offset 217 }
     HideBuffer: TGraphBufGI; // @offset 0xDC
     MapPixelBounds: TRect; // @offset 0xE0  Right and Bottom are treated as inclusive by projection.
     GalaxyOrigin: TPointF; // @offset 0xF0
@@ -26,62 +26,65 @@ type
     JumpDestinationLabel: TLabelGI; // @offset 0x120
     JumpAnimation: TgaiGI; // @offset 0x124
     JumpLightImages: array[0..2] of TImageGI; // @offset 0x128
+    CapturePreviewOnOpen: Boolean; // @offset $134 Set by CaptureGalaxyPreview; consumed by OnOpen.
+    Gap135: array[0..2] of Byte; { @offset 309 }
     CreateMarkerButton: TGraphButtonGI; // @offset 0x138
     CreateMarkerImagePath: WideString; // @offset 0x13C
     CreateMarkerActiveImagePath: WideString; // @offset 0x140
     CreateMarkerMode: Boolean; // @offset $144
-
-    destructor Destroy; override; // @addr 0x69FBFC @ida "void __usercall $name(TfGalaxy2 *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    Gap145: array[0..2] of Byte; { @offset 325 }
     procedure OnOpen; override; // @addr 0x6A0160
     procedure OnClose; override; // @addr 0x6A2DC0
     procedure ProcessCallbackTimers; override; // @addr 0x6A9548
     procedure SelectMusic; override; // @addr 0x6A9214
     procedure InitializeLayout; override; // @addr 0x69FC54
     procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x6A983C
-    function GalaxyPointToMapPoint(Point: TPointF): TPoint; // @addr 0x6A32B4 @ida "void __usercall $name(TfGalaxy2 *Self@<eax>, TPointF *Point@<edx>, TPoint *Result@<ecx>);"
-    function GalaxyDistanceToMapDistance(Distance: Double): Integer; // @addr 0x6A3358 @ida "int __userpurge $name@<eax>(TfGalaxy2 *Self@<eax>, double Distance@<^0>);" @note "Uses the horizontal projection scale."
-    procedure ConfigureReadOnlyMap; // @addr 0x6A3EF0
-    procedure ConfigureJumpSelection; // @addr 0x6A4024
-    procedure ShowStarInfo(Star: TStar); // @addr 0x6A5078 @note "Nil hides the panel; cancels StarInfoHideTimer."
-    procedure HideStarInfo(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x6A47B8
-    procedure UpdateJumpAnimations(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x6A8E40
-    function CanShowExtendedRadarInfo(Star: TStar): Boolean; // @addr 0x6A3134 @note "Requires an active Prolonger effect as well as radar coverage."
-    function GetRadarSummaryRadius: Integer; // @addr 0x6A31D8 @note "Measured in radar-summary units of 150 range units."
-    function CanRevealBossPresence(Ship: TShip): Boolean; // @addr 0x6A73F4 @note "Requires boss-specific scanner technology; does not test general visibility."
+
+    constructor Create; // @addr 0x69FB9C @ida "TfGalaxy2 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+
+    destructor Destroy; override; // @addr 0x69FBFC @ida "void __usercall $name(TfGalaxy2 *Self@<eax>, __int8 DestroyFlags@<dl>);"
 
     procedure CloseClicked(Sender: TObjectGI); // @addr $6A2F10
-    procedure JumpClicked(Sender: TObjectGI); // @addr $6A47D8
-    procedure JumpMouseEnter(Sender: TObjectGI); // @addr $6A4E34
-    procedure JumpMouseLeave(Sender: TObjectGI); // @addr $6A5018
-    procedure CreateMarkerClicked(Sender: TObjectGI); // @addr $6A96D8
-    procedure UndoMarkerClicked(Sender: TObjectGI); // @addr $6A97C0
-    procedure ClearMarkersClicked(Sender: TObjectGI); // @addr $6A9804
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $6A2F3C
     procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A300C @ida "void __userpurge $name(TfGalaxy2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    function CanShowExtendedRadarInfo(Star: TStar): Boolean; // @addr 0x6A3134 @note "Requires an active Prolonger effect as well as radar coverage."
+    function GetRadarSummaryRadius: Integer; // @addr 0x6A31D8 @note "Measured in radar-summary units of 150 range units."
+    function MapPointToGalaxyPoint(Point: TPoint): TPointF; // @addr $6A320C @ida "void __usercall $name(TfGalaxy2 *Self@<eax>, TPoint *Point@<edx>, TPointF *Result@<ecx>);"
+    function GalaxyPointToMapPoint(Point: TPointF): TPoint; // @addr 0x6A32B4 @ida "void __usercall $name(TfGalaxy2 *Self@<eax>, TPointF *Point@<edx>, TPoint *Result@<ecx>);"
+    function GalaxyDistanceToMapDistance(Distance: Double): Integer; // @addr 0x6A3358 @ida "int __userpurge $name@<eax>(TfGalaxy2 *Self@<eax>, double Distance@<^0>);" @note "Uses the horizontal projection scale."
+    procedure RebuildJumpPath; // @addr $6A339C
+    procedure ClearJumpPath; // @addr $6A3E60
+    procedure ConfigureReadOnlyMap; // @addr 0x6A3EF0
+    procedure ClearReadOnlyMapCallbacks; // @addr $6A3FEC
+    procedure ConfigureJumpSelection; // @addr 0x6A4024
+    procedure ClearJumpSelectionCallbacks; // @addr $6A41E0
     procedure MapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A4250 @ida "void __userpurge $name(TfGalaxy2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure MapLeftButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A4280 @ida "void __userpurge $name(TfGalaxy2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure MapRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A45A4 @ida "void __userpurge $name(TfGalaxy2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure MapButtonUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A46FC @ida "void __userpurge $name(TfGalaxy2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure MapDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A476C @ida "void __userpurge $name(TfGalaxy2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure RebuildJumpPath; // @addr $6A339C
-    procedure ClearJumpPath; // @addr $6A3E60
-    procedure ClearReadOnlyMapCallbacks; // @addr $6A3FEC
-    procedure ClearJumpSelectionCallbacks; // @addr $6A41E0
-    function MapPointToGalaxyPoint(Point: TPoint): TPointF; // @addr $6A320C @ida "void __usercall $name(TfGalaxy2 *Self@<eax>, TPoint *Point@<edx>, TPointF *Result@<ecx>);"
+    procedure HideStarInfo(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x6A47B8
+    procedure JumpClicked(Sender: TObjectGI); // @addr $6A47D8
+    procedure JumpMouseEnter(Sender: TObjectGI); // @addr $6A4E34
+    procedure JumpMouseLeave(Sender: TObjectGI); // @addr $6A5018
+    procedure ShowStarInfo(Star: TStar); // @addr 0x6A5078 @note "Nil hides the panel; cancels StarInfoHideTimer."
+    function CanRevealBossPresence(Ship: TShip): Boolean; // @addr 0x6A73F4 @note "Requires boss-specific scanner technology; does not test general visibility."
     function BuildStarShipSummary(Star: TStar; var LineCount: Integer): WideString; // @addr $6A7BA0 @ida "void __userpurge $name(TfGalaxy2 *Self@<eax>, TStar *Star@<edx>, int *LineCount@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    constructor Create; // @addr 0x69FB9C @ida "TfGalaxy2 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    procedure UpdateJumpAnimations(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x6A8E40
+    procedure CreateMarkerClicked(Sender: TObjectGI); // @addr $6A96D8
+    procedure UndoMarkerClicked(Sender: TObjectGI); // @addr $6A97C0
+    procedure ClearMarkersClicked(Sender: TObjectGI); // @addr $6A9804
   end;
-
-procedure CaptureGalaxyPreview(ParentLoop: TMessageLoopGI); // @addr $6A9670
-function RunGalaxyMap(ParentLoop: TMessageLoopGI): Boolean; // @addr $6A9588
 
 const
   GalaxyMapFriendlyShipOrder: array[1..7] of Byte = (0, 1, 10, 2, 3, 4, 5); // @addr $87B870
+function RunGalaxyMap(ParentLoop: TMessageLoopGI): Boolean; // @addr $6A9588
+
+procedure CaptureGalaxyPreview(ParentLoop: TMessageLoopGI); // @addr $6A9670
 
 implementation
 
-uses Globals, GR_Main, GR_GraphBuf, Windows, SysUtils, Math, aPlayer, aItem, aMyFunction, aGalaxyStruct, aKling, aConst, EC_Str, GR_Music, GI_Main, GlobalsV, aPlanet, fStarMap, aGalaxyEvent, SE_Hole, GI_MessageBox, aScript, aRanger, aTransport, aPirate, aWarrior, aTranclucator, aVector, GI_Circle, EC_Mem, GI_Window, SE_Star, SE_Planet, SE_Ruins, SE_Ship2, aRuins;
+uses GI_GI, ThreadCalc, aCalc, Globals, GR_Main, GR_GraphBuf, Windows, SysUtils, Math, aPlayer, aItem, aMyFunction, aGalaxyStruct, aKling, aConst, EC_Str, GR_Music, GI_Main, GlobalsV, aPlanet, fStarMap, aGalaxyEvent, SE_Hole, GI_MessageBox, aScript, aRanger, aTransport, aPirate, aWarrior, aTranclucator, aVector, GI_Circle, EC_Mem, GI_Window, SE_Star, SE_Planet, SE_Ruins, SE_Ship2, aRuins;
 
 { @routine $69FB9C TfGalaxy2_Create }
 constructor TfGalaxy2.Create;

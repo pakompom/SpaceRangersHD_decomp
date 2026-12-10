@@ -15,7 +15,6 @@ type
     CacheControl: TObject; // @offset $08 Owned, released by UI shutdown.
     CachedData: TObject; // @offset $0C Borrowed during rendering.
   end;
-  TSpaceImageTemplates = array of TSpaceImageTemplate;
 
   TStarFieldImageTemplate = record // @size $10
     Reserved: Integer; // @offset $00 Zero-initialized; use not yet established.
@@ -23,7 +22,6 @@ type
     CacheControl: TObject; // @offset $08 Owned, released by UI shutdown.
     CachedData: TObject; // @offset $0C Borrowed during rendering.
   end;
-  TStarFieldImageTemplates = array of TStarFieldImageTemplate;
 
   TGameScreenId = (
     screenNone=0,
@@ -64,6 +62,7 @@ type
     screenLoadArcade=40,
     screenAchievements=41
   ); // @size 0x01
+  {$Z4}
   TGalaxyMapFontChoice = (
     gmfRanger=1,
     gmfMini=2,
@@ -74,21 +73,10 @@ type
   ); // @size 0x04
   TGameScreenTable = array[0..41] of TObject;
 
-function FormToId(Screen: TObject): TGameScreenId; // @addr 0x45E874 @note "Raises when absent; nil matches the first empty slot."
-function GetRegisteredScreenLoop(ScreenId: TGameScreenId): TObject; // @addr 0x45E8D4 @note "No bounds check."
-function IsSpaceBackdropScreen(ScreenId: TGameScreenId): Boolean; // @addr 0x45E8F4
-function ScreenUsesCompositeLoadAssets(ScreenId: TGameScreenId): Boolean; // @addr 0x45E924
-
-
 var
-
 
   // Module reference cells point to global storage, not directly to its objects.
-
-
-var
   // Managed globals follow the verified native finalization order.
-var
   DumpLoadedConfig: Boolean = False; // @addr $8797F0
   HalfGovAnim: Boolean = False; // @addr $8797F4
   QuestStyleIndex: Integer = 0; // @addr $8797F8 // Zero-based.
@@ -102,7 +90,6 @@ var
   SkipGiper: Boolean = False; // @addr $879818
   Wind: Integer = 2; // @addr $87981C
   PendingQuestName: WideString = 'Prison'; // @addr $879820 @note "Native default; standalone selector replaces it with a numeric quest ID or a quest resource name."
-var
   RegisteredScreens: TGameScreenTable; // @addr 0x888D00
   SkipSavedPixelRestore: Boolean; // @addr $888DA8
   HardwareRenderingRequested: Boolean; // @addr $888DA9
@@ -128,10 +115,8 @@ var
   SmoothHugeFontName: WideString; // @addr $888DEC
   SmoothIntroFontName: WideString; // @addr $888DF0
   PendingLoadFileName: AnsiString; // @addr 0x888DF4
-var
   LoadedFilmCount: Integer; // @addr 0x888DF8
   GameEndReason: Integer; // @addr $888DFC @note "One selects death; other native ending codes remain unresolved."
-var
   ShipTail: Integer = 0; // @addr $879824
   ThreeDimensionalModeEnabled: Boolean = False; // @addr $879828 @note "3D setting, cleared on EDirectXRender during device startup."
   AnimCaptain: Boolean = False; // @addr $87982C
@@ -226,7 +211,6 @@ var
   AnimMainFon: Boolean = True; // @addr $879990
   SputnikShow: Boolean = True; // @addr $879994
   SatelliteLightMapPath: WideString = 'Bm.Planet.S.Light094'; // @addr $879998 Used by TPlanetGI.SetImageFromTemplate when creating its light buffers.
-var
   SatelliteTemplateParameter1: Integer = 128; // @addr $87999C
   SatelliteTemplateParameter2: Integer = 60; // @addr $8799A0
   MinimumSatelliteTemplateRadius: Integer = 10; // @addr $8799A4
@@ -235,8 +219,19 @@ var
   SatelliteRenderTemplates: TList = nil; // @addr $8799B0 Owns TSputnikTempl instances.
   SpaceImageTemplates: array of TSpaceImageTemplate = nil; // @addr $8799B4
   StarFieldImageTemplates: array of TStarFieldImageTemplate = nil; // @addr $8799B8
-var
   ForcedPlanetQuestId: Integer = -1; // @addr $8799BC Nonnegative forces this quest ID in government offers; native default is -1.
+
+function FormToId(Screen: TObject): TGameScreenId; // @addr 0x45E874 @note "Raises when absent; nil matches the first empty slot."
+function GetRegisteredScreenLoop(ScreenId: TGameScreenId): TObject; // @addr 0x45E8D4 @note "No bounds check."
+function IsSpaceBackdropScreen(ScreenId: TGameScreenId): Boolean; // @addr 0x45E8F4
+function ScreenUsesCompositeLoadAssets(ScreenId: TGameScreenId): Boolean; // @addr 0x45E924
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TSpaceImageTemplates = array of TSpaceImageTemplate;
+  TStarFieldImageTemplates = array of TStarFieldImageTemplate;
+{$ENDIF}
 
 implementation
 

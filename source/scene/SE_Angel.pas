@@ -18,6 +18,7 @@ type
     FrameIndex: Integer; // @offset $28
     MovingUp: Boolean; // @offset $2C
     FrameVariant: Byte; // @offset $2D
+    Gap2E: array[0..1] of Byte; { @offset 46 }
   end;
 
   TAngelSE = class(TObjectSE) // @size $BC
@@ -39,10 +40,14 @@ type
     Target: TPointF; // @offset $AC
     TargetDelay: Integer; // @offset $B4
     MoveState: Byte; // @offset $B8 0=wander, 1=seek target, 2=turn before seeking.
+    GapB9: array[0..2] of Byte; { @offset 185 }
 
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7C93E0
     procedure DetachFromSpace; override; // @addr $7C9480
     procedure SetPosition(APosition: TPointF); override; // @addr $7C94C0 @ida "void __usercall $name(TAngelSE *Self@<eax>, TPointF *APosition@<edx>);"
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7CA1A4
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7CA5A8
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $7CA5C4
     procedure SetVelocityFromAngle(Angle: Single); // @addr $7C9548 @ida "void __userpurge $name(TAngelSE *Self@<eax>, float Angle@<^0>);"
     procedure StartMotionTimer; // @addr $7C95A4
     procedure StopMotionTimer; // @addr $7C95E0
@@ -56,9 +61,6 @@ type
     procedure SeekTarget; // @addr $7C9DA8
     procedure UpdateHeading; // @addr $7CA048
     procedure AdvanceSteps(Count: Integer); // @addr $7CA0C0
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7CA1A4
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7CA5A8
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $7CA5C4
   end;
 
 implementation

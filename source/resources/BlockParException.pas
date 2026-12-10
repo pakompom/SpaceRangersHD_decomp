@@ -7,8 +7,8 @@ uses SysUtils;
 
 type
   EBlockPar = class(Exception) // @size $10
-  private
     Reportable: Boolean; // @offset $0C
+    GapD: array[0..2] of Byte; { @offset 13 }
   public
     constructor Create(Message: AnsiString; AReportable: Boolean); // @addr $6026F0 @ida "EBlockPar *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, char *Message@<ecx>, bool AReportable@<^0>);"
     function IsReportable: Boolean; // @addr $602778 @note "False suppresses the reporting flag in ExceptionInfo."

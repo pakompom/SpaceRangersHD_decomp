@@ -6,6 +6,7 @@ interface
 uses GI_MessageLoop, EC_Struct, EC_BlockPar, Types;
 
 type
+  PSpaceImageGI = ^TSpaceImageGI;
   TSpaceImageGI = record // @size $88
     TemplateIndex: Integer; // @offset $00
     FrameIndex: Integer; // @offset $04
@@ -14,6 +15,7 @@ type
     Y: Single; // @offset $10
     Depth: Single; // @offset $14
     InverseDepth: Single; // @offset $18
+    Gap1C: array[0..3] of Byte; { @offset 28 }
     OrbitCenter: TVector3D; // @offset $20
     Unknown38: TVector3D; // @offset $38 Zeroed on creation; use unresolved.
     ImageSize: TPoint; // @offset $50
@@ -21,44 +23,44 @@ type
     PixelPosition: TPoint; // @offset $60
     OrbitStepDegrees: Double; // @offset $68 Per 10 ms callback.
     Unknown70: Integer; // @offset $70 Zeroed on creation; use unresolved.
+    Gap74: array[0..3] of Byte; { @offset 116 }
     OrbitAngleRadians: Double; // @offset $78
     OrbitRadius: Double; // @offset $80
   end;
-  PSpaceImageGI = ^TSpaceImageGI;
 
   TSpaceImgGI = class(TObjectGI) // @size 0x138
   public
     ImageCount: Integer; // @offset $120
     Images: PSpaceImageGI; // @offset $124
     ViewDirty: Boolean; // @offset $128
+    Gap129: array[0..2] of Byte; { @offset 297 }
     ViewPosition: TPointF; // @offset $12C
     AnimationTimer: PCallbackTimerGI; // @offset $134
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $479A64
+    procedure OnActivate; override; // @addr $4799BC
+    procedure OnDeactivate; override; // @addr $479A24
+    procedure Invalidate; override; // @addr $479928
+    procedure Draw(ClipRect: TRect); override; // @addr $479ADC @ida "void __usercall $name(TSpaceImgGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $479A98
+    procedure UpdateAutoGeometry; override; // @addr $479AD0 @note "Empty in native code."
 
     constructor Create(Owner: TObjectGI); // @addr $47902C @ida "TSpaceImgGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $479080 @ida "void __usercall $name(TSpaceImgGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure ClearImages; // @addr $4790E4
     function AllocateImage(Depth: Single): PSpaceImageGI; // @addr $479120 @ida "PSpaceImageGI __userpurge $name@<eax>(TSpaceImgGI *Self@<eax>, float Depth@<^0>);" @note "Inserts in descending depth order; reallocates and invalidates earlier pointers."
-    function AddImage(TemplateIndex: Integer; X, Y, Depth: Single): PSpaceImageGI; // @addr $479228 @codeend $4793EB @ida "PSpaceImageGI __userpurge $name@<eax>(TSpaceImgGI *Self@<eax>, int TemplateIndex@<edx>, float X@<^8>, float Y@<^4>, float Depth@<^0>);"
-    function NearestImageDistance(X, Y: Single): Single; // @addr $4793F4 @ida "float __userpurge $name@<st0>(TSpaceImgGI *Self@<eax>, float X@<^4>, float Y@<^0>);"
+    function AddImage(TemplateIndex: Integer; X: Single; Y: Single; Depth: Single): PSpaceImageGI; // @addr $479228 @codeend $4793EB @ida "PSpaceImageGI __userpurge $name@<eax>(TSpaceImgGI *Self@<eax>, int TemplateIndex@<edx>, float X@<^8>, float Y@<^4>, float Depth@<^0>);"
+    function NearestImageDistance(X: Single; Y: Single): Single; // @addr $4793F4 @ida "float __userpurge $name@<st0>(TSpaceImgGI *Self@<eax>, float X@<^4>, float Y@<^0>);"
     procedure UpdateImageOrbitAndFrame(Image: PSpaceImageGI); // @addr $479498
     procedure ProjectImages; // @addr $479610
     function GetImage(Index: Integer): PSpaceImageGI; // @addr $4796C4
     procedure AnimateImages(Timer: PCallbackTimerGI; UserData: Integer); // @addr $4796F4
     procedure SetViewPosition(Position: TPointF); // @addr $4798AC @ida "void __usercall $name(TSpaceImgGI *Self@<eax>, TPointF *Position@<edx>);"
-    procedure Invalidate; override; // @addr $479928
-    procedure OnActivate; override; // @addr $4799BC
-    procedure OnDeactivate; override; // @addr $479A24
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $479A64
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $479A98
     procedure LoadSpaceImageProperties(Block: TBlockParEC); // @addr $479AC0 @note "Empty in native code."
-    procedure UpdateAutoGeometry; override; // @addr $479AD0 @note "Empty in native code."
-    procedure Draw(ClipRect: TRect); override; // @addr $479ADC @ida "void __usercall $name(TSpaceImgGI *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 implementation
 
-uses EC_Mem, EC_CacheGAI, GlobalsV, GR_Main, GR_Gi, GR_DX, Windows,
-  Direct3D9, aMyFunction, Math;
+uses EC_Mem, EC_CacheGAI, GlobalsV, GR_Main, GR_gi, GR_DX, Windows, Direct3D9, aMyFunction, Math;
 
 { @routine $47902C TSpaceImgGI_Create }
 constructor TSpaceImgGI.Create(Owner: TObjectGI);

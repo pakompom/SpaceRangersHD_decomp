@@ -12,17 +12,18 @@ type
     ImagePath: WideString; // @offset $4C
     ImageOrigin: TPoint; // @offset $50
     LoopAnimation: Boolean; // @offset $58
+    Gap59: array[0..2] of Byte; { @offset 89 }
     Animation: TgaiGI; // @offset $5C
     FinishedCallback: TNotifyEvent; // @offset $60
-    destructor Destroy; override; // @addr $7CA6C8 @ida "void __usercall $name(TAnimSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7CA6FC
     procedure DetachFromSpace; override; // @addr $7CA7FC
     procedure SetPosition(APosition: TPointF); override; // @addr $7CA83C @ida "void __usercall $name(TAnimSE *Self@<eax>, TPointF *APosition@<edx>);"
-    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $7CA888
     function HitTestCursor: Boolean; override; // @addr $7CA8C4
     procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7CA8F4
     procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7CAA1C
     procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $7CAB0C
+    destructor Destroy; override; // @addr $7CA6C8 @ida "void __usercall $name(TAnimSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $7CA888
   end;
 
 implementation

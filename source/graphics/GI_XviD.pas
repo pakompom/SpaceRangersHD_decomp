@@ -6,7 +6,7 @@ interface
 uses EC_File, EC_Buf, EC_BlockPar, GI_MessageLoop, Vfw;
 
 type
-  TXvidFunction = function(Handle: Pointer; Option: Integer; Param1, Param2: Pointer): Integer; cdecl;
+  TXvidFunction = function (Handle: Pointer; Option: Integer; Param1: Pointer; Param2: Pointer): Integer; cdecl;
   TXvidGlobalInit = packed record // @size $0C
     Version: Integer; // @offset $00
     CpuFlags: Cardinal; // @offset $04
@@ -42,27 +42,31 @@ type
   public
     SourceFile: TFileEC; // @offset $120
     CompressedFrame: TBufEC; // @offset $124
+    Gap128: array[0..7] of Byte; { @offset 296 }
     DecoderHandle: Pointer; // @offset $130
     DecodedFrameCount: Integer; // @offset $134
     TargetFrame: Integer; // @offset $138
     VideoWidth: Integer; // @offset $13C
     VideoHeight: Integer; // @offset $140
+    Gap144: array[0..3] of Byte; { @offset 324 }
     PlaybackFinished: TObjectNotifyEventGI; // @offset $148
     ColorSpace: Integer; // @offset $150
     FillViewport: Boolean; // @offset $154
+    Gap155: array[0..2] of Byte; { @offset 341 }
     AviFile: IAVIFile; // @offset $158
     AviStream: IAVIStream; // @offset $15C
     FrameCount: Integer; // @offset $160
+    Gap164: array[0..3] of Byte; { @offset 356 }
     FramesPerSecond: Double; // @offset $168
+    procedure Clear; override; // @addr $472F88
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4738A8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4738DC
 
     constructor Create(Owner: TObjectGI); // @addr $472F04 @ida "TxvidGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $472F4C @ida "void __usercall $name(TxvidGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr $472F88
     function ImageOpen(const FileName: WideString; FillViewport: Boolean): Boolean; // @addr $472FA4
     procedure XvidClose; // @addr $473720
     procedure ImageClose; // @addr $473838
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4738A8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4738DC
     procedure ReadVideoConfig(Block: TBlockParEC); // @addr $473904
     function DecodeNextFrame: Boolean; // @addr $473914
     function SetPlaybackTime(TimeMs: Double): Boolean; // @addr $473B24 @ida "bool __userpurge $name@<al>(TxvidGI *Self@<eax>, double TimeMs@<^0>);"

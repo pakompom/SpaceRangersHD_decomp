@@ -6,6 +6,8 @@ interface
 uses Classes, EC_BlockPar, EC_Buf, aConst, aGalaxy, aGalaxyStruct, aItem, aNormalShip, aPlanet, aShip;
 
 type
+  PQuest = ^TQuest;
+  PPlayerOldQuest = ^TPlayerOldQuest;
   TRelationChangeMode = (
     rcmCapAt = 0, rcmRaiseTo = 1, rcmIncrease = 2,
     rcmDecrease = 3, rcmDecreaseWithFloor20 = 4
@@ -14,22 +16,24 @@ type
   TRangerCareerValues = array[0..2] of Byte;
 
   TRangerProgramMask = set of 0..15; // @size 2 Bits 0..11 select program IDs.
+  {$Z4}
 
   TQuestTextKind = (qtkOffer = 0, qtkCompletion = 1, qtkProtectedShipLost = 2); // @size 0x4
 
   TQuest = record // @size 0x24
     QuestType: TQuestType; // @offset 0x00
+    Gap1: array[0..0] of Byte; { @offset 1 }
     QuestNumber: Word; // @offset 0x02
     Planet: TPlanet; // @offset 0x04
     DeadlineTurn: Integer; // @offset 0x08
     RewardMoney: Integer; // @offset 0x0C
     ObjectiveTarget: TObject; // @offset 0x10  Can also reference an item, as well as a planet, ship or star.
     Successful: Boolean; // @offset 0x14
+    Gap15: array[0..2] of Byte; { @offset 21 }
     Description: WideString; // @offset 0x18
     CompletionText: WideString; // @offset 0x1C
     SpecialCompletionText: WideString; // @offset 0x20  Protected ship lost after success.
   end;
-  PQuest = ^TQuest;
 
   TPlayerOldQuest = record // @size 0x10
     Planet: TPlanet; // @offset 0x00
@@ -37,10 +41,10 @@ type
     Successful: Boolean; // @offset 0x08
     Declined: Boolean; // @offset 0x09  Permanently declined offer.
     QuestType: TQuestType; // @offset 0x0A
+    GapB: array[0..0] of Byte; { @offset 11 }
     QuestNumber: Word; // @offset 0x0C
+    GapE: array[0..1] of Byte; { @offset 14 }
   end;
-  PPlayerOldQuest = ^TPlayerOldQuest;
-  PQuestHistoryList = ^TList;
 
   TRanger = class(TNormalShip) // @size 0x560
   public
@@ -51,135 +55,142 @@ type
     PendingCareerActivity: array[0..2] of Byte; // @offset 0x519  Trader, pirate, warrior.
     PreferredCareer: TRangerCareer; // @offset 0x51C  AI preference; may differ from GetDominantCareer.
     Aggression: Byte; // @offset 0x51D  Initialized in 0..100.
+    Gap51E: array[0..1] of Byte; { @offset 1310 }
     Quests: TList; // @offset 0x520  Owned PQuest records.
     PrisonTermRemaining: Integer; // @offset 0x524
     LastDockedNonPlanetLocation: TShip; // @offset 0x528
     BaseNodes: Integer; // @offset 0x52C
     ProgramCounts: array[0..11] of Integer; // @offset 0x530
-
-    destructor Destroy; override; // @addr 0x74FF84 @ida "void __usercall $name(TRanger *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Requires registered ranger/home-planet state. Removes quests and relation-column entries, adjusts the player index and refreshes galaxy ratings."
-    procedure InitializeAtPlanet(Planet: TPlanet; InitialMoney: Integer); virtual; // @addr 0x7504D4 @slot 0xD0 @note "For a fresh inherited TNormalShip instance; creates loadout, career, quests and relation entries and registers it in the galaxy."
-    procedure RegisterInGalaxyRelations; // @addr 0x750E4C @note "Appends Self and relation entries; requires an unregistered ranger with initialized lists."
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x750FF0 @slot 0x00
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x75130C @slot 0x04 @note "Creates the quest list and loads IDs for later resolution; rejects quest counts above 10000."
     procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x75168C @slot 0x08 @note "Resolves quest targets by quest type and LastDockedNonPlanetLocation."
     procedure ClearObjectReferences; override; // @addr 0x751810 @slot 0x0C @note "Finalizes and removes quest records and clears LastDockedNonPlanetLocation after inherited reference cleanup."
-    function ProcessPendingPlayerFollowTargeting: Boolean; // @addr 0x752A40 @note "True only for the pending auto-equip branch; normal follow/weapon assignment returns false."
-    function GetHomeStar: TStar; override; // @addr 0x752BB4 @slot 0x34 @note "Requires HomePlanet."
+
+    procedure NextDay; override; // @addr 0x751890 @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x751B00 @slot 0x1C @calls "0x75197F"
+    procedure AssignWeaponTargetsInStar; override; // @addr 0x759760 @slot 0x20
+    function GetName: WideString; override; // @addr 0x752BD0 @slot 0x24 @ida "void __usercall $name(TRanger *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x752BF0 @slot 0x28 @ida "void __usercall $name(TRanger *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
     function GetGreetingShipCategory: Byte; override; // @addr 0x752DB0 @slot 0x30 @note "Returns the ranger category used by ship-greeting filters."
+    function GetHomeStar: TStar; override; // @addr 0x752BB4 @slot 0x34 @note "Requires HomePlanet."
+
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x752DC4 @slot 0x38 @note "Ties favor trader, then pirate."
     function GetStrengthScaledPirateStatus: TPercent; override; // @addr 0x7531AC @slot 0x3C @note "Rounded pirate career status times StrengthInBestRanger, clamped to 0..100."
     function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x753200 @slot 0x40
-    function GetObjectInfoText(Instance: TObject): WideString; // @addr 0x7532A4 @ida "void __usercall $name(TRanger *Self@<eax>, TObject *Instance@<edx>, unsigned __int16 **Result@<ecx>);" @note "Dispatches by object class and radar distance; unsupported objects yield unknown object."
     function GetEstimatedMemoryUsage: Integer; override; // @addr 0x7534C0 @slot 0x44 @note "Native estimate omits quest/program allocations."
     procedure RefuelAtLocation; override; // @addr 0x75368C @slot 0x48 @note "Only buys a full refill when its positive cost is affordable."
-    procedure SimulateUnseenProgression; // @addr 0x7536F8 @note "Can grant money, experience, equipment, awards and simulated kills; requires the unseen-day threshold, a player and unresolved Dominators."
-    function OrderBestQueuedTradePlanet: Boolean; // @addr 0x75512C
-    function SelectRandomPlanetFromQueue: TPlanet; // @addr 0x755468 @note "Borrowed result, nil for an empty queue."
+    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr 0x75CECC @slot 0x50 @ida "float __userpurge $name@<st0>(TRanger *Self@<eax>, TItem *Item@<edx>, unsigned __int8 PriceMode@<cl>, float Effectiveness@<^0>);"
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr 0x75D4EC @slot 0x54
+    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr 0x75E494 @slot 0x58 @ida "float __userpurge $name@<st0>(TRanger *Self@<eax>, TWeapon *Weapon@<edx>, bool IncludeAdditiveBonuses@<cl>, float BaseDamage@<^0>);"
+    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x756A0C @slot 0x60 @note "Repairs eligible installed items even without sufficient money; subtracts cost only when Money is strictly greater."
     procedure BuildReachablePlanetQueue; override; // @addr 0x7554C0 @slot 0x64 @note "Replaces PlanetQueue; excludes LastDockedPlanet. A scripted system encountered in distance order ends the scan."
     function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x755610 @slot 0x68
-    procedure SelectIdleFreeFlightDestination(UnusedMode: Byte); // @addr 0x755650 @note "The native UnusedMode comparison has no branch effect. Chooses travel toward combat opportunities only with no cargo, a gripper and a full hull."
-    function TryOrderTravelToShipTypeLocation(ShipType: Byte): Boolean; // @addr 0x755AE4 @note "Native distant-system branch tests ships in the current system (0x755C12), rather than the candidate system."
-    procedure SelectNearestReachableDestination; // @addr 0x755C8C @note "Can follow a partner's travel order; otherwise favors short travel to a suitable planet, station or peaceful system."
-    procedure SelectAlternateReachableDestination; // @addr 0x75618C @note "Excludes the last docked planet/station and can favor leaving their system."
-    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x756A0C @slot 0x60 @note "Repairs eligible installed items even without sufficient money; subtracts cost only when Money is strictly greater."
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr 0x756B84 @slot 0x80
+    procedure SelectEnemyShipInStar; override; // @addr 0x759EAC @slot 0x6C @note "May attempt extortion and assign weapon targets; preserves a prior enemy when no replacement qualifies."
+    procedure EngageEnemyShip; override; // @addr 0x75A3E0 @slot 0x70
     function RelationToRanger(Ranger: Pointer): Byte; override; // @addr 0x756DF0 @slot 0x74 @note "Two female human pilots receive 100; otherwise reads the stored galaxy-indexed relation."
     procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr 0x756E54 @slot 0x78 @note "Applies the target's Charisma to positive changes, clamps to 0..100, and may break partnership or select an enemy."
     procedure ReactToAttack(Attacker: TShip); override; // @addr 0x756FE0 @slot 0x7C @note "Sets EnemyShip and penalizes relations with the attacking ranger or its controlling ranger."
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr 0x756B84 @slot 0x80
     function RecomputeFearState: Boolean; override; // @addr 0x757188 @slot 0x84 @note "Updates InFear and can replace EnemyShip; special simulation mode clears fear."
-    procedure TryOfferRansomToPursuer; // @addr 0x7575F8
     function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr 0x757930 @slot 0x88
-
-    procedure ApplyAttackReputationChanges(Victim: TShip; Severity: Double); // @addr 0x757A08 @ida "void __userpurge $name(TRanger *Self@<eax>, TShip *Victim@<edx>, double Severity@<^0>);" @note "Propagates reactions among nearby ships/planets; can update player achievements. Script-bound victims suppress the relation pass."
-    procedure ApplyExtortionReputationPenalty(Victim: TShip); // @addr 0x757FE8 @note "Also adds pirate career activity and improves the main pirate planet's relation."
-    procedure TryRecruitWingman; // @addr 0x758210
-    procedure CheckForPartnershipBreakup; // @addr 0x7585D0
     function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr 0x758840 @slot 0x8C @note "Relation of at least 30."
     function EvaluateAllyRelationAndStrength(Ship: TShip): Boolean; override; // @addr 0x758864 @slot 0x90 @note "Tests relation plus a relative-strength score against 120; precise dialogue role remains unresolved."
-    function ProcessPrisonAndHostileCheck: Boolean; // @addr 0x758D30 @note "Returns whether imprisonment blocks this turn; may imprison, release or update standing."
-    procedure ChangeGlobalRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask); // @addr 0x758E5C
-    function GlobalRelationsShips(Scope: TObject; HullTypeMask: Word; OwnerMask: Byte): Byte; // @addr 0x759480 @note "Averages stored relations for matching ships; empty selection returns 50. A single ship uses its virtual RelationToRanger."
-    function GlobalRelationsPlanets(Scope: TObject; OwnerMask: Byte): Byte; // @addr 0x759610 @note "Averages Coalition planets in matching stars/sectors; empty selection returns 50. A planet Scope does not narrow this native scan."
-    procedure AssignWeaponTargetsInStar; override; // @addr 0x759760 @slot 0x20
-    procedure SelectEnemyShipInStar; override; // @addr 0x759EAC @slot 0x6C @note "May attempt extortion and assign weapon targets; preserves a prior enemy when no replacement qualifies."
-    procedure EngageEnemyShip; override; // @addr 0x75A3E0 @slot 0x70
+    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr 0x75EF40 @slot 0x94 @note "Always true."
+    function AcceptPickupDistance(Item: TItem; Distance: Double): Boolean; override; // @addr 0x75EF58 @slot 0x98 @ida "bool __userpurge $name@<al>(TRanger *Self@<eax>, TItem *Item@<edx>, double Distance@<^0>);"
     procedure ProcessCombatDialogue; override; // @addr 0x75A5DC @slot 0xA0
     procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr 0x75A6DC @slot 0xA4 @note "Can reduce ship/home-planet relations and adds pirate career activity to the requester."
     function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr 0x75A9E0 @slot 0xA8 @note "May execute payment and truce, or open the player's response dialogue; not a text-only query."
     function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr 0x75B280 @slot 0xAC @note "Successful requests jettison cargo and establish a truce."
     function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr 0x75B964 @slot 0xB0 @note "Acceptance transfers OfferedAmount from OtherShip to Self and establishes a truce."
     function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr 0x75BE84 @slot 0xB4 @note "May change relations/career activity even on refusal; acceptance issues a joint attack."
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr 0x75C4E4 @slot 0xBC @note "Checks eligibility and formats refusal text; OtherShip must be a ranger. Success does not clear preexisting Response."
     function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr 0x75C8D0 @slot 0xB8 @note "Calls the eligibility method, then sets PartnerShip/duration and transfers payment. Requires a ranger requester."
-    function GetProgramName(ProgramIndex: Byte): WideString; // @addr 0x75CAC0 @ida "void __usercall $name(TRanger *Self@<eax>, unsigned __int8 ProgramIndex@<dl>, unsigned __int16 **Result@<ecx>);"
-    function GetProgramInfoText(ProgramIndex: Byte): WideString; // @addr 0x75CB64 @ida "void __usercall $name(TRanger *Self@<eax>, unsigned __int8 ProgramIndex@<dl>, unsigned __int16 **Result@<ecx>);"
-    function CountProgramsInFilter(Filter: TRangerProgramMask): Integer; // @addr 0x75CCC4 @note "Sums owned quantities for bits 0..11; higher bits are ignored. Native signed 32-bit additions wrap on overflow."
-    function SelectRandomProgramIdFromFilter(Filter: TRangerProgramMask): Byte; // @addr 0x75CD0C @note "Selects an allowed ID regardless of inventory counts; deterministic system/turn seed. Empty filter returns zero after 10000 attempts."
-    function SelectProgramReward: Byte; // @addr 0x75CD7C @note "Favors program 5 until enough copies exist; otherwise selects among IDs 6..11."
-    function GetProgramRewardCount(ProgramIndex: Byte): Integer; // @addr 0x75CDE8 @note "At least one; uses galaxy seed, turn and difficulty."
-    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr 0x75CECC @slot 0x50 @ida "float __userpurge $name@<st0>(TRanger *Self@<eax>, TItem *Item@<edx>, unsigned __int8 PriceMode@<cl>, float Effectiveness@<^0>);"
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr 0x75D4EC @slot 0x54
-    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr 0x75E494 @slot 0x58 @ida "float __userpurge $name@<st0>(TRanger *Self@<eax>, TWeapon *Weapon@<edx>, bool IncludeAdditiveBonuses@<cl>, float BaseDamage@<^0>);"
-    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr 0x75EF40 @slot 0x94 @note "Always true."
-    function AcceptPickupDistance(Item: TItem; Distance: Double): Boolean; override; // @addr 0x75EF58 @slot 0x98 @ida "bool __userpurge $name@<al>(TRanger *Self@<eax>, TItem *Item@<edx>, double Distance@<^0>);"
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr 0x75C4E4 @slot 0xBC @note "Checks eligibility and formats refusal text; OtherShip must be a ranger. Success does not clear preexisting Response."
     procedure RefreshCurrentStanding; override; // @addr 0x75F040 @slot 0xC4
-    function GrantPlanetQuestReward(Difficulty: Integer; var ExperienceAwarded: Integer): WideString; // @addr 0x762248 @ida "void __userpurge $name(TRanger *Self@<eax>, int Difficulty@<edx>, int *ExperienceAwarded@<ecx>, unsigned __int16 **Result@<^0>);" @note "Requires CurrentPlanet. Grants an award, program, item or module plus experience and relation effects. The hidden WideString result is cleared on entry; NPC result is empty."
+    procedure InitializeAtPlanet(Planet: TPlanet; InitialMoney: Integer); virtual; // @addr 0x7504D4 @slot 0xD0 @note "For a fresh inherited TNormalShip instance; creates loadout, career, quests and relation entries and registers it in the galaxy."
 
-    procedure NextDay; override; // @addr 0x751890 @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x751B00 @slot 0x1C @calls "0x75197F"
-    function GetName: WideString; override; // @addr 0x752BD0 @slot 0x24 @ida "void __usercall $name(TRanger *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x752BF0 @slot 0x28 @ida "void __usercall $name(TRanger *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
-
-    procedure ChangePlanetRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; OwnerMask: TOwnerMask); // @addr 0x7591B0 @ida "void __userpurge $name(TRanger *Self@<eax>, TObject *Scope@<edx>, TRelationChangeMode Mode@<cl>, unsigned __int8 Amount@<^4>, unsigned __int8 OwnerMask@<^0>);" @note "Scope filters by planet, star or sector; nil selects all. Only coalition planets are affected. OwnerMask uses owner IDs as bits."
-    procedure ChangeShipRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask); // @addr 0x758FD4 @note "Scope filters by ship, star or sector; nil selects all. Bulk changes skip scripted ships for which HasScriptControl is true. Masks use ShipToHullType categories and owner IDs, not TShip.TypeId."
-    function CountWingmen: Integer; // @addr 0x753514 @note "Counts galaxy star-list ships whose PartnerShip is Self; includes docked ships."
-
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x752DC4 @slot 0x38 @note "Ties favor trader, then pirate."
+    destructor Destroy; override; // @addr 0x74FF84 @ida "void __usercall $name(TRanger *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Requires registered ranger/home-planet state. Removes quests and relation-column entries, adjusts the player index and refreshes galaxy ratings."
+    procedure RegisterInGalaxyRelations; // @addr 0x750E4C @note "Appends Self and relation entries; requires an unregistered ranger with initialized lists."
+    function ProcessPendingPlayerFollowTargeting: Boolean; // @addr 0x752A40 @note "True only for the pending auto-equip branch; normal follow/weapon assignment returns false."
     function GetCareerSimilarity(Values: TRangerCareerValues): TPercent; // @addr 0x752E60 @ida "unsigned __int8 __userpurge $name@<al>(TRanger *Self@<eax>, unsigned int Values@<^0>);" @note "Values occupies the low three bytes of one stack slot; result is the average of 100 minus each career-distance."
     function GetCharacterName: WideString; // @addr 0x752EE8 @ida "void __usercall $name(TRanger *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Selects the closest configured ShipCharacter profile; equal similarities retain the earlier profile."
-    function HasProgram(ProgramIndex: Byte): Boolean; // @addr 0x75CC9C @note "Does not mask or validate ProgramIndex."
+    function GetObjectInfoText(Instance: TObject): WideString; // @addr 0x7532A4 @ida "void __usercall $name(TRanger *Self@<eax>, TObject *Instance@<edx>, unsigned __int16 **Result@<ecx>);" @note "Dispatches by object class and radar distance; unsupported objects yield unknown object."
+    function CountWingmen: Integer; // @addr 0x753514 @note "Counts galaxy star-list ships whose PartnerShip is Self; includes docked ships."
     function NeedsStrengthCatchup: Boolean; // @addr 0x7535A8
-    procedure RefreshPlayerQuestTargets; // @addr 0x76891C @note "Does nothing for NPC rangers."
-    function GenerateQuestOffer(var Quest: TQuest; var ResponseText: WideString): Boolean; // @addr 0x76332C @note "Requires CurrentPlanet."
-    function HasQuestOfType(QuestType: TQuestType): Boolean; // @addr 0x7687D4
-    procedure ProcessQuestTimersAndOutcomes; // @addr 0x75F134
-    procedure TryTurnInQuests; // @addr 0x75FB24
-    function TryTurnInAnyQuest(var ResponseText: WideString): Boolean; // @addr 0x75FC2C
-    function TryTurnInQuest(Index: Integer; var ResponseText: WideString): Boolean; // @addr 0x7605DC
-    procedure ArchiveQuest(Index: Integer); // @addr 0x75FB6C
-    function BuildQuestText(Quest: TQuest; Kind: TQuestTextKind): WideString; // @addr 0x766980 @ida "void __userpurge $name(TRanger *Self@<eax>, TQuest *Quest@<edx>, TQuestTextKind Kind@<ecx>, unsigned __int16 **Result@<^0>);"
-    procedure PublishQuestStatus(Quest: PQuest; Outcome: Integer); // @addr 0x76793C @note "Outcome: 0=active, positive=completed, negative=failed."
-    procedure ProcessShipDestructionQuests(Ship: TShip); // @addr 0x768000
-    function ShouldKeepShipForQuests(Ship: TShip): Boolean; // @addr 0x768834 @note "Player-only; pending history can also preserve unrelated ships."
-    function CountFailedQuests(OwnerId: Byte; QuestTypes: TQuestTypes): Integer; // @addr 0x75F834 @ida "int __usercall $name@<eax>(TRanger *Self@<eax>, unsigned __int8 OwnerId@<dl>, TQuestTypes QuestTypes@<cl>);" @note "Uses player history."
-    procedure CheckQuestFailureAward(Quest: PQuest; QuestTypes: TQuestTypes); // @addr 0x75FAB4 @ida "void __usercall $name(TRanger *Self@<eax>, TQuest *Quest@<edx>, TQuestTypes QuestTypes@<cl>);"
     function NeedsWealthCatchup: Boolean; // @addr 0x753618 @note "Either the absolute or relative career threshold can trigger catch-up."
+    procedure SimulateUnseenProgression; // @addr 0x7536F8 @note "Can grant money, experience, equipment, awards and simulated kills; requires the unseen-day threshold, a player and unresolved Dominators."
     procedure AddTraderCareerActivity(Amount: Byte); // @addr 0x754418 @note "Saturates at 100."
     procedure AddPirateCareerActivity(Amount: Byte); // @addr 0x754458 @note "Saturates at 100."
     procedure AddWarriorCareerActivity(Amount: Byte); // @addr 0x754498 @note "Saturates at 100."
     procedure ClearPendingCareerActivity; // @addr 0x7544D8
     procedure ProcessCareerActivityAndEminentProgress; // @addr 0x7546E0 @note "Clears pending activity even when an NPC already holds a featured title. New titles require a non-excluded ranger in the upper half of the ranking and an undefeated Coalition."
     procedure HalveAllRangerEminentProgress(Career: TRangerCareer); // @addr 0x7550AC @note "Affects every galaxy ranger, including excluded entries."
+    function OrderBestQueuedTradePlanet: Boolean; // @addr 0x75512C
+    function SelectBestTradePlanetFromQueue: TPlanet; // @addr 0x755184
+    function SelectRandomPlanetFromQueue: TPlanet; // @addr 0x755468 @note "Borrowed result, nil for an empty queue."
+    procedure SelectIdleFreeFlightDestination(UnusedMode: Byte); // @addr 0x755650 @note "The native UnusedMode comparison has no branch effect. Chooses travel toward combat opportunities only with no cargo, a gripper and a full hull."
+    function TryOrderTravelToShipTypeLocation(ShipType: Byte): Boolean; // @addr 0x755AE4 @note "Native distant-system branch tests ships in the current system (0x755C12), rather than the candidate system."
+    procedure SelectNearestReachableDestination; // @addr 0x755C8C @note "Can follow a partner's travel order; otherwise favors short travel to a suitable planet, station or peaceful system."
+    procedure SelectAlternateReachableDestination; // @addr 0x75618C @note "Excludes the last docked planet/station and can favor leaving their system."
     procedure SellCargoGoods; // @addr 0x756488
     procedure BuyProfitableGoods; // @addr 0x756530
-    procedure ApplyIllegalGoodsTradeRelationsPenalty(TotalTradeValue: Integer); // @addr 0x756934
-    function SelectBestTradePlanetFromQueue: TPlanet; // @addr 0x755184
     function FindBestQueuedSellPlanetProfitScore(Good: Byte; var BestPlanet: TPlanet; UnitCost: Double): Byte; // @addr 0x75681C @ida "unsigned __int8 __userpurge $name@<al>(TRanger *Self@<eax>, unsigned __int8 Good@<dl>, TPlanet **BestPlanet@<ecx>, double UnitCost@<^0>);" @note "Skips queue index 0. Leaves BestPlanet unchanged unless a candidate improves the score; UnitCost must be nonzero."
+    procedure ApplyIllegalGoodsTradeRelationsPenalty(TotalTradeValue: Integer); // @addr 0x756934
+    procedure TryOfferRansomToPursuer; // @addr 0x7575F8
+
+    procedure ApplyAttackReputationChanges(Victim: TShip; Severity: Double); // @addr 0x757A08 @ida "void __userpurge $name(TRanger *Self@<eax>, TShip *Victim@<edx>, double Severity@<^0>);" @note "Propagates reactions among nearby ships/planets; can update player achievements. Script-bound victims suppress the relation pass."
+    procedure ApplyExtortionReputationPenalty(Victim: TShip); // @addr 0x757FE8 @note "Also adds pirate career activity and improves the main pirate planet's relation."
+    procedure TryRecruitWingman; // @addr 0x758210
+    procedure CheckForPartnershipBreakup; // @addr 0x7585D0
+    function ProcessPrisonAndHostileCheck: Boolean; // @addr 0x758D30 @note "Returns whether imprisonment blocks this turn; may imprison, release or update standing."
+    procedure ChangeGlobalRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask); // @addr 0x758E5C
+    procedure ChangeShipRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask); // @addr 0x758FD4 @note "Scope filters by ship, star or sector; nil selects all. Bulk changes skip scripted ships for which HasScriptControl is true. Masks use ShipToHullType categories and owner IDs, not TShip.TypeId."
+
+    procedure ChangePlanetRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; OwnerMask: TOwnerMask); // @addr 0x7591B0 @ida "void __userpurge $name(TRanger *Self@<eax>, TObject *Scope@<edx>, TRelationChangeMode Mode@<cl>, unsigned __int8 Amount@<^4>, unsigned __int8 OwnerMask@<^0>);" @note "Scope filters by planet, star or sector; nil selects all. Only coalition planets are affected. OwnerMask uses owner IDs as bits."
+    function GlobalRelationsShips(Scope: TObject; HullTypeMask: Word; OwnerMask: Byte): Byte; // @addr 0x759480 @note "Averages stored relations for matching ships; empty selection returns 50. A single ship uses its virtual RelationToRanger."
+    function GlobalRelationsPlanets(Scope: TObject; OwnerMask: Byte): Byte; // @addr 0x759610 @note "Averages Coalition planets in matching stars/sectors; empty selection returns 50. A planet Scope does not narrow this native scan."
+    function GetProgramName(ProgramIndex: Byte): WideString; // @addr 0x75CAC0 @ida "void __usercall $name(TRanger *Self@<eax>, unsigned __int8 ProgramIndex@<dl>, unsigned __int16 **Result@<ecx>);"
+    function GetProgramInfoText(ProgramIndex: Byte): WideString; // @addr 0x75CB64 @ida "void __usercall $name(TRanger *Self@<eax>, unsigned __int8 ProgramIndex@<dl>, unsigned __int16 **Result@<ecx>);"
+    function HasProgram(ProgramIndex: Byte): Boolean; // @addr 0x75CC9C @note "Does not mask or validate ProgramIndex."
+    function CountProgramsInFilter(Filter: TRangerProgramMask): Integer; // @addr 0x75CCC4 @note "Sums owned quantities for bits 0..11; higher bits are ignored. Native signed 32-bit additions wrap on overflow."
+    function SelectRandomProgramIdFromFilter(Filter: TRangerProgramMask): Byte; // @addr 0x75CD0C @note "Selects an allowed ID regardless of inventory counts; deterministic system/turn seed. Empty filter returns zero after 10000 attempts."
+    function SelectProgramReward: Byte; // @addr 0x75CD7C @note "Favors program 5 until enough copies exist; otherwise selects among IDs 6..11."
+    function GetProgramRewardCount(ProgramIndex: Byte): Integer; // @addr 0x75CDE8 @note "At least one; uses galaxy seed, turn and difficulty."
+    procedure ProcessQuestTimersAndOutcomes; // @addr 0x75F134
+    function CountFailedQuests(OwnerId: Byte; QuestTypes: TQuestTypes): Integer; // @addr 0x75F834 @ida "int __usercall $name@<eax>(TRanger *Self@<eax>, unsigned __int8 OwnerId@<dl>, TQuestTypes QuestTypes@<cl>);" @note "Uses player history."
+    procedure CheckQuestFailureAward(Quest: PQuest; QuestTypes: TQuestTypes); // @addr 0x75FAB4 @ida "void __usercall $name(TRanger *Self@<eax>, TQuest *Quest@<edx>, TQuestTypes QuestTypes@<cl>);"
+    procedure TryTurnInQuests; // @addr 0x75FB24
+    procedure ArchiveQuest(Index: Integer); // @addr 0x75FB6C
+    function TryTurnInAnyQuest(var ResponseText: WideString): Boolean; // @addr 0x75FC2C
+    function TryTurnInQuest(Index: Integer; var ResponseText: WideString): Boolean; // @addr 0x7605DC
+    function GrantPlanetQuestReward(Difficulty: Integer; var ExperienceAwarded: Integer): WideString; // @addr 0x762248 @ida "void __userpurge $name(TRanger *Self@<eax>, int Difficulty@<edx>, int *ExperienceAwarded@<ecx>, unsigned __int16 **Result@<^0>);" @note "Requires CurrentPlanet. Grants an award, program, item or module plus experience and relation effects. The hidden WideString result is cleared on entry; NPC result is empty."
+    function GenerateQuestOffer(var Quest: TQuest; var ResponseText: WideString): Boolean; // @addr 0x76332C @note "Requires CurrentPlanet."
+    function BuildQuestText(Quest: TQuest; Kind: TQuestTextKind): WideString; // @addr 0x766980 @ida "void __userpurge $name(TRanger *Self@<eax>, TQuest *Quest@<edx>, TQuestTextKind Kind@<ecx>, unsigned __int16 **Result@<^0>);"
+    procedure PublishQuestStatus(Quest: PQuest; Outcome: Integer); // @addr 0x76793C @note "Outcome: 0=active, positive=completed, negative=failed."
+    procedure ProcessShipDestructionQuests(Ship: TShip); // @addr 0x768000
+    function HasQuestOfType(QuestType: TQuestType): Boolean; // @addr 0x7687D4
+    function ShouldKeepShipForQuests(Ship: TShip): Boolean; // @addr 0x768834 @note "Player-only; pending history can also preserve unrelated ships."
+    procedure RefreshPlayerQuestTargets; // @addr 0x76891C @note "Does nothing for NPC rangers."
   end;
 
 var
   PendingPlayerFollowTarget: TShip = nil; // @addr 0x87C040
   PlayerAutomaticControl: Boolean = False; // @addr 0x87C044  Auto-equips in the follow helper and uses NPC dialogue branches for the player.
   PlayerEquipmentBrokenThisTurn: Boolean = False; // @addr $87C048 Set by equipped-item breakage; ShouldContinuePlayerTravel checks it.
-  RangerSkillBonusEvaluationWeights: array[0..2, 22..27] of Integer = (
+  RangerSkillBonusEvaluationWeights: array[0..2] of array[22..27] of Integer = (
     (70, 70, 100, 100, 50, 50),
     (100, 80, 80, 80, 70, 50),
     (80, 100, 100, 80, 50, 80)); // @addr $87C04C Career, then bonSkill1..bonSkill6.
-  RangerSlotBonusEvaluationWeights: array[0..2, 13..20] of Integer = (
+  RangerSlotBonusEvaluationWeights: array[0..2] of array[13..20] of Integer = (
     (150, 80, 100, 500, 100, 75, 30, 30),
     (100, 150, 150, 500, 150, 150, 30, 50),
     (120, 120, 200, 500, 200, 100, 30, 30)); // @addr $87C094 Career, then bonSlotRadar..bonSlotForsage.
   PlayerOldQuests: TList; // @addr 0x889D00  Owned PPlayerOldQuest records.
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  PQuestHistoryList = ^TList;
+{$ENDIF}
 
 implementation
 

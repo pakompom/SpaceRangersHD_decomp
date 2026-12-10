@@ -3,7 +3,9 @@ unit aVector;
 // used by galaxy geometry; native PACKAGEINFO visits aVector in the model graph.
 interface
 uses Classes, EC_Struct, Types;
+
 type
+  PPolygonEdge = ^TPolygonEdge;
   TRectF = record // @size 0x10
     Left: Single; // @offset $00
     Top: Single; // @offset $04
@@ -15,8 +17,8 @@ type
     First: TPointF; // @offset $00
     Last: TPointF; // @offset $08
     // The remaining twelve bytes are not initialized by edge extraction.
+    Gap10: array[0..11] of Byte; { @offset 16 }
   end;
-  PPolygonEdge = ^TPolygonEdge;
 
   TPolygon2D = class(TObject) // @size 0x3C
   public
@@ -28,60 +30,63 @@ type
     Extent: TPointF; // @offset $18
     CachedArea: Single; // @offset $20
     AreaValid: Boolean; // @offset $24
+    Gap25: array[0..2] of Byte; { @offset 37 }
     Bounds: TRectF; // @offset $28
+    Gap38: array[0..0] of Byte; { @offset 56 }
     Flag39: Boolean; // @offset $39  Cleared on geometry changes; other meaning unresolved.
+    Gap3A: array[0..1] of Byte; { @offset 58 }
     constructor Create; // @addr 0x837424 @ida "TPolygon2D * __usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    constructor CreateTriangle(A, B, C: TPointF); // @addr $8374E4 @ida "TPolygon2D *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TPointF *A@<ecx>, TPointF *B@<^4>, TPointF *C@<^0>);"
+    constructor CreateTriangle(A: TPointF; B: TPointF; C: TPointF); // @addr $8374E4 @ida "TPolygon2D *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TPointF *A@<ecx>, TPointF *B@<^4>, TPointF *C@<^0>);"
     destructor Destroy; override; // @addr $8375D0 @ida "void __usercall $name(TPolygon2D *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr $83761C
     procedure SetRectangle(Rect: TRect); // @addr $8376D4 @ida "void __usercall $name(TPolygon2D *Self@<eax>, TRect *Rect@<edx>);"
     procedure TakePoints(NewPoints: TList); // @addr $837838 @note "Takes ownership of the list and its PPointF entries."
-    procedure SetTriangle(A, B, C: TPointF); // @addr $83787C @ida "void __userpurge $name(TPolygon2D *Self@<eax>, TPointF *A@<edx>, TPointF *B@<ecx>, TPointF *C@<^0>);"
+    procedure SetTriangle(A: TPointF; B: TPointF; C: TPointF); // @addr $83787C @ida "void __userpurge $name(TPolygon2D *Self@<eax>, TPointF *A@<edx>, TPointF *B@<ecx>, TPointF *C@<^0>);"
     procedure RecalculateBounds; // @addr $837948
+    procedure Append(Polygon: TPolygon2D); // @addr 0x837A8C @note "Appends at the tail and sets Polygon.Previous; requires nonnil Polygon."
     procedure InsertAfter(Polygon: TPolygon2D); // @addr $837AE0
-    procedure SplitChainByLine(A, B, C: Single); // @addr $837B24 @ida "void __userpurge $name(TPolygon2D *Self@<eax>, float A@<^8>, float B@<^4>, float C@<^0>);"
-    procedure SplitChainByPoints(First, Last: TPointF); // @addr $837EB4 @ida "void __usercall $name(TPolygon2D *Self@<eax>, TPointF *First@<edx>, TPointF *Last@<ecx>);"
+    procedure SplitChainByLine(A: Single; B: Single; C: Single); // @addr $837B24 @ida "void __userpurge $name(TPolygon2D *Self@<eax>, float A@<^8>, float B@<^4>, float C@<^0>);"
+    procedure SplitChainByPoints(First: TPointF; Last: TPointF); // @addr $837EB4 @ida "void __usercall $name(TPolygon2D *Self@<eax>, TPointF *First@<edx>, TPointF *Last@<ecx>);"
     function ExtractFollowingGroup(Id: Integer): TPolygon2D; // @addr $837EFC
     function ContainsPoint(Point: TPointF): Boolean; // @addr $837FC4 @ida "bool __usercall $name@<al>(TPolygon2D *Self@<eax>, TPointF *Point@<edx>);"
     function ChainContainsPoint(Point: TPointF): Boolean; // @addr $8380BC @ida "bool __usercall $name@<al>(TPolygon2D *Self@<eax>, TPointF *Point@<edx>);"
     function FindContainingPolygon(Point: TPointF): TPolygon2D; // @addr $83810C @ida "TPolygon2D *__usercall $name@<eax>(TPolygon2D *Self@<eax>, TPointF *Point@<edx>);"
     function AssignGroupAtPoint(Point: TPointF; Id: Integer): Boolean; // @addr $838158 @ida "bool __usercall $name@<al>(TPolygon2D *Self@<eax>, TPointF *Point@<edx>, int Id@<ecx>);"
     function ExtractBoundaryEdges: TList; // @addr $8381B4
-    function MergeUnsharedEdges(First, Second: TList): TList; // @addr $838210 @note "Consumes both lists and frees their edge records."
+    function MergeUnsharedEdges(First: TList; Second: TList): TList; // @addr $838210 @note "Consumes both lists and frees their edge records."
     function ExtractEdges: TList; // @addr $838450 @note "Caller owns the list and its PPolygonEdge entries."
     procedure ResetChainGroups; // @addr $83851C
+    function CountChain: Integer; // @addr 0x838558 @note "Includes Self; nil returns zero."
     function GetChainItem(Index: Integer): TPolygon2D; // @addr $83858C
     function GetArea: Single; // @addr $8385CC @note "The first uncached call fills CachedArea but returns zero; later calls return the cache."
     function GetChainArea: Single; // @addr $83875C
     function IntersectsPolygon(Polygon: TPolygon2D): Boolean; // @addr $83879C
     function IntersectsEdge(Edge: PPolygonEdge): Boolean; // @addr $838834 @ida "bool __usercall $name@<al>(TPolygon2D *Self@<eax>, TPolygonEdge *Edge@<edx>);"
-    function IntersectsSegment(First, Last: TPointF): Boolean; // @addr $838900 @ida "bool __usercall $name@<al>(TPolygon2D *Self@<eax>, TPointF *First@<edx>, TPointF *Last@<ecx>);"
+    function IntersectsSegment(First: TPointF; Last: TPointF): Boolean; // @addr $838900 @ida "bool __usercall $name@<al>(TPolygon2D *Self@<eax>, TPointF *First@<edx>, TPointF *Last@<ecx>);"
     function ChainSelfIntersects: Boolean; // @addr $838948
     function IntersectsChain(Polygon: TPolygon2D): Boolean; // @addr $8389B4
-    procedure Append(Polygon: TPolygon2D); // @addr 0x837A8C @note "Appends at the tail and sets Polygon.Previous; requires nonnil Polygon."
-    function CountChain: Integer; // @addr 0x838558 @note "Includes Self; nil returns zero."
   end;
 
 function PerpendicularVector(Point: TPointF): TPointF; // @addr $836A70 @ida "void __usercall $name(TPointF *Point@<eax>, TPointF *Result@<edx>);"
-function DotProductF(Left, Right: TPointF): Single; // @addr $836A9C @ida "float __usercall $name@<st0>(TPointF *Left@<eax>, TPointF *Right@<edx>);"
+function DotProductF(Left: TPointF; Right: TPointF): Single; // @addr $836A9C @ida "float __usercall $name@<st0>(TPointF *Left@<eax>, TPointF *Right@<edx>);"
 function VectorLengthF(Point: TPointF): Single; // @addr $836AD0 @ida "float __usercall $name@<st0>(TPointF *Point@<eax>);"
-function IsRightOfDirectedLine(Point, Origin, Direction: TPointF): Boolean; // @addr $836B04 @ida "bool __usercall $name@<al>(TPointF *Point@<eax>, TPointF *Origin@<edx>, TPointF *Direction@<ecx>);"
-function IsLeftOfDirectedLine(Point, Origin, Direction: TPointF): Boolean; // @addr $836B7C @ida "bool __usercall $name@<al>(TPointF *Point@<eax>, TPointF *Origin@<edx>, TPointF *Direction@<ecx>);"
-function MakeVectorF(X, Y: Single): TPointF; // @addr $836BF4 @ida "void __userpurge $name(TPointF *Result@<eax>, float X@<^4>, float Y@<^0>);"
-function VectorBetweenPoints(First, Last: TPointF): TPointF; // @addr $836C14 @ida "void __usercall $name(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *Result@<ecx>);"
-procedure GetLineEquation(First, Last: TPointF; var A, B, C: Single); // @addr $836C4C @ida "void __userpurge $name(TPointF *First@<eax>, TPointF *Last@<edx>, float *A@<ecx>, float *B@<^4>, float *C@<^0>);"
-function IntersectLinesF(First1, Last1, First2, Last2: TPointF): TPointF; // @addr $836D08 @ida "void __userpurge $name(TPointF *First1@<eax>, TPointF *Last1@<edx>, TPointF *First2@<ecx>, TPointF *Last2@<^4>, TPointF *Result@<^0>);"
-function IntersectSegmentWithLine(First, Last: TPointF; A, B, C: Single; var Intersection: TPointF): Boolean; // @addr $836DFC @ida "bool __userpurge $name@<al>(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *Intersection@<ecx>, float A@<^8>, float B@<^4>, float C@<^0>);"
-function IntersectSegmentWithDirectedLine(First, Last, LineFirst, LineLast: TPointF; var Intersection: TPointF): Boolean; // @addr $836F24 @ida "bool __userpurge $name@<al>(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *LineFirst@<ecx>, TPointF *LineLast@<^4>, TPointF *Intersection@<^0>);"
-function IntersectSegmentsF(First1, Last1, First2, Last2: TPointF; var Intersection: TPointF): Boolean; // @addr $836FB4 @ida "bool __userpurge $name@<al>(TPointF *First1@<eax>, TPointF *Last1@<edx>, TPointF *First2@<ecx>, TPointF *Last2@<^4>, TPointF *Intersection@<^0>);"
-function MakeRectF(Left, Top, Right, Bottom: Single): TRectF; // @addr $837020 @ida "void __userpurge $name(TRectF *Result@<eax>, float Left@<^12>, float Top@<^8>, float Right@<^4>, float Bottom@<^0>);"
-function RectFromPointsF(First, Last: TPointF): TRectF; // @addr $837050 @ida "void __usercall $name(TPointF *First@<eax>, TPointF *Last@<edx>, TRectF *Result@<ecx>);"
-function PointsNearlyEqualF(First, Last: TPointF): Boolean; // @addr $837094 @ida "bool __usercall $name@<al>(TPointF *First@<eax>, TPointF *Last@<edx>);"
-function SegmentsNearlyEqualF(First1, Last1, First2, Last2: TPointF): Boolean; // @addr $8370F8 @ida "bool __userpurge $name@<al>(TPointF *First1@<eax>, TPointF *Last1@<edx>, TPointF *First2@<ecx>, TPointF *Last2@<^0>);"
-function ScalarsNearlyEqualF(First, Last: Single): Boolean; // @addr $837170 @ida "bool __userpurge $name@<al>(float First@<^4>, float Last@<^0>);"
-function PointDistanceF(First, Last: TPointF): Single; // @addr $8371A8 @ida "float __usercall $name@<st0>(TPointF *First@<eax>, TPointF *Last@<edx>);"
-function PointSegmentDistanceF(First, Last, Point: TPointF): Single; // @addr $8371E4 @ida "float __usercall $name@<st0>(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *Point@<ecx>);"
-function ClassifyPointToSegment(First, Last, Point: TPointF): Integer; // @addr $8372A8 @ida "int __usercall $name@<eax>(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *Point@<ecx>);"
+function IsRightOfDirectedLine(Point: TPointF; Origin: TPointF; Direction: TPointF): Boolean; // @addr $836B04 @ida "bool __usercall $name@<al>(TPointF *Point@<eax>, TPointF *Origin@<edx>, TPointF *Direction@<ecx>);"
+function IsLeftOfDirectedLine(Point: TPointF; Origin: TPointF; Direction: TPointF): Boolean; // @addr $836B7C @ida "bool __usercall $name@<al>(TPointF *Point@<eax>, TPointF *Origin@<edx>, TPointF *Direction@<ecx>);"
+function MakeVectorF(X: Single; Y: Single): TPointF; // @addr $836BF4 @ida "void __userpurge $name(TPointF *Result@<eax>, float X@<^4>, float Y@<^0>);"
+function VectorBetweenPoints(First: TPointF; Last: TPointF): TPointF; // @addr $836C14 @ida "void __usercall $name(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *Result@<ecx>);"
+procedure GetLineEquation(First: TPointF; Last: TPointF; var A: Single; var B: Single; var C: Single); // @addr $836C4C @ida "void __userpurge $name(TPointF *First@<eax>, TPointF *Last@<edx>, float *A@<ecx>, float *B@<^4>, float *C@<^0>);"
+function IntersectLinesF(First1: TPointF; Last1: TPointF; First2: TPointF; Last2: TPointF): TPointF; // @addr $836D08 @ida "void __userpurge $name(TPointF *First1@<eax>, TPointF *Last1@<edx>, TPointF *First2@<ecx>, TPointF *Last2@<^4>, TPointF *Result@<^0>);"
+function IntersectSegmentWithLine(First: TPointF; Last: TPointF; A: Single; B: Single; C: Single; var Intersection: TPointF): Boolean; // @addr $836DFC @ida "bool __userpurge $name@<al>(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *Intersection@<ecx>, float A@<^8>, float B@<^4>, float C@<^0>);"
+function IntersectSegmentWithDirectedLine(First: TPointF; Last: TPointF; LineFirst: TPointF; LineLast: TPointF; var Intersection: TPointF): Boolean; // @addr $836F24 @ida "bool __userpurge $name@<al>(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *LineFirst@<ecx>, TPointF *LineLast@<^4>, TPointF *Intersection@<^0>);"
+function IntersectSegmentsF(First1: TPointF; Last1: TPointF; First2: TPointF; Last2: TPointF; var Intersection: TPointF): Boolean; // @addr $836FB4 @ida "bool __userpurge $name@<al>(TPointF *First1@<eax>, TPointF *Last1@<edx>, TPointF *First2@<ecx>, TPointF *Last2@<^4>, TPointF *Intersection@<^0>);"
+function MakeRectF(Left: Single; Top: Single; Right: Single; Bottom: Single): TRectF; // @addr $837020 @ida "void __userpurge $name(TRectF *Result@<eax>, float Left@<^12>, float Top@<^8>, float Right@<^4>, float Bottom@<^0>);"
+function RectFromPointsF(First: TPointF; Last: TPointF): TRectF; // @addr $837050 @ida "void __usercall $name(TPointF *First@<eax>, TPointF *Last@<edx>, TRectF *Result@<ecx>);"
+function PointsNearlyEqualF(First: TPointF; Last: TPointF): Boolean; // @addr $837094 @ida "bool __usercall $name@<al>(TPointF *First@<eax>, TPointF *Last@<edx>);"
+function SegmentsNearlyEqualF(First1: TPointF; Last1: TPointF; First2: TPointF; Last2: TPointF): Boolean; // @addr $8370F8 @ida "bool __userpurge $name@<al>(TPointF *First1@<eax>, TPointF *Last1@<edx>, TPointF *First2@<ecx>, TPointF *Last2@<^0>);"
+function ScalarsNearlyEqualF(First: Single; Last: Single): Boolean; // @addr $837170 @ida "bool __userpurge $name@<al>(float First@<^4>, float Last@<^0>);"
+function PointDistanceF(First: TPointF; Last: TPointF): Single; // @addr $8371A8 @ida "float __usercall $name@<st0>(TPointF *First@<eax>, TPointF *Last@<edx>);"
+function PointSegmentDistanceF(First: TPointF; Last: TPointF; Point: TPointF): Single; // @addr $8371E4 @ida "float __usercall $name@<st0>(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *Point@<ecx>);"
+function ClassifyPointToSegment(First: TPointF; Last: TPointF; Point: TPointF): Integer; // @addr $8372A8 @ida "int __usercall $name@<eax>(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *Point@<ecx>);"
 
 implementation
 

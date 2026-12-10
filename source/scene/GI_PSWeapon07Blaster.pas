@@ -13,13 +13,15 @@ type
     Position: TPointF; // @offset $08
     Color: Word; // @offset $10
     Alpha: Byte; // @offset $12
+    Gap13: array[0..0] of Byte; { @offset 19 }
     Velocity: TPointF; // @offset $14
     State: Byte; // @offset $1C
+    Gap1D: array[0..0] of Byte; { @offset 29 }
     Unknown1E: Word; // @offset $1E  Initialized to 30000; unused by the native update.
+    Gap20: array[0..3] of Byte; { @offset 32 }
     BaseX: Single; // @offset $24
   end;
   TBlasterPalette = array[0..1] of Word;
-  TBlasterPalettes = array of TBlasterPalette;
 
 var
   BlasterPalettes: array of TBlasterPalette; // @addr $8895F0
@@ -33,34 +35,39 @@ type
     PrimaryColor: Word; // @offset $13C
     SecondaryColor: Word; // @offset $13E
     ProjectionBounds: TRect; // @offset $140
+    procedure UpdateHitTestBounds; override; // @addr $4FA18C
+    procedure SetPosition(Position: TPoint); override; // @addr $4F9DB0 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $4FA1F8 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, TRect *Result@<edx>);"
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4FA328 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Invalidate; override; // @addr $4FA3F4 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4FAC14 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F9DF4 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4FA400
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F9CC8 @ida "TPSWeapon07Blaster *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4F9D74 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SetPosition(Position: TPoint); override; // @addr $4F9DB0 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F9DF4 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, TPoint *Point@<edx>);"
     procedure UpdateProjectionBounds; // @addr $4F9E48
-    procedure UpdateHitTestBounds; override; // @addr $4FA18C
-    function GetLocalBounds: TRect; override; // @addr $4FA1F8 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PBlasterParticle; // @addr $4FA25C
     procedure ClearParticles; // @addr $4FA2D4
-    procedure Invalidate; override; // @addr $4FA3F4 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4FA328 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4FA400
-    procedure Draw(ClipRect: TRect); override; // @addr $4FAC14 @ida "void __usercall $name(TPSWeapon07Blaster *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
+
+var
+  BlasterRandomIndex: Integer = 0; // @addr $87A9F8
 
 function NextBlasterRandom: Integer; // @addr $4F9CA0
 procedure LoadBlasterPalettes; // @addr $4FAE88
 
-var
-  BlasterRandomIndex: Integer = 0; // @addr $87A9F8
+{$IFDEF DECOMP_METADATA}
+type
+  TBlasterPalettes = array of TBlasterPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875848
 // @unit-finalization $4FB170
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 var
   BlasterRandomValues: array[0..127] of Integer; // @addr $8895F8

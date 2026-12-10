@@ -31,55 +31,57 @@ type
     PendingLiberationCeremonyPlanet: TPlanet; // @offset 0x4F8
     PendingLiberationContribution: Integer; // @offset 0x4FC
     Rank: Byte; // @offset 0x500
+    Gap501: array[0..0] of Byte; { @offset 1281 }
     RankPoints: Word; // @offset 0x502
     LastPlayerExtortionTurn: Integer; // @offset 0x504  Shared 30-turn cooldown for money, cargo and paid-truce demands.
     PirateRank: Byte; // @offset 0x508
+    Gap509: array[0..2] of Byte; { @offset 1289 }
     PirateRankPoints: Cardinal; // @offset 0x50C
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x781C24 @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x781DC0 @slot 0x04
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x782008 @slot 0x08
 
     procedure ClearObjectReferences; override; // @addr $782074 @slot $0C Clears pending liberation and last-docked planet after inherited cleanup.
     procedure SaveToBlock(Block: TBlockParEC); override; // @addr $78209C @slot $10
     procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $7822DC @slot $14 Native editable import truncates PirateRankPoints to Word.
-    procedure CheckKillCountAwards(Victim: TShip); // @addr $787158
-    function SelectAward(Owner: Byte; Kinds: TAwardTypeMask; VictimTypes: TShipTypeMask): Byte; // @addr $787390 @ida "unsigned __int8 __userpurge $name@<al>(TNormalShip *Self@<eax>, unsigned __int8 Owner@<dl>, unsigned __int8 Kinds@<cl>, unsigned __int16 VictimTypes@<^0>);" @note "Returns 255 when no award qualifies; retries duplicates twice."
-    procedure ProcessShipKill(Victim: TShip); // @addr $7841FC Distributes kill rewards, career/rank changes and event counters.
-    function CollectLiberationRewards: WideString; // @addr $7828F4 @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Consumes the pending ceremony, grants rewards and returns the player's presentation text."
-    function SelectSituationalMessage(Automatic: Boolean): WideString; // @addr $788330 @ida "void __usercall $name(TNormalShip *Self@<eax>, bool Automatic@<dl>, unsigned __int16 **Result@<ecx>);" @note "Automatic messages suppress object links and select the automatic-message category."
-    procedure UpdateRelationsForNearbyCombat; // @addr $7871E0 Nearby rangers attacking a friend incur a penalty; attacks on an enemy can improve relations.
     procedure NextDay; override; // @addr 0x78250C @slot 0x18
+    procedure UpdateAfterburnerState; override; // @addr $78BC04 @slot $9C Enables afterburner for multi-turn orders with a serviceable engine.
     constructor Create; // @addr 0x781AC8 @ida "TNormalShip *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x781BBC @ida "void __usercall $name(TNormalShip *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x781C24 @slot 0x00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x781DC0 @slot 0x04
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x782008 @slot 0x08
+    function CollectLiberationRewards: WideString; // @addr $7828F4 @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Consumes the pending ceremony, grants rewards and returns the player's presentation text."
     function AwardRandomMedal: WideString; // @addr $784024 @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);" Selects a merit award using the current planet, station or default human owner and returns its name.
-    function GetPirateRankName: WideString; // @addr $787DA8 @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetNextPirateRankName: WideString; // @addr $787F9C @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);" Does not check maximum rank.
-    function CanPromotePirateRank: Boolean; // @addr $78816C
-    procedure UpdateAfterburnerState; override; // @addr $78BC04 @slot $9C Enables afterburner for multi-turn orders with a serviceable engine.
-    procedure TrainSkillsAutomatically; // @addr 0x78BC68
+    procedure ProcessShipKill(Victim: TShip); // @addr $7841FC Distributes kill rewards, career/rank changes and event counters.
+    procedure CheckKillCountAwards(Victim: TShip); // @addr $787158
+    procedure UpdateRelationsForNearbyCombat; // @addr $7871E0 Nearby rangers attacking a friend incur a penalty; attacks on an enemy can improve relations.
+    function SelectAward(Owner: Byte; Kinds: TAwardTypeMask; VictimTypes: TShipTypeMask): Byte; // @addr $787390 @ida "unsigned __int8 __userpurge $name@<al>(TNormalShip *Self@<eax>, unsigned __int8 Owner@<dl>, unsigned __int8 Kinds@<cl>, unsigned __int16 VictimTypes@<^0>);" @note "Returns 255 when no award qualifies; retries duplicates twice."
 
     function GetAwardInfo(AwardId: Byte): TRewardInfo; // @addr 0x787784 @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int8 AwardId@<dl>, TRewardInfo *Result@<ecx>);"
+    function GetRankName: WideString; // @addr 0x7878CC @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetRankLongName: WideString; // @addr $787964 @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetRankDescription: WideString; // @addr $787A04 @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetPirateRankLongName: WideString; // @addr $787E4C @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetPirateRankDescription: WideString; // @addr $787EF8 @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetRankName: WideString; // @addr 0x7878CC @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetNextRankName: WideString; // @addr 0x787A9C @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Does not check for maximum rank."
 
     function GetRankPointsToNextRank: Word; // @addr 0x787B34
     procedure AddRankPoints(Amount: Word); // @addr 0x787B9C @note "Caps the addition at the points needed for the next rank."
-    function CanPromoteRank: Boolean; // @addr 0x787D74
     function TryPromoteRank: Boolean; // @addr 0x787D2C @note "Maximum rank is 7; promotion resets RankPoints."
+    function CanPromoteRank: Boolean; // @addr 0x787D74
+    function GetPirateRankName: WideString; // @addr $787DA8 @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetPirateRankLongName: WideString; // @addr $787E4C @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetPirateRankDescription: WideString; // @addr $787EF8 @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetNextPirateRankName: WideString; // @addr $787F9C @ida "void __usercall $name(TNormalShip *Self@<eax>, unsigned __int16 **Result@<edx>);" Does not check maximum rank.
     function GetPirateRankPointsToNextRank: Word; // @addr 0x788040
     procedure AddPirateRankPoints(Amount: Cardinal); // @addr 0x7880A8 @note "Caps the addition at the points needed for the next rank."
     function TryPromotePirateRank: Boolean; // @addr 0x788108 @note "Maximum rank is 7; promotion resets PirateRankPoints."
+    function CanPromotePirateRank: Boolean; // @addr $78816C
+    function SelectSituationalMessage(Automatic: Boolean): WideString; // @addr $788330 @ida "void __usercall $name(TNormalShip *Self@<eax>, bool Automatic@<dl>, unsigned __int16 **Result@<ecx>);" @note "Automatic messages suppress object links and select the automatic-message category."
+    procedure TrainSkillsAutomatically; // @addr 0x78BC68
   end;
 
 procedure ProcessSystemLiberationRewards(SourceShip: TNormalShip; Star: TStar); // @addr 0x7863B0 @note "Processes qualifying ships after a control change; SourceShip supplies the news-variant seed."
 
 implementation
 
-uses EC_Str, aGalaxyEvent, Classes, Achievements, aMyFunction, aRanger, GlobalsV, GR_Main, Math, SysUtils, aConst, aItem, aPlayer, aKling, aPirate, aTransport, aWarrior, aTranclucator, Globals;
+uses EC_Str, aGalaxyEvent, Classes, Achievements, aMyFunction, aRanger, GlobalsV, GR_Main, Math, SysUtils, aItem, aPlayer, aKling, aPirate, aTransport, aWarrior, aTranclucator, Globals;
 
 { @routine $781AC8 TNormalShip_Create }
 constructor TNormalShip.Create;

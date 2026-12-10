@@ -15,12 +15,12 @@ type
     TurnSpeed: Single; // @offset $BC
     TurnBias: Single; // @offset $C0
     ExpireTick: Integer; // @offset $C4
+    procedure Advance; override; // @addr $55C3D0
+    procedure UpdateVisuals; override; // @addr $55C6DC
     constructor Create; // @addr $55C0A8 @ida "TabW15 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $55C19C @ida "void __usercall $name(TabW15 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $55C1F8 @ida "void __userpurge $name(TabW15 *Self@<eax>, TabObject *Owner@<edx>, int Amount@<ecx>, float Angle@<^0>);"
     procedure Explode; // @addr $55C314
-    procedure Advance; override; // @addr $55C3D0
-    procedure UpdateVisuals; override; // @addr $55C6DC
   end;
 
 var

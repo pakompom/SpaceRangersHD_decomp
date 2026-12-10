@@ -24,6 +24,7 @@ type
     SurfaceMapOffset: Integer; // @offset 0x84
     DisplayRadius: Integer; // @offset 0x88
     LightAngle: Byte; // @offset 0x8C  A full turn has 256 steps.
+    Gap8D: array[0..2] of Byte; { @offset 141 }
     InclinationCos: Single; // @offset 0x90
     InclinationSin: Single; // @offset 0x94
     RotationCos: Single; // @offset 0x98
@@ -40,13 +41,13 @@ type
     function GetOrbitCenter: TPointF; override; // @addr 0x6C48A4 @slot 0x1C @ida "void __usercall $name(TSputnikSE *Self@<eax>, TPointF *Result@<edx>);"
     function BuildStateBuffer: TBufEC; override; // @addr 0x6C48C8 @slot 0x38 @calls "0x76A417" @note "Returns a new buffer owned by the caller; excludes OrbitAngle."
     procedure LoadStateBuffer(Buffer: TBufEC); override; // @addr 0x6C497C @slot 0x3C @calls "0x76A4F0" @note "Rewinds Buffer to zero and rebuilds the orbit transform and display position."
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x6C4EB0
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x6C4F2C
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x6C4F48
     procedure RebuildOrbitTransform; // @addr 0x6C4A3C
     procedure UpdateOrbitDisplay; // @addr 0x6C4B0C @note "Requires a nonzero depth range when attached; updates position, apparent radius and drawing depth."
     procedure AdvanceOrbitTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x6C4E34
     procedure AdvanceRotationTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x6C4E74
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x6C4EB0
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x6C4F2C
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x6C4F48
   end;
 
 implementation

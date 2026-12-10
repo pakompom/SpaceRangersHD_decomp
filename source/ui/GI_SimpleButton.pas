@@ -13,17 +13,17 @@ type
     CurrentImage: TCBitmapControlEC; // @offset $120
     NormalImage: TCBitmapControlEC; // @offset $124
     ActiveImage: TCBitmapControlEC; // @offset $128
-    constructor Create(Owner: TObjectGI); // @addr $4A9A78 @ida "TSimpleButtonGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
-    destructor Destroy; override; // @addr $4A9B14 @ida "void __usercall $name(TSimpleButtonGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; override; // @addr $4A9B78
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4A9FD8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4A9C6C
     procedure OnMouseEnter; override; // @addr $4A9B8C
     procedure OnMouseLeave; override; // @addr $4A9BBC
     procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A9BEC @ida "void __usercall $name(TSimpleButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
     procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4A9C2C @ida "void __usercall $name(TSimpleButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4A9C6C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4A9DD0
     procedure Draw(ClipRect: TRect); override; // @addr $4A9F10 @ida "void __usercall $name(TSimpleButtonGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4A9FD8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4A9DD0
+    constructor Create(Owner: TObjectGI); // @addr $4A9A78 @ida "TSimpleButtonGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
+    destructor Destroy; override; // @addr $4A9B14 @ida "void __usercall $name(TSimpleButtonGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
   end;
 
 implementation

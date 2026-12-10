@@ -2,8 +2,7 @@ unit aMissile;
 // Unit bracket (inferred): .text 0x005E5554..0x005E8A48; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses EC_Buf, EC_Struct, SE_Space, aEFilm, aGalaxy, aGalaxyStruct, aItem, aShip;
+uses aConst, EC_Buf, EC_Struct, SE_Space, aEFilm, aGalaxy, aGalaxyStruct, aItem, aShip;
 
 type
   TMissile = class(TObjectEx) // @size 0x74
@@ -13,6 +12,7 @@ type
     WeaponId: Integer; // @offset 0x0C Matches TItem.Id.
     ItemType: Byte; // @offset 0x10
     TechLevel: Byte; // @offset 0x11
+    Gap12: array[0..1] of Byte; { @offset 18 }
     MinDamage: Integer; // @offset 0x14
     MaxDamage: Integer; // @offset 0x18
     // Copied from the weapon: one-based MicroModuleTemplates indexes, zero when absent.
@@ -31,32 +31,34 @@ type
     SourceHeading: Single; // @offset 0x50
     FlightTicks: Integer; // @offset $54 Advanced by 200 / MovementStepCount.
     DestroyQueued: Boolean; // @offset 0x58  StepDay marks intercepted/expired missiles; NextDay removes them.
+    Gap59: array[0..2] of Byte; { @offset 89 }
     FilmObject: TEFilmObj; // @offset 0x5C
     SavedTargetKind: Byte; // @offset $60 Serialized target discriminator.
     SavedPreviousTargetKind: Byte; // @offset $61
+    Gap62: array[0..1] of Byte; { @offset 98 }
     LastTargetPosition: TPointF; // @offset $64
     LastTargetDistance: Single; // @offset $6C Squared distance used to detect overshooting, not a random seed.
     OvershootTicks: Integer; // @offset $70
-
-    destructor Destroy; override; // @addr $5E56A8 @ida "void __usercall $name(TMissile *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure SaveToBuffer(Buffer: TBufEC); virtual; // @addr $5E5C08 @slot $00
     procedure LoadFromBuffer(Buffer: TBufEC; World: TGalaxy); virtual; // @addr $5E6084 @slot $04
-    procedure ResolveLoadedReferences(World: TGalaxy); // @addr $5E6534
-    procedure InitializeUnownedShot(Star: TStar; Target: TObject; X, Y: Integer; Direction: Single; MinDamage, MaxDamage: Integer; MaximumSpeed: Single; ItemType: Byte; ModuleIndex, SpecialIndex: Integer); // @addr $5E5AB4 @ida "void __userpurge $name(TMissile *Self@<eax>, TStar *Star@<edx>, TObject *Target@<ecx>, int X@<^32>, int Y@<^28>, float Direction@<^24>, int MinDamage@<^20>, int MaxDamage@<^16>, float MaximumSpeed@<^12>, unsigned __int8 ItemType@<^8>, int ModuleIndex@<^4>, int SpecialIndex@<^0>);"
-    function CanBeHit(Attacker: TShip; UnusedWeapon: TWeapon): Boolean; // @addr $5E87D0
-    procedure RetargetTorpedo; // @addr $5E7E28
-    function TryReturnToOwner(StepIndex: Integer; RecordFilm: Boolean; PreviousPosition: TPointF; Ship: TShip): Boolean; // @addr $5E7BEC @ida "bool __userpurge $name@<al>(TMissile *Self@<eax>, int StepIndex@<edx>, bool RecordFilm@<cl>, TPointF *PreviousPosition@<^4>, TShip *Ship@<^0>);"
-    procedure ClearReferencesTo(Obj: TObject); // @addr 0x5E8868
-    constructor Create; // @addr 0x5E5628 @ida "TMissile *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    procedure InitializeShot(Star: TStar; OwnerShip: TShip; Weapon: TWeapon; Target: TObject; ShotIndex: Integer); // @addr 0x5E5730 @note "Registers the missile in Star, copies weapon data and initializes position, heading and speed."
-    procedure PrepareTurnMovement(StepIndex: Integer; RecordFilm, PlayShotSound: Boolean); // @addr 0x5E67E8
-    function GetDisplayName: WideString; // @addr $5E7FD8 @ida "void __usercall $name(TMissile *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetInfoText: WideString; // @addr $5E80D0 @ida "void __usercall $name(TMissile *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetGraphObject: TObjectSE; // @addr $5E66D8 Lazily creates and initializes the retained missile scene object.
     function GetGraphSuffix: WideString; virtual; // @addr $5E890C @slot $08 @ida "void __usercall $name(TMissile *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetWeaponInfo: PWeaponInfo; virtual; // @addr 0x5E8A00 @slot 0x0C
-    function GetShotVisual: Integer; // @addr 0x5E88B4 @note "Special micromodule override unless -1, otherwise the weapon-info default."
+    constructor Create; // @addr 0x5E5628 @ida "TMissile *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+
+    destructor Destroy; override; // @addr $5E56A8 @ida "void __usercall $name(TMissile *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure InitializeShot(Star: TStar; OwnerShip: TShip; Weapon: TWeapon; Target: TObject; ShotIndex: Integer); // @addr 0x5E5730 @note "Registers the missile in Star, copies weapon data and initializes position, heading and speed."
+    procedure InitializeUnownedShot(Star: TStar; Target: TObject; X: Integer; Y: Integer; Direction: Single; MinDamage: Integer; MaxDamage: Integer; MaximumSpeed: Single; ItemType: Byte; ModuleIndex: Integer; SpecialIndex: Integer); // @addr $5E5AB4 @ida "void __userpurge $name(TMissile *Self@<eax>, TStar *Star@<edx>, TObject *Target@<ecx>, int X@<^32>, int Y@<^28>, float Direction@<^24>, int MinDamage@<^20>, int MaxDamage@<^16>, float MaximumSpeed@<^12>, unsigned __int8 ItemType@<^8>, int ModuleIndex@<^4>, int SpecialIndex@<^0>);"
+    procedure ResolveLoadedReferences(World: TGalaxy); // @addr $5E6534
+    function GetGraphObject: TObjectSE; // @addr $5E66D8 Lazily creates and initializes the retained missile scene object.
+    procedure PrepareTurnMovement(StepIndex: Integer; RecordFilm: Boolean; PlayShotSound: Boolean); // @addr 0x5E67E8
     function StepDay(StepIndex: Integer; RecordFilm: Boolean): TObject; // @addr 0x5E6D4C @note "Returns a hit ship, item or asteroid, or nil when no object was hit."
+    function TryReturnToOwner(StepIndex: Integer; RecordFilm: Boolean; PreviousPosition: TPointF; Ship: TShip): Boolean; // @addr $5E7BEC @ida "bool __userpurge $name@<al>(TMissile *Self@<eax>, int StepIndex@<edx>, bool RecordFilm@<cl>, TPointF *PreviousPosition@<^4>, TShip *Ship@<^0>);"
+    procedure RetargetTorpedo; // @addr $5E7E28
+    function GetDisplayName: WideString; // @addr $5E7FD8 @ida "void __usercall $name(TMissile *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetInfoText: WideString; // @addr $5E80D0 @ida "void __usercall $name(TMissile *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function CanBeHit(Attacker: TShip; UnusedWeapon: TWeapon): Boolean; // @addr $5E87D0
+    procedure ClearReferencesTo(Obj: TObject); // @addr 0x5E8868
+    function GetShotVisual: Integer; // @addr 0x5E88B4 @note "Special micromodule override unless -1, otherwise the weapon-info default."
   end;
 
   TCustomMissile = class(TMissile) // @size 0x78
@@ -66,14 +68,14 @@ type
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $5E5FFC
     procedure LoadFromBuffer(Buffer: TBufEC; World: TGalaxy); override; // @addr $5E64C4
     function GetGraphSuffix: WideString; override; // @addr $5E89A4 @ida "void __usercall $name(TCustomMissile *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    procedure InitializeUnownedShot(Star: TStar; Target: TObject; X, Y: Integer; Direction: Single; MinDamage, MaxDamage: Integer; MaximumSpeed: Single; WeaponName: WideString; ModuleIndex, SpecialIndex: Integer); // @addr $5E5B74 @ida "void __userpurge $name(TCustomMissile *Self@<eax>, TStar *Star@<edx>, TObject *Target@<ecx>, int X@<^32>, int Y@<^28>, float Direction@<^24>, int MinDamage@<^20>, int MaxDamage@<^16>, float MaximumSpeed@<^12>, unsigned __int16 *WeaponName@<^8>, int ModuleIndex@<^4>, int SpecialIndex@<^0>);"
     function GetWeaponInfo: PWeaponInfo; override; // @addr 0x5E8A30 @slot 0x0C
     procedure InitializeShot(Star: TStar; OwnerShip: TShip; Weapon: TWeapon; Target: TObject; ShotIndex: Integer); // @addr 0x5E5A74 @note "Caches Weapon.GetWeaponInfo before the base initializer."
+    procedure InitializeUnownedShot(Star: TStar; Target: TObject; X: Integer; Y: Integer; Direction: Single; MinDamage: Integer; MaxDamage: Integer; MaximumSpeed: Single; WeaponName: WideString; ModuleIndex: Integer; SpecialIndex: Integer); // @addr $5E5B74 @ida "void __userpurge $name(TCustomMissile *Self@<eax>, TStar *Star@<edx>, TObject *Target@<ecx>, int X@<^32>, int Y@<^28>, float Direction@<^24>, int MinDamage@<^20>, int MaxDamage@<^16>, float MaximumSpeed@<^12>, unsigned __int16 *WeaponName@<^8>, int ModuleIndex@<^4>, int SpecialIndex@<^0>);"
   end;
 
 implementation
 
-uses Classes, GR_Main, SE_Weapon, EC_BlockPar, Math, Globals, GlobalsV, SysUtils, aConst, aMyFunction, aAsteroid, aPlayer, aKling;
+uses SE_Process, Classes, GR_Main, SE_Weapon, EC_BlockPar, Math, Globals, GlobalsV, SysUtils, aMyFunction, aAsteroid, aPlayer, aKling;
 
 { @routine $5E5628 TMissile_Create }
 constructor TMissile.Create;

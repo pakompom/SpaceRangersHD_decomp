@@ -11,18 +11,20 @@ type
     TransitionTimer: PCallbackTimerGI; // @offset 0xD0
     LoadingStarted: Boolean; // @offset $D4
     NoPendingLoads: Boolean; // @offset $D5
+    GapD6: array[0..1] of Byte; { @offset 214 }
     Progress: Single; // @offset $D8
-    RestoreOrdersOnArrival: Boolean; // @offset $E8
     LoadPanel: TfPanelLoad; // @offset 0xDC
     MovieStartTick: Cardinal; // @offset 0xE0
     MovieTimer: PCallbackTimerGI; // @offset 0xE4
-
-    constructor Create; // @addr 0x53BAAC @ida "TfJump *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x53BB04 @ida "void __usercall $name(TfJump *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    RestoreOrdersOnArrival: Boolean; // @offset $E8
+    GapE9: array[0..2] of Byte; { @offset 233 }
     procedure OnOpen; override; // @addr 0x53BCE8
     procedure OnClose; override; // @addr 0x53C0C8
     procedure SelectMusic; override; // @addr 0x53C850
     procedure InitializeLayout; override; // @addr 0x53BB5C
+
+    constructor Create; // @addr 0x53BAAC @ida "TfJump *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x53BB04 @ida "void __usercall $name(TfJump *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AdvanceTravel(Timer: PCallbackTimerGI; UserData: Integer); // @addr $53C150
     procedure AdvanceLoading(Timer: PCallbackTimerGI; UserData: Integer); // @addr $53C470
     procedure AdvanceMovie(Timer: PCallbackTimerGI; UserData: Integer); // @addr $53C730
@@ -31,9 +33,7 @@ type
 
 implementation
 
-uses aGalaxyStruct, SysUtils, Classes, Types, Math, Windows, MMSystem, Globals, GlobalsV, GR_Main,
-  GR_DX, GR_Music, GI_XviD, EC_Str, aPlayer, aShip, aGalaxy, aRuins, aScript,
-  aItem, ThreadCalc, aCalc, fLoad, fStarMap, fRuinsTalk;
+uses EC_Cache, EC_Struct, aGalaxyStruct, SysUtils, Classes, Types, Math, Windows, MMSystem, Globals, GlobalsV, GR_Main, GR_DX, GR_Music, GI_XviD, EC_Str, aPlayer, aShip, aGalaxy, aRuins, aScript, aItem, ThreadCalc, aCalc, fLoad, fStarMap, fRuinsTalk;
 
 { @routine $53BAAC TfJump_Create }
 constructor TfJump.Create;

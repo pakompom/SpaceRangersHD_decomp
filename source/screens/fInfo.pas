@@ -2,8 +2,7 @@ unit fInfo;
 // Unit bracket (inferred): .text 0x0059CB60..0x005AB2F2; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses aGalaxy, aPlanet, GI_Label, aItem, GI_MessageLoop, EC_BlockPar, GI_PanelScrollBar, Types, fPanelLoad, fPanelMain, fPanelPlanet, fPanelRuins;
+uses GI_Main, aGalaxy, aPlanet, GI_Label, aItem, GI_MessageLoop, EC_BlockPar, GI_PanelScrollBar, Types, fPanelLoad, fPanelMain, fPanelPlanet, fPanelRuins;
 
 type
   TfInfo = class(TMessageLoopGIWithMainPanel) // @size 0xF8
@@ -14,44 +13,54 @@ type
     InfoPanel: TPanelScrollBarGI; // @offset 0xE0
     InfoContentHeight: Integer; // @offset $E4
     SearchMode: Boolean; // @offset $E8
+    GapE9: array[0..2] of Byte; { @offset 233 }
     SelectedSearchCategory: Integer; // @offset $EC  Zero selects the general name search.
 
     PreviousSearchCategory: Integer; // @offset $F0
     HasSearchResults: Boolean; // @offset $F4
+    GapF5: array[0..2] of Byte; { @offset 245 }
+    procedure OnOpen; override; // @addr 0x59D4C0
+    procedure OnClose; override; // @addr 0x59E180
+    procedure SelectMusic; override; // @addr 0x5A125C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5A1088 @ida "void __userpurge $name(TfInfo *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr 0x59CFC4
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x5AB230
+
+    constructor Create; // @addr 0x59CEA4 @ida "TfInfo *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x59CF24 @ida "void __usercall $name(TfInfo *Self@<eax>, __int8 DestroyFlags@<dl>);"
 
     procedure RefreshNewsAnimation(Sender: TObjectGI); // @addr $59E2B8
+
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr $59E594
+    procedure ShipClicked(Sender: TObjectGI); // @addr $59E7F8
+    procedure ClearInfoContents; // @addr $59E848
+    procedure FinishInfoLayout; // @addr $59E8A0
+    procedure AddInfoSpacing(Pixels: Integer); // @addr $59E9D4
+    procedure AddInfoSeparator; // @addr $59E9F8
+    procedure AddInfoHeading(Title: WideString; BookmarkText: WideString; LayoutKind: Integer; BookmarkIndex: Integer; GoodsReference: Integer); // @addr $59EB4C @ida "void __userpurge $name(TfInfo *Self@<eax>, unsigned __int16 *Title@<edx>, unsigned __int16 *BookmarkText@<ecx>, int LayoutKind@<^8>, int BookmarkIndex@<^4>, int GoodsReference@<^0>);" LayoutKind zero centers the heading; nonzero aligns it to the right.
+    procedure AddSearchPriceLabel(Text: WideString); // @addr $59F220
+    procedure AddInfoText(Text: WideString; Alignment: TTextAlignXGI; Font: WideString); // @addr $59F474
+    procedure AddInfoImageText(ImagePath: WideString; Text: WideString); // @addr $59F690
+    procedure AddPlanetInfoText(Planet: TPlanet; Text: WideString); // @addr $59F9AC
+    procedure AddItemInfoText(Item: TItem; Text: WideString); // @addr $59FDB4
+    procedure AddStarInfoText(Star: TStar; Text: WideString); // @addr $5A0320
     procedure FocusSearchField(Force: Boolean); // @addr $5A0760
     procedure ToggleSearchMode(Sender: TObjectGI); // @addr $5A0B64
     procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5A0C6C @ida "void __userpurge $name(TfInfo *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5A0C98
+    procedure MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $5A1074
+    procedure BookmarkClicked(Sender: TObjectGI); // @addr $5A113C
+    procedure ShowNews; // @addr $5A14C4
+    procedure ShowSearch; // @addr $5A1784
     procedure SearchClicked(Sender: TObjectGI); // @addr $5A1A3C
     procedure RunSearch(Sender: TObjectGI); // @addr $5A5DA8
+    procedure AddEquipmentInfoText(Item: TItem; Text: WideString); // @addr $5A9420
+    procedure ToggleVisibleBookmark; // @addr $5A99B0
+    function IsAtBusinessCenter: Boolean; // @addr $5A9B60
     procedure CategoryStateChanged(Sender: TObjectGI); // @addr $5A9B9C
     procedure CategoryClicked(Sender: TObjectGI); // @addr $5A9C70
     procedure NextSearchPageClicked(Sender: TObjectGI); // @addr $5AA294
     procedure BindFilterLabels(Parent: TObjectGI); // @addr $5AA474
-    procedure ShowNews; // @addr $5A14C4
-    procedure ShowSearch; // @addr $5A1784
-
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr $59E594
-    procedure ShipClicked(Sender: TObjectGI); // @addr $59E7F8
-    function GetSearchResultLimit: Integer; // @addr $5AB1E8
-    procedure ClearInfoContents; // @addr $59E848
-    procedure FinishInfoLayout; // @addr $59E8A0
-    procedure AddInfoSeparator; // @addr $59E9F8
-    procedure AddInfoHeading(Title, BookmarkText: WideString; LayoutKind, BookmarkIndex, GoodsReference: Integer); // @addr $59EB4C @ida "void __userpurge $name(TfInfo *Self@<eax>, unsigned __int16 *Title@<edx>, unsigned __int16 *BookmarkText@<ecx>, int LayoutKind@<^8>, int BookmarkIndex@<^4>, int GoodsReference@<^0>);" LayoutKind zero centers the heading; nonzero aligns it to the right.
-    procedure AddSearchPriceLabel(Text: WideString); // @addr $59F220
-    procedure AddInfoText(Text: WideString; Alignment: TTextAlignXGI; Font: WideString); // @addr $59F474
-    procedure AddPlanetInfoText(Planet: TPlanet; Text: WideString); // @addr $59F9AC
-    procedure AddEquipmentInfoText(Item: TItem; Text: WideString); // @addr $5A9420
-    procedure AddItemInfoText(Item: TItem; Text: WideString); // @addr $59FDB4
-    procedure AddStarInfoText(Star: TStar; Text: WideString); // @addr $5A0320
-    procedure ToggleVisibleBookmark; // @addr $5A99B0
-    function IsAtBusinessCenter: Boolean; // @addr $5A9B60
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5A0C98
-    procedure AddInfoImageText(ImagePath, Text: WideString); // @addr $59F690
-    procedure BookmarkClicked(Sender: TObjectGI); // @addr $5A113C
-    procedure AddInfoSpacing(Pixels: Integer); // @addr $59E9D4
-    procedure MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $5A1074
 
     procedure FilterLabelMouseEnter(Sender: TObjectGI); // @addr $5AA660
     procedure FilterLabelMouseLeave(Sender: TObjectGI); // @addr $5AA688
@@ -80,33 +89,19 @@ type
     procedure ClearSearch12Filters(Sender: TObjectGI); // @addr $5AAFD0
     procedure ClearSearch13Filters(Sender: TObjectGI); // @addr $5AB0C4
     procedure ClearSearch15Filters(Sender: TObjectGI); // @addr $5AB170
-
-    constructor Create; // @addr 0x59CEA4 @ida "TfInfo *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x59CF24 @ida "void __usercall $name(TfInfo *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure OnOpen; override; // @addr 0x59D4C0
-    procedure OnClose; override; // @addr 0x59E180
-    procedure SelectMusic; override; // @addr 0x5A125C
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5A1088 @ida "void __userpurge $name(TfInfo *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
-    procedure InitializeLayout; override; // @addr 0x59CFC4
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x5AB230
+    function GetSearchResultLimit: Integer; // @addr $5AB1E8
   end;
-
-function FindLowercaseInfoTextFrom(const Search, Text: WideString; StartPosition: Integer): Integer; // @addr $59CBF4 Search is already lowercase; positions are one-based, zero means absent.
-function FindLowercaseInfoText(const Search, Text: WideString): Integer; // @addr $59CC5C
+function FindLowercaseInfoTextFrom(const Search: WideString; const Text: WideString; StartPosition: Integer): Integer; // @addr $59CBF4 Search is already lowercase; positions are one-based, zero means absent.
+function FindLowercaseInfoText(const Search: WideString; const Text: WideString): Integer; // @addr $59CC5C
 
 function ItemMatchesInfoSearch(Item: TItem; Search: WideString): Boolean; // @addr $59CDF4 Search terms must already be lowercase.
-
-const
-
-// The native finalizer at $5AB2A4 clears ReservedInfoText and the animation
-// name array. The descriptor at $5AB2F4 initializes all twenty names above.
 
 implementation
 
 // @unit-initialization $875880
 // @unit-finalization $5AB2A4
 
-uses Classes, aTransport, Messages, EC_Data, Windows, SE_Star, SE_Planet, GI_Image, GI_GraphBuf, GR_GraphBuf, GI_GI, aRuins, fRuinsTalk, fEquipmentShop, aGalaxyStruct, GI_GAI, fShip2, Math, GI_Label, fGov, aPlanet, aConst, EC_Struct, GI_Main, GR_Music, GI_Edit, GI_GraphButton, SysUtils, EC_Str, GR_Main, aPlayer, aShip, aGalaxy, aMyFunction, ThreadCalc, Globals, GlobalsV;
+uses aCalc, aScript, Classes, aTransport, Messages, EC_Data, Windows, SE_Star, SE_Planet, GI_Image, GI_GraphBuf, GR_GraphBuf, GI_GI, aRuins, fRuinsTalk, fEquipmentShop, aGalaxyStruct, GI_GAI, fShip2, Math, fGov, aConst, EC_Struct, GR_Music, GI_Edit, GI_GraphButton, SysUtils, EC_Str, GR_Main, aPlayer, aShip, aMyFunction, ThreadCalc, Globals, GlobalsV;
 
 { @routine $59CBF4 FindLowercaseInfoTextFrom }
 function FindLowercaseInfoTextFrom(const Search, Text: WideString; StartPosition: Integer): Integer;

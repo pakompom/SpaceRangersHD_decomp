@@ -14,17 +14,18 @@ type
     Phase: Integer; // @offset $B8  0 parent, 1 parent explosion, 2 child coasting, 3 child tracking, 4 child explosion.
     ExpireTick: Integer; // @offset $BC
     AimTick: Integer; // @offset $C0
+    GapC4: array[0..3] of Byte; { @offset 196 }
+    procedure Advance; override; // @addr $560F94
+    procedure UpdateVisuals; override; // @addr $561364
     constructor Create; // @addr $560BF4 @ida "TabW04 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $560C78 @ida "void __usercall $name(TabW04 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $560CD0 @ida "void __userpurge $name(TabW04 *Self@<eax>, TabObject *Owner@<edx>, int Amount@<ecx>, float Offset@<^0>);"
     procedure LaunchChild(Parent: TabW04; Angle: Single); // @addr $560E1C @ida "void __userpurge $name(TabW04 *Self@<eax>, TabW04 *Parent@<edx>, float Angle@<^0>);"
-    procedure Advance; override; // @addr $560F94
-    procedure UpdateVisuals; override; // @addr $561364
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
 { @routine $560BF4 TabW04_Create }
 constructor TabW04.Create;

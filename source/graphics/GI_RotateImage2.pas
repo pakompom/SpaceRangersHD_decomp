@@ -15,17 +15,17 @@ type
     Angle: Byte; // @offset 0x12D
     Alpha: Byte; // @offset 0x12E
     ImageDirty: Boolean; // @offset 0x12F
+    procedure Clear; override; // @addr 0x4B1228 @note "Preserves cache keys and the allocated image buffer."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4B169C
+    procedure Draw(ClipRect: TRect); override; // @addr 0x4B18E8 @ida "void __usercall $name(TRotateImage2GI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4B16D0
 
     constructor Create(Owner: TObjectGI); // @addr 0x4B10C8 @ida "TRotateImage2GI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4B11AC @ida "void __usercall $name(TRotateImage2GI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4B1228 @note "Preserves cache keys and the allocated image buffer."
     procedure SetAngle(Value: Byte); // @addr 0x4B1264 @note "A full turn has 256 steps."
     procedure SetAlpha(Value: Byte); // @addr 0x4B12A4
-    procedure SetImage(Path: WideString; ImageSize, Pivot: TPoint); // @addr 0x4B12E4 @ida "void __userpurge $name(TRotateImage2GI *Self@<eax>, unsigned __int16 *Path@<edx>, TPoint *ImageSize@<ecx>, TPoint *Pivot@<^0>);" @note "Appends ?RGBA to Path; replaces size and origin with a centered square enclosing all rotations."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4B169C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4B16D0
+    procedure SetImage(Path: WideString; ImageSize: TPoint; Pivot: TPoint); // @addr 0x4B12E4 @ida "void __userpurge $name(TRotateImage2GI *Self@<eax>, unsigned __int16 *Path@<edx>, TPoint *ImageSize@<ecx>, TPoint *Pivot@<^0>);" @note "Appends ?RGBA to Path; replaces size and origin with a centered square enclosing all rotations."
     procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x4B1720
-    procedure Draw(ClipRect: TRect); override; // @addr 0x4B18E8 @ida "void __usercall $name(TRotateImage2GI *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 implementation

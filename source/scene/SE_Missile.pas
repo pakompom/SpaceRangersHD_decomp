@@ -9,27 +9,28 @@ type
   TMissileSE = class(TObjectSE) // @size 0x5C
   public
     Angle: Byte; // @offset $4C
+    Gap4D: array[0..2] of Byte; { @offset 77 }
     ImageScale: Single; // @offset $50
     Image: TRotateImage5GI; // @offset $54
     AnimationTimer: PSpaceTimerSE; // @offset $58
-
-    destructor Destroy; override; // @addr $5E4AFC @ida "void __usercall $name(TMissileSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $5E4B30 @slot $04 @note "Native diagnostic name: TMissileSE.Connect."
     procedure DetachFromSpace; override; // @addr $5E5134
     procedure SetPosition(APosition: TPointF); override; // @addr $5E5194 @ida "void __usercall $name(TMissileSE *Self@<eax>, TPointF *APosition@<edx>);"
     function GetAngle: Byte; override; // @addr $5E51EC
     procedure SetAngle(Value: Byte); override; // @addr $5E5208
     function HitTestCursor: Boolean; override; // @addr $5E5240
-    procedure AdvanceAnimationTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr $5E5284
     procedure DrawMap; override; // @addr $5E53A0
     procedure LoadTemplate(Block: TBlockParEC); override; // @addr $5E548C
     procedure ApplyConfig(Block: TBlockParEC); override; // @addr $5E5530 @note "Native empty override."
     procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $5E5540 @note "Native empty override."
+
+    destructor Destroy; override; // @addr $5E4AFC @ida "void __usercall $name(TMissileSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure AdvanceAnimationTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr $5E5284
   end;
 
 implementation
 
-uses SysUtils, Types, EC_Str, Globals, GR_Main, SE_Process;
+uses aMyFunction, SysUtils, Types, EC_Str, Globals, GR_Main, SE_Process;
 
 { @routine $5E4AFC TMissileSE_Destroy }
 destructor TMissileSE.Destroy;

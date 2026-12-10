@@ -19,18 +19,22 @@ type
   public
     CurrentZone: PabZone; // @offset $2E0
     InsideCurrentZone: Boolean; // @offset $2E4
+    Gap2E5: array[0..2] of Byte; { @offset 741 }
     CurrentZoneBearing: Double; // @offset $2E8
     CurrentZoneAngularRadius: Double; // @offset $2F0
     HeadingInsideCurrentZone: Boolean; // @offset $2F8
+    Gap2F9: array[0..2] of Byte; { @offset 761 }
     TargetShip: TabShip; // @offset $2FC
     TargetBearing: TSphericalBearingDistance; // @offset $300
     ReverseTargetBearing: TSphericalBearingDistance; // @offset $310
     TargetPathClear: Boolean; // @offset $320
+    Gap321: array[0..2] of Byte; { @offset 801 }
     RouteZone: PabZone; // @offset $324
     RouteBearing: Double; // @offset $328
     RouteAngularRadius: Double; // @offset $330
     HeadingInsideRoute: Boolean; // @offset $338
     DirectPathClear: Boolean; // @offset $339
+    Gap33A: array[0..5] of Byte; { @offset 826 }
     DirectBearing: TSphericalBearingDistance; // @offset $340
     DirectTargetLongitude: Double; // @offset $350
     DirectTargetPolarAngle: Double; // @offset $358
@@ -46,23 +50,23 @@ type
     IncomingThreat: Boolean; // @offset $384
     RetreatRequested: Boolean; // @offset $385
     AIEnabled: Boolean; // @offset $386
-    constructor Create; // @addr $67E848 @ida "TabShipAI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr $67E8A0 @ida "void __usercall $name(TabShipAI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    function GetRewardItem(Preview: Boolean): TItem; // @addr $67E8F8
+    Gap387: array[0..0] of Byte; { @offset 903 }
     procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $67EE3C
     procedure UpdateState; override; // @addr $67FA68
     procedure Advance; override; // @addr $67FB04
+    constructor Create; // @addr $67E848 @ida "TabShipAI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr $67E8A0 @ida "void __usercall $name(TabShipAI *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    function GetRewardItem(Preview: Boolean): TItem; // @addr $67E8F8
+    procedure NoticeCollision; // @addr $67FE58
+    procedure NoticeDamagingZone(Zone: PabZone); // @addr $67FEA4
     procedure ResetIntent; // @addr $67FED0
     procedure DecideActions; // @addr $67FF34
-    procedure SetDirectDestination(Longitude, PolarAngle: Single); // @addr $680AF8 @ida "void __userpurge $name(TabShipAI *Self@<eax>, float Longitude@<^4>, float PolarAngle@<^0>);"
+    procedure SetDirectDestination(Longitude: Single; PolarAngle: Single); // @addr $680AF8 @ida "void __userpurge $name(TabShipAI *Self@<eax>, float Longitude@<^4>, float PolarAngle@<^0>);"
     procedure FollowDirectDestination; // @addr $680BEC
     procedure AvoidImmediateObstacle; // @addr $680C74
     procedure ClearRoute; // @addr $680D00
     procedure SetRoute(Target: PabZone); // @addr $680D20
     procedure FollowRoute; // @addr $680D90
-    function TryMoveToDestination(Zone: PabZone; Longitude, PolarAngle: Double): Boolean; // @addr $681674 @ida "bool __userpurge $name@<al>(TabShipAI *Self@<eax>, TabZone *Zone@<edx>, double Longitude@<^8>, double PolarAngle@<^0>);"
-    procedure SetAndFollowRoute(Target: PabZone); // @addr $681790
-    procedure FollowDestinationRoute; // @addr $68181C
     procedure ApproachTarget; // @addr $6810B4
     function ScoreApproach: Integer; // @addr $681188
     procedure EvadeCloseTarget; // @addr $6811B4
@@ -73,8 +77,9 @@ type
     function ScoreReverseTurn: Integer; // @addr $6814D0
     procedure MatchReversingTarget; // @addr $68159C
     function ScoreReverseFollowing: Integer; // @addr $6815B0
-    procedure NoticeCollision; // @addr $67FE58
-    procedure NoticeDamagingZone(Zone: PabZone); // @addr $67FEA4
+    function TryMoveToDestination(Zone: PabZone; Longitude: Double; PolarAngle: Double): Boolean; // @addr $681674 @ida "bool __userpurge $name@<al>(TabShipAI *Self@<eax>, TabZone *Zone@<edx>, double Longitude@<^8>, double PolarAngle@<^0>);"
+    procedure SetAndFollowRoute(Target: PabZone); // @addr $681790
+    procedure FollowDestinationRoute; // @addr $68181C
   end;
 
 implementation

@@ -6,6 +6,7 @@ interface
 uses GI_MessageLoop, GI_PanelScrollBar, GI_Window, Types, aRanger, fPanelMain;
 
 type
+  {$Z4}
   TRangerRatingSortColumn = (rrscName=1, rrscExperience=2, rrscRace=3,
     rrscRank=4, rrscCharacter=5); // @size 0x4
 
@@ -14,7 +15,6 @@ type
     Top: Integer; // @offset 0x04
     Height: Integer; // @offset 0x08
   end;
-  TRangerRatingRows = array of TRangerRatingRow;
 
   TfRating2 = class(TMessageLoopGIWithMainPanel) // @size 0x108
   public
@@ -24,19 +24,21 @@ type
     SelectedRangerId: Integer; // @offset 0xE0
     SortColumn: TRangerRatingSortColumn; // @offset 0xE4
     SortAscending: Boolean; // @offset 0xE8
+    GapE9: array[0..2] of Byte; { @offset 233 }
     TablePanel: TPanelScrollBarGI; // @offset 0xEC
     SelectedRowRect: TRect; // @offset 0xF0
     BackgroundClickStarted: Boolean; // @offset 0x100
+    Gap101: array[0..2] of Byte; { @offset 257 }
     HoveredAwardId: Integer; // @offset 0x104  -1 means no award hint.
-
-    constructor Create; // @addr 0x5EA724 @ida "TfRating2 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x5EA768 @ida "void __usercall $name(TfRating2 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure OnOpen; override; // @addr 0x5EAA1C @slot 0x1C
     procedure OnClose; override; // @addr 0x5EAD8C @slot 0x20
     procedure ProcessCallbackTimers; override; // @addr 0x5F1640 @slot 0x24
     procedure SelectMusic; override; // @addr 0x5F130C @slot 0x28
     procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5EB158 @slot 0x2C @ida "void __userpurge $name(TfRating2 *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
     procedure InitializeLayout; override; // @addr 0x5EA79C @slot 0x30
+
+    constructor Create; // @addr 0x5EA724 @ida "TfRating2 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x5EA768 @ida "void __usercall $name(TfRating2 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure CloseClicked(Sender: TObjectGI); // @addr 0x5EADE0
     procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x5EAE00
     procedure BackgroundMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5EAFEC @ida "void __userpurge $name(TfRating2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
@@ -63,18 +65,22 @@ type
     procedure ShowDominatorKillsHint(Sender: TObjectGI); // @addr 0x5F17D0 @note "Only displays a hint for the player."
   end;
 
-function ShowRangerRating(Parent: TMessageLoopGI): Boolean; // @addr 0x5F1680 @note "Runs the registered rating screen modally; true for normal close."
-
 const
   // Native calls at $5EC8D7/$5EC921/$5EC969/$5EC983 pass only columns 1, 2 or 3.
   CareerHintColumns: array[1..3] of Integer = (10,75,105); // @addr $87B5FC @indexrefs "$5EC6E1"
   DominatorHintColumns: array[1..3] of Integer = (10,75,95); // @addr $87B608
 
+function ShowRangerRating(Parent: TMessageLoopGI): Boolean; // @addr 0x5F1680 @note "Runs the registered rating screen modally; true for normal close."
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TRangerRatingRows = array of TRangerRatingRow;
+{$ENDIF}
+
 implementation
 
-uses aGalaxyStruct, GI_Panel, GR_GraphBuf, aPirate, GI_GAI, GI_Label, fShip2, aMyFunction, Math, Windows, SysUtils, Classes, EC_Str, EC_Struct, GI_GI, GI_Image,
-  GI_GraphBuf, GI_GraphButton, GI_Main, GR_Main, GR_Music, Globals, GlobalsV,
-  aConst, aGalaxy, aPlanet, aPlayer, aShip, aItem, fRewards, fStarMap;
+uses aGalaxyStruct, GI_Panel, GR_GraphBuf, aPirate, GI_GAI, GI_Label, fShip2, aMyFunction, Math, Windows, SysUtils, Classes, EC_Str, EC_Struct, GI_GI, GI_Image, GI_GraphBuf, GI_GraphButton, GI_Main, GR_Main, GR_Music, Globals, GlobalsV, aConst, aGalaxy, aPlanet, aPlayer, aShip, aItem, fRewards, fStarMap;
 
 { @routine $5EA724 TfRating2_Create }
 constructor TfRating2.Create;

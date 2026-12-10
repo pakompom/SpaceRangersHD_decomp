@@ -9,9 +9,9 @@ const
   SoundStreamPrimeAll = -1;
 
 type
+  TSoundBuffer = class;
 
   TSoundBufferControl = class;
-  TSoundBuffer = class;
   TSoundControl = class;
 
   TSoundBufferControl = class(TObjectEx) // @size 0x1C
@@ -19,6 +19,7 @@ type
     SoundPath: WideString; // @offset 0x04
     SoundGroup: Integer; // @offset 0x08  Nonzero groups suppress quieter concurrent sounds in the same group.
     Looping: Boolean; // @offset 0x0C
+    GapD: array[0..2] of Byte; { @offset 13 }
     Buffer: TSoundBuffer; // @offset 0x10  Borrowed from the sound manager; the buffer holds a back-reference to this controller.
     Volume: Single; // @offset 0x14
     Pan: Single; // @offset 0x18
@@ -40,6 +41,7 @@ type
     AutoRelease: Boolean; // @offset 0x0C
     Streaming: Boolean; // @offset 0x0D
     Started: Boolean; // @offset 0x0E
+    GapF: array[0..0] of Byte; { @offset 15 }
     DirectBuffer: IDirectSoundBuffer; // @offset 0x10
     Notify: IDirectSoundNotify; // @offset 0x14
     // WaitForChunk passes this contiguous stop/chunk/volume event sequence to Win32.
@@ -53,26 +55,27 @@ type
     VolumeScale: Single; // @offset 0x4C
     VolumeStep: Single; // @offset 0x50
     FadingOut: Boolean; // @offset 0x54
+    Gap55: array[0..2] of Byte; { @offset 85 }
     SoundGroup: Integer; // @offset 0x58
     Controller: TSoundBufferControl; // @offset 0x5C
     WriteOffset: Integer; // @offset 0x60
     LastPlayCursor: Cardinal; // @offset 0x64
+    constructor Create; // @addr 0x7F5D1C @ida "TSoundBuffer *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
 
     destructor Destroy; override; // @addr $7F5E5C @ida "void __usercall $name(TSoundBuffer *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr $7F5F08
-    function WaitForChunk: Integer; // @addr $7F6EC4
-    procedure SignalStop; // @addr $7F70D8
-    procedure SetVolumeScale(Value: Single); // @addr $7F735C @ida "void __userpurge $name(TSoundBuffer *Self@<eax>, float Value@<^0>);"
-    procedure StartVolumeRamp(Interval: Cardinal; Step: Single); // @addr $7F73C0 @ida "void __userpurge $name(TSoundBuffer *Self@<eax>, unsigned int Interval@<edx>, float Step@<^0>);"
-    constructor Create; // @addr 0x7F5D1C @ida "TSoundBuffer *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     procedure Init(ByteCount: Integer; Format: Pointer); // @addr 0x7F5FEC @note "Copies 20 bytes from Format into internal wave-format storage."
     procedure InitStream(ChunkBytes: Integer; Format: Pointer); // @addr 0x7F6184 @note "Copies 20 bytes from Format; allocates three chunks of streaming audio."
     procedure ClearBuf; // @addr 0x7F657C @note "Fills the audio buffer with silence; does not release it."
     procedure Write(Data: Pointer; ByteCount: Cardinal; Format: Pointer); // @addr 0x7F674C @note "Format points to 20 bytes; data and format are copied, not retained."
     function WriteStream(Chunk: Integer; var Decoder: TOggWorker): Boolean; // @addr $7F6940 @note "Chunk=-1 primes the buffer; other values refill from the current playback cursor. False indicates exhaustion or an unavailable buffer."
     procedure Play(Looping: Boolean); // @addr 0x7F6CE0 @note "Streaming buffers always loop."
+    function WaitForChunk: Integer; // @addr $7F6EC4
     function IsPlaying: Boolean; // @addr 0x7F6FC0
+    procedure SignalStop; // @addr $7F70D8
     procedure SetVolume(Value: Single); // @addr 0x7F70F0 @ida "void __userpurge $name(TSoundBuffer *Self@<eax>, float Value@<^0>);" @note "Stores the unclamped value and combines it with the buffer's secondary volume multiplier."
+    procedure SetVolumeScale(Value: Single); // @addr $7F735C @ida "void __userpurge $name(TSoundBuffer *Self@<eax>, float Value@<^0>);"
+    procedure StartVolumeRamp(Interval: Cardinal; Step: Single); // @addr $7F73C0 @ida "void __userpurge $name(TSoundBuffer *Self@<eax>, unsigned int Interval@<edx>, float Step@<^0>);"
     procedure SetPan(Value: Single); // @addr 0x7F7420 @ida "void __userpurge $name(TSoundBuffer *Self@<eax>, float Value@<^0>);" @note "Clamps the DirectSound pan to -10000..10000."
   end;
 
@@ -85,6 +88,7 @@ type
     WaveFormat: TSoundWaveFormat; // @offset 0x14
     Lock: TCriticalSection; // @offset 0x28
     LastFadeTick: Cardinal; // @offset 0x2C
+    constructor Create; // @addr 0x7F7634 @ida "TSoundControl *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
 
     destructor Destroy; override; // @addr $7F7CB4 @ida "void __usercall $name(TSoundControl *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr $7F7D10
@@ -95,19 +99,17 @@ type
     procedure RemoveFinishedBuffers; // @addr $7F7FBC
     procedure UpdateFades; // @addr $7F8048
     procedure PlaySound(const Path: WideString); // @addr $7F815C
-    function PlayEffect(const Path: WideString; Group: Integer; Volume, Pan: Single): TSoundBuffer; // @addr $7F8258 @ida "TSoundBuffer *__userpurge $name@<eax>(TSoundControl *Self@<eax>, unsigned __int16 *Path@<edx>, int Group@<ecx>, float Volume@<^4>, float Pan@<^0>);"
-    function PlayLoop(const Path: WideString; Group: Integer; Volume, Pan: Single): TSoundBuffer; // @addr $7F8394 @ida "TSoundBuffer *__userpurge $name@<eax>(TSoundControl *Self@<eax>, unsigned __int16 *Path@<edx>, int Group@<ecx>, float Volume@<^4>, float Pan@<^0>);"
+    function PlayEffect(const Path: WideString; Group: Integer; Volume: Single; Pan: Single): TSoundBuffer; // @addr $7F8258 @ida "TSoundBuffer *__userpurge $name@<eax>(TSoundControl *Self@<eax>, unsigned __int16 *Path@<edx>, int Group@<ecx>, float Volume@<^4>, float Pan@<^0>);"
+    function PlayLoop(const Path: WideString; Group: Integer; Volume: Single; Pan: Single): TSoundBuffer; // @addr $7F8394 @ida "TSoundBuffer *__userpurge $name@<eax>(TSoundControl *Self@<eax>, unsigned __int16 *Path@<edx>, int Group@<ecx>, float Volume@<^4>, float Pan@<^0>);"
     procedure SignalStop; // @addr $7F84D0
-    constructor Create; // @addr 0x7F7634 @ida "TSoundControl *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
   end;
 
-function EnumerateSoundDevice(Guid: Pointer; Description, Module: PAnsiChar; Context: Pointer): LongBool; stdcall; // @addr $7F7560
-
 function SoundErrorText(Code: Integer): AnsiString; // @addr $7F5360 @ida "void __usercall $name(int Code@<eax>, char **Result@<edx>);"
+function EnumerateSoundDevice(Guid: Pointer; Description: PAnsiChar; Module: PAnsiChar; Context: Pointer): LongBool; stdcall; // @addr $7F7560
 
 implementation
 
-uses Windows, SysUtils, GR_Main, MMSystem, EC_Cache, EC_CacheSound, EC_Str, EC_Mem, Math;
+uses GlobalsV, Windows, SysUtils, GR_Main, MMSystem, EC_Cache, EC_CacheSound, EC_Str, EC_Mem, Math;
 
 const
   UnsignedPcmSilence = $80;

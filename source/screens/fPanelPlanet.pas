@@ -15,7 +15,6 @@ type
     procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x59BDA8
     procedure OnOpen; // @addr $59BFB0 Native no-op lifecycle hook.
     procedure OnClose; // @addr $59BFBC Native no-op lifecycle hook.
-    procedure ProcessKeyDown(Key: Integer); // @addr $59CA74
     procedure Show; // @addr 0x59BFC8
     procedure Hide; // @addr 0x59C008
     procedure HangarClicked(Sender: TObjectGI); // @addr 0x59C048
@@ -24,12 +23,12 @@ type
     procedure GovernmentClicked(Sender: TObjectGI); // @addr 0x59C66C
     procedure InformationClicked(Sender: TObjectGI); // @addr 0x59C710
     procedure PlanetClicked(Sender: TObjectGI); // @addr 0x59C9D0
+    procedure ProcessKeyDown(Key: Integer); // @addr $59CA74
   end;
 
 implementation
 
-uses Classes, Windows, GR_Main, Globals, GI_GraphButton, GI_MessageBox,
-  aConst, aGalaxyStruct, aMyFunction, aPlanet, aPlayer, aScript, fGov, fPanelLoad;
+uses GlobalsV, Classes, Windows, GR_Main, Globals, GI_GraphButton, GI_MessageBox, aConst, aGalaxyStruct, aMyFunction, aPlanet, aPlayer, aScript, fGov, fPanelLoad;
 
 { @routine $59BD30 TfPanelPlanet_Create }
 constructor TfPanelPlanet.Create;

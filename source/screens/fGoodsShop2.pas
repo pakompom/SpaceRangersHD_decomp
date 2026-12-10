@@ -22,18 +22,32 @@ type
     NameFaceHeight: Integer; // @offset $E4
     FaceCaptionHeight: Integer; // @offset $E8 Total original extent from name top to character-description bottom.
     FlagEC: Boolean; // @offset $EC Suppresses parent star-map presentation during modal transitions; other uses unresolved.
+    GapED: array[0..2] of Byte; { @offset 237 }
 
     TradeRows: array[0..7] of TGoodsShopTradeRow; // @offset $F0
     PartnerCargoLimit: Integer; // @offset $170 Trading partner cargo limit.
     PartnerMoneyLimit: Integer; // @offset $174 Trading partner money limit.
 
     MoneyWarningActive: Boolean; // @offset $178
+    Gap179: array[0..2] of Byte; { @offset 377 }
     MoneyWarningTicks: Integer; // @offset $17C
     MoneyWarningTimer: PCallbackTimerGI; // @offset $180
     CargoWarningActive: Boolean; // @offset $184
+    Gap185: array[0..2] of Byte; { @offset 389 }
     CargoWarningTicks: Integer; // @offset $188
     CargoWarningTimer: PCallbackTimerGI; // @offset $18C
     AmbientSound: TSoundBufferControl; // @offset $190
+    procedure OnOpen; override; // @addr 0x513D2C
+    procedure OnClose; override; // @addr 0x515988
+    procedure ProcessCallbackTimers; override; // @addr 0x51AD78
+    procedure SelectMusic; override; // @addr 0x51AE2C
+    procedure InitializeLayout; override; // @addr 0x51357C
+    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x5186CC
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x51ADB8
+
+    constructor Create; // @addr 0x5133FC @ida "TfGoodsShop2 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x5134CC @ida "void __usercall $name(TfGoodsShop2 *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure RefreshGoodsDisplay; // @addr $515B14 Rebuilds cargo/market controls and prices for the current trading context.
 
     procedure GoodsMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5170F8 @ida "void __userpurge $name(TfGoodsShop2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure GoodsRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $517F14 @ida "void __userpurge $name(TfGoodsShop2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
@@ -42,6 +56,7 @@ type
     procedure GoodsMouseLeave(Sender: TObjectGI); // @addr $51895C
     function GetMaximumTradeCount(Index: Integer; IgnoreCargoSpace: Boolean): Integer; // @addr $518978
     function GetAvailableGoodsCount(Index: Integer): Integer; // @addr $518B04
+    function BuildPriceText(Location: TObject): WideString; // @addr $518B58 @ida "void __usercall $name(TfGoodsShop2 *Self@<eax>, TObject *Location@<edx>, unsigned __int16 **Result@<ecx>);"
     procedure SavePricesClicked(Sender: TObjectGI); // @addr $519ADC
     procedure EndTurnClicked(Sender: TObjectGI); // @addr $519C40
     procedure GalaxyClicked(Sender: TObjectGI); // @addr $519F18
@@ -61,29 +76,16 @@ type
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $51AA50
     procedure ShowControlHelp(Sender: TObjectGI; Visible: Boolean); // @addr $51AC10
     procedure ShowHelpText(Value: WideString; Visible: Boolean); // @addr $51ACB8
-
-    constructor Create; // @addr 0x5133FC @ida "TfGoodsShop2 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x5134CC @ida "void __usercall $name(TfGoodsShop2 *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure OnOpen; override; // @addr 0x513D2C
-    procedure RefreshGoodsDisplay; // @addr $515B14 Rebuilds cargo/market controls and prices for the current trading context.
-    procedure OnClose; override; // @addr 0x515988
-    procedure ProcessCallbackTimers; override; // @addr 0x51AD78
-    procedure SelectMusic; override; // @addr 0x51AE2C
-    procedure InitializeLayout; override; // @addr 0x51357C
-    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x5186CC
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x51ADB8
-    function BuildPriceText(Location: TObject): WideString; // @addr $518B58 @ida "void __usercall $name(TfGoodsShop2 *Self@<eax>, TObject *Location@<edx>, unsigned __int16 **Result@<ecx>);"
   end;
-
-function RunGoodsShop(ParentLoop: TMessageLoopGI): Boolean; // @addr $51B094 Native modal wrapper used while talking to another ship.
 
 const
   ShopGoodsOrder: TGoodsTextOrder = (0, 1, 5, 4, 3, 2, 6, 7); // @addr $87AA04 Native unit-local copy of the goods presentation order.
 
+function RunGoodsShop(ParentLoop: TMessageLoopGI): Boolean; // @addr $51B094 Native modal wrapper used while talking to another ship.
 
 implementation
 
-uses GI_Panel, SE_Ruins, aRanger, GI_MessageBox, fCount2, EC_Str, EC_Mem, GI_GAI, fRuinsTalk, Classes, Math, Windows, GI_Main, GI_Image, GI_GraphButton, GI_GraphBuf, GI_Label, GR_GraphBuf, GR_Music, fStarMap, fShip2, Globals, GlobalsV, GR_Main, SysUtils, aGalaxy, aConst, aMyFunction, aPlanet, aPlayer, aRuins, aShip;
+uses GI_GI, ThreadCalc, aCalc, aItem, aScript, fEquipmentShop, GI_Panel, SE_Ruins, aRanger, GI_MessageBox, fCount2, EC_Str, EC_Mem, GI_GAI, fRuinsTalk, Classes, Math, Windows, GI_Main, GI_Image, GI_GraphButton, GI_GraphBuf, GI_Label, GR_GraphBuf, GR_Music, fStarMap, fShip2, Globals, GlobalsV, GR_Main, SysUtils, aGalaxy, aConst, aMyFunction, aPlanet, aPlayer, aRuins, aShip;
 
 var
   OutOfStockColor: WideString; // @addr $889A30 Native style-derived out-of-stock price markup.

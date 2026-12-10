@@ -11,23 +11,25 @@ type
   TShrLightGI = class(TObjectGI) // @size $138
   public
     Kind: TShrLightKindGI; // @offset $120
+    Gap121: array[0..2] of Byte; { @offset 289 }
     LightShift: Integer; // @offset $124
     LightBuffer: TGraphBufGR; // @offset $128 Owned grayscale mask when Kind=slkBuffer.
-    constructor Create(Owner: TObjectGI); // @addr $484018 @ida "TShrLightGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
-    destructor Destroy; override; // @addr $484078 @ida "void __usercall $name(TShrLightGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    Gap12C: array[0..11] of Byte; { @offset 300 }
     procedure Clear; override; // @addr $4840D0
-    procedure SetKind(Value: TShrLightKindGI); // @addr $484120
-    procedure SetLightShift(Value: Integer); // @addr $4841D0
     procedure SetSize(Size: TPoint); override; // @addr $484208 @ida "void __usercall $name(TShrLightGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure LoadFromConfigPath(const Path: WideString); override; // @addr $48425C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $484290
-    procedure LoadLightProperties(Block: TBlockParEC); // @addr $4842B8
     procedure Draw(ClipRect: TRect); override; // @addr $4843DC @ida "void __usercall $name(TShrLightGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $484290
+    constructor Create(Owner: TObjectGI); // @addr $484018 @ida "TShrLightGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
+    destructor Destroy; override; // @addr $484078 @ida "void __usercall $name(TShrLightGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure SetKind(Value: TShrLightKindGI); // @addr $484120
+    procedure SetLightShift(Value: Integer); // @addr $4841D0
+    procedure LoadLightProperties(Block: TBlockParEC); // @addr $4842B8
   end;
 
 implementation
 
-uses EC_Mem, GR_DX, GR_Main, SysUtils;
+uses GlobalsV, EC_Mem, GR_DX, GR_Main, SysUtils;
 
 { @routine $484018 TShrLightGI_Create }
 constructor TShrLightGI.Create(Owner: TObjectGI);

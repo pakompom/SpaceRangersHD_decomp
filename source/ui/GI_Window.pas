@@ -19,15 +19,15 @@ type
     TextureImage: TImageGI; // @offset 0x160
     WorkSubRect: TRect; // @offset 0x164
     MinimumSize: TPoint; // @offset 0x174
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4B3AA4
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4B3AD8
+    procedure UpdateAutoGeometry; override; // @addr 0x4B3EE4
 
     constructor Create(Owner: TObjectGI); // @addr 0x4B30C0 @ida "TWindowGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4B329C @ida "void __usercall $name(TWindowGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
     function AlignSizeToBorderTiles(Size: TPoint): TPoint; // @addr 0x4B341C @ida "void __usercall $name(TWindowGI *Self@<eax>, TPoint *Size@<edx>, TPoint *Result@<ecx>);"
     procedure UpdateBorderLayout; // @addr 0x4B3564
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4B3AA4
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4B3AD8
     procedure LoadWindowProperties(Block: TBlockParEC); // @addr 0x4B3B00
-    procedure UpdateAutoGeometry; override; // @addr 0x4B3EE4
   end;
 
 implementation

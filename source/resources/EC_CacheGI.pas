@@ -21,22 +21,20 @@ type
     Image: TgiGR; // @offset 0x20
     SurfaceCache: TTextureGR; // @offset 0x24
     UsesTiledSurfaces: Boolean; // @offset 0x28
+    Gap29: array[0..2] of Byte; { @offset 41 }
     TileOrigins: array of TPoint; // @offset 0x2C
     TileCount: Integer; // @offset 0x30
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x4802F0 @note "May modify SourceBuffer for resource-specific layout fixups. Ignores LoadOption."
     // TileCount is zero for a single surface.
 
     constructor Create; // @addr 0x47FE04 @ida "TCGiEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x47FE70 @ida "void __usercall $name(TCGiEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
     function GetTileOrigin(TileIndex: Integer): TPoint; // @addr 0x47FEF4 @ida "void __usercall $name(TCGiEC *Self@<eax>, int TileIndex@<edx>, TPoint *Result@<ecx>);"
     function GetOrCreateSurface(SurfaceIndex: Integer): IDirect3DTexture9; // @addr 0x47FF48 @ida "void __usercall $name(TCGiEC *Self@<eax>, int SurfaceIndex@<edx>, IDirect3DTexture9 **Result@<ecx>);" @note "Caches the last requested surface at index zero; non-square tile grids use an incorrect stride."
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x4802F0 @note "May modify SourceBuffer for resource-specific layout fixups. Ignores LoadOption."
     procedure ApplyWideScreenLayoutFixups(SourceBuffer: TBufEC; const ResourceKey: WideString); // @addr 0x480568 @note "Modifies SourceBuffer in place."
   end;
 
 function AcquireCachedGi(Control: TCacheControlEC): TCGiEC; // @addr 0x47FDBC
-
-// Nested helpers of ApplyWideScreenLayoutFixups. ParentFrame is the compiler's
-// hidden, caller-popped stack argument, not an ordinary Delphi source parameter.
 
 implementation
 

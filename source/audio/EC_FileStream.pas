@@ -18,12 +18,13 @@ type
     SourceFile: TFileEC; // @offset $48
     FileSize: Integer; // @offset $4C
     EndOfFile: Boolean; // @offset $50
+    Gap51: array[0..2] of Byte; { @offset 81 }
     BufferLock: TCriticalSection; // @offset $54
+    procedure Execute; override; // @addr $472874
     constructor Create(BufferBytes: Integer; const FileName: WideString); // @addr $472654 @ida "TFileStreamEC *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, int BufferBytes@<ecx>, unsigned __int16 *FileName@<^0>);"
     destructor Destroy; override; // @addr $472750 @ida "void __usercall $name(TFileStreamEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure SwapBuffers; // @addr $472820
     function Read(Destination: Pointer; ByteCount: Integer): Integer; // @addr $47297C
-    procedure Execute; override; // @addr $472874
   end;
 
 implementation

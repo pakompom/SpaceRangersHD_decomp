@@ -3,6 +3,9 @@ unit SysInit;
 
 interface
 
+var
+  HInstance: Cardinal; // @addr $8867F4
+
 procedure InitThreadTLS; // @note "Allocates this thread's Delphi TLS block when the module has TLS data; raises the RTL error on failure."
 
 function _GetTls: Pointer; // @ida "void * __usercall $name@<eax>(void);" @note "DCC32 MAP SysInit.@GetTls. Source rtl/sys/SysInit.pas:341."

@@ -14,26 +14,25 @@ type
     MaximumLength: Integer; // @offset $E0
     OffsetX: Integer; // @offset $E4
     OffsetY: Integer; // @offset $E8
-    constructor Create; override; // @addr $5041B8 @ida "TfTextBox *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr $5041FC @ida "void __usercall $name(TfTextBox *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure OnOpen; override; // @addr $504230
     procedure OnClose; override; // @addr $504B84
+    procedure ProcessCallbackTimers; override; // @addr $504E10
+    constructor Create; // @addr $5041B8 @ida "TfTextBox *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr $5041FC @ida "void __usercall $name(TfTextBox *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AcceptClicked(Sender: TObjectGI); // @addr $504B90
     procedure CancelClicked(Sender: TObjectGI); // @addr $504BDC
     procedure FocusEdit; // @addr $504BFC
     procedure TextChanged(Sender: TObjectGI); // @addr $504C24
     function IsValidText(Candidate: WideString): Boolean; // @addr $504C60
     procedure EditKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $504D20
-    procedure ProcessCallbackTimers; override; // @addr $504E10
   end;
 
 // Native TfTextBox VMT $504154 confirms the inferred unit ownership.
-function ShowTextInputDialog(Parent: TMessageLoopGI; Caption: WideString; var Value: WideString; MaximumLength, OffsetX, OffsetY: Integer): Cardinal; // @addr $504E44 @note "Runs the modal TfTextBox and copies its text back even on cancellation."
+function ShowTextInputDialog(Parent: TMessageLoopGI; Caption: WideString; var Value: WideString; MaximumLength: Integer; OffsetX: Integer; OffsetY: Integer): Cardinal; // @addr $504E44 @note "Runs the modal TfTextBox and copies its text back even on cancellation."
 
 implementation
 
-uses Classes, Windows, EC_Str, GI_Window, GI_Label, GI_Main,
-  GR_Main, Globals, GlobalsV, aConst, aMyFunction;
+uses Classes, Windows, EC_Str, GI_Window, GI_Label, GI_Main, GR_Main, Globals, GlobalsV, aConst, aMyFunction;
 
 
 { @routine $5041B8 TfTextBox_Create }

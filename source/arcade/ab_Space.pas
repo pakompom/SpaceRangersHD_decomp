@@ -7,47 +7,49 @@ interface
 uses Classes, EC_Struct, GI_GAI, Types;
 
 type
+
+  PabSpaceLink = ^TabSpaceLink;
   TabSpace = class(TObjectEx) // @size $6C
   public
     Prev: TabSpace; // @offset $04
     Next: TabSpace; // @offset $08
     GridPosition: TPoint; // @offset $0C
     MapPosition: TPoint; // @offset $14
+    Gap1C: array[0..3] of Byte; { @offset 28 }
     IncomingCount: Integer; // @offset $20
     OutgoingCount: Integer; // @offset $24
     Color28: Cardinal; // @offset $28 Map rendering color; precise role pending.
     Color2C: Cardinal; // @offset $2C
     Color30: Cardinal; // @offset $30
     Color34: Cardinal; // @offset $34
+    AppearanceIndex: Integer; // @offset $38 Six difficulty/visual variants, each with six palette entries.
     MapPath: WideString; // @offset $3C Arena resource path.
     BoundaryKind: Integer; // @offset $40 1 for the synthetic start/end nodes.
     PortalSlotCount: Integer; // @offset $44 Used by exit-index shuffling; initializer still under review.
-    AppearanceIndex: Integer; // @offset $38 Six difficulty/visual variants, each with six palette entries.
     Danger: Double; // @offset $48 Local encounter difficulty, used for danger text, visuals and rewards.
     ApproachDanger: Double; // @offset $50 Minimum accumulated predecessor danger, followed by graph pruning.
     RouteCost: Double; // @offset $58 Temporary reverse-search cost for the selected route.
     Objects: TList; // @offset $60 Owned objects associated with this space.
     ImageActive: Boolean; // @offset $64
+    Gap65: array[0..2] of Byte; { @offset 101 }
     Image: TgaiGI; // @offset $68
     constructor Create; // @addr $67A4F0 @ida "TabSpace *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $67A57C @ida "void __usercall $name(TabSpace *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure UpdateVisuals; // @addr $67A5E4 Empty native update hook.
-    procedure Update; // @addr $67A8F8
     procedure ClearVisuals; // @addr $67A5D0
-    procedure ClearImage; // @addr $67A8C8
-    procedure ClearObjects; // @addr $67A90C
-    procedure UpdateApproachDanger; // @addr $67D5B8
-    procedure PruneApproachDanger; // @addr $67D5FC Native instance receiver is unused; visits the complete graph.
-    function GetDangerText: WideString; // @addr $67D6F4 @ida "void __usercall $name(TabSpace *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    procedure UpdateVisuals; // @addr $67A5E4 Empty native update hook.
     procedure CreateImage; // @addr $67A5F0
+    procedure ClearImage; // @addr $67A8C8
+    procedure Update; // @addr $67A8F8
+    procedure ClearObjects; // @addr $67A90C
     procedure PopulateObjects; // @addr $67A958
     procedure PopulateHoleEncounter; // @addr $67B6B8
     procedure PopulateScriptedEncounter; // @addr $67CB90
     procedure PopulateKellerEncounter; // @addr $67CD38
+    procedure UpdateApproachDanger; // @addr $67D5B8
+    procedure PruneApproachDanger; // @addr $67D5FC Native instance receiver is unused; visits the complete graph.
+    function GetDangerText: WideString; // @addr $67D6F4 @ida "void __usercall $name(TabSpace *Self@<eax>, unsigned __int16 **Result@<edx>);"
     procedure RecountLinks; // @addr $67DAE0
   end;
-
-  PabSpaceLink = ^TabSpaceLink;
   TabSpaceLink = record // @size $6C Allocation size verified at $67DBAC; remaining fields unresolved.
     Prev: PabSpaceLink; // @offset $00
     Next: PabSpaceLink; // @offset $04
@@ -56,25 +58,6 @@ type
     ExitIndex: Integer; // @offset $10
     Points: array[0..10] of TPoint; // @offset $14 Arrow outline and halo geometry.
   end;
-
-procedure ab_Space_UpdateApproachDanger; // @addr $67DB40
-procedure ab_Space_CreateImages; // @addr $67D9D0
-procedure ab_Space_ClearImages; // @addr $67D9FC
-procedure ab_SpaceLink_Invalidate; // @addr $67DD60
-procedure ab_SpaceLink_BuildGeometry; // @addr $67DEC0
-procedure ab_SpaceLink_Draw; // @addr $67E350
-procedure ab_SpaceLink_ClearImages; // @addr $67E32C
-procedure ab_Space_Clear; // @addr $67D884
-function ab_Space_Add: TabSpace; // @addr $67D8BC
-procedure ab_Space_Delete(Space: TabSpace); // @addr $67D920
-function ab_Space_Find(GridPosition: TPoint): TabSpace; // @addr $67DA5C @ida "TabSpace *__usercall $name@<eax>(TPoint *GridPosition@<eax>);"
-procedure ab_Space_RecountLinks; // @addr $67DAB4
-procedure ab_SpaceLink_Clear; // @addr $67DB94
-function ab_SpaceLink_Add: PabSpaceLink; // @addr $67DBAC
-procedure ab_SpaceLink_Delete(Link: PabSpaceLink); // @addr $67DC0C
-procedure ab_SpaceLink_Connect(First, Last: TabSpace); // @addr $67DC74
-function ab_SpaceLink_Find(First, Last: TabSpace): PabSpaceLink; // @addr $67DCA0
-function ab_SpaceLink_FindExit(First: TabSpace; ExitIndex: Integer): PabSpaceLink; // @addr $67DD0C
 
 var
   FirstArcadeSpace: TabSpace = nil; // @addr $87B7D4
@@ -86,11 +69,28 @@ var
   HoveredArcadeSpace: TabSpace = nil; // @addr $87B7EC
   FirstArcadeSpaceLink: PabSpaceLink = nil; // @addr $87B7F0
   LastArcadeSpaceLink: PabSpaceLink = nil; // @addr $87B7F4
+  ArcadeKellerEncounter: Boolean; // @addr $889C78
+procedure ab_Space_Clear; // @addr $67D884
+function ab_Space_Add: TabSpace; // @addr $67D8BC
+procedure ab_Space_Delete(Space: TabSpace); // @addr $67D920
+procedure ab_Space_CreateImages; // @addr $67D9D0
+procedure ab_Space_ClearImages; // @addr $67D9FC
 
 procedure ab_Space_Update; // @addr $67DA30
+function ab_Space_Find(GridPosition: TPoint): TabSpace; // @addr $67DA5C @ida "TabSpace *__usercall $name@<eax>(TPoint *GridPosition@<eax>);"
+procedure ab_Space_RecountLinks; // @addr $67DAB4
 
-var
-  ArcadeKellerEncounter: Boolean; // @addr $889C78
+procedure ab_Space_UpdateApproachDanger; // @addr $67DB40
+procedure ab_SpaceLink_Clear; // @addr $67DB94
+function ab_SpaceLink_Add: PabSpaceLink; // @addr $67DBAC
+procedure ab_SpaceLink_Delete(Link: PabSpaceLink); // @addr $67DC0C
+procedure ab_SpaceLink_Connect(First: TabSpace; Last: TabSpace); // @addr $67DC74
+function ab_SpaceLink_Find(First: TabSpace; Last: TabSpace): PabSpaceLink; // @addr $67DCA0
+function ab_SpaceLink_FindExit(First: TabSpace; ExitIndex: Integer): PabSpaceLink; // @addr $67DD0C
+procedure ab_SpaceLink_Invalidate; // @addr $67DD60
+procedure ab_SpaceLink_BuildGeometry; // @addr $67DEC0
+procedure ab_SpaceLink_ClearImages; // @addr $67E32C
+procedure ab_SpaceLink_Draw; // @addr $67E350
 
 implementation
 

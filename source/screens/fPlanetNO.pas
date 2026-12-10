@@ -9,6 +9,7 @@ type
   TProbeTrajectoryPoint = packed record // @size 0x14
     Position: TPointF; // @offset 0x00
     Direction: TPointF; // @offset 0x08  Unit vector to the next point; undefined for the last point.
+    Gap10: array[0..3] of Byte; { @offset 16 }
   end;
   TProbeTrajectory = array[0..255] of TProbeTrajectoryPoint;
 
@@ -21,6 +22,7 @@ type
     SatelliteInventoryPageStart: Integer; // @offset 0x78F4
     SatelliteInventorySlots: array[0..5] of TImageGI; // @offset 0x78F8
     ResearchPanelVisible: Boolean; // @offset 0x7910
+    Gap7911: array[0..2] of Byte; { @offset 30993 }
     ItemInfoWindow: TWindowGI; // @offset 0x7914
     ItemInfoImage: TImageGI; // @offset 0x7918
     ItemInfoNameLabel: TLabelGI; // @offset 0x791C
@@ -31,6 +33,7 @@ type
     ItemInfoHideTimer: PCallbackTimerGI; // @offset 0x7930
     HoveredItem: TItem; // @offset 0x7934  Borrowed.
     SatellitePanelNeedsLayout: Boolean; // @offset 0x7938
+    Gap7939: array[0..2] of Byte; { @offset 31033 }
     SatelliteMovementTimer: PCallbackTimerGI; // @offset 0x793C
     ProbeSignalTimer: PCallbackTimerGI; // @offset 0x7940
     ProbeSignalSound: TSoundBufferControl; // @offset 0x7944  Owned looping sound controller; fades when the deployed-probe count changes.
@@ -39,16 +42,21 @@ type
     HeldSatelliteOrigin: Integer; // @offset 0x7950  0: inventory; 1: deployed list. Preserved while dragging.
     HoveringSurfaceLoot: Boolean; // @offset 0x7954
     NewSurfaceLootDiscovered: Boolean; // @offset 0x7955
+    Gap7956: array[0..1] of Byte; { @offset 31062 }
+    procedure OnOpen; override; // @addr 0x50C354
+    procedure OnClose; override; // @addr 0x50C4D8
+    procedure SelectMusic; override; // @addr 0x5131D0
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5110C0 @ida "void __userpurge $name(TfPlanetNO *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr 0x50BA2C
+    procedure UpdateActionCursor(ForceHand: Boolean); override; // @addr 0x5119AC
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x51315C
 
     constructor Create; // @addr 0x50B97C @ida "TfPlanetNO *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x50B9D4 @ida "void __usercall $name(TfPlanetNO *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr 0x50BA2C
-    procedure OnOpen; override; // @addr 0x50C354
-    procedure OnClose; override; // @addr 0x50C4D8
     procedure TakeoffClicked(Sender: TObjectGI); // @addr 0x50C570
+    procedure StartTextQuest(Sender: TObjectGI); // @addr 0x50CA64
     procedure RefreshPlanetInfo; // @addr 0x50CBE4
     procedure RefreshTextQuestPrompt; // @addr 0x50D004
-    procedure StartTextQuest(Sender: TObjectGI); // @addr 0x50CA64
     procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x50D7F8
     procedure ShipClicked(Sender: TObjectGI); // @addr 0x50D8F0
     procedure GalaxyClicked(Sender: TObjectGI); // @addr 0x50D97C
@@ -67,12 +75,10 @@ type
     procedure RefreshResearchPanel; // @addr 0x50F5EC
     procedure ScrollSatellitePageLeft(Sender: TObjectGI); // @addr 0x51104C
     procedure ScrollSatellitePageRight(Sender: TObjectGI); // @addr 0x511080
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5110C0 @ida "void __userpurge $name(TfPlanetNO *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
     procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x511100 @ida "void __userpurge $name(TfPlanetNO *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure SatelliteInventoryMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5111CC @ida "void __userpurge $name(TfPlanetNO *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure ResearchMapMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x511410 @ida "void __userpurge $name(TfPlanetNO *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);" @note "Collects accessible surface loot or exchanges the held probe with the selected orbit."
     procedure MainPanelRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x511974 @ida "void __userpurge $name(TfPlanetNO *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure UpdateActionCursor(ForceHand: Boolean); override; // @addr 0x5119AC
     procedure ReturnHeldSatellite; // @addr 0x511B80
     function FindDeployedSatellite(TrajectoryIndex: Integer): TSatellite; // @addr 0x511C64 @note "Borrowed probe on the current planet, or nil; -1 always returns nil."
     function CountDeployedSatellites: Integer; // @addr 0x511CE0
@@ -82,8 +88,6 @@ type
     procedure ShowGoodsInfoPopup(Item: TGoods); // @addr 0x512A70
     procedure HideItemInfoPopup(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x512EFC
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x512F64
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x51315C
-    procedure SelectMusic; override; // @addr 0x5131D0
   end;
 
 const
@@ -91,9 +95,7 @@ const
 
 implementation
 
-uses Windows, aTranclucator, aRanger, fPlanetQuest, fShip2, fStarMap, fSaveManager, aSaveLoad, GI_MessageBox, GR_Main, Classes, GI_GraphBuf, GI_GAI, GI_GraphButton, EC_Str, GR_GraphBuf, GI_GI, EC_Mem, SysUtils, Math, aGalaxy, aGalaxyStruct, aPlayer, aPlanet, aShip, aConst, aScript,
-  aMyFunction, GI_Main, GI_Panel, Globals, GlobalsV, GR_Music, SE_Planet,
-  ThreadCalc, aCalc;
+uses fGalaxy2, Windows, aTranclucator, aRanger, fPlanetQuest, fShip2, fStarMap, fSaveManager, aSaveLoad, GI_MessageBox, GR_Main, Classes, GI_GraphBuf, GI_GAI, GI_GraphButton, EC_Str, GR_GraphBuf, GI_GI, EC_Mem, SysUtils, Math, aGalaxy, aGalaxyStruct, aPlayer, aPlanet, aShip, aConst, aScript, aMyFunction, GI_Main, GI_Panel, Globals, GlobalsV, GR_Music, SE_Planet, ThreadCalc, aCalc;
 
 type
   PProbeMarkerPixel = ^TProbeMarkerPixel;

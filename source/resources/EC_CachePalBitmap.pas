@@ -19,10 +19,10 @@ type
   TCPalBitmapEC = class(TCacheDataEC) // @size 0x24
   public
     Bitmap: TGraphBufPalGR; // @offset 0x20
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x47C360
 
     constructor Create; // @addr 0x47C2BC @ida "TCPalBitmapEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x47C310 @ida "void __usercall $name(TCPalBitmapEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x47C360
   end;
 
 function AcquireOrCreatePalBitmap(Control: TCacheControlEC): TCPalBitmapEC; // @addr 0x47C274

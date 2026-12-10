@@ -19,16 +19,15 @@ type
   TCLightPalEC = class(TCacheDataEC) // @size 0x24
   public
     PaletteData: PWord; // @offset 0x20
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x47D094
 
     constructor Create; // @addr 0x47CFF8 @ida "TCLightPalEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x47D044 @ida "void __usercall $name(TCLightPalEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x47D094
   end;
 
 function AcquireOrCreateLightPalette(Control: TCacheControlEC): TCLightPalEC; // @addr 0x47CD80
-
-procedure GetLightPaletteMaskInfo(Mask: Cardinal; Shift, BitCount, LevelCount: PCardinal); // @addr $47CDC8
-function BuildLightPalette(Palette: PCardinal; ColorCount: Integer; RedMask, GreenMask, BlueMask: Cardinal): PWord; // @addr $47CE2C @note "Returns 64 packed 16-bit brightness levels per source color."
+procedure GetLightPaletteMaskInfo(Mask: Cardinal; Shift: PCardinal; BitCount: PCardinal; LevelCount: PCardinal); // @addr $47CDC8
+function BuildLightPalette(Palette: PCardinal; ColorCount: Integer; RedMask: Cardinal; GreenMask: Cardinal; BlueMask: Cardinal): PWord; // @addr $47CE2C @note "Returns 64 packed 16-bit brightness levels per source color."
 procedure FreeLightPalette(Palette: PWord); // @addr $47CFE0
 
 implementation

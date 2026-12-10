@@ -7,6 +7,7 @@ interface
 uses GI_MessageLoop, EC_BlockPar, EC_Struct, Types;
 
 type
+  PStarFieldImageGI = ^TStarFieldImageGI;
   TStarFieldImageGI = record // @size $4C
     TemplateIndex: Integer; // @offset $00
     FrameIndex: Integer; // @offset $04
@@ -21,7 +22,6 @@ type
     ImageOffset: TPoint; // @offset $3C Native positive half-size, added to the pixel position.
     PixelPosition: TPoint; // @offset $44
   end;
-  PStarFieldImageGI = ^TStarFieldImageGI;
 
   TStarFieldImgGI = class(TObjectGI) // @size $158 Native VMT $47ACEC.
   public
@@ -29,6 +29,7 @@ type
     StarCount: Integer; // @offset $124
     Capacity: Integer; // @offset $128
     ReservedDirty: Boolean; // @offset $12C Set by construction; no reads found in the native unit.
+    Gap12D: array[0..2] of Byte; { @offset 301 }
     FocusPoint: TPointF; // @offset $130 Stars accelerate away from this screen-space point.
     ViewPosition: TPointF; // @offset $138
     TargetHeading: Single; // @offset $140
@@ -37,33 +38,32 @@ type
     CurrentFocusDistance: Single; // @offset $14C
     MotionTicks: Integer; // @offset $150
     AnimationTimer: PCallbackTimerGI; // @offset $154
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $47BD88
+    procedure OnActivate; override; // @addr $47BCE0
+    procedure OnDeactivate; override; // @addr $47BD48
+    procedure Invalidate; override; // @addr $47BC50
+    procedure Draw(ClipRect: TRect); override; // @addr $47BE00 @ida "void __usercall $name(TStarFieldImgGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $47BDBC
+    procedure UpdateAutoGeometry; override; // @addr $47BDF4
+    constructor Create(Owner: TObjectGI); // @addr $47ADC4 @ida "TStarFieldImgGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
+    destructor Destroy; override; // @addr $47AE74 @ida "void __usercall $name(TStarFieldImgGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
 
     procedure ClearStars; // @addr $47AED8
     procedure GrowStars; // @addr $47AF20 Adds 64 zeroed entries.
     function AllocateStar: PStarFieldImageGI; // @addr $47AF8C
     procedure CopyStarsFrom(Source: TStarFieldImgGI); // @addr $47AFE4 Copies particles only, not camera or timer state.
     procedure InitializeStar(Star: PStarFieldImageGI); // @addr $47B070
+    procedure SeedStars; // @addr $47B51C Clears/reseeds the animated image stars and advances 201 warm-up steps.
     procedure AdvanceStars; // @addr $47B5A4
     procedure RedirectStars; // @addr $47B708
     procedure AnimateStars(Timer: PCallbackTimerGI; UserData: Integer); // @addr $47B850
     procedure SetViewPosition(Position: TPointF); // @addr $47BB24 @ida "void __usercall $name(TStarFieldImgGI *Self@<eax>, TPointF *Position@<edx>);"
-    constructor Create(Owner: TObjectGI); // @addr $47ADC4 @ida "TStarFieldImgGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
-    destructor Destroy; override; // @addr $47AE74 @ida "void __usercall $name(TStarFieldImgGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SeedStars; // @addr $47B51C Clears/reseeds the animated image stars and advances 201 warm-up steps.
-    procedure Invalidate; override; // @addr $47BC50
-    procedure OnActivate; override; // @addr $47BCE0
-    procedure OnDeactivate; override; // @addr $47BD48
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $47BD88
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $47BDBC
     procedure ApplyStarConfig(Block: TBlockParEC); // @addr $47BDE4 Native empty extension hook.
-    procedure UpdateAutoGeometry; override; // @addr $47BDF4
-    procedure Draw(ClipRect: TRect); override; // @addr $47BE00 @ida "void __usercall $name(TStarFieldImgGI *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 implementation
 
-uses EC_Mem, EC_CacheGAI, GlobalsV, GR_Main, GR_Gi, GR_DX, Windows,
-  Direct3D9, aMyFunction, Math;
+uses EC_Mem, EC_CacheGAI, GlobalsV, GR_Main, GR_gi, GR_DX, Windows, Direct3D9, aMyFunction, Math;
 
 { @routine $47ADC4 TStarFieldImgGI_Create }
 constructor TStarFieldImgGI.Create(Owner: TObjectGI);

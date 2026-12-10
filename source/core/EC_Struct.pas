@@ -6,11 +6,11 @@ interface
 uses Types;
 
 type
+  PPointF = ^TPointF;
   TPointF = record // @size 0x08
     X: Single; // @offset 0x00
     Y: Single; // @offset 0x04
   end;
-  PPointF = ^TPointF;
 
   TVector3D = record // @size 0x18
     X: Double; // @offset 0x00
@@ -24,21 +24,20 @@ type
     destructor Destroy; override; // @addr 0x45EED0 @ida "void __usercall $name(TObjectEx *Self@<eax>, __int8 DestroyFlags@<dl>);"
   end;
 
-function MakeVector3D(X, Y, Z: Double): TVector3D; // @addr 0x45EBFC @ida "void __userpurge $name(TVector3D *Result@<eax>, double X@<^16>, double Y@<^8>, double Z@<^0>);"
-function MakePointF(X, Y: Single): TPointF; // @addr 0x45EBDC @ida "void __userpurge $name(TPointF *Result@<eax>, float X@<^4>, float Y@<^0>);"
+var
+  StartupCleanupObject: TObject; // @addr $888E04 @note "Freed on both startup shutdown paths; concrete class unresolved."
+function MakePointF(X: Single; Y: Single): TPointF; // @addr 0x45EBDC @ida "void __userpurge $name(TPointF *Result@<eax>, float X@<^4>, float Y@<^0>);"
+function MakeVector3D(X: Double; Y: Double; Z: Double): TVector3D; // @addr 0x45EBFC @ida "void __userpurge $name(TVector3D *Result@<eax>, double X@<^16>, double Y@<^8>, double Z@<^0>);"
 function TruncatePointF(Point: TPointF): TPoint; // @addr 0x45EC34 @ida "void __usercall $name(TPointF *Point@<eax>, TPoint *Result@<edx>);" @note "Truncates each coordinate toward zero."
 function RoundPointF(Point: TPointF): TPoint; // @addr $45EC68 @ida "void __usercall $name(TPointF *Point@<eax>, TPoint *Result@<edx>);"
 function PointToPointF(Point: TPoint): TPointF; // @addr 0x45EC9C @ida "void __usercall $name(TPoint *Point@<eax>, TPointF *Result@<edx>);"
 function HalfPoint(Point: TPoint): TPoint; // @addr 0x45ECC8 @ida "void __usercall $name(TPoint *Point@<eax>, TPoint *Result@<edx>);" @note "Integer division rounds toward zero."
-function AddPoints(Left, Right: TPoint): TPoint; // @addr 0x45ED00 @ida "void __usercall $name(TPoint *Left@<eax>, TPoint *Right@<edx>, TPoint *Result@<ecx>);"
-function SubtractPoints(Left, Right: TPoint): TPoint; // @addr 0x45ED38 @ida "void __usercall $name(TPoint *Left@<eax>, TPoint *Right@<edx>, TPoint *Result@<ecx>);"
+function AddPoints(Left: TPoint; Right: TPoint): TPoint; // @addr 0x45ED00 @ida "void __usercall $name(TPoint *Left@<eax>, TPoint *Right@<edx>, TPoint *Result@<ecx>);"
+function SubtractPoints(Left: TPoint; Right: TPoint): TPoint; // @addr 0x45ED38 @ida "void __usercall $name(TPoint *Left@<eax>, TPoint *Right@<edx>, TPoint *Result@<ecx>);"
 function HalfPointF(Point: TPointF): TPointF; // @addr $45ED70 @ida "void __usercall $name(TPointF *Point@<eax>, TPointF *Result@<edx>);"
-function AddPointsF(Left, Right: TPointF): TPointF; // @addr $45EDAC @ida "void __usercall $name(TPointF *Left@<eax>, TPointF *Right@<edx>, TPointF *Result@<ecx>);"
-function SubtractPointsF(Left, Right: TPointF): TPointF; // @addr $45EDE4 @ida "void __usercall $name(TPointF *Left@<eax>, TPointF *Right@<edx>, TPointF *Result@<ecx>);"
-function IntersectRects(out Intersection: TRect; const First, Second: TRect): Boolean; // @addr 0x45EE1C @ida "bool __usercall $name@<al>(TRect *Intersection@<eax>, const TRect *First@<edx>, const TRect *Second@<ecx>);" @note "Returns false without writing Intersection when the rectangles do not overlap."
-
-var
-  StartupCleanupObject: TObject; // @addr $888E04 @note "Freed on both startup shutdown paths; concrete class unresolved."
+function AddPointsF(Left: TPointF; Right: TPointF): TPointF; // @addr $45EDAC @ida "void __usercall $name(TPointF *Left@<eax>, TPointF *Right@<edx>, TPointF *Result@<ecx>);"
+function SubtractPointsF(Left: TPointF; Right: TPointF): TPointF; // @addr $45EDE4 @ida "void __usercall $name(TPointF *Left@<eax>, TPointF *Right@<edx>, TPointF *Result@<ecx>);"
+function IntersectRects(out Intersection: TRect; const First: TRect; const Second: TRect): Boolean; // @addr 0x45EE1C @ida "bool __usercall $name@<al>(TRect *Intersection@<eax>, const TRect *First@<edx>, const TRect *Second@<ecx>);" @note "Returns false without writing Intersection when the rectangles do not overlap."
 
 implementation
 

@@ -8,8 +8,6 @@ uses Classes, EC_BlockPar, EC_Struct, GI_AlphaImage, GI_MessageLoop, GI_RotateIm
   GI_Tail, SE_Space, Types;
 
 type
-  TShip2FrameIndicesSE = array of Word;
-  TShip2FrameDelaysSE = array of Word;
   TShip2AnimSE = class(TObject) // @size $1C
   public
     Prev: TShip2AnimSE; // @offset $04
@@ -32,6 +30,7 @@ type
     Angle: Byte; // @offset $6C
     Alpha: Byte; // @offset $6D
     AlphaLimit: Byte; // @offset $6E
+    Gap6F: array[0..0] of Byte; { @offset 111 }
     MinimapImagePath: WideString; // @offset $70
     AlternateImagePath: WideString; // @offset $74
     MinimapImageOrigin: TPoint; // @offset $78
@@ -47,6 +46,7 @@ type
     WeaponPortCount: Cardinal; // @offset $114
     WeaponPorts: array[1..10] of TPointF; // @offset $118
     SharedAnimations: Boolean; // @offset $168
+    Gap169: array[0..2] of Byte; { @offset 361 }
     FirstAnimation: TShip2AnimSE; // @offset $16C
     LastAnimation: TShip2AnimSE; // @offset $170
     FirstReducedAnimation: TShip2AnimSE; // @offset $174
@@ -66,33 +66,37 @@ type
     LargeSize: Integer; // @offset $1AC
     TargetSizeScale: Single; // @offset $1B0
     AngleOverride: Integer; // @offset $1B4
+    procedure CopyTo(Destination: TObjectSE); override; // @addr $6835D8
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $683B50 @note "Native diagnostic name: TShip2SE.Connect."
+    procedure DetachFromSpace; override; // @addr $684510
+    procedure SetPosition(APosition: TPointF); override; // @addr $6848C8 @ida "void __usercall $name(TShip2SE *Self@<eax>, TPointF *APosition@<edx>);"
+    procedure SetDepth(Value: Single); override; // @addr $684A20 @ida "void __userpurge $name(TShip2SE *Self@<eax>, float Value@<^0>);"
+    function GetDepth: Single; override; // @addr $684A44 @ida "float __usercall $name@<st0>(TShip2SE *Self@<eax>);"
+    function GetOrbitCenter: TPointF; override; // @addr $684DA4 @ida "void __usercall $name(TShip2SE *Self@<eax>, TPointF *Result@<edx>);"
+    function GetAlpha: Byte; override; // @addr $684CCC
+    procedure SetAlpha(Value: Byte); override; // @addr $684CE8
+    function GetAngle: Byte; override; // @addr $684A64
+    procedure SetAngle(Value: Byte); override; // @addr $684A80
+    procedure SetSize(Value: TPoint); override; // @addr $684864 @ida "void __usercall $name(TShip2SE *Self@<eax>, TPoint *Value@<edx>);"
+    function HitTestCursor: Boolean; override; // @addr $6850E4
+    procedure DrawMap; override; // @addr $685770
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $685824
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $68620C
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $6862B0
     constructor CreateEmpty; // @addr $6833C8 @ida "TShip2SE *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     constructor Create(const GraphKey: WideString; UnusedPosition: TPoint); // @addr $683420 @ida "TShip2SE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
     destructor Destroy; override; // @addr $68352C @ida "void __usercall $name(TShip2SE *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure CopyTo(Destination: TObjectSE); override; // @addr $6835D8
     procedure CopyDataFromMirrorImage(Destination: TObjectSE); // @addr $683840 @note "Despite the diagnostic name, copies Self into Destination, which must be TShip2SE."
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $683B50 @note "Native diagnostic name: TShip2SE.Connect."
-    procedure DetachFromSpace; override; // @addr $684510
     procedure SetTailMode(Value: Integer); // @addr $6845E0
     function GetImagePath: WideString; // @addr $684824 @ida "void __usercall $name(TShip2SE *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    procedure SetSize(Value: TPoint); override; // @addr $684864 @ida "void __usercall $name(TShip2SE *Self@<eax>, TPoint *Value@<edx>);"
-    procedure SetPosition(APosition: TPointF); override; // @addr $6848C8 @ida "void __usercall $name(TShip2SE *Self@<eax>, TPointF *APosition@<edx>);"
     procedure SetTailDepth(Value: Single); // @addr $6849C8 @ida "void __userpurge $name(TShip2SE *Self@<eax>, float Value@<^0>);"
-    procedure SetDepth(Value: Single); override; // @addr $684A20 @ida "void __userpurge $name(TShip2SE *Self@<eax>, float Value@<^0>);"
-    function GetDepth: Single; override; // @addr $684A44 @ida "float __usercall $name@<st0>(TShip2SE *Self@<eax>);"
-    function GetAngle: Byte; override; // @addr $684A64
-    procedure SetAngle(Value: Byte); override; // @addr $684A80
     procedure OffsetTailsAlongHeading(Distance: Single); // @addr $684B64 @ida "void __userpurge $name(TShip2SE *Self@<eax>, float Distance@<^0>);"
     procedure OffsetTails(Delta: TPointF); // @addr $684C34 @ida "void __usercall $name(TShip2SE *Self@<eax>, TPointF *Delta@<edx>);"
     procedure SetTailsEmitting(Value: Boolean); // @addr $684C84
-    function GetAlpha: Byte; override; // @addr $684CCC
-    procedure SetAlpha(Value: Byte); override; // @addr $684CE8
-    function GetOrbitCenter: TPointF; override; // @addr $684DA4 @ida "void __usercall $name(TShip2SE *Self@<eax>, TPointF *Result@<edx>);"
     function ScaleImagePoint(Point: TPointF): TPointF; // @addr $684DDC @ida "void __usercall $name(TShip2SE *Self@<eax>, TPointF *Point@<edx>, TPointF *Result@<ecx>);"
     function ImagePointToWorld(Point: TPointF): TPointF; // @addr $684E24 @ida "void __usercall $name(TShip2SE *Self@<eax>, TPointF *Point@<edx>, TPointF *Result@<ecx>);"
     function GetTargetPoint(Heading: Byte; Seed: Integer): TPointF; // @addr $684EE4 @ida "void __userpurge $name(TShip2SE *Self@<eax>, unsigned __int8 Heading@<dl>, int Seed@<ecx>, TPointF *Result@<^0>);"
     function GetWeaponPortPoint(Heading: Byte; Seed: Cardinal): TPointF; // @addr $684FF4 @ida "void __userpurge $name(TShip2SE *Self@<eax>, unsigned __int8 Heading@<dl>, unsigned int Seed@<ecx>, TPointF *Result@<^0>);"
-    function HitTestCursor: Boolean; override; // @addr $6850E4
     function AddAnimation: TShip2AnimSE; // @addr $685130
     procedure DeleteAnimation(Animation: TShip2AnimSE); // @addr $6851AC
     function AddReducedAnimation: TShip2AnimSE; // @addr $685230
@@ -103,16 +107,18 @@ type
     procedure StopStateTimer; // @addr $685418
     procedure AdvanceAnimation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $685450
     procedure SelectNextAnimation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $685674
-    procedure DrawMap; override; // @addr $685770
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $685824
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $68620C
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $6862B0
   end;
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TShip2FrameIndicesSE = array of Word;
+  TShip2FrameDelaysSE = array of Word;
+{$ENDIF}
 
 implementation
 
-uses Math, SysUtils, aMyFunction, aPlayer, EC_Str, GI_Main, Globals, GlobalsV,
-  GR_Main, SE_Process;
+uses Math, SysUtils, aMyFunction, aPlayer, EC_Str, GI_Main, Globals, GlobalsV, GR_Main, SE_Process;
 
 { @routine $6830A8 TShip2AnimSE_Destroy }
 destructor TShip2AnimSE.Destroy;

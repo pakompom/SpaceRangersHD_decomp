@@ -7,14 +7,15 @@ interface
 uses EC_BlockPar, EC_CacheGAI, EC_Struct, GI_MessageLoop, SE_Process, Types;
 
 type
+  PTailSegmentGI = ^TTailSegmentGI;
   TTailSegmentGI = record // @size 0x20
     Active: Boolean; // @offset 0x00
+    Gap1: array[0..2] of Byte; { @offset 1 }
     FrameIndex: Integer; // @offset 0x04
     Position: TPointF; // @offset 0x08
     Velocity: TPointF; // @offset 0x10
     PixelPosition: TPoint; // @offset 0x18
   end;
-  PTailSegmentGI = ^TTailSegmentGI;
 
   TTailGI = class(TObjectGI) // @size 0x160
   public
@@ -31,6 +32,14 @@ type
     EmitTimer: PCallbackTimerGI; // @offset 0x154
     EmitIntervalMs: Integer; // @offset 0x158
     Emitting: Boolean; // @offset 0x15C
+    Gap15D: array[0..2] of Byte; { @offset 349 }
+    procedure SetActive(Enabled: Boolean); override; // @addr 0x4EAAF8 @note "Deactivation cancels timers. Drawing restarts them when Emitting is true."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4EADDC
+    procedure Invalidate; override; // @addr 0x4EAD24
+    procedure Draw(ClipRect: TRect); override; // @addr 0x4EAE54 @ida "void __usercall $name(TTailGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr 0x4EB0C8 @ida "void __usercall $name(TTailGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "Ignores ClipRect; uses the message loop's update rectangles."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4EAE10
+    procedure UpdateAutoGeometry; override; // @addr 0x4EAE48 @note "Empty; does not call inherited UpdateAutoGeometry."
     // Segments is a Delphi dynamic array, with inactive slots included in SegmentCapacity.
     // SegmentVelocity is displacement per 20 ms movement callback.
 
@@ -44,20 +53,13 @@ type
     procedure MoveSegments(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x4EA8D0
     procedure EmitSegment(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x4EA96C @note "Suppresses emission within squared distance 0.001 of the last live segment."
     procedure OffsetSegments(Delta: TPointF); // @addr 0x4EAA60 @ida "void __usercall $name(TTailGI *Self@<eax>, TPointF *Delta@<edx>);"
-    procedure SetActive(Enabled: Boolean); override; // @addr 0x4EAAF8 @note "Deactivation cancels timers. Drawing restarts them when Emitting is true."
     procedure SetEmitting(Enabled: Boolean); // @addr 0x4EABB0 @note "Disabling emission leaves existing segments animating."
-    procedure Invalidate; override; // @addr 0x4EAD24
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4EADDC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4EAE10
     procedure LoadTailProperties(Block: TBlockParEC); // @addr 0x4EAE38 @note "Empty in the native binary."
-    procedure UpdateAutoGeometry; override; // @addr 0x4EAE48 @note "Empty; does not call inherited UpdateAutoGeometry."
-    procedure Draw(ClipRect: TRect); override; // @addr 0x4EAE54 @ida "void __usercall $name(TTailGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr 0x4EB0C8 @ida "void __usercall $name(TTailGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "Ignores ClipRect; uses the message loop's update rectangles."
   end;
 
 implementation
 
-uses Math, aMyFunction, GR_Main, EC_Cache, GR_Gi, GR_DX, GR_Rect, Direct3D9;
+uses GlobalsV, Math, aMyFunction, GR_Main, EC_Cache, GR_gi, GR_DX, GR_Rect, Direct3D9;
 
 { @routine $4EA440 TTailGI_Create }
 constructor TTailGI.Create(Owner: TObjectGI);

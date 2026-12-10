@@ -14,14 +14,29 @@ type
   TWarrior = class(TNormalShip) // @size 0x514
   public
     WarriorType: Byte; // @offset 0x510  wtRegular / wtFlagship; exposed as Script.ShipSubType.
+    Gap511: array[0..2] of Byte; { @offset 1297 }
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $005B6BE4 @slot $00
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $005B6C10 @slot $04
+
+    procedure NextDay; override; // @addr 0x5B6C5C @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x5B6ED0 @slot 0x1C @calls "0x5B6D4C"
+    procedure AssignWeaponTargetsInStar; override; // @addr 0x5B9168 @slot 0x20 @note "Native diagnostic name: TWarrior.ArmsToTarget."
+    function GetName: WideString; override; // @addr 0x5B8654 @slot 0x24 @ida "void __usercall $name(TWarrior *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x5B8674 @slot 0x28 @ida "void __usercall $name(TWarrior *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
+    function GetTypeNameKey: WideString; override; // @addr $5B88BC @slot $2C @ida "void __usercall $name(TWarrior *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetGreetingShipCategory: Byte; override; // @addr $5B88F0 @slot $30
+    function GetHomeStar: TStar; override; // @addr $5B8638 @slot $34
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x5B8904 @slot 0x38 @note "Always rcWarrior."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5B8918 @slot $3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x5B892C @slot 0x40
+    procedure RefuelAtLocation; override; // @addr 0x5B8944 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
     function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $005BDE60 @slot $50 @ida "float __userpurge $name@<st0>(TWarrior *Self@<eax>, TItem *Item@<edx>, unsigned __int8 PriceMode@<cl>, float Effectiveness@<^0>);"
     function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $005BE3F4 @slot $54
     function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $005BF068 @slot $58 @ida "float __userpurge $name@<st0>(TWarrior *Self@<eax>, TWeapon *Weapon@<edx>, bool IncludeAdditiveBonuses@<cl>, float BaseDamage@<^0>);"
     procedure RepairBrokenEquipmentAtLocation; override; // @addr $005B855C @slot $60
     procedure BuildReachablePlanetQueue; override; // @addr $005B8430 @slot $64
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x5B84CC @slot 0x68 @note "AI ownership check only; does not test travel range."
     procedure SelectEnemyShipInStar; override; // @addr $005BAAE8 @slot $6C
     procedure EngageEnemyShip; override; // @addr $005BB030 @slot $70
     function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $005B8C1C @slot $74
@@ -45,34 +60,20 @@ type
     function UnknownVirtualC0(Argument: Pointer): Boolean; override; // @addr $005BDE04 @slot $C0
     procedure RefreshCurrentStanding; override; // @addr $005BF6E0 @slot $C4
     destructor Destroy; override; // @addr $5B5FD0 @ida "void __usercall $name(TWarrior *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    function FindNearestFriendlyFlagship: TShip; // @addr $5BAA04
-    function NavigateToHomePlanet: Boolean; // @addr $5B832C
-    procedure ProcessUnseenProgression; // @addr $5B8974
-    procedure MoveToRandomPlanetOrbit; // @addr $5BDC80
-    procedure ConsumeNodes(Amount: Integer); // @addr $5BDD30
 
     procedure InitGenerated(Planet: TPlanet; InitialMoney: Integer; Kind: Byte); // @addr 0x5B60E4 @note "Sets location, money and WarriorType; registers the ship with its star and home garrison."
-
-    procedure NextDay; override; // @addr 0x5B6C5C @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x5B6ED0 @slot 0x1C @calls "0x5B6D4C"
-    procedure ManeuverFlagship; // @addr $5BBFF4
     procedure NextDayFlagshipLogic; // @addr 0x5B7B30 @note "Flagship branch; its diagnostic retains TWarrior.NextDayLogic."
-    procedure AssignWeaponTargetsInStar; override; // @addr 0x5B9168 @slot 0x20 @note "Native diagnostic name: TWarrior.ArmsToTarget."
+    function NavigateToHomePlanet: Boolean; // @addr $5B832C
+    procedure MoveToRandomPatrolPoint; // @addr 0x5B84FC
+    procedure ProcessUnseenProgression; // @addr $5B8974
     procedure AssignFlagshipWeaponTargets; // @addr 0x5BA058 @note "Flagship branch; shares the TWarrior.ArmsToTarget diagnostic."
-    function GetTypeNameKey: WideString; override; // @addr $5B88BC @slot $2C @ida "void __usercall $name(TWarrior *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetGreetingShipCategory: Byte; override; // @addr $5B88F0 @slot $30
-    function GetHomeStar: TStar; override; // @addr $5B8638 @slot $34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5B8918 @slot $3C
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x5B8904 @slot 0x38 @note "Always rcWarrior."
-    function GetName: WideString; override; // @addr 0x5B8654 @slot 0x24 @ida "void __usercall $name(TWarrior *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x5B8674 @slot 0x28 @ida "void __usercall $name(TWarrior *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
+    function FindNearestFriendlyFlagship: TShip; // @addr $5BAA04
+    procedure ManeuverFlagship; // @addr $5BBFF4
 
     procedure ReassignFlagshipHomePlanet; // @addr $5BC66C Scores Coalition systems and same-race garrisons; moves the flagship between home rosters without changing its current position.
-    procedure MoveToRandomPatrolPoint; // @addr 0x5B84FC
+    procedure MoveToRandomPlanetOrbit; // @addr $5BDC80
     function IsHomePatrolTurn: Boolean; // @addr 0x5BDCE8 @note "Requires the home system and (Id + CurrentTurn) mod 100 < 25."
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x5B892C @slot 0x40
-    procedure RefuelAtLocation; override; // @addr 0x5B8944 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x5B84CC @slot 0x68 @note "AI ownership check only; does not test travel range."
+    procedure ConsumeNodes(Amount: Integer); // @addr $5BDD30
   end;
 
 const
@@ -82,7 +83,7 @@ const
 
 implementation
 
-uses aKling, aAsteroid, aMissile, aScript, aEFilm, SE_Weapon, SE_Space, aPirate, EC_Struct, Classes, Math, Windows, SysUtils, aRanger, aTranclucator, aRuins, GR_Main, Globals, GlobalsV, EC_Str, aItem, aGalaxy, aShip, aConst, aMyFunction;
+uses aEFilmEnd, aPlayer, aKling, aAsteroid, aMissile, aScript, aEFilm, SE_Weapon, SE_Space, aPirate, Classes, Math, Windows, SysUtils, aRanger, aTranclucator, aRuins, GR_Main, Globals, GlobalsV, EC_Str, aMyFunction;
 
 { @routine $5B5FD0 TWarrior_Destroy }
 destructor TWarrior.Destroy;

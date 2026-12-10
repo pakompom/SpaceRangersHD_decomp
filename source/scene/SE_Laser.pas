@@ -16,20 +16,21 @@ type
     FrameIndex: Integer; // @offset $64
     AnimationTimer: PCallbackTimerGI; // @offset $68
     ManualAnimation: Boolean; // @offset $6C
+    Gap6D: array[0..2] of Byte; { @offset 109 }
     EndPosition: TPointF; // @offset $70 Rebuilt endpoint after the final segment.
-    destructor Destroy; override; // @addr $7CC6E0 @ida "void __usercall $name(TLaserSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7CC730
     procedure DetachFromSpace; override; // @addr $7CC760
     procedure SetPosition(APosition: TPointF); override; // @addr $7CC788 @ida "void __usercall $name(TLaserSE *Self@<eax>, TPointF *APosition@<edx>);"
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7CCCCC
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7CCE10
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $7CCF08
+    destructor Destroy; override; // @addr $7CC6E0 @ida "void __usercall $name(TLaserSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure RebuildSegments; // @addr $7CC7C0
     procedure ClearSegments; // @addr $7CCA84
     procedure UpdateSegmentImages; // @addr $7CCAFC
     procedure StartAnimationTimer; // @addr $7CCC0C
     procedure StopAnimationTimer; // @addr $7CCC54
     procedure AdvanceAnimationTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7CCC84
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7CCCCC
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7CCE10
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $7CCF08
   end;
 
 implementation

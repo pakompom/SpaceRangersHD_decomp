@@ -8,7 +8,6 @@ interface
 uses EC_BlockPar, GI_Image, GI_MessageLoop, Types;
 
 type
-  TSBPathPointsGI = array of TPoint;
   TSBPathGI = class(TObjectGI) // @size $148
   public
     PointCount: Integer; // @offset $120
@@ -17,32 +16,39 @@ type
     Maximum: Integer; // @offset $12C
     Position: Integer; // @offset $130
     Dragging: Boolean; // @offset $134
+    Gap135: array[0..2] of Byte; { @offset 309 }
     ThumbImage: TImageGI; // @offset $138
     HitRadius: Integer; // @offset $13C
     ChangeCallback: TObjectNotifyEventGI; // @offset $140
+    procedure Clear; override; // @addr $4B26CC
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4B2C3C
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4B2B78 @ida "void __usercall $name(TSBPathGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure OnMouseEnter; override; // @addr $4B2A5C
+    procedure OnMouseLeave; override; // @addr $4B2A70
+    procedure OnActivate; override; // @addr $4B2A24
+    procedure OnDeactivate; override; // @addr $4B2A40
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4B2A84 @ida "void __usercall $name(TSBPathGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4B2B44 @ida "void __usercall $name(TSBPathGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4B2C70
     constructor Create(Owner: TObjectGI); // @addr $4B2600 @ida "TSBPathGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $4B2698 @ida "void __usercall $name(TSBPathGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr $4B26CC
     procedure SetImagePath(Path: WideString); // @addr $4B270C
     procedure SetPositionValue(Value: Integer); // @addr $4B27C4
     procedure UpdateThumbPosition; // @addr $4B285C
     function PositionFromPointIndex(Index: Integer): Integer; // @addr $4B290C
     function FindClosestPoint(Point: TPoint; var DistanceSquared: Integer): Integer; // @addr $4B297C @ida "int __usercall $name@<eax>(TSBPathGI *Self@<eax>, TPoint *Point@<edx>, int *DistanceSquared@<ecx>);"
-    procedure OnActivate; override; // @addr $4B2A24
-    procedure OnDeactivate; override; // @addr $4B2A40
-    procedure OnMouseEnter; override; // @addr $4B2A5C
-    procedure OnMouseLeave; override; // @addr $4B2A70
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4B2A84 @ida "void __usercall $name(TSBPathGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4B2B78 @ida "void __usercall $name(TSBPathGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4B2B44 @ida "void __usercall $name(TSBPathGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4B2C3C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4B2C70
     procedure LoadPathProperties(Block: TBlockParEC); // @addr $4B2C98
   end;
 
+{$IFDEF DECOMP_METADATA}
+
+type
+  TSBPathPointsGI = array of TPoint;
+{$ENDIF}
+
 implementation
 
-uses Classes, SysUtils, GI_Main;
+uses GR_Main, Classes, SysUtils, GI_Main;
 
 { @routine $4B2600 TSBPathGI_Create }
 constructor TSBPathGI.Create(Owner: TObjectGI);

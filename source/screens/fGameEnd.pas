@@ -14,25 +14,22 @@ type
     BackgroundTimer: PCallbackTimerGI; // @offset $DC
     BackgroundScrollOffset: Integer; // @offset $E0
 
+    procedure OnOpen; override; // @addr $54FDA0
+    procedure OnClose; override; // @addr $55184C
+    procedure SelectMusic; override; // @addr $551CC8
+    procedure InitializeLayout; override; // @addr $54EB3C
+
     procedure ScrollBackground(Timer: PCallbackTimerGI; UserData: Integer); // @addr $5518E8
     procedure ScrollEndingText(Timer: PCallbackTimerGI; UserData: Integer); // @addr $5519AC
     procedure ContinueClicked(Sender: TObjectGI); // @addr $551AB4
     procedure LoadClicked(Sender: TObjectGI); // @addr $551B58
     procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr $551BC8
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $551C60
-
-    procedure OnOpen; override; // @addr $54FDA0
-    procedure OnClose; override; // @addr $55184C
-    procedure SelectMusic; override; // @addr $551CC8
-    procedure InitializeLayout; override; // @addr $54EB3C
   end;
 
 implementation
 
-uses aGalaxyStruct, Classes, Windows, SysUtils, EC_Str, EC_Struct, GI_Main, GI_Frame,
-  GI_Image, GI_Label, GI_GraphButton, GI_GraphBuf, GR_Main, GR_Music,
-  Globals, GlobalsV, aMyFunction, aPlayer, aGalaxy, aGalaxyEvent,
-  fScore, fAbout, fSaveManager, ThreadCalc, SimpleSteamApi, Achievements;
+uses aConst, aSaveLoad, aGalaxyStruct, Classes, Windows, SysUtils, EC_Str, EC_Struct, GI_Main, GI_Frame, GI_Image, GI_Label, GI_GraphButton, GI_GraphBuf, GR_Main, GR_Music, Globals, GlobalsV, aMyFunction, aPlayer, aGalaxy, aGalaxyEvent, fScore, fAbout, fSaveManager, ThreadCalc, SimpleSteamApi, Achievements;
 
 { @routine $54EB3C TfGameEnd_InitializeLayout }
 procedure TfGameEnd.InitializeLayout;

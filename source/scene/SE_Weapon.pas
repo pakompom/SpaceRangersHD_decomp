@@ -19,6 +19,7 @@ type
     AtTarget: Boolean; // @offset $24
     AutoAnimation: Boolean; // @offset $25
     LoopAnimation: Boolean; // @offset $26
+    Gap27: array[0..0] of Byte; { @offset 39 }
     SkipTime: Integer; // @offset $28
   end;
 
@@ -32,11 +33,13 @@ type
     SourcePoint: TPointF; // @offset $18
     TargetPoint: TPointF; // @offset $20
     Started: Boolean; // @offset $28
+    Gap29: array[0..2] of Byte; { @offset 41 }
     LeftTime: Integer; // @offset $2C
     Direction: Single; // @offset $30
     AnimationInterval: Integer; // @offset $34
     AnimationCountdown: Integer; // @offset $38
     BeforeEnd: Boolean; // @offset $3C
+    Gap3D: array[0..2] of Byte; { @offset 61 }
 
     constructor Create(AEffectIndex: Integer; AOwner: TObjectGI); // @addr $7D8404 @ida "TWeaponEffect *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, int AEffectIndex@<ecx>, TObjectGI *AOwner@<^0>);"
     destructor Destroy; override; // @addr $7D85B8 @ida "void __usercall $name(TWeaponEffect *Self@<eax>, __int8 DestroyFlags@<dl>);"
@@ -58,10 +61,12 @@ type
     ShotSoundPath: WideString; // @offset $4C
     HitSoundPath: WideString; // @offset $50
     PlayShotSound: Boolean; // @offset $54
+    Gap55: array[0..2] of Byte; { @offset 85 }
     SourceObject: TObjectSE; // @offset $58
     TargetObject: TObjectSE; // @offset $5C
     HitDamage: Integer; // @offset $60
     TargetDestroyed: Boolean; // @offset $64
+    Gap65: array[0..2] of Byte; { @offset 101 }
     DestructionEffect: Integer; // @offset $68
     DestructionFrameInterval: Integer; // @offset $6C
     DestructionDetachStep: Integer; // @offset $70
@@ -77,22 +82,25 @@ type
     ExtraDestructionAnimations: array[0..5] of TgaiGI; // @offset $98
     DamageLabel: TLabelGI; // @offset $B0
     ImmediateDestruction: Boolean; // @offset $B4
+    GapB5: array[0..2] of Byte; { @offset 181 }
     DestructionAlpha: Single; // @offset $B8
     DestructionAlphaStep: Single; // @offset $BC
     DamageLabelPoint: TPointF; // @offset $C0
+    GapC8: array[0..0] of Byte; { @offset 200 }
     ProjectileFinished: Boolean; // @offset $C9
+    GapCA: array[0..1] of Byte; { @offset 202 }
     StepIndex: Integer; // @offset $CC
     ShotVisual: Integer; // @offset $D0
-    destructor Destroy; override; // @addr $7D50CC @ida "void __usercall $name(TWeaponSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    function GetTargetPoint: TPointF; // @addr $7D7640 @ida "void __usercall $name(TWeaponSE *Self@<eax>, TPointF *Result@<edx>);"
-    function GetSourcePoint: TPointF; // @addr $7D76DC @ida "void __usercall $name(TWeaponSE *Self@<eax>, TPointF *Result@<edx>);"
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7D821C
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7D5128
     procedure DetachFromSpace; override; // @addr $7D7488
     procedure Advance; override; // @addr $7D779C
-    procedure SetHit(Color, Damage: Integer; Destroyed, PlaySound: Boolean); // @addr $7D75D4
-    procedure SetEndpoints(Source, Target: TObjectSE); // @addr $7D7610 Retains both scene references.
-    constructor Create(const GraphKey: WideString; UnusedPosition: TPoint; ShotVisual, Variant: Integer); // @addr 0x7D4F5C @ida "TWeaponSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^8>, int ShotVisual@<^4>, int Variant@<^0>);" @note "Stores visual/variant and appends them to GraphKey. Position is passed through the base constructor."
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7D821C
+    constructor Create(const GraphKey: WideString; UnusedPosition: TPoint; ShotVisual: Integer; Variant: Integer); // @addr 0x7D4F5C @ida "TWeaponSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^8>, int ShotVisual@<^4>, int Variant@<^0>);" @note "Stores visual/variant and appends them to GraphKey. Position is passed through the base constructor."
+    destructor Destroy; override; // @addr $7D50CC @ida "void __usercall $name(TWeaponSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure SetHit(Color: Integer; Damage: Integer; Destroyed: Boolean; PlaySound: Boolean); // @addr $7D75D4
+    procedure SetEndpoints(Source: TObjectSE; Target: TObjectSE); // @addr $7D7610 Retains both scene references.
+    function GetTargetPoint: TPointF; // @addr $7D7640 @ida "void __usercall $name(TWeaponSE *Self@<eax>, TPointF *Result@<edx>);"
+    function GetSourcePoint: TPointF; // @addr $7D76DC @ida "void __usercall $name(TWeaponSE *Self@<eax>, TPointF *Result@<edx>);"
   end;
 
 // The owner-color helper's original unit ownership is unresolved.
@@ -101,11 +109,7 @@ procedure InitializeWeaponVisualResources; // @addr $7D95A4
 
 implementation
 
-uses Classes, Math, SysUtils, EC_Str, aMyFunction, GI_Main, GR_Main, Globals, GlobalsV, GR_Sound, SE_Ship2, SE_Ruins,
-  GI_PSWeapon01Laser, GI_PSWeapon02FragCannon, GI_PSWeapon03Lezka, GI_PSWeapon05Treton, GI_PSWeapon06Phaser,
-  GI_PSWeapon07Blaster, GI_PSWeapon08ECutter, GI_PSWeapon09MResonator, GI_PSWeapon10AVision, GI_PSWeapon11Desintegrator,
-  GI_PSWeapon12Turbogravir, GI_PSWeapon13IMHO, GI_PSWeapon14Vertix, GI_PSWeapon16Esodafer, GI_PSWeapon17Kafacitor,
-  GI_PSMissileHit, GI_RadialEffect, GI_PDTurretWeapon, GI_PSEyes;
+uses Classes, Math, SysUtils, EC_Str, aMyFunction, GI_Main, GR_Main, Globals, GlobalsV, GR_Sound, SE_Ship2, SE_Ruins, GI_PSWeapon01Laser, GI_PSWeapon02FragCannon, GI_PSWeapon03Lezka, GI_PSWeapon05Treton, GI_PSWeapon06Phaser, GI_PSWeapon07Blaster, GI_PSWeapon08ECutter, GI_PSWeapon09MResonator, GI_PSWeapon10AVision, GI_PSWeapon11Desintegrator, GI_PSWeapon12Turbogravir, GI_PSWeapon13IMHO, GI_PSWeapon14Vertix, GI_PSWeapon16Esodafer, GI_PSWeapon17Kafacitor, GI_PSMissileHit, GI_RadialEffect, GI_PDTurretWeapon, GI_PSEyes;
 
 { @routine $7D4F5C TWeaponSE_Create }
 constructor TWeaponSE.Create(const GraphKey: WideString; UnusedPosition: TPoint; ShotVisual, Variant: Integer);

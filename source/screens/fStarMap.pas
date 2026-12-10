@@ -8,6 +8,7 @@ uses Classes, EC_BlockPar, EC_Struct, GI_Circle, GI_GraphBuf, GI_GraphButton, GI
 type
   TStarMapMode = (smmInactive=0, smmOrders=1, smmTurnFilm=2); // @size 0x1
   TStarMapResumeMode = (smrNormal=0, smrOrders=1, smrTurnFilm=2, smrWaitForTurn=3); // @size 0x1
+  {$Z4}
   TStarMapPathKind = (smpNone=0, smpAsteroid=1, smpShip=2); // @size 0x4
   TStarMapReservedEntry = packed record // @size $08 Native anonymous array element size; no element accesses found in the indexed screen methods.
     Data: array[0..7] of Byte; // @offset $00
@@ -22,7 +23,9 @@ type
     ScrollRightHeld: Boolean; // @offset 0xDB
     ScrollUpHeld: Boolean; // @offset 0xDC
     ScrollDownHeld: Boolean; // @offset 0xDD
+    GapDE: array[0..1] of Byte; { @offset 222 }
     CenterShipButton: TGraphButtonGI; // @offset 0xE0
+    GapE4: array[0..3] of Byte; { @offset 228 }
     TerronFadeImage: TObjectGI; // @offset 0xE8
     LargeHelpBuffer: TGraphBufGI; // @offset 0xEC
     LargeHelpText: WideString; // @offset 0xF0
@@ -33,6 +36,7 @@ type
     PlanetBattleState: Integer; // @offset 0x104
     DisplayedObject: TObject; // @offset 0x108
     SuppressMiddleFollowCycle: Boolean; // @offset $10C Left-button selection sets this for a newly selected follow target.
+    Gap10D: array[0..2] of Byte; { @offset 269 }
     SpaceEffectsTimer: PCallbackTimerGI; // @offset 0x110
     CursorObject: TObject; // @offset 0x114
     MapScrollTimer: PCallbackTimerGI; // @offset 0x118
@@ -42,6 +46,7 @@ type
     SelectedWeapons: array[0..4] of Boolean; // @offset 0x122
     InterceptorSelectionActive: Boolean; // @offset 0x127
     CustomSelectionActive: Boolean; // @offset 0x128
+    Gap129: array[0..2] of Byte; { @offset 297 }
     CustomSelectionItem: TItem; // @offset 0x12C
     CustomSelectionInfoName: WideString; // @offset 0x130
     CustomSelectionRadius: Integer; // @offset 0x134
@@ -51,6 +56,7 @@ type
     CustomSelectionSuccessText: WideString; // @offset 0x144
     CustomSelectionOutOfRangeText: WideString; // @offset 0x148
     CustomSelectionFailureText: WideString; // @offset 0x14C
+    Gap150: array[0..3] of Byte; { @offset 336 }
     MinimapPathKind: TStarMapPathKind; // @offset 0x154
     WeaponPanel: TPanelGI; // @offset 0x158
     WeaponPanelRestTop: Integer; // @offset 0x15C
@@ -63,6 +69,7 @@ type
     SpacePanelTarget: Integer; // @offset 0x178
     SpacePanelTimer: PCallbackTimerGI; // @offset 0x17C
     AnimateSpacePanelOnResume: Boolean; // @offset 0x180
+    Gap181: array[0..2] of Byte; { @offset 385 }
     DeferredEndTurnTimer: PCallbackTimerGI; // @offset 0x184
     PathAsteroid: TAsteroid; // @offset 0x188
     FilmFrameTimer: PCallbackTimerGI; // @offset 0x18C
@@ -85,9 +92,11 @@ type
     FilmCameraShakeOffset: TPointF; // @offset 0x1CC
     FilmCameraSpeed: Single; // @offset 0x1D4
     FilmCameraMoving: Boolean; // @offset 0x1D8
+    Gap1D9: array[0..2] of Byte; { @offset 473 }
     ReservedEntries1: array of TStarMapReservedEntry; // @offset $1DC 250 entries; native RTTI $7A5B74. Allocated/freed, purpose unresolved.
     ReservedEntries2: array of TStarMapReservedEntry; // @offset $1E0 250 entries; native RTTI $7A5B98. Allocated/freed, purpose unresolved.
     ReservedFilmState1E4: Integer; // @offset $1E4 Cleared at film start/restart; no reads found.
+    Gap1E8: array[0..3] of Byte; { @offset 488 }
     TrailingEffectSteps: Integer; // @offset 0x1EC
     DisplayedFilmObject: TObjectSE; // @offset 0x1F0
     MapControls: TPanelGI; // @offset 0x1F4
@@ -119,10 +128,8 @@ type
     HitObjectSize: TPoint; // @offset 0x28C
     BattleMusicSelected: Boolean; // @offset 0x294
     EndTurnAfterOpen: Boolean; // @offset 0x295
+    Gap296: array[0..1] of Byte; { @offset 662 }
     PendingSceneObjects: TList; // @offset 0x298
-
-    constructor Create; // @addr 0x7A5CA0 @ida "TfStarMap *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x7A5D78 @ida "void __usercall $name(TfStarMap *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure DrawFrame; override; // @addr 0x7ADBA0
     procedure OnOpen; override; // @addr 0x7A7778
     procedure OnClose; override; // @addr 0x7A86C8
@@ -131,17 +138,9 @@ type
     procedure InitializeLayout; override; // @addr 0x7A605C
     procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x7BD4A4
     procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x7C8928
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x7A9AE0
-    procedure ClearPathOverlay(PlayerPath: Boolean); // @addr 0x7ABABC
-    procedure RefreshScoreModsLabel; // @addr 0x7AA44C
 
-    procedure ProcessTurnFilm; // @addr 0x7BEF24
-    procedure AdvanceFilmFrame(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x7BFB44
-    procedure UpdateTurnCalculation(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x7BFCB0
-    procedure StartTurnFilm; // @addr 0x7BE710
-    procedure StopTurnFilm(StopTurnProcessing: Boolean); // @addr 0x7BEB60
-    procedure RestartTurnFilm; // @addr 0x7BEC70
-    procedure OpenFilmHistoryClicked(Sender: TObjectGI); // @addr 0x7AA400
+    constructor Create; // @addr 0x7A5CA0 @ida "TfStarMap *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x7A5D78 @ida "void __usercall $name(TfStarMap *Self@<eax>, __int8 DestroyFlags@<dl>);"
 
     function GetMapCenter: TPoint; // @addr 0x7A5E1C @ida "void __usercall $name(TfStarMap *Self@<eax>, TPoint *Result@<edx>);"
     procedure SetMapCenterManually(Point: TPoint); // @addr 0x7A5E88 @ida "void __usercall $name(TfStarMap *Self@<eax>, TPoint *Point@<edx>);" @note "Disables automatic film-camera following."
@@ -152,10 +151,14 @@ type
     procedure SaveSpaceImageState(SpaceImage: TSpaceImgGI); // @addr 0x7A9898
     procedure SaveSpaceBackground; // @addr 0x7A9A54
     procedure DeferredEndTurn(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x7A9A98
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x7A9AE0
     procedure MapKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x7A9DCC
     procedure MapKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr 0x7AA348
+    procedure OpenFilmHistoryClicked(Sender: TObjectGI); // @addr 0x7AA400
+    procedure RefreshScoreModsLabel; // @addr 0x7AA44C
     procedure BuildShipPathOverlay(Ship: TShip; DelayEndImage: Boolean; InitialImagePath: WideString); // @addr 0x7AA930 @note "May rebuild the ship movement path and update its order destination."
     procedure UpdatePathEndImage(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x7ABA14
+    procedure ClearPathOverlay(PlayerPath: Boolean); // @addr 0x7ABABC
     procedure ShowAsteroidPath(Asteroid: TAsteroid); // @addr 0x7ABC28
     procedure ClearAsteroidPath; // @addr 0x7ABEC8
     procedure ClearPartnerButtons; // @addr 0x7ABF70
@@ -219,6 +222,13 @@ type
     procedure UpdateSpacePanelPosition; // @addr 0x7BE188
     procedure AnimateSpacePanel(Target: Integer); // @addr 0x7BE278 @note "Stores the signed animation direction."
     procedure AdvanceSpacePanel(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x7BE2EC
+    procedure StartTurnFilm; // @addr 0x7BE710
+    procedure StopTurnFilm(StopTurnProcessing: Boolean); // @addr 0x7BEB60
+    procedure RestartTurnFilm; // @addr 0x7BEC70
+
+    procedure ProcessTurnFilm; // @addr 0x7BEF24
+    procedure AdvanceFilmFrame(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x7BFB44
+    procedure UpdateTurnCalculation(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x7BFCB0
     procedure BreakTurnClicked(Sender: TObjectGI); // @addr 0x7BFDF8
     procedure UpdateFilmCamera; // @addr 0x7BFEB8
     procedure CenterFilmShipClicked(Sender: TObjectGI); // @addr 0x7C07CC
@@ -235,16 +245,15 @@ type
     procedure TerronTransformationFinished(Sender: TObjectGI); // @addr 0x7C8878
   end;
 
-function GetTurnFilmFrameInterval(Activity: Integer): Integer; // @addr 0x7BE69C @note "Returns milliseconds, adjusted by the configured film speed."
-
 var
   PanelSlideCurve: array[0..15] of Single = (0, 0.033, 0.112, 0.269, 0.456, 0.675, 0.882, 1.023, 1.09, 1.127, 1.129, 1.111, 1.064, 1.036, 1.011, 1); // @addr $87C214
   FilmCameraLookAheadSteps: Integer = 30; // @addr $87C254
 
+function GetTurnFilmFrameInterval(Activity: Integer): Integer; // @addr 0x7BE69C @note "Returns milliseconds, adjusted by the configured film speed."
+
 implementation
 
-uses Globals, GlobalsV, SE_Process, GR_Main, ThreadCalc, aCalc, aPlayer, EC_Str,
-  GI_GAI, aEFilmEnd, aMyFunction, fLoad, fFilmFile, Windows, Messages, GI_MultiImage, aGalaxyStruct, aScript, fShip2, SysUtils, GR_DX, GR_Rect, SE_Hole, aKling, GR_Gi, aRanger, fGalaxy2, fSaveManager, GI_MessageBox, aConst, aPlanet, aRuins, Robot, aSaveLoad, fLoadRobot, GI_StarFieldImg, Math, Achievements, EC_Mem, aMissile, SE_Missile, SE_Ship2, SE_Container, SE_Ruins, SE_Asteroid, SE_Planet, SE_Star, aEObjInfo, aPirate, aPath, fTalk, fGoodsShop2, aTranclucator, ab_MainForm;
+uses EC_Cache, GI_GI, GI_Main, Globals, GlobalsV, SE_Process, GR_Main, ThreadCalc, aCalc, aPlayer, EC_Str, GI_GAI, aEFilmEnd, aMyFunction, fLoad, fFilmFile, Windows, Messages, GI_MultiImage, aGalaxyStruct, aScript, fShip2, SysUtils, GR_DX, GR_Rect, SE_Hole, aKling, GR_gi, aRanger, fGalaxy2, fSaveManager, GI_MessageBox, aConst, aPlanet, aRuins, Robot, aSaveLoad, fLoadRobot, GI_StarFieldImg, Math, Achievements, EC_Mem, aMissile, SE_Missile, SE_Ship2, SE_Container, SE_Ruins, SE_Asteroid, SE_Planet, SE_Star, aEObjInfo, aPirate, aPath, fTalk, fGoodsShop2, aTranclucator, ab_MainForm;
 
 { @routine $7A5CA0 TfStarMap_Create }
 constructor TfStarMap.Create;

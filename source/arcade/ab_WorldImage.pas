@@ -24,27 +24,29 @@ type
     FrontDepth: Single; // @offset $2C
     BackDepth: Single; // @offset $30
     Dirty: Boolean; // @offset $34
+    Gap35: array[0..2] of Byte; { @offset 53 }
     FrameMode: Integer; // @offset $38  afm* behavior when refreshed; stored as an Integer.
     LoopAnimation: Boolean; // @offset $3C
     Finished: Boolean; // @offset $3D
     StopAnimation: Boolean; // @offset $3E
+    Gap3F: array[0..0] of Byte; { @offset 63 }
   end;
-
-procedure ab_WorldImage_Clear; // @addr $68C108
-function ab_WorldImage_Add: PabWorldImage; // @addr $68C13C @note "Allocates and links a node owned by the world list."
-procedure ab_WorldImage_Delete(Entry: PabWorldImage); // @addr $68C204
-function ab_WorldImage_Create(Position: TVector3D; const FrontPath, BackPath: WideString; StopAnimation: Boolean): PabWorldImage; // @addr $68C2AC @ida "TabWorldImage *__userpurge $name@<eax>(TVector3D *Position@<eax>, unsigned __int16 *FrontPath@<edx>, unsigned __int16 *BackPath@<ecx>, bool StopAnimation@<^0>);"
-procedure ab_WorldImage_Set(Entry: PabWorldImage; Position: TVector3D; const FrontPath, BackPath: WideString); // @addr $68C350 @ida "void __userpurge $name(TabWorldImage *Entry@<eax>, TVector3D *Position@<edx>, unsigned __int16 *FrontPath@<ecx>, unsigned __int16 *BackPath@<^0>);"
-procedure ab_WorldImage_SetPosition(Entry: PabWorldImage; Position: TVector3D); // @addr $68C3D8 @ida "void __usercall $name(TabWorldImage *Entry@<eax>, TVector3D *Position@<edx>);"
-procedure ab_WorldImage_SetDepth(Entry: PabWorldImage; FrontDepth, BackDepth: Single); // @addr $68C408 @ida "void __userpurge $name(TabWorldImage *Entry@<eax>, float FrontDepth@<^4>, float BackDepth@<^0>);"
-procedure ab_WorldImage_SetFrameMode(Entry: PabWorldImage; Value: Integer); // @addr $68C430
-procedure ab_WorldImage_SetLooping(Entry: PabWorldImage; Value: Boolean); // @addr $68C44C
-procedure ab_WorldImage_Update; // @addr $68C474
 
 var
   WorldImageHeap: Cardinal = 0; // @addr $87B83C
   FirstWorldImage: PabWorldImage = nil; // @addr $87B840
   LastWorldImage: PabWorldImage = nil; // @addr $87B844
+
+procedure ab_WorldImage_Clear; // @addr $68C108
+function ab_WorldImage_Add: PabWorldImage; // @addr $68C13C @note "Allocates and links a node owned by the world list."
+procedure ab_WorldImage_Delete(Entry: PabWorldImage); // @addr $68C204
+function ab_WorldImage_Create(Position: TVector3D; const FrontPath: WideString; const BackPath: WideString; StopAnimation: Boolean): PabWorldImage; // @addr $68C2AC @ida "TabWorldImage *__userpurge $name@<eax>(TVector3D *Position@<eax>, unsigned __int16 *FrontPath@<edx>, unsigned __int16 *BackPath@<ecx>, bool StopAnimation@<^0>);"
+procedure ab_WorldImage_Set(Entry: PabWorldImage; Position: TVector3D; const FrontPath: WideString; const BackPath: WideString); // @addr $68C350 @ida "void __userpurge $name(TabWorldImage *Entry@<eax>, TVector3D *Position@<edx>, unsigned __int16 *FrontPath@<ecx>, unsigned __int16 *BackPath@<^0>);"
+procedure ab_WorldImage_SetPosition(Entry: PabWorldImage; Position: TVector3D); // @addr $68C3D8 @ida "void __usercall $name(TabWorldImage *Entry@<eax>, TVector3D *Position@<edx>);"
+procedure ab_WorldImage_SetDepth(Entry: PabWorldImage; FrontDepth: Single; BackDepth: Single); // @addr $68C408 @ida "void __userpurge $name(TabWorldImage *Entry@<eax>, float FrontDepth@<^4>, float BackDepth@<^0>);"
+procedure ab_WorldImage_SetFrameMode(Entry: PabWorldImage; Value: Integer); // @addr $68C430
+procedure ab_WorldImage_SetLooping(Entry: PabWorldImage; Value: Boolean); // @addr $68C44C
+procedure ab_WorldImage_Update; // @addr $68C474
 
 implementation
 

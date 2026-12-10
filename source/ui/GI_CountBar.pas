@@ -19,31 +19,32 @@ type
     BeforeThumbImage: TImageGI; // @offset 0x140
     ThumbButton: TGraphButtonGI; // @offset 0x144
     MarkerImage: TImageGI; // @offset 0x148
+    Gap14C: array[0..3] of Byte; { @offset 332 }
     PositionChangedCallback: TObjectNotifyEventGI; // @offset $150
     RepeatTimer: PCallbackTimerGI; // @offset 0x158
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A503C
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr 0x4A4CA0 @ida "void __usercall $name(TCountBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure OnMouseEnter; override; // @addr 0x4A4E08
+    procedure OnMouseLeave; override; // @addr 0x4A4E1C
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr 0x4A4E30 @ida "void __usercall $name(TCountBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr 0x4A4FE8 @ida "void __usercall $name(TCountBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4A5070
 
     constructor Create(Owner: TObjectGI); // @addr 0x4A4330 @ida "TCountBarGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4A44CC @ida "void __usercall $name(TCountBarGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SetRange(MinValue, MaxValue: Integer); // @addr 0x4A4608
+    procedure SetRange(MinValue: Integer; MaxValue: Integer); // @addr 0x4A4608
     procedure SetPositionInternal(Value: Integer); // @addr 0x4A46C8 @note "Clamps without invoking PositionChangedCallback."
-    procedure SetPosition(Value: Integer); reintroduce; // @addr 0x4A475C @note "Notifies only while Active and when the requested value differs from the previous position."
+    procedure SetPosition(Value: Integer); // @addr 0x4A475C @note "Notifies only while Active and when the requested value differs from the previous position."
     procedure UpdateLayout; // @addr 0x4A4814
     procedure AutoRepeat(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x4A4B04
     procedure DecreasePressed(Sender: TObjectGI); // @addr 0x4A4BA0
     procedure IncreasePressed(Sender: TObjectGI); // @addr 0x4A4C20
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr 0x4A4CA0 @ida "void __usercall $name(TCountBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr 0x4A4E30 @ida "void __usercall $name(TCountBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr 0x4A4FE8 @ida "void __usercall $name(TCountBarGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure OnMouseEnter; override; // @addr 0x4A4E08
-    procedure OnMouseLeave; override; // @addr 0x4A4E1C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A503C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4A5070
     procedure LoadCountBarProperties(Block: TBlockParEC); // @addr 0x4A5098
   end;
 
 implementation
 
-uses Classes, EC_Struct, GI_Main;
+uses GR_Main, Classes, EC_Struct, GI_Main;
 
 { @routine $4A4330 TCountBarGI_Create }
 constructor TCountBarGI.Create(Owner: TObjectGI);

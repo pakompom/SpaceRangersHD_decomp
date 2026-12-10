@@ -14,17 +14,17 @@ type
     Phase: Integer; // @offset $B8  0 parent, 1 parent explosion, 2 child, 3 child explosion.
     ExpireTick: Integer; // @offset $BC
     Partner: TabW17; // @offset $C0
+    procedure Advance; override; // @addr $55B2A4
+    procedure UpdateVisuals; override; // @addr $55B748
     constructor Create; // @addr $55AF18 @ida "TabW17 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $55AFA0 @ida "void __usercall $name(TabW17 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Launch(Owner: TabObject; Amount: Integer); // @addr $55B014 @ida "void __usercall $name(TabW17 *Self@<eax>, TabObject *Owner@<edx>, int Amount@<ecx>);"
     procedure LaunchPartner(Other: TabW17; Owner: TabObject; Amount: Integer); // @addr $55B164 @ida "void __userpurge $name(TabW17 *Self@<eax>, TabW17 *Other@<edx>, TabObject *Owner@<ecx>, int Amount@<^0>);"
-    procedure Advance; override; // @addr $55B2A4
-    procedure UpdateVisuals; override; // @addr $55B748
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
 { @routine $55AF18 TabW17_Create }
 constructor TabW17.Create;

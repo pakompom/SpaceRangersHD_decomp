@@ -7,6 +7,7 @@ interface
 uses EC_Struct, GI_MessageLoop, GI_PSWeapon, Types;
 
 type
+  PEyesLine = ^TEyesLine;
   PEyesParticle = ^TEyesParticle;
   TEyesParticle = record // @size $2C
     Prev: PEyesParticle; // @offset $00
@@ -15,17 +16,20 @@ type
     Position: TPointF; // @offset $10
     Color: Word; // @offset $18
     Alpha: Byte; // @offset $1A
+    Gap1B: array[0..0] of Byte; { @offset 27 }
     Velocity: TPointF; // @offset $1C
     State: Byte; // @offset $24
+    Gap25: array[0..2] of Byte; { @offset 37 }
     Countdown: Integer; // @offset $28
   end;
-  PEyesLine = ^TEyesLine;
   TEyesLine = packed record // @size $9C
     Next: PEyesLine; // @offset $00
+    Gap4: array[0..3] of Byte; { @offset 4 }
     First: TPoint; // @offset $08
     Last: TPoint; // @offset $10
     Color: Word; // @offset $18
     // Other native line-cache fields are unused by this renderer.
+    Gap1A: array[0..128] of Byte; { @offset 26 }
     Alpha: Byte; // @offset $9B
   end;
 
@@ -40,27 +44,27 @@ type
     PrimaryColor: Word; // @offset $154
     SecondaryColor: Word; // @offset $156
     BeamTicks: Integer; // @offset $158
+    procedure UpdateHitTestBounds; override; // @addr $4EE7A0
+    procedure SetPosition(Position: TPoint); override; // @addr $4EE3EC @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $4EE800 @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TRect *Result@<edx>);"
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4EE990 @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Invalidate; override; // @addr $4EE984 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4EEE9C @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EE430 @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4EEC6C
 
     constructor Create(Owner: TObjectGI); // @addr $4EE298 @ida "TPSEyesGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $4EE398 @ida "void __usercall $name(TPSEyesGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SetPosition(Position: TPoint); override; // @addr $4EE3EC @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EE430 @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TPoint *Point@<edx>);"
     procedure UpdateProjectionBounds; // @addr $4EE484
-    procedure UpdateHitTestBounds; override; // @addr $4EE7A0
-    function GetLocalBounds: TRect; override; // @addr $4EE800 @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PEyesParticle; // @addr $4EE864
     procedure ClearParticles; // @addr $4EE8DC
     procedure ClearLines; // @addr $4EE930
     procedure EmitBurst(Point: TPoint; Radius: Integer); // @addr $4EEA74 @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TPoint *Point@<edx>, int Radius@<ecx>);"
-    procedure Invalidate; override; // @addr $4EE984 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4EE990 @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4EEC6C
-    procedure Draw(ClipRect: TRect); override; // @addr $4EEE9C @ida "void __usercall $name(TPSEyesGI *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 implementation
 
-uses SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4EE298 TPSEyesGI_Create }
 constructor TPSEyesGI.Create(Owner: TObjectGI);

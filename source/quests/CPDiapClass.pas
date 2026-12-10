@@ -7,8 +7,8 @@ uses EC_Buf, EC_Struct, ValueListClass;
 
 type
   TCPDiapazone = class(TObjectEx) // @size 0x10
-  public
     // Owned Delphi dynamic arrays, indexed 0..RangeCount-1; inclusive bounds.
+  public
     RangeStarts: array of Int64; // @offset 0x04
     RangeEnds: array of Int64; // @offset 0x08
     RangeCount: Integer; // @offset 0x0C
@@ -17,17 +17,17 @@ type
     destructor Destroy; override; // @addr 0x4D9BBC @ida "void __usercall $name(TCPDiapazone *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr 0x4D9BF8
     procedure LoadFromReader(Reader: TBufEC); // @addr 0x4D9C4C
-    procedure LoadFromText(Text: WideString); // @addr 0x4DA55C @note "Accepts [a..b;c] or [ahb;c]. Endpoints beyond +/-200000000 can expand intervals unexpectedly; '..' normalization can overread."
+    function GetMinimum: Int64; // @addr 0x4D9C90 @ida "__int64 __usercall $name@<edx:eax>(TCPDiapazone *Self@<eax>);" @note "Requires at least one range."
+    function GetMaximum: Int64; // @addr 0x4D9D08 @ida "__int64 __usercall $name@<edx:eax>(TCPDiapazone *Self@<eax>);" @note "Requires at least one range."
+    function GetRandomValue: Integer; // @addr 0x4D9DA4 @note "Zero when empty. Sampling weights overlaps repeatedly; lengths and results are 32-bit."
+    function Contains(Value: Extended): Boolean; // @addr 0x4D9F58 @ida "bool __userpurge $name@<al>(TCPDiapazone *Self@<eax>, _TBYTE Value@<^0>);" @note "Rounds with System.Round first."
+    function ToText: WideString; // @addr 0x4D9FDC @ida "void __usercall $name(TCPDiapazone *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Uses [ahb;c] and signed low 32-bit endpoints; empty output is '['."
     procedure LoadFromValues(var Source: TValuesList); // @addr 0x4DA138 @note "Ignores Source.AcceptListed."
     procedure Assign(var Source: TCPDiapazone); // @addr 0x4DA1F8
     procedure Append(var Source: TCPDiapazone); // @addr 0x4DA2BC @note "Preserves overlapping and duplicate ranges."
-    procedure AddRange(MinValue, MaxValue: Int64); // @addr 0x4DA3B0 @ida "void __userpurge $name(TCPDiapazone *Self@<eax>, __int64 MinValue@<^8>, __int64 MaxValue@<^0>);" @note "Swaps reversed bounds; does not merge ranges."
+    procedure AddRange(MinValue: Int64; MaxValue: Int64); // @addr 0x4DA3B0 @ida "void __userpurge $name(TCPDiapazone *Self@<eax>, __int64 MinValue@<^8>, __int64 MaxValue@<^0>);" @note "Swaps reversed bounds; does not merge ranges."
     procedure AddValue(Value: Extended); // @addr 0x4DA474 @ida "void __userpurge $name(TCPDiapazone *Self@<eax>, _TBYTE Value@<^0>);" @note "Truncates to Int64; caught conversion errors preserve existing ranges."
-    function GetMinimum: Int64; // @addr 0x4D9C90 @ida "__int64 __usercall $name@<edx:eax>(TCPDiapazone *Self@<eax>);" @note "Requires at least one range."
-    function GetMaximum: Int64; // @addr 0x4D9D08 @ida "__int64 __usercall $name@<edx:eax>(TCPDiapazone *Self@<eax>);" @note "Requires at least one range."
-    function Contains(Value: Extended): Boolean; // @addr 0x4D9F58 @ida "bool __userpurge $name@<al>(TCPDiapazone *Self@<eax>, _TBYTE Value@<^0>);" @note "Rounds with System.Round first."
-    function GetRandomValue: Integer; // @addr 0x4D9DA4 @note "Zero when empty. Sampling weights overlaps repeatedly; lengths and results are 32-bit."
-    function ToText: WideString; // @addr 0x4D9FDC @ida "void __usercall $name(TCPDiapazone *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Uses [ahb;c] and signed low 32-bit endpoints; empty output is '['."
+    procedure LoadFromText(Text: WideString); // @addr 0x4DA55C @note "Accepts [a..b;c] or [ahb;c]. Endpoints beyond +/-200000000 can expand intervals unexpectedly; '..' normalization can overread."
   end;
 
 implementation

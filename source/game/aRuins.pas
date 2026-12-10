@@ -2,8 +2,7 @@ unit aRuins;
 // Unit bracket (inferred): .text 0x006CA3B8..0x006D343F; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
-
-uses EC_BlockPar, EC_Buf, EC_Struct, aGalaxy, aGalaxyStruct, aItem, aMyFunction, aPlanet, aShip;
+uses aConst, EC_BlockPar, EC_Buf, EC_Struct, aGalaxy, aGalaxyStruct, aItem, aMyFunction, aPlanet, aShip;
 
 type
 
@@ -39,31 +38,6 @@ type
     ModernizationSponsor: Boolean; // @offset 0x565  Script.RuinsAllowModernization.
     NoLanding: Boolean; // @offset 0x566
     ShopUpdateMode: TShopUpdateMode; // @offset 0x567
-
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $6D0A08 @slot $54
-    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $6D0E94 @slot $58 @ida "float __userpurge $name@<st0>(TRuins *Self@<eax>, TWeapon *Weapon@<edx>, bool IncludeAdditiveBonuses@<cl>, float BaseDamage@<^0>);"
-    function GetGreetingShipCategory: Byte; override; // @addr $6CD314 @slot 0x30
-    function GetHomeStar: TStar; override; // @addr $6CD33C @slot 0x34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $6CD354 @slot 0x3C
-    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $6D02D4 @slot 0x88
-    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $6D02EC @slot 0x8C
-    function EvaluateAllyRelationAndStrength(Ship: TShip): Boolean; override; // @addr $6D0304 @slot 0x90
-    procedure ProcessCombatDialogue; override; // @addr $6D031C @slot 0xA0
-    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $6D0328 @slot 0xA4
-    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $6D0338 @slot 0xA8
-    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $6D0390 @slot 0xAC
-    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $6D03E4 @slot 0xB0
-    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $6D043C @slot 0xB4
-    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $6D0494 @slot 0xB8
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $6D04E4 @slot 0xBC
-    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $6D09E8 @slot 0x50 @ida "float __userpurge $name@<st0>(TRuins *Self@<eax>, TItem *Item@<edx>, unsigned __int8 PriceMode@<cl>, float Effectiveness@<^0>);"
-    procedure ReactToAttack(Attacker: TShip); override; // @addr $6CFF7C @slot $7C
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $6CFD78 @slot 0x80
-    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr $6CFBF4 @slot 0x94
-
-    constructor Create; // @addr 0x6CA4DC @ida "TRuins *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x6CA57C @ida "void __usercall $name(TRuins *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Init(StationType: TStationType; Star: TStar; TypeNameOverride: WideString); // @addr 0x6CA9E0 @note "Also registers the station in Star. Type 13 inherits ranger-center defaults."
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x6CB31C @slot 0x00
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x6CB4AC @slot 0x04 @note "Requires a fresh instance. FlyToStar temporarily contains a saved star ID."
     procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x6CC4CC @slot 0x08
@@ -73,12 +47,18 @@ type
     procedure NextDay; override; // @addr 0x6CC5C0 @slot 0x18
     procedure NextDayLogic; override; // @addr 0x6CC6C0 @slot 0x1C @calls "0x6CC600"
     procedure AssignWeaponTargetsInStar; override; // @addr 0x6CE5AC @slot 0x20 @note "Targets hostile ships, incoming missiles and nearby asteroids."
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x6CD328 @slot 0x38 @note "Always rcTrader."
     function GetName: WideString; override; // @addr 0x6CD07C @slot 0x24 @ida "void __usercall $name(TRuins *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function GetFullName(const Separator: WideString): WideString; override; // @addr 0x6CD09C @slot 0x28 @ida "void __usercall $name(TRuins *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
-    function GetColoredFullName(const ColorTag: WideString): WideString; // @addr 0x6CD1C0 @ida "void __usercall $name(TRuins *Self@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 **Result@<ecx>);" @note "Uses the station type's alternate localized caption and colors the individual name."
+    function GetGreetingShipCategory: Byte; override; // @addr $6CD314 @slot 0x30
+    function GetHomeStar: TStar; override; // @addr $6CD33C @slot 0x34
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x6CD328 @slot 0x38 @note "Always rcTrader."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $6CD354 @slot 0x3C
     function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x6CD368 @slot 0x40 @note "Always zero."
     procedure RefuelAtLocation; override; // @addr 0x6CD420 @slot 0x48
+    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $6D09E8 @slot 0x50 @ida "float __userpurge $name@<st0>(TRuins *Self@<eax>, TItem *Item@<edx>, unsigned __int8 PriceMode@<cl>, float Effectiveness@<^0>);"
+
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $6D0A08 @slot $54
+    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $6D0E94 @slot $58 @ida "float __userpurge $name@<st0>(TRuins *Self@<eax>, TWeapon *Weapon@<edx>, bool IncludeAdditiveBonuses@<cl>, float BaseDamage@<^0>);"
     procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x6CD450 @slot 0x60 @note "Sponsored stations restore equipment condition without a repair transaction."
     procedure BuildReachablePlanetQueue; override; // @addr 0x6CE564 @slot 0x64 @note "Empty."
     function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x6CE570 @slot 0x68 @note "Always false."
@@ -86,51 +66,70 @@ type
     procedure EngageEnemyShip; override; // @addr 0x6CE5A0 @slot 0x70 @note "Empty."
     function RelationToRanger(Ranger: Pointer): Byte; override; // @addr 0x6CFDA4 @slot 0x74 @note "Floors the stored relation at 50, except for the player when NoLanding is set."
     procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr 0x6CFE20 @slot 0x78 @note "Positive changes receive the ranger's Charisma bonus; stored relation is clamped to 0..100."
+    procedure ReactToAttack(Attacker: TShip); override; // @addr $6CFF7C @slot $7C
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $6CFD78 @slot 0x80
     function RecomputeFearState: Boolean; override; // @addr 0x6D02C0 @slot 0x84 @note "Returns false without changing InFear."
+    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $6D02D4 @slot 0x88
+    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $6D02EC @slot 0x8C
+    function EvaluateAllyRelationAndStrength(Ship: TShip): Boolean; override; // @addr $6D0304 @slot 0x90
+    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr $6CFBF4 @slot 0x94
+    procedure ProcessCombatDialogue; override; // @addr $6D031C @slot 0xA0
+    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $6D0328 @slot 0xA4
+    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $6D0338 @slot 0xA8
+    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $6D0390 @slot 0xAC
+    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $6D03E4 @slot 0xB0
+    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $6D043C @slot 0xB4
+    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $6D0494 @slot 0xB8
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $6D04E4 @slot 0xBC
     procedure RefreshCurrentStanding; override; // @addr 0x6D1320 @slot 0xC4 @note "Script state can force standing 9 or preserve the current value; type 13 has no default assignment."
+    function CanDock(Ship: TShip): Boolean; override; // @addr 0x6D32CC @slot 0xC8
+    function CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean; override; // @addr 0x6D333C @slot 0xCC @note "Clears Response on success; otherwise supplies a refusal message."
 
-    function TryStartAbductionCycle: Boolean; // @addr $6CEA1C
-    function EvaluateLocalForceBalance(Point: TPointF): Single; // @addr $6CF30C @ida "float __usercall $name@<st0>(TRuins *Self@<eax>, TPointF *Point@<edx>);"
-    function EvaluateRelocationPosition(Point: TPointF): Single; // @addr $6CF600 @ida "float __usercall $name@<st0>(TRuins *Self@<eax>, TPointF *Point@<edx>);"
-    procedure TryAbductDepartingShip(Ship: TShip); // @addr $6CED30 @note "May redirect a departing ship to this station during its abduction cycle."
-    procedure ReportAbductionOutcome; // @addr $6CEFFC @note "Posts the native Pirate Clan success/failure message after the station reappears."
-    procedure ReloadWeapons; // @addr 0x6CD598 @note "Sponsored stations gain only one round per weapon; other stations refill to capacity."
+    constructor Create; // @addr 0x6CA4DC @ida "TRuins *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x6CA57C @ida "void __usercall $name(TRuins *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure Init(StationType: TStationType; Star: TStar; TypeNameOverride: WideString); // @addr 0x6CA9E0 @note "Also registers the station in Star. Type 13 inherits ranger-center defaults."
+    function GetColoredFullName(const ColorTag: WideString): WideString; // @addr 0x6CD1C0 @ida "void __usercall $name(TRuins *Self@<eax>, unsigned __int16 *ColorTag@<edx>, unsigned __int16 **Result@<ecx>);" @note "Uses the station type's alternate localized caption and colors the individual name."
     procedure RegenerateSatelliteOffer; // @addr 0x6CD380 @note "Invalidates TargetPlanet on the existing offer."
+    procedure ReloadWeapons; // @addr 0x6CD598 @note "Sponsored stations gain only one round per weapon; other stations refill to capacity."
     procedure RefreshShopInventory; // @addr 0x6CD614 @note "Disabled in modes 1 and 3; otherwise follows the station's weekly schedule after initial setup."
     function CalculateEquipmentShopTargetCount: Integer; // @addr 0x6CD868 @note "Returns 10..18; advances the station RNG state."
     function CountEquipmentShopItems(ItemType: Byte): Integer; // @addr 0x6CD908 @note "Bucket 50 includes all weapon item types 50..68."
-    function FindMostExpensiveShopItem(MinCost, MaxCost: Integer): TItem; // @addr 0x6CD980 @note "Excludes hulls; inclusive cost bounds. Borrowed result, nil when absent."
+    function FindMostExpensiveShopItem(MinCost: Integer; MaxCost: Integer): TItem; // @addr 0x6CD980 @note "Excludes hulls; inclusive cost bounds. Borrowed result, nil when absent."
     function RemoveSimilarShopItem(Item: TEquipment): Boolean; // @addr 0x6CDA1C @note "Frees at most one existing offer matching type and level; never inserts Item. May also compare size when below the target shop count."
     function SelectEquipmentOfferSpecialMicroModule(Item: TEquipment; Planet: TPlanet): Integer; // @addr 0x6CDD00 @note "Returns a zero-based module index or -1; advances the station RNG."
     function SelectHullOfferSpecialMicroModule(Hull: THull; Planet: TPlanet): Integer; // @addr 0x6CDFCC @note "Returns a zero-based module index or -1; advances the station RNG."
     function SelectWeaponOfferSpecialMicroModule(Weapon: TWeapon; Planet: TPlanet): Integer; // @addr 0x6CE298 @note "Returns a zero-based module index or -1; advances the station RNG."
+
+    function TryStartAbductionCycle: Boolean; // @addr $6CEA1C
+    procedure TryAbductDepartingShip(Ship: TShip); // @addr $6CED30 @note "May redirect a departing ship to this station during its abduction cycle."
+    procedure ReportAbductionOutcome; // @addr $6CEFFC @note "Posts the native Pirate Clan success/failure message after the station reappears."
+    function EvaluateLocalForceBalance(Point: TPointF): Single; // @addr $6CF30C @ida "float __usercall $name@<st0>(TRuins *Self@<eax>, TPointF *Point@<edx>);"
+    function EvaluateRelocationPosition(Point: TPointF): Single; // @addr $6CF600 @ida "float __usercall $name@<st0>(TRuins *Self@<eax>, TPointF *Point@<edx>);"
+    function TryRepositionInStar: Boolean; // @addr 0x6CF750 @note "Successful repositioning initiates a teleport."
+    function TryRelocateToPirateStar: Boolean; // @addr 0x6CFA4C @note "Travel starts next turn; transfers the star's Dominion ownership reference."
     procedure ApplyInventoryMicroModulesToShopItems; // @addr 0x6CFC4C @note "Consumes compatible modules from Inventory, skipping index 0; modifies EquipmentShop items."
+    procedure ForceGoodsForSale(GoodsMask: TItemTypeMask); // @addr 0x6D0534 @ida "void __usercall $name(TRuins *Self@<eax>, TItemTypeMask *GoodsMask@<edx>);" @note "Script.GoodsRuinsForBuy. Restocks selected goods and sets prices near the global minimum."
+
+    procedure GenerateCombatSkills; // @addr 0x6D06EC @note "Sets base Accuracy and Maneuverability to 0..5 using galaxy technology and war state."
+    procedure RandomizePosition; // @addr 0x6D0834 @note "Immediately replaces Position with a sampled arrival point in CurrentStar."
+    function SelectTeleportArrivalPoint(Star: TStar): TPointF; // @addr 0x6D0900 @ida "void __usercall $name(TRuins *Self@<eax>, TStar *Star@<edx>, TPointF *Result@<ecx>);" @note "Search is limited to 1001 attempts."
     function GeneratePlanetHullOffer(Ship: TObject; Planet: TPlanet): THull; // @addr 0x6D1374 @note "Type-13 fallback through the planet's hull generator; may apply a special module."
     function GenerateHullOffer(Ship: TObject; Planet: TPlanet): THull; // @addr 0x6D1440 @note "Returns a newly allocated offer or nil; Planet supplies local technology."
     function GenerateWeaponOffer(Ship: TObject; Planet: TPlanet): TWeapon; // @addr 0x6D1B30 @note "Chooses the weapon type; returns a newly allocated offer or nil."
     function GenerateEquipmentOffer(Ship: TObject; Planet: TPlanet; ItemType: Byte): TEquipment; // @addr 0x6D1F28 @note "Accepts types 42..68; weapon types all select the weapon generator. Does not insert the result into EquipmentShop."
     function GenerateEquipmentOfferBatch(Ship: TShip; UnusedForceGeneratedOffers: Boolean): TObjectList; // @addr 0x6D2508 @note "Returns a new owning list of offers. Ignores the Boolean argument."
     procedure UpdateGoodsMarketState; // @addr 0x6D2698 @note "Does nothing in modes 1 and 2."
-    procedure ForceGoodsForSale(GoodsMask: TItemTypeMask); // @addr 0x6D0534 @ida "void __usercall $name(TRuins *Self@<eax>, TItemTypeMask *GoodsMask@<edx>);" @note "Script.GoodsRuinsForBuy. Restocks selected goods and sets prices near the global minimum."
 
     function CalculateRepairCost(Ship: TShip; out EquipmentCost: Integer): Integer; // @addr 0x6D2C94 @note "Returns the total including eligible artefacts; EquipmentCost excludes the separate artefact pass. Military discount uses the player's rank."
     function GetRepairCost(Ship: TShip): Integer; // @addr 0x6D2E7C
     procedure RepairShipEquipment(Ship: TShip); // @addr 0x6D2EA0 @note "Charges the full quote and repairs eligible items only if affordable. Caller refreshes ship statistics."
-    function SelectServiceMicroModule(Kind, Index: Integer; InvertRarity: Boolean): Integer; // @addr 0x6D3160 @note "Zero-based module index. Deterministic chain keyed by station, current turn and player RNG state; Kind 1 selects priorities 31..69, Kind 2 selects 0..20 or 10..30, others 70..100."
     function GetNodeSaleBatchSize: Integer; // @addr 0x6D2FFC @note "Returns min(NodeReserve, 250), without a lower clamp."
     function FindPirateBaseWithNodes: TRuins; // @addr 0x6D3038 @note "Searches from CurrentStar for a standard pirate base with positive NodeReserve in a peaceful non-Dominator system. Borrowed result or nil."
-
-    procedure GenerateCombatSkills; // @addr 0x6D06EC @note "Sets base Accuracy and Maneuverability to 0..5 using galaxy technology and war state."
-    procedure RandomizePosition; // @addr 0x6D0834 @note "Immediately replaces Position with a sampled arrival point in CurrentStar."
-    function TryRepositionInStar: Boolean; // @addr 0x6CF750 @note "Successful repositioning initiates a teleport."
-    function TryRelocateToPirateStar: Boolean; // @addr 0x6CFA4C @note "Travel starts next turn; transfers the star's Dominion ownership reference."
-    function SelectTeleportArrivalPoint(Star: TStar): TPointF; // @addr 0x6D0900 @ida "void __usercall $name(TRuins *Self@<eax>, TStar *Star@<edx>, TPointF *Result@<ecx>);" @note "Search is limited to 1001 attempts."
-    function CanDock(Ship: TShip): Boolean; override; // @addr 0x6D32CC @slot 0xC8
-    function CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean; override; // @addr 0x6D333C @slot 0xCC @note "Clears Response on success; otherwise supplies a refusal message."
+    function SelectServiceMicroModule(Kind: Integer; Index: Integer; InvertRarity: Boolean): Integer; // @addr 0x6D3160 @note "Zero-based module index. Deterministic chain keyed by station, current turn and player RNG state; Kind 1 selects priorities 31..69, Kind 2 selects 0..20 or 10..30, others 70..100."
   end;
 
 const
-  StationPilotRaces: array[6..12, 0..1] of Byte = (
+  StationPilotRaces: array[6..12] of array[0..1] of Byte = (
     (3, 4),
     (2, 1),
     (0, 1),
@@ -170,7 +169,7 @@ const
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 300),
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 350),
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 400)); // @addr $87B9F4
-  StationWeaponTypes: array[6..12, 0..2] of Byte = (
+  StationWeaponTypes: array[6..12] of array[0..2] of Byte = (
     (52, 56, 59),
     (52, 55, 60),
     (52, 58, 56),
@@ -197,13 +196,13 @@ const
     [htTransport..htDiplomat],
     [htPirate]); // @addr $87BAC0
   StationOfferWeaponLevelBonus: array[6..13] of Integer = (1,1,2,1,1,1,2,1); // @addr $87BAD0
-  StationOfferEquipmentLevelBonus: array[6..13,43..49] of Integer = (
+  StationOfferEquipmentLevelBonus: array[6..13] of array[43..49] of Integer = (
     (1,0,1,0,0,0,0), (0,0,0,0,0,1,0), (0,0,0,0,0,0,0), (0,0,0,1,0,1,0),
     (0,0,0,0,0,1,0), (0,0,0,0,0,1,0), (0,0,0,0,0,1,0), (0,0,0,0,0,0,0)); // @addr $87BAF0
 
 implementation
 
-uses aWarrior, aPlayer, aNormalShip, aPirate, aRanger, aConst, Math, Windows, GR_Main, aGalaxyEvent, SysUtils, Globals, aScript, fEquipmentShop, EC_Str, aAsteroid, aMissile, aTranclucator, GlobalsV;
+uses Classes, aWarrior, aPlayer, aNormalShip, aPirate, aRanger, Math, Windows, GR_Main, aGalaxyEvent, SysUtils, Globals, aScript, fEquipmentShop, EC_Str, aAsteroid, aMissile, aTranclucator, GlobalsV;
 
 { @routine $6CA4DC TRuins_Create }
 constructor TRuins.Create;

@@ -10,7 +10,6 @@ type
     LowerChar: WideChar; // @offset 0x00
     UpperChar: WideChar; // @offset 0x02
   end;
-  TWideCaseTable = array of TWideCasePair;
 
   TStringsElEC = class(TObject) // @size 0x14
   public
@@ -53,6 +52,9 @@ type
     function GetText: WideString; // @addr 0x7FA848 @ida "void __usercall $name(TStringsEC *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Joins elements with CRLF, without a trailing separator."
   end;
 
+const
+  HexDigits: THexDigits = ('0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'); // @addr $881C40
+
 function CountDelimitedPartsW(const Text: WideString; const Delimiters: WideString): Integer; // @addr 0x7FA8CC @note "Delimiters is a set of separator characters, not a substring. Counts empty parts; empty Text returns zero."
 function GetDelimitedPartStartIndexW(const Text: WideString; PartIndex: Integer; const Delimiters: WideString): Integer; // @addr 0x7FA960 @note "Zero-based part index, one-based character result. Nonpositive PartIndex returns 1; missing positive indexes raise."
 function GetCharDelimitedPartStartIndexW(const Text: WideString; PartIndex: Integer; Delimiter: WideChar): Integer; // @addr 0x7FAAEC @note "One-based character result. Nonpositive PartIndex returns 1; 1 returns the position after the first delimiter or -1. Native early exit makes every PartIndex above 1 return -1."
@@ -62,15 +64,13 @@ function ExtractDelimitedRangeW(const Text: WideString; FirstPart: Integer; Last
 function ExtractNextDelimitedPartW(var Text: WideString; Delimiter: WideChar): WideString; // @addr 0x7FAC94 @ida "void __usercall $name(unsigned __int16 **Text@<eax>, unsigned __int16 Delimiter@<dx>, unsigned __int16 **Result@<ecx>);" @note "Removes the returned prefix and first delimiter from Text; without a delimiter returns all of Text and clears it."
 function ExtractLineCommentW(const Text: WideString): WideString; // @addr 0x7FAD60 @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 **Result@<edx>);" @note "Returns the first // and following text, including immediately preceding spaces, tabs, CR and LF. Empty when absent; does not recognize quoting."
 function RemoveLineCommentW(const Text: WideString): WideString; // @addr 0x7FAE08 @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 **Result@<edx>);" @note "Removes the first // and following text, then trims trailing characters <= #32. Without // returns Text unchanged; does not recognize quoting."
-function ReplaceAllWideString(const Text: WideString; const Search: WideString; const Replacement: WideString): WideString; // @addr 0x7FB374 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *Search@<edx>, unsigned __int16 *Replacement@<ecx>, unsigned __int16 **Result@<^0>);" @note "Case-sensitive, non-overlapping replacement; empty Search returns Text unchanged."
-function FindTextOffsetW(const Text: WideString; const Search: WideString; StartIndex: Integer = 0): Integer; // @addr 0x7FBE70 @note "Zero-based start and result; starts at a nonnegative character offset and returns -1 when absent."
-function FindTextPosW(const Search: WideString; const Text: WideString): Integer; // @addr 0x7FBF48 @note "One-based result, with Search before Text as in Pos; returns zero when absent."
-function ExtractDigitsToIntW(const Text: WideString): Integer; // @addr 0x7FAF1C @note "Ignores signs and other nondigits; unchecked 32-bit arithmetic."
 function IsIntegerTextW(const Text: WideString): Boolean; // @addr 0x7FAEA8 @note "True for any nonempty string containing only digits and minus signs, including '-' and '1--2'; does not validate numeric syntax or range."
+function ExtractDigitsToIntW(const Text: WideString): Integer; // @addr 0x7FAF1C @note "Ignores signs and other nondigits; unchecked 32-bit arithmetic."
 function ExtractSignedDigitsToIntW(const Text: WideString): Integer; // @addr 0x7FAFD0 @note "Ignores nondigits; a minus sign encountered while the accumulated value is zero makes the result negative. Unchecked 32-bit arithmetic."
 function ExtractDecimalToSingleW(const Text: WideString): Single; // @addr 0x7FB0AC @note "Accepts '.' or ','; ignores other nondigits and treats any '-' as negative. No exponent syntax."
 function ParseDecimalToSingleW(const Text: WideString): Single; // @addr 0x7FB1D4 @note "Same permissive conversion as ExtractDecimalToSingleW; all accumulation and the result use Single precision."
 function FloatToWideString(Value: Double): WideString; // @addr 0x7FB2FC @ida "void __userpurge $name(unsigned __int16 **Result@<eax>, double Value@<^0>);" @note "Uses a decimal point by temporarily changing the RTL's global separator; not thread-safe, and an exception can leave the separator changed."
+function ReplaceAllWideString(const Text: WideString; const Search: WideString; const Replacement: WideString): WideString; // @addr 0x7FB374 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *Search@<edx>, unsigned __int16 *Replacement@<ecx>, unsigned __int16 **Result@<^0>);" @note "Case-sensitive, non-overlapping replacement; empty Search returns Text unchanged."
 function CardinalToHexWideString(Value: Cardinal): WideString; // @addr 0x7FB4B8 @ida "void __usercall $name(unsigned int Value@<eax>, unsigned __int16 **Result@<edx>);" @note "Lowercase hexadecimal without a prefix or padding; zero becomes '0'."
 function IntToFixedWidthWideString(Value: Integer; Width: Integer): WideString; // @addr 0x7FB56C @ida "void __usercall $name(int Value@<eax>, int Width@<edx>, unsigned __int16 **Result@<ecx>);" @note "Left-pads with zeros or keeps only the leftmost Width digits. Nonpositive Value produces zeros; nonpositive Width produces an empty string."
 function IntToWideString(Value: Integer): WideString; // @addr 0x7FB664 @ida "void __usercall $name(int Value@<eax>, unsigned __int16 **Result@<edx>);" @note "Low(Integer) incorrectly produces '-0'."
@@ -84,22 +84,26 @@ function MatchTextTagPrefixW(Text: PWideChar; CharCount: Integer; const Pattern:
 function RemoveTextTagsW(const Text: WideString): WideString; // @addr 0x7FBC34 @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 **Result@<edx>);" @note "Removes complete <...> tokens; leading << consumes one character and scanning resumes at the second <. Incomplete tags remain."
 function RemoveMatchingTextTagsW(Text: WideString; const Pattern: WideString; const AlternatePattern: WideString): WideString; // @addr 0x7FBCE8 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, unsigned __int16 *Pattern@<edx>, unsigned __int16 *AlternatePattern@<ecx>, unsigned __int16 **Result@<^0>);" @note "Uses MatchTextTagPrefixW; opening and closing tags require separate patterns."
 function CompareWideChars(Left: PWideChar; Right: PWideChar): Integer; cdecl; // @addr 0x7FBE18 @note "Case-sensitive NUL-terminated comparison returning -1, 0 or 1. Nil sorts before every nonnil pointer, including an empty string."
+function FindTextOffsetW(const Text: WideString; const Search: WideString; StartIndex: Integer = 0): Integer; // @addr 0x7FBE70 @note "Zero-based start and result; starts at a nonnegative character offset and returns -1 when absent."
+function FindTextPosW(const Search: WideString; const Text: WideString): Integer; // @addr 0x7FBF48 @note "One-based result, with Search before Text as in Pos; returns zero when absent."
 
 // Original unit ownership of these standalone helpers is unresolved.
 function ExtractFileNameNoExtW(const Path: WideString): WideString; // @addr 0x7FBF6C @ida "void __usercall $name(unsigned __int16 *Path@<eax>, unsigned __int16 **Result@<edx>);" @note "Accepts slash and backslash; strips only the final dot and suffix from the last path component."
 function ExtractFileExtNoDotW(const Path: WideString): WideString; // @addr 0x7FC024 @ida "void __usercall $name(unsigned __int16 *Path@<eax>, unsigned __int16 **Result@<edx>);" @note "Accepts slash and backslash; returns text after the last dot in the final component, or empty when absent."
 function ExtractFileDirW(const Path: WideString): WideString; // @addr 0x7FC0E4 @ida "void __usercall $name(unsigned __int16 *Path@<eax>, unsigned __int16 **Result@<edx>);" @note "Accepts slash and backslash; excludes the final separator and component."
+procedure WriteRegistryStringLegacy(RootKey: Cardinal; KeyPath: WideString; ValueName: WideString; Value: WideString); // @addr $7FC13C @note "Creates with KEY_WRITE. Passes an ANSI-converted buffer and ANSI byte count to RegSetValueExW; preserves this native encoding mismatch."
 // Game text obfuscation: EncodeTextW inserts a random character after each input
 // character; DecodeTextW discards those interleaved characters.
 function DecodeTextW(Text: WideString): WideString; // @addr 0x7FC23C @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 **Result@<edx>);" @note "Keeps characters 1, 3, 5, ... using Delphi's one-based string indexing."
-function CopyWideStringUnchecked(Text: WideString; Index: Integer; Count: Integer): WideString; // @addr 0x7FD290 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, int Index@<edx>, int Count@<ecx>, unsigned __int16 **Result@<^0>);" @note "One-based Index; unlike the RTL Copy helper, does not clamp Index or Count to the source. Requires a valid source span and nonnegative Count."
-
-procedure WriteRegistryStringLegacy(RootKey: Cardinal; KeyPath, ValueName, Value: WideString); // @addr $7FC13C @note "Creates with KEY_WRITE. Passes an ANSI-converted buffer and ANSI byte count to RegSetValueExW; preserves this native encoding mismatch."
 function EncodeTextW(Text: WideString): WideString; // @addr $7FC2D8 @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 **Result@<edx>);" @note "Inserts a random language-table character after each input character; requires a nonempty WideCaseTable."
 function TransliterateCyrillicToLatin(Text: WideString): WideString; // @addr $7FC400 @ida "void __usercall $name(unsigned __int16 *Text@<eax>, unsigned __int16 **Result@<edx>);" @note "Applies the native ordered replacement table, including its unusual letter mappings."
+function CopyWideStringUnchecked(Text: WideString; Index: Integer; Count: Integer): WideString; // @addr 0x7FD290 @ida "void __userpurge $name(unsigned __int16 *Text@<eax>, int Index@<edx>, int Count@<ecx>, unsigned __int16 **Result@<^0>);" @note "One-based Index; unlike the RTL Copy helper, does not clamp Index or Count to the source. Requires a valid source span and nonnegative Count."
 
-const
-  HexDigits: THexDigits = ('0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'); // @addr $881C40
+{$IFDEF DECOMP_METADATA}
+
+type
+  TWideCaseTable = array of TWideCasePair;
+{$ENDIF}
 
 implementation
 

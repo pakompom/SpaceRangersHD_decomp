@@ -27,17 +27,17 @@ type
     destructor Destroy; override; // @addr 0x4D7A04 @ida "void __usercall $name(TSPath *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AllocateNodeUnit; // @addr 0x4D7AD4 @note "Acquires 24 nodes from the shared pool; raises on allocation failure."
     function PopFreeNode: PSPathNode; // @addr 0x4D7C40 @note "Increments NodeCount without linking into the active list. May allocate; payload is uninitialized."
+    procedure RemoveNode(Node: PSPathNode); // @addr 0x4D7C9C @note "Node must belong to this path; it is recycled."
+    procedure RemoveNodeRange(FirstNode: PSPathNode; LastNode: PSPathNode); // @addr 0x4D7D50 @note "Inclusive range must be ordered and belong to this path; nodes are recycled."
+    procedure Clear; // @addr 0x4D7E14 @note "Recycles active nodes into this path's free list."
     procedure AppendNode; // @addr 0x4D7E3C @note "New node is ActiveTail; payload is uninitialized."
     procedure AppendWaypoint(Position: TPointF; Heading: Single); // @addr 0x4D7E98 @ida "void __userpurge $name(TSPath *Self@<eax>, TPointF *Position@<edx>, float Heading@<^0>);"
     function InsertNodeBefore(Node: PSPathNode): PSPathNode; // @addr 0x4D7F18 @note "Nil appends. Payload is uninitialized."
-    procedure RemoveNode(Node: PSPathNode); // @addr 0x4D7C9C @note "Node must belong to this path; it is recycled."
-    procedure RemoveNodeRange(FirstNode, LastNode: PSPathNode); // @addr 0x4D7D50 @note "Inclusive range must be ordered and belong to this path; nodes are recycled."
-    procedure Clear; // @addr 0x4D7E14 @note "Recycles active nodes into this path's free list."
     function GetFollowingNode(Node: PSPathNode; SkipCount: Integer): PSPathNode; // @addr 0x4D7F98 @note "Starts at Node.Next; nonpositive SkipCount selects that immediate successor. Node must be non-nil."
     function FindNearestFollowingNode(Node: PSPathNode; Position: TPointF): PSPathNode; // @addr 0x4D7FE4 @ida "TSPathNode *__usercall $name@<eax>(TSPath *Self@<eax>, TSPathNode *Node@<edx>, TPointF *Position@<ecx>);" @note "Excludes Node itself, which must be non-nil. Ties keep the earlier node."
-    procedure ResampleBezierRange(FirstNode, LastNode: PSPathNode; SampleCount: Integer); // @addr $4D813C @note "Uses the inclusive nodes as Bezier controls, unwraps headings, inserts samples and recycles the controls."
     function GetLength: Single; // @addr 0x4D8058
-    function CountNodeRangeInclusive(FirstNode, LastNode: PSPathNode): Integer; // @addr 0x4D80B4 @note "Returns zero for nil endpoints or when LastNode is not reachable from FirstNode."
+    function CountNodeRangeInclusive(FirstNode: PSPathNode; LastNode: PSPathNode): Integer; // @addr 0x4D80B4 @note "Returns zero for nil endpoints or when LastNode is not reachable from FirstNode."
+    procedure ResampleBezierRange(FirstNode: PSPathNode; LastNode: PSPathNode; SampleCount: Integer); // @addr $4D813C @note "Uses the inclusive nodes as Bezier controls, unwraps headings, inserts samples and recycles the controls."
   end;
 
 var
@@ -59,7 +59,7 @@ implementation
 // @unit-initialization $8757E8
 // @unit-finalization $4D8528
 
-uses EC_Mem, GR_Main, Math, SysUtils, Windows;
+uses aMyFunction, EC_Mem, GR_Main, Math, SysUtils, Windows;
 
 var
   PathInitialBlock: Pointer; // @addr $889220

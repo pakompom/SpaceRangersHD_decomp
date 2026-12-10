@@ -16,16 +16,16 @@ type
     BoundData: TCacheDataEC; // @offset 0x0C
     CacheKey: WideString; // @offset 0x10
     RetainCount: Integer; // @offset 0x14
-
-    constructor Create; // @addr 0x7F33AC @ida "TCacheControlEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x7F33F0 @ida "void __usercall $name(TCacheControlEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Reset; virtual; // @addr 0x7F3428 @slot 0x00 @note "Drops all retains and the data binding."
     procedure SetCacheKey(const NewKey: WideString); virtual; // @addr 0x7F3484 @slot 0x04 @calls "0x487B6E 0x482E32" @note "Drops existing retains and the data binding; may apply configured key substitutions."
-    function HasEmptyCacheKey: Boolean; // @addr 0x7F3554
     procedure QueueLoadIfMissing(PendingLoads: TList); virtual; // @addr 0x7F357C @slot 0x08 @calls "0x485ED6 0x48913A 0x4933EE 0x4D363E"
     function CreateData: TCacheDataEC; virtual; // @addr 0x7F358C @slot 0x0C @note "Base implementation returns nil."
     function AcquireData: TCacheDataEC; virtual; // @addr 0x7F3B48 @slot 0x10 @note "Base implementation returns nil."
     procedure Release; virtual; // @addr 0x7F3B60 @slot 0x14 @calls "0x487BAC 0x482EC3" @note "Saturates at zero; the data remains bound."
+
+    constructor Create; // @addr 0x7F33AC @ida "TCacheControlEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x7F33F0 @ida "void __usercall $name(TCacheControlEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    function HasEmptyCacheKey: Boolean; // @addr 0x7F3554
 
     // Acquisitions may block on pending loads and evict other cache entries.
     // Nested acquisitions reuse BoundData; the class argument selects existing entries.
@@ -44,14 +44,14 @@ type
     ResidentBytes: Integer; // @offset 0x18
     // Win32 event handle; zero after loading has completed.
     LoadCompleteEvent: Cardinal; // @offset 0x1C
+    // Base load hooks are empty in the native implementation.
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); virtual; // @addr 0x7F3D84 @slot 0x00
+    procedure LoadFromKey(const Key: WideString); virtual; // @addr 0x7F3D98 @slot 0x04
 
     constructor Create; // @addr 0x7F3C18 @ida "TCacheDataEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x7F3C5C @ida "void __usercall $name(TCacheDataEC *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Detaches all controls without freeing them."
     procedure AppendControl(Control: TCacheControlEC); // @addr 0x7F3CA8 @note "Caller must set Control.BoundData."
     procedure UnlinkControl(Control: TCacheControlEC); // @addr 0x7F3CFC @note "Clears BoundData but preserves RetainCount."
-    // Base load hooks are empty in the native implementation.
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); virtual; // @addr 0x7F3D84 @slot 0x00
-    procedure LoadFromKey(const Key: WideString); virtual; // @addr 0x7F3D98 @slot 0x04
   end;
 
   TCacheEC = class(TObjectEx) // @size 0x1C
@@ -75,7 +75,7 @@ type
     procedure TouchData(Data: TCacheDataEC); // @addr 0x7F3FD8
     function OpenDataBuffer(const Path: WideString): TBufEC; // @addr 0x7F405C @note "Caller owns the returned buffer."
     procedure TrimToBudget(BudgetBytes: Integer); // @addr 0x7F4098 @note "Retained entries can prevent reaching the budget."
-    procedure QueueNamedLoadIfMissing(PendingLoads: TList; const CacheKind, Key: WideString); // @addr 0x7F415C @note "PendingLoads owns added controls; duplicate pending entries are possible."
+    procedure QueueNamedLoadIfMissing(PendingLoads: TList; const CacheKind: WideString; const Key: WideString); // @addr 0x7F415C @note "PendingLoads owns added controls; duplicate pending entries are possible."
   end;
 
 procedure EvictMainMenuShipCachesWhenAddressSpaceHigh; // @addr 0x7F4468 @note "The threshold is 0x30000000 bytes of used virtual address space."

@@ -8,13 +8,10 @@ uses SE_Space, Types, Classes, EC_BlockPar, GI_MessageLoop, GI_RotateImageGAI, G
 type
   TGateSE = class(TObjectSE) // @size $74
   public
+    Angle: Byte; // @offset $4C
+    Gap4D: array[0..2] of Byte; { @offset 77 }
     State: Integer; // @offset $50
     StateStep: Integer; // @offset $54
-    procedure Open; // @addr $4D6CAC Changes idle state 0 to opening state 1.
-    procedure Close; // @addr $4D6CE8 Changes open state 2 to closing state 3.
-    procedure SetState(Value: Integer); // @addr $4D6D24 Resets StateStep and rebuilds attached graphics.
-    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $4D67C0 @ida "TGateSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
-    Angle: Byte; // @offset $4C
     LabelText: WideString; // @offset $58
     Image: TRotateImageGaiGI; // @offset $5C
     TextLabel: TLabelGI; // @offset $60
@@ -22,45 +19,50 @@ type
     TextGreen: Single; // @offset $68
     TextBlue: Single; // @offset $6C
     TickCount: Integer; // @offset $70
-    destructor Destroy; override; // @addr $4D6874 @ida "void __usercall $name(TGateSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $4D68A8
     procedure DetachFromSpace; override; // @addr $4D6B4C
-    procedure SetSize(Value: TPoint); override; // @addr $4D6BB4 @ida "void __usercall $name(TGateSE *Self@<eax>, TPoint *Value@<edx>);"
     function GetAngle: Byte; override; // @addr $4D6BF0
     procedure SetAngle(Value: Byte); override; // @addr $4D6C0C
     function GetText: WideString; override; // @addr $4D6C48 @ida "void __usercall $name(TGateSE *Self@<eax>, unsigned __int16 **Result@<edx>);"
     procedure SetText(const Value: WideString); override; // @addr $4D6C68
-    procedure RebuildStateGraphics; // @addr $4D6D5C
-    procedure AdvanceAnimation(UnusedTimer: Pointer; UnusedData: Integer); // @addr $4D6FE0 Both native callers pass nil, 0; timer payload is unused.
     procedure Advance; override; // @addr $4D70E4
+    procedure SetSize(Value: TPoint); override; // @addr $4D6BB4 @ida "void __usercall $name(TGateSE *Self@<eax>, TPoint *Value@<edx>);"
     procedure LoadTemplate(Block: TBlockParEC); override; // @addr $4D711C
     procedure ApplyConfig(Block: TBlockParEC); override; // @addr $4D7138
     procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $4D7154
+    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $4D67C0 @ida "TGateSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
+    destructor Destroy; override; // @addr $4D6874 @ida "void __usercall $name(TGateSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure Open; // @addr $4D6CAC Changes idle state 0 to opening state 1.
+    procedure Close; // @addr $4D6CE8 Changes open state 2 to closing state 3.
+    procedure SetState(Value: Integer); // @addr $4D6D24 Resets StateStep and rebuilds attached graphics.
+    procedure RebuildStateGraphics; // @addr $4D6D5C
+    procedure AdvanceAnimation(UnusedTimer: Pointer; UnusedData: Integer); // @addr $4D6FE0 Both native callers pass nil, 0; timer payload is unused.
   end;
   TGateEffectSE = class(TObjectSE) // @size $5C
   public
-    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $4D7168 @ida "TGateEffectSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
     Angle: Byte; // @offset $4C
+    Gap4D: array[0..2] of Byte; { @offset 77 }
     StateStep: Integer; // @offset $50
     Image: TRotateImageGaiGI; // @offset $54
     TickCount: Integer; // @offset $58
-    destructor Destroy; override; // @addr $4D71F4 @ida "void __usercall $name(TGateEffectSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $4D7228
     procedure DetachFromSpace; override; // @addr $4D73A8
-    procedure SetSize(Value: TPoint); override; // @addr $4D73F0 @ida "void __usercall $name(TGateEffectSE *Self@<eax>, TPoint *Value@<edx>);"
     function GetAngle: Byte; override; // @addr $4D742C
     procedure SetAngle(Value: Byte); override; // @addr $4D7448
-    procedure RebuildStateGraphics; // @addr $4D7484
-    procedure AdvanceAnimation(UnusedTimer: Pointer; UnusedData: Integer); // @addr $4D74C8 Both native callers pass nil, 0; timer payload is unused.
     procedure Advance; override; // @addr $4D751C
+    procedure SetSize(Value: TPoint); override; // @addr $4D73F0 @ida "void __usercall $name(TGateEffectSE *Self@<eax>, TPoint *Value@<edx>);"
     procedure LoadTemplate(Block: TBlockParEC); override; // @addr $4D7554
     procedure ApplyConfig(Block: TBlockParEC); override; // @addr $4D7570
     procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $4D758C
+    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $4D7168 @ida "TGateEffectSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *GraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
+    destructor Destroy; override; // @addr $4D71F4 @ida "void __usercall $name(TGateEffectSE *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure RebuildStateGraphics; // @addr $4D7484
+    procedure AdvanceAnimation(UnusedTimer: Pointer; UnusedData: Integer); // @addr $4D74C8 Both native callers pass nil, 0; timer payload is unused.
   end;
 
 implementation
 
-uses Math, GR_Main, GR_GraphBuf, GlobalsV;
+uses GI_Main, Math, GR_Main, GR_GraphBuf, GlobalsV;
 
 { @routine $4D67C0 TGateSE_Create }
 constructor TGateSE.Create(GraphKey: WideString; UnusedPosition: TPoint);

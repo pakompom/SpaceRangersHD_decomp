@@ -3,14 +3,14 @@ unit ab_W;
 // Inferred ownership; original unit boundary remains unresolved.
 
 interface
-
-uses Classes, GI_MessageLoop, aGalaxyStruct, ab_Object;
+uses aConst, Classes, GI_MessageLoop, aGalaxyStruct, ab_Object;
 
 type
   PabWeapon = ^TabWeapon;
   TabWeapon = record // @size $30
     Kind: Byte; // @offset $00  Zero-based arcade weapon type.
     ItemType: Byte; // @offset $01  Corresponding campaign item type (50..67).
+    Gap2: array[0..1] of Byte; { @offset 2 }
     SlotData: Cardinal; // @offset $04 Campaign equipment slot index and secondary-fire flag; copied from TEquipment.AssignedSlotData.
     Ammo: Integer; // @offset $08
     MaxAmmo: Integer; // @offset $0C
@@ -19,6 +19,7 @@ type
     LastFireTick: Integer; // @offset $18
     FireIntervalTicks: Integer; // @offset $1C
     Damage: Integer; // @offset $20
+    Gap24: array[0..3] of Byte; { @offset 36 }
     Range: Double; // @offset $28
   end;
 
@@ -29,8 +30,7 @@ procedure ab_Weapon_QueueImageLoad(Weapon: PabWeapon; PendingLoads: TList; Owner
 
 implementation
 
-uses Globals, GR_Main, GI_Tail, ab_Global,
-  ab_W01, ab_W02, ab_W03, ab_W04, ab_W05, ab_W06, ab_W07, ab_W08, ab_W09, ab_W10, ab_W11, ab_W12, ab_W13, ab_W14, ab_W15, ab_W16, ab_W17, ab_W18;
+uses Globals, GR_Main, GI_Tail, ab_Global, ab_W01, ab_W02, ab_W03, ab_W04, ab_W05, ab_W06, ab_W07, ab_W08, ab_W09, ab_W10, ab_W11, ab_W12, ab_W13, ab_W14, ab_W15, ab_W16, ab_W17, ab_W18;
 
 
 { @routine $56269C ab_Weapon_InitializeFromInfo }

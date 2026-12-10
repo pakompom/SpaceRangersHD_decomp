@@ -11,18 +11,19 @@ type
     ImageCache: TCBitmapControlEC; // @offset 0x120
     RotationCache: TCRotateBufControlEC; // @offset 0x124
     Angle: Byte; // @offset 0x128
+    Gap129: array[0..2] of Byte; { @offset 297 }
+    procedure Clear; override; // @addr 0x4B1D58 @note "Preserves both cache keys."
+    procedure UpdateHitTestBounds; override; // @addr 0x4B1DDC @note "Leaves bounds unchanged when the rotation cache key is empty."
+    function GetLocalBounds: TRect; override; // @addr 0x4B1E74 @ida "void __usercall $name(TRotateImageGI *Self@<eax>, TRect *Result@<edx>);" @note "Leaves Result unwritten when the rotation cache key is empty."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4B2478
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4B2098
+    procedure Draw(ClipRect: TRect); override; // @addr 0x4B2308 @ida "void __usercall $name(TRotateImageGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4B21E0
 
     constructor Create(Owner: TObjectGI); // @addr 0x4B1C58 @ida "TRotateImageGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4B1CF4 @ida "void __usercall $name(TRotateImageGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4B1D58 @note "Preserves both cache keys."
     procedure SetAngle(Value: Byte); // @addr 0x4B1D74 @note "A full turn has 256 steps."
-    procedure UpdateHitTestBounds; override; // @addr 0x4B1DDC @note "Leaves bounds unchanged when the rotation cache key is empty."
-    function GetLocalBounds: TRect; override; // @addr 0x4B1E74 @ida "void __usercall $name(TRotateImageGI *Self@<eax>, TRect *Result@<edx>);" @note "Leaves Result unwritten when the rotation cache key is empty."
     procedure SetImage(Path: WideString; ImageSize: TPoint); // @addr 0x4B1F0C @ida "void __usercall $name(TRotateImageGI *Self@<eax>, unsigned __int16 *Path@<edx>, TPoint *ImageSize@<ecx>);" @note "Uses the current Origin as the rotation pivot."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4B2098
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4B21E0
-    procedure Draw(ClipRect: TRect); override; // @addr 0x4B2308 @ida "void __usercall $name(TRotateImageGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4B2478
   end;
 
 implementation

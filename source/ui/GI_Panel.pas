@@ -15,27 +15,29 @@ type
     ScrollType: TPanelScrollTypeGI; // @offset 0x121
     Dragging: Boolean; // @offset 0x122
     LastDragPoint: TPoint; // @offset 0x123
+    Gap12B: array[0..4] of Byte; { @offset 299 }
     ScrollChangedCallback: TObjectNotifyEventGI; // @offset $130
     ScrollAxis: TPanelScrollAxisGI; // @offset 0x138
+    Gap139: array[0..2] of Byte; { @offset 313 }
+    procedure Clear; override; // @addr 0x4B4104
+    function GetChildAbsolutePosition(LocalPosition: TPoint; ModeW: Boolean): TPoint; override; // @addr 0x4B4150 @ida "void __userpurge $name(TPanelGI *Self@<eax>, TPoint *LocalPosition@<edx>, bool ModeW@<cl>, TPoint *Result@<^0>);" @note "Only ModeW children are affected by scrolling."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4B4A64
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4B4758 @ida "void __usercall $name(TPanelGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure OnMouseEnter; override; // @addr 0x4B48BC
+    procedure OnMouseLeave; override; // @addr 0x4B48D8
+    procedure OnActivate; override; // @addr 0x4B473C
+    procedure ProcessRightButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4B493C @ida "void __usercall $name(TPanelGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessRightButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4B49E8 @ida "void __usercall $name(TPanelGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    function ToLocalPoint(Point: TPoint): TPoint; override; // @addr 0x4B41BC @ida "void __usercall $name(TPanelGI *Self@<eax>, TPoint *Point@<edx>, TPoint *Result@<ecx>);"
+    function ToAbsolutePoint(Point: TPoint): TPoint; override; // @addr 0x4B4200 @ida "void __usercall $name(TPanelGI *Self@<eax>, TPoint *Point@<edx>, TPoint *Result@<ecx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4B4BD8
+    procedure SetScrollOffset(Offset: TPoint); virtual; // @addr 0x4B428C @slot 0xC8 @ida "void __usercall $name(TPanelGI *Self@<eax>, TPoint *Offset@<edx>);" @calls "0x7A5ED5 0x7A5F71"
 
     constructor Create(Owner: TObjectGI); // @addr 0x4B4068 @ida "TPanelGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4B40D0 @ida "void __usercall $name(TPanelGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4B4104
-    function GetChildAbsolutePosition(LocalPosition: TPoint; ModeW: Boolean): TPoint; override; // @addr 0x4B4150 @ida "void __userpurge $name(TPanelGI *Self@<eax>, TPoint *LocalPosition@<edx>, bool ModeW@<cl>, TPoint *Result@<^0>);" @note "Only ModeW children are affected by scrolling."
-    function ToLocalPoint(Point: TPoint): TPoint; override; // @addr 0x4B41BC @ida "void __usercall $name(TPanelGI *Self@<eax>, TPoint *Point@<edx>, TPoint *Result@<ecx>);"
-    function ToAbsolutePoint(Point: TPoint): TPoint; override; // @addr 0x4B4200 @ida "void __usercall $name(TPanelGI *Self@<eax>, TPoint *Point@<edx>, TPoint *Result@<ecx>);"
     procedure SetDragScrollingEnabled(Value: Boolean); // @addr 0x4B4244
-    procedure SetScrollOffset(Offset: TPoint); virtual; // @addr 0x4B428C @slot 0xC8 @ida "void __usercall $name(TPanelGI *Self@<eax>, TPoint *Offset@<edx>);" @calls "0x7A5ED5 0x7A5F71"
     function GetVisibleContentRect: TRect; // @addr 0x4B45E0 @ida "void __usercall $name(TPanelGI *Self@<eax>, TRect *Result@<edx>);"
     procedure ScrollRectIntoView(Rect: TRect); // @addr 0x4B4638 @ida "void __usercall $name(TPanelGI *Self@<eax>, TRect *Rect@<edx>);"
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4B4758 @ida "void __usercall $name(TPanelGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessRightButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4B493C @ida "void __usercall $name(TPanelGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessRightButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4B49E8 @ida "void __usercall $name(TPanelGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure OnActivate; override; // @addr 0x4B473C
-    procedure OnMouseEnter; override; // @addr 0x4B48BC
-    procedure OnMouseLeave; override; // @addr 0x4B48D8
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4B4A64
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4B4BD8
   end;
 
 implementation

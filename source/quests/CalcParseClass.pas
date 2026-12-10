@@ -21,8 +21,27 @@ type
     EvaluationError: Boolean; // @offset 0x1A
     HasError: Boolean; // @offset 0x1B  Also set for empty parentheses.
 
-    constructor Create; // @addr 0x4E0864 @ida "TCalcParse *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    procedure Reset; // @addr 0x4E08A4
+    // Operators borrow operands; OutValue must be an existing, distinct object.
+    // Power/add/subtract/multiply promote floats; integer results saturate at +/-2000000000.
+    procedure ApplyPower(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DBF4C @note "Negative bases stay negative even for even exponents; integer results round."
+    procedure ApplyAdd(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DC16C
+    procedure ApplySubtract(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DC2D8
+    procedure ApplyMultiply(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DC444
+    procedure ApplyPercentChange(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DC5B0 @note "Returns float Left * (1 + Right * 0.01)."
+    procedure ApplyDivide(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DC61C @note "Exact integer quotients stay integer. Zero divisor: +/-2000000000 for integers; float operands incorrectly leave integer zero."
+    procedure ApplyIntDivide(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DC7E0 @note "Truncates toward zero; zero-divisor behavior matches ApplyDivide."
+    procedure ApplyModulo(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DC934 @note "Float operands produce a float remainder after truncation. Zero-divisor behavior matches ApplyDivide."
+    procedure ApplyRange(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DCB64 @note "Uses operand extrema, rounds floats and swaps reversed bounds. Range operands must be nonempty."
+    procedure ApplyMembership(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DCC78 @note "Two ranges sample Left once; scalar/range membership rounds the scalar."
+    // Comparisons return integer 0 or 1 and sample each range operand once.
+    procedure ApplyLessThan(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DCDFC
+    procedure ApplyGreaterThan(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DCE60
+    procedure ApplyLessOrEqual(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DCEC4
+    procedure ApplyGreaterOrEqual(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DCF28
+    procedure ApplyEqual(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DCF8C
+    procedure ApplyNotEqual(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DCFF0
+    procedure ApplyAnd(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DD054 @note "Range operands concatenate rather than intersect; duplicates remain."
+    procedure ApplyOr(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x4DD210 @note "Range operands concatenate; duplicates remain."
 
     // External spellings -> internal tokens: pct %, div f, mod g, in #,
     // to $, or |, and &, <> e, >= c, <= b, .. h, and decimal dot -> comma.
@@ -33,45 +52,26 @@ type
     // 7: < > = b c e; 8: &; 9: |.
     function GetOperatorRank(Token: WideChar): Integer; // @addr 0x4DDDAC
     function CollapseOperatorRun(const Text: WideString): WideString; // @addr 0x4DDF3C @ida "void __usercall $name(TCalcParse *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "Requires a nonempty operator run. Minus parity controls the sign; ties choose the leftmost weakest operator."
-    function NormalizeParameterReference(Text: WideString): WideString; // @addr 0x4DF33C @ida "void __usercall $name(TCalcParse *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "Uses only the first three digits; zero/missing digits produce [err]. Does not check parameter-list bounds."
-    function FindTopLevelOperator(const Text: WideString; TextLength: Integer): Integer; // @addr 0x4DFE70 @note "One-based; zero when absent. Rightmost ties give left associativity. Delimiter balance is unchecked."
-    function HasBalancedParenthesesInSlice(const Text: WideString; FirstIndex, LastIndex: Integer): Boolean; // @addr 0x4E090C @note "One-based inclusive bounds, unchecked. Empty slices pass; square brackets are ignored."
-    function HasBalancedParentheses(const Text: WideString): Boolean; // @addr 0x4E0B1C @note "Empty text passes."
-
-    procedure Prepare(Text: WideString; DefaultParameterIndex: Integer); // @addr 0x4E0610 @note "Resets state; stores Expression even on error. Empty input becomes (), not the default parameter."
     function NormalizeFragments(const Text: WideString): WideString; // @addr 0x4DE0C8 @ida "void __usercall $name(TCalcParse *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "Square brackets do not nest. An unmatched opening bracket silently discards the remaining suffix."
     function NormalizeScalarFragment(Text: WideString): WideString; // @addr 0x4DE298 @ida "void __usercall $name(TCalcParse *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "Silently discards unsupported characters, including decimal dots; call NormalizeTokens first."
     function NormalizeBracketFragment(Text: WideString): WideString; // @addr 0x4DF2A0 @ida "void __usercall $name(TCalcParse *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "Any lowercase p selects parameter parsing, even outside the [pN] form."
+    function NormalizeParameterReference(Text: WideString): WideString; // @addr 0x4DF33C @ida "void __usercall $name(TCalcParse *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "Uses only the first three digits; zero/missing digits produce [err]. Does not check parameter-list bounds."
     function NormalizeRangeLiteral(Text: WideString): WideString; // @addr 0x4DF4AC @ida "void __usercall $name(TCalcParse *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "Requires internal h notation, not '..'. Empty or rejected input yields [err]; existing errors remain set."
     function InsertImplicitMultiplication(Text: WideString): WideString; // @addr 0x4DF7D4 @ida "void __usercall $name(TCalcParse *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);"
-    function ClampNumericLiterals(Text: WideString): WideString; // @addr 0x4E0B54 @ida "void __usercall $name(TCalcParse *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "Nonzero limits: 0.0001..999999999. The lower clamp emits a dot-decimal literal that evaluation rejects. Drops trailing numbers; conversion errors set flags and leave the caller's result storage unchanged."
-
-    // Parameters: borrowed, non-nil TList of TParameter; [pN] is one-based.
-    function SubstituteParameters(Parameters: TList): WideString; // @addr 0x4E0984 @ida "void __usercall $name(TCalcParse *Self@<eax>, TList *Parameters@<edx>, unsigned __int16 **Result@<ecx>);" @note "Unmatched references remain unchanged; negative values are parenthesized."
+    function FindTopLevelOperator(const Text: WideString; TextLength: Integer): Integer; // @addr 0x4DFE70 @note "One-based; zero when absent. Rightmost ties give left associativity. Delimiter balance is unchecked."
     function EvaluateExpression(Text: WideString): TCPVariant; // @addr 0x4DFF3C @note "Caller owns the result. Evaluates right before left without short-circuiting. EvaluationError blocks evaluation; HasError alone does not. Native recursive intermediates leak."
     procedure Evaluate(Parameters: TList); // @addr 0x4E04F4 @note "Existing HasError preserves ResultValue; flags are not reset. Native scratch and returned variants leak."
 
-    // Operators borrow operands; OutValue must be an existing, distinct object.
-    // Power/add/subtract/multiply promote floats; integer results saturate at +/-2000000000.
-    procedure ApplyPower(var Left, Right, OutValue: TCPVariant); // @addr 0x4DBF4C @note "Negative bases stay negative even for even exponents; integer results round."
-    procedure ApplyAdd(var Left, Right, OutValue: TCPVariant); // @addr 0x4DC16C
-    procedure ApplySubtract(var Left, Right, OutValue: TCPVariant); // @addr 0x4DC2D8
-    procedure ApplyMultiply(var Left, Right, OutValue: TCPVariant); // @addr 0x4DC444
-    procedure ApplyPercentChange(var Left, Right, OutValue: TCPVariant); // @addr 0x4DC5B0 @note "Returns float Left * (1 + Right * 0.01)."
-    procedure ApplyDivide(var Left, Right, OutValue: TCPVariant); // @addr 0x4DC61C @note "Exact integer quotients stay integer. Zero divisor: +/-2000000000 for integers; float operands incorrectly leave integer zero."
-    procedure ApplyIntDivide(var Left, Right, OutValue: TCPVariant); // @addr 0x4DC7E0 @note "Truncates toward zero; zero-divisor behavior matches ApplyDivide."
-    procedure ApplyModulo(var Left, Right, OutValue: TCPVariant); // @addr 0x4DC934 @note "Float operands produce a float remainder after truncation. Zero-divisor behavior matches ApplyDivide."
-    procedure ApplyRange(var Left, Right, OutValue: TCPVariant); // @addr 0x4DCB64 @note "Uses operand extrema, rounds floats and swaps reversed bounds. Range operands must be nonempty."
-    procedure ApplyMembership(var Left, Right, OutValue: TCPVariant); // @addr 0x4DCC78 @note "Two ranges sample Left once; scalar/range membership rounds the scalar."
-    // Comparisons return integer 0 or 1 and sample each range operand once.
-    procedure ApplyLessThan(var Left, Right, OutValue: TCPVariant); // @addr 0x4DCDFC
-    procedure ApplyGreaterThan(var Left, Right, OutValue: TCPVariant); // @addr 0x4DCE60
-    procedure ApplyLessOrEqual(var Left, Right, OutValue: TCPVariant); // @addr 0x4DCEC4
-    procedure ApplyGreaterOrEqual(var Left, Right, OutValue: TCPVariant); // @addr 0x4DCF28
-    procedure ApplyEqual(var Left, Right, OutValue: TCPVariant); // @addr 0x4DCF8C
-    procedure ApplyNotEqual(var Left, Right, OutValue: TCPVariant); // @addr 0x4DCFF0
-    procedure ApplyAnd(var Left, Right, OutValue: TCPVariant); // @addr 0x4DD054 @note "Range operands concatenate rather than intersect; duplicates remain."
-    procedure ApplyOr(var Left, Right, OutValue: TCPVariant); // @addr 0x4DD210 @note "Range operands concatenate; duplicates remain."
+    procedure Prepare(Text: WideString; DefaultParameterIndex: Integer); // @addr 0x4E0610 @note "Resets state; stores Expression even on error. Empty input becomes (), not the default parameter."
+
+    constructor Create; // @addr 0x4E0864 @ida "TCalcParse *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    procedure Reset; // @addr 0x4E08A4
+    function HasBalancedParenthesesInSlice(const Text: WideString; FirstIndex: Integer; LastIndex: Integer): Boolean; // @addr 0x4E090C @note "One-based inclusive bounds, unchecked. Empty slices pass; square brackets are ignored."
+
+    // Parameters: borrowed, non-nil TList of TParameter; [pN] is one-based.
+    function SubstituteParameters(Parameters: TList): WideString; // @addr 0x4E0984 @ida "void __usercall $name(TCalcParse *Self@<eax>, TList *Parameters@<edx>, unsigned __int16 **Result@<ecx>);" @note "Unmatched references remain unchanged; negative values are parenthesized."
+    function HasBalancedParentheses(const Text: WideString): Boolean; // @addr 0x4E0B1C @note "Empty text passes."
+    function ClampNumericLiterals(Text: WideString): WideString; // @addr 0x4E0B54 @ida "void __usercall $name(TCalcParse *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "Nonzero limits: 0.0001..999999999. The lower clamp emits a dot-decimal literal that evaluation rejects. Drops trailing numbers; conversion errors set flags and leave the caller's result storage unchanged."
   end;
 
 implementation

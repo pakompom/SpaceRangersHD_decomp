@@ -10,21 +10,23 @@ type
   public
     Decoder: TOggWorker; // @offset $2C
     BuiltinVorbis: Boolean; // @offset $30
+    Gap31: array[0..2] of Byte; { @offset 49 }
     RequestedFileName: WideString; // @offset $34
     ImmediateStop: Boolean; // @offset $38
+    Gap39: array[0..2] of Byte; { @offset 57 }
     Buffer: TSoundBuffer; // @offset $3C
     DecodeLock: TCriticalSection; // @offset $40
     DecoderLibrary: Cardinal; // @offset $44
     Stream: TFileStreamEC; // @offset $48
     StartPlaybackEvent: Cardinal; // @offset $4C
     CompletionEvent: Cardinal; // @offset $50
+    procedure Execute; override; // @addr $7F93F4
     constructor Create(LibraryName: PWideChar); // @addr $7F8D10 @ida "TMusicUnit *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *LibraryName@<ecx>);"
     destructor Destroy; override; // @addr $7F9048 @ida "void __usercall $name(TMusicUnit *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr $7F90F4
     procedure LoadFile(const FileName: WideString; Deferred: Boolean); // @addr $7F9160
     function GetFileName: WideString; // @addr $7F9290 @ida "void __usercall $name(TMusicUnit *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function IsIntroTrack: Boolean; // @addr $7F92F0
-    procedure Execute; override; // @addr $7F93F4
   end;
   TMusicControl = class(TThreadEC) // @size $48
   public
@@ -32,12 +34,13 @@ type
     ControlLock: TCriticalSection; // @offset $30
     Current: TMusicUnit; // @offset $34
     Queued: TMusicUnit; // @offset $38
+    Gap3C: array[0..3] of Byte; { @offset 60 }
     CurrentFileName: WideString; // @offset $40
     CategoryOverride: WideString; // @offset $44
+    procedure Execute; override; // @addr $7F9928
     constructor Create; // @addr $7F9638 @ida "TMusicControl *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $7F97AC @ida "void __usercall $name(TMusicControl *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr $7F9854
-    procedure Execute; override; // @addr $7F9928
     procedure PlayFile(const FileName: WideString); // @addr $7F9A34
     procedure PlayCategory(const Category: WideString); // @addr $7F9B0C
     procedure RequestFadeOut; // @addr $7F9C6C
@@ -45,12 +48,11 @@ type
     function HasSelectedMusic: Boolean; // @addr $7F9CD4
     function IsPlaying: Boolean; // @addr $7F9D94
   end;
-
-function ChooseMusicFile(const Category, CurrentFile: WideString): WideString; // @addr $7F9E34 @ida "void __usercall $name(unsigned __int16 *Category@<eax>, unsigned __int16 *CurrentFile@<edx>, unsigned __int16 **Result@<ecx>);"
+function ChooseMusicFile(const Category: WideString; const CurrentFile: WideString): WideString; // @addr $7F9E34 @ida "void __usercall $name(unsigned __int16 *Category@<eax>, unsigned __int16 *CurrentFile@<edx>, unsigned __int16 **Result@<ecx>);"
 
 implementation
 
-uses Windows, SysUtils, DirectSound, EC_Str, EC_BlockPar, GR_Main;
+uses GlobalsV, Windows, SysUtils, DirectSound, EC_Str, EC_BlockPar, GR_Main;
 
 const
   MusicChunkBytes = 2 * VorbisOutputBytesPerSecond;

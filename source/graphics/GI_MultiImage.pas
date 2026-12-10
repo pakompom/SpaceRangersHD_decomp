@@ -6,9 +6,9 @@ interface
 uses GI_MessageLoop, EC_CacheGI, EC_BlockPar, Classes, Types;
 
 type
-  TMultiImageUnitGI = class;
   TMultiImageColGI = class;
   TMultiImageRowGI = class;
+  TMultiImageUnitGI = class;
 
   TMultiImageUnitGI = class(TObject) // @size $28
   public
@@ -58,9 +58,14 @@ type
     LastRow: TMultiImageRowGI; // @offset $12C
     CellSize: Integer; // @offset $130
     Images: TList; // @offset $134
+    procedure Clear; override; // @addr $4AABE0
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4AB8B4
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4AB39C
+    procedure Invalidate; override; // @addr $4AB408
+    procedure Draw(ClipRect: TRect); override; // @addr $4AB604 @ida "void __usercall $name(TMultiImageGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4AB3D0
     constructor Create(Owner: TObjectGI); // @addr $4AAB18 @ida "TMultiImageGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $4AAB84 @ida "void __usercall $name(TMultiImageGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr $4AABE0
     function AddUnit: TMultiImageUnitGI; // @addr $4AAC04
     procedure RemoveUnit(Item: TMultiImageUnitGI); // @addr $4AAC80
     procedure ClearUnits; // @addr $4AAD10
@@ -71,17 +76,12 @@ type
     procedure SetUnitPosition(Item: TMultiImageUnitGI; Position: TPoint); // @addr $4AB1C0 @ida "void __usercall $name(TMultiImageGI *Self@<eax>, TMultiImageUnitGI *Item@<edx>, TPoint *Position@<ecx>);" @note "Native early-out compares the control's Position, not the item's old position. CellSize must be nonzero."
     procedure ClearImages; // @addr $4AB2B0
     function AddImage(Path: WideString): Integer; // @addr $4AB318
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4AB39C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4AB3D0
     procedure LoadImageProperties(Block: TBlockParEC); // @addr $4AB3F8 @note "Empty in native code."
-    procedure Invalidate; override; // @addr $4AB408
-    procedure Draw(ClipRect: TRect); override; // @addr $4AB604 @ida "void __usercall $name(TMultiImageGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4AB8B4
   end;
 
 implementation
 
-uses EC_Cache, EC_Struct, GR_Main, GR_DX;
+uses GlobalsV, EC_Cache, EC_Struct, GR_Main, GR_DX;
 
 // Neutral integer expressions retain DCC32 operand materialization order.
 // See docs/development.md; they emit no extra arithmetic.

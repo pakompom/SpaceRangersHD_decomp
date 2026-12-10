@@ -7,12 +7,12 @@ uses Classes, EC_BlockPar, EC_Struct, GI_AlphaImage, GI_GAI, GI_Image, GI_Messag
 
 type
   PPlanetMapOrbitPoint = ^TPlanetMapOrbitPoint;
+
+  PPlanetCollisionCircle = ^TPlanetCollisionCircle;
   TPlanetMapOrbitPoint = packed record // @size 0x0C
     Position: TPoint; // @offset 0x00
     PixelOffset: Integer; // @offset 0x08  Byte offset in the minimap's 16-bit pixel buffer.
   end;
-
-  PPlanetCollisionCircle = ^TPlanetCollisionCircle;
   TPlanetCollisionCircle = packed record // @size 0x18
     Next: PPlanetCollisionCircle; // @offset 0x00
     Prev: PPlanetCollisionCircle; // @offset 0x04
@@ -27,10 +27,12 @@ type
     ImageOrigin: TPoint; // @offset 0x50
     SurfaceMapOffset: Integer; // @offset 0x58
     LightAngle: Byte; // @offset 0x5C  A full turn has 256 steps.
+    Gap5D: array[0..2] of Byte; { @offset 93 }
     RotationTimerInterval: Cardinal; // @offset 0x60  Milliseconds before conversion to space ticks; saved as a Word by TPlanet.
     SurfaceMapStep: Integer; // @offset 0x64
     MinimapImagePath: WideString; // @offset 0x68
     MinimapImageOrigin: TPoint; // @offset 0x6C
+    Gap74: array[0..3] of Byte; { @offset 116 }
     OrbitalVelocity: Double; // @offset 0x78
     Radius: Integer; // @offset 0x80
     // Native VMT cleanup lists the three image strings individually.
@@ -55,6 +57,7 @@ type
     QuestEnabled: Boolean; // @offset 0xD4  Template's Quest parameter.
     RingKind: Byte; // @offset 0xD5  PlanetRing resource selector; 0 disables rings. Kinds 1/4/5 also select animation families.
     Civilized: Boolean; // @offset $D6 Film playback sets this from MinimapOwner <> 6.
+    GapD7: array[0..0] of Byte; { @offset 215 }
     SurfaceAnimationMask: Integer; // @offset 0xD8
     SurfaceAnimationIndex: Integer; // @offset 0xDC
     PlanetControl: TPlanetGI; // @offset 0xE0
@@ -70,6 +73,7 @@ type
     MapOrbitPoints: PPlanetMapOrbitPoint; // @offset 0x10C  Owned raw allocation.
     CollisionCircle: PPlanetCollisionCircle; // @offset 0x110
     MinimapOwner: Byte; // @offset 0x114  0..7 use owner names; higher values select numbered icons.
+    Gap115: array[0..2] of Byte; { @offset 277 }
     RuinsAnimationPath: WideString; // @offset 0x118
     RuinsImagePath: WideString; // @offset 0x11C
     RuinsMinimapPath: WideString; // @offset 0x120
@@ -78,17 +82,23 @@ type
     RuinsMinimapControl: TImageGI; // @offset 0x12C
     RuinsAnimationFrame: Integer; // @offset 0x130
     IsRuins: Boolean; // @offset 0x134  GraphKey starts with Ruins.
-
-    constructor Create; // @addr 0x6BFD2C @ida "TPlanetSE *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    constructor CreateFromGraph(const AGraphKey: WideString; UnusedPosition: TPoint); // @addr 0x6BFD70 @ida "TPlanetSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *AGraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
+    Gap135: array[0..2] of Byte; { @offset 309 }
     procedure CopyTo(Destination: TObjectSE); override; // @addr 0x6BFDF8 @slot 0x00 @note "Destination must be a TPlanetSE. Copies configuration, not attached controls/timers."
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr 0x6C0068
     procedure DetachFromSpace; override; // @addr 0x6C0FE0
+    procedure SetPosition(APosition: TPointF); override; // @addr 0x6C1E40 @ida "void __usercall $name(TPlanetSE *Self@<eax>, TPointF *APosition@<edx>);"
+    function HitTestCursor: Boolean; override; // @addr 0x6C2BD0
+    procedure DrawMap; override; // @addr 0x6C2C84
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x6C3B9C
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x6C4164
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x6C435C
+
+    constructor Create; // @addr 0x6BFD2C @ida "TPlanetSE *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    constructor CreateFromGraph(const AGraphKey: WideString; UnusedPosition: TPoint); // @addr 0x6BFD70 @ida "TPlanetSE *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, unsigned __int16 *AGraphKey@<ecx>, TPoint *UnusedPosition@<^0>);"
     procedure RebuildRings; // @addr 0x6C1278
     procedure RebuildSurfaceAnimation; // @addr 0x6C1858
     procedure StartRandomSurfaceAnimation; // @addr 0x6C1A18 @note "Requires an allocated image control and a mask with positive total animation weight."
     procedure SetMinimapOwner(Owner: Byte); // @addr 0x6C1C9C
-    procedure SetPosition(APosition: TPointF); override; // @addr 0x6C1E40 @ida "void __usercall $name(TPlanetSE *Self@<eax>, TPointF *APosition@<edx>);"
     procedure SetSurfaceMapOffset(Value: Integer); // @addr 0x6C20DC
     procedure SetCloud1MapOffset(Value: Integer); // @addr 0x6C2124
     procedure SetCloud2MapOffset(Value: Integer); // @addr 0x6C2170
@@ -102,23 +112,18 @@ type
     procedure SurfaceAnimationFinished(Sender: TObjectGI); // @addr 0x6C2904
     procedure AdvanceRotationTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr 0x6C2A9C
     procedure AdvanceCloudTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr 0x6C2AD0 @note "UserData selects cloud 1..3."
-    function HitTestCursor: Boolean; override; // @addr 0x6C2BD0
-    procedure DrawMap; override; // @addr 0x6C2C84
     procedure RenderToBuffer(Screen: TMessageLoopGI; Buffer: TGraphBufGR; SmallPreview: Boolean); // @addr 0x6C3870 @note "SmallPreview affects detached normal planets only. Attached planets reuse their current surface renderer; ruins use their static image."
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x6C3B9C
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x6C4164
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x6C435C
   end;
-
-function AllocatePlanetCollisionCircle: PPlanetCollisionCircle; // @addr 0x6C4554 @note "Links a new entry at the head; only links are initialized."
-procedure FreePlanetCollisionCircle(Entry: PPlanetCollisionCircle); // @addr 0x6C45A4
 
 var
   FirstPlanetCollisionCircle: PPlanetCollisionCircle = nil; // @addr 0x87B8A4
 
+function AllocatePlanetCollisionCircle: PPlanetCollisionCircle; // @addr 0x6C4554 @note "Links a new entry at the head; only links are initialized."
+procedure FreePlanetCollisionCircle(Entry: PPlanetCollisionCircle); // @addr 0x6C45A4
+
 implementation
 
-uses SysUtils, Math, EC_Str, SE_Star, GlobalsV, Globals, GR_Main, GI_Main, aConst, aMyFunction, EC_Mem, EC_Cache, EC_CacheBitmap, Windows, SE_Process;
+uses GI_GI, SysUtils, Math, EC_Str, SE_Star, GlobalsV, Globals, GR_Main, GI_Main, aConst, aMyFunction, EC_Mem, EC_Cache, EC_CacheBitmap, Windows, SE_Process;
 { @routine $6BFD2C TPlanetSE_Create }
 constructor TPlanetSE.Create;
 begin

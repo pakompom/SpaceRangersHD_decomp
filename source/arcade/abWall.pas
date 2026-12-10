@@ -12,28 +12,28 @@ type
     WorldImage: PabWorldImage; // @offset $D4
     DirectionFrameCount: Integer; // @offset $D8
     StopPoint: PabStopPoint; // @offset $DC
-    constructor Create; // @addr $564F24 @ida "TabWall *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr $564FA8 @ida "void __usercall $name(TabWall *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure BindZone(Value: PabZone); // @addr $565000
-    procedure AttachVisual; // @addr $5651C0 @note "Empty in this native version; called after arena wall setup."
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $5651CC
     procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $5651E0
     procedure UpdateState; override; // @addr $5652FC
     procedure Advance; override; // @addr $565310
     procedure UpdateVisuals; override; // @addr $5653A0
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $5651CC
+    constructor Create; // @addr $564F24 @ida "TabWall *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr $564FA8 @ida "void __usercall $name(TabWall *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure BindZone(Value: PabZone); // @addr $565000
+    procedure AttachVisual; // @addr $5651C0 @note "Empty in this native version; called after arena wall setup."
   end;
-
-function ab_Wall_FindZone(Zone: PabZone): TabWall; // @addr $5654F0
-procedure ab_Wall_BuildBarrierImages; // @addr $5655C0
 
 var
   BarrierColor: Cardinal = $30FFAC00; // @addr $87AA40
   // Native index local starts at zero and increments at $565776 to the bound 2.
   BarrierHaloColors: array[0..1] of Cardinal = ($40FFDB00, $20FFAC00); // @addr $87AA44 @indexrefs "$56574B,$56575B"
 
+function ab_Wall_FindZone(Zone: PabZone): TabWall; // @addr $5654F0
+procedure ab_Wall_BuildBarrierImages; // @addr $5655C0
+
 implementation
 
-uses Math, EC_Str, EC_Struct, GI_Tail, ab_Global, GR_Main;
+uses aMyFunction, Math, EC_Str, EC_Struct, GI_Tail, ab_Global, GR_Main;
 
 { @routine $564F24 TabWall_Create }
 constructor TabWall.Create;

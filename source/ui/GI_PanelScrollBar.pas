@@ -16,27 +16,27 @@ type
     VerticalScrollBarRect: TRect; // @offset 0x15A
     ScrollbarsOutside: Boolean; // @offset 0x16A
     UnlimitedWorld: Boolean; // @offset 0x16B
+    procedure Clear; override; // @addr 0x497D88
+    procedure SetDepth(NewDepth: Double); override; // @addr 0x498098 @ida "void __userpurge $name(TPanelScrollBarGI *Self@<eax>, double NewDepth@<^0>);"
+    procedure SetSize(Size: TPoint); override; // @addr 0x497FDC @ida "void __usercall $name(TPanelScrollBarGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure SetOrigin(Origin: TPoint); override; // @addr 0x498008 @ida "void __usercall $name(TPanelScrollBarGI *Self@<eax>, TPoint *Origin@<edx>);"
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x498620
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x498654
+    procedure SetScrollOffset(Offset: TPoint); override; // @addr 0x498034 @ida "void __usercall $name(TPanelScrollBarGI *Self@<eax>, TPoint *Offset@<edx>);"
 
     constructor Create(Owner: TObjectGI); // @addr 0x497B24 @ida "TPanelScrollBarGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x497D0C @ida "void __usercall $name(TPanelScrollBarGI *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Frees both scrollbars, including when parented outside this panel."
-    procedure Clear; override; // @addr 0x497D88
     procedure SetVerticalScrollBarConfigPath(Path: WideString); // @addr 0x497DC8
     procedure SetHorizontalScrollbarEnabled(Value: Boolean); // @addr 0x497E1C
     function IsVerticalScrollbarEnabled: Boolean; // @addr $497E54
     procedure SetVerticalScrollbarEnabled(Value: Boolean); // @addr 0x497E74
     procedure SetScrollbarsOutside(Value: Boolean); // @addr 0x497EAC @note "The panel retains ownership of scrollbars parented outside it."
     procedure SetUnlimitedWorldEnabled(Value: Boolean); // @addr 0x497FA4
-    procedure SetSize(Size: TPoint); override; // @addr 0x497FDC @ida "void __usercall $name(TPanelScrollBarGI *Self@<eax>, TPoint *Size@<edx>);"
-    procedure SetOrigin(Origin: TPoint); override; // @addr 0x498008 @ida "void __usercall $name(TPanelScrollBarGI *Self@<eax>, TPoint *Origin@<edx>);"
-    procedure SetScrollOffset(Offset: TPoint); override; // @addr 0x498034 @ida "void __usercall $name(TPanelScrollBarGI *Self@<eax>, TPoint *Offset@<edx>);"
-    procedure SetDepth(NewDepth: Double); override; // @addr 0x498098 @ida "void __userpurge $name(TPanelScrollBarGI *Self@<eax>, double NewDepth@<^0>);"
     procedure UpdateScrollbarPlacement; // @addr 0x4980E8
     procedure UpdateScrollRanges; // @addr 0x4983C4 @note "Only active PositionModeW children contribute; scrollbars are excluded."
     procedure ScrollbarPositionChanged(Sender: TObjectGI); // @addr 0x498520
     procedure PanelScrollChanged(Sender: TObjectGI); // @addr 0x498564 @note "Clamps the panel back to scrollbar positions when UnlimitedWorld is false."
     procedure ScrollbarDestroyed(Sender: TObjectGI); // @addr 0x4985DC
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x498620
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x498654
     procedure LoadScrollbarPanelProperties(Block: TBlockParEC); // @addr 0x49867C
   end;
 

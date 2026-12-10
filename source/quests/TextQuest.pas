@@ -24,6 +24,7 @@ type
     TargetOwnerMask: Byte; // @offset 0x32 // Empty requires matching issuer and target owners; bit 6 selects owner 6.
     PlayerCareerMask: Byte; // @offset 0x33 // Bits 0..2 follow TRangerCareer.
     PlayerRaceMask: Byte; // @offset 0x34
+    Gap35: array[0..2] of Byte; { @offset 53 }
     SuccessRelationDelta: Integer; // @offset 0x38
     DefaultTraversalLimit: Integer; // @offset 0x3C // Serialized editor default; not applied by this runtime.
     QuestDescriptionText: TTextField; // @offset 0x40
@@ -37,6 +38,7 @@ type
     RangerText: TTextField; // @offset 0x60
     PlayerInterface: TTextQuestInterface; // @offset 0x64
     TextShown: Boolean; // @offset 0x68
+    Gap69: array[0..2] of Byte; { @offset 105 }
     DisplayedEvent: TEvent; // @offset 0x6C
     OutcomeEvent: TEvent; // @offset 0x70
     Outcome: TQuestOutcome; // @offset 0x74
@@ -52,24 +54,22 @@ type
     function GetPath(Index: Integer): TPath; // @addr 0x4E5514 @note "Index is one-based."
     function GetParameterCount: Integer; // @addr 0x4E553C
     function GetParameter(Index: Integer): TParameter; // @addr 0x4E5558 @note "Index is one-based; the list includes an extra trailing parameter."
+    procedure LoadFromReader(Reader: TBufEC; HeaderOnly: Boolean); // @addr 0x4E5580 @note "HeaderOnly still loads parameters and quest text."
+    procedure ResetEventIndices; // @addr 0x4E6480
     function FindLocationIndex(LocationId: Integer): Integer; // @addr 0x4E64C0 @note "Returns the last matching one-based index; displays a message and returns zero when absent."
     function FindPathIndex(PathId: Integer): Integer; // @addr 0x4E65E4 @note "Returns the last matching one-based index; displays a message and returns zero when absent."
-    procedure LoadFromReader(Reader: TBufEC; HeaderOnly: Boolean); // @addr 0x4E5580 @note "HeaderOnly still loads parameters and quest text."
     procedure BuildLegacySequences; // @addr 0x4E6850 @note "Used before quest version 1111111126."
-    procedure InferLegacyVisitLimits; // @addr 0x4E6944 @note "Skips success and death locations; ordinary failure locations still participate."
     procedure FreeLegacySequences; // @addr 0x4E68F4
-    procedure ResetEventIndices; // @addr 0x4E6480
+    procedure InferLegacyVisitLimits; // @addr 0x4E6944 @note "Skips success and death locations; ordinary failure locations still participate."
+    function ExpandText(Text: WideString; Colorize: Boolean): WideString; // @addr 0x4E6A54 @ida "void __userpurge $name(TTextQuest *Self@<eax>, unsigned __int16 *Text@<edx>, bool Colorize@<cl>, unsigned __int16 **Result@<^0>);" @note "Supports {formula}, [pN], [dN], and [dN:formula], including parameter-name aliases. Recursive display expansion has no cycle guard."
+    function CheckCriticalParameters: Boolean; // @addr 0x4E7284 @note "Outcome precedence: death, failure, success."
     procedure Start(Money: Integer; PreserveExternalParameters: Boolean); // @addr 0x4E74CC @note "External names begin with ext_; negative Money uses the initial range. Requires PlayerInterface."
     procedure EnterLocation(LocationId: Integer); // @addr 0x4E76FC
     procedure FollowPath(PathId: Integer); // @addr 0x4E7FAC
-    function ExpandText(Text: WideString; Colorize: Boolean): WideString; // @addr 0x4E6A54 @ida "void __userpurge $name(TTextQuest *Self@<eax>, unsigned __int16 *Text@<edx>, bool Colorize@<cl>, unsigned __int16 **Result@<^0>);" @note "Supports {formula}, [pN], [dN], and [dN:formula], including parameter-name aliases. Recursive display expansion has no cycle guard."
     procedure ShowEvent(Event: TEvent); // @addr 0x4E8110
-    procedure ShowParameters; // @addr 0x4E8314
-    function CheckCriticalParameters: Boolean; // @addr 0x4E7284 @note "Outcome precedence: death, failure, success."
     procedure ShowOutcome; // @addr 0x4E827C
+    procedure ShowParameters; // @addr 0x4E8314
   end;
-
-// Nested helpers of TTextQuest.BuildLegacySequences; ParentFrame is compiler supplied.
 
 implementation
 

@@ -12,21 +12,22 @@ type
     Item: TItem; // @offset $B0  Campaign equipment; nil for arena bonuses.
     BonusKind: Integer; // @offset $B4  -1 for equipment; otherwise index into the eight ship bonus timers.
     HiddenBonus: Boolean; // @offset $B8  Uses the unknown-bonus image.
+    GapB9: array[0..2] of Byte; { @offset 185 }
     Visual: TObjectSE; // @offset $BC
     SpawnZone: PabZone; // @offset $C0
+    procedure UpdateState; override; // @addr $68E33C
+    procedure Advance; override; // @addr $68E350
+    procedure UpdateVisuals; override; // @addr $68E364
     constructor Create; // @addr $68DF9C @ida "TabItem *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $68E048 @ida "void __usercall $name(TabItem *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure SetItem(Value: TItem); // @addr $68E114
     procedure SetBonus(Kind: Integer; Hidden: Boolean; Zone: PabZone); // @addr $68E140
     procedure AttachVisual; // @addr $68E298
     procedure DetachVisual; // @addr $68E2F4
-    procedure UpdateState; override; // @addr $68E33C
-    procedure Advance; override; // @addr $68E350
-    procedure UpdateVisuals; override; // @addr $68E364
   end;
 
 procedure ab_Item_Update; // @addr $68E494
-procedure ab_Item_Drop(Origin: TabObject; Item: TItem; MinDistance, MaxDistance: Integer); // @addr $68E8FC
+procedure ab_Item_Drop(Origin: TabObject; Item: TItem; MinDistance: Integer; MaxDistance: Integer); // @addr $68E8FC
 function ab_Item_FindNearestBonus(Origin: PabZone): TabItem; // @addr $68EA18
 function ab_Item_FindBonusRoute(Origin: PabZone; var Zone: PabZone): TabItem; // @addr $68EAE4
 function ab_Item_FindRepairRoute(Origin: PabZone; var Zone: PabZone): TabItem; // @addr $68EBF0

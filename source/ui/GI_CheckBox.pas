@@ -11,22 +11,23 @@ type
     CheckedImage: TTransImageGI; // @offset 0x120
     UncheckedImage: TTransImageGI; // @offset 0x124
     Checked: Boolean; // @offset 0x128
+    Gap129: array[0..6] of Byte; { @offset 297 }
     ChangedCallback: TObjectNotifyEventGI; // @offset $130
+    procedure Clear; override; // @addr 0x49C380 @note "Does not refresh child activation or call inherited Clear."
+    procedure SetSize(Size: TPoint); override; // @addr 0x49C3C4 @ida "void __usercall $name(TCheckBoxGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure SetConfigPath(const Path: WideString); override; // @addr 0x49C394
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x49C708
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $49C65C @ida "void __usercall $name(TCheckBoxGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x49C7E4
 
     constructor Create(Owner: TObjectGI); // @addr 0x49C24C @ida "TCheckBoxGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x49C330 @ida "void __usercall $name(TCheckBoxGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x49C380 @note "Does not refresh child activation or call inherited Clear."
-    procedure SetConfigPath(const Path: WideString); override; // @addr 0x49C394
-    procedure SetSize(Size: TPoint); override; // @addr 0x49C3C4 @ida "void __usercall $name(TCheckBoxGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure RefreshStateImages; // @addr 0x49C498
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $49C65C @ida "void __usercall $name(TCheckBoxGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x49C708
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x49C7E4
   end;
 
 implementation
 
-uses Classes, EC_Str, GI_Main;
+uses GR_Main, Classes, EC_Str, GI_Main;
 
 { @routine $49C24C TCheckBoxGI_Create }
 constructor TCheckBoxGI.Create(Owner: TObjectGI);

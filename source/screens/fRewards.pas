@@ -13,6 +13,14 @@ type
     DraggedAward: TObjectGI; // @offset $D8
     HoveredAwardId: Integer; // @offset $DC -1 when no medal is under the pointer.
     ReadOnly: Boolean; // @offset $E0
+    GapE1: array[0..2] of Byte; { @offset 225 }
+    procedure OnOpen; override; // @addr 0x5E8CE8
+    procedure OnClose; override; // @addr 0x5E8F54
+    procedure ProcessCallbackTimers; override; // @addr 0x5E9FA4
+    procedure SelectMusic; override; // @addr 0x5EA14C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5EA580 @ida "void __userpurge $name(TfRewards *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr 0x5E8AE4
+    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x5E9EC4
 
     procedure CloseClicked(Sender: TObjectGI); // @addr $5E8F74
     function CanEditAwards: Boolean; // @addr $5E8FB4
@@ -27,22 +35,13 @@ type
     procedure RefreshVisibleCount; // @addr $5E98BC
     procedure BuildAwardControls; // @addr $5E99E8
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5E9FE4
-    procedure OnOpen; override; // @addr 0x5E8CE8
-    procedure OnClose; override; // @addr 0x5E8F54
-    procedure ProcessCallbackTimers; override; // @addr 0x5E9FA4
-    procedure SelectMusic; override; // @addr 0x5EA14C
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5EA580 @ida "void __userpurge $name(TfRewards *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
-    procedure InitializeLayout; override; // @addr 0x5E8AE4
-    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x5E9EC4
   end;
 
 function RunRewards(ParentLoop: TMessageLoopGI; ReadOnly: Boolean): Boolean; // @addr $5EA480
 
 implementation
 
-uses aGalaxyStruct, Classes, SysUtils, Math, Windows, EC_Struct, GI_Panel, GI_ScrollBar,
-  GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GR_Main, GR_Sound, GR_Music,
-  Globals, GlobalsV, aPlayer, aNormalShip, aConst, aPlanet, aMyFunction, fStarMap;
+uses aGalaxyStruct, Classes, SysUtils, Math, Windows, EC_Struct, GI_Panel, GI_ScrollBar, GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GR_Main, GR_Sound, GR_Music, Globals, GlobalsV, aPlayer, aNormalShip, aConst, aPlanet, aMyFunction, fStarMap;
 
 
 { @routine $5E8AE4 TfRewards_InitializeLayout }

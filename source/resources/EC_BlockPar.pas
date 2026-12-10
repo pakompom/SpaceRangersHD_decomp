@@ -6,9 +6,9 @@ interface
 uses EC_Buf, EC_Struct;
 
 type
-  TBlockParKind = (bpkText = 0, bpkString = 1, bpkBlock = 2); // @size 0x04
   TBlockParEC = class;
-  PBlockParEC = ^TBlockParEC;
+  {$Z4}
+  TBlockParKind = (bpkText = 0, bpkString = 1, bpkBlock = 2); // @size 0x04
 
   TBlockParElEC = class(TObjectEx) // @size 0x2C
   public
@@ -30,7 +30,6 @@ type
     procedure MakeChildBlock; // @addr 0x827564 @note "Replaces the owned child; caller must update owner counts and index."
     procedure CopyFrom(Source: TBlockParElEC); // @addr 0x8275B4 @note "Deep-copies ChildBlock; links and index metadata remain unchanged."
   end;
-  PBlockParElEC = ^TBlockParElEC;
 
   TBlockParEC = class(TObjectEx) // @size 0x24
   public
@@ -40,6 +39,7 @@ type
     StringParamCount: Integer; // @offset 0x10
     ChildBlockCount: Integer; // @offset 0x14
     UseSortedIndex: Boolean; // @offset 0x18
+    Gap19: array[0..2] of Byte; { @offset 25 }
     // Delphi dynamic array; ordered by case-sensitive name, then kind.
     SortedEntries: array of TBlockParElEC; // @offset 0x1C
     SortedEntryCount: Integer; // @offset 0x20
@@ -62,9 +62,9 @@ type
     function GetParamByPath(const Path: WideString): WideString; // @addr 0x8280FC @ida "void __usercall $name(TBlockParEC *Self@<eax>, unsigned __int16 *Path@<edx>, unsigned __int16 **Result@<ecx>);"
     function GetParamByPathOrMarker(const Path: WideString): WideString; // @addr 0x8281C8 @ida "void __usercall $name(TBlockParEC *Self@<eax>, unsigned __int16 *Path@<edx>, unsigned __int16 **Result@<ecx>);" @note "Returns a marker containing Path when lookup fails, including caught exceptions."
     function CountParamsByPath(const Path: WideString): Integer; // @addr 0x828280 @note "Creates missing intermediate subtrees."
-    function AddParam(const ParamName, ParamValue: WideString): TBlockParElEC; // @addr 0x828350
-    procedure SetParam(const ParamName, ParamValue: WideString); // @addr 0x8283B8 @note "Only the first match is affected; raises when absent."
-    procedure SetOrAddParam(const ParamName, ParamValue: WideString); // @addr 0x8284BC
+    function AddParam(const ParamName: WideString; const ParamValue: WideString): TBlockParElEC; // @addr 0x828350
+    procedure SetParam(const ParamName: WideString; const ParamValue: WideString); // @addr 0x8283B8 @note "Only the first match is affected; raises when absent."
+    procedure SetOrAddParam(const ParamName: WideString; const ParamValue: WideString); // @addr 0x8284BC
     procedure DeleteParam(const ParamName: WideString); // @addr 0x828524 @note "Only the first match is affected; raises when absent."
     procedure DeleteChildBlock(const BlockName: WideString); // @addr 0x828638 @note "Only the first match is affected; raises when absent."
     function GetParam(const ParamName: WideString): WideString; // @addr 0x828750 @ida "void __usercall $name(TBlockParEC *Self@<eax>, unsigned __int16 *ParamName@<edx>, unsigned __int16 **Result@<ecx>);"
@@ -97,10 +97,10 @@ type
     // Text writers append at Dest.Position. Sorted applies only with UseSortedIndex.
     procedure WriteWideText(Dest: TBufEC; Indent: Integer; Sorted: Boolean); // @addr 0x829AF8 @note "Uses four spaces per indentation level and CRLF line endings."
     procedure WriteAnsiText(Dest: TBufEC; Indent: Integer; Sorted: Boolean); // @addr 0x829E4C @note "Uses tabs for indentation and CRLF line endings."
-    procedure WriteTextBuffer(Dest: TBufEC; AnsiText, Sorted: Boolean); // @addr 0x829EC8 @note "Wide output starts with a UTF-16LE BOM."
-    procedure SaveTextFile(FileName: PWideChar; AnsiText, Sorted: Boolean); // @addr 0x829F14 @note "Creates or truncates FileName."
+    procedure WriteTextBuffer(Dest: TBufEC; AnsiText: Boolean; Sorted: Boolean); // @addr 0x829EC8 @note "Wide output starts with a UTF-16LE BOM."
+    procedure SaveTextFile(FileName: PWideChar; AnsiText: Boolean; Sorted: Boolean); // @addr 0x829F14 @note "Creates or truncates FileName."
     // Text parsers append entries; they do not clear the existing tree.
-    procedure ParseTextBuffer(Buf: TBufEC; const InitialText: WideString; AnsiText, PreserveComments: Boolean); // @addr 0x829FF8
+    procedure ParseTextBuffer(Buf: TBufEC; const InitialText: WideString; AnsiText: Boolean; PreserveComments: Boolean); // @addr 0x829FF8
     procedure LoadFromTextBufferWithEncodingProbe(Buf: TBufEC; PreserveComments: Boolean); // @addr 0x82A414 @note "Does nothing with at most two bytes remaining; otherwise consumes a UTF-16LE BOM or parses ANSI text."
     procedure LoadFromTextFileWithEncodingProbe(FileName: PWideChar; PreserveComments: Boolean); // @addr 0x82A480
     procedure MergeFrom(Source: TBlockParEC); // @addr 0x82A4E8 @note "Replaces all same-name string parameters; matches duplicate child blocks by occurrence and merges them recursively."
@@ -113,6 +113,13 @@ const
   BlockDatSeedKey: Cardinal = $B1E8C689; // @addr $882084
   BlockDatCrcKey1: Cardinal = $7DB6C99D; // @addr $882088
   BlockDatCrcKey2: Cardinal = $C83FCBF3; // @addr $88208C
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  PBlockParEC = ^TBlockParEC;
+  PBlockParElEC = ^TBlockParElEC;
+{$ENDIF}
 
 implementation
 

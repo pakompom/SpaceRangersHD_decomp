@@ -6,15 +6,23 @@ interface
 uses Classes, Direct3D9, EC_Buf, EC_Cache, EC_Str, Types;
 
 type
+
+  TCFontControlEC = class;
+  TCFontEC = class;
+  PFontObjectEC = ^TFontObjectEC;
+  PAftHeaderEC = ^TAftHeaderEC;
+  PAftGlyphEC = ^TAftGlyphEC;
+  PFontGlyphLookupEC = ^TFontGlyphLookupEC;
   TAftHeaderEC = packed record // @size 0x20
     Magic: array[0..3] of AnsiChar; // @offset 0x00
     Version: Integer; // @offset 0x04
     GlyphCount: Integer; // @offset 0x08
     CenteringHeight: Integer; // @offset 0x0C
+    Gap10: array[0..3] of Byte; { @offset 16 }
     LineHeight: Integer; // @offset 0x14
     // Remaining header metrics have not been identified.
+    Gap18: array[0..7] of Byte; { @offset 24 }
   end;
-  PAftHeaderEC = ^TAftHeaderEC;
   TAftGlyphPlaneEC = packed record // @size 0x18
     Left: Integer; // @offset 0x00
     Top: Integer; // @offset 0x04
@@ -31,7 +39,6 @@ type
     OpaqueMaskPlane: TAftGlyphPlaneEC; // @offset 0x10
     AlphaMaskPlane: TAftGlyphPlaneEC; // @offset 0x28
   end;
-  PAftGlyphEC = ^TAftGlyphEC;
   TFontObjectEC = packed record // @size 0x18
     ObjectId: Integer; // @offset 0x00
     Width: Integer; // @offset 0x04
@@ -41,12 +48,7 @@ type
     Y: Integer; // @offset 0x14
     // VerticalMode zero centers the object within the measured text bounds.
   end;
-  PFontObjectEC = ^TFontObjectEC;
   TFontGlyphLookupEC = array[0..65535] of Word;
-  PFontGlyphLookupEC = ^TFontGlyphLookupEC;
-
-  TCFontControlEC = class;
-  TCFontEC = class;
 
   TCFontControlEC = class(TCacheControlEC) // @size 0x18
   public
@@ -67,12 +69,14 @@ type
     DefaultColor: Cardinal; // @offset 0x3C
     UseARGBColors: Boolean; // @offset 0x40
     ColorTagsEnabled: Boolean; // @offset 0x41
+    Gap42: array[0..1] of Byte; { @offset 66 }
     ObjectCount: Integer; // @offset 0x44
     ObjectCapacity: Integer; // @offset 0x48
     Objects: array of TFontObjectEC; // @offset 0x4C
     ColorStackCount: Integer; // @offset 0x50
     ColorStack: PCardinal; // @offset 0x54
     FixedWidthDepth: Integer; // @offset 0x58
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x48EFCC @note "Requires aft version 1 and at least 0x20 bytes; glyph offsets and counts are trusted. Ignores LoadOption; ResidentBytes remains zero."
     // ColorStack is a separately allocated buffer.
 
     constructor Create; // @addr 0x48AF30 @ida "TCFontEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
@@ -82,22 +86,22 @@ type
     function GetLineHeight: Integer; // @addr 0x48B04C @note "Includes two extra pixels beyond the stored line height."
     procedure ResetTextMeasureState; // @addr 0x48B06C @note "Preserves allocated storage."
     function GetEmbeddedObject(Index: Integer): PFontObjectEC; // @addr 0x48B088
-    function MeasureTaggedTextBounds(const Text: WideString; X, Y: Integer; TopAdjustment: PInteger): TRect; // @addr 0x48B0B0 @ida "void __userpurge $name(TCFontEC *Self@<eax>, unsigned __int16 *Text@<edx>, int X@<ecx>, int Y@<^8>, int *TopAdjustment@<^4>, TRect *Result@<^0>);" @note "Restores ObjectCount; FixedWidthDepth remains affected by the processed tags."
+    function MeasureTaggedTextBounds(const Text: WideString; X: Integer; Y: Integer; TopAdjustment: PInteger): TRect; // @addr 0x48B0B0 @ida "void __userpurge $name(TCFontEC *Self@<eax>, unsigned __int16 *Text@<edx>, int X@<ecx>, int Y@<^8>, int *TopAdjustment@<^4>, TRect *Result@<^0>);" @note "Restores ObjectCount; FixedWidthDepth remains affected by the processed tags."
     // The native implementation is handwritten assembly.
     function GetGlyphAdvance(CharCode: WideChar): Integer; cdecl; // @addr 0x48B95C @ida "int __cdecl $name(TCFontEC *Self, unsigned __int16 CharCode);" @note "Returns zero for an absent character."
     function HasGlyph(CharCode: WideChar): Boolean; // @addr 0x48B990
     procedure WrapTaggedTextIntoLines(Lines: TStringsEC; const Text: WideString; MaxWidth: Integer); // @addr 0x48B9C8 @note "Replaces Lines, preserves tags in its output, and restores ObjectCount."
-    procedure DrawTaggedText16(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; ClipRect: TRect); // @addr 0x48BF80 @ida "void __userpurge $name(TCFontEC *Self@<eax>, void *Destination@<edx>, int PitchBytes@<ecx>, int X@<^12>, int Y@<^8>, unsigned __int16 *Text@<^4>, TRect *ClipRect@<^0>);"
-    procedure DrawTaggedText32(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; ClipRect: TRect); // @addr 0x48C524 @ida "void __userpurge $name(TCFontEC *Self@<eax>, void *Destination@<edx>, int PitchBytes@<ecx>, int X@<^12>, int Y@<^8>, unsigned __int16 *Text@<^4>, TRect *ClipRect@<^0>);"
-    procedure DrawJustifiedTaggedText16(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; Width: Integer; ClipRect: TRect); // @addr 0x48CAC8 @ida "void __userpurge $name(TCFontEC *Self@<eax>, void *Destination@<edx>, int PitchBytes@<ecx>, int X@<^16>, int Y@<^12>, unsigned __int16 *Text@<^8>, int Width@<^4>, TRect *ClipRect@<^0>);"
-    procedure DrawJustifiedTaggedText32(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; Width: Integer; ClipRect: TRect); // @addr 0x48D368 @ida "void __userpurge $name(TCFontEC *Self@<eax>, void *Destination@<edx>, int PitchBytes@<ecx>, int X@<^16>, int Y@<^12>, unsigned __int16 *Text@<^8>, int Width@<^4>, TRect *ClipRect@<^0>);"
+    procedure DrawTaggedText16(Destination: Pointer; PitchBytes: Integer; X: Integer; Y: Integer; const Text: WideString; ClipRect: TRect); // @addr 0x48BF80 @ida "void __userpurge $name(TCFontEC *Self@<eax>, void *Destination@<edx>, int PitchBytes@<ecx>, int X@<^12>, int Y@<^8>, unsigned __int16 *Text@<^4>, TRect *ClipRect@<^0>);"
+    procedure DrawTaggedText32(Destination: Pointer; PitchBytes: Integer; X: Integer; Y: Integer; const Text: WideString; ClipRect: TRect); // @addr 0x48C524 @ida "void __userpurge $name(TCFontEC *Self@<eax>, void *Destination@<edx>, int PitchBytes@<ecx>, int X@<^12>, int Y@<^8>, unsigned __int16 *Text@<^4>, TRect *ClipRect@<^0>);"
+    procedure DrawJustifiedTaggedText16(Destination: Pointer; PitchBytes: Integer; X: Integer; Y: Integer; const Text: WideString; Width: Integer; ClipRect: TRect); // @addr 0x48CAC8 @ida "void __userpurge $name(TCFontEC *Self@<eax>, void *Destination@<edx>, int PitchBytes@<ecx>, int X@<^16>, int Y@<^12>, unsigned __int16 *Text@<^8>, int Width@<^4>, TRect *ClipRect@<^0>);"
+    procedure DrawJustifiedTaggedText32(Destination: Pointer; PitchBytes: Integer; X: Integer; Y: Integer; const Text: WideString; Width: Integer; ClipRect: TRect); // @addr 0x48D368 @ida "void __userpurge $name(TCFontEC *Self@<eax>, void *Destination@<edx>, int PitchBytes@<ecx>, int X@<^16>, int Y@<^12>, unsigned __int16 *Text@<^8>, int Width@<^4>, TRect *ClipRect@<^0>);"
     function GetTaggedTextTokenLength(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x48DC30 @note "Returns zero for incomplete tokens or a doubled opening bracket."
     function ParseTabTagAndAdjustX(Text: PWideChar; CharCount: Integer; var X: Integer): Integer; // @addr 0x48DCA4 @note "For td=n, raises X to at least n and returns the token length."
     function ParseAlignTagAndAdjustX(Text: PWideChar; CharCount: Integer; var X: Integer): Integer; // @addr 0x48DDA4 @note "Handles align=right/center and restores ObjectCount. Uppercase value checks use incorrect source positions in the native code."
     function MatchAlignEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x48E13C
     function MatchFixTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x48E1EC
     function MatchFixEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x48E264
-    function ParseFormatTag(Text: PWideChar; CharCount: Integer; out FieldWidth, Alignment: Integer): Integer; // @addr 0x48E2E8 @note "Returns the token length; Alignment is -1 for left, 0 for center, 1 for right. FieldWidth counts characters."
+    function ParseFormatTag(Text: PWideChar; CharCount: Integer; out FieldWidth: Integer; out Alignment: Integer): Integer; // @addr 0x48E2E8 @note "Returns the token length; Alignment is -1 for left, 0 for center, 1 for right. FieldWidth counts characters."
     function MatchFormatEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x48E670
     function CountVisibleTaggedCharsUntilFormatEnd(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x48E73C @note "Only characters present in GlyphLookup count."
     function ParseObjectTagCached(Text: PWideChar; CharCount: Integer; out ObjectIndex: Integer): Integer; // @addr 0x48E800 @note "Native capacity check is reversed: it reallocates when ObjectCount <= ObjectCapacity."
@@ -109,13 +113,10 @@ type
     procedure PushColor(Color: Cardinal); // @addr 0x48EED4
     function PopColor: Cardinal; // @addr 0x48EF2C @note "Returns zero when empty."
     function GetCurrentColor: Cardinal; // @addr 0x48EF78 @note "Returns DefaultColor when tags are disabled or the stack is empty."
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x48EFCC @note "Requires aft version 1 and at least 0x20 bytes; glyph offsets and counts are trusted. Ignores LoadOption; ResidentBytes remains zero."
-    procedure RenderTaggedTextToTexture(const Text: WideString; Width, Height, AlignX, AlignY: Integer; WordWrap: Boolean; ActualSize: PPoint; var Texture: IDirect3DTexture9); // @addr 0x48F58C @note "Zero dimensions use measured text size. ActualSize may be nil. Enables UseARGBColors on the shared font."
+    procedure RenderTaggedTextToTexture(const Text: WideString; Width: Integer; Height: Integer; AlignX: Integer; AlignY: Integer; WordWrap: Boolean; ActualSize: PPoint; var Texture: IDirect3DTexture9); // @addr 0x48F58C @note "Zero dimensions use measured text size. ActualSize may be nil. Enables UseARGBColors on the shared font."
   end;
 
 function AcquireCachedFont(Control: TCacheControlEC): TCFontEC; // @addr 0x48AED0 @note "Also clears the shared font's color stack, disables ARGB colors and enables color tags."
-
-// Nested helper of RenderTaggedTextToTexture; ParentFrame is compiler supplied.
 
 implementation
 

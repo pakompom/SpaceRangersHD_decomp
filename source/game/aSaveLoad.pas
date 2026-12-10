@@ -16,27 +16,8 @@ type
     FilmBuffer: TBufEC; // @offset 0x40
 
     procedure Execute; override; // @addr 0x600198 @note "Owns and frees all five buffers. Writes Save.tmp before replacing the destination; shares SaveLoadLock with the loader."
-    procedure QueueSave(AFileName: WideString; Header, Preview, SecondaryPreview, GameState, Films: TBufEC); // @addr 0x600854 @note "Waits for the preceding job, then takes ownership of all five buffers."
+    procedure QueueSave(AFileName: WideString; Header: TBufEC; Preview: TBufEC; SecondaryPreview: TBufEC; GameState: TBufEC; Films: TBufEC); // @addr 0x600854 @note "Waits for the preceding job, then takes ownership of all five buffers."
   end;
-
-  // Immediately precedes the encrypted game-state payload, after both previews.
-  TSaveStateEnvelope = packed record // @size 0x0C
-    CompressedCrc32: Cardinal; // @offset 0x00
-    XorSeed: Integer; // @offset 0x04
-    PayloadSize: Integer; // @offset 0x08
-  end;
-
-// Disk header: eight NUL-terminated UTF-16 strings: RSG, v<version>,
-// description, turn, money, pilot name, race/emblem name, EZ.
-// Each preview has a four-byte byte count. The trailing film block runs to EOF.
-
-function SaveGameToFile(FileName, Description: WideString): Boolean; // @addr 0x6008F8 @note "Queues the write; true does not mean the background writer has finished."
-function LoadGameFromFile(FileName: WideString): Boolean; // @addr 0x601150 @note "Replaces the current galaxy."
-procedure LoadGameFromSaveBuffer(Buffer: TBufEC); // @addr 0x60106C @note "Requires an existing galaxy object and a decoded buffer positioned at the player-hold section."
-procedure SaveGameToMemorySnapshot; // @addr 0x60196C @note "Requires a live galaxy/player and no outstanding snapshot. Obfuscates and detaches the live galaxy until restoration; does not increment the persistent save count."
-procedure RestoreGameFromMemorySnapshot; // @addr 0x601CC8 @note "Consumes the snapshot, destroys the detached galaxy and rebuilds it. Preserves the persistent load count and restores UI references by object ID."
-procedure InitializeSaveWriter; // @addr 0x60264C
-procedure FinalizeSaveWriter; // @addr 0x602660 @note "Waits for a pending write before freeing the worker."
 
 var
   MemorySnapshotBuffer: TBufEC = nil; // @addr 0x87B6B4
@@ -45,15 +26,33 @@ var
   MemorySnapshotXorSeed: Integer; // @addr 0x889C0C
   MemorySnapshotGalaxyToken: Cardinal; // @addr 0x889C10 @note "Detached galaxy address plus 0x17557455, modulo 2^32."
 
+// Disk header: eight NUL-terminated UTF-16 strings: RSG, v<version>,
+// description, turn, money, pilot name, race/emblem name, EZ.
+// Each preview has a four-byte byte count. The trailing film block runs to EOF.
+function SaveGameToFile(FileName: WideString; Description: WideString): Boolean; // @addr 0x6008F8 @note "Queues the write; true does not mean the background writer has finished."
+procedure LoadGameFromSaveBuffer(Buffer: TBufEC); // @addr 0x60106C @note "Requires an existing galaxy object and a decoded buffer positioned at the player-hold section."
+function LoadGameFromFile(FileName: WideString): Boolean; // @addr 0x601150 @note "Replaces the current galaxy."
+procedure SaveGameToMemorySnapshot; // @addr 0x60196C @note "Requires a live galaxy/player and no outstanding snapshot. Obfuscates and detaches the live galaxy until restoration; does not increment the persistent save count."
+procedure RestoreGameFromMemorySnapshot; // @addr 0x601CC8 @note "Consumes the snapshot, destroys the detached galaxy and rebuilds it. Preserves the persistent load count and restores UI references by object ID."
+procedure InitializeSaveWriter; // @addr 0x60264C
+procedure FinalizeSaveWriter; // @addr 0x602660 @note "Waits for a pending write before freeing the worker."
+
+{$IFDEF DECOMP_METADATA}
+
+type
+
+  // Immediately precedes the encrypted game-state payload, after both previews.
+  TSaveStateEnvelope = packed record // @size 0x0C
+    CompressedCrc32: Cardinal; // @offset 0x00
+    XorSeed: Integer; // @offset 0x04
+    PayloadSize: Integer; // @offset 0x08
+  end;
+{$ENDIF}
+
 implementation
 
 
-uses aGalaxyStruct, aKling, Windows, SysUtils, EC_File, EC_Str, EC_BlockPar, aGalaxy, aConst,
-  aPlayer, GR_Main, Globals, GlobalsV, fSaveManager, fShip2, fStarMap, fFilmFile, GI_Main, GI_MessageBox,
-  EC_Struct, Types, aShip, aRuins, GI_MessageLoop, fGov, fEquipmentShop,
-  fCount2, fRating2, fJournal, fSelectFace, fScaner, fGalaxy2, fGameMenu,
-  fRewards, fChameleon, fTalk, ab_MainForm, fLoad, fGameLoad, fHangar,
-  fPlanet, fPlanetNO, fPlanetQuest, fGoodsShop2, fRuinsTalk, fInfo, fJump;
+uses aMyFunction, aGalaxyStruct, aKling, Windows, SysUtils, EC_File, EC_Str, EC_BlockPar, aGalaxy, aConst, aPlayer, GR_Main, Globals, GlobalsV, fSaveManager, fShip2, fStarMap, fFilmFile, GI_Main, GI_MessageBox, EC_Struct, Types, aShip, aRuins, GI_MessageLoop, fGov, fEquipmentShop, fCount2, fRating2, fJournal, fSelectFace, fScaner, fGalaxy2, fGameMenu, fRewards, fChameleon, fTalk, ab_MainForm, fLoad, fGameLoad, fHangar, fPlanet, fPlanetNO, fPlanetQuest, fGoodsShop2, fRuinsTalk, fInfo, fJump;
 
 { @routine $600198 TSaver_Execute }
 procedure TSaver.Execute;

@@ -6,37 +6,47 @@ interface
 uses aGalaxyStruct, aPath, SE_Space, aConst, GI_Panel, GI_MessageLoop, EC_Buf, EC_Struct, aMyFunction, EC_BlockPar, Classes, Types, aVector;
 
 type
-  TDifficultyTier = 0..9;
-  TShipPopulationCounts = array[0..13] of Integer; // @size $38
-  PShipPopulationCounts = ^TShipPopulationCounts;
-
-  TDominatorSeries = (dsBlazer = 0, dsKeller = 1, dsTerron = 2); // @size 0x1
-  // Preserve the full byte for native membership checks; selected series are 0..2.
-  TDominatorSeriesMask = set of 0..7; // @size $01
+  TConstellation = class;
+  TCustomSystemInfo = class;
+  TGalaxy = class;
+  THole = class;
+  TInterfaceImageOverride = class;
+  TInterfacePosOverride = class;
+  TInterfaceSizeOverride = class;
 
   // Applying overrides raises for a missing form; a missing control is logged.
   // Text/image overrides also require a compatible control class.
 
   TInterfaceStateOverride = class;
   TInterfaceTextOverride = class;
-  TInterfaceImageOverride = class;
-  TInterfacePosOverride = class;
-  TInterfaceSizeOverride = class;
-  TStoredItem = class;
-  TGalaxy = class;
-  TConstellation = class;
-  THole = class;
-  TCustomSystemInfo = class;
   TStar = class;
+  TStoredItem = class;
+  PJumpGateEntry = ^TJumpGateEntry;
+  PConstellationBoundaryRaySample = ^TConstellationBoundaryRaySample;
+  PConstellationStarLink = ^TConstellationStarLink;
+  PMapLineSegment = ^TMapLineSegment;
+  PMovingDropItemEntry = ^TMovingDropItemEntry;
+  PPlanetNewsEntry = ^TPlanetNews;
+  PStarCombatEvent = ^TStarCombatEvent;
+  TDifficultyTier = 0..9;
+  TShipPopulationCounts = array[0..13] of Integer; // @size $38
+
+  TDominatorSeries = (dsBlazer = 0, dsKeller = 1, dsTerron = 2); // @size 0x1
+  // Preserve the full byte for native membership checks; selected series are 0..2.
+  TDominatorSeriesMask = set of 0..7; // @size $01
+
+  TFactionStrengthValues = array[0..2] of Single;
 
   TStarStatus = record // @size $1C
     ThreatLevel: Byte; // @offset $00  0..100.
     TrafficLevel: Byte; // @offset $01  0..100.
     ControlFaction: TStarFaction; // @offset $02  Script.StarOwner.
+    Gap3: array[0..0] of Byte; { @offset 3 }
     CustomFaction: WideString; // @offset $04
     Battle: Byte; // @offset $08  Script.StarBattle.
     DominatorSeries: TDominatorSeries; // @offset $09  Script.StarSeries.
     PreviousControlFaction: TStarFaction; // @offset $0A
+    GapB: array[0..0] of Byte; { @offset 11 }
     CachedFactionStrength: TFactionStrengthValues; // @offset $0C  Coalition, Dominators/custom, pirates; indexed by Ord(TStarFaction).
     FactionStrengthCacheTurn: Integer; // @offset $18
   end;
@@ -46,6 +56,7 @@ type
     Id: Cardinal; // @offset 0x00
     Turn: Integer; // @offset 0x04
     NewsType: Byte; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     Text: WideString; // @offset 0x0C
   end;
 
@@ -55,10 +66,11 @@ type
     ControlPath: WideString; // @offset 0x08
     State: Byte; // @offset 0x0C  0 inactive, 1 active; graph buttons also accept 2 disabled, 3 enabled.
     OriginalState: Byte; // @offset 0x0D
+    GapE: array[0..1] of Byte; { @offset 14 }
 
     constructor Create; // @addr 0x86D528 @ida "TInterfaceStateOverride *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x86D56C @ida "void __usercall $name(TInterfaceStateOverride *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Restores the original control value when the control still exists."
-    procedure Initialize(FormName, ControlPath: WideString; State: Byte); // @addr 0x86D608 @note "Captures the original value before applying the override."
+    procedure Initialize(FormName: WideString; ControlPath: WideString; State: Byte); // @addr 0x86D608 @note "Captures the original value before applying the override."
     procedure SetState(State: Byte); // @addr 0x86D85C
     function GetState: Byte; // @addr 0x86DA38
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x86DA54
@@ -75,7 +87,7 @@ type
 
     constructor Create; // @addr 0x86DD30 @ida "TInterfaceTextOverride *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x86DD74 @ida "void __usercall $name(TInterfaceTextOverride *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Restores the original control value when the control still exists."
-    procedure Initialize(FormName, ControlPath: WideString; Text: WideString); // @addr 0x86DE98 @note "Captures the original value before applying the override."
+    procedure Initialize(FormName: WideString; ControlPath: WideString; Text: WideString); // @addr 0x86DE98 @note "Captures the original value before applying the override."
     procedure SetText(Text: WideString); // @addr 0x86E158
     function GetText: WideString; // @addr 0x86E3A4 @ida "void __usercall $name(TInterfaceTextOverride *Self@<eax>, unsigned __int16 **Result@<edx>);"
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x86E3C4
@@ -92,7 +104,7 @@ type
 
     constructor Create; // @addr 0x86E6EC @ida "TInterfaceImageOverride *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x86E730 @ida "void __usercall $name(TInterfaceImageOverride *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Restores the original value when the control still exists; an empty original style is not restored."
-    procedure Initialize(FormName, ControlPath: WideString; ImagePath: WideString); // @addr 0x86E938 @note "Captures the original value before applying the override."
+    procedure Initialize(FormName: WideString; ControlPath: WideString; ImagePath: WideString); // @addr 0x86E938 @note "Captures the original value before applying the override."
     procedure SetImagePath(ImagePath: WideString); // @addr 0x86ED54 @note "Also accepts Style:name for any control. Do not change between image and style modes: they share one original-value slot."
     function GetImagePath: WideString; // @addr 0x86F0A8 @ida "void __usercall $name(TInterfaceImageOverride *Self@<eax>, unsigned __int16 **Result@<edx>);"
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x86F0C8
@@ -105,14 +117,15 @@ type
     FormName: WideString; // @offset 0x04
     ControlPath: WideString; // @offset 0x08
     Position: TPoint; // @offset 0x0C
+    Gap14: array[0..3] of Byte; { @offset 20 }
     Depth: Double; // @offset 0x18
     OriginalPosition: TPoint; // @offset 0x20
     OriginalDepth: Double; // @offset 0x28
 
     constructor Create; // @addr 0x86F4F8 @ida "TInterfacePosOverride *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x86F53C @ida "void __usercall $name(TInterfacePosOverride *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Restores the original control value when the control still exists."
-    procedure Initialize(FormName, ControlPath: WideString; DeltaX, DeltaY, DeltaDepth: Integer); // @addr 0x86F5C8 @note "Captures the original value before applying the override."
-    procedure SetPosition(DeltaX, DeltaY, DeltaDepth: Integer); // @addr 0x86F824 @note "Offsets are relative to the captured original position and depth, not the current control values."
+    procedure Initialize(FormName: WideString; ControlPath: WideString; DeltaX: Integer; DeltaY: Integer; DeltaDepth: Integer); // @addr 0x86F5C8 @note "Captures the original value before applying the override."
+    procedure SetPosition(DeltaX: Integer; DeltaY: Integer; DeltaDepth: Integer); // @addr 0x86F824 @note "Offsets are relative to the captured original position and depth, not the current control values."
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x86FA18
     procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x86FAA0 @note "Loads both values and immediately reapplies the override."
     procedure Reapply; // @addr 0x86FB78
@@ -127,8 +140,8 @@ type
 
     constructor Create; // @addr 0x86FD34 @ida "TInterfaceSizeOverride *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x86FD78 @ida "void __usercall $name(TInterfaceSizeOverride *Self@<eax>, __int8 DestroyFlags@<dl>);" @note "Restores the original control value when the control still exists."
-    procedure Initialize(FormName, ControlPath: WideString; Width, Height: Integer); // @addr 0x86FDF4 @note "Captures the original value before applying the override."
-    procedure SetSize(Width, Height: Integer); // @addr 0x870034 @note "Nonpositive dimensions restore the corresponding original dimension."
+    procedure Initialize(FormName: WideString; ControlPath: WideString; Width: Integer; Height: Integer); // @addr 0x86FDF4 @note "Captures the original value before applying the override."
+    procedure SetSize(Width: Integer; Height: Integer); // @addr 0x870034 @note "Nonpositive dimensions restore the corresponding original dimension."
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x870220
     procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x870284 @note "Loads both values and immediately reapplies the override."
     procedure Reapply; // @addr 0x870340
@@ -140,8 +153,8 @@ type
     SourceShipId: Integer; // @offset 0x0C  Zero for asteroid mineral drops.
     InsertedIntoStar: Boolean; // @offset 0x10  Payload is registered in Items or, after transformation, Ships.
     UseFlag: Byte; // @offset 0x11  Special payload handling; exact modes remain unresolved.
+    Gap12: array[0..1] of Byte; { @offset 18 }
   end;
-  PMovingDropItemEntry = ^TMovingDropItemEntry;
 
   TStarCombatEvent = packed record // @size 0x14
     StepIndex: Integer; // @offset 0x00
@@ -150,30 +163,30 @@ type
     Target: TObject; // @offset 0x0C  Ship, item, asteroid or missile.
     Weapon: TObject; // @offset 0x10
   end;
-  PStarCombatEvent = ^TStarCombatEvent;
 
   TStarDistanceEntry = packed record // @size 0x08
     Distance: Integer; // @offset 0x00  Rounded Euclidean distance in parsecs, not squared.
     Star: TStar; // @offset 0x04
   end;
-  PStarDistanceEntry = ^TStarDistanceEntry;
 
   TJumpGateEntry = record // @size 0x14
     Gate: TObjectSE; // @offset 0x00  Retained TGateSE reference.
     UsedThisTurn: Boolean; // @offset 0x04
+    Gap5: array[0..2] of Byte; { @offset 5 }
     GateFilmId: Cardinal; // @offset 0x08  Encoded TEFilmObj pointer, not a serialized object ordinal.
     Effect: TObjectSE; // @offset 0x0C  Optional retained TGateEffectSE reference.
     EffectFilmId: Cardinal; // @offset 0x10  Encoded TEFilmObj pointer.
   end;
-  PJumpGateEntry = ^TJumpGateEntry;
 
   TSpaceBackgroundEntry = record // @size 0x60
     ImageIndex: Integer; // @offset 0x00
+    Gap4: array[0..3] of Byte; { @offset 4 }
     OrbitCenter: TVector3D; // @offset $08
     Position: TVector3D; // @offset $20
     Unknown38: TVector3D; // @offset $38 Preserved by fStarMap; purpose unresolved.
     OrbitStepDegrees: Double; // @offset $50
     FrameIndex: Integer; // @offset $58
+    Gap5C: array[0..3] of Byte; { @offset 92 }
   end;
 
   TConstellationBoundaryRaySample = record // @size 0x18
@@ -181,14 +194,14 @@ type
     Direction: TPointF; // @offset 0x08
     Angle: Single; // @offset 0x10  Radians.
     GrowthStopped: Boolean; // @offset 0x14
+    Gap15: array[0..2] of Byte; { @offset 21 }
   end;
-  PConstellationBoundaryRaySample = ^TConstellationBoundaryRaySample;
 
   TMapLineSegment = packed record // @size 0x1C
     StartPoint: TPointF; // @offset 0x00
     EndPoint: TPointF; // @offset 0x08
+    Gap10: array[0..11] of Byte; { @offset 16 }
   end;
-  PMapLineSegment = ^TMapLineSegment;
 
   TConstellationStarLink = record // @size 0x1C
     StartPoint: TPointF; // @offset 0x00
@@ -196,8 +209,8 @@ type
     StartStarIndex: Integer; // @offset 0x10  One-based ConstellationGraphIndex.
     EndStarIndex: Integer; // @offset 0x14
     TraversalMark: Boolean; // @offset 0x18
+    Gap19: array[0..2] of Byte; { @offset 25 }
   end;
-  PConstellationStarLink = ^TConstellationStarLink;
 
   TStoredItem = class(TObjectEx) // @size 0x0C
   public
@@ -210,6 +223,13 @@ type
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x870620 @note "Requires a non-nil Item."
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x87065C @note "Creates the owned item; overwrites a previous Item without freeing it."
   end;
+
+  TDominatorResearchEntry = packed record // @size 0x08
+    Progress: Single; // @offset 0x00
+    Material: Integer; // @offset 0x04
+  end;
+
+  TDominatorSeriesSet = set of TDominatorSeries; // @size 0x1
 
   TGalaxy = class(TObjectEx) // @size 0x1DC
   public
@@ -252,6 +272,7 @@ type
     DominatorResearch: array[0..2] of TDominatorResearchEntry; // @offset 0xD4  TDominatorSeries order.
     ChecksumScalarEC: Single; // @offset $EC Read as Single by the dormant checksum; gameplay meaning unresolved.
     TechLevel: Byte; // @offset 0xF0
+    GapF1: array[0..2] of Byte; { @offset 241 }
     WarDeltaWin: array[0..2] of Integer; // @offset 0xF4  Script.DeltaWin faction indices.
     RangerSpawnQuotas: array[0..4] of Integer; // @offset 0x100  Pilot-race indices; may be negative.
     TerronWeaponLockTurn: Integer; // @offset 0x114
@@ -270,6 +291,7 @@ type
     CoalitionDefeatedTurn: Integer; // @offset 0x148
     GraphDominatorSurfacesEnabled: Boolean; // @offset 0x14C
     SpaceEffectKind: Byte; // @offset $14D Selects space-image template kind 10 + value for captain health effect 2.
+    Gap14E: array[0..1] of Byte; { @offset 334 }
     Scripts: TList; // @offset 0x150  Owns live TScript instances.
     LiberationGroups: TList; // @offset 0x154  Owns TGroup instances.
     JumpGates: TList; // @offset 0x158  Owns PJumpGateEntry records and their retained graphics.
@@ -291,6 +313,7 @@ type
     CampaignFlag183: Byte; // @offset $183 Reset on campaign creation; other meaning unresolved.
     FinalizationNameEncoded: WideString; // @offset 0x184
     CustomRules: TGalaxyCustomRules; // @offset 0x188
+    Gap1AF: array[0..0] of Byte; { @offset 431 }
     NextSpecialStationServiceTurn: Integer; // @offset 0x1B0
     GalaxyEvents: TObjectList; // @offset 0x1B4  Owns TGalaxyEvent entries.
     InterfaceStateOverrides: TObjectList; // @offset 0x1B8  Owns TInterfaceStateOverride entries.
@@ -301,50 +324,29 @@ type
     LoadedShips: TList; // @offset 0x1CC  Borrowed TShip queue for rebuilding caches after deserialization.
     ScoreScreenDismissed: Byte; // @offset 0x1D0  Stops the score-screen wait in TStar.NextDay; cleared after the wait.
     Destroying: Boolean; // @offset 0x1D1  Suppresses UI and gameplay side effects during teardown.
+    Gap1D2: array[0..1] of Byte; { @offset 466 }
     GenerationMachineHash: Cardinal; // @offset 0x1D4
     SpecialSimulationMode: Byte; // @offset 0x1D8  Nonzero skips CompleteDay and makes RefreshTechLevel return eight; full mode semantics unresolved.
     CheatsDisabled: Boolean; // @offset 0x1D9
+    Gap1DA: array[0..1] of Byte; { @offset 474 }
 
     constructor Create; // @addr 0x839198 @ida "TGalaxy *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x839A18 @ida "void __usercall $name(TGalaxy *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure AssignTextQuestsToPlanets; // @addr 0x8576B4 @note "Uses quest target-owner filters; leaves planets with an existing quest unchanged."
-    procedure RunConfigOnStartHandlers; // @addr 0x84022C
-    procedure RunConfigOnLoadHandlers; // @addr 0x8402F8
-    procedure RunConfigOnSaveHandlers; // @addr 0x8403C4
     procedure InitializeCampaignState; // @addr 0x83A034
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x83A1A4 @note "Increments SaveCount and restores temporary shop stock before serialization."
     procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x83B6CC
     procedure SaveEditableState; // @addr 0x83E920 @note "Replaces the shared editable-save block, including player, holes and stars. Requires a player."
     procedure ApplyEditableState; // @addr 0x83F3B8 @note "Only runs when FinalizationNameEncoded is empty; consumes and clears the shared editable-save block. Requires a player."
-    procedure GenerateGalaxyLayout(PlayerRace: Byte); // @addr 0x84FF74
-    function FindConstellationIndexForStar(Star: TStar): Integer; // @addr 0x84F220 @note "Uses polygon containment, not Star.Constellation; returns -1 when no polygon contains the star."
-    procedure InitializeConstellationDistanceTiers; // @addr 0x84F28C @note "Requires a player/home planet and generated outlines. Boss sectors are forced to tier three."
-    procedure HideSpecialConstellation; // @addr 0x851710 @note "Requires constellation ID 20 and generated compatible outlines. Merges its visible outline into a neighbor and retains backups for RestoreHiddenForm."
-    procedure BuildConstellationOutlineJunctions; // @addr 0x84F418
-    function ShouldKeepConstellationOutlineVertex(Point: TPointF): Boolean; // @addr 0x84F800 @ida "bool __usercall $name@<al>(TGalaxy *Self@<eax>, TPointF *Point@<edx>);"
-    procedure SimplifyConstellationOutline(ConstellationIndex: Integer); // @addr 0x84F938
-    function BuildConstellationStarGraphs: Boolean; // @addr 0x84FB7C @note "Attempts every constellation; false means at least one graph is disconnected."
-    procedure BuildConstellationPolygonsAndAdjacency(WorkingPolygon: TPolygon2D); // @addr 0x84FBD8 @note "Requires at least eight constellations."
-    function CountVisibleConstellationsWithBoundaryPoints(FirstPoint, SecondPoint: TPointF): Integer; // @addr 0x854ACC @ida "int __usercall $name@<eax>(TGalaxy *Self@<eax>, TPointF *FirstPoint@<edx>, TPointF *SecondPoint@<ecx>);"
-    procedure ShowLocalizedWarning(TextKey: WideString); // @addr 0x86D4C0 @note "Adds a kind-five player notification using localized text."
+    procedure RunConfigOnStartHandlers; // @addr 0x84022C
+    procedure RunConfigOnLoadHandlers; // @addr 0x8402F8
+    procedure RunConfigOnSaveHandlers; // @addr 0x8403C4
     procedure ReapplyInterfaceOverrides; // @addr 0x840490
     procedure BindScriptImports; // @addr 0x8405C0
-    procedure RefreshAllShipDerivedState; // @addr 0x841DD0
-    procedure RebuildStarDistances; // @addr 0x841D80 @note "Refreshes every star's cache; called during generation and loading, not by Script.CoordX/CoordY."
-    procedure CompleteDay(UnusedRecordFilm: Boolean); // @addr 0x840F08
     procedure NextDay; // @addr 0x840608 @note "Processes off-screen stars; the player's star is simulated separately."
-    procedure ProcessStationSpawning; // @addr 0x85A744
-    procedure ReplenishStationType(StationType: TStationType); // @addr 0x85A830
-    function TryCreateLiberationGroup: Boolean; // @addr 0x85C2E8 @note "Returns BuildLiberationOrders on accepted groups; false for early rejection or disbanding."
-    function TryDispatchMilitaryBaseToEnemyStar: Boolean; // @addr 0x85C9A8
-    function SelectStarForLiberationAttack(Origin: TStar; FriendlyFaction: TStarFaction): TStar; // @addr 0x858484 @note "Nil Origin omits the origin-distance penalty. Searches active Galaxy; advances Self.RandomState."
-    function FindMilitaryBaseInTransit: Pointer; // @addr 0x85D048 @note "Searches active Galaxy; requires an assigned destination different from the current normal-space star."
-    function HasMilitaryBaseAssignedToStar(Star: TStar): Boolean; // @addr 0x85D120 @note "Searches active Galaxy; includes a base already at its assigned destination."
-    function HasLiberationGroupTargetingStar(Star: TStar): Boolean; // @addr 0x85D1E0 @note "Tests the fourth order target of each liberation group, unlike TStar.HasLiberationGroupOrder."
-    procedure CancelEnemyJumpsToStar(Star: TStar); // @addr 0x858338 @note "Cancels normal-space Dominator and hostile-pirate jumps from other stars, plus assigned Dominion relocations."
-    procedure ProcessCoalitionDefeat; // @addr 0x85D89C @note "Can complete pirate ending five, clear eminent ranger titles and publish defeat news."
-    procedure ApplyWingmanLeadershipPenalty; // @addr 0x85D738
+    procedure CompleteDay(UnusedRecordFilm: Boolean); // @addr 0x840F08
     procedure TransferShipsInTransit; // @addr 0x841BE8
+    procedure RebuildStarDistances; // @addr 0x841D80 @note "Refreshes every star's cache; called during generation and loading, not by Script.CoordX/CoordY."
+    procedure RefreshAllShipDerivedState; // @addr 0x841DD0
 
     function IdToConstellation(Id: Cardinal): TConstellation; // @addr 0x841E60 @note "Zero returns nil; an unknown nonzero ID raises."
     function IdToStar(Id: Cardinal): TStar; // @addr 0x841F24 @note "Zero returns nil; an unknown nonzero ID raises."
@@ -356,9 +358,9 @@ type
     function IdToMissile(Id: Cardinal): Pointer; // @addr 0x842D1C @note "Returns nil when absent."
     function ContainsShipReference(Ship: Pointer): Boolean; // @addr 0x842DC4
     function ContainsPlanetReference(Planet: Pointer): Boolean; // @addr 0x842F60
-    function FindHoleInStarByKind(Star: TStar; HoleKind: Integer): THole; // @addr 0x843168 @note "Accepts either endpoint star; returns nil when absent."
-    function CreateJumpGate(WithEffect: Boolean): PJumpGateEntry; // @addr 0x843088 @note "Registers an owned gate descriptor; returned storage is borrowed until ClearJumpGates."
     procedure ClearJumpGates; // @addr 0x842FF4
+    function CreateJumpGate(WithEffect: Boolean): PJumpGateEntry; // @addr 0x843088 @note "Registers an owned gate descriptor; returned storage is borrowed until ClearJumpGates."
+    function FindHoleInStarByKind(Star: TStar; HoleKind: Integer): THole; // @addr 0x843168 @note "Accepts either endpoint star; returns nil when absent."
     procedure ReleaseItemGraphics; // @addr 0x8431E0 @note "Visits loose items and ship equipment/artifacts; excludes shop stock and stored items."
     procedure GenerateSpaceBackground(BackgroundIndex: Integer); // @addr 0x8433B0 @note "Replaces SpaceBackgroundEntries. Requires PlayerStar, a nonempty star list and differing minimum/maximum map diameters."
     procedure EnableDominatorSurfaces; // @addr 0x84427C
@@ -369,22 +371,27 @@ type
     procedure RestoreProtectedState; // @addr 0x8456A8
     function ComputeIntegrityChecksum(Mode: Integer): Cardinal; // @addr 0x8458D4 @note "An unconditional jump disables the checksum body; always returns zero in this binary."
     procedure PrimeIntegrityChecksum(StatusCode: Integer); // @addr 0x84680C
-    procedure CheckIntegrityChecksum(ErrorCode: Integer); // @addr 0x8468F8 @note "A matching checksum clears the integrity status."
     procedure PrimeIntegrityChecksum1(StatusCode: Integer); // @addr 0x846858
     procedure PrimeIntegrityChecksum2(StatusCode: Integer); // @addr 0x8468A8
+    procedure CheckIntegrityChecksum(ErrorCode: Integer); // @addr 0x8468F8 @note "A matching checksum clears the integrity status."
     procedure CheckIntegrityChecksumAndSetStatus(StatusCode: Integer); // @addr 0x84699C @note "Channel zero; unlike CheckIntegrityChecksum, a matching checksum stores StatusCode rather than zero."
     procedure CheckIntegrityChecksum1(ErrorCode: Integer); // @addr 0x846A40
     procedure CheckIntegrityChecksum2(ErrorCode: Integer); // @addr 0x846AE4
     procedure ClearIntegrityStatus; // @addr 0x846B88
     procedure AppendIntegritySnapshot; // @addr 0x846BB0 @note "An unconditional jump disables the snapshot body; no-op in this binary."
-
-    function GetStoredItem(Name: WideString; Remove: Boolean): TObject; // @addr 0x8709E8 @note "Returns nil when absent. Remove detaches the item and frees its named entry, transferring ownership to the caller."
-    procedure StoreItem(Name: WideString; Item: TObject); // @addr 0x8706E4 @note "Takes ownership. Replacing a name frees the previously stored item; detach Item from its old container first."
-
-    function CanRecordAchievements: Boolean; // @addr $87108C Checks special simulation, cheat points and all protected integrity flags.
+    function HasVisibleScoreModFlags: Boolean; // @addr 0x8474BC
     function GetCheatPoints: Integer; // @addr 0x84752C
     procedure SetCheatPoints(Value: Integer); // @addr 0x847554
-    function HasVisibleScoreModFlags: Boolean; // @addr 0x8474BC
+    function FindConstellationIndexForStar(Star: TStar): Integer; // @addr 0x84F220 @note "Uses polygon containment, not Star.Constellation; returns -1 when no polygon contains the star."
+    procedure InitializeConstellationDistanceTiers; // @addr 0x84F28C @note "Requires a player/home planet and generated outlines. Boss sectors are forced to tier three."
+    procedure BuildConstellationOutlineJunctions; // @addr 0x84F418
+    function ShouldKeepConstellationOutlineVertex(Point: TPointF): Boolean; // @addr 0x84F800 @ida "bool __usercall $name@<al>(TGalaxy *Self@<eax>, TPointF *Point@<edx>);"
+    procedure SimplifyConstellationOutline(ConstellationIndex: Integer); // @addr 0x84F938
+    function BuildConstellationStarGraphs: Boolean; // @addr 0x84FB7C @note "Attempts every constellation; false means at least one graph is disconnected."
+    procedure BuildConstellationPolygonsAndAdjacency(WorkingPolygon: TPolygon2D); // @addr 0x84FBD8 @note "Requires at least eight constellations."
+    procedure GenerateGalaxyLayout(PlayerRace: Byte); // @addr 0x84FF74
+    procedure HideSpecialConstellation; // @addr 0x851710 @note "Requires constellation ID 20 and generated compatible outlines. Merges its visible outline into a neighbor and retains backups for RestoreHiddenForm."
+    function CountVisibleConstellationsWithBoundaryPoints(FirstPoint: TPointF; SecondPoint: TPointF): Integer; // @addr 0x854ACC @ida "int __usercall $name@<eax>(TGalaxy *Self@<eax>, TPointF *FirstPoint@<edx>, TPointF *SecondPoint@<ecx>);"
     function CountEligibleRangers: Integer; // @addr 0x856E20
     procedure RefreshRangerWealthStats; // @addr 0x856E78
     procedure RefreshRangerStrengthStats; // @addr 0x85705C
@@ -395,28 +402,38 @@ type
     function GetFactionControlPercent(Faction: Byte): TPercent; // @addr 0x857544
     function GetDominatorSeriesControlShare(Series: TDominatorSeries): Single; // @addr 0x857588 @note "Active Galaxy only. Fraction of Dominator systems in Series, multiplied by the number of unresolved series; not a percentage."
     function CountStarsInBattle: Integer; // @addr 0x857660
+    procedure AssignTextQuestsToPlanets; // @addr 0x8576B4 @note "Uses quest target-owner filters; leaves planets with an existing quest unchanged."
+    function HasPlayerQuestHistory(QuestType: TQuestType; QuestNumber: Word): Boolean; // @addr 0x857B94
     function TurnToDateTime(Turn: Integer): Double; // @addr 0x857BFC @note "Delphi TDateTime; -1 selects CurrentTurn."
     function FormatTurnDate(Turn: Integer): WideString; // @addr 0x857C3C @ida "void __usercall $name(TGalaxy *Self@<eax>, int Turn@<edx>, unsigned __int16 **Result@<ecx>);" @note "-1 selects CurrentTurn."
-    procedure AddPlanetNews(NewsType: Byte; Text: WideString); // @addr 0x857E64 @note "Rejects empty text; identical existing text suppresses insertion regardless of NewsType."
     procedure AddPlanetNewsWithPlayerBubble(NewsType: Byte; Text: WideString); // @addr 0x857DF0 @note "Adds a player bubble only after turn 300; news insertion still uses duplicate-text suppression."
+    procedure AddPlanetNews(NewsType: Byte; Text: WideString); // @addr 0x857E64 @note "Rejects empty text; identical existing text suppresses insertion regardless of NewsType."
     function CountPlanetNewsByType(NewsType: Byte): Integer; // @addr 0x857FB4
     procedure PrunePlanetNews; // @addr 0x858014 @note "Removes entries more than 30 days old."
-    procedure UpdateConstellationMilitaryStats; // @addr 0x8580C8
     procedure CreateDominatorSpawnProxy(Star: TStar); // @addr 0x858088 @note "Replaces the global spawn-planet pointer without freeing its previous value; does not register the proxy in star or galaxy planet lists."
+    procedure UpdateConstellationMilitaryStats; // @addr 0x8580C8
     function RefreshTechLevel: Byte; // @addr 0x8581D0 @note "Updates TechLevel but normally returns zero. The special mode at +0x1D8 returns 8 without updating it."
-    function HasPlayerQuestHistory(QuestType: TQuestType; QuestNumber: Word): Boolean; // @addr 0x857B94
+    procedure CancelEnemyJumpsToStar(Star: TStar); // @addr 0x858338 @note "Cancels normal-space Dominator and hostile-pirate jumps from other stars, plus assigned Dominion relocations."
+    function SelectStarForLiberationAttack(Origin: TStar; FriendlyFaction: TStarFaction): TStar; // @addr 0x858484 @note "Nil Origin omits the origin-distance penalty. Searches active Galaxy; advances Self.RandomState."
     procedure ComputeGlobalGoodsPriceBands; // @addr 0x85861C
+    function GetGoodsPricePercent(GoodsType: Byte; Price: Integer): TPercent; // @addr 0x858844 @note "Maps the global minimum/maximum price band to 0..100 with clamping."
     function ScaleGoodsPriceByGalaxyAge(BaseValue: Integer): Integer; // @addr 0x8588B4
     function ScaleGoodsStockByGalaxyAge(BaseValue: Integer): Integer; // @addr 0x858920
-    function GetGoodsPricePercent(GoodsType: Byte; Price: Integer): TPercent; // @addr 0x858844 @note "Maps the global minimum/maximum price band to 0..100 with clamping."
-    function ScaleIntByTechLevel(AtLevelTwo, AtLevelSeven: Integer): Integer; // @addr 0x85898C @note "Clamps TechLevel to 2..7, linearly interpolates the endpoints, then rounds."
-    function InterpolateSingleByTechLevel(AtLevelTwo, AtLevelSeven: Single): Single; // @addr 0x8589E8 @ida "float __userpurge $name@<st0>(TGalaxy *Self@<eax>, float AtLevelTwo@<^4>, float AtLevelSeven@<^0>);"
-    function GetOrCreateCustomWeaponInfo(Name: WideString): PWeaponInfo; // @addr $870BC8 Inserts a new custom template in the case-insensitive sorted pool.
-    function RequireCustomWeaponInfo(Name: WideString): PWeaponInfo; // @addr $870DB8 Binary search of CustomWeaponTypes; raises if absent.
-    function SelectWeaponInfo(Seed: Cardinal; AvailabilityMask: TWeaponAvailabilityMask; MaximumTechLevel, MinimumTechLevel: Byte): PWeaponInfo; // @addr 0x858AA4 @ida "PWeaponInfo __userpurge $name@<eax>(TGalaxy *Self@<eax>, unsigned int Seed@<edx>, unsigned __int16 AvailabilityMask@<cx>, unsigned __int8 MaximumTechLevel@<^4>, unsigned __int8 MinimumTechLevel@<^0>);" @note "Borrowed template. Uses the closest eligible technology when the interval has no match; falls back to the first built-in template when no availability matches."
-    function SelectMicroModule(MinimumPriority, MaximumPriority: Byte; Seed: Cardinal; Context: TObject): Integer; // @addr 0x858C7C @note "Zero-based index; Context may be a planet or ship, or nil. Relaxes the priority interval after repeated misses. No termination guarantee when every template fails the context filter."
-    function SelectMicroModuleForEquipment(MinimumPriority, MaximumPriority: Byte; Seed: Cardinal; Context: TObject; Item: Pointer): Integer; // @addr 0x859084 @note "Zero-based index. The final attempt-limit fallback can return an incompatible module; callers must check CanInstallMicroModule. Context rejection can bypass the attempt-limit check."
-    function SelectHullSeries(OwnerId, HullType, MinimumRarity, MaximumRarity: Byte): Integer; // @addr 0x859500 @note "Zero-based series index or -1; advances Self.RandomState."
+    function ScaleIntByTechLevel(AtLevelTwo: Integer; AtLevelSeven: Integer): Integer; // @addr 0x85898C @note "Clamps TechLevel to 2..7, linearly interpolates the endpoints, then rounds."
+    function InterpolateSingleByTechLevel(AtLevelTwo: Single; AtLevelSeven: Single): Single; // @addr 0x8589E8 @ida "float __userpurge $name@<st0>(TGalaxy *Self@<eax>, float AtLevelTwo@<^4>, float AtLevelSeven@<^0>);"
+    function SelectWeaponInfo(Seed: Cardinal; AvailabilityMask: TWeaponAvailabilityMask; MaximumTechLevel: Byte; MinimumTechLevel: Byte): PWeaponInfo; // @addr 0x858AA4 @ida "PWeaponInfo __userpurge $name@<eax>(TGalaxy *Self@<eax>, unsigned int Seed@<edx>, unsigned __int16 AvailabilityMask@<cx>, unsigned __int8 MaximumTechLevel@<^4>, unsigned __int8 MinimumTechLevel@<^0>);" @note "Borrowed template. Uses the closest eligible technology when the interval has no match; falls back to the first built-in template when no availability matches."
+    function SelectMicroModule(MinimumPriority: Byte; MaximumPriority: Byte; Seed: Cardinal; Context: TObject): Integer; // @addr 0x858C7C @note "Zero-based index; Context may be a planet or ship, or nil. Relaxes the priority interval after repeated misses. No termination guarantee when every template fails the context filter."
+    function SelectMicroModuleForEquipment(MinimumPriority: Byte; MaximumPriority: Byte; Seed: Cardinal; Context: TObject; Item: Pointer): Integer; // @addr 0x859084 @note "Zero-based index. The final attempt-limit fallback can return an incompatible module; callers must check CanInstallMicroModule. Context rejection can bypass the attempt-limit check."
+    function SelectHullSeries(OwnerId: Byte; HullType: Byte; MinimumRarity: Byte; MaximumRarity: Byte): Integer; // @addr 0x859500 @note "Zero-based series index or -1; advances Self.RandomState."
+    function IsDominatorSeriesUnresolved(Series: TDominatorSeries): Boolean; // @addr 0x859778 @note "Invalid series values return false."
+    function HasUnresolvedDominatorSeries(Series: TDominatorSeriesSet): Boolean; // @addr 0x8597D0 @ida "bool __usercall $name@<al>(TGalaxy *Self@<eax>, TDominatorSeriesSet Series@<dl>);" @note "True if any selected series is unresolved; false for an empty set."
+    procedure ProcessPlayerSatelliteExploration; // @addr 0x859848 @note "Advances deployed probes' terrain exploration and wear; idle completed planets still incur reduced wear."
+    function CountExistingSatellites: Integer; // @addr 0x859B0C @note "Requires a player. Counts deployed/player-storage probes, loose and carried probes in active Galaxy, and Self.StoredItems; excludes shop stock."
+    function ComputeScaledMiniMoney(ScaleIndex: Byte): Integer; // @addr 0x859C98
+    function ComputeScaledSmallMoney(ScaleIndex: Byte): Integer; // @addr 0x859D18
+    function ComputeScaledAverageMoney(ScaleIndex: Byte): Integer; // @addr 0x859D98
+    function ComputeScaledBigMoney(ScaleIndex: Byte): Integer; // @addr 0x859E18
+    function ComputeScaledHugeMoney(ScaleIndex: Byte): Integer; // @addr 0x859E98
     function ResolveMoneySizeTag(Tag: WideString; ScaleIndex: Byte): Integer; // @addr 0x859F18 @note "Accepts Zero, Mini, Small, Average, Big and Huge; unknown tags raise. Uses active Galaxy for scaling."
 
     function GetMiniGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x85A11C
@@ -433,40 +450,41 @@ type
     function GetMaximumGoodsPrice(GoodsType: Byte): Integer; // @addr 0x85A530
     function GetGoodsPriceByLevel(Level: Byte; GoodsType: Byte): Integer; // @addr 0x85A55C @note "Levels 1..5 select minimum through maximum; invalid levels raise."
     function ClassifyGoodsPrice(Price: Integer; GoodsType: Byte): Byte; // @addr 0x85A668 @note "Zero maps to zero; otherwise chooses levels 1..5, with ties favoring the larger level."
-    function HasUnresolvedDominatorSeries(Series: TDominatorSeriesSet): Boolean; // @addr 0x8597D0 @ida "bool __usercall $name@<al>(TGalaxy *Self@<eax>, TDominatorSeriesSet Series@<dl>);" @note "True if any selected series is unresolved; false for an empty set."
-    function IsDominatorSeriesUnresolved(Series: TDominatorSeries): Boolean; // @addr 0x859778 @note "Invalid series values return false."
+    procedure ProcessStationSpawning; // @addr 0x85A744
+    procedure ReplenishStationType(StationType: TStationType); // @addr 0x85A830
+
+    procedure ProcessDominatorResearchProgress; // @addr 0x85AC64
     function IsDominatorResearchComplete(Series: TDominatorSeriesSet): Boolean; // @addr 0x85AF80 @ida "bool __usercall $name@<al>(TGalaxy *Self@<eax>, TDominatorSeriesSet Series@<dl>);" @note "Every selected series must have at least 100 progress; the empty set returns true."
+    function GetDominatorResearchRate(Series: TDominatorSeries): Single; // @addr 0x85AFDC @note "Percentage points per day."
+    function GetDominatorResearchEfficiency(Series: TDominatorSeries): TPercent; // @addr 0x85B058 @note "Returns 20..100 percent."
+    function FindStationByTypeAndIndex(Index: Integer; StationType: TStationType): Pointer; // @addr 0x85B0A8 @note "One-based index over active Galaxy star/ship order. Uses Self's cached type count as an early gate; missing entries return nil."
+    procedure TryAwardDepositPrize; // @addr 0x85B168 @note "Eligible only at positive multiples of 365 accrued deposit days."
+    procedure ProcessBankDebtAndDeposits; // @addr 0x85B4E8 @note "Debt pauses deposit accrual. Both states are cleared when no business centers remain."
+    procedure ProcessRangerCenterNewYearEvent; // @addr 0x85BCF4 @note "Also clears the player's deposited nodes when no ranger centers remain."
+    function TryCreateLiberationGroup: Boolean; // @addr 0x85C2E8 @note "Returns BuildLiberationOrders on accepted groups; false for early rejection or disbanding."
+    function TryDispatchMilitaryBaseToEnemyStar: Boolean; // @addr 0x85C9A8
+    function FindMilitaryBaseInTransit: Pointer; // @addr 0x85D048 @note "Searches active Galaxy; requires an assigned destination different from the current normal-space star."
+    function HasMilitaryBaseAssignedToStar(Star: TStar): Boolean; // @addr 0x85D120 @note "Searches active Galaxy; includes a base already at its assigned destination."
+    function HasLiberationGroupTargetingStar(Star: TStar): Boolean; // @addr 0x85D1E0 @note "Tests the fourth order target of each liberation group, unlike TStar.HasLiberationGroupOrder."
+    procedure AssignSpecialStationService; // @addr 0x85D248
+    procedure ApplyWingmanLeadershipPenalty; // @addr 0x85D738
+    procedure ProcessCoalitionDefeat; // @addr 0x85D89C @note "Can complete pirate ending five, clear eminent ranger titles and publish defeat news."
     procedure ComputeRangerSpawnQuotas; // @addr 0x85DCAC
     procedure PruneExpiredGalaxyEvents; // @addr 0x85DFAC @note "Retains the most recent 1825 days."
     function GetCoalitionToPirateSystemRatio: Single; // @addr 0x85E010 @note "Uses the active Galaxy, not Self; denominator is max(pirate systems - 1, 1)."
 
     function GetEffectiveDifficultyLevel: Integer; // @addr 0x85E060 @note "With custom rules disabled, reads the active Galaxy difficulty array rather than Self."
     function GetDifficultyTierIndex: TDifficultyTier; // @addr 0x85E0B0 @note "Returns 0..9; tier boundaries are 6, 14, 22, and subsequent increments of eight."
-    function InterpolateDifficulty(Level: Integer; AtZero, AtEight, AtSixteen, AtTwentyFour: Single): Single; // @addr 0x85E114 @ida "float __userpurge $name@<st0>(TGalaxy *Self@<eax>, int Level@<edx>, float AtZero@<^12>, float AtEight@<^8>, float AtSixteen@<^4>, float AtTwentyFour@<^0>);" @note "A negative Level selects the effective difficulty; values above 24 extrapolate."
-    function ScaleDifficultyExponentially(Level: Integer; BaseValue, FactorPerEightLevels: Single): Single; // @addr 0x85E230 @ida "float __userpurge $name@<st0>(TGalaxy *Self@<eax>, int Level@<edx>, float BaseValue@<^4>, float FactorPerEightLevels@<^0>);" @note "A negative Level selects the effective difficulty."
-    function GetTurnsBetweenLiberationGroups: Integer; // @addr 0x85E318
+    function InterpolateDifficulty(Level: Integer; AtZero: Single; AtEight: Single; AtSixteen: Single; AtTwentyFour: Single): Single; // @addr 0x85E114 @ida "float __userpurge $name@<st0>(TGalaxy *Self@<eax>, int Level@<edx>, float AtZero@<^12>, float AtEight@<^8>, float AtSixteen@<^4>, float AtTwentyFour@<^0>);" @note "A negative Level selects the effective difficulty; values above 24 extrapolate."
+    function ScaleDifficultyExponentially(Level: Integer; BaseValue: Single; FactorPerEightLevels: Single): Single; // @addr 0x85E230 @ida "float __userpurge $name@<st0>(TGalaxy *Self@<eax>, int Level@<edx>, float BaseValue@<^4>, float FactorPerEightLevels@<^0>);" @note "A negative Level selects the effective difficulty."
     function GetDominatorBossHullScale: Single; // @addr 0x85E290
     function GetDominatorKillExperienceScale: Single; // @addr 0x85E2C4
+    function GetTurnsBetweenLiberationGroups: Integer; // @addr 0x85E318
     function GetInitialDominatorControlPercent: Integer; // @addr 0x85E3AC
-
-    procedure ProcessDominatorResearchProgress; // @addr 0x85AC64
-    function GetDominatorResearchRate(Series: TDominatorSeries): Single; // @addr 0x85AFDC @note "Percentage points per day."
-    function GetDominatorResearchEfficiency(Series: TDominatorSeries): TPercent; // @addr 0x85B058 @note "Returns 20..100 percent."
-    procedure ProcessBankDebtAndDeposits; // @addr 0x85B4E8 @note "Debt pauses deposit accrual. Both states are cleared when no business centers remain."
-    procedure TryAwardDepositPrize; // @addr 0x85B168 @note "Eligible only at positive multiples of 365 accrued deposit days."
-    function FindStationByTypeAndIndex(Index: Integer; StationType: TStationType): Pointer; // @addr 0x85B0A8 @note "One-based index over active Galaxy star/ship order. Uses Self's cached type count as an early gate; missing entries return nil."
-    procedure ProcessRangerCenterNewYearEvent; // @addr 0x85BCF4 @note "Also clears the player's deposited nodes when no ranger centers remain."
-    procedure ProcessPlayerSatelliteExploration; // @addr 0x859848 @note "Advances deployed probes' terrain exploration and wear; idle completed planets still incur reduced wear."
-    function CountExistingSatellites: Integer; // @addr 0x859B0C @note "Requires a player. Counts deployed/player-storage probes, loose and carried probes in active Galaxy, and Self.StoredItems; excludes shop stock."
-    function IsChaoticRandomEnabled: Boolean; // @addr 0x85E48C @note "When enabled, seeded helpers ignore their supplied seed."
-    function ComputeScaledMiniMoney(ScaleIndex: Byte): Integer; // @addr 0x859C98
-    function ComputeScaledSmallMoney(ScaleIndex: Byte): Integer; // @addr 0x859D18
-    function ComputeScaledAverageMoney(ScaleIndex: Byte): Integer; // @addr 0x859D98
-    function ComputeScaledBigMoney(ScaleIndex: Byte): Integer; // @addr 0x859E18
-    function ComputeScaledHugeMoney(ScaleIndex: Byte): Integer; // @addr 0x859E98
     function GetDominatorAggressionLevel: Integer; // @addr 0x85E3E0
     function GetDominatorSpawnLevel: Integer; // @addr 0x85E418
     function GetPirateAggressionLevel: Integer; // @addr 0x85E450
+    function IsChaoticRandomEnabled: Boolean; // @addr 0x85E48C @note "When enabled, seeded helpers ignore their supplied seed."
     function AreStationsNearStarsEnabled: Boolean; // @addr 0x85E4C0
     function IsFullStationTargetingEnabled: Boolean; // @addr 0x85E4F4
     function IsEquipmentKnowledgeUnrestricted: Boolean; // @addr 0x85E528
@@ -497,23 +515,22 @@ type
     function IsArcadeEquipmentChangeEnabled: Boolean; // @addr 0x85EB64
     function IsOldSpeedCalculationEnabled: Boolean; // @addr 0x85EB98
     function AreOldMissileBonusesEnabled: Boolean; // @addr 0x85EBCC
-    procedure AssignSpecialStationService; // @addr 0x85D248
-end;
+    procedure ShowLocalizedWarning(TextKey: WideString); // @addr 0x86D4C0 @note "Adds a kind-five player notification using localized text."
+    procedure StoreItem(Name: WideString; Item: TObject); // @addr 0x8706E4 @note "Takes ownership. Replacing a name frees the previously stored item; detach Item from its old container first."
 
-  TDominatorResearchEntry = packed record // @size 0x08
-    Progress: Single; // @offset 0x00
-    Material: Integer; // @offset 0x04
+    function GetStoredItem(Name: WideString; Remove: Boolean): TObject; // @addr 0x8709E8 @note "Returns nil when absent. Remove detaches the item and frees its named entry, transferring ownership to the caller."
+    function GetOrCreateCustomWeaponInfo(Name: WideString): PWeaponInfo; // @addr $870BC8 Inserts a new custom template in the case-insensitive sorted pool.
+    function RequireCustomWeaponInfo(Name: WideString): PWeaponInfo; // @addr $870DB8 Binary search of CustomWeaponTypes; raises if absent.
+
+    function CanRecordAchievements: Boolean; // @addr $87108C Checks special simulation, cheat points and all protected integrity flags.
   end;
-
-  TDominatorSeriesSet = set of TDominatorSeries; // @size 0x1
-
-  TFactionStrengthValues = array[0..2] of Single;
 
   TConstellation = class(TObjectEx) // @size 0x8C
   public
     Id: Cardinal; // @offset 0x04
     HomeDistanceTier: Byte; // @offset 0x08  0 home/adjacent, 1..2 successive border hops, 3 farther or a boss sector.
     Visible: Boolean; // @offset 0x09  Script.SectorVisible.
+    GapA: array[0..1] of Byte; { @offset 10 }
     MapCenter: TPointF; // @offset 0x0C
     OutlineGrowthStepsRemaining: Integer; // @offset 0x14
     Stars: TList; // @offset 0x18  Borrowed TStar entries.
@@ -528,44 +545,45 @@ end;
     OutlinePolygons: TPolygon2D; // @offset 0x80  Owned polygon chain.
     HiddenOutlinePolygonsBackup: TPolygon2D; // @offset 0x84  Owned polygon chain.
     SerializedValue88: Word; // @offset 0x88  Saved value; meaning unresolved.
+    Gap8A: array[0..1] of Byte; { @offset 138 }
+    procedure RestoreHiddenForm; // @addr 0x854A54
 
     constructor Create; // @addr 0x854B50 @ida "TConstellation *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x854C8C @ida "void __usercall $name(TConstellation *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x854D78
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x855224 @note "Requires a fresh instance; saved object IDs remain unresolved."
     procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x855744
-    function GetName: WideString; // @addr 0x856B48 @ida "void __usercall $name(TConstellation *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Localization key uses the current position in Galaxy.Constellations, not Id."
-
-    procedure AddStar(Star: TStar); // @addr 0x855AC0 @note "Also sets Star.Constellation; does not remove earlier membership."
-    procedure ClearStars; // @addr 0x855BE8 @note "Clears only the borrowed list; leaves Star.Constellation unchanged."
-    procedure AddAdjacentConstellation(Constellation: TConstellation); // @addr 0x855AEC @note "Suppresses duplicates; does not add the reciprocal relationship."
-    procedure ClearAdjacentConstellations; // @addr 0x855C08
-    function HasAdjacentConstellation(Constellation: TConstellation): Boolean; // @addr 0x8565E0
-    function SharesOutlineSegment(Constellation: TConstellation): Boolean; // @addr 0x855B1C @note "Self compares true; otherwise matches complete segment endpoints in either direction."
 
     procedure ClearStarLinks; // @addr 0x8557E8
-    function FindNextClosestStarPair(var FirstStar, SecondStar: TStar; MinimumDistance: Integer): Integer; // @addr 0x855C4C @note "Resumes equal-distance pairs using the input stars; zero clears both outputs and means no pair remains."
-    function HasStarGraphCycle: Boolean; // @addr 0x855E70 @note "Changes link traversal marks; returns false without checking when Stars.Count exceeds 100."
-    function IsStarGraphConnected: Boolean; // @addr 0x85609C @note "Clears link traversal marks; returns false when Stars.Count exceeds 100."
-    function BuildStarGraph: Boolean; // @addr 0x85623C @note "Replaces StarLinks; result reports connectivity."
 
     procedure ClearBoundaryRaySamples; // @addr 0x85583C
     procedure GenerateBoundaryRaySamples(Count: Integer); // @addr 0x855890 @note "Requires a positive Count."
     procedure SetOutlinePolygon(Polygon: TPolygon2D); // @addr 0x8559B4 @note "Takes ownership and frees the previous polygon chain; do not pass the current chain."
     procedure RebuildOutlineSegments; // @addr 0x8559F4 @note "Replaces the list without freeing its old segment records."
     procedure ClearOutlineSegmentsAndBounds; // @addr 0x855A30
+
+    procedure AddStar(Star: TStar); // @addr 0x855AC0 @note "Also sets Star.Constellation; does not remove earlier membership."
+    procedure AddAdjacentConstellation(Constellation: TConstellation); // @addr 0x855AEC @note "Suppresses duplicates; does not add the reciprocal relationship."
+    function SharesOutlineSegment(Constellation: TConstellation): Boolean; // @addr 0x855B1C @note "Self compares true; otherwise matches complete segment endpoints in either direction."
     procedure ResetGeneratedMapShape; // @addr 0x855B90
-    procedure RestoreHiddenForm; // @addr 0x854A54
+    procedure ClearStars; // @addr 0x855BE8 @note "Clears only the borrowed list; leaves Star.Constellation unchanged."
+    procedure ClearAdjacentConstellations; // @addr 0x855C08
     function GetOutlineArea: Single; // @addr 0x855C28
+    function FindNextClosestStarPair(var FirstStar: TStar; var SecondStar: TStar; MinimumDistance: Integer): Integer; // @addr 0x855C4C @note "Resumes equal-distance pairs using the input stars; zero clears both outputs and means no pair remains."
+    function HasStarGraphCycle: Boolean; // @addr 0x855E70 @note "Changes link traversal marks; returns false without checking when Stars.Count exceeds 100."
+    function IsStarGraphConnected: Boolean; // @addr 0x85609C @note "Clears link traversal marks; returns false when Stars.Count exceeds 100."
+    function BuildStarGraph: Boolean; // @addr 0x85623C @note "Replaces StarLinks; result reports connectivity."
     procedure ExpandOutlineBounds(Point: TPointF); // @addr 0x8563E4 @ida "void __usercall $name(TConstellation *Self@<eax>, TPointF *Point@<edx>);"
     procedure RefreshOutlineBounds; // @addr 0x856470
     function ContainsPoint(Point: TPointF): Boolean; // @addr 0x856594 @ida "bool __usercall $name@<al>(TConstellation *Self@<eax>, TPointF *Point@<edx>);"
-    function HasOutlineSegment(FirstPoint, SecondPoint: TPointF): Boolean; // @addr 0x856630 @ida "bool __usercall $name@<al>(TConstellation *Self@<eax>, TPointF *FirstPoint@<edx>, TPointF *SecondPoint@<ecx>);" @note "Endpoint matching uses a tolerance and accepts either direction."
-    function AreBothPointsOnOutline(FirstPoint, SecondPoint: TPointF): Boolean; // @addr 0x8566AC @ida "bool __usercall $name@<al>(TConstellation *Self@<eax>, TPointF *FirstPoint@<edx>, TPointF *SecondPoint@<ecx>);" @note "The points may lie on different outline segments."
+    function HasAdjacentConstellation(Constellation: TConstellation): Boolean; // @addr 0x8565E0
+    function HasOutlineSegment(FirstPoint: TPointF; SecondPoint: TPointF): Boolean; // @addr 0x856630 @ida "bool __usercall $name@<al>(TConstellation *Self@<eax>, TPointF *FirstPoint@<edx>, TPointF *SecondPoint@<ecx>);" @note "Endpoint matching uses a tolerance and accepts either direction."
+    function AreBothPointsOnOutline(FirstPoint: TPointF; SecondPoint: TPointF): Boolean; // @addr 0x8566AC @ida "bool __usercall $name@<al>(TConstellation *Self@<eax>, TPointF *FirstPoint@<edx>, TPointF *SecondPoint@<ecx>);" @note "The points may lie on different outline segments."
     function CalculateLabelPosition: TPointF; // @addr 0x856750 @ida "void __usercall $name(TConstellation *Self@<eax>, TPointF *Result@<edx>);" @note "Requires an outline yielding interior samples; the sample mean need not lie inside a concave outline."
     function HasOutlineVertex(Point: TPointF): Boolean; // @addr 0x856918 @ida "bool __usercall $name@<al>(TConstellation *Self@<eax>, TPointF *Point@<edx>);"
     function IsPointNearOutline(Point: TPointF): Boolean; // @addr 0x856990 @ida "bool __usercall $name@<al>(TConstellation *Self@<eax>, TPointF *Point@<edx>);" @note "Tests a distance of at most two map units."
     procedure NormalizeOutlineSegmentOrder; // @addr 0x856A2C
+    function GetName: WideString; // @addr 0x856B48 @ida "void __usercall $name(TConstellation *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Localization key uses the current position in Galaxy.Constellations, not Id."
 
     function HasDominatorPresence: Boolean; // @addr 0x856C04 @note "Uses member stars' cached population counts."
     function HasPirateClanPresence: Boolean; // @addr 0x856C5C
@@ -595,7 +613,6 @@ end;
     procedure SaveToBlock(Block: TBlockParEC); // @addr 0x8479D0 @note "Editable subset; writes remaining lifetime as CreatedTurn + 200 - Galaxy.CurrentTurn."
     procedure LoadFromBlock(Block: TBlockParEC); // @addr 0x847DEC @note "Updates endpoints, positions, remaining lifetime and ArcadeMapName; preserves Id, HoleType and Graphic."
   end;
-  PPlanetNewsEntry = ^TPlanetNews;
 
   TCustomSystemInfo = class(TObjectEx) // @size 0x18
   public
@@ -619,6 +636,7 @@ end;
     Name: WideString; // @offset 0x10
     Position: TPointF; // @offset 0x14
     SystemRadius: Word; // @offset 0x1C
+    Gap1E: array[0..1] of Byte; { @offset 30 }
     MapDiameter: Integer; // @offset 0x20  Cached by RefreshMapDiameterAndStats.
     Planets: TObjectList; // @offset 0x24  TPlanet entries.
     Asteroids: TObjectList; // @offset 0x28  TAsteroid entries.
@@ -628,13 +646,6 @@ end;
     Missiles: TObjectList; // @offset 0x38  TMissile entries.
     SystemProcessName: WideString; // @offset 0x3C
     Status: TStarStatus; // @offset $40 Native managed-record RTTI at $838A20.
-    property ThreatLevel: Byte read Status.ThreatLevel write Status.ThreatLevel;
-    property TrafficLevel: Byte read Status.TrafficLevel write Status.TrafficLevel;
-    property ControlFaction: TStarFaction read Status.ControlFaction write Status.ControlFaction;
-    property Battle: Byte read Status.Battle write Status.Battle;
-    property DominatorSeries: TDominatorSeries read Status.DominatorSeries write Status.DominatorSeries;
-    property PreviousControlFaction: TStarFaction read Status.PreviousControlFaction write Status.PreviousControlFaction;
-    property FactionStrengthCacheTurn: Integer read Status.FactionStrengthCacheTurn write Status.FactionStrengthCacheTurn;
     SafeRadius: Single; // @offset 0x5C
     DamageRadius: Single; // @offset 0x60
     Reserved64: Integer; // @offset $64 Zeroed by Create; original purpose remains unresolved.
@@ -645,15 +656,19 @@ end;
     PlayerPresenceLevel: Integer; // @offset 0x78
     BackgroundImage: Integer; // @offset 0x7C  Stored as one byte in saves.
     Flag80: Byte; // @offset $80 Reset during generation; meaning unresolved.
+    Gap81: array[0..2] of Byte; { @offset 129 }
     LastDominatorPresenceTurn: Integer; // @offset $84 Updated by UpdateControlFaction while Dominators are present; recent battles can release imprisoned rangers.
     LastPiratePresenceTurn: Integer; // @offset $88 Updated while Pirate Clan forces are present.
     LastLiberationRewardsTurn: Integer; // @offset 0x8C
     LiberationRewardsPending: Boolean; // @offset 0x90  Consumed after ProcessSystemLiberationRewards.
+    Gap91: array[0..2] of Byte; { @offset 145 }
     StarDistances: array of TStarDistanceEntry; // @offset 0x94  Includes Self; sorted by rounded distance. Coordinate setters do not refresh this cache.
     ShipTypeCounts: array[0..13] of Integer; // @offset 0x98  AI population counts; excludes most docked and hyperspace ships.
     Constellation: TConstellation; // @offset 0xD0
     ConstellationGraphIndex: Word; // @offset 0xD4  One-based temporary index used while building StarLinks.
+    GapD6: array[0..1] of Byte; { @offset 214 }
     NoComeKling: Boolean; // @offset 0xD8  Script.NoComeKlingToStar.
+    GapD9: array[0..2] of Byte; { @offset 217 }
     Dominion: TObject; // @offset 0xDC  Assigned Dominion; relocation transfers this reference before physical arrival.
     MapLabel: WideString; // @offset 0xE0
     CustomSystemInfos: TObjectList; // @offset 0xE4  Owns TCustomSystemInfo entries.
@@ -669,74 +684,80 @@ end;
     PlayerFilmPath: TSPath; // @offset 0x100  Temporary camera path; node Heading stores the step index.
     MovementStepCount: Integer; // @offset 0x104
     MovementStepScale: Extended; // @offset 0x108
+    Gap112: array[0..1] of Byte; { @offset 274 }
 
     constructor Create; // @addr 0x8482F8 @ida "TStar *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x848490 @ida "void __usercall $name(TStar *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    procedure GenerateSystemContents(TerronSystem: Boolean); // @addr 0x848600
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x849198 @note "Removes empty moving-drop descriptors; includes module-integrity checks."
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x849A68 @note "Appends owned objects; requires a fresh instance. References are resolved separately."
     procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x84A408
     procedure SaveToBlock(Block: TBlockParEC); // @addr 0x84A5C4 @note "Editable subset of the system; excludes the player ship."
     procedure LoadFromBlock(Block: TBlockParEC); // @addr 0x84AE18 @note "Updates existing objects and can create stations, planets, items and asteroids. Moves star-link endpoints but does not rebuild distance caches."
-    procedure GenerateSystemContents(TerronSystem: Boolean); // @addr 0x848600
-    procedure PrepareNextDay; // @addr 0x84CFC4 @note "Daily preparation without movement/combat simulation; the caller tracks whether it has already run."
-    procedure NextDay(RecordFilm: Boolean); // @addr 0x863998
-    procedure RefreshMovementStepParameters; // @addr 0x860A74 @note "200 steps in the player's star, 50 elsewhere; MovementStepScale is the reciprocal."
-    procedure RefreshDerivedStats; // @addr 0x85ED1C
-    procedure RefreshDominatorSeries; // @addr 0x85EC00 @note "Changes the series only when exactly one series has eligible local forces; includes the bosses."
-    procedure RefreshMapDiameterAndStats; // @addr 0x860A54
-    function ComputeMapDiameter: Integer; // @addr 0x860AF4 @note "Uses the final planet-list entry when nonempty; otherwise SystemRadius. Does not update MapDiameter."
-    procedure UpdateControlFaction; // @addr 0x85F4E4 @note "Can transfer planet ownership and emit capture news. Pirate ending 3 prevents new Pirate Clan captures."
-    procedure GetControlPresence(out PlayerPartyPresent, CoalitionPresent, DominatorsPresent, PiratesPresent, CustomPresent: Boolean); // @addr 0x85EE90 @note "Applies campaign-ending and liberation-contribution rules; not a raw ship-presence query."
-    procedure ResetControlFaction; // @addr 0x8606E8 @note "Reevaluates ownership after clearing a custom faction, resets liberation contributions and can clear NPC prison terms. No-op without a player."
-    procedure RefreshShipTypeCounts; // @addr 0x860D9C
-    procedure RebuildStarDistances(Galaxy: TGalaxy); // @addr 0x861DD4
-    function IsConstellationVisible: Boolean; // @addr 0x861934
-    procedure ProcessItemScripts(TurnPhase: Integer); // @addr 0x84E884
+    procedure PruneWeaponTargetsAfterTurn; // @addr 0x84BC28
+    procedure MarkConnectedCombatEvents(Events: TList; Target: TObject; Group: Integer); // @addr 0x84BE14 @note "Recursively marks unmarked events sharing an attacker or target. Events contains PStarCombatEvent; Group must be nonzero."
     function DropMinerals(Quantity: Integer; Position: TPointF; Seed: Cardinal): Integer; // @addr 0x84BEB8 @ida "int __userpurge $name@<eax>(TStar *Self@<eax>, int Quantity@<edx>, TPointF *Position@<ecx>, unsigned int Seed@<^0>);" @note "Returns the sum of the new goods' Cost, not their quantity. Nonpositive Quantity creates no drops and returns zero."
     procedure ProcessPlayerAsteroidKill(MineralValue: Integer; Position: TPointF; AsteroidId: Cardinal); // @addr 0x84C310 @ida "void __userpurge $name(TStar *Self@<eax>, int MineralValue@<edx>, TPointF *Position@<ecx>, unsigned int AsteroidId@<^0>);" @note "Requires a player. Achievement progress is independent of eligibility for a planet's reward or complaint."
     procedure ClearTargetReferences(Target: TObject); // @addr 0x84C74C @note "Clears weapon, missile and queued attack references; accepts any target class. Nil is a no-op."
     procedure ClearShipReferences(Ship: Pointer); // @addr 0x84CA04 @note "Clears attack, landing and combat-event references without removing or freeing Ship. Nil is a no-op."
     procedure ClearItemReferences(Item: Pointer); // @addr 0x84CCE4 @note "Clears targets, pickups, ReferencedItems and moving-drop payload references; does not remove Item from Items or free it."
     procedure ClearCombatEventWeaponReferences(Weapon: Pointer); // @addr 0x84CF68
+    procedure PrepareNextDay; // @addr 0x84CFC4 @note "Daily preparation without movement/combat simulation; the caller tracks whether it has already run."
     procedure HandleObjectLeavingStar(Obj: TObject); // @addr 0x84D1CC @note "Updates followers and targets recursively for docked ships. Does not remove the object from Ships or free it; selected pursuers may receive a jump order."
     procedure AvoidShipPathCollisions; // @addr 0x84D744 @note "Trims or clears planned movement paths; does not apply collision damage."
     procedure RebuildShipMovementPaths; // @addr 0x84DBAC @note "Normal-space ships only; uses MovementStepCount."
-    procedure PruneWeaponTargetsAfterTurn; // @addr 0x84BC28
-    procedure MarkConnectedCombatEvents(Events: TList; Target: TObject; Group: Integer); // @addr 0x84BE14 @note "Recursively marks unmarked events sharing an attacker or target. Events contains PStarCombatEvent; Group must be nonzero."
     procedure OpenSpaceScene(MapPanel: TPanelGI; Minimap: TObjectGI; Screen: TMessageLoopGI); // @addr 0x84DC08
     procedure RefreshSpaceObjectPositions; // @addr 0x84E23C
     procedure QueueSpaceImageLoads(PendingLoads: TList; Owner: TObjectGI); // @addr 0x84E458
     procedure QueueHyperspaceShipImageLoads(PendingLoads: TList; Owner: TObjectGI); // @addr 0x84E73C
     function GetBackgroundImagePath(out Size: Integer): WideString; // @addr 0x84E7A4 @ida "void __usercall $name(TStar *Self@<eax>, int *Size@<edx>, unsigned __int16 **Result@<ecx>);" @note "Sets Size to 2000."
-    procedure TryGenerateSystemNews; // @addr 0x8621E8 @note "Requires a visible peaceful system, no custom faction and an undefeated Coalition."
+    procedure ProcessItemScripts(TurnPhase: Integer); // @addr 0x84E884
+    procedure RefreshDominatorSeries; // @addr 0x85EC00 @note "Changes the series only when exactly one series has eligible local forces; includes the bosses."
+    procedure RefreshDerivedStats; // @addr 0x85ED1C
+    procedure GetControlPresence(out PlayerPartyPresent: Boolean; out CoalitionPresent: Boolean; out DominatorsPresent: Boolean; out PiratesPresent: Boolean; out CustomPresent: Boolean); // @addr 0x85EE90 @note "Applies campaign-ending and liberation-contribution rules; not a raw ship-presence query."
+    procedure UpdateControlFaction; // @addr 0x85F4E4 @note "Can transfer planet ownership and emit capture news. Pirate ending 3 prevents new Pirate Clan captures."
+    procedure ResetControlFaction; // @addr 0x8606E8 @note "Reevaluates ownership after clearing a custom faction, resets liberation contributions and can clear NPC prison terms. No-op without a player."
+    procedure RefreshMapDiameterAndStats; // @addr 0x860A54
+    procedure RefreshMovementStepParameters; // @addr 0x860A74 @note "200 steps in the player's star, 50 elsewhere; MovementStepScale is the reciprocal."
+    function ComputeMapDiameter: Integer; // @addr 0x860AF4 @note "Uses the final planet-list entry when nonempty; otherwise SystemRadius. Does not update MapDiameter."
 
     function CountPlanetsByOwner(OwnerId: Byte): Integer; // @addr 0x860B5C
     function CountDistinctInhabitedPlanetOwners: Integer; // @addr 0x860BB4 @note "Counts owners 0..5 and 7; includes Dominators."
     function FindFirstInhabitedPlanet: Pointer; // @addr 0x860BFC @note "If every planet is uninhabited, returns the last planet; nil only for an empty list."
     function SelectRandomInhabitedPlanet: Pointer; // @addr 0x860C58 @note "Returns nil when no inhabited planet exists; advances the star RNG."
     function FindFastestResearchPlanet: Pointer; // @addr 0x860D14 @note "Excludes uninhabited planets; first entry wins equal progress rates."
+    procedure RefreshShipTypeCounts; // @addr 0x860D9C
     function CountEligibleRangersInSpace: Integer; // @addr 0x860E3C
     function CountShipsByTypeMask(ShipTypeMask: TShipTypeMask): Integer; // @addr 0x860EB0 @note "Uses cached population counts."
-    function CountDominatorForces(Series: TDominatorSeries; ExcludeAbsoluteOrders, OtherSeries: Boolean; out Strength: Extended): Integer; // @addr 0x860F00 @note "Excludes bosses, scripted-standing ships and Dominators with a positive ActiveProgramAppliedTurn. Strength is an Extended output."
+    function CountDominatorForces(Series: TDominatorSeries; ExcludeAbsoluteOrders: Boolean; OtherSeries: Boolean; out Strength: Extended): Integer; // @addr 0x860F00 @note "Excludes bosses, scripted-standing ships and Dominators with a positive ActiveProgramAppliedTurn. Strength is an Extended output."
     function CountStandardDominatorsOfLocalSeries: Integer; // @addr 0x861054 @note "Counts normal-space types 1..5; excludes bosses and scripted standing."
-    function CountPirateForces(ExcludeAbsoluteOrders: Boolean; out Strength: Extended; IncludeClanVariants, IncludeIndependent: Boolean): Integer; // @addr 0x86112C @note "Requires pirate ownership. IncludeIndependent also includes the pirate player."
+    function CountPirateForces(ExcludeAbsoluteOrders: Boolean; out Strength: Extended; IncludeClanVariants: Boolean; IncludeIndependent: Boolean): Integer; // @addr 0x86112C @note "Requires pirate ownership. IncludeIndependent also includes the pirate player."
     function CountCustomFactionForces(ExcludeAbsoluteOrders: Boolean; out Faction: WideString; out Strength: Extended): Integer; // @addr 0x86126C
     function CountOtherCustomFactionForces(ExcludeAbsoluteOrders: Boolean; out Faction: WideString; out Strength: Extended): Integer; // @addr 0x861360 @note "Faction is empty when counted ships do not share one nonempty faction tag."
     function CountPirateShips(IncludeOutsideStarSpace: Boolean): Integer; // @addr 0x8614EC @note "Includes the pirate player; excludes scripted standing."
-    function CountForcesByOwnerGroups(out Strength: Extended; IncludeCoalition, IncludeDominators, IncludePirates, IncludeCustom: Boolean): Integer; // @addr 0x8616B8 @note "Includes local garrison ships absent from Ships, avoiding duplicate list entries."
+    function CountForcesByOwnerGroups(out Strength: Extended; IncludeCoalition: Boolean; IncludeDominators: Boolean; IncludePirates: Boolean; IncludeCustom: Boolean): Integer; // @addr 0x8616B8 @note "Includes local garrison ships absent from Ships, avoiding duplicate list entries."
     function CountRatedRangersByCareerMask(CareerMask: TRangerCareerSet): Byte; // @addr 0x8617C4 @note "Includes docked and hyperspace entries in Ships; excludes ExcludedFromRating. Byte count can wrap."
     function GetRangerNamesByCareerMask(CareerMask: TRangerCareerSet): WideString; // @addr 0x861854 @ida "void __usercall $name(TStar *Self@<eax>, unsigned __int8 CareerMask@<dl>, unsigned __int16 **Result@<ecx>);" @note "Unlike CountRatedRangersByCareerMask, includes ExcludedFromRating entries."
+    function IsConstellationVisible: Boolean; // @addr 0x861934
     function GetCachedFactionStrength(FactionGroup: Byte): Single; // @addr 0x861954 @note "Group 0 Coalition, 1 Dominators/custom, 2 pirates. Lazily refreshes all three once per active Galaxy.CurrentTurn."
     function SumBestRangerRelativeStrength(ShipTypeMask: TShipTypeMask): Single; // @addr 0x861D40 @note "Sums StrengthInBestRanger over Ships, excluding the three bosses; no docking/hyperspace filter."
+    procedure RebuildStarDistances(Galaxy: TGalaxy); // @addr 0x861DD4
+    function HasHostilePresenceForScriptBinding: Boolean; // @addr 0x861F88 @note "Includes any TKling, standing eight, or scripted ship with nonempty faction not beginning with SubFaction. No docking/hyperspace filter; the substring test also accepts absence."
     function FindNearestStarByFaction(Faction: TStarFaction; InBattle: Boolean): TStar; // @addr 0x862000 @note "Starts at distance-cache index one and excludes custom factions. Requires a current distance cache."
     function GetBoundaryPointTowardStar(Star: TStar): TPointF; // @addr 0x862088 @ida "void __usercall $name(TStar *Self@<eax>, TStar *Star@<edx>, TPointF *Result@<ecx>);"
     function HasLiberationGroupOrder: Boolean; // @addr 0x862134 @note "Searches every order target in active Galaxy.LiberationGroups."
-    function HasHostilePresenceForScriptBinding: Boolean; // @addr 0x861F88 @note "Includes any TKling, standing eight, or scripted ship with nonempty faction not beginning with SubFaction. No docking/hyperspace filter; the substring test also accepts absence."
+    procedure TryGenerateSystemNews; // @addr 0x8621E8 @note "Requires a visible peaceful system, no custom faction and an undefeated Coalition."
+    procedure NextDay(RecordFilm: Boolean); // @addr 0x863998
+    property ThreatLevel: Byte read Status.ThreatLevel write Status.ThreatLevel;
+    property TrafficLevel: Byte read Status.TrafficLevel write Status.TrafficLevel;
+    property ControlFaction: TStarFaction read Status.ControlFaction write Status.ControlFaction;
+    property Battle: Byte read Status.Battle write Status.Battle;
+    property DominatorSeries: TDominatorSeries read Status.DominatorSeries write Status.DominatorSeries;
+    property PreviousControlFaction: TStarFaction read Status.PreviousControlFaction write Status.PreviousControlFaction;
+    property FactionStrengthCacheTurn: Integer read Status.FactionStrengthCacheTurn write Status.FactionStrengthCacheTurn;
   end;
 
-function ShouldContinuePlayerTravel: Boolean; // @addr 0x84ED48 @note "May prepare movement or start black-hole entry; false without a player."
-function EstimatePlayerTravelTurns: Single; // @addr 0x84EEF0 @note "Uses distance divided by Speed + 1; zero for interrupted travel or unsupported orders."
-function GetLocalObjectLink(Obj: TObject; Suppress: Boolean): WideString; // @addr 0x84F0AC @ida "void __usercall $name(TObject *Obj@<eax>, bool Suppress@<dl>, unsigned __int16 **Result@<ecx>);" @note "Object markup embeds the native pointer, not an ID. Ships/planets/loose items must be in the player's star. Suppress returns empty; otherwise supported objects require a player."
+var
 
 // Nested in ComputeIntegrityChecksum; caller-popped static link and accumulator at -4.
 
@@ -745,8 +766,6 @@ function GetLocalObjectLink(Obj: TObject; Suppress: Boolean): WideString; // @ad
 // +08 custom flag, +0C pirate flag, +10 Dominator flag.
 
 // Nested in XorProtectedState; ParentFrame is the caller-popped static link.
-
-var
   ReservedMessageCounter: Integer = 0; // @addr $882090 Reset by galaxy construction; meaning unresolved.
   TurnsSinceLastShipMessage: Cardinal = 0; // @addr $882094 Reset by ship messages; incremented by Galaxy.NextDay and saved with galaxy state.
   ModuleSizeIntegrityStatus: Integer = 0; // @addr $882098 Startup size-check marker: positive means mismatch; nonpositive is accepted.
@@ -756,13 +775,22 @@ var
   PlayerStar: TStar; // @addr 0x88C28C
   PlayerDialogueRequestCount: Byte; // @addr $88C290 Incremented when a ship dialogue passes the shared message-delay threshold; only count <= 1 is accepted.
   WingmenPendingLeadershipPenalty: TList; // @addr 0x88C294  Borrowed TShip entries.
+  CameraSpeed: Integer = 10; // @addr 0x8820A4 Native initial camera-step limit.
+  FastCameraSpeed: Integer = 20; // @addr 0x8820A8 Native initial camera-step limit.
 
 function GameTurnToDateTime(Turn: Integer): Double; // @addr 0x84EB6C
 function FormatGameTurnDate(Turn: Integer): WideString; // @addr 0x84EB90 @ida "void __usercall $name(int Turn@<eax>, unsigned __int16 **Result@<edx>);"
 
-var
-  CameraSpeed: Integer = 10; // @addr 0x8820A4 Native initial camera-step limit.
-  FastCameraSpeed: Integer = 20; // @addr 0x8820A8 Native initial camera-step limit.
+function ShouldContinuePlayerTravel: Boolean; // @addr 0x84ED48 @note "May prepare movement or start black-hole entry; false without a player."
+function EstimatePlayerTravelTurns: Single; // @addr 0x84EEF0 @note "Uses distance divided by Speed + 1; zero for interrupted travel or unsupported orders."
+function GetLocalObjectLink(Obj: TObject; Suppress: Boolean): WideString; // @addr 0x84F0AC @ida "void __usercall $name(TObject *Obj@<eax>, bool Suppress@<dl>, unsigned __int16 **Result@<ecx>);" @note "Object markup embeds the native pointer, not an ID. Ships/planets/loose items must be in the player's star. Suppress returns empty; otherwise supported objects require a player."
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  PShipPopulationCounts = ^TShipPopulationCounts;
+  PStarDistanceEntry = ^TStarDistanceEntry;
+{$ENDIF}
 
 implementation
 

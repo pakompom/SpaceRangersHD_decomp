@@ -6,6 +6,9 @@ interface
 uses Classes, EC_Buf, EC_Cache;
 
 type
+
+  TCSoundControlEC = class;
+  TCSoundEC = class;
   TWaveFormatEx = packed record // @size 0x12
     FormatTag: Word; // @offset 0x00
     Channels: Word; // @offset 0x02
@@ -15,20 +18,18 @@ type
     BitsPerSample: Word; // @offset 0x0E
     ExtraSize: Word; // @offset 0x10
   end;
-  PWaveFormatEx = ^TWaveFormatEx;
 
   TWaveFileHeader = packed record // @size 0x2C
     // Uninterpreted RIFF/fmt identifiers and lengths precede these fields.
+    Gap0: array[0..21] of Byte; { @offset 0 }
     Channels: Word; // @offset 0x16
     SamplesPerSecond: Cardinal; // @offset 0x18
+    Gap1C: array[0..3] of Byte; { @offset 28 }
     BlockAlign: Word; // @offset 0x20
     BitsPerSample: Word; // @offset 0x22
     DataId: Cardinal; // @offset 0x24
     DataSize: Cardinal; // @offset 0x28
   end;
-
-  TCSoundControlEC = class;
-  TCSoundEC = class;
 
   TCSoundControlEC = class(TCacheControlEC) // @size 0x18
   public
@@ -40,15 +41,22 @@ type
   TCSoundEC = class(TCacheDataEC) // @size 0x3C
   public
     Format: TWaveFormatEx; // @offset 0x20
+    Gap32: array[0..1] of Byte; { @offset 50 }
     SampleData: Pointer; // @offset 0x34
     SampleDataSize: Cardinal; // @offset 0x38
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x7EC210 @slot 0x00 @note "Reads 44 bytes from the current position. Forces PCM without validating RIFF, WAVE or fmt identifiers. If data is absent at header offset 36, scans the whole buffer byte by byte for it. Ignores LoadOption."
 
     constructor Create; // @addr 0x7EC17C @ida "TCSoundEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x7EC1C0 @ida "void __usercall $name(TCSoundEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x7EC210 @slot 0x00 @note "Reads 44 bytes from the current position. Forces PCM without validating RIFF, WAVE or fmt identifiers. If data is absent at header offset 36, scans the whole buffer byte by byte for it. Ignores LoadOption."
   end;
 
 function AcquireCachedSound(Control: TCacheControlEC): TCSoundEC; // @addr 0x7EC134
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  PWaveFormatEx = ^TWaveFormatEx;
+{$ENDIF}
 
 implementation
 

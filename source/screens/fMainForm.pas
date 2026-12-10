@@ -13,16 +13,17 @@ type
     LastMenuShipAnimation: Integer; // @offset 0xD8
     LastGaalShipAnimation: Integer; // @offset 0xDC
     MenuTextState: WideString; // @offset $E0 Cleared on open; other use remains unresolved.
+    GapE4: array[0..7] of Byte; { @offset 228 }
     PopupState: Integer; // @offset $EC Cleared when closing PanelAB.
     LoadPanel: TfPanelLoad; // @offset 0xF0
-
-    constructor Create; // @addr 0x538BCC @ida "TfMainForm *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x538C24 @ida "void __usercall $name(TfMainForm *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr 0x538C7C
     procedure OnOpen; override; // @addr 0x53A168
     procedure OnClose; override; // @addr 0x53AE9C
     procedure SelectMusic; override; // @addr 0x53B9CC
+    procedure InitializeLayout; override; // @addr 0x538C7C
     procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x53B9F8
+
+    constructor Create; // @addr 0x538BCC @ida "TfMainForm *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x538C24 @ida "void __usercall $name(TfMainForm *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure QuitClicked(Sender: TObjectGI); // @addr 0x53AEB4
     procedure NewGameClicked(Sender: TObjectGI); // @addr 0x53AF60
     procedure AchievementsClicked(Sender: TObjectGI); // @addr 0x53AFA4
@@ -30,21 +31,21 @@ type
     procedure SettingsClicked(Sender: TObjectGI); // @addr 0x53B064
     procedure ScoresClicked(Sender: TObjectGI); // @addr 0x53B0C0
     procedure AboutClicked(Sender: TObjectGI); // @addr 0x53B0E8
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x53B11C
+    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x53B3A4 @ida "void __userpurge $name(TfMainForm *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure MenuShipAnimationFinished(Sender: TObjectGI); // @addr 0x53B3D0
+    procedure GaalShipAnimationFinished(Sender: TObjectGI); // @addr 0x53B5B8
+    procedure ScrollBackground(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x53B770
+    procedure ClosePopup; // @addr 0x53B82C
     procedure RobotBattleClicked(Sender: TObjectGI); // @addr 0x53B88C
     procedure TextQuestClicked(Sender: TObjectGI); // @addr 0x53B8D8
     procedure ArcadeBattleClicked(Sender: TObjectGI); // @addr 0x53B924
     procedure ModsClicked(Sender: TObjectGI); // @addr 0x53B970
-    procedure MenuShipAnimationFinished(Sender: TObjectGI); // @addr 0x53B3D0
-    procedure GaalShipAnimationFinished(Sender: TObjectGI); // @addr 0x53B5B8
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x53B11C
-    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x53B3A4 @ida "void __userpurge $name(TfMainForm *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure ScrollBackground(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x53B770
-    procedure ClosePopup; // @addr 0x53B82C
   end;
 
 implementation
 
-uses Classes, Windows, SysUtils, GR_Main, Globals, GlobalsV, GI_GraphButton, GI_GAI, GI_MessageBox, GI_Label, GI_Image, EC_Str, aMyFunction, aScript, aConst, fShip2, fSaveManager, fMods, Robot;
+uses aGalaxy, aSaveLoad, Classes, Windows, SysUtils, GR_Main, Globals, GlobalsV, GI_GraphButton, GI_GAI, GI_MessageBox, GI_Label, GI_Image, EC_Str, aMyFunction, aScript, aConst, fShip2, fSaveManager, fMods, Robot;
 
 { @routine $538BCC TfMainForm_Create }
 constructor TfMainForm.Create;

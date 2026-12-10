@@ -11,6 +11,7 @@ type
     Screen: TMessageLoopGI; // @offset 0x4
     ProgressSegments: array[0..16] of TImageGI; // @offset 0x08
     LayoutAdjusted: Boolean; // @offset 0x4C
+    Gap4D: array[0..2] of Byte; { @offset 77 }
     BackgroundImage: TObjectGI; // @offset 0x50
     ShipPanelImage: TObjectGI; // @offset 0x54
     LoadAnimation: TObjectGI; // @offset 0x58
@@ -30,6 +31,7 @@ type
     TopShutter: TPanelGI; // @offset 0x90
     BottomShutter: TPanelGI; // @offset 0x94
     HasShutters: Boolean; // @offset 0x98
+    Gap99: array[0..2] of Byte; { @offset 153 }
     ShutterDirection: Integer; // @offset 0x9C  +1 opening, -1 closing.
 
     constructor Create; // @addr 0x79A134 @ida "TfPanelLoad *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"

@@ -6,6 +6,7 @@ interface
 uses Types, GR_GraphBuf, GI_Main, EC_CacheGI, EC_CacheGAI, EC_BlockPar, Classes, GI_MessageLoop;
 
 type
+  PInteger = ^Integer;
   TgaiGI = class(TObjectGI) // @size 0x17C
   public
     MainImageCache: TCGaiControlEC; // @offset 0x120
@@ -14,31 +15,44 @@ type
     ImageKindX: TImageKindXGI; // @offset 0x12C
     ImageKindY: TImageKindYGI; // @offset 0x12D
     Alpha: Byte; // @offset 0x12E
+    Gap12F: array[0..0] of Byte; { @offset 303 }
     // Playback position is within the selected sequence, not the source image.
     SequenceFrame: Integer; // @offset 0x130
     SequenceFrameCount: Integer; // @offset 0x134
-    SequenceFrameIndexTable: ^Integer; // @offset 0x138
-    SequenceFrameDelayTable: ^Integer; // @offset 0x13C
+    SequenceFrameIndexTable: PInteger; // @offset 0x138
+    SequenceFrameDelayTable: PInteger; // @offset 0x13C
     SequenceIndex: Integer; // @offset 0x140
     UsesPlaybackBuffer: Boolean; // @offset 0x144
+    Gap145: array[0..2] of Byte; { @offset 325 }
     CachedPlaybackGraphBuf: TGraphBufGR; // @offset 0x148
     LastCachedFrameIndex: Integer; // @offset 0x14C
     TransparentColor: Cardinal; // @offset 0x150
+    Gap154: array[0..3] of Byte; { @offset 340 }
     CycleCompleteCallback: TObjectNotifyEventGI; // @offset $158
     FrameAdvancedCallback: TObjectNotifyEventGI; // @offset $160
     SkipImageUpdateRect: Boolean; // @offset 0x168
     StopPlaybackRequested: Boolean; // @offset 0x169
     StopAfterOneCycle: Boolean; // @offset 0x16A
+    Gap16B: array[0..0] of Byte; { @offset 363 }
     StartSoundName: WideString; // @offset 0x16C
     FirstFrameOnly: Boolean; // @offset 0x170
+    Gap171: array[0..2] of Byte; { @offset 369 }
     AutoUpdateFlags: Cardinal; // @offset 0x174
     HardwareMirrorHorizontal: Boolean; // @offset $178  Passed to hardware texture drawing only.
-
-    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $4D26C0
+    Gap179: array[0..2] of Byte; { @offset 377 }
+    procedure Clear; override; // @addr 0x4D0680 @note "Preserves animation state."
+    procedure SetSize(Size: TPoint); override; // @addr 0x4D0CB8 @ida "void __usercall $name(TgaiGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure SetActive(Value: Boolean); override; // @addr 0x4D16D8
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4D3624
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4D17F0
+    procedure OnDeactivate; override; // @addr 0x4D178C
+    procedure Invalidate; override; // @addr 0x4D2164
+    procedure Draw(ClipRect: TRect); override; // @addr 0x4D26DC @ida "void __usercall $name(TgaiGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4D1824
+    procedure UpdateAutoGeometry; override; // @addr 0x4D1D20 @note "Also rebuilds frame tables when SequenceIndex is nonnegative."
 
     constructor Create(Owner: TObjectGI); // @addr 0x4D049C @ida "TgaiGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4D05B8 @ida "void __usercall $name(TgaiGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4D0680 @note "Preserves animation state."
     procedure SetImagePath(const ImagePath: WideString); // @addr 0x4D0694 @note "Resets sequence position even when the key is unchanged."
     function GetImagePath: WideString; // @addr 0x4D0708 @ida "void __usercall $name(TgaiGI *Self@<eax>, unsigned __int16 **Result@<edx>);"
     procedure SetFirstFrameImagePath(const ImagePath: WideString); // @addr 0x4D072C
@@ -52,26 +66,19 @@ type
     procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x4D0C10
     procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x4D0C48
     procedure SetAlpha(Value: Byte); // @addr 0x4D0C80
-    procedure SetSize(Size: TPoint); override; // @addr 0x4D0CB8 @ida "void __usercall $name(TgaiGI *Self@<eax>, TPoint *Size@<edx>);"
     procedure ClearFrameSequence; // @addr 0x4D0CDC
     procedure LoadFrameSequenceFromText(const FrameSpec: WideString); // @addr 0x4D0D50 @note "Accepts ascending and descending ranges; changes the playback timer unless stopped."
     function GetSequenceCount: Integer; // @addr 0x4D0FE8
     function GetSequenceFrameSourceIndex(FrameInSequence: Integer): Integer; // @addr 0x4D1058 @note "Does not validate the index."
-    procedure SetFrameDelay(FrameInSequence, DelayMs: Integer); // @addr 0x4D1090 @note "Does not validate the index."
+    procedure SetFrameDelay(FrameInSequence: Integer; DelayMs: Integer); // @addr 0x4D1090 @note "Does not validate the index."
     function GetFrameDelay(FrameInSequence: Integer): Integer; // @addr 0x4D10CC @note "Does not validate the index."
     function HitTestPixel(Point: TPoint): Boolean; // @addr 0x4D1104 @ida "bool __usercall $name@<al>(TgaiGI *Self@<eax>, TPoint *Point@<edx>);" @note "Black pixels do not count as hits; composed playback may require an existing composition buffer."
-    procedure SetActive(Value: Boolean); override; // @addr 0x4D16D8
-    procedure OnDeactivate; override; // @addr 0x4D178C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4D17F0
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4D1824
     procedure LoadAnimationProperties(Block: TBlockParEC); // @addr 0x4D184C
-    procedure UpdateAutoGeometry; override; // @addr 0x4D1D20 @note "Also rebuilds frame tables when SequenceIndex is nonnegative."
     procedure SetOneCycleDuration(DurationMs: Integer); // @addr 0x4D1F48 @note "Enables StopAfterOneCycle; frame delays are rounded to milliseconds with a minimum of one."
     procedure AdvanceAutoFrame(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x4D1FD8
-    procedure Invalidate; override; // @addr 0x4D2164
-    procedure Draw(ClipRect: TRect); override; // @addr 0x4D26DC @ida "void __usercall $name(TgaiGI *Self@<eax>, TRect *ClipRect@<edx>);"
+
+    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $4D26C0
     procedure PrimeImageCaches; // @addr 0x4D35BC @note "Skips the main GAI in FirstFrameOnly mode."
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4D3624
   end;
 
 var

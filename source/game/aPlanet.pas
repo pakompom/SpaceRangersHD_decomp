@@ -6,6 +6,7 @@ interface
 uses Classes, EC_BlockPar, EC_Buf, EC_Str, EC_Struct, SE_Planet, SE_Sputnik, Types, aEFilm, aGalaxy, aGalaxyStruct, aItem, aMyFunction;
 
 type
+  PPlanetSurfaceLootEntry = ^TPlanetSurfaceLootEntry;
   TPlanetTerrainKind = (ptWater = 0, ptLand = 1, ptHill = 2); // @size 0x01
 
   TPlanetSurfaceLootEntry = packed record // @size 0x0C
@@ -16,7 +17,6 @@ type
     SurfaceTileIndex: Integer; // @offset 0x04  One-based ordinal within this terrain's exploration tiles.
     Item: TItem; // @offset 0x08  Owned until transferred to the player.
   end;
-  PPlanetSurfaceLootEntry = ^TPlanetSurfaceLootEntry;
 
   TDominatorSpawnWeightRow = array[0..7] of Integer;
   TDominatorSpawnWeightTable = array[1..5] of TDominatorSpawnWeightRow;
@@ -45,18 +45,23 @@ type
     SpriteTemplateIndex: Integer; // @offset 0x10  Generation-only index into the 16-byte planet sprite template table.
     Name: WideString; // @offset 0x14
     CurrentStar: TStar; // @offset 0x18
+    Gap1C: array[0..3] of Byte; { @offset 28 }
     Orbit: TPolarPoint; // @offset 0x20  Angle at +20, radius at +28; not a Cartesian position.
     ReservedSaveValue: Integer; // @offset 0x30  Binary-save passthrough. No gameplay use identified in this build; original meaning unknown.
     Reserved34: Cardinal; // @offset 0x34  Cleared by Create; no subsequent use identified in this build.
     Radius: Integer; // @offset 0x38  Script.PlanetSize.
+    Gap3C: array[0..3] of Byte; { @offset 60 }
     OrbitalVelocity: Double; // @offset 0x40  Degrees per unscaled movement step.
     InventionLevels: array[0..19] of Byte; // @offset 0x48  Slot 7 is the main technology level used to gate the other tracks.
     CurrentInvention: Byte; // @offset 0x5C
+    Gap5D: array[0..2] of Byte; { @offset 93 }
     CurrentInventionPoints: Single; // @offset 0x60
     ResearchLevelPercent: Byte; // @offset 0x64  Selection ceiling, compared with invention level * 12.5.
     ResearchLevelStep: Byte; // @offset 0x65  Increment used when no eligible invention remains.
+    Gap66: array[0..1] of Byte; { @offset 102 }
     Population: Integer; // @offset 0x68
     Economy: TPlanetEconomy; // @offset 0x6C
+    Gap6D: array[0..2] of Byte; { @offset 109 }
     Money: Integer; // @offset 0x70  Population-funded treasury used by ship generation and refitting.
     OwnerId: Byte; // @offset 0x74
     IsCoalitionOwned: Boolean; // @offset 0x75  Cached OwnerId membership in the five Coalition races.
@@ -79,6 +84,7 @@ type
     HillExplored: Integer; // @offset 0x134
     ProbeOrbitCount: Byte; // @offset 0x138  Available probe trajectories on the exploration screen; serialized as OrbitCnt.
     HasPlayerLanded: Boolean; // @offset 0x139  First player landing sets this; counts for EXPLORER only if OwnerId=6 then. Saved since version 99.
+    Gap13A: array[0..1] of Byte; { @offset 314 }
     SurfaceLootEntries: TList; // @offset 0x13C  Owns allocated PPlanetSurfaceLootEntry records and their items; may be nil.
     GraphicRadius: Integer; // @offset 0x140  Generated from the sprite template; saved as a Word.
     Graphic: TPlanetSE; // @offset 0x144  Retained reference, released by Destroy.
@@ -91,29 +97,23 @@ type
     NoAutomaticShipSpawning: Boolean; // @offset 0x15E  Script.PlanetExtraFlags bit 0.
     NoRandomEvents: Boolean; // @offset 0x15F  Script.PlanetExtraFlags bit 1.
     IsMainPiratePlanet: Boolean; // @offset 0x160  Identifies the clan home planet independently of OwnerId.
+    Gap161: array[0..2] of Byte; { @offset 353 }
     CustomFaction: WideString; // @offset 0x164  Overrides the star faction in GetFactionResourceName.
 
     constructor Create; // @addr 0x76A534 @ida "TPlanet *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x76A62C @ida "void __usercall $name(TPlanet *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitGenerated(Star: TStar; TotalPlanetCount, InhabitedCountOrSpecialMode: Integer); // @addr 0x76A7AC @note "Fourth argument: 0 selects the Solar System, 1..3 limit inhabited planets, 10/11 select special systems. Caller inserts Self into the star's planet list."
+    procedure InitGenerated(Star: TStar; TotalPlanetCount: Integer; InhabitedCountOrSpecialMode: Integer); // @addr 0x76A7AC @note "Fourth argument: 0 selects the Solar System, 1..3 limit inhabited planets, 10/11 select special systems. Caller inserts Self into the star's planet list."
     procedure InitDominatorSpawnProxy(Star: TStar); // @addr 0x76DE7C @note "Only sets CurrentStar, OwnerId=5 and all invention levels to 8; used by the separate Dominator spawn planet."
     procedure InitGeneratedUninhabited(Star: TStar); // @addr 0x76DEB8 @note "Creates graphics, surface terrain, loot and initial market/research state; caller owns planet registration."
     procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x76FC8C
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x7702C4
+    procedure SaveToBlock(Block: TBlockParEC); // @addr 0x770CA8
     procedure LoadFromBlock(Block: TBlockParEC); // @addr 0x772360 @note "Loads editable text fields, updates existing items/ships and processes creation requests. The first matching item name ends the search even when its type is disallowed or creation returns nil."
     procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x773C4C @note "Forwards Galaxy from TStar.ResolveLoadedReferences to shop, garrison and surface item resolvers; removes incompatible main-pirate-planet modules from saves older than 106."
     function TrySpawnDominator: Pointer; // @addr 0x773DF4 @note "Daily strength, control and delay gates; returns nil when no ship is spawned."
     procedure NextDay; // @addr 0x774348
     procedure TryDispatchPirateAttacks; // @addr 0x7764B8 @note "Uses Self's random state for galaxy-wide attacks; disabled by pirate ending 3."
     procedure TrySpawnPirateBaseRaid; // @addr 0x776A94 @note "Targets a pirate base in a Coalition system; disabled by pirate endings 3 and 5."
-    function BuyRanger(MoneyPercent: Integer): Pointer; // @addr 0x77B55C
-    function SpawnTransport(Kind: Byte; MoneyPercent: Integer): Pointer; // @addr 0x77B694 @note "Kind 0 randomizes the subtype, 3 selects transport, 4 liner, and all others diplomat. Result is owned by CurrentStar.Ships."
-    function BuyWarrior(MoneyPercent: Integer): Pointer; // @addr 0x77B8B8 @note "Creates a TPirate for Pirate Clan ownership, otherwise a TWarrior."
-    function BuyPirate(MoneyPercent: Integer): Pointer; // @addr 0x77B794
-    function SpawnTranclucator(BasicEquipment: Boolean): Pointer; // @addr 0x77B854 @note "Creates an unowned Tranclucator docked here and inserts it into CurrentStar.Ships."
-    function BuyFlagship(MoneyPercent: Integer): Pointer; // @addr 0x77BC28 @note "Generates a warrior with WarriorType=1 and scales its budget by Coalition control."
-    function SpawnWeightedDominatorShip: Pointer; // @addr 0x77BDD4 @note "Excludes boss type; suppresses Bertors when the constellation already has one of this series or Self is the spawn proxy."
-    function SpawnDominatorShip(Kind: TKlingType): Pointer; // @addr 0x77BF70
-    function GenerateShipForScriptGroup(Group: Pointer): Pointer; // @addr 0x77C010 @note "Uses group owner/type/equipment constraints; returns nil for a boss request. Temporarily changes planet ownership, star series and global technology."
     procedure InitializeFilmState(StepIndex: Integer; RecordFilm: Boolean); // @addr 0x77701C @note "Always initializes LastFilmPosition; optionally creates film entries for the planet and satellites."
     procedure AdvanceOrbitStep(StepIndex: Integer; RecordFilm: Boolean); // @addr 0x7773E4
     function PredictPosition(StepsAhead: Integer): TPointF; // @addr 0x7774F4 @ida "void __usercall $name(TPlanet *Self@<eax>, int StepsAhead@<edx>, TPointF *Result@<ecx>);"
@@ -145,34 +145,43 @@ type
     procedure SelectCurrentInvention; // @addr 0x77B120 @note "Chooses among tracks permitted by ResearchLevelPercent and main technology slot 7; raises if no choice is found."
     procedure AdvanceInventionProgress; // @addr 0x77B28C @note "Uses the difficulty multiplier; completion requires progress strictly above 100. Levels cap at 8 and excess progress is discarded."
     function CalculateInventionProgressRate: Single; // @addr 0x77B4EC @note "Radius factor times economy and race multipliers; excludes the difficulty multiplier."
-    function BuildGovernmentGreeting: WideString; // @addr 0x77FEEC @ida "void __usercall $name(TPlanet *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    procedure ForceGoodsScarcity(StartEvent: Boolean; GoodsMask: TItemTypeMask); // @addr 0x77F344 @ida "void __usercall $name(TPlanet *Self@<eax>, bool StartEvent@<dl>, TItemTypeMask *GoodsMask@<ecx>);"
-    procedure ForceGoodsSurplus(StartEvent: Boolean; GoodsMask: TItemTypeMask); // @addr 0x77F510 @ida "void __usercall $name(TPlanet *Self@<eax>, bool StartEvent@<dl>, TItemTypeMask *GoodsMask@<ecx>);"
-    function GenerateHullOffer(Ship: Pointer): THull; // @addr 0x77E25C
-    function GenerateWeaponOffer(Ship: Pointer): TWeapon; // @addr 0x77E8C8 @note "New item or nil; does not add it to EquipmentShop."
-    function GenerateEquipmentOffer(Ship: Pointer; ItemType: Byte): TEquipment; // @addr 0x77EC28
+    function BuyRanger(MoneyPercent: Integer): Pointer; // @addr 0x77B55C
+    function SpawnTransport(Kind: Byte; MoneyPercent: Integer): Pointer; // @addr 0x77B694 @note "Kind 0 randomizes the subtype, 3 selects transport, 4 liner, and all others diplomat. Result is owned by CurrentStar.Ships."
+    function BuyPirate(MoneyPercent: Integer): Pointer; // @addr 0x77B794
+    function SpawnTranclucator(BasicEquipment: Boolean): Pointer; // @addr 0x77B854 @note "Creates an unowned Tranclucator docked here and inserts it into CurrentStar.Ships."
+    function BuyWarrior(MoneyPercent: Integer): Pointer; // @addr 0x77B8B8 @note "Creates a TPirate for Pirate Clan ownership, otherwise a TWarrior."
+    function BuyFlagship(MoneyPercent: Integer): Pointer; // @addr 0x77BC28 @note "Generates a warrior with WarriorType=1 and scales its budget by Coalition control."
+    function SpawnWeightedDominatorShip: Pointer; // @addr 0x77BDD4 @note "Excludes boss type; suppresses Bertors when the constellation already has one of this series or Self is the spawn proxy."
+    function SpawnDominatorShip(Kind: TKlingType): Pointer; // @addr 0x77BF70
+    function GenerateShipForScriptGroup(Group: Pointer): Pointer; // @addr 0x77C010 @note "Uses group owner/type/equipment constraints; returns nil for a boss request. Temporarily changes planet ownership, star series and global technology."
+    function RelationToRanger(RangerIndex: Integer): Integer; // @addr 0x77C9C4
+    procedure SetRelationLevelToRanger(Ranger: Pointer; Level: TRelationLevel); // @addr 0x77CD00
+    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); // @addr 0x77CE88
+    function RelationToShip(Ship: Pointer): TPercent; // @addr 0x77CFF4
+    function GetRelationLevelToShip(Ship: Pointer): TRelationLevel; // @addr 0x77D484
+    function GetRelationLevelTextToShip(Ship: Pointer): WideString; // @addr 0x77D51C @ida "void __usercall $name(TPlanet *Self@<eax>, TShip *Ship@<edx>, unsigned __int16 **Result@<ecx>);"
+    function GetCivilInfoText: WideString; // @addr 0x77D554 @ida "void __usercall $name(TPlanet *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function HasHostileShipsInSystem: Boolean; // @addr 0x77D8B4 @note "Tests normal-space ships in CurrentStar for RelationToShip < 10."
     function SelectEquipmentOfferSpecialMicroModule(Item: TEquipment): Integer; // @addr 0x77D924 @note "Returns a zero-based module index or -1; advances planet RNG."
     function SelectHullOfferSpecialMicroModule(Hull: THull): Integer; // @addr 0x77DB88 @note "Returns a zero-based module index or -1; advances planet RNG."
     function SelectWeaponOfferSpecialMicroModule(Weapon: TWeapon): Integer; // @addr 0x77DDEC @note "Returns a zero-based module index or -1; advances planet RNG."
     procedure RefreshEquipmentShopInventory; // @addr 0x77E050 @note "Weekly replacement/generation gate; disabled by sumDisabled and sumGoodsOnly."
+    function GenerateHullOffer(Ship: Pointer): THull; // @addr 0x77E25C
+    function GenerateWeaponOffer(Ship: Pointer): TWeapon; // @addr 0x77E8C8 @note "New item or nil; does not add it to EquipmentShop."
+    function GenerateEquipmentOffer(Ship: Pointer; ItemType: Byte): TEquipment; // @addr 0x77EC28
     function BuildEquipmentOfferBatch(Ship: Pointer; UnusedForceGeneratedOffers: Boolean): TObjectList; // @addr 0x77EF8C @note "Returns a new owning list of generated equipment, using the race quota table. Caller forwards ForceGeneratedOffers in CL; this routine saves but never reads it."
     function CalculateEquipmentShopTargetCount: Integer; // @addr 0x77F0E0 @note "Population, economy and deterministic turn jitter adjust race quotas; clamps to 10..20."
     function CountEquipmentShopItemsInBucket(ItemType: Byte): Integer; // @addr 0x77F1D8 @note "Bucket 50 includes all weapon types 50..68; other buckets require an exact type."
     function RemoveSimilarEquipmentShopItem(Item: TEquipment): Boolean; // @addr 0x77F250 @note "Frees at most one other stock item of the same type and level, protecting named script items. Does not insert Item."
+    procedure ForceGoodsScarcity(StartEvent: Boolean; GoodsMask: TItemTypeMask); // @addr 0x77F344 @ida "void __usercall $name(TPlanet *Self@<eax>, bool StartEvent@<dl>, TItemTypeMask *GoodsMask@<ecx>);"
+    procedure ForceGoodsSurplus(StartEvent: Boolean; GoodsMask: TItemTypeMask); // @addr 0x77F510 @ida "void __usercall $name(TPlanet *Self@<eax>, bool StartEvent@<dl>, TItemTypeMask *GoodsMask@<ecx>);"
     function CountBailablePrisoners: Integer; // @addr 0x77F71C @note "Counts local imprisoned rangers/pirates with a positive remaining prison term and no incompatible script state."
     function GetGovernmentBackgroundGraph: WideString; // @addr 0x77F7B8 @ida "void __usercall $name(TPlanet *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function BuildNonCivilTreasureHintText: WideString; // @addr 0x77F89C @ida "void __usercall $name(TPlanet *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    procedure SaveToBlock(Block: TBlockParEC); // @addr 0x770CA8
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x7702C4
-    function RelationToRanger(RangerIndex: Integer): Integer; // @addr 0x77C9C4
-    function RelationToShip(Ship: Pointer): TPercent; // @addr 0x77CFF4
-    function GetRelationLevelToShip(Ship: Pointer): TRelationLevel; // @addr 0x77D484
-    function GetRelationLevelTextToShip(Ship: Pointer): WideString; // @addr 0x77D51C @ida "void __usercall $name(TPlanet *Self@<eax>, TShip *Ship@<edx>, unsigned __int16 **Result@<ecx>);"
-    procedure SetRelationLevelToRanger(Ranger: Pointer; Level: TRelationLevel); // @addr 0x77CD00
-    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); // @addr 0x77CE88
-    function GetCivilInfoText: WideString; // @addr 0x77D554 @ida "void __usercall $name(TPlanet *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function HasHostileShipsInSystem: Boolean; // @addr 0x77D8B4 @note "Tests normal-space ships in CurrentStar for RelationToShip < 10."
+    function BuildGovernmentGreeting: WideString; // @addr 0x77FEEC @ida "void __usercall $name(TPlanet *Self@<eax>, unsigned __int16 **Result@<edx>);"
   end;
+
+var
 
 // Nested in TPlanet.TryDispatchPirateAttacks. All four helpers receive its EBP
 // as a caller-popped static link, including calls between sibling helpers.
@@ -186,11 +195,7 @@ type
 // system; 3 reinforces pirates in a foreign system; 4 starts a new attack.
 // Dispatch limit is count div 4 for action 1, otherwise count - count div 4.
 // Native loop tests dispatched <= limit, so it can send limit+1 eligible ships.
-
-var
   EconomicEventChance: Integer = 4; // @addr $87C0F8 Compared against an inclusive 0..100 roll for each economic event.
-
-var
   DominatorSpawnWeights: TDominatorSpawnWeightTable = (
     (0, 50, 50, 100, 200, 600, 0, 0),
     (0, 50, 50, 150, 250, 500, 2, 0),

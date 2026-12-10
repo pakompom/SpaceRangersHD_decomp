@@ -18,15 +18,17 @@ type
     Available: Integer; // @offset $F0
     TotalLimit: Integer; // @offset $F4
     Dragging: Boolean; // @offset $F8
+    GapF9: array[0..2] of Byte; { @offset 249 }
     RepeatTimer: PCallbackTimerGI; // @offset $FC
     FontName: WideString; // @offset $100
-
+    procedure OnOpen; override; // @addr $505228
+    procedure OnClose; override; // @addr $5057F8
+    procedure ProcessCallbackTimers; override; // @addr $5062F4
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $506258 @ida "void __userpurge $name(TfCount2 *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    procedure InitializeLayout; override; // @addr $505108
 
     constructor Create; // @addr $505090 @ida "TfCount2 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $5050D4 @ida "void __usercall $name(TfCount2 *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure InitializeLayout; override; // @addr $505108
-    procedure OnOpen; override; // @addr $505228
-    procedure OnClose; override; // @addr $5057F8
     procedure RefreshValue; // @addr $50582C
     procedure IncreaseMouseDown(Sender: TObjectGI); // @addr $505D3C
     procedure DecreaseMouseDown(Sender: TObjectGI); // @addr $505DE4
@@ -39,20 +41,16 @@ type
     procedure SliderMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $506060 @ida "void __userpurge $name(TfCount2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure SliderMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5060A0 @ida "void __userpurge $name(TfCount2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure SliderMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5060CC @ida "void __userpurge $name(TfCount2 *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $506258 @ida "void __userpurge $name(TfCount2 *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
-    procedure ProcessCallbackTimers; override; // @addr $5062F4
     procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $506328
   end;
 
 // Native TfCount2 VMT $50501C confirms the inferred unit ownership.
-function ShowCountDialogWithFont(Parent: TMessageLoopGI; const ImagePath, Description: WideString; Minimum, Maximum, Limit: Integer; UnitValue: Single; Available, TotalLimit: Integer; var Value: Integer; PreviewImagePath, FontName: WideString): Cardinal; // @addr $506438 @ida "unsigned int __userpurge $name@<eax>(TMessageLoopGI *Parent@<eax>, unsigned __int16 *ImagePath@<edx>, unsigned __int16 *Description@<ecx>, int Minimum@<^32>, int Maximum@<^28>, int Limit@<^24>, float UnitValue@<^20>, int Available@<^16>, int TotalLimit@<^12>, int *Value@<^8>, unsigned __int16 *PreviewImagePath@<^4>, unsigned __int16 *FontName@<^0>);"
-
-function ShowCountDialog(Parent: TMessageLoopGI; const ImagePath, Description: WideString; Minimum, Maximum, Limit: Integer; UnitValue: Single; Available, TotalLimit: Integer; var Value: Integer): Cardinal; // @addr $506634 @ida "unsigned int __userpurge $name@<eax>(TMessageLoopGI *Parent@<eax>, unsigned __int16 *ImagePath@<edx>, unsigned __int16 *Description@<ecx>, int Minimum@<^24>, int Maximum@<^20>, int Limit@<^16>, float UnitValue@<^12>, int Available@<^8>, int TotalLimit@<^4>, int *Value@<^0>);"
+function ShowCountDialogWithFont(Parent: TMessageLoopGI; const ImagePath: WideString; const Description: WideString; Minimum: Integer; Maximum: Integer; Limit: Integer; UnitValue: Single; Available: Integer; TotalLimit: Integer; var Value: Integer; PreviewImagePath: WideString; FontName: WideString): Cardinal; // @addr $506438 @ida "unsigned int __userpurge $name@<eax>(TMessageLoopGI *Parent@<eax>, unsigned __int16 *ImagePath@<edx>, unsigned __int16 *Description@<ecx>, int Minimum@<^32>, int Maximum@<^28>, int Limit@<^24>, float UnitValue@<^20>, int Available@<^16>, int TotalLimit@<^12>, int *Value@<^8>, unsigned __int16 *PreviewImagePath@<^4>, unsigned __int16 *FontName@<^0>);"
+function ShowCountDialog(Parent: TMessageLoopGI; const ImagePath: WideString; const Description: WideString; Minimum: Integer; Maximum: Integer; Limit: Integer; UnitValue: Single; Available: Integer; TotalLimit: Integer; var Value: Integer): Cardinal; // @addr $506634 @ida "unsigned int __userpurge $name@<eax>(TMessageLoopGI *Parent@<eax>, unsigned __int16 *ImagePath@<edx>, unsigned __int16 *Description@<ecx>, int Minimum@<^24>, int Maximum@<^20>, int Limit@<^16>, float UnitValue@<^12>, int Available@<^8>, int TotalLimit@<^4>, int *Value@<^0>);"
 
 implementation
 
-uses Classes, SysUtils, Math, Windows, GlobalsV, GR_Main, GR_GraphBuf,
-  GI_Main, GI_Image, GI_GraphBuf, GI_Label, GI_GraphButton;
+uses GI_GI, Classes, SysUtils, Math, Windows, GlobalsV, GR_Main, GR_GraphBuf, GI_Main, GI_Image, GI_GraphBuf, GI_Label, GI_GraphButton;
 
 
 { @routine $505090 TfCount2_Create }

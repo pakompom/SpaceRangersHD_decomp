@@ -5,19 +5,24 @@ interface
 
 type
   TGAISet = array[0..0] of WideString;
-  TWeapon14AnimationPaths = array of TGAISet;
-
-procedure LoadWeapon14AnimationPaths; // @addr $4F2470
 
 var
   Weapon14AnimationPaths: array of TGAISet; // @addr $8895AC
+
+procedure LoadWeapon14AnimationPaths; // @addr $4F2470
+
+{$IFDEF DECOMP_METADATA}
+
+type
+  TWeapon14AnimationPaths = array of TGAISet;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875810
 // @unit-finalization $4F261C
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, Globals;
+uses GR_Main, SysUtils, Math, EC_BlockPar, EC_Str, Globals;
 
 { @routine $4F2470 LoadWeapon14AnimationPaths }
 procedure LoadWeapon14AnimationPaths;

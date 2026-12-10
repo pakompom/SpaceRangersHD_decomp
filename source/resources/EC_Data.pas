@@ -7,8 +7,11 @@ interface
 uses EC_BlockPar, EC_Buf, EC_File, EC_Struct, SyncObjs;
 
 type
-  TDataEntryKind = (dekFile = 1, dekSubtree = 2); // @size 0x04
   TDataEC = class;
+  TDataFileEC = class;
+  PDataFileEC = ^TDataFileEC;
+  {$Z4}
+  TDataEntryKind = (dekFile = 1, dekSubtree = 2); // @size 0x04
 
   TDataFileEC = class(TObjectEx) // @size 0x10
   public
@@ -20,7 +23,6 @@ type
     destructor Destroy; override; // @addr 0x7F148C @ida "void __usercall $name(TDataFileEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr 0x7F14D0 @note "Empty in this binary."
   end;
-  PDataFileEC = ^TDataFileEC;
 
   TDataElEC = class(TObjectEx) // @size 0x24
   public
@@ -37,12 +39,12 @@ type
     destructor Destroy; override; // @addr 0x7F1520 @ida "void __usercall $name(TDataElEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure ClearChildData; // @addr 0x7F155C
   end;
-  PDataElEC = ^TDataElEC;
 
   TDataEC = class(TObjectEx) // @size 0x2C
   public
     FileLock: TCriticalSection; // @offset 0x04
     SharesInternedFileList: Boolean; // @offset 0x08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     InternedFileListHeadRef: PDataFileEC; // @offset 0x0C
     InternedFileListTailRef: PDataFileEC; // @offset 0x10
     OwnedInternedFileListHead: TDataFileEC; // @offset 0x14
@@ -75,8 +77,6 @@ type
     procedure LoadFromDecodedBuffer(Buf: TBufEC); // @addr 0x7F22A8 @note "Replaces existing contents; trusts index order from the stream."
     procedure LoadFromEncryptedDatFile(const FileName: WideString); // @addr 0x7F23D8 @note "An inner checksum mismatch leaves the tree unchanged."
   end;
-
-type
   // Native record RTTI at $7EC4C8.
   tclist = record // @size $0C
     NameCrc: Cardinal; // @offset $00
@@ -84,8 +84,6 @@ type
     EncodedName: WideString; // @offset $08
   end;
   TResourceChecksumTable = array[0..1023] of tclist;
-
-procedure VerifyResourceFileChecksum(const FileName: WideString); // @addr 0x7F2614 @note "Checks only names present in the built-in checksum table; folds ASCII uppercase for lookup."
 
 const
 
@@ -1117,10 +1115,16 @@ const
     (NameCrc: $00000000; FileCrc: $00000000; EncodedName: ''),
     (NameCrc: $00000000; FileCrc: $00000000; EncodedName: '')
   ); // @addr $87EC14
-const
   ResourceDatSeedKey: Cardinal = $EA8F3F37; // @addr $881C14
   ResourceDatCrcKey1: Cardinal = $7DB6C99D; // @addr $881C18
   ResourceDatCrcKey2: Cardinal = $C83FCBF3; // @addr $881C1C
+
+procedure VerifyResourceFileChecksum(const FileName: WideString); // @addr 0x7F2614 @note "Checks only names present in the built-in checksum table; folds ASCII uppercase for lookup."
+
+{$IFDEF DECOMP_METADATA}
+type
+  PDataElEC = ^TDataElEC;
+{$ENDIF}
 
 implementation
 

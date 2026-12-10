@@ -15,13 +15,14 @@ type
     TurnSpeedScale: Double; // @offset $C0
     Effects: TList; // @offset $C8
     StateCC: Boolean; // @offset $CC  Default True; boss transition behavior still under recovery.
-
-    constructor Create; // @addr $6863AC @ida "TabHit *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr $686434 @ida "void __usercall $name(TabHit *Self@<eax>, __int8 DestroyFlags@<dl>);"
+    GapCD: array[0..2] of Byte; { @offset 205 }
     procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $6864CC
     procedure UpdateState; override; // @addr $686DF0
     procedure Advance; override; // @addr $686E98
     procedure UpdateVisuals; override; // @addr $6873D8
+
+    constructor Create; // @addr $6863AC @ida "TabHit *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr $686434 @ida "void __usercall $name(TabHit *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure ExplosionComplete(Sender: TObjectGI); // @addr $687478
     procedure KellerBreakupComplete(Sender: TObjectGI); // @addr $6874D4
     procedure KellerDeathComplete(Sender: TObjectGI); // @addr $68797C
@@ -40,7 +41,7 @@ var
 
 implementation
 
-uses aKling, Math, SysUtils, Globals, GR_Main, aConst, abWall, aMyFunction, ab_MainForm, EC_Struct, GI_Tail, ab_Global, GI_GAI, GlobalsV, ab_Ship, ab_ShipAI, SE_Ruins, aGalaxy, aPlayer;
+uses Types, aKling, Math, SysUtils, Globals, GR_Main, aConst, abWall, aMyFunction, ab_MainForm, EC_Struct, GI_Tail, ab_Global, GI_GAI, GlobalsV, ab_Ship, ab_ShipAI, SE_Ruins, aGalaxy, aPlayer;
 
 { @routine $6863AC TabHit_Create }
 constructor TabHit.Create;

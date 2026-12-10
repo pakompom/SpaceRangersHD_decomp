@@ -10,15 +10,6 @@ interface
 type
   TCrc32Table = array[0..255] of Cardinal; // @size $400
 
-function ComputeCrc32(BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr 0x45F028
-function InitCrc32: Cardinal; // @addr $45F06C
-function UpdateCrc32(State: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45F080
-function FinishCrc32(State: Cardinal): Cardinal; // @addr $45F0C4
-function InvertCrc32(State: Cardinal): Cardinal; // @addr $45F0DC
-function UpdateCrc32Bytes(State: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45F0E0 @note "Assembly loop requires nonnegative ByteCount; consumes bytes with LODSB."
-function ExtendCrc32(Crc: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45F100
-procedure WriteCrc32Correction(CurrentCrc, TargetCrc: Cardinal; Dest: Pointer); // @addr $45F19C @note "Writes four bytes whose appended CRC transforms CurrentCrc into TargetCrc."
-
 const
   // Reflected CRC-32 polynomial $EDB88320; native table at $8799C0.
   Crc32Table: TCrc32Table = (
@@ -55,6 +46,15 @@ const
     $BDBDF21C, $CABAC28A, $53B39330, $24B4A3A6, $BAD03605, $CDD70693, $54DE5729, $23D967BF,
     $B3667A2E, $C4614AB8, $5D681B02, $2A6F2B94, $B40BBE37, $C30C8EA1, $5A05DF1B, $2D02EF8D
   ); // @addr $8799C0
+
+function ComputeCrc32(BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr 0x45F028
+function InitCrc32: Cardinal; // @addr $45F06C
+function UpdateCrc32(State: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45F080
+function FinishCrc32(State: Cardinal): Cardinal; // @addr $45F0C4
+function InvertCrc32(State: Cardinal): Cardinal; // @addr $45F0DC
+function UpdateCrc32Bytes(State: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45F0E0 @note "Assembly loop requires nonnegative ByteCount; consumes bytes with LODSB."
+function ExtendCrc32(Crc: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45F100
+procedure WriteCrc32Correction(CurrentCrc: Cardinal; TargetCrc: Cardinal; Dest: Pointer); // @addr $45F19C @note "Writes four bytes whose appended CRC transforms CurrentCrc into TargetCrc."
 
 implementation
 

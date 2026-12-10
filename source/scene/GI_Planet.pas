@@ -25,6 +25,7 @@ type
     AtmosphereColor: Cardinal; // @offset 0x158
     AtmosphereDirty: Boolean; // @offset 0x15C
     AtmospherePaletteDirty: Boolean; // @offset 0x15D
+    Gap15E: array[0..1] of Byte; { @offset 350 }
     MapWidthMask: Integer; // @offset 0x160
     SurfaceMapOffset: Integer; // @offset 0x164
     Cloud1MapOffset: Integer; // @offset 0x168
@@ -35,22 +36,27 @@ type
     SourceLightBuffer: Pointer; // @offset 0x184
     RotatedLightBuffer: Pointer; // @offset 0x188
     LightAngle: Byte; // @offset 0x18C
+    Gap18D: array[0..2] of Byte; { @offset 397 }
     MapWidth: Integer; // @offset 0x190
     MapHeight: Integer; // @offset 0x194
     TextureCache: TTextureGR; // @offset 0x198
     TextureSize: TPoint; // @offset 0x19C
     AtmosphereTextureSize: TPoint; // @offset 0x1A4
+    procedure Clear; override; // @addr 0x49CE54 @note "Preserves image caches, atmosphere storage and texture cache."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x49FDE4 @note "Queues the template, surface, surface palette and light rotation only."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x49EA64
+    procedure Draw(ClipRect: TRect); override; // @addr 0x49EDE8 @ida "void __usercall $name(TPlanetGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "The native routine does not release its third cloud layer's cache acquisitions."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x49EC48
 
     constructor Create(Owner: TObjectGI); // @addr 0x49C9D4 @ida "TPlanetGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x49CCA0 @ida "void __usercall $name(TPlanetGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x49CE54 @note "Preserves image caches, atmosphere storage and texture cache."
-    procedure SetImage(const MaskPath, ImagePath, LightMapPath: WideString); // @addr 0x49CEBC @note "Image width must be a power of two from 16 through 2048; height must not exceed half the width. The light map must cover that height on both axes."
+    procedure SetImage(const MaskPath: WideString; const ImagePath: WideString; const LightMapPath: WideString); // @addr 0x49CEBC @note "Image width must be a power of two from 16 through 2048; height must not exceed half the width. The light map must cover that height on both axes."
     procedure SetCloud1Image(const Path: WideString); // @addr 0x49D5E0 @note "Requires the same dimensions as the surface map."
     procedure SetCloud2Image(const Path: WideString); // @addr 0x49D6B4 @note "Requires the same dimensions as the surface map."
     procedure SetCloud3Image(const Path: WideString); // @addr 0x49D788 @note "Requires the same dimensions as the surface map."
-    procedure SetImageWithRadius(const MaskPath, ImagePath, LightMapPath: WideString; Radius: Integer); // @addr 0x49D85C @note "Uses a diameter of 2*Radius+1. Applies the surface-map dimension checks but omits the light-map size check."
-    procedure SetImageFromTemplate(const TemplateKey, ImagePath: WideString; Radius: Integer); // @addr 0x49DF04 @note "Uses a diameter of 2*Radius. Reuses an existing surface image and light buffers; ImagePath is used only when the surface cache key is empty."
-    procedure SetAtmosphere(ImagePath, MaskPath: WideString; Color: Cardinal); // @addr 0x49E31C @note "Appends ?Gray to both paths; Color is 0x00BBGGRR. Zero suppresses atmosphere drawing."
+    procedure SetImageWithRadius(const MaskPath: WideString; const ImagePath: WideString; const LightMapPath: WideString; Radius: Integer); // @addr 0x49D85C @note "Uses a diameter of 2*Radius+1. Applies the surface-map dimension checks but omits the light-map size check."
+    procedure SetImageFromTemplate(const TemplateKey: WideString; const ImagePath: WideString; Radius: Integer); // @addr 0x49DF04 @note "Uses a diameter of 2*Radius. Reuses an existing surface image and light buffers; ImagePath is used only when the surface cache key is empty."
+    procedure SetAtmosphere(ImagePath: WideString; MaskPath: WideString; Color: Cardinal); // @addr 0x49E31C @note "Appends ?Gray to both paths; Color is 0x00BBGGRR. Zero suppresses atmosphere drawing."
     procedure BuildAtmospherePalette; // @addr 0x49E58C @note "Requires space for 256 colors. RGB channels and the alpha ramp are truncated to multiples of eight."
     procedure RebuildAtmosphereImage; // @addr 0x49E60C
     procedure SetSurfaceMapOffset(Value: Integer); // @addr 0x49E8C8
@@ -58,11 +64,7 @@ type
     procedure SetCloud2MapOffset(Value: Integer); // @addr 0x49E938
     procedure SetCloud3MapOffset(Value: Integer); // @addr 0x49E970
     procedure SetLightAngle(Value: Byte); // @addr 0x49E9A8 @note "A full turn has 256 steps; requires initialized light buffers when the angle changes."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x49EA64
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x49EC48
-    procedure Draw(ClipRect: TRect); override; // @addr 0x49EDE8 @ida "void __usercall $name(TPlanetGI *Self@<eax>, TRect *ClipRect@<edx>);" @note "The native routine does not release its third cloud layer's cache acquisitions."
     procedure RenderSurfaceToBuffer(Buffer: TGraphBufGR); // @addr 0x49FC38 @note "Resizes and clears Buffer; excludes clouds and atmosphere."
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x49FDE4 @note "Queues the template, surface, surface palette and light rotation only."
   end;
 
 implementation

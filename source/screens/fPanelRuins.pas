@@ -15,8 +15,6 @@ type
     procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x6A9974
     procedure OnOpen; // @addr $6A9B78
     procedure OnClose; // @addr $6A9BCC Native no-op lifecycle hook.
-    procedure TakeOffForStationTravel; // @addr $6AA144
-    procedure ProcessKeyDown(Key: Integer); // @addr $6AA344
     procedure Show; // @addr 0x6A9BD8
     procedure Hide; // @addr 0x6A9C18
     procedure ServicesClicked(Sender: TObjectGI); // @addr 0x6A9C58
@@ -24,13 +22,13 @@ type
     procedure GoodsShopClicked(Sender: TObjectGI); // @addr 0x6A9E18
     procedure InformationClicked(Sender: TObjectGI); // @addr 0x6A9F64
     procedure HangarClicked(Sender: TObjectGI); // @addr 0x6AA0B0
+    procedure TakeOffForStationTravel; // @addr $6AA144
+    procedure ProcessKeyDown(Key: Integer); // @addr $6AA344
   end;
 
 implementation
 
-uses Classes, Windows, GR_Main, GR_Music, Globals, GlobalsV, GI_GraphButton, GI_MessageBox,
-  aConst, aGalaxy, aGalaxyStruct, aMyFunction, aPlayer, aSaveLoad, aScript,
-  fRuinsTalk, fPanelLoad, fSaveManager, fStarMap, ThreadCalc, aCalc;
+uses aRanger, fEquipmentShop, fGalaxy2, Classes, Windows, GR_Main, GR_Music, Globals, GlobalsV, GI_GraphButton, GI_MessageBox, aConst, aGalaxy, aGalaxyStruct, aMyFunction, aPlayer, aSaveLoad, aScript, fRuinsTalk, fPanelLoad, fSaveManager, fStarMap, ThreadCalc, aCalc;
 
 
 { @routine $6A98FC TfPanelRuins_Create }

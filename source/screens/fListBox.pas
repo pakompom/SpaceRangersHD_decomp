@@ -15,21 +15,21 @@ type
     Items: TList; // @offset $E4 Borrowed PWideString entries.
     OffsetX: Integer; // @offset $E8
     OffsetY: Integer; // @offset $EC
-    constructor Create; override; // @addr $5090DC @ida "TfListBox *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr $509120 @ida "void __usercall $name(TfListBox *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure OnOpen; override; // @addr $509154
     procedure OnClose; override; // @addr $509A28
+    procedure ProcessCallbackTimers; override; // @addr $509E1C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $509CD8 @ida "void __userpurge $name(TfListBox *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
+    constructor Create; // @addr $5090DC @ida "TfListBox *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr $509120 @ida "void __usercall $name(TfListBox *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure PopulateChoices; // @addr $509A34
     procedure AcceptClicked(Sender: TObjectGI); // @addr $509C64
     procedure CancelClicked(Sender: TObjectGI); // @addr $509CB8
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $509CD8 @ida "void __userpurge $name(TfListBox *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);"
     procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $509D4C @ida "void __userpurge $name(TfListBox *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure ChoiceDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $509DF0 @ida "void __userpurge $name(TfListBox *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    procedure ProcessCallbackTimers; override; // @addr $509E1C
   end;
 
 // Native TfListBox VMT $509080 confirms the inferred unit ownership.
-function ShowListDialog(Parent: TMessageLoopGI; var SelectedIndex: Integer; Caption: WideString; Items: TList; OffsetX, OffsetY: Integer): Cardinal; // @addr $509E50 @note "Borrows a list of PWideString choices; copies the selection back and clears the dialog's borrowed list before freeing it."
+function ShowListDialog(Parent: TMessageLoopGI; var SelectedIndex: Integer; Caption: WideString; Items: TList; OffsetX: Integer; OffsetY: Integer): Cardinal; // @addr $509E50 @note "Borrows a list of PWideString choices; copies the selection back and clears the dialog's borrowed list before freeing it."
 
 implementation
 

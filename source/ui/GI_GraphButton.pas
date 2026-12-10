@@ -15,6 +15,7 @@ type
     HitKind: TGraphButtonHitKindGI; // @offset 0x121
     Down: Boolean; // @offset 0x122
     Disabled: Boolean; // @offset 0x123
+    Gap124: array[0..3] of Byte; { @offset 292 }
     DownCallback: TObjectNotifyEventGI; // @offset $128
     UpCallback: TObjectNotifyEventGI; // @offset $130
     StateChangedCallback: TObjectNotifyEventGI; // @offset $138
@@ -42,13 +43,30 @@ type
     CaptionShadowColors: array[0..5] of Cardinal; // @offset 0x1CC
     CaptionAlignX: TTextAlignXGI; // @offset 0x1E4
     CaptionAlignY: TTextAlignYGI; // @offset 0x1E5
+    Gap1E6: array[0..1] of Byte; { @offset 486 }
     ImageAutoUpdateFlags: Cardinal; // @offset 0x1E8
     UpOnlyDown: Boolean; // @offset 0x1EC
+    Gap1ED: array[0..2] of Byte; { @offset 493 }
     OnPressCode: TBlockParEC; // @offset 0x1F0
+    procedure Clear; override; // @addr 0x4A1048
+    procedure SetSize(Size: TPoint); override; // @addr 0x4A255C @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, TPoint *Size@<edx>);"
+    procedure SetOrigin(Origin: TPoint); override; // @addr 0x4A2588 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, TPoint *Origin@<edx>);"
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A2BD0
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4A26A4 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure OnMouseEnter; override; // @addr $4A2660
+    procedure OnMouseLeave; override; // @addr $4A2674
+    procedure OnActivate; override; // @addr 0x4A25B4
+    procedure OnDeactivate; override; // @addr 0x4A2608
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A28A0 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4A2A74 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint); override; // @addr $4A2BA4 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
+    procedure OnHoverGained; override; // @addr $4A2724
+    procedure OnHoverLost; override; // @addr $4A278C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4A2C04
+    procedure UpdateAutoGeometry; override; // @addr $4A3E64
 
     constructor Create(Owner: TObjectGI); // @addr 0x4A0F18 @ida "TGraphButtonGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr 0x4A1014 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr 0x4A1048
     procedure SetCaptionFontName(const FontName: WideString); // @addr 0x4A118C
     procedure SetCaption(const Text: WideString); // @addr 0x4A124C
     procedure SetCaptionColor(Value: Cardinal); // @addr 0x4A130C @note "Applies to every button state."
@@ -69,22 +87,7 @@ type
     function GetMaxStateImageSize: TPoint; // @addr 0x4A1BC8 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, TPoint *Result@<edx>);" @note "Native code compares an uninitialized temporary size when the first state image is absent."
     procedure UpdateStateVisuals; // @addr 0x4A1ED4
     procedure UpdateStateImagePlacement; // @addr 0x4A241C
-    procedure SetSize(Size: TPoint); override; // @addr 0x4A255C @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, TPoint *Size@<edx>);"
-    procedure SetOrigin(Origin: TPoint); override; // @addr 0x4A2588 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, TPoint *Origin@<edx>);"
-    procedure OnActivate; override; // @addr 0x4A25B4
-    procedure OnDeactivate; override; // @addr 0x4A2608
-    procedure OnMouseEnter; override; // @addr $4A2660
-    procedure OnMouseLeave; override; // @addr $4A2674
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4A26A4 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure OnHoverGained; override; // @addr $4A2724
-    procedure OnHoverLost; override; // @addr $4A278C
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A28A0 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4A2A74 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint); override; // @addr $4A2BA4 @ida "void __usercall $name(TGraphButtonGI *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>);"
-    procedure UpdateAutoGeometry; override; // @addr $4A3E64
     procedure ExecuteOnPressCode; // @addr 0x4A2844
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A2BD0
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4A2C04
     procedure LoadButtonProperties(Block: TBlockParEC); // @addr 0x4A2C2C @note "Configured state-image positions are absolute; stored positions are relative to this control."
   end;
 

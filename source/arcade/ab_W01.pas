@@ -13,21 +13,23 @@ type
     Damage: Integer; // @offset $B4
     Image: PabWorldImage; // @offset $B8
     Exploding: Boolean; // @offset $BC
+    GapBD: array[0..2] of Byte; { @offset 189 }
     TrailDistance: Single; // @offset $C0
+    GapC4: array[0..3] of Byte; { @offset 196 }
     LastTrailPosition: TVector3D; // @offset $C8
     ExpireTick: Integer; // @offset $E0
     TurnSpeed: Single; // @offset $E4
     TrailImages: TList; // @offset $E8
+    procedure Advance; override; // @addr $5621B8
+    procedure UpdateVisuals; override; // @addr $5623F0
     constructor Create; // @addr $561E98 @ida "TabW01 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $561F50 @ida "void __usercall $name(TabW01 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $562008 @ida "void __userpurge $name(TabW01 *Self@<eax>, TabObject *Owner@<edx>, int Amount@<ecx>, float Offset@<^0>);"
-    procedure Advance; override; // @addr $5621B8
-    procedure UpdateVisuals; override; // @addr $5623F0
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
 { @routine $561E98 TabW01_Create }
 constructor TabW01.Create;

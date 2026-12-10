@@ -14,6 +14,7 @@ type
     Last: TPoint; // @offset $10
     UserData: Integer; // @offset $18
     Animated: Boolean; // @offset $1C
+    Gap1D: array[0..2] of Byte; { @offset 29 }
     PixelCount: Integer; // @offset $20
     PixelCapacity: Integer; // @offset $24
     PixelFirst: TPoint; // @offset $28
@@ -22,8 +23,10 @@ type
     Visible: Boolean; // @offset $3C
     PreviousFirst: TPoint; // @offset $3D
     PreviousLast: TPoint; // @offset $45
+    Gap4D: array[0..2] of Byte; { @offset 77 }
     PreviousPixels: Pointer; // @offset $50
     PreviouslyVisible: Boolean; // @offset $54
+    Gap55: array[0..2] of Byte; { @offset 85 }
     ClippedColor: Cardinal; // @offset $58
     ClippedEndColor: Cardinal; // @offset $5C
     Color: Cardinal; // @offset $60
@@ -38,44 +41,45 @@ type
     AnimationPhase: Cardinal; // @offset $128
     AnimationTimer: PCallbackTimerGI; // @offset $12C
     FrameDrawing: Boolean; // @offset $130
+    Gap131: array[0..2] of Byte; { @offset 305 }
     ShadowCircle: TCircleGI; // @offset $134 Borrowed light-mask control.
     AutoRebuildBounds: Boolean; // @offset $138
     NormalizeBounds: Boolean; // @offset $139
+    Gap13A: array[0..1] of Byte; { @offset 314 }
     SegmentHeap: Cardinal; // @offset $13C
+    procedure Clear; override; // @addr $474F30
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $47518C
+    procedure Invalidate; override; // @addr $47576C
+    procedure Draw(ClipRect: TRect); override; // @addr $475AD0 @ida "void __usercall $name(TPolyLineGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $475A50 @ida "void __usercall $name(TPolyLineGI *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure CommitFrameDraw; override; // @addr $4761F0 @note "Empty in native code."
+    procedure ErasePreviousFrame; override; // @addr $4757C8
+    procedure PrepareFrameDraw; override; // @addr $47585C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4751C4
+    procedure DrawSegment(Segment: PPolyLineSegmentGI; ClipRect: TRect); virtual; // @addr $475B88 @slot $C8 @ida "void __usercall $name(TPolyLineGI *Self@<eax>, PPolyLineSegmentGI Segment@<edx>, TRect *ClipRect@<ecx>);"
+    procedure DrawFrameSegment(Segment: PPolyLineSegmentGI; ClipRect: TRect); virtual; // @addr $475CD0 @slot $CC @ida "void __usercall $name(TPolyLineGI *Self@<eax>, PPolyLineSegmentGI Segment@<edx>, TRect *ClipRect@<ecx>);"
 
     constructor Create(Owner: TObjectGI); // @addr $474DB4 @ida "TPolyLineGI *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>);"
     destructor Destroy; override; // @addr $474EBC @ida "void __usercall $name(TPolyLineGI *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Clear; override; // @addr $474F30
     function AllocateSegment: PPolyLineSegmentGI; // @addr $474F7C
     procedure ClearSegments; // @addr $475024
     procedure RemoveSegment(Segment: PPolyLineSegmentGI); // @addr $475050
     procedure AllocatePixelBuffers(Segment: PPolyLineSegmentGI); // @addr $47512C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $47518C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4751C4
     procedure LoadPolyLineProperties(Block: TBlockParEC); // @addr $4751EC @note "Empty in native code."
     procedure RebuildBounds; // @addr $4751FC
-    function AddParentLine(First, Last: TPoint; Color: Cardinal; UserData: Integer): PPolyLineSegmentGI; // @addr $4753D0 @ida "PPolyLineSegmentGI __userpurge $name@<eax>(TPolyLineGI *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^4>, int UserData@<^0>);"
-    function AddLine(First, Last: TPoint; Color: Cardinal): PPolyLineSegmentGI; // @addr $4754A4 @ida "PPolyLineSegmentGI __userpurge $name@<eax>(TPolyLineGI *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^0>);"
-    function AddLocalLine(First, Last: TPoint; Color: Cardinal; UserData: Integer): PPolyLineSegmentGI; // @addr $4754E0 @ida "PPolyLineSegmentGI __userpurge $name@<eax>(TPolyLineGI *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^4>, int UserData@<^0>);"
+    function AddParentLine(First: TPoint; Last: TPoint; Color: Cardinal; UserData: Integer): PPolyLineSegmentGI; // @addr $4753D0 @ida "PPolyLineSegmentGI __userpurge $name@<eax>(TPolyLineGI *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^4>, int UserData@<^0>);"
+    function AddLine(First: TPoint; Last: TPoint; Color: Cardinal): PPolyLineSegmentGI; // @addr $4754A4 @ida "PPolyLineSegmentGI __userpurge $name@<eax>(TPolyLineGI *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^0>);"
+    function AddLocalLine(First: TPoint; Last: TPoint; Color: Cardinal; UserData: Integer): PPolyLineSegmentGI; // @addr $4754E0 @ida "PPolyLineSegmentGI __userpurge $name@<eax>(TPolyLineGI *Self@<eax>, TPoint *First@<edx>, TPoint *Last@<ecx>, unsigned int Color@<^4>, int UserData@<^0>);"
     procedure UpdateSegmentLength(Segment: PPolyLineSegmentGI); // @addr $475580
     procedure RetireSegment(Segment: PPolyLineSegmentGI); // @addr $47561C
     procedure StartAnimation; // @addr $475690
     procedure StopAnimation; // @addr $4756F0
     procedure AdvanceAnimation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $475728
-    procedure Invalidate; override; // @addr $47576C
-    procedure ErasePreviousFrame; override; // @addr $4757C8
-    procedure PrepareFrameDraw; override; // @addr $47585C
-    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $475A50 @ida "void __usercall $name(TPolyLineGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure Draw(ClipRect: TRect); override; // @addr $475AD0 @ida "void __usercall $name(TPolyLineGI *Self@<eax>, TRect *ClipRect@<edx>);"
-    procedure DrawSegment(Segment: PPolyLineSegmentGI; ClipRect: TRect); virtual; // @addr $475B88 @slot $C8 @ida "void __usercall $name(TPolyLineGI *Self@<eax>, PPolyLineSegmentGI Segment@<edx>, TRect *ClipRect@<ecx>);"
-    procedure DrawFrameSegment(Segment: PPolyLineSegmentGI; ClipRect: TRect); virtual; // @addr $475CD0 @slot $CC @ida "void __usercall $name(TPolyLineGI *Self@<eax>, PPolyLineSegmentGI Segment@<edx>, TRect *ClipRect@<ecx>);"
-    procedure CommitFrameDraw; override; // @addr $4761F0 @note "Empty in native code."
   end;
 
 implementation
 
-uses EC_Mem, EC_Struct, GR_Main, GR_GraphBuf, GR_DX, GR_Rect, GlobalsV,
-  Classes, SysUtils, aMyFunction;
+uses EC_Mem, EC_Struct, GR_Main, GR_GraphBuf, GR_DX, GR_Rect, GlobalsV, Classes, SysUtils, aMyFunction;
 
 { @routine $474DB4 TPolyLineGI_Create }
 constructor TPolyLineGI.Create(Owner: TObjectGI);

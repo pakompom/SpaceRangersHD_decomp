@@ -10,16 +10,29 @@ type
   public
     PrisonTermRemaining: Cardinal; // @offset 0x510
     PirateType: Byte; // @offset 0x514  Zero denotes an independent pirate; nonzero values select clan variants.
+    Gap515: array[0..2] of Byte; { @offset 1301 }
     RaidPressure: Single; // @offset 0x518  AI pressure affecting target selection and departure decisions.
 
     procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $005ABECC @slot $00
     procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $005ABF1C @slot $04
+
+    procedure NextDay; override; // @addr 0x5ABFAC @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x5AC1CC @slot 0x1C @calls "0x5AC04B"
     procedure AssignWeaponTargetsInStar; override; // @addr $005AFD24 @slot $20
+    function GetName: WideString; override; // @addr 0x5ADC9C @slot 0x24 @ida "void __usercall $name(TPirate *Self@<eax>, unsigned __int16 **Result@<edx>);"
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x5ADCBC @slot 0x28 @ida "void __usercall $name(TPirate *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
+    function GetGreetingShipCategory: Byte; override; // @addr $5ADE68 @slot $30
+    function GetHomeStar: TStar; override; // @addr $5ADC80 @slot $34
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x5ADE8C @slot 0x38 @note "Always rcPirate."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5ADEA0 @slot $3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x5ADEB4 @slot 0x40
+    procedure RefuelAtLocation; override; // @addr 0x5ADF84 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
     function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $005B3F68 @slot $50 @ida "float __userpurge $name@<st0>(TPirate *Self@<eax>, TItem *Item@<edx>, unsigned __int8 PriceMode@<cl>, float Effectiveness@<^0>);"
     function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $005B4510 @slot $54
     function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $005B53B0 @slot $58 @ida "float __userpurge $name@<st0>(TPirate *Self@<eax>, TWeapon *Weapon@<edx>, bool IncludeAdditiveBonuses@<cl>, float BaseDamage@<^0>);"
     procedure RepairBrokenEquipmentAtLocation; override; // @addr $005AD9E0 @slot $60
     procedure BuildReachablePlanetQueue; override; // @addr $005AD0D8 @slot $64
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x5AD288 @slot 0x68 @note "AI ownership check only; does not test travel range."
     procedure SelectEnemyShipInStar; override; // @addr $005B0550 @slot $6C
     procedure EngageEnemyShip; override; // @addr $005B112C @slot $70
     function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $005AEA80 @slot $74
@@ -43,36 +56,24 @@ type
     function UnknownVirtualC0(Argument: Pointer): Boolean; override; // @addr $005B3884 @slot $C0
     procedure RefreshCurrentStanding; override; // @addr $005B5DC4 @slot $C4
     destructor Destroy; override; // @addr $5AB4BC @ida "void __usercall $name(TPirate *Self@<eax>, __int8 DestroyFlags@<dl>);"
+
+    procedure InitGenerated(Planet: TPlanet; InitialMoney: Integer; Kind: Byte); // @addr 0x5AB820 @note "Sets location, money and PirateType; registers the ship with its star."
     function NavigateToServicePlanet(Absolute: Boolean): Boolean; // @addr $5ACF54
     function SelectServicePlanet: TPlanet; // @addr $5AD018
     procedure TryJumpToNearbyBattle(UnusedMode: Byte); // @addr $5AD2C8 The native entry stores but never reads dl; the sole caller passes zero.
     function TryDockAtStation(Types: TShipTypeMask): Boolean; // @addr $5AD3D4
-    procedure MoveToRandomPlanetOrbit; // @addr $5B381C
-
-    procedure TryOfferRansomToPursuer; // @addr $5AF2E4
-    function ProcessImprisonment: Boolean; // @addr $5AFB84 True while the current turn is spent in prison.
-    procedure ProcessUnseenProgression; // @addr $5ADFB4
-
-    procedure ReviewPartnership; // @addr $5B340C
-    procedure SelectIncidentalEnemy; // @addr $5B0C8C
-    function TryRetreatFromSystem: Boolean; // @addr $5B3904
-
-    procedure InitGenerated(Planet: TPlanet; InitialMoney: Integer; Kind: Byte); // @addr 0x5AB820 @note "Sets location, money and PirateType; registers the ship with its star."
-
-    procedure NextDay; override; // @addr 0x5ABFAC @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x5AC1CC @slot 0x1C @calls "0x5AC04B"
-    function GetGreetingShipCategory: Byte; override; // @addr $5ADE68 @slot $30
-    function GetHomeStar: TStar; override; // @addr $5ADC80 @slot $34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5ADEA0 @slot $3C
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x5ADE8C @slot 0x38 @note "Always rcPirate."
-    function GetName: WideString; override; // @addr 0x5ADC9C @slot 0x24 @ida "void __usercall $name(TPirate *Self@<eax>, unsigned __int16 **Result@<edx>);"
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x5ADCBC @slot 0x28 @ida "void __usercall $name(TPirate *Self@<eax>, unsigned __int16 *Separator@<edx>, unsigned __int16 **Result@<ecx>);"
 
     procedure SelectNearestReachableDestination; // @addr $5AD468 Prefers the leader's route, then nearby service locations or reachable non-Dominator stars.
     procedure SellAllCargoGoods; // @addr 0x5AD99C
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x5ADEB4 @slot 0x40
-    procedure RefuelAtLocation; override; // @addr 0x5ADF84 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x5AD288 @slot 0x68 @note "AI ownership check only; does not test travel range."
+    procedure ProcessUnseenProgression; // @addr $5ADFB4
+
+    procedure TryOfferRansomToPursuer; // @addr $5AF2E4
+    function ProcessImprisonment: Boolean; // @addr $5AFB84 True while the current turn is spent in prison.
+    procedure SelectIncidentalEnemy; // @addr $5B0C8C
+
+    procedure ReviewPartnership; // @addr $5B340C
+    procedure MoveToRandomPlanetOrbit; // @addr $5B381C
+    function TryRetreatFromSystem: Boolean; // @addr $5B3904
   end;
 
 const
@@ -84,7 +85,7 @@ const
 
 implementation
 
-uses aPlayer, Achievements, aGalaxyEvent, aAsteroid, aMissile, aScript, aRuins, EC_Struct, Classes, Math, Windows, SysUtils, aRanger, aTranclucator, GR_Main, Globals, GlobalsV, EC_Str, aItem, aGalaxy, aShip, aConst, aMyFunction;
+uses aPlayer, Achievements, aGalaxyEvent, aAsteroid, aMissile, aScript, aRuins, EC_Struct, Classes, Math, Windows, SysUtils, aRanger, aTranclucator, GR_Main, Globals, GlobalsV, EC_Str, aMyFunction;
 
 { @routine $5AB4BC TPirate_Destroy }
 destructor TPirate.Destroy;

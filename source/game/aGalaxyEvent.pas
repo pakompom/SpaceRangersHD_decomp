@@ -5,8 +5,9 @@ interface
 
 uses Classes, EC_Buf, EC_Struct, aGalaxy;
 
-// Unit attribution is inferred from the native class name and implementation group.
 type
+
+// Unit attribution is inferred from the native class name and implementation group.
   TGalaxyEvent = class(TObjectEx) // @size 0x14
   public
     EventType: WideString; // @offset 0x04

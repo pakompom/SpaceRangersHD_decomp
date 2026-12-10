@@ -13,11 +13,12 @@ type
     Position: TPointF; // @offset $08
     Color: Word; // @offset $10
     Alpha: Byte; // @offset $12
+    Gap13: array[0..0] of Byte; { @offset 19 }
     Velocity: TPointF; // @offset $14
     State: Byte; // @offset $1C
+    Gap1D: array[0..2] of Byte; { @offset 29 }
   end;
   TBeamLaserPalette = array[0..8] of Single;
-  TBeamLaserPalettes = array of TBeamLaserPalette;
 
 var
   BeamLaserPalettes: array of TBeamLaserPalette; // @addr $889A1C
@@ -31,33 +32,39 @@ type
     FirstParticle: PBeamLaserParticle; // @offset $134
     LastParticle: PBeamLaserParticle; // @offset $138
     ProjectionBounds: TRect; // @offset $13C
+    Gap14C: array[0..3] of Byte; { @offset 332 }
     OriginalLength: Double; // @offset $150
     LengthScale: Double; // @offset $158
     PaletteIndex: Integer; // @offset $160
+    procedure UpdateHitTestBounds; override; // @addr $50060C
+    procedure SetPosition(Position: TPoint); override; // @addr $50023C @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, TPoint *Position@<edx>);"
+    function GetLocalBounds: TRect; override; // @addr $50066C @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, TRect *Result@<edx>);"
+    procedure InvalidateRect(Rect: TRect); override; // @addr $50081C @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, TRect *Rect@<edx>);"
+    procedure Draw(ClipRect: TRect); override; // @addr $500FE4 @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $500280 @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $5008E8
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $500150 @ida "TPSWeapon01Laser *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $500200 @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure SetPosition(Position: TPoint); override; // @addr $50023C @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $500280 @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, TPoint *Point@<edx>);"
     procedure UpdateProjectionBounds; // @addr $5002D4
-    procedure UpdateHitTestBounds; override; // @addr $50060C
-    function GetLocalBounds: TRect; override; // @addr $50066C @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, TRect *Result@<edx>);"
     function AddParticle: PBeamLaserParticle; // @addr $5006D0
     procedure RemoveParticle(Particle: PBeamLaserParticle); // @addr $500748
     procedure ClearParticles; // @addr $5007C8
-    procedure InvalidateRect(Rect: TRect); override; // @addr $50081C @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, TRect *Rect@<edx>);"
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $5008E8
-    procedure Draw(ClipRect: TRect); override; // @addr $500FE4 @ida "void __usercall $name(TPSWeapon01Laser *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 procedure LoadBeamLaserPalettes; // @addr $5011FC
+
+{$IFDEF DECOMP_METADATA}
+type
+  TBeamLaserPalettes = array of TBeamLaserPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875870
 // @unit-finalization $50155C
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $500150 TPSWeapon01Laser_Create }
 constructor TPSWeapon01Laser.Create(Owner: TObjectGI; APaletteIndex: Integer);

@@ -13,8 +13,10 @@ type
   public
     Range: TCPDiapazone; // @offset 0x04  Owned for every ValueKind.
     FloatValue: Extended; // @offset 0x08
+    Gap12: array[0..1] of Byte; { @offset 18 }
     IntValue: Integer; // @offset 0x14
     ValueKind: TCPValueKind; // @offset 0x18
+    Gap19: array[0..2] of Byte; { @offset 25 }
 
     constructor Create; // @addr 0x4DB9FC @ida "TCPVariant *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x4DBA58 @ida "void __usercall $name(TCPVariant *Self@<eax>, __int8 DestroyFlags@<dl>);"

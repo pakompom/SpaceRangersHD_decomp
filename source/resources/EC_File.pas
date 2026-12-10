@@ -7,8 +7,8 @@ uses EC_Struct;
 
 type
   TFileEC = class(TObjectEx) // @size 0x10
-  public
     // Package index * 16 + open-entry slot; -1 while closed.
+  public
     Handle: Integer; // @offset 0x04
     OpenDepth: Integer; // @offset 0x08
     FileName: WideString; // @offset 0x0C
@@ -17,21 +17,21 @@ type
     destructor Destroy; override; // @addr 0x82DF38 @ida "void __usercall $name(TFileEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Reset; // @addr 0x82DF74 @note "Closes even when OpenDepth is nonzero."
     procedure SetFileName(NewFileName: WideString); // @addr 0x82DFD0 @note "Closes the current entry regardless of OpenDepth."
-    function GetFileName: WideString; // @addr $82E568 @ida "void __usercall $name(TFileEC *Self@<eax>, unsigned __int16 **Result@<edx>);"
     // Nested acquisitions reuse the existing handle and access mode.
     // Opening converts FileName to ANSI for the package collection.
     procedure AcquireReadWriteHandle; // @addr 0x82E02C
     procedure AcquireReadHandle(FirstPackageOnly: Boolean); // @addr 0x82E134
     function TryAcquireReadHandle(FirstPackageOnly: Boolean): Boolean; // @addr 0x82E244 @note "False when the package lookup cannot open the file. A successful call acquires one handle reference, including when already open."
-    procedure ReleaseHandle; // @addr 0x82E404 @note "FileName is retained after closing."
     procedure CreateNew; // @addr 0x82E2F0 @note "Truncates an existing file; ignores prior OpenDepth and leaves it at one."
+    procedure ReleaseHandle; // @addr 0x82E404 @note "FileName is retained after closing."
 
     function GetSize: Cardinal; // @addr 0x82E464 @note "If closed, opens for read/write and releases that acquisition on success."
+    function GetFileName: WideString; // @addr $82E568 @ida "void __usercall $name(TFileEC *Self@<eax>, unsigned __int16 **Result@<edx>);"
     function SetPointer(Offset: Cardinal; Origin: Integer): Cardinal; // @addr 0x82E588 @note "Requires an open entry. Origin 0 is absolute, 1 adds Offset to the current position, 2 subtracts Offset from the size; returns the new position."
     function GetPointer: Cardinal; // @addr 0x82E6B4 @note "Returns 0xFFFFFFFF when no entry is open."
     procedure ReadBuffer(Dest: Pointer; ByteCount: Cardinal); // @addr 0x82E6F4 @note "Requires an open entry; raises on backend read failure, including short uncompressed reads."
-    function ReadWideString: WideString; // @addr 0x82E9E0 @ida "void __usercall $name(TFileEC *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Consumes UTF-16 code units through the terminating NUL; requires an open entry."
     procedure WriteBuffer(Source: Pointer; ByteCount: Cardinal); // @addr 0x82E890 @note "Requires an open writable uncompressed entry; raises on backend failure or a short write. Zero count does nothing."
+    function ReadWideString: WideString; // @addr 0x82E9E0 @ida "void __usercall $name(TFileEC *Self@<eax>, unsigned __int16 **Result@<edx>);" @note "Consumes UTF-16 code units through the terminating NUL; requires an open entry."
   end;
 
 implementation

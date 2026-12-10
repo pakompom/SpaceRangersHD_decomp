@@ -12,20 +12,21 @@ type
     Damage: Integer; // @offset $B0
     Image: PabWorldImage; // @offset $B4
     Exploding: Boolean; // @offset $B8
+    GapB9: array[0..2] of Byte; { @offset 185 }
     ExpireTick: Integer; // @offset $BC
     OrbitAngle: Single; // @offset $C0
     OrbitRadius: Single; // @offset $C4
     TrailImages: TList; // @offset $C8
+    procedure Advance; override; // @addr $55D504
+    procedure UpdateVisuals; override; // @addr $55D758
     constructor Create; // @addr $55D2A0 @ida "TabW12 *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr $55D338 @ida "void __usercall $name(TabW12 *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $55D3F0 @ida "void __userpurge $name(TabW12 *Self@<eax>, TabObject *Owner@<edx>, int Amount@<ecx>, float Angle@<^0>);"
-    procedure Advance; override; // @addr $55D504
-    procedure UpdateVisuals; override; // @addr $55D758
   end;
 
 implementation
 
-uses GlobalsV;
+uses aMyFunction, GlobalsV;
 
 { @routine $55D2A0 TabW12_Create }
 constructor TabW12.Create;

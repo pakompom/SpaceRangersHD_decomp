@@ -17,18 +17,18 @@ type
     procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr 0x6C507C
     procedure DetachFromSpace; override; // @addr 0x6C529C
     procedure SetPosition(APosition: TPointF); override; // @addr 0x6C5304 @ida "void __usercall $name(TAsteroidSE *Self@<eax>, TPointF *APosition@<edx>);"
-    function GetSequenceFrameIndex: Integer; // @addr 0x6C5394
-    procedure SetSequenceFrameIndex(FrameIndex: Integer); // @addr 0x6C53C8
     function HitTestCursor: Boolean; override; // @addr 0x6C5478
     procedure DrawMap; override; // @addr 0x6C53F8 @note "Requires an attached space."
     procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x6C54A8
     procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x6C5560
     procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x6C557C
+    function GetSequenceFrameIndex: Integer; // @addr 0x6C5394
+    procedure SetSequenceFrameIndex(FrameIndex: Integer); // @addr 0x6C53C8
   end;
 
 implementation
 
-uses Globals, GR_Main, GI_Main, SE_Process;
+uses aMyFunction, Globals, GR_Main, GI_Main, SE_Process;
 { @routine $6C507C TAsteroidSE_AttachToSpace }
 procedure TAsteroidSE.AttachToSpace(ASpace: TSpaceSE);
 begin

@@ -19,10 +19,10 @@ type
   TCRotateBufEC = class(TCacheDataEC) // @size 0x24
   public
     Buffer: Pointer; // @offset 0x20
+    procedure LoadFromKey(const Key: WideString); override; // @addr 0x47C610 @note "Key contains width,height,source width,source height,center X,center Y as comma-delimited integers."
 
     constructor Create; // @addr 0x47C574 @ida "TCRotateBufEC *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x47C5C0 @ida "void __usercall $name(TCRotateBufEC *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure LoadFromKey(const Key: WideString); override; // @addr 0x47C610 @note "Key contains width,height,source width,source height,center X,center Y as comma-delimited integers."
   end;
 
 function AcquireOrCreateRotateBuf(Control: TCacheControlEC): TCRotateBufEC; // @addr 0x47C52C

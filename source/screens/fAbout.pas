@@ -14,13 +14,14 @@ type
     CreditsHeight: Integer; // @offset 0xDC
     FirstMusicSelection: Boolean; // @offset 0xE0
     ReturnToScores: Boolean; // @offset 0xE1
-
-    procedure InitializeLayout; override; // @addr 0x5D1410
+    GapE2: array[0..1] of Byte; { @offset 226 }
     procedure OnOpen; override; // @addr 0x5D1B14
     procedure OnClose; override; // @addr 0x5D1D78
     procedure SelectMusic; override; // @addr 0x5D2184
+
+    procedure InitializeLayout; override; // @addr 0x5D1410
     procedure ClearCredits; // @addr 0x5D1DAC
-    procedure AddCreditLine(Text: WideString; Red, Green, Blue: Byte); // @addr 0x5D1DD0
+    procedure AddCreditLine(Text: WideString; Red: Byte; Green: Byte; Blue: Byte); // @addr 0x5D1DD0
     procedure AddCreditSeparator; // @addr 0x5D1F1C
     procedure AddCreditSpacing(Height: Integer); // @addr 0x5D205C
     procedure ScrollCredits(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x5D2078
@@ -30,8 +31,7 @@ type
 
 implementation
 
-uses Classes, EC_BlockPar, EC_Str, EC_Thread, GI_Image, GI_Label, GR_Main,
-  Globals, GlobalsV, aConst, GR_Music;
+uses GI_Main, Classes, EC_BlockPar, EC_Str, EC_Thread, GI_Image, GI_Label, GR_Main, Globals, GlobalsV, aConst, GR_Music;
 
 { @routine $5D1410 TfAbout_InitializeLayout }
 procedure TfAbout.InitializeLayout;

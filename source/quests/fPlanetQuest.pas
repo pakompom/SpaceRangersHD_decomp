@@ -9,8 +9,9 @@ type
   TQuestChoiceEvent = procedure(Value: Integer) of object;
 
   TfQuestA = class(TObject) // @size 0x14
-  public
+    Gap4: array[0..3] of Byte; { @offset 4 }
     // No recovered method uses +0x04.
+  public
     Callback: TQuestChoiceEvent; // @offset 0x08
     Value: Integer; // @offset 0x10
     constructor Create; // @addr 0x551FE4 @ida "TfQuestA *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
@@ -32,23 +33,41 @@ type
     PageAnimationTimer: PCallbackTimerGI; // @offset 0xF8
     PreviousStyleIndex: Integer; // @offset 0xFC
     ChoiceCount: Integer; // @offset 0x100
+    Gap104: array[0..1] of Byte; { @offset 260 }
     ParameterPanelOrigin: TPoint; // @offset 0x106 // Unaligned in the native layout.
+    Gap10E: array[0..1] of Byte; { @offset 270 }
     QuestId: Integer; // @offset 0x110 // -1 for a named quest.
+    procedure OnOpen; override; // @addr 0x555794
+    procedure OnClose; override; // @addr 0x556500
+    procedure SelectMusic; override; // @addr 0x557ED0
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5539CC @ida "void __userpurge $name(TfPlanetQuest *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);" @note "Only exact deltas of +120 and -120 are handled."
+    procedure InitializeLayout; override; // @addr 0x554DB8
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x55A6B8
+    function GetTextBeforeDelimiter(const Text: WideString; Delimiter: WideChar): WideString; // @addr 0x55205C @ida "void __userpurge $name(TfPlanetQuest *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 Delimiter@<cx>, unsigned __int16 **Result@<^0>);"
+    function GetTextAfterComma(const Text: WideString; IgnoredDelimiter: WideChar): WideString; // @addr 0x552118 @ida "void __userpurge $name(TfPlanetQuest *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 IgnoredDelimiter@<cx>, unsigned __int16 **Result@<^0>);" @note "A nonempty string without a comma is read past its end."
+    function GetQuestContentHash(QuestId: Integer): WideString; // @addr 0x5521E0 @ida "void __usercall $name(TfPlanetQuest *Self@<eax>, int QuestId@<edx>, unsigned __int16 **Result@<ecx>);" @note "Hexadecimal complement of the quest buffer's CRC32."
+    procedure LoadQuestById(QuestId: Integer); // @addr 0x552300
+    procedure LoadQuestByName(const Name: WideString); // @addr 0x552550
+    procedure StartLoadedQuest; // @addr 0x552668 @note "Applies PQI overrides only through quest version 1111111124."
+    procedure ClearChoices; // @addr 0x5527A0
+    procedure AddChoice(Text: WideString; Value: Integer; Callback: TQuestChoiceEvent); // @addr 0x552890
+    procedure AddDisabledChoice(Text: WideString; Value: Integer; Callback: TQuestChoiceEvent); // @addr 0x552E8C @note "Value and callback are ignored."
+    function CreateChoiceInlineObject(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr 0x5534C8
 
     procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr 0x553738
     procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr 0x553758
-    procedure DisabledChoiceMouseEnter(Sender: TObjectGI); // @addr 0x5538AC
-    procedure DisabledChoiceMouseLeave(Sender: TObjectGI); // @addr 0x5538CC
     procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x553778 @ida "void __userpurge $name(TfPlanetQuest *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
     procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5537F8 @ida "void __userpurge $name(TfPlanetQuest *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
+    procedure DisabledChoiceMouseEnter(Sender: TObjectGI); // @addr 0x5538AC
+    procedure DisabledChoiceMouseLeave(Sender: TObjectGI); // @addr 0x5538CC
     procedure DisabledChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x553948 @ida "void __userpurge $name(TfPlanetQuest *Self@<eax>, TObjectGI *Sender@<edx>, unsigned int KeyState@<ecx>, TPoint *Point@<^0>);"
-    function CreateChoiceInlineObject(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr 0x5534C8
-    procedure IgnoreChoice(Value: Integer); // @addr 0x5585F4 @note "Empty callback."
-    procedure ContinueToLocation(LocationId: Integer); // @addr 0x558604
-    procedure ContinueAlongPath(PathId: Integer); // @addr 0x558630
-    procedure ContinueToOutcome(Value: Integer); // @addr 0x55865C @note "Value is unused."
+    procedure FinishChoiceLayout; // @addr 0x553BCC
     procedure AnimateTextPage(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x553E88
+    procedure ClearParameterPanel; // @addr 0x554080
+    procedure AppendParameterText(Text: WideString); // @addr 0x5540F0
+    procedure LayoutParameterPanel; // @addr 0x554480
     procedure SetQuestText(const Text: WideString); // @addr 0x554A68 @note "<fix> sections use the fixed-width font."
+    function GetTextColorTag(StyleIndex: Integer): WideString; // @addr 0x556648 @ida "void __usercall $name(TfPlanetQuest *Self@<eax>, int StyleIndex@<edx>, unsigned __int16 **Result@<ecx>);" @note "StyleIndex is zero-based."
     function GetTextColor(StyleIndex: Integer): Cardinal; // @addr 0x556970
     function GetDisabledTextColor(StyleIndex: Integer): Cardinal; // @addr 0x556B8C
     procedure ApplyStyle; // @addr 0x556DA0
@@ -58,27 +77,14 @@ type
     procedure SetQuestPicture(Name: WideString); // @addr 0x55793C @note "Suppresses repeated picture names."
     procedure RequestLoadGame(Sender: TObjectGI); // @addr 0x557AB0
     procedure QuestKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr 0x557BF4
-    procedure SelectMusic; override; // @addr 0x557ED0
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x55A6B8
+    function ExpandTemplateText(Text: WideString): WideString; // @addr 0x557F14 @ida "void __usercall $name(TfPlanetQuest *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);"
+    procedure IgnoreChoice(Value: Integer); // @addr 0x5585F4 @note "Empty callback."
+    procedure ContinueToLocation(LocationId: Integer); // @addr 0x558604
+    procedure ContinueAlongPath(PathId: Integer); // @addr 0x558630
+    procedure ContinueToOutcome(Value: Integer); // @addr 0x55865C @note "Value is unused."
     procedure CompleteQuestSuccess(Value: Integer); // @addr 0x558684 @note "Queued script quests report status 2."
     procedure CompleteQuestFailure(Value: Integer); // @addr 0x558B48 @note "Queued script quests report status 3."
     procedure CompleteQuestDeath(Value: Integer); // @addr 0x558F9C
-    procedure ClearChoices; // @addr 0x5527A0
-    procedure AddChoice(Text: WideString; Value: Integer; Callback: TQuestChoiceEvent); // @addr 0x552890
-    procedure AddDisabledChoice(Text: WideString; Value: Integer; Callback: TQuestChoiceEvent); // @addr 0x552E8C @note "Value and callback are ignored."
-    procedure FinishChoiceLayout; // @addr 0x553BCC
-    procedure ClearParameterPanel; // @addr 0x554080
-    procedure AppendParameterText(Text: WideString); // @addr 0x5540F0
-    procedure LayoutParameterPanel; // @addr 0x554480
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5539CC @ida "void __userpurge $name(TfPlanetQuest *Self@<eax>, unsigned int KeyState@<edx>, TPoint *Point@<ecx>, int Delta@<^0>);" @note "Only exact deltas of +120 and -120 are handled."
-    procedure InitializeLayout; override; // @addr 0x554DB8
-    procedure OnOpen; override; // @addr 0x555794
-    procedure OnClose; override; // @addr 0x556500
-    function GetTextBeforeDelimiter(const Text: WideString; Delimiter: WideChar): WideString; // @addr 0x55205C @ida "void __userpurge $name(TfPlanetQuest *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 Delimiter@<cx>, unsigned __int16 **Result@<^0>);"
-    function GetTextAfterComma(const Text: WideString; IgnoredDelimiter: WideChar): WideString; // @addr 0x552118 @ida "void __userpurge $name(TfPlanetQuest *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 IgnoredDelimiter@<cx>, unsigned __int16 **Result@<^0>);" @note "A nonempty string without a comma is read past its end."
-    function GetQuestContentHash(QuestId: Integer): WideString; // @addr 0x5521E0 @ida "void __usercall $name(TfPlanetQuest *Self@<eax>, int QuestId@<edx>, unsigned __int16 **Result@<ecx>);" @note "Hexadecimal complement of the quest buffer's CRC32."
-    procedure LoadQuestById(QuestId: Integer); // @addr 0x552300
-    procedure LoadQuestByName(const Name: WideString); // @addr 0x552550
     procedure ApplyLegacyPictureOverrides; // @addr 0x5590E4 @note "PQI keys are quest,L|P|PAR,indices; picture names lose the Bm.PQI. prefix."
     procedure ExportMoneyToPlayer; // @addr 0x5594E8 @note "Uses the first enabled money parameter; writes the player's clamped balance back."
     procedure ImportMoneyFromPlayer; // @addr 0x5595A0 @note "Uses the first enabled money parameter."
@@ -86,9 +92,6 @@ type
     procedure ExportExternalParameters; // @addr 0x559630
     procedure ImportExternalParameters; // @addr 0x559798 @note "Writes clamped parameter values back to the script variables."
     function ExpandExternalText(Text: WideString): WideString; // @addr 0x559924 @ida "void __usercall $name(TfPlanetQuest *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);" @note "<txt_name> uses global GQuestVarExt_name; queued-script scope is ignored."
-    function ExpandTemplateText(Text: WideString): WideString; // @addr 0x557F14 @ida "void __usercall $name(TfPlanetQuest *Self@<eax>, unsigned __int16 *Text@<edx>, unsigned __int16 **Result@<ecx>);"
-    function GetTextColorTag(StyleIndex: Integer): WideString; // @addr 0x556648 @ida "void __usercall $name(TfPlanetQuest *Self@<eax>, int StyleIndex@<edx>, unsigned __int16 **Result@<ecx>);" @note "StyleIndex is zero-based."
-    procedure StartLoadedQuest; // @addr 0x552668 @note "Applies PQI overrides only through quest version 1111111124."
   end;
 
   // Methods use the active planet-quest screen; the interface has no instance state.
@@ -110,9 +113,9 @@ type
     procedure AdvanceDays(Days: Integer); override; // @addr 0x55A628
   end;
 
-// Nested helpers of TfPlanetQuest.SetQuestText; FontMode is zero for proportional text, one for fixed-width text.
-
 var
+
+// Nested helpers of TfPlanetQuest.SetQuestText; FontMode is zero for proportional text, one for fixed-width text.
   QuestStyleCount: Integer = 0; // @addr 0x87AA28
   ActiveGovernmentQuest: PQuest = nil; // @addr 0x87AA2C
   QuestPlayerInterface: TTextQuestPlayerInterface = nil; // @addr 0x87AA30
@@ -120,10 +123,7 @@ var
 
 implementation
 
-uses Windows, Classes, Math, GI_GraphBuf, GI_GraphButton, GI_ScrollBar, GI_Window, EC_Cache, EC_CacheBuf, EC_Expression, EC_Str, GI_Image,
-  GI_Main, GI_Panel, GI_PanelScrollBar, Globals, GlobalsV, GR_Main,
-  SysUtils, ThreadCalc, aCalc, ParameterClass, aConst, aGalaxy, aPlayer, GI_MessageBox,
-  fSaveManager, fScore, fLoadQuest, fHangar, aShip, aPlanet, aItem, Achievements, aGalaxyStruct, ValueListClass, EventClass, aMyFunction;
+uses aSaveLoad, Windows, Classes, Math, GI_GraphBuf, GI_GraphButton, GI_ScrollBar, GI_Window, EC_Cache, EC_CacheBuf, EC_Expression, EC_Str, GI_Image, GI_Main, GI_Panel, GI_PanelScrollBar, Globals, GlobalsV, GR_Main, SysUtils, ThreadCalc, aCalc, ParameterClass, aConst, aGalaxy, aPlayer, GI_MessageBox, fSaveManager, fScore, fLoadQuest, fHangar, aShip, aPlanet, aItem, Achievements, aGalaxyStruct, ValueListClass, EventClass, aMyFunction;
 
 { @routine $551FE4 TfQuestA_Create }
 constructor TfQuestA.Create;

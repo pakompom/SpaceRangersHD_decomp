@@ -6,13 +6,12 @@ interface
 uses EC_Struct;
 
 type
+  {$Z4}
   TQuestOutcome = (qoNone = 0, qoFailure = 1, qoSuccess = 2,
     qoDeath = 3); // @size 0x04
 
   TTextQuestInterface = class(TObjectEx) // @size 0x04
   public
-    constructor Create; // @addr 0x4D8C40 @ida "TTextQuestInterface *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
-    destructor Destroy; override; // @addr 0x4D8C78 @ida "void __usercall $name(TTextQuestInterface *Self@<eax>, __int8 DestroyFlags@<dl>);"
 
     procedure ShowText(Text: WideString); virtual; // @addr 0x4D8C9C @slot 0x00 @calls "0x4E8197"
     procedure ShowPicture(Name: WideString); virtual; // @addr 0x4D8CE0 @slot 0x04 @calls "0x4E81D9"
@@ -28,6 +27,8 @@ type
     procedure AddPathContinueAction(PathId: Integer); virtual; // @addr 0x4D8EAC @slot 0x2C @calls "0x4E802E"
     procedure AddLocationContinueAction(LocationId: Integer); virtual; // @addr 0x4D8EBC @slot 0x30 @calls "0x4E7769"
     procedure AdvanceDays(Days: Integer); virtual; // @addr 0x4D8ECC @slot 0x34 @calls "0x4E7796 0x4E805B"
+    constructor Create; // @addr 0x4D8C40 @ida "TTextQuestInterface *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
+    destructor Destroy; override; // @addr 0x4D8C78 @ida "void __usercall $name(TTextQuestInterface *Self@<eax>, __int8 DestroyFlags@<dl>);"
   end;
 
 implementation

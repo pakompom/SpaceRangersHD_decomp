@@ -6,6 +6,7 @@ interface
 uses EC_Struct, EC_Buf, SyncObjs;
 
 type
+  PEtherIndex = ^TEtherIndex;
   TEtherUnit = class(TObject) // @size $14
   public
     Prev: TEtherUnit; // @offset $04
@@ -13,8 +14,7 @@ type
     Value: Integer; // @offset $0C
     Name: WideString; // @offset $10
   end;
-  PEtherIndex = ^TEtherIndex;
-  TEtherIndex = array[0..$1FFFFFFE] of TEtherUnit;
+  TEtherIndex = array[0..536870910] of TEtherUnit;
 
   TEther = class(TObjectEx) // @size $18
   public

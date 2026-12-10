@@ -11,18 +11,20 @@ type
     Next: PPhaserParticle; // @offset $00
     Prev: PPhaserParticle; // @offset $04
     Kind: Byte; // @offset $08
+    Gap9: array[0..2] of Byte; { @offset 9 }
     Position: TPointF; // @offset $0C
     Incoming: Single; // @offset $14
     Displacement: Single; // @offset $18
     Reflected: Single; // @offset $1C
     Color: Word; // @offset $20
     Alpha: Byte; // @offset $22
+    Gap23: array[0..0] of Byte; { @offset 35 }
     Phase: Single; // @offset $24
     PhaseStep: Single; // @offset $28
     PhaseCountdown: Byte; // @offset $2C
+    Gap2D: array[0..2] of Byte; { @offset 45 }
   end;
   TPhaserPalette = array[0..8] of Single;
-  TPhaserPalettes = array of TPhaserPalette;
 
 var
   PhaserPalettes: array of TPhaserPalette; // @addr $8897F8
@@ -35,29 +37,34 @@ type
     ParticleCapacity: Integer; // @offset $138
     OriginalLength: Single; // @offset $13C
     PaletteIndex: Integer; // @offset $140
+    procedure UpdateHitTestBounds; override; // @addr $4FB450
+    procedure SetPosition(Position: TPoint); override; // @addr $4FB3C8 @ida "void __usercall $name(TPSWeapon06Phaser *Self@<eax>, TPoint *Position@<edx>);"
+    procedure Invalidate; override; // @addr $4FB3BC @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4FBB78 @ida "void __usercall $name(TPSWeapon06Phaser *Self@<eax>, TRect *ClipRect@<edx>);"
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4FB404 @ida "void __usercall $name(TPSWeapon06Phaser *Self@<eax>, TPoint *Point@<edx>);"
+    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4FB848
 
     constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4FB310 @ida "TPSWeapon06Phaser *__userpurge $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>, TObjectGI *Owner@<ecx>, int APaletteIndex@<^0>);"
     destructor Destroy; override; // @addr $4FB380 @ida "void __usercall $name(TPSWeapon06Phaser *Self@<eax>, __int8 DestroyFlags@<dl>);"
-    procedure Invalidate; override; // @addr $4FB3BC @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4FB3C8 @ida "void __usercall $name(TPSWeapon06Phaser *Self@<eax>, TPoint *Position@<edx>);"
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4FB404 @ida "void __usercall $name(TPSWeapon06Phaser *Self@<eax>, TPoint *Point@<edx>);"
-    procedure UpdateHitTestBounds; override; // @addr $4FB450
     procedure ClearParticles; // @addr $4FB484
     procedure GrowParticles; // @addr $4FB4CC
     function AddParticle: PPhaserParticle; // @addr $4FB580
     procedure AdvanceWave; // @addr $4FB638
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $4FB848
-    procedure Draw(ClipRect: TRect); override; // @addr $4FBB78 @ida "void __usercall $name(TPSWeapon06Phaser *Self@<eax>, TRect *ClipRect@<edx>);"
   end;
 
 procedure LoadPhaserPalettes; // @addr $4FBE50 @note "Loads SE.Weapon.5.Palettes; native visual numbering differs from the class name."
+
+{$IFDEF DECOMP_METADATA}
+type
+  TPhaserPalettes = array of TPhaserPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $875850
 // @unit-finalization $4FC0C8
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 { @routine $4FB310 TPSWeapon06Phaser_Create }
 constructor TPSWeapon06Phaser.Create(Owner: TObjectGI; APaletteIndex: Integer);

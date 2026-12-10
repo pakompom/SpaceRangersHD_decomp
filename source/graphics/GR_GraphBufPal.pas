@@ -19,12 +19,12 @@ type
     constructor Create; // @addr 0x814698 @ida "TGraphBufPalGR *__usercall $name@<eax>(void *SelfOrClass@<eax>, unsigned __int8 Allocate@<dl>);"
     destructor Destroy; override; // @addr 0x8146DC @ida "void __usercall $name(TGraphBufPalGR *Self@<eax>, __int8 DestroyFlags@<dl>);"
     procedure Clear; // @addr 0x814718
-    procedure AllocateTight(AWidth, AHeight, APaletteCount: Integer); // @addr 0x81477C @note "Discards existing pixels and palette; uses one byte per pixel with no row padding."
-    procedure AllocateBuffer(AWidth, AHeight, APaletteCount, APitchBytes: Integer); // @addr 0x8147E8 @note "Discards existing pixels and palette; rounds pitch up to a multiple of four."
+    procedure AllocateTight(AWidth: Integer; AHeight: Integer; APaletteCount: Integer); // @addr 0x81477C @note "Discards existing pixels and palette; uses one byte per pixel with no row padding."
+    procedure AllocateBuffer(AWidth: Integer; AHeight: Integer; APaletteCount: Integer; APitchBytes: Integer); // @addr 0x8147E8 @note "Discards existing pixels and palette; rounds pitch up to a multiple of four."
     function GetPaletteColor(Index: Integer): Cardinal; // @addr 0x8148BC @note "Index is unchecked."
-    function GetPixelIndex(X, Y: Integer): Byte; // @addr 0x814944 @note "Coordinates are unchecked."
-    procedure LoadImage(Buffer: TBufEC); // @addr 0x814978 @note "Decodes the entire payload, ignoring Position; retains the codec's one- or two-byte indexed pixel width. Failures raise."
     procedure SetPalette(Source: PColorRGBA; Count: Integer); // @addr $8148EC
+    function GetPixelIndex(X: Integer; Y: Integer): Byte; // @addr 0x814944 @note "Coordinates are unchecked."
+    procedure LoadImage(Buffer: TBufEC); // @addr 0x814978 @note "Decodes the entire payload, ignoring Position; retains the codec's one- or two-byte indexed pixel width. Failures raise."
     procedure ClearPixels; // @addr $814A78
     procedure FillPixels(Value: Byte); // @addr 0x814A9C @note "Includes row padding."
   end;
