@@ -2,6 +2,7 @@
 
 #include "srhd/game/config/micro_module.hpp"
 #include "srhd/game/config/weapon_info.hpp"
+#include "srhd/game/economy/economy.hpp"
 #include "srhd/game/item/fragility.hpp"
 #include "srhd/script/builtins.hpp"
 
@@ -239,6 +240,16 @@ inline constexpr std::int32_t k_star_faction_pirates = 2;     // sfPirates
 // TShip.TypeId constants (source/game/aGalaxyStruct.pas:11), which name the
 // ShipTypeNames table of source/game/aConst.pas:396.
 inline constexpr std::uint32_t k_ship_type_pirate = 3;  // stPirate
+// D-B1: the remaining TShip.TypeId values the Buy* creators set (aConst.pas:396)
+// and the transport/warrior subtypes (aTransport.pas:9, aWarrior.pas:10-11).
+inline constexpr std::int32_t k_ship_type_transport = 2;     // stTransport
+inline constexpr std::int32_t k_ship_type_warrior = 4;       // stWarrior
+inline constexpr std::int32_t k_ship_type_tranclucator = 5;  // stTranclucator
+inline constexpr std::int32_t k_transport_type_transport = 0;  // ttTransport
+inline constexpr std::int32_t k_transport_type_liner = 1;      // ttLiner
+inline constexpr std::int32_t k_transport_type_diplomat = 2;   // ttDiplomat
+inline constexpr std::int32_t k_warrior_type_regular = 0;      // wtRegular
+inline constexpr std::int32_t k_warrior_type_flagship = 1;     // wtFlagship
 
 // D37: the ship types ShipInPrison branches on.
 inline constexpr std::int32_t k_ship_type_ranger = 1;  // stRanger
@@ -547,6 +558,11 @@ struct PlanetInfo {
   // scores and PlanetEco reads.  A planet without generation data keeps zeros.
   std::array<std::int32_t, 20> invention_levels{};  // TPlanet.InventionLevels
   std::int32_t economy = 0;            // TPlanet.Economy (TPlanetEconomy)
+  // D-B1: TPlanet counters the spawners keep (aPlanet.pas) and the main pirate
+  // planet flag BuyPirate reads.
+  std::int32_t home_ranger_count = 0;      // TPlanet.HomeRangerCount
+  std::int32_t home_transport_count = 0;   // TPlanet.HomeTransportCount
+  bool is_main_pirate_planet = false;      // TPlanet.IsMainPiratePlanet
   // D36: TPlanet.Orbit and OrbitalVelocity.  GetPosition is PolarToPoint(Orbit)
   // in the star system's local frame (star at the origin); the port has no turn
   // simulation, so the angle stays where a save or creator left it.
@@ -813,6 +829,11 @@ class ScriptFunState {
   // that the corpus calls most often.  The port has no TGalaxy object, so the
   // fields live here the way the D21 mission flags do.
   std::int32_t galaxy_tech_level = 0;    // TGalaxy.TechLevel, 0..8
+  // D-B1: the economy fields and spawn counters the Buy* creators use.
+  economy::EconomyConfig economy;        // TGalaxy economy fields
+  std::uint32_t transport_count = 0;     // TGalaxy.TransportCount
+  std::uint32_t ranger_count = 0;        // TGalaxy.RangerCount
+  std::uint32_t days_since_last_npc_ship_spawn = 0;  // per-star spawn counter
   // TPlayer.PendingDockDialogue: the ruins/government dialogue the game opens
   // after a turn.  GotoGov reads and writes it.
   std::int32_t pending_dock_dialogue = 0;

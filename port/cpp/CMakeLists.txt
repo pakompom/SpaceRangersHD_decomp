@@ -221,6 +221,13 @@ target_include_directories(srhd_game_generation PUBLIC include)
 target_compile_features(srhd_game_generation PUBLIC cxx_std_17)
 target_compile_options(srhd_game_generation PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(srhd_game_economy STATIC
+  src/game/economy/economy.cpp
+)
+target_include_directories(srhd_game_economy PUBLIC include)
+target_compile_features(srhd_game_economy PUBLIC cxx_std_17)
+target_compile_options(srhd_game_economy PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_game_script_fun STATIC
   src/game/script_fun/script_fun.cpp
   src/game/script_fun/bridge.cpp
@@ -341,6 +348,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(generation_tests PRIVATE srhd_game_generation)
   target_compile_options(generation_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME generation_tests COMMAND generation_tests)
+
+  add_executable(economy_tests tests/game/economy/economy_tests.cpp)
+  target_link_libraries(economy_tests PRIVATE srhd_game_economy)
+  target_compile_options(economy_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME economy_tests COMMAND economy_tests)
 
   add_executable(galaxy_bridge_tests tests/game/script_fun/bridge_tests.cpp)
   target_link_libraries(galaxy_bridge_tests PRIVATE srhd_game_script_fun srhd_script)

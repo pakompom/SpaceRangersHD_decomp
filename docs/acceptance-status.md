@@ -69,6 +69,7 @@
 | G2 (генерация галактики: созвездия) | выполнено (модуль) | `docs/g2-constellations-status.md`, `generation_tests` (VPK не менялся) |
 | G3 (генерация галактики: планеты) | выполнено (модуль) | `docs/g3-planets-status.md`, `generation_tests` (VPK не менялся) |
 | G4 (мост генерации в ScriptFunState + слайс) | выполнено | `docs/g4-galaxy-bridge-status.md`, `galaxy_bridge_tests`, Vita3K-прогон |
+| B1 (экономика: поля и бюджеты) | выполнено (модуль) | `docs/b1-economy-status.md`, `economy_tests` (VPK не менялся) |
 
 ## Приёмка по логам Vita3K
 
