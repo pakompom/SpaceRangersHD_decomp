@@ -788,6 +788,41 @@ int main() {
                repaired != nullptr && repaired->broken ? 1 : 0);
   }
 
+  // D34: pirate status and text tags.  RaisePirateRank moves TNormalShip.
+  // PirateRank, ShipInPirateClan reads the player's clan or the pirate owner,
+  // ShipInFear reads TNormalShip.InFear, and DeleteTags strips markup.
+  log_message("running pirate status and tags");
+  {
+    srhd::game::script_fun::ScriptFunState pirate_state;
+    const std::uint32_t player = pirate_state.AddShip(u"SlicePlayer");
+    const std::uint32_t pirate = pirate_state.AddShip(u"SlicePirate");
+    pirate_state.player_ship = player;
+    pirate_state.ShipFor(pirate)->owner =
+        srhd::game::script_fun::k_owner_pirate;
+    const auto pirate_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(pirate_state);
+    srhd::script::Program tags(
+        "RaisePirateRank(pl);\n"
+        "RaisePirateRank(pl);\n"
+        "c = ShipInPirateClan(px);\n"
+        "f = ShipInFear(px);\n"
+        "t = DeleteTags(tagged);\n",
+        pirate_builtins);
+    for (const char* name : {"c", "f", "t", "pl", "px", "tagged"}) {
+      tags.variables()[name] = srhd::script::Value{};
+    }
+    tags.variables()["pl"] = srhd::script::Value::from_dword(player);
+    tags.variables()["px"] = srhd::script::Value::from_dword(pirate);
+    tags.variables()["tagged"] =
+        srhd::script::Value::from_string("a<b>c<color=1,2,3>d");
+    tags.run();
+    log_printf("pirate status: rank %d clan %d fear %d tags %s",
+               pirate_state.ShipFor(player)->pirate_rank,
+               tags.variable("c").as_dword(),
+               tags.variable("f").as_int(),
+               tags.variable("t").as_string().c_str());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

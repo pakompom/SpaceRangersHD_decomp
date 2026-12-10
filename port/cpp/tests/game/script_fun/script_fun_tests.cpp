@@ -27,6 +27,7 @@ using srhd::game::script_fun::EtherEntry;
 using srhd::game::script_fun::GalaxyEventEntry;
 using srhd::game::script_fun::k_hull_type_special;
 using srhd::game::script_fun::k_item_type_hull;
+using srhd::game::script_fun::k_owner_pirate;
 using srhd::game::script_fun::k_star_faction_dominators;
 using srhd::game::script_fun::PlanetGoodsSlot;
 using srhd::game::script_fun::ScriptFunState;
@@ -3611,6 +3612,56 @@ void test_ship_service() {
         "ShipRepairEq repairs the equipped artefact");
 }
 
+// D34 pirate status and text tags.
+void test_pirate_status_and_tags() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  const std::uint32_t pirate = state.AddShip(u"Pirate1");
+  ShipInfo* ship = state.ShipFor(player);
+  state.ShipFor(pirate)->owner = k_owner_pirate;
+
+  Program program = make_program(
+      "RaisePirateRank(pl);\n"
+      "RaisePirateRank(pl);\n"
+      "RaisePirateRank(pl, 9);\n"
+      "clanP = ShipInPirateClan(pl);\n"
+      "clanX = ShipInPirateClan(px);\n"
+      "fear = ShipInFear(pl);\n"
+      "t = DeleteTags(tagged);\n",
+      state);
+  declare(program, {"clanP", "clanX", "fear", "t"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.variables()["px"] = Value::from_dword(pirate);
+  program.variables()["tagged"] =
+      Value::from_string("x<color=1,2,3>y</color>z");
+  program.run();
+
+  check_equal(ship->pirate_rank, 9,
+              "RaisePirateRank writes an explicit rank verbatim");
+  check_equal(program.variable("clanP").as_dword(), 0,
+              "the player with no clan answers 0");
+  check_equal(program.variable("clanX").as_dword(), 1,
+              "a pirate-owned ship answers 1");
+  check_equal(program.variable("fear").as_int(), 0,
+              "ShipInFear answers 0 by default");
+  check_text(program.variable("t").as_string(), "xyz",
+             "DeleteTags drops every complete tag");
+
+  // The auto increment stops at seven, and InFear reads the field.
+  ship->pirate_rank = 7;
+  ship->in_fear = true;
+  Program cap = make_program(
+      "RaisePirateRank(pl);\n"
+      "fear = ShipInFear(pl);\n",
+      state);
+  declare(cap, {"fear"});
+  cap.variables()["pl"] = Value::from_dword(player);
+  cap.run();
+  check_equal(ship->pirate_rank, 7, "RaisePirateRank stops at seven");
+  check_equal(cap.variable("fear").as_int(), 1,
+              "ShipInFear reads the InFear flag");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -3909,6 +3960,7 @@ int main() {
   test_ship_improve_items_zero_count();
   test_star_neighbourhood();
   test_ship_service();
+  test_pirate_status_and_tags();
   test_array_builtins();
 
   if (failures != 0) {

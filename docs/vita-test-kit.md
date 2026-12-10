@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 991 348 B | `aa96b22fcc02664cbfdf74e798e402b3132f3a9e3301ba61e9ecd5258322c9a1` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 993 822 B | `ab715638798c6837d4c9adf1f5ff97ab79a8483de4728ea183b1651653f7df22` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -63,6 +63,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    star neighbourhood: count 3 self 1 near 1 dist 50 enemy 50 cf Pirates
    running ship service
    ship service: free 65 fuel 5 refuel 50 broken 0
+   running pirate status and tags
+   pirate status: rank 2 clan 1 fear 0 tags acd
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

@@ -64,6 +64,9 @@ NEIGHBOUR_SUMMARY = (
 # repairs equipped equipment and artefacts.
 SERVICE_MARKER = "running ship service"
 SERVICE_SUMMARY = "ship service: free 65 fuel 5 refuel 50 broken 0"
+# D34 gave the slice the pirate status and text-tag bindings.
+PIRATE_MARKER = "running pirate status and tags"
+PIRATE_SUMMARY = "pirate status: rank 2 clan 1 fear 0 tags acd"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -97,6 +100,8 @@ EXPECTED_HEAD = [
     NEIGHBOUR_SUMMARY,
     SERVICE_MARKER,
     SERVICE_SUMMARY,
+    PIRATE_MARKER,
+    PIRATE_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

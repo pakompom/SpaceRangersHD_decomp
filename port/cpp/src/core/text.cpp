@@ -166,4 +166,43 @@ std::string replace_text_token(std::string_view text, std::string_view token,
   return replace_all(std::string(text), token, value);
 }
 
+namespace {
+
+// GetTextTagLengthW of source/core/EC_Str.pas:824: the byte count a tag at the
+// start of `text` occupies.  "<...>" is its full length, "<<" is one, and an
+// unterminated or absent tag is zero.  Every '<' and '>' is ASCII, so the UTF-8
+// byte length matches the UTF-16W character length for these tags.
+std::size_t text_tag_length(std::string_view text) noexcept {
+  if (text.size() < 2 || text[0] != '<') {
+    return 0;
+  }
+  if (text[1] == '<') {
+    return 1;
+  }
+  for (std::size_t index = 1; index < text.size(); ++index) {
+    if (text[index] == '>') {
+      return index + 1;
+    }
+  }
+  return 0;
+}
+
+} // namespace
+
+std::string remove_text_tags(std::string_view text) {
+  std::string result;
+  result.reserve(text.size());
+  std::size_t index = 0;
+  while (index < text.size()) {
+    const std::size_t tag = text_tag_length(text.substr(index));
+    if (tag > 0) {
+      index += tag;
+    } else {
+      result += text[index];
+      ++index;
+    }
+  }
+  return result;
+}
+
 } // namespace srhd::core

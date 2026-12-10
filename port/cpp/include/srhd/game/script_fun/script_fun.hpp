@@ -398,6 +398,7 @@ struct ShipInfo {
   bool no_drop = false;             // Ship.NoDrop
   bool no_scan = false;             // Ship.NoScan
   bool no_talk = false;             // Ship.NoTalk
+  bool in_fear = false;             // Ship.InFear, read by ShipInFear (D34)
   std::int32_t x = 0;               // Ship.Position.X
   std::int32_t y = 0;               // Ship.Position.Y
   std::uint32_t galaxy_id = 0;      // Galaxy.IdToShip
@@ -673,6 +674,12 @@ class ScriptFunState {
   // that bookkeeping and stay here for the clan bindings to come.
   std::int32_t pirate_clan_count = 0;
   std::int32_t pirate_count = 0;
+
+  // D34: TPlayer.PirateClanReal, the pirate clan the player belongs to (0 = none
+  // beyond the ordinary pirate owner).  ShipInPirateClan reads it for the player
+  // ship; nothing in the port sets it yet, so it answers oiMaloc's 0 until a clan
+  // binding writes it.
+  std::uint32_t pirate_clan_real = 0;
 
   // D21 mission flags.  The Blazer/Keller/Terron sequences are driven by the
   // turn each SF_* stamps, exactly like the Galaxy fields of the original;

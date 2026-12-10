@@ -33,4 +33,9 @@ std::string replace_text_token(std::string_view text, std::string_view token,
                                std::string_view replacement,
                                std::string_view color_tag);
 
+// RemoveTextTagsW of source/core/EC_Str.pas:858: drops every complete <...>
+// token.  A leading "<<" consumes one '<' and scanning resumes at the second, so
+// an escaped bracket survives as '<'; an unterminated tag is kept unchanged.
+std::string remove_text_tags(std::string_view text);
+
 } // namespace srhd::core

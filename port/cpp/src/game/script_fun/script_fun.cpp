@@ -3035,6 +3035,54 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
   });
 
+  // D34 ship/pirate status and text.  RaisePirateRank moves TNormalShip.
+  // PirateRank; ShipInPirateClan reads the player's clan or the pirate owner;
+  // ShipInFear reads TNormalShip.InFear; DeleteTags strips text markup.
+
+  // SF_RaisePirateRank(ship[, rank]): writes the rank, or raises it by one until
+  // seven.  GetPlayer.AchievementStats.CheckBaronAchievement has no ported
+  // achievement model, so it is left out.
+  registry.add("RaisePirateRank", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "RaisePirateRank");
+    record_call(state, "RaisePirateRank");
+    ShipInfo& ship = require_ship(state, av[1], "RaisePirateRank");
+    if (argument_count(av) > 1) {
+      ship.pirate_rank = arg_int(av[2]);
+    } else if (ship.pirate_rank < 7) {
+      ++ship.pirate_rank;
+    }
+  });
+
+  // SF_ShipInPirateClan(ship): the player's clan id, or 1/0 for whether another
+  // ship is owned by the pirate clan.
+  registry.add("ShipInPirateClan", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipInPirateClan");
+    record_call(state, "ShipInPirateClan");
+    const std::uint32_t handle = arg_dword(av[1]);
+    if (handle == state.player_ship) {
+      av[0] = Value::from_dword(state.pirate_clan_real);
+      return;
+    }
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_dword(
+        ship != nullptr && ship->owner == k_owner_pirate ? 1u : 0u);
+  });
+
+  // SF_ShipInFear(ship): TNormalShip.InFear, 0 for a nil ship.
+  registry.add("ShipInFear", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipInFear");
+    record_call(state, "ShipInFear");
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_int(ship != nullptr && ship->in_fear ? 1 : 0);
+  });
+
+  // SF_DeleteTags(text): RemoveTextTagsW, dropping complete <...> tokens.
+  registry.add("DeleteTags", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "DeleteTags");
+    record_call(state, "DeleteTags");
+    av[0] = Value::from_string(core::remove_text_tags(arg_text(av[1])));
+  });
+
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is
   // round-half-to-even, so std::nearbyint matches it.  A hull without weight
   // data reports no damage.
