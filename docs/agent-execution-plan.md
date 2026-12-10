@@ -406,7 +406,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 C8a (сток магазина планеты) —
 [`docs/c8a-planet-shop-status.md`](c8a-planet-shop-status.md),
 C8b (покупка оборудования) —
-[`docs/c8b-buy-equipment-status.md`](c8b-buy-equipment-status.md):
+[`docs/c8b-buy-equipment-status.md`](c8b-buy-equipment-status.md),
+C8c (ремонт-робот/крюк/деф) —
+[`docs/c8c-shop-extra-status.md`](c8c-shop-extra-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

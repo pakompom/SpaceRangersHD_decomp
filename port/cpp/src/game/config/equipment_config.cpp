@@ -48,6 +48,8 @@ std::optional<EquipmentConfig> load_equipment_config(
   config.radar_base_size = average_size(language, "Items.Radar");
   config.scanner_base_size = average_size(language, "Items.Scaner");
   config.cargo_hook_base_size = average_size(language, "Items.CargoHook");
+  config.repair_robot_base_size = average_size(language, "Items.RepairRobot");
+  config.def_generator_base_size = average_size(language, "Items.DefGenerator");
   load_levels(language, "Items.FuelTanks", "mCapacity", config.fuel_capacity);
   load_levels(language, "Items.Engine", "mSpeed", config.engine_speed);
   load_levels(language, "Items.Engine", "mJump", config.engine_jump);

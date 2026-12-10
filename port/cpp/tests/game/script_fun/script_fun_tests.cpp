@@ -5234,6 +5234,9 @@ void test_generate_equipment_shop() {
   state.equipment.engine_base_size = 40;
   state.equipment.radar_base_size = 30;
   state.equipment.scanner_base_size = 30;
+  state.equipment.cargo_hook_base_size = 40;
+  state.equipment.repair_robot_base_size = 40;
+  state.equipment.def_generator_base_size = 40;
   const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
   const std::uint32_t planet = state.AddPlanet(u"Shop");
   PlanetInfo* info = state.PlanetFor(planet);
@@ -5243,8 +5246,8 @@ void test_generate_equipment_shop() {
   info->random_state = 424242;
   info->invention_levels.fill(3);
   state.generate_equipment_shop(*info);
-  check(info->equipment_shop.size() >= 5 && info->equipment_shop.size() <= 14,
-        "the shop holds five kinds within their count ranges");
+  check(info->equipment_shop.size() >= 8 && info->equipment_shop.size() <= 20,
+        "the shop holds eight kinds within their count ranges");
   bool items_ok = true;
   for (const std::uint32_t handle : info->equipment_shop) {
     const ScriptItemObject* item = state.ItemObjectFor(handle);
@@ -5272,6 +5275,9 @@ void test_buy_equipment_at_planet() {
   state.equipment.engine_base_size = 40;
   state.equipment.radar_base_size = 30;
   state.equipment.scanner_base_size = 30;
+  state.equipment.cargo_hook_base_size = 40;
+  state.equipment.repair_robot_base_size = 40;
+  state.equipment.def_generator_base_size = 40;
   const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
   const std::uint32_t planet = state.AddPlanet(u"Shop");
   PlanetInfo* info = state.PlanetFor(planet);

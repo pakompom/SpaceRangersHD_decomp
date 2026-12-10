@@ -2713,6 +2713,11 @@ void ScriptFunState::generate_equipment_shop(PlanetInfo& planet) {
       {k_item_type_engine, 2, 1, 3, equipment.engine_base_size, false},
       {k_item_type_radar, 3, 1, 2, equipment.radar_base_size, false},
       {k_item_type_scaner, 4, 1, 2, equipment.scanner_base_size, false},
+      {k_item_type_repair_robot, 5, 1, 2, equipment.repair_robot_base_size,
+       false},
+      {k_item_type_cargo_hook, 6, 1, 2, equipment.cargo_hook_base_size, false},
+      {k_item_type_def_generator, 7, 1, 2, equipment.def_generator_base_size,
+       false},
   };
   const int low_factor = static_cast<int>(
       std::lround(equipment.k_size_factors[4]));
@@ -2761,8 +2766,17 @@ void ScriptFunState::generate_equipment_shop(PlanetInfo& planet) {
           } else if (kind.item_type == k_item_type_radar) {
             item->cost = srhd::game::economy::radar_generated_cost(
                 weight, level, kind.base_size, owner_index);
-          } else {
+          } else if (kind.item_type == k_item_type_scaner) {
             item->cost = srhd::game::economy::scanner_generated_cost(
+                weight, level, kind.base_size, owner_index);
+          } else if (kind.item_type == k_item_type_repair_robot) {
+            item->cost = srhd::game::economy::repair_robot_generated_cost(
+                weight, level, kind.base_size, owner_index);
+          } else if (kind.item_type == k_item_type_cargo_hook) {
+            item->cost = srhd::game::economy::cargo_hook_generated_cost(
+                weight, level, kind.base_size, owner_index);
+          } else {
+            item->cost = srhd::game::economy::def_generator_generated_cost(
                 weight, level, kind.base_size, owner_index);
           }
         }
@@ -2789,6 +2803,9 @@ int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
       case k_item_type_engine: slot = 1; break;
       case k_item_type_radar: slot = 2; break;
       case k_item_type_scaner: slot = 3; break;
+      case k_item_type_repair_robot: slot = 4; break;
+      case k_item_type_cargo_hook: slot = 5; break;
+      case k_item_type_def_generator: slot = 6; break;
       default: slot = -1; break;
     }
     if (slot < 0) {

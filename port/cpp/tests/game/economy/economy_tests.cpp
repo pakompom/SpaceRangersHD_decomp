@@ -106,6 +106,12 @@ void test_equipment_costs() {
   check(engine_generated_cost(40, 1, 40, 0) == 460, "engine cost");
   check(radar_generated_cost(40, 1, 40, 0) == 460, "radar cost");
   check(scanner_generated_cost(40, 1, 40, 0) == 460, "scanner cost");
+  check(srhd::game::economy::repair_robot_generated_cost(40, 1, 40, 0) == 460,
+        "repair robot cost");
+  check(srhd::game::economy::cargo_hook_generated_cost(40, 1, 40, 0) == 460,
+        "cargo hook cost");
+  check(srhd::game::economy::def_generator_generated_cost(40, 1, 40, 0) == 460,
+        "def generator cost");
 }
 
 void test_faction_control() {

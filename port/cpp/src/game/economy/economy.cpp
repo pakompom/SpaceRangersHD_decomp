@@ -134,6 +134,21 @@ std::int32_t scanner_generated_cost(int weight, int level, int base_size,
   return engine_generated_cost(weight, level, base_size, owner);
 }
 
+std::int32_t repair_robot_generated_cost(int weight, int level, int base_size,
+                                         int owner) {
+  return engine_generated_cost(weight, level, base_size, owner);
+}
+
+std::int32_t cargo_hook_generated_cost(int weight, int level, int base_size,
+                                       int owner) {
+  return engine_generated_cost(weight, level, base_size, owner);
+}
+
+std::int32_t def_generator_generated_cost(int weight, int level, int base_size,
+                                          int owner) {
+  return engine_generated_cost(weight, level, base_size, owner);
+}
+
 std::int32_t faction_control_percent(int held, int total) {
   if (total <= 0) {
     return 0;

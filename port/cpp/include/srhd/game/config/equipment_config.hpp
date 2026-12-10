@@ -27,6 +27,8 @@ struct EquipmentConfig {
   int radar_base_size = 0;        // Items.Radar.AverageSize
   int scanner_base_size = 0;      // Items.Scaner.AverageSize
   int cargo_hook_base_size = 0;   // Items.CargoHook.AverageSize
+  int repair_robot_base_size = 0;  // Items.RepairRobot.AverageSize
+  int def_generator_base_size = 0; // Items.DefGenerator.AverageSize
 
   std::array<int, 9> fuel_capacity{};   // [1..8] FuelTanks.mCapacity
   std::array<int, 9> engine_speed{};    // [1..8] Engine.mSpeed
