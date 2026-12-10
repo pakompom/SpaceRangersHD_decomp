@@ -307,7 +307,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 модель `TEquipment` и биндинги специальных модулей (`ShipSpecialBonuses`,
 `CreateEquipmentWithSpecial`, `SpecialToEquipment`, `ModuleToEquipment`,
 `ItemImprovement`) —
-[`docs/d30-equipment-status.md`](d30-equipment-status.md):
+[`docs/d30-equipment-status.md`](d30-equipment-status.md),
+прокачка корабля (`ShipImproveItems`) —
+[`docs/d31-ship-improve-status.md`](d31-ship-improve-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

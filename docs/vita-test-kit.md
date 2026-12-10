@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 980 911 B | `a1502547e4e552a56689c46b75c842534980b1c23e0dff4f6859318704e8f176` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 984 028 B | `2fe0a01a1db228cf916651cab96656b18975f1885f70a2fee587b10bef98edc1` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -57,6 +57,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    running equipment bindings
    equipment bindings: own 7 total 7 armor 4 weight 100 micro 1 special 0
    equipment special: type 42 special 80 weight 22 hull type 9
+   running ship improvement
+   ship improvement: answer 0 armor 12 cost 2850 micro 76
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

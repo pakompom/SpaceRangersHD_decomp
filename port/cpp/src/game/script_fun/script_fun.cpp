@@ -569,6 +569,17 @@ double seeded_random_unit_float(std::uint32_t seed) {
   return seeded_int_range(1, 1000, seed) / 1000.0;
 }
 
+// NextRandomUnitFloat of aMyFunction.pas:234 on the non-chaotic branch: the seed
+// steps by a different recurrence than the integer range.
+double next_random_unit_float(std::uint32_t& seed) {
+  const std::uint32_t old = seed;
+  seed = seed * 7981u + 5671u;
+  if (seed == old) {
+    seed = seed * 5331u + 3417u;
+  }
+  return static_cast<double>(seed % 10011001u) / 10011001.0;
+}
+
 // SeededRandomFloatRange of aMyFunction.pas:176.  The port models the
 // non-chaotic branch of the seeded helpers throughout.
 double seeded_random_float_range(std::uint32_t seed, double low, double high) {
@@ -1632,9 +1643,13 @@ std::uint32_t pick_random_item_type_from_seed(
 // attempt-limit ladder.  The Context gates (planet/ruins/Kling racial owners)
 // read ship and station state the port keeps no copy of, so they are left out.
 // A nil context is the only case that skips racially restricted modules.
+//
+// `seed` is by value: the original takes Seed: Cardinal, so the internal
+// NextRandomIntRange advances only the local copy and the caller's ship
+// RandomState keeps the single AdvanceRandomSeed step ModuleToEquipment makes.
 int select_micro_module_for_equipment(const ScriptFunState& state,
                                       int minimum_priority, int maximum_priority,
-                                      std::uint32_t& seed,
+                                      std::uint32_t seed,
                                       const ScriptItemObject* item,
                                       bool context_nil) {
   const int count = static_cast<int>(state.micro_module_templates.size());
@@ -1689,6 +1704,219 @@ ScriptItemObject& require_equipment(ScriptFunState& state, const Value& value,
     throw ScriptError("Error.Script " + name + " - not eq");
   }
   return *item;
+}
+
+// ---------------------------------------------------------------------------
+// D31 ship equipment improvement.  These port TShip.ImproveRandomEquipment and
+// its GenerateAndApplyMicroModule helper of source/game/aShip.pas.  The item
+// evaluation (EvaluateItem/CalculateItemEffectiveness), the AutoEquipInventory
+// slot table and GetDesiredCargoFreeSpace are not modelled; see
+// docs/d31-ship-improve-status.md for the reductions.
+// ---------------------------------------------------------------------------
+
+// TShip.GetCarriedItemWeight: the inventory past the hull plus the artefacts.
+int ship_carried_item_weight(const ScriptFunState& state, const ShipInfo& ship) {
+  int weight = 0;
+  for (std::size_t i = 1; i < ship.inventory.size(); ++i) {
+    const ScriptItemObject* item = state.ItemObjectFor(ship.inventory[i]);
+    if (item != nullptr && !item->freed) {
+      weight += item->weight;
+    }
+  }
+  for (const std::uint32_t handle : ship.artefacts) {
+    const ScriptItemObject* item = state.ItemObjectFor(handle);
+    if (item != nullptr && !item->freed) {
+      weight += item->weight;
+    }
+  }
+  return weight;
+}
+
+// TShip.GetCargoGoodsWeight: the eight CargoGoods counts.
+int ship_cargo_goods_weight(const ShipInfo& ship) {
+  int weight = 0;
+  for (const CargoGoodsSlot& slot : ship.cargo_goods) {
+    weight += slot.count;
+  }
+  return weight;
+}
+
+// TShip.GetCargoFreeSpace: hull weight minus carried items and cargo goods.
+int ship_cargo_free_space(const ScriptFunState& state, const ShipInfo& ship) {
+  const ScriptItemObject* hull = state.ItemObjectFor(ship.equipped_hull);
+  const int hull_weight = hull != nullptr && !hull->freed ? hull->weight : 0;
+  return hull_weight - ship_carried_item_weight(state, ship) -
+         ship_cargo_goods_weight(ship);
+}
+
+// TEquipment.CanImprove: HasStandardStats (always true in the port) and the
+// special slot not blocking improvement.
+bool item_can_improve(const ScriptFunState& state, const ScriptItemObject& item) {
+  if (item.special_module_index == 0) {
+    return true;
+  }
+  return !micro_module_at(state, item.special_module_index - 1,
+                          "ShipImproveItems")
+              ->blocks_special_slot;
+}
+
+// TWeapon.GetWeaponInfo.Availability; waFree for a type without a weapon row.
+int item_weapon_availability(const ScriptFunState& state,
+                             const ScriptItemObject& item) {
+  const auto* info = weapon_info_at(state, item.item_type);
+  return info != nullptr ? info->availability
+                         : game::config::k_availability_free;
+}
+
+// GenerateAndApplyMicroModule's FitsGeneratedModuleCapacity: the module's size
+// delta, in percent of the item weight, must fit the free cargo space.
+bool fits_generated_module_capacity(
+    const game::config::MicroModuleTemplate& template_info,
+    const ScriptItemObject& item, int cargo_free) {
+  const double delta = static_cast<double>(template_info.size_percent - 100);
+  if (static_cast<std::int32_t>(item.item_type) != k_item_type_hull) {
+    return delta * item.weight * 0.01 < cargo_free;
+  }
+  return delta * (-item.weight) * 0.01 < cargo_free;
+}
+
+// GenerateAndApplyMicroModule's AcceptDuplicate: an equipped item that already
+// carries this module rejects it on a random roll above 65.
+bool accept_duplicate(const ScriptFunState& state, const ShipInfo& ship,
+                      int module_index, std::uint32_t& seed) {
+  for (const std::uint32_t handle : ship.inventory) {
+    const ScriptItemObject* entry = state.ItemObjectFor(handle);
+    if (entry == nullptr || entry->freed) {
+      continue;
+    }
+    if (entry->equipped_flag && module_index + 1 == entry->micro_module_index &&
+        next_random_int_range(0, 100, seed) > 65) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// TShip.GenerateAndApplyMicroModule.  EvaluateMicroModuleGain needs EvaluateItem,
+// which the port does not model, so the template Priority stands in for the gain
+// and the highest-priority installable candidate is applied.  AutoEquipInventory
+// is a slot-table routine the port has none of, and DropCargoUntilNotOverloaded
+// only runs when ResolveOverload, which ImproveRandomEquipment always passes
+// False, so neither is called.
+void generate_and_apply_micro_module(ScriptFunState& state, ShipInfo& ship,
+                                     ScriptItemObject& item) {
+  if (item.freed) {
+    return;
+  }
+  const int cargo_free = ship_cargo_free_space(state, ship);
+  std::uint32_t seed = ship.random_state;
+  int attempts = 0;
+  int accepted = 0;
+  int best_module = -1;
+  int best_gain = 0;
+  do {
+    const int priority =
+        delphi_round(remap_clamped(state.galaxy_tech_level, 3, 7, 70, 0));
+    seed = advance_integer_seed(seed);
+    const int index = select_micro_module_for_equipment(
+        state, priority + accepted * 5,
+        std::min(priority + 40 + accepted * 20, 100), seed, &item, false);
+    if (can_install_micro_module(state, index, item) &&
+        fits_generated_module_capacity(
+            *micro_module_at(state, index, "ShipImproveItems"), item,
+            cargo_free) &&
+        accept_duplicate(state, ship, index, seed)) {
+      const int gain =
+          micro_module_at(state, index, "ShipImproveItems")->priority;
+      if (gain > best_gain) {
+        best_gain = gain;
+        best_module = index;
+      }
+      ++accepted;
+    }
+    ++attempts;
+  } while (attempts <= 50 && accepted < 3);
+  ship.random_state = seed;
+  if (best_module >= 0) {
+    apply_micro_module(state, best_module, item);
+  }
+}
+
+// TShip.ImproveRandomEquipment(False).  The first phase improves the dearest
+// usable, improvable, owned item; a random pass then may attach a module.  The
+// original promotes the improvement to ikMajor when the tech level and the
+// player's and the ship's StrengthInBestRanger all clear their thresholds; the
+// port keeps no ranger-strength model, so the phase always takes ikAny.
+void improve_random_equipment(ScriptFunState& state, ShipInfo& ship) {
+  ScriptItemObject* best = nullptr;
+  int best_cost = 0;
+  for (std::size_t i = 0; i < ship.inventory.size(); ++i) {
+    ScriptItemObject* item = state.ItemObjectFor(ship.inventory[i]);
+    if (item == nullptr || item->freed) {
+      continue;
+    }
+    // NextRandomUnitFloat runs for every entry before the other tests.
+    const double roll = next_random_unit_float(ship.random_state);
+    if (!(roll < 0.5) || !equipment_usable(*item)) {
+      continue;
+    }
+    const std::int32_t type = static_cast<std::int32_t>(item->item_type);
+    if (type < k_item_type_hull || type > k_item_type_custom_weapon) {
+      continue;
+    }
+    if (!(item->equipped_flag || type == k_item_type_hull)) {
+      continue;
+    }
+    if (!item_can_improve(state, *item)) {
+      continue;
+    }
+    if (!(item->owner <= k_owner_gaal || item->owner == k_owner_pirate)) {
+      continue;
+    }
+    if (item_is_weapon_type(*item) &&
+        item_weapon_availability(state, *item) ==
+            game::config::k_availability_not_sold_and_node_repair) {
+      continue;
+    }
+    if (best_cost < item->cost) {
+      best_cost = item->cost;
+      best = item;
+    }
+  }
+  if (best != nullptr) {
+    improve_equipment(state, *best, resolve_improvement_kind(state, *best, 3));
+  }
+  if (best != nullptr && next_random_unit_float(ship.random_state) < 0.3 &&
+      best->micro_module_index == 0) {
+    generate_and_apply_micro_module(state, ship, *best);
+    return;
+  }
+  best = nullptr;
+  best_cost = 0;
+  for (std::size_t i = 0; i < ship.inventory.size(); ++i) {
+    ScriptItemObject* item = state.ItemObjectFor(ship.inventory[i]);
+    if (item == nullptr || item->freed) {
+      continue;
+    }
+    const double roll = next_random_unit_float(ship.random_state);
+    if (!(roll < 0.3) || !equipment_usable(*item)) {
+      continue;
+    }
+    const std::int32_t type = static_cast<std::int32_t>(item->item_type);
+    if (!(item->equipped_flag || type == k_item_type_hull)) {
+      continue;
+    }
+    if (item->micro_module_index != 0) {
+      continue;
+    }
+    if (best_cost < item->cost) {
+      best_cost = item->cost;
+      best = item;
+    }
+  }
+  if (best != nullptr && next_random_unit_float(ship.random_state) < 0.9) {
+    generate_and_apply_micro_module(state, ship, *best);
+  }
 }
 
 } // namespace
@@ -5374,6 +5602,21 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
       }
       improve_equipment(state, *item, resolve_improvement_kind(state, *item, kind));
       item->id = saved_id;
+    }
+  });
+
+  // SF_ShipImproveItems(ship[, count]): runs ImproveRandomEquipment count times.
+  // RefreshDerivedStats has no port counterpart, and GetDesiredCargoFreeSpace
+  // answers 0 for every ship, so the desired-cargo weight adjustment after the
+  // loop never fires and the answer stays 0.
+  registry.add("ShipImproveItems", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipImproveItems");
+    record_call(state, "ShipImproveItems");
+    av[0] = Value::from_int(0);
+    ShipInfo& ship = require_ship(state, av[1], "ShipImproveItems");
+    const int count = argument_count(av) > 1 ? arg_int(av[2]) : 1;
+    for (int i = 1; i <= count; ++i) {
+      improve_random_equipment(state, ship);
     }
   });
 

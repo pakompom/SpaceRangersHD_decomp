@@ -46,6 +46,11 @@ EQUIPMENT_SUMMARY = ("equipment bindings: own 7 total 7 armor 4 weight 100 "
 EQUIPMENT_SPECIAL_SUMMARY = (
     "equipment special: type 42 special 80 weight 22 hull type 9"
 )
+# D31 gave the slice the ship improvement pass.  The mission scripts buff quest
+# ships with ShipImproveItems(ship, N); the slice improves a fresh hull whose
+# RandomState starts at 0, so the pass is deterministic.
+IMPROVE_MARKER = "running ship improvement"
+IMPROVE_SUMMARY = "ship improvement: answer 0 armor 12 cost 2850 micro 76"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -73,6 +78,8 @@ EXPECTED_HEAD = [
     EQUIPMENT_MARKER,
     EQUIPMENT_SUMMARY,
     EQUIPMENT_SPECIAL_SUMMARY,
+    IMPROVE_MARKER,
+    IMPROVE_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

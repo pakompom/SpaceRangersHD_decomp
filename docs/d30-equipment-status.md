@@ -152,3 +152,8 @@ D29 закрыл аксессоры, которые не трогают пред
 - `DamageFactor` хранится как `double`, а не нативный `Single`.
 - `ShipImproveItems` (16 вызовов) и `GenerateAndApplyMicroModule`/
   `EvaluateItem`/`GetDesiredCargoFreeSpace` — **D31**.
+
+> **Пометка после D31.** `ShipImproveItems` закрыт в D31
+> (`docs/d31-ship-improve-status.md`): `ImproveRandomEquipment` перенесён,
+> `GenerateAndApplyMicroModule` сокращён (`EvaluateItem`/`AutoEquipInventory` не
+> моделируются, вместо прироста берётся максимальный `Priority`).

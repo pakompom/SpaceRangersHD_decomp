@@ -644,6 +644,50 @@ int main() {
     }
   }
 
+  // D31: the ship improvement pass.  The mission scripts buff quest ships with
+  // ShipImproveItems(ship, N); the slice improves a fresh hull and logs the
+  // Armor and cost it gained.  The hull carries RandomState 0, whose first
+  // NextRandomUnitFloat gates the pick, so the pass is deterministic.
+  log_message("running ship improvement");
+  {
+    using srhd::game::script_fun::ScriptItemClass;
+    srhd::game::script_fun::ScriptFunState improve_state;
+    improve_state.micro_module_templates = micro_modules;
+    improve_state.weapon_templates = weapon_infos;
+    const std::uint32_t ship = improve_state.AddShip(u"SliceQuestShip");
+    improve_state.player_ship = ship;
+    const std::uint32_t hull = improve_state.AddItemObject(
+        ScriptItemClass::kHull,
+        static_cast<std::uint32_t>(
+            srhd::game::script_fun::k_item_type_hull));
+    auto* hull_obj = improve_state.ItemObjectFor(hull);
+    hull_obj->weight = 100;
+    hull_obj->hull_points = 100;
+    hull_obj->owner = 2;
+    hull_obj->cost = 1000;
+    auto* ship_info = improve_state.ShipFor(ship);
+    ship_info->inventory.push_back(hull);
+    ship_info->equipped_hull = hull;
+    ship_info->random_state = 0;
+    improve_state.galaxy_tech_level = 7;
+    improve_state.current_turn = 10;
+    const auto improve_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(improve_state);
+    srhd::script::Program improve("r = ShipImproveItems(s, 5);\n",
+                                  improve_builtins);
+    for (const char* name : {"r", "s"}) {
+      improve.variables()[name] = srhd::script::Value{};
+    }
+    improve.variables()["s"] = srhd::script::Value::from_dword(ship);
+    improve.run();
+    const auto* improved = improve_state.ItemObjectFor(hull);
+    log_printf("ship improvement: answer %d armor %d cost %d micro %d",
+               improve.variable("r").as_int(),
+               improved != nullptr ? improved->armor : -1,
+               improved != nullptr ? improved->cost : -1,
+               improved != nullptr ? improved->micro_module_index : -1);
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

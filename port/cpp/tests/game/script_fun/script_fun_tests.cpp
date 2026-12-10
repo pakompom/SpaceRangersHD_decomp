@@ -3420,6 +3420,66 @@ void test_equipment_special_builtins() {
               "a special hull resets HullPoints to its weight");
 }
 
+// D31 ship improvement.  A fresh hull carries RandomState 0, whose first
+// NextRandomUnitFloat is 5671/10011001 ~ 0.0006, below the phase-one 0.5 gate,
+// so ImproveRandomEquipment picks the equipped hull and grows its Armor.
+void test_ship_improve_items() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  ShipInfo* ship = state.ShipFor(player);
+  if (ship == nullptr) {
+    check(false, "make_state produced a player ship");
+    return;
+  }
+  const std::uint32_t hull =
+      state.AddItemObject(ScriptItemClass::kHull, k_item_type_hull);
+  ScriptItemObject* hull_obj = state.ItemObjectFor(hull);
+  hull_obj->weight = 100;
+  hull_obj->hull_points = 100;
+  hull_obj->owner = 2;  // oiHuman, inside the Maloc..Gaal owner range
+  hull_obj->cost = 1000;
+  ship->inventory.push_back(hull);
+  ship->equipped_hull = hull;
+  ship->random_state = 0;
+  state.galaxy_tech_level = 7;
+
+  Program program = make_program("r = ShipImproveItems(pl, 1);\n", state);
+  declare(program, {"r"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.run();
+
+  check_equal(program.variable("r").as_int(), 0, "ShipImproveItems answers 0");
+  check(hull_obj->armor > 0,
+        "ShipImproveItems improved the equipped hull's Armor");
+  check(state.CallCount("ShipImproveItems") == 1,
+        "ShipImproveItems records its call");
+}
+
+void test_ship_improve_items_zero_count() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  ShipInfo* ship = state.ShipFor(player);
+  if (ship == nullptr) {
+    check(false, "make_state produced a player ship");
+    return;
+  }
+  const std::uint32_t hull =
+      state.AddItemObject(ScriptItemClass::kHull, k_item_type_hull);
+  ScriptItemObject* hull_obj = state.ItemObjectFor(hull);
+  hull_obj->weight = 100;
+  hull_obj->hull_points = 100;
+  hull_obj->owner = 2;
+  hull_obj->cost = 1000;
+  ship->inventory.push_back(hull);
+  ship->equipped_hull = hull;
+  Program program = make_program("r = ShipImproveItems(pl, 0);\n", state);
+  declare(program, {"r"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.run();
+  check_equal(hull_obj->armor, 0,
+              "ShipImproveItems with count 0 leaves the hull untouched");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -3714,6 +3774,8 @@ int main() {
   test_micro_module_builtins();
   test_micro_module_text_builtins();
   test_equipment_special_builtins();
+  test_ship_improve_items();
+  test_ship_improve_items_zero_count();
   test_array_builtins();
 
   if (failures != 0) {
