@@ -87,6 +87,53 @@ std::int32_t hull_generated_cost(int capacity, int level,
   return round_and_truncate_to_tens(value);
 }
 
+double owner_fuel_price_factor(int owner) {
+  static constexpr double k_factors[8] = {0.7, 0.9, 1.0, 1.15,
+                                          1.3, 1.0, 1.0, 0.8};
+  return owner >= 0 && owner < 8 ? k_factors[owner] : 1.0;
+}
+
+namespace {
+
+std::int32_t level_squared_cost(double shape, int level, int owner) {
+  if (level < 1) {
+    level = 1;
+  }
+  return round_and_truncate_to_tens(shape * static_cast<double>(level * level) *
+                                    500.0 * owner_fuel_price_factor(owner));
+}
+
+} // namespace
+
+std::int32_t fuel_tanks_generated_cost(int weight, int level, int base_size,
+                                       int owner) {
+  if (base_size <= 0) {
+    return 0;
+  }
+  return level_squared_cost(static_cast<double>(weight) / base_size, level,
+                            owner);
+}
+
+std::int32_t engine_generated_cost(int weight, int level, int base_size,
+                                   int owner) {
+  if (weight <= 0 || base_size <= 0) {
+    return 0;
+  }
+  return level_squared_cost(
+      remap_clamped(static_cast<double>(base_size) / weight, 0.5, 2.0, 1.0, 2.0),
+      level, owner);
+}
+
+std::int32_t radar_generated_cost(int weight, int level, int base_size,
+                                  int owner) {
+  return engine_generated_cost(weight, level, base_size, owner);
+}
+
+std::int32_t scanner_generated_cost(int weight, int level, int base_size,
+                                    int owner) {
+  return engine_generated_cost(weight, level, base_size, owner);
+}
+
 std::int32_t faction_control_percent(int held, int total) {
   if (total <= 0) {
     return 0;

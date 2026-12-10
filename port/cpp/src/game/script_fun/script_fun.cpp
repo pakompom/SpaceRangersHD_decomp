@@ -403,19 +403,64 @@ std::uint32_t create_buy_ship(ScriptFunState& state, const PlanetInfo& planet,
           hull_object->cost / 100.0 * definition.cost_percent);
     }
   }
+  // C7: fuel/engine/radar/scanner items with their generated costs.
+  const int level = std::max(1, std::min(state.galaxy_tech_level, 8));
+  const int owner_index = static_cast<int>(owner);
+  const auto add_equipment = [&](std::uint32_t item_type, int item_weight,
+                                 int slot, std::int32_t item_cost) {
+    const std::uint32_t item =
+        state.AddItemObject(ScriptItemClass::kEquipment, item_type);
+    if (ScriptItemObject* object = state.ItemObjectFor(item)) {
+      object->weight = item_weight;
+      object->level = level;
+      object->owner = owner;
+      object->cost = item_cost;
+      object->equipped_flag = true;
+      object->assigned_slot = slot;
+    }
+    ship.inventory.push_back(item);
+  };
   const int fuel_size = static_cast<int>(
       std::lround(equipment.fuel_tanks_base_size *
                   equipment.k_size_factors[4]));
   if (fuel_size > 0) {
+    add_equipment(
+        static_cast<std::uint32_t>(k_item_type_fuel_tanks), fuel_size, 0,
+        srhd::game::economy::fuel_tanks_generated_cost(
+            fuel_size, level, equipment.fuel_tanks_base_size, owner_index));
     ship.fuel = fuel_size;
     ship.fuel_capacity = fuel_size;
   }
-  ship.engine = 1;
-  if (equipment.engine_jump[1] > 0) {
-    ship.jump_range = equipment.engine_jump[1];
+  const int engine_size = static_cast<int>(
+      std::lround(equipment.engine_base_size * equipment.k_size_factors[0]));
+  if (engine_size > 0) {
+    add_equipment(
+        static_cast<std::uint32_t>(k_item_type_engine), engine_size, 1,
+        srhd::game::economy::engine_generated_cost(
+            engine_size, level, equipment.engine_base_size, owner_index));
   }
-  if (equipment.engine_speed[1] > 0) {
-    ship.speed = equipment.engine_speed[1];
+  ship.engine = level;
+  if (equipment.engine_jump[level] > 0) {
+    ship.jump_range = equipment.engine_jump[level];
+  }
+  if (equipment.engine_speed[level] > 0) {
+    ship.speed = equipment.engine_speed[level];
+  }
+  const int radar_size = static_cast<int>(
+      std::lround(equipment.radar_base_size * equipment.k_size_factors[1]));
+  if (radar_size > 0) {
+    add_equipment(
+        static_cast<std::uint32_t>(k_item_type_radar), radar_size, 2,
+        srhd::game::economy::radar_generated_cost(
+            radar_size, level, equipment.radar_base_size, owner_index));
+  }
+  const int scanner_size = static_cast<int>(
+      std::lround(equipment.scanner_base_size * equipment.k_size_factors[1]));
+  if (scanner_size > 0) {
+    add_equipment(
+        static_cast<std::uint32_t>(k_item_type_scaner), scanner_size, 3,
+        srhd::game::economy::scanner_generated_cost(
+            scanner_size, level, equipment.scanner_base_size, owner_index));
   }
   return handle;
 }

@@ -50,6 +50,9 @@ HULL_SLOTS_SUMMARY = re.compile(
 HULL_SERIES_PICK = re.compile(
     r"^hull series pick: index -?[0-9]+ size [0-9]+$"
 )
+EQUIPMENT_COSTS_SUMMARY = re.compile(
+    r"^equipment costs: engine [0-9]+ radar [0-9]+$"
+)
 BUY_MARKER = "running buy ship creators"
 BUY_SUMMARY = ("buy ships: pirate type 3 ptype 0 transport type 2 ttype 1 "
                "warrior type 4 wtype 0")
@@ -193,6 +196,7 @@ EXPECTED_HEAD = [
     EQUIPMENT_SPAWN_SUMMARY,
     HULL_SERIES_PICK,
     HULL_SLOTS_SUMMARY,
+    EQUIPMENT_COSTS_SUMMARY,
     BUY_SUMMARY,
     BUY_RANGER_MARKER,
     BUY_RANGER_SUMMARY,

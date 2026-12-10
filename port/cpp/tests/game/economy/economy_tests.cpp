@@ -92,6 +92,22 @@ void test_hull_cost() {
         "hull cost grows with capacity");
 }
 
+void test_equipment_costs() {
+  using srhd::game::economy::engine_generated_cost;
+  using srhd::game::economy::fuel_tanks_generated_cost;
+  using srhd::game::economy::owner_fuel_price_factor;
+  using srhd::game::economy::radar_generated_cost;
+  using srhd::game::economy::scanner_generated_cost;
+  check(std::fabs(owner_fuel_price_factor(0) - 0.7) < 1e-9,
+        "Maloc fuel price factor");
+  check(std::fabs(owner_fuel_price_factor(4) - 1.3) < 1e-9,
+        "Gaal fuel price factor");
+  check(fuel_tanks_generated_cost(40, 1, 40, 0) == 350, "fuel cost");
+  check(engine_generated_cost(40, 1, 40, 0) == 460, "engine cost");
+  check(radar_generated_cost(40, 1, 40, 0) == 460, "radar cost");
+  check(scanner_generated_cost(40, 1, 40, 0) == 460, "scanner cost");
+}
+
 void test_faction_control() {
   check(faction_control_percent(2, 4) == 50, "2 of 4 is 50 percent");
   check(faction_control_percent(3, 4) == 75, "3 of 4 is 75 percent");
@@ -257,6 +273,7 @@ int main() {
   test_defaults();
   test_faction_control();
   test_hull_cost();
+  test_equipment_costs();
   test_ranger();
   test_caps_and_money();
   test_transport_pirate_reference();

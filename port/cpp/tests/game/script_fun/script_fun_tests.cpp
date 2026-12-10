@@ -29,6 +29,7 @@ using srhd::game::script_fun::k_hull_type_special;
 using srhd::game::script_fun::k_item_type_hull;
 using srhd::game::script_fun::k_owner_pirate;
 using srhd::game::script_fun::k_order_follow_ship;
+using srhd::game::script_fun::k_item_type_engine;
 using srhd::game::script_fun::k_order_jump;
 using srhd::game::script_fun::k_order_jump_hole;
 using srhd::game::script_fun::k_order_move;
@@ -4801,8 +4802,11 @@ void test_buy_ship_builtins() {
   ScriptFunState state;
   state.equipment.hull_base_size = 500;
   state.equipment.fuel_tanks_base_size = 40;
+  state.equipment.engine_base_size = 40;
   state.equipment.engine_jump[1] = 10;
   state.equipment.engine_speed[1] = 7;
+  state.equipment.radar_base_size = 30;
+  state.equipment.scanner_base_size = 30;
   srhd::game::config::HullSeriesDefinition test_series;
   test_series.system_name = "Test";
   test_series.allowed_owners = 0x1F;
@@ -4857,6 +4861,18 @@ void test_buy_ship_builtins() {
   check_equal(pirate_ship->engine, 1, "the engine level is one");
   check(state.ItemObjectFor(pirate_ship->equipped_hull)->cost > 0,
         "the hull carries a generated cost");
+  check_equal(pirate_ship->inventory.size(), 5u,
+              "hull, fuel, engine, radar and scanner fill the inventory");
+  bool engine_cost_ok = false;
+  for (const std::uint32_t handle : pirate_ship->inventory) {
+    const ScriptItemObject* item = state.ItemObjectFor(handle);
+    if (item != nullptr &&
+        item->item_type == static_cast<std::uint32_t>(k_item_type_engine) &&
+        item->cost > 0) {
+      engine_cost_ok = true;
+    }
+  }
+  check(engine_cost_ok, "the engine item carries a generated cost");
 
   Program nil_pirate = make_program("h = BuyPirate(0);", state);
   declare(nil_pirate, {"h"});

@@ -38,6 +38,19 @@ std::int32_t round_and_truncate_to_tens(double value);
 std::int32_t hull_generated_cost(int capacity, int level,
                                  const std::array<int, 11>& slot_counts);
 
+// OwnerInfo[*].FuelPriceFactor (aConst.pas:801), owners 0..7.
+double owner_fuel_price_factor(int owner);
+
+// CalculateGenerated{FuelTanks,Engine,Radar,Scaner}Cost (aItem.pas:2517-3014).
+std::int32_t fuel_tanks_generated_cost(int weight, int level, int base_size,
+                                       int owner);
+std::int32_t engine_generated_cost(int weight, int level, int base_size,
+                                   int owner);
+std::int32_t radar_generated_cost(int weight, int level, int base_size,
+                                  int owner);
+std::int32_t scanner_generated_cost(int weight, int level, int base_size,
+                                    int owner);
+
 // The four Buy* budgets (aPlanet.pas:3742-3852).  Each advances `seed` exactly as
 // the original's NextRandomUnitFloat/NextRandomIntRange calls do, in order.
 std::int32_t ranger_budget(const EconomyConfig& config, std::uint32_t& seed,

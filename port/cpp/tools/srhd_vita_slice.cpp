@@ -712,6 +712,27 @@ int main() {
                buy_transport != nullptr && buy_transport->equipped_hull != 0
                    ? buy_state.ItemObjectFor(buy_transport->equipped_hull)->cost
                    : 0);
+    int engine_cost = 0;
+    int radar_cost = 0;
+    if (buy_transport != nullptr) {
+      for (const std::uint32_t handle : buy_transport->inventory) {
+        const srhd::game::script_fun::ScriptItemObject* item =
+            buy_state.ItemObjectFor(handle);
+        if (item == nullptr) {
+          continue;
+        }
+        if (item->item_type ==
+            static_cast<std::uint32_t>(
+                srhd::game::script_fun::k_item_type_engine)) {
+          engine_cost = item->cost;
+        } else if (item->item_type ==
+                   static_cast<std::uint32_t>(
+                       srhd::game::script_fun::k_item_type_radar)) {
+          radar_cost = item->cost;
+        }
+      }
+    }
+    log_printf("equipment costs: engine %d radar %d", engine_cost, radar_cost);
     log_printf("buy ships: pirate type %u ptype %d transport type %u ttype %d "
                "warrior type %u wtype %d",
                buy_pirate != nullptr ? buy_pirate->type_id : 0u,
