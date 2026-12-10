@@ -916,6 +916,9 @@ class ScriptFunState {
   const ConstellationInfo* ConstellationFor(std::uint32_t handle) const;
   ConstellationInfo* FindConstellation(std::uint32_t id);
   const ConstellationInfo* FindConstellation(std::uint32_t id) const;
+  // D53: advances every ship's order one turn through srhd_game_travel (move,
+  // takeoff, land, follow); jump/hole/teleport stay put until the engine model.
+  void advance_ship_orders();
   // `ship` is a script handle; group_ships stores handles too.
   void SetGroupShip(std::int32_t group, std::uint32_t ship);
   void Tip(std::size_t index, bool shown);

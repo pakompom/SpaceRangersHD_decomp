@@ -362,7 +362,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/d51-hull-fragility-wiring-status.md`](d51-hull-fragility-wiring-status.md),
 достижения-заглушки и аксессоры (`GetAchievement*`, `TalkByAI`,
 `GetShipHomePlanet`, `ShipGroup`, `ShipInCurScript`) —
-[`docs/d52-achievements-misc-status.md`](d52-achievements-misc-status.md):
+[`docs/d52-achievements-misc-status.md`](d52-achievements-misc-status.md),
+мост перелётов и `OrderJumpHole` (`advance_ship_orders`) —
+[`docs/d53-travel-bridge-status.md`](d53-travel-bridge-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

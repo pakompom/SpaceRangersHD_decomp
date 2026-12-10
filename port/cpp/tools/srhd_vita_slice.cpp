@@ -1416,6 +1416,41 @@ int main() {
                misc.variable("g").as_int(), misc.variable("ins").as_int());
   }
 
+  // D53: advance_ship_orders steps a move to arrival and OrderJumpHole wires a
+  // hole jump.
+  log_message("running order advance");
+  {
+    using srhd::game::script_fun::k_order_move;
+    srhd::game::script_fun::ScriptFunState advance_state;
+    const std::uint32_t player = advance_state.AddShip(u"AdvPlayer");
+    advance_state.player_ship = player;
+    auto* ship = advance_state.ShipFor(player);
+    ship->x = 0;
+    ship->y = 0;
+    ship->speed = 10;
+    ship->order = k_order_move;
+    ship->order_destination_x = 30;
+    ship->order_destination_y = 0;
+    for (int step = 0; step < 3; ++step) {
+      advance_state.advance_ship_orders();
+    }
+    const int moved_x = ship->x;
+    const int cleared = ship->order == 0 ? 1 : 0;
+    const std::uint32_t star = advance_state.AddStar(u"AdvStar", 0, 0);
+    const std::uint32_t hole = advance_state.AddHole(star, 0);
+    advance_state.HoleFor(hole)->position1_x = 40.0f;
+    ship->star = static_cast<std::int32_t>(star);
+    ship->speed = 10;
+    const auto advance_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(advance_state);
+    srhd::script::Program jump("OrderJumpHole(pl, h);\n", advance_builtins);
+    jump.variables()["pl"] = srhd::script::Value::from_dword(player);
+    jump.variables()["h"] = srhd::script::Value::from_dword(hole);
+    jump.run();
+    log_printf("order advance: x %d cleared %d jump %d data %d", moved_x, cleared,
+               ship->order, ship->order_data);
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

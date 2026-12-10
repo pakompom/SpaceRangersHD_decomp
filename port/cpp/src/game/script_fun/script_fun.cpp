@@ -3,6 +3,7 @@
 #include "srhd/core/text.hpp"
 #include "srhd/game/config/micro_module.hpp"
 #include "srhd/game/space/position.hpp"
+#include "srhd/game/travel/travel.hpp"
 #include "srhd/script/builtins.hpp"
 #include "srhd/script/error.hpp"
 #include "srhd/script/value.hpp"
@@ -2485,6 +2486,46 @@ const ConstellationInfo* ScriptFunState::ConstellationFor(
              : nullptr;
 }
 
+void ScriptFunState::advance_ship_orders() {
+  for (ShipInfo& ship : ships) {
+    const int order = ship.order;
+    // Jump, hole and teleport wait for the engine's star/transit model.
+    if (order == k_order_none || order == k_order_jump ||
+        order == k_order_jump_hole || order == k_order_teleport) {
+      continue;
+    }
+    travel::ShipTravelState travel_ship;
+    travel_ship.position = {static_cast<float>(ship.x),
+                            static_cast<float>(ship.y)};
+    travel_ship.speed = ship.speed;
+    travel_ship.order = static_cast<travel::ShipOrder>(order);
+    travel_ship.order_data = ship.order_data;
+    travel_ship.order_destination = {ship.order_destination_x,
+                                     ship.order_destination_y};
+    travel_ship.current_star = ship.star;
+    travel_ship.fuel = ship.fuel;
+    travel::TravelTarget target;
+    if (const std::optional<space::PointF> point =
+            object_position(*this, ship.order_target)) {
+      target.point = *point;
+    }
+    travel::TravelStepContext context;
+    context.landing_radius = 1.0; // dock once the point is reached
+    travel::advance_ship_order(travel_ship, target, context);
+
+    ship.x = delphi_round(travel_ship.position.x);
+    ship.y = delphi_round(travel_ship.position.y);
+    if (travel_ship.order == travel::ShipOrder::kNone) {
+      ship.order = k_order_none;
+      ship.order_target = 0;
+      ship.order_absolute = false;
+    }
+    if (travel_ship.docked) {
+      ship.in_space = false;
+    }
+  }
+}
+
 ScriptItemInfo* ScriptFunState::ItemFor(std::uint32_t handle) {
   const ScriptObject* object = ObjectAt(handle);
   return object != nullptr && object->kind == ScriptObjectKind::kItem
@@ -4798,6 +4839,35 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     const ShipInfo* ship = resolve_ship(state, av[1]);
     if (ship != nullptr) {
       av[0] = Value::from_int(ship->in_script ? 1 : 0);
+    }
+  });
+
+  // D53 SF_OrderJumpHole(ship, hole[, absolute]): OrderJumpHole; the destination
+  // is the hole end that matches the ship's current star.
+  registry.add("OrderJumpHole", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "OrderJumpHole");
+    record_call(state, "OrderJumpHole");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    const HoleInfo* hole = state.HoleFor(arg_dword(av[2]));
+    if (ship == nullptr || hole == nullptr) {
+      return;
+    }
+    const bool absolute = argument_count(av) > 2 && arg_int(av[3]) != 0;
+    if (ship->speed <= 0) {
+      order_none(*ship);
+      return;
+    }
+    ship->order = k_order_jump_hole;
+    ship->order_target = hole->handle;
+    ship->order_absolute = absolute;
+    if (static_cast<std::uint32_t>(ship->star) == hole->star1) {
+      ship->order_destination_x = hole->position1_x;
+      ship->order_destination_y = hole->position1_y;
+      ship->order_data = 2;
+    } else {
+      ship->order_destination_x = hole->position2_x;
+      ship->order_destination_y = hole->position2_y;
+      ship->order_data = 0x10002u;
     }
   });
 

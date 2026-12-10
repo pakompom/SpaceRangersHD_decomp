@@ -121,6 +121,9 @@ HULLFRAG_SUMMARY = "hull fragility: suspect 94 loaded 1"
 # D52 gave the slice the inert achievements and small ship accessors.
 MISC_MARKER = "running achievements and misc"
 MISC_SUMMARY = "misc: talk 0 home 7 group 1 inscript 1"
+# D53 gave the slice the travel bridge and OrderJumpHole.
+ADVANCE_MARKER = "running order advance"
+ADVANCE_SUMMARY = "order advance: x 30 cleared 1 jump 4 data 2"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -188,6 +191,8 @@ EXPECTED_HEAD = [
     HULLFRAG_SUMMARY,
     MISC_MARKER,
     MISC_SUMMARY,
+    ADVANCE_MARKER,
+    ADVANCE_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

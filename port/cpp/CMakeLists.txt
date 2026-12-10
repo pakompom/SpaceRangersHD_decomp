@@ -219,7 +219,7 @@ add_library(srhd_game_script_fun STATIC
 )
 target_include_directories(srhd_game_script_fun PUBLIC include)
 target_compile_features(srhd_game_script_fun PUBLIC cxx_std_17)
-target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config srhd_game_space)
+target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config srhd_game_space srhd_game_travel)
 target_compile_options(srhd_game_script_fun PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_script_host STATIC

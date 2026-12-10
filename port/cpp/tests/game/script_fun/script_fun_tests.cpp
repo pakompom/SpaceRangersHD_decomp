@@ -28,6 +28,10 @@ using srhd::game::script_fun::GalaxyEventEntry;
 using srhd::game::script_fun::k_hull_type_special;
 using srhd::game::script_fun::k_item_type_hull;
 using srhd::game::script_fun::k_owner_pirate;
+using srhd::game::script_fun::k_order_follow_ship;
+using srhd::game::script_fun::k_order_jump_hole;
+using srhd::game::script_fun::k_order_move;
+using srhd::game::script_fun::k_order_takeoff;
 using srhd::game::script_fun::k_ship_type_pirate;
 using srhd::game::script_fun::k_screen_game_end;
 using srhd::game::script_fun::k_star_faction_coalition;
@@ -4418,6 +4422,58 @@ void test_achievements_and_misc() {
         "the achievement call is recorded as an inert no-op");
 }
 
+// D53 travel bridge: advance_ship_orders over move/takeoff/follow and OrderJumpHole.
+void test_ship_orders_advance() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  const std::uint32_t ally = state.AddShip(u"AdvAlly");
+  state.ShipFor(ally)->x = 100;
+  state.ShipFor(ally)->y = 0;
+  ShipInfo* ship = state.ShipFor(player);
+  ship->x = 0;
+  ship->y = 0;
+  ship->speed = 10;
+  ship->order = k_order_move;
+  ship->order_destination_x = 30;
+  ship->order_destination_y = 0;
+  state.advance_ship_orders();
+  check_equal(ship->x, 10, "the move advances by speed");
+  state.advance_ship_orders();
+  state.advance_ship_orders();
+  check_equal(ship->x, 30, "the move reaches the destination");
+  check_equal(ship->order, 0, "the move clears the order on arrival");
+
+  ship->order = k_order_takeoff;
+  state.advance_ship_orders();
+  check_equal(ship->order, 0, "a takeoff clears in one turn");
+
+  ship->x = 0;
+  ship->y = 0;
+  ship->speed = 5;
+  ship->order = k_order_follow_ship;
+  ship->order_target = ally;
+  state.advance_ship_orders();
+  check_equal(ship->x, 5, "follow moves toward the target");
+  check_equal(ship->order, k_order_follow_ship, "follow keeps its order");
+
+  // OrderJumpHole picks the hole end matching the ship's star.
+  const std::uint32_t star = state.AddStar(u"JumpStar", 0, 0);
+  const std::uint32_t hole = state.AddHole(star, 0);
+  state.HoleFor(hole)->position1_x = 40.0f;
+  state.HoleFor(hole)->position1_y = 0.0f;
+  ship->star = static_cast<std::int32_t>(star);
+  ship->speed = 10;
+  Program program = make_program("OrderJumpHole(pl, h);\n", state);
+  program.variables()["pl"] = Value::from_dword(player);
+  program.variables()["h"] = Value::from_dword(hole);
+  program.run();
+  check_equal(ship->order, k_order_jump_hole, "OrderJumpHole sets soJumpHole");
+  check_equal(ship->order_data, 2u, "the exit end sets OrderStateData 2");
+  check_equal(static_cast<std::int64_t>(ship->order_destination_x), 40,
+              "the destination is the matching hole end");
+  check_equal(ship->order_target, hole, "the hole is the order target");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4733,6 +4789,7 @@ int main() {
   test_quest_locations();
   test_hull_fragility();
   test_achievements_and_misc();
+  test_ship_orders_advance();
   test_array_builtins();
 
   if (failures != 0) {
