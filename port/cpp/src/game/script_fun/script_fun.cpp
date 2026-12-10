@@ -2706,6 +2706,33 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
   });
 
+  // SF_ShipRefit (aScriptFun.pas:12669): raises the ship's money to the third
+  // argument (clamped to 0..100000000), raises the equipped hull's weight and
+  // hull points to the second argument, and answers 1.  BuyEquipmentAtLocation
+  // and RefreshDerivedStats have no shop/derived-stats model in the port, so they
+  // are explicit no-ops here.
+  registry.add("ShipRefit", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipRefit");
+    record_call(state, "ShipRefit");
+    av[0] = Value::from_int(0);
+    ShipInfo& ship = require_ship(state, av[1], "ShipRefit");
+    if (argument_count(av) > 2) {
+      const int money_argument = arg_int(av[3]);
+      if (money_argument > ship.money) {
+        ship.money = std::max(0, std::min(money_argument, 100000000));
+      }
+    }
+    if (argument_count(av) > 1) {
+      const int target = arg_int(av[2]);
+      ScriptItemObject* hull = state.ItemObjectFor(ship.equipped_hull);
+      if (hull != nullptr && !hull->freed && hull->weight < target) {
+        hull->weight = target;
+        hull->hull_points = target;
+      }
+    }
+    av[0] = Value::from_int(1);
+  });
+
   registry.add("ShipStar", [&state](BuiltinArgumentList& av) {
     require_argc(argument_count(av), 1, "ShipStar");
     av[0] = Value::from_dword(static_cast<std::uint32_t>(

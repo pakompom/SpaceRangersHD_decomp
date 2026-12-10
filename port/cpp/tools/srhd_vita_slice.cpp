@@ -595,6 +595,36 @@ int main() {
   }
   sample_memory("galaxy_generated");
 
+  // B2: ShipRefit raises the money (clamped to 100000000) and the equipped
+  // hull's weight/hull points, and answers 1.
+  log_message("running ship refit");
+  {
+    srhd::game::script_fun::ScriptFunState refit_state;
+    const std::uint32_t refit_ship = refit_state.AddShip(u"RefitShip");
+    refit_state.player_ship = refit_ship;
+    const auto refit_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(refit_state);
+    srhd::script::Program refit(
+        "hull = CreateHull(2, 250, 3, 2);\n"
+        "AddItemToShip(ship, hull);\n"
+        "ShipMoney(ship, 1000);\n"
+        "a = ShipRefit(ship, 400, 200000000);\n",
+        refit_builtins);
+    for (const char* name : {"hull", "ship", "a"}) {
+      refit.variables()[name] = srhd::script::Value{};
+    }
+    refit.variables()["ship"] = srhd::script::Value::from_dword(refit_ship);
+    refit.run();
+    const srhd::game::script_fun::ShipInfo& refit_info =
+        *refit_state.FindShip(refit_ship);
+    const srhd::game::script_fun::ScriptItemObject* refit_hull =
+        refit_state.ItemObjectFor(refit_info.equipped_hull);
+    log_printf("ship refit: answer %d money %d weight %d",
+               refit.variable("a").as_int(), refit_info.money,
+               refit_hull != nullptr ? refit_hull->weight : 0);
+  }
+  sample_memory("ship_refit");
+
   // D28: the pair the plot scripts call.  PC_part1.scr, PC_part3.scr and
   // PC_fem_rangers.scr write BuildListOfMMByPriority(rewards, low, high) as a
   // statement, drop the count it answers and read rewards[i] back through

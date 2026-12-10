@@ -70,6 +70,7 @@
 | G3 (генерация галактики: планеты) | выполнено (модуль) | `docs/g3-planets-status.md`, `generation_tests` (VPK не менялся) |
 | G4 (мост генерации в ScriptFunState + слайс) | выполнено | `docs/g4-galaxy-bridge-status.md`, `galaxy_bridge_tests`, Vita3K-прогон |
 | B1 (экономика: поля и бюджеты) | выполнено (модуль) | `docs/b1-economy-status.md`, `economy_tests` (VPK не менялся) |
+| B2 (ShipRefit) | выполнено | `docs/b2-ship-refit-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

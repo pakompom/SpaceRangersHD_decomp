@@ -374,7 +374,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 генерация галактики, срез G4 (мост в ScriptFunState) —
 [`docs/g4-galaxy-bridge-status.md`](g4-galaxy-bridge-status.md),
 экономика, срез B1 (поля и бюджеты) —
-[`docs/b1-economy-status.md`](b1-economy-status.md):
+[`docs/b1-economy-status.md`](b1-economy-status.md),
+экономика, срез B2 (ShipRefit) —
+[`docs/b2-ship-refit-status.md`](b2-ship-refit-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 086 655 B | `311e616d765f76b189e28e717fae9064a0d56d5e3574535b0942f4679aecfcd7` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 087 826 B | `e9779a7d02878b05cca9dd667ed28b35ab34559e95f495c50ed6a75c2c409c9e` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -168,6 +168,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
   galaxiesectors 20 …`, все 73 звезды, 332 планеты и 20 созвездий с
   двусторонней согласованностью; `StarToCon`/`ConStars`/`SectorVisible`/
   `ConNear` отвечают по сгенерированному графу.
+- Срез B2 (`running ship refit`) поднимает деньги и корпус через `ShipRefit`:
+  `ship refit: answer 1 money 100000000 weight 400`.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

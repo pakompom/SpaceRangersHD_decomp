@@ -26,6 +26,8 @@ CONFIG_US_LINE = re.compile(r"^language configuration us [0-9]+$")
 # ConNear.  Star and sector handles are implementation-defined, so only the
 # counts and the boolean answers are pinned.
 GENERATION_MARKER = "generating galaxy"
+REFIT_MARKER = "running ship refit"
+REFIT_SUMMARY = "ship refit: answer 1 money 100000000 weight 400"
 GENERATION_SUMMARY = re.compile(
     r"^galaxy generation: stars 73 planets [0-9]+ sectors 20 galaxiesectors 20 "
     r"star0 [0-9]+ sector0 [0-9]+ stars0 [0-9]+ visible [01] near [01] "
@@ -156,6 +158,8 @@ EXPECTED_HEAD = [
     CONFIG_US_LINE,
     GENERATION_MARKER,
     GENERATION_SUMMARY,
+    REFIT_MARKER,
+    REFIT_SUMMARY,
     REWARD_MARKER,
     REWARD_SUMMARY,
     GALAXY_MARKER,

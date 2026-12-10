@@ -4723,6 +4723,65 @@ void test_mission_flag_builtins() {
 
 } // namespace
 
+void test_ship_refit() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  Program setup = make_program(
+      "hull = CreateHull(2, 250, 3, 2);\n"
+      "AddItemToShip(ship, hull);\n"
+      "ShipMoney(ship, 1000);\n",
+      state);
+  declare(setup, {"hull", "ship"});
+  setup.variables()["ship"] = Value::from_dword(player);
+  setup.run();
+  ShipInfo* ship = state.FindShip(player);
+  check(ship != nullptr, "ShipRefit resolves the ship");
+  const std::uint32_t hull = ship->equipped_hull;
+  check(hull != 0, "a hull is equipped for ShipRefit");
+  check_equal(state.ItemObjectFor(hull)->weight, 250, "the hull starts at 250");
+
+  Program bare = make_program("r = ShipRefit(ship);", state);
+  declare(bare, {"r", "ship"});
+  bare.variables()["ship"] = Value::from_dword(player);
+  bare.run();
+  check_equal(bare.variable("r").as_int(), 1, "ShipRefit answers 1");
+  check_equal(ship->money, 1000, "ShipRefit without money keeps money");
+  check_equal(state.ItemObjectFor(hull)->weight, 250,
+              "ShipRefit without a hull target keeps the hull");
+
+  Program lower = make_program("ShipRefit(ship, 100, 500);", state);
+  declare(lower, {"ship"});
+  lower.variables()["ship"] = Value::from_dword(player);
+  lower.run();
+  check_equal(ship->money, 1000, "a lower money argument is ignored");
+  check_equal(state.ItemObjectFor(hull)->weight, 250,
+              "a lower hull argument is ignored");
+
+  Program raise = make_program("ShipRefit(ship, 400, 200000000);", state);
+  declare(raise, {"ship"});
+  raise.variables()["ship"] = Value::from_dword(player);
+  raise.run();
+  check_equal(state.ItemObjectFor(hull)->weight, 400,
+              "a higher hull argument raises the weight");
+  check_equal(state.ItemObjectFor(hull)->hull_points, 400,
+              "the hull points follow the weight");
+  check_equal(ship->money, 100000000, "money clamps at 100000000");
+
+  Program negative = make_program("ShipRefit(ship, 500, -5);", state);
+  declare(negative, {"ship"});
+  negative.variables()["ship"] = Value::from_dword(player);
+  negative.run();
+  check_equal(state.ItemObjectFor(hull)->weight, 500,
+              "the hull keeps rising to 500");
+  check_equal(ship->money, 100000000, "a negative money argument is ignored");
+
+  check_equal(state.CallCount("ShipRefit"), 4, "ShipRefit records calls");
+
+  Program nil_ship = make_program("r = ShipRefit(0);", state);
+  declare(nil_ship, {"r"});
+  check(throws_script_error(nil_ship), "ShipRefit raises on a nil ship");
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -4763,6 +4822,7 @@ int main() {
   test_object_model_builtins();
   test_item_builtins();
   test_ship_containers();
+  test_ship_refit();
   test_planet_shop_storage();
   test_item_state_builtins();
   test_micro_module_builtins();
