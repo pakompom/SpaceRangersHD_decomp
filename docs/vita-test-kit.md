@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 076 212 B | `4bde1c2994f3d49d068b69bcd72229bbbdc87d72eb20ee56ede9c0531988398e` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 086 655 B | `311e616d765f76b189e28e717fae9064a0d56d5e3574535b0942f4679aecfcd7` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -163,6 +163,11 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Время строки `language configuration us …` в логе плавает от запуска к
   запуску; `verify_vita_run.py` сверяет только её форму, а суммарная цена
   загрузки видна в `load_us` perf-отчёта.
+- Срез G4 (`generating galaxy`) генерирует галактику один раз и применяет её
+  через мост: `galaxy generation: stars 73 planets 332 sectors 20
+  galaxiesectors 20 …`, все 73 звезды, 332 планеты и 20 созвездий с
+  двусторонней согласованностью; `StarToCon`/`ConStars`/`SectorVisible`/
+  `ConNear` отвечают по сгенерированному графу.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

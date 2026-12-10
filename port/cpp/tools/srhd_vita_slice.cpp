@@ -6,8 +6,10 @@
 #include "srhd/game/config/micro_module.hpp"
 #include "srhd/game/config/hull_fragility.hpp"
 #include "srhd/game/config/weapon_info.hpp"
+#include "srhd/game/galaxy/generation.hpp"
 #include "srhd/game/runtime/galaxy_runtime.hpp"
 #include "srhd/game/script/scr.hpp"
+#include "srhd/game/script_fun/bridge.hpp"
 #include "srhd/game/script_fun/script_fun.hpp"
 #include "srhd/game/script_host/script_host.hpp"
 #include "srhd/package_reader.hpp"
@@ -552,6 +554,46 @@ int main() {
    }
 
   sample_memory("configuration_loaded");
+
+  // G4: generate the galaxy once and apply it through the bridge, then read the
+  // graph back through the galaxy/sector bindings.
+  log_message("generating galaxy");
+  {
+    srhd::game::script_fun::ScriptFunState generated_state;
+    const srhd::game::galaxy::GenerationConfig generation_config;
+    const srhd::game::galaxy::GeneratedGalaxy generated_galaxy =
+        srhd::game::galaxy::generate_galaxy(123456, generation_config);
+    srhd::game::script_fun::apply_generated_galaxy(generated_state,
+                                                   generated_galaxy);
+    const auto generated_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(generated_state);
+    srhd::script::Program generation(
+        "sc = GalaxySectors();\n"
+        "s0 = GalaxyStar(0);\n"
+        "c0 = StarToCon(s0);\n"
+        "n0 = ConStars(c0);\n"
+        "v0 = SectorVisible(c0);\n"
+        "nr = ConNear(c0, GalaxySectors(1));\n",
+        generated_builtins);
+    for (const char* name : {"sc", "s0", "c0", "n0", "v0", "nr"}) {
+      generation.variables()[name] = srhd::script::Value{};
+    }
+    generation.run();
+    log_printf(
+        "galaxy generation: stars %u planets %u sectors %d galaxiesectors %d "
+        "star0 %d sector0 %d stars0 %d visible %d near %d main_pirate %u",
+        static_cast<unsigned int>(generated_state.stars.size()),
+        static_cast<unsigned int>(generated_state.planets.size()),
+        static_cast<int>(generated_state.constellations.size()),
+        generation.variable("sc").as_int(),
+        generation.variable("s0").as_int(),
+        generation.variable("c0").as_int(),
+        generation.variable("n0").as_int(),
+        generation.variable("v0").as_int(),
+        generation.variable("nr").as_int(),
+        generated_state.main_pirate_planet);
+  }
+  sample_memory("galaxy_generated");
 
   // D28: the pair the plot scripts call.  PC_part1.scr, PC_part3.scr and
   // PC_fem_rangers.scr write BuildListOfMMByPriority(rewards, low, high) as a

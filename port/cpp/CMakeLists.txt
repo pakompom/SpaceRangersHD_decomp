@@ -223,10 +223,11 @@ target_compile_options(srhd_game_generation PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_script_fun STATIC
   src/game/script_fun/script_fun.cpp
+  src/game/script_fun/bridge.cpp
 )
 target_include_directories(srhd_game_script_fun PUBLIC include)
 target_compile_features(srhd_game_script_fun PUBLIC cxx_std_17)
-target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config srhd_game_space srhd_game_travel)
+target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config srhd_game_space srhd_game_travel srhd_game_generation)
 target_compile_options(srhd_game_script_fun PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_script_host STATIC
@@ -340,6 +341,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(generation_tests PRIVATE srhd_game_generation)
   target_compile_options(generation_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME generation_tests COMMAND generation_tests)
+
+  add_executable(galaxy_bridge_tests tests/game/script_fun/bridge_tests.cpp)
+  target_link_libraries(galaxy_bridge_tests PRIVATE srhd_game_script_fun srhd_script)
+  target_compile_options(galaxy_bridge_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME galaxy_bridge_tests COMMAND galaxy_bridge_tests)
 
   add_executable(galaxy_tests tests/game/galaxy/galaxy_tests.cpp)
   target_link_libraries(galaxy_tests PRIVATE srhd_game_galaxy)

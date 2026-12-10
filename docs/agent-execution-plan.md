@@ -370,7 +370,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 генерация галактики, срез G2 (созвездия) —
 [`docs/g2-constellations-status.md`](g2-constellations-status.md),
 генерация галактики, срез G3 (планеты) —
-[`docs/g3-planets-status.md`](g3-planets-status.md):
+[`docs/g3-planets-status.md`](g3-planets-status.md),
+генерация галактики, срез G4 (мост в ScriptFunState) —
+[`docs/g4-galaxy-bridge-status.md`](g4-galaxy-bridge-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
