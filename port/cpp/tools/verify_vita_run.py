@@ -108,6 +108,9 @@ TALK_SUMMARY = "talk partners: type 3 wealth 100 partners 1 talk 1"
 # D47 gave the slice the game-date formatter.
 DATE_MARKER = "running game date"
 DATE_SUMMARY = "game date: 1 December 3301"
+# D48 gave the slice StartTextQuest and StateIs.
+TEXTQUEST_MARKER = "running text quest and state"
+TEXTQUEST_SUMMARY = "text quest: count 1 state 1"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -167,6 +170,8 @@ EXPECTED_HEAD = [
     TALK_SUMMARY,
     DATE_MARKER,
     DATE_SUMMARY,
+    TEXTQUEST_MARKER,
+    TEXTQUEST_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

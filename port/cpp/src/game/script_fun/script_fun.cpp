@@ -4546,6 +4546,51 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_string(format_game_turn_date(state, arg_int(av[1])));
   });
 
+  // D48 text quests and script states.  StartTextQuest enqueues a text quest and
+  // flags the current script's status; StateIs compares a ship's active script
+  // state name.
+
+  // SF_StartTextQuest([name, successCaption, failureCaption]): no arguments
+  // returns the queue size; otherwise it appends one entry, sets GQuestStatus = 1
+  // and returns 1.
+  registry.add("StartTextQuest", [&state](BuiltinArgumentList& av) {
+    record_call(state, "StartTextQuest");
+    if (argument_count(av) == 0) {
+      av[0] = Value::from_int(static_cast<int>(state.queued_text_quests.size()));
+      return;
+    }
+    QueuedTextQuest quest;
+    quest.name = ToUtf16(arg_text(av[1]));
+    if (argument_count(av) > 1) {
+      quest.success_caption = ToUtf16(arg_text(av[2]));
+    }
+    if (argument_count(av) > 2) {
+      quest.failure_caption = ToUtf16(arg_text(av[3]));
+    }
+    state.queued_text_quests.push_back(std::move(quest));
+    state.gquest_status = 1;
+    av[0] = Value::from_int(1);
+  });
+
+  // SF_StateIs(ship, state...): 1 when the ship's script state name matches any
+  // argument.
+  registry.add("StateIs", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "StateIs");
+    record_call(state, "StateIs");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr || ship->script_state_name.empty()) {
+      return;
+    }
+    const int argc = static_cast<int>(argument_count(av));
+    for (int i = 2; i <= argc; ++i) {
+      if (ship->script_state_name == ToUtf16(arg_text(av[i]))) {
+        av[0] = Value::from_int(1);
+        return;
+      }
+    }
+  });
+
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is
   // round-half-to-even, so std::nearbyint matches it.  A hull without weight
   // data reports no damage.

@@ -1297,6 +1297,29 @@ int main() {
     log_printf("game date: %s", dates.variable("d").as_string().c_str());
   }
 
+  // D48: StartTextQuest queue and StateIs.
+  log_message("running text quest and state");
+  {
+    srhd::game::script_fun::ScriptFunState tq_state;
+    const std::uint32_t player = tq_state.AddShip(u"TQPlayer");
+    tq_state.player_ship = player;
+    tq_state.ShipFor(player)->script_state_name = u"MS_Begin_StarMap";
+    const auto tq_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(tq_state);
+    srhd::script::Program tq(
+        "StartTextQuest('Prison');\n"
+        "q = StartTextQuest();\n"
+        "s = StateIs(pl, 'MS_Begin_StarMap');\n",
+        tq_builtins);
+    for (const char* name : {"q", "s", "pl"}) {
+      tq.variables()[name] = srhd::script::Value{};
+    }
+    tq.variables()["pl"] = srhd::script::Value::from_dword(player);
+    tq.run();
+    log_printf("text quest: count %d state %d", tq.variable("q").as_int(),
+               tq.variable("s").as_int());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

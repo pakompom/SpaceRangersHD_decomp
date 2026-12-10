@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 053 978 B | `2fe30488d8654930d6d06f127c67abf00360b6d1e0afd91ec1795867806475e6` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 056 481 B | `54828193a75556734a9c80f658c0a2abf28737cfb85a9a1f73ebeb9fdd00918a` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -89,6 +89,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    talk partners: type 3 wealth 100 partners 1 talk 1
    running game date
    game date: 1 December 3301
+   running text quest and state
+   text quest: count 1 state 1
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

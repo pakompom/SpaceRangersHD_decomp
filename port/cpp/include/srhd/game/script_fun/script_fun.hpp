@@ -461,6 +461,8 @@ struct ShipInfo {
   bool no_drop = false;             // Ship.NoDrop
   bool no_scan = false;             // Ship.NoScan
   bool no_talk = false;             // Ship.NoTalk
+  // D48: the ship's active script state name, which StateIs compares against.
+  std::u16string script_state_name; // TScriptShip.State.Name
   bool in_fear = false;             // Ship.InFear, read by ShipInFear (D34)
   // D35: TShip.PilotRace and TRuins.NoLanding.
   std::uint8_t pilot_race = 0;      // TShip.PilotRace
@@ -637,6 +639,15 @@ struct ConstellationInfo {
   std::uint8_t home_distance_tier = 3;  // TConstellation.HomeDistanceTier
 };
 
+// A queued text quest from StartTextQuest: the player-facing name, the success
+// and failure captions, and (in the original) the owning script.  The port has no
+// text-quest runtime, so entries accumulate without being run.
+struct QueuedTextQuest {
+  std::u16string name;
+  std::u16string success_caption;
+  std::u16string failure_caption;
+};
+
 // Ether (player bubble) record.  Mirrors the TMessagePlayer subset that
 // SF_Ether/SF_EtherState/SF_EtherIdDelete read and write.
 struct EtherEntry {
@@ -726,6 +737,9 @@ class ScriptFunState {
   std::array<std::u16string, 12> month_names{
       u"January", u"February", u"March",     u"April",   u"May",      u"June",
       u"July",    u"August",   u"September", u"October", u"November", u"December"};
+  // D48: the StartTextQuest queue and the current script's GQuestStatus.
+  std::vector<QueuedTextQuest> queued_text_quests;
+  std::int32_t gquest_status = 0;
 
   // D19 tabular tables.  The port ships no localization or difficulty data, so
   // goods_market carries the eight GoodsMarket rows of source/game/aConst.pas

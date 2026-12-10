@@ -4242,6 +4242,41 @@ void test_game_date() {
              "turn 4000 is 17 February 3310");
 }
 
+// D48 StartTextQuest queue and StateIs state-name matching.
+void test_text_quest_and_state() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  state.ShipFor(player)->script_state_name = u"MS_Begin_StarMap";
+
+  Program program = make_program(
+      "q0 = StartTextQuest();\n"
+      "a = StartTextQuest('Prison', 'ok', 'fail');\n"
+      "b = StartTextQuest('X');\n"
+      "q2 = StartTextQuest();\n"
+      "s1 = StateIs(pl, 'Other', 'MS_Begin_StarMap');\n"
+      "s2 = StateIs(pl, 'Nope');\n",
+      state);
+  declare(program, {"q0", "a", "b", "q2", "s1", "s2"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.run();
+
+  check_equal(program.variable("q0").as_int(), 0, "the queue starts empty");
+  check_equal(program.variable("a").as_int(), 1, "StartTextQuest answers 1 on push");
+  check_equal(program.variable("b").as_int(), 1, "a second push also answers 1");
+  check_equal(program.variable("q2").as_int(), 2, "the queue holds two entries");
+  check_equal(state.gquest_status, 1, "StartTextQuest raises GQuestStatus");
+  check(state.queued_text_quests.size() == 2 &&
+            state.queued_text_quests[0].name == u"Prison" &&
+            state.queued_text_quests[0].success_caption == u"ok" &&
+            state.queued_text_quests[0].failure_caption == u"fail" &&
+            state.queued_text_quests[1].name == u"X",
+        "the queue stores the name and captions");
+  check_equal(program.variable("s1").as_int(), 1,
+              "StateIs matches a listed state name");
+  check_equal(program.variable("s2").as_int(), 0,
+              "StateIs answers 0 when none matches");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4553,6 +4588,7 @@ int main() {
   test_truce();
   test_talk_wealth_partners();
   test_game_date();
+  test_text_quest_and_state();
   test_array_builtins();
 
   if (failures != 0) {
