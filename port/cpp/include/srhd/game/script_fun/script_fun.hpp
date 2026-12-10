@@ -3,6 +3,7 @@
 #include "srhd/game/config/micro_module.hpp"
 #include "srhd/game/config/weapon_info.hpp"
 #include "srhd/game/config/equipment_config.hpp"
+#include "srhd/game/config/hull_series.hpp"
 #include "srhd/game/economy/economy.hpp"
 #include "srhd/game/item/fragility.hpp"
 #include "srhd/script/builtins.hpp"
@@ -847,6 +848,7 @@ class ScriptFunState {
   // D-B1: the economy fields and spawn counters the Buy* creators use.
   economy::EconomyConfig economy;        // TGalaxy economy fields
   config::EquipmentConfig equipment;     // C2: Items.* sizes for ship spawns
+  config::HullSeriesTable hull_series;   // C3: HullType table for spawns
   std::uint32_t transport_count = 0;     // TGalaxy.TransportCount
   std::uint32_t ranger_count = 0;        // TGalaxy.RangerCount
   std::uint32_t days_since_last_npc_ship_spawn = 0;  // per-star spawn counter

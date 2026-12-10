@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 102 541 B | `d23130f02998b428870bc07d6e7471fee7b2ea9db3f1d023c6e0571ff42becee` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 115 852 B | `31f2846ff1e4cd61486ff1352943c2ecaa8d3814bfddafd6b73ed14fee02168d` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -184,6 +184,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
   radar 30 scanner 30 hook 40`).
 - Срез C2 (`equipment spawn`): корабль получает корпус/топливо/двигатель —
   `equipment spawn: hull 350 fuel 20 engine 1 jump 17`.
+- Срез C3: `HullType` из `Lang.dat` (**89** серий), `select_hull_series`;
+  лог `hull series: count 89`.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

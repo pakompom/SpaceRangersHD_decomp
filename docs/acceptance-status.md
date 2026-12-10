@@ -79,6 +79,7 @@
 | T4 (ShipCanJump/ShipFreeFlight) | выполнено | `docs/t4-can-jump-free-flight-status.md`, `script_fun_tests`, Vita3K-прогон |
 | C1 (конфиг оборудования `Items.*`) | выполнено | `docs/c1-equipment-config-status.md`, `equipment_config_tests`, Vita3K-прогон |
 | C2 (экипировка по размерам) | выполнено | `docs/c2-equipment-spawn-status.md`, `script_fun_tests`, Vita3K-прогон |
+| C3 (серии корпусов) | выполнено | `docs/c3-hull-series-status.md`, `hull_series_tests`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

@@ -4803,6 +4803,12 @@ void test_buy_ship_builtins() {
   state.equipment.fuel_tanks_base_size = 40;
   state.equipment.engine_jump[1] = 10;
   state.equipment.engine_speed[1] = 7;
+  srhd::game::config::HullSeriesDefinition test_series;
+  test_series.system_name = "Test";
+  test_series.allowed_owners = 0x1F;
+  test_series.allowed_ship_types = 0x3FF;
+  test_series.probability_weight = 1;
+  state.hull_series.series.push_back(test_series);
   const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
   const auto add_planet = [&state, star](std::uint32_t owner, int race,
                                          std::uint32_t seed) {
@@ -4894,6 +4900,8 @@ void test_buy_ship_builtins() {
               "a transport hull uses HullBaseSize * 1.0");
   check_equal(state.ItemObjectFor(tb->equipped_hull)->weight, 350,
               "a liner hull uses HullBaseSize * 0.7");
+  check_equal(state.ItemObjectFor(ta->equipped_hull)->hull_series, 0,
+              "the hull takes a series from the HullType table");
   check_equal(state.transport_count, 4u, "BuyTransport counts four ships");
   check_equal(state.PlanetFor(transport_planet)->home_transport_count, 4,
               "BuyTransport counts home transports");

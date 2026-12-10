@@ -519,6 +519,7 @@ int main() {
   std::vector<srhd::game::config::WeaponInfoTemplate> weapon_infos;
   std::optional<srhd::game::item::HullFragilityTables> hull_tables;
   std::optional<srhd::game::config::EquipmentConfig> equipment_config;
+  std::optional<srhd::game::config::HullSeriesTable> hull_series_table;
   {
     log_message("loading language configuration");
     const std::uint64_t config_start_us = sceKernelGetProcessTimeWide();
@@ -540,6 +541,7 @@ int main() {
           language, fragility_modules);
       equipment_config =
           srhd::game::config::load_equipment_config(language);
+      hull_series_table = srhd::game::config::load_hull_series(language);
       sample_memory("configuration_tree_live");
       log_printf(
           "language configuration: checksum %d blocks %u micro modules %u "
@@ -560,6 +562,10 @@ int main() {
           equipment_config.has_value() ? equipment_config->scanner_base_size : 0,
           equipment_config.has_value() ? equipment_config->cargo_hook_base_size
                                        : 0);
+      log_printf("hull series: count %d",
+                 hull_series_table.has_value()
+                     ? static_cast<int>(hull_series_table->series.size())
+                     : 0);
     } catch (const std::exception& error) {
       log_printf("language configuration failed: %s", error.what());
     }
@@ -648,6 +654,9 @@ int main() {
     const std::uint32_t buy_star = buy_state.AddStar(u"BuyStar", 10, 20);
     if (equipment_config.has_value()) {
       buy_state.equipment = *equipment_config;
+    }
+    if (hull_series_table.has_value()) {
+      buy_state.hull_series = *hull_series_table;
     }
     const std::uint32_t buy_planet = buy_state.AddPlanet(u"BuyPlanet");
     srhd::game::script_fun::PlanetInfo* buy_planet_info =

@@ -184,6 +184,7 @@ target_compile_options(srhd_game_script_scr PRIVATE -Wall -Wextra -Wpedantic)
 add_library(srhd_game_config STATIC
   src/game/config/equipment_config.cpp
   src/game/config/hull_fragility.cpp
+  src/game/config/hull_series.cpp
   src/game/config/micro_module.cpp
   src/game/config/names.cpp
   src/game/config/weapon_info.cpp
@@ -339,6 +340,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(micro_module_tests PRIVATE srhd_game_config)
   target_compile_options(micro_module_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME micro_module_tests COMMAND micro_module_tests)
+
+  add_executable(hull_series_tests tests/game/config/hull_series_tests.cpp)
+  target_link_libraries(hull_series_tests PRIVATE srhd_game_config)
+  target_compile_options(hull_series_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME hull_series_tests COMMAND hull_series_tests)
 
   add_executable(equipment_config_tests
     tests/game/config/equipment_config_tests.cpp)
