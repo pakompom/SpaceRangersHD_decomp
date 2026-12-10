@@ -1046,6 +1046,47 @@ int main() {
                holes.variable("m").as_string().c_str());
   }
 
+  // D39: ship orders.  ShipOrder/OrderFollowShip/OrderMove write the order fields
+  // and ShipIsTakeoff/OrderObj/ShipTurnBeforeEndOrder read them.
+  log_message("running ship orders");
+  {
+    srhd::game::script_fun::ScriptFunState order_state;
+    const std::uint32_t player = order_state.AddShip(u"OrderPlayer");
+    const std::uint32_t target = order_state.AddShip(u"OrderTarget");
+    order_state.player_ship = player;
+    auto* ship = order_state.ShipFor(player);
+    ship->x = 0;
+    ship->y = 0;
+    ship->speed = 9;
+    const auto order_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(order_state);
+    srhd::script::Program orders(
+        "ShipOrder(pl, 5);\n"
+        "takeoff = ShipIsTakeoff(pl);\n"
+        "OrderFollowShip(pl, px, 0, 0);\n"
+        "follow = ShipOrder(pl);\n"
+        "target = ShipOrderObj(pl);\n"
+        "OrderMove(pl, 30, 40, 1);\n"
+        "move = ShipOrder(pl);\n"
+        "x = ShipOrder(pl, 'X');\n"
+        "turn = ShipTurnBeforeEndOrder(pl);\n",
+        order_builtins);
+    for (const char* name :
+         {"takeoff", "follow", "target", "move", "x", "turn", "pl", "px"}) {
+      orders.variables()[name] = srhd::script::Value{};
+    }
+    orders.variables()["pl"] = srhd::script::Value::from_dword(player);
+    orders.variables()["px"] = srhd::script::Value::from_dword(target);
+    orders.run();
+    log_printf("ship orders: takeoff %d follow %d target %d move %d x %d turn %d",
+               orders.variable("takeoff").as_int(),
+               orders.variable("follow").as_int(),
+               orders.variable("target").as_dword(),
+               orders.variable("move").as_int(),
+               static_cast<int>(orders.variable("x").as_float()),
+               orders.variable("turn").as_int());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

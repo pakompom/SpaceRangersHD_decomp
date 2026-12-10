@@ -708,6 +708,48 @@ std::optional<space::PointF> object_position(const ScriptFunState& state,
   }
 }
 
+// TShip.OrderNone(False): clears the order, its target and the absolute flag, and
+// leaves OrderDestination and OrderStateData alone.
+void order_none(ShipInfo& ship) {
+  ship.order = k_order_none;
+  ship.order_target = 0;
+  ship.order_absolute = false;
+}
+
+// TShip.EstimateOrderTravelTurns (aShip.pas:3362), the turn estimate
+// ShipTurnBeforeEndOrder answers.  A move/jump measures to OrderDestination, a
+// land/follow to the target's current position; any other order is 0.
+int estimate_order_travel_turns(const ScriptFunState& state,
+                                const ShipInfo& ship) {
+  const double divisor =
+      static_cast<double>(ship.speed) + 1.0 <= 0.0
+          ? 1.0
+          : static_cast<double>(ship.speed) + 1.0;
+  const space::PointF position{static_cast<float>(ship.x),
+                               static_cast<float>(ship.y)};
+  switch (ship.order) {
+  case k_order_move:
+  case k_order_jump:
+  case k_order_jump_hole: {
+    const space::PointF destination{ship.order_destination_x,
+                                    ship.order_destination_y};
+    return delphi_round(space::point_distance(destination, position) / divisor) +
+           1;
+  }
+  case k_order_land:
+  case k_order_follow_ship: {
+    const std::optional<space::PointF> target =
+        object_position(state, ship.order_target);
+    if (!target) {
+      return 0;
+    }
+    return delphi_round(space::point_distance(*target, position) / divisor) + 1;
+  }
+  default:
+    return 0;
+  }
+}
+
 void refresh_goods_prices(PlanetGoodsSlot& goods, float price_state) {
   goods.price_state = price_state;
   goods.purchase_price = delphi_round(price_state);
@@ -3059,6 +3101,9 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
     ship->landing_target = static_cast<std::int32_t>(arg_dword(av[2]));
     ship->landing_absolute = argument_count(av) >= 3 && arg_int(av[3]) != 0;
+    ship->order = k_order_land;
+    ship->order_target = arg_dword(av[2]);
+    ship->order_absolute = ship->landing_absolute;
   });
 
   // SF_OrderNone: Ship.OrderNone(False) cancels a queued landing order.
@@ -3071,6 +3116,7 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
     ship->landing_target = -1;
     ship->landing_absolute = false;
+    order_none(*ship);
   });
 
   // SF_ShipFuelLow: the fuel tank is low while Fuel < Capacity.  The port has
@@ -3691,6 +3737,144 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     if (argument_count(av) > 1) {
       hole->arcade_map_name = ToUtf16(arg_text(av[2]));
     }
+  });
+
+  // D39 order builtins.  The order setters write the TShip order fields; the
+  // getters read them.  None of this runs the turn engine, so an order stays put
+  // until a script changes it.
+
+  // SF_ShipIsTakeoff(ship): Order = soTakeoff.
+  registry.add("ShipIsTakeoff", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipIsTakeoff");
+    record_call(state, "ShipIsTakeoff");
+    ShipInfo& ship = require_ship(state, av[1], "ShipIsTakeoff");
+    av[0] = Value::from_int(ship.order == k_order_takeoff ? 1 : 0);
+  });
+
+  // SF_OrderFollowShip(ship, target[, mode, absolute]): OrderNone then follow.
+  registry.add("OrderFollowShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "OrderFollowShip");
+    record_call(state, "OrderFollowShip");
+    if (arg_dword(av[1]) == 0 || arg_dword(av[2]) == 0) {
+      return;
+    }
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const int mode = argument_count(av) > 2 ? arg_int(av[3]) : 0;
+    const bool absolute = argument_count(av) > 3 && arg_int(av[4]) != 0;
+    order_none(*ship);
+    ship->order = k_order_follow_ship;
+    ship->order_target = arg_dword(av[2]);
+    ship->order_data = static_cast<std::uint32_t>(mode) & 0xFFFFu;
+    ship->order_absolute = absolute;
+  });
+
+  // SF_ShipOrder(ship[, value | 'X'/'Y'[, v]]): the order, or the destination
+  // coordinate when the key is 'X' or 'Y'.
+  registry.add("ShipOrder", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipOrder");
+    record_call(state, "ShipOrder");
+    ShipInfo& ship = require_ship(state, av[1], "ShipOrder");
+    if (argument_count(av) > 1 && av[2].kind() == ValueKind::String) {
+      const std::string key = av[2].as_string();
+      if (key == "X") {
+        av[0] = Value::from_float(ship.order_destination_x);
+        if (argument_count(av) > 2) {
+          ship.order_destination_x = static_cast<float>(av[3].as_float());
+        }
+        return;
+      }
+      if (key == "Y") {
+        av[0] = Value::from_float(ship.order_destination_y);
+        if (argument_count(av) > 2) {
+          ship.order_destination_y = static_cast<float>(av[3].as_float());
+        }
+        return;
+      }
+      throw ScriptError("Error.Script ShipOrder - unknown key " + key);
+    }
+    av[0] = Value::from_int(ship.order);
+    if (argument_count(av) > 1) {
+      ship.order = arg_int(av[2]);
+    }
+  });
+
+  // SF_ShipOrderData1/ShipOrderData2(ship[, v]): the low/high word of
+  // OrderStateData, preserving the other half on write.
+  registry.add("ShipOrderData1", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipOrderData1");
+    record_call(state, "ShipOrderData1");
+    ShipInfo& ship = require_ship(state, av[1], "ShipOrderData1");
+    const std::uint32_t data = ship.order_data;
+    av[0] = Value::from_int(static_cast<std::int32_t>(data & 0xFFFFu));
+    if (argument_count(av) > 1) {
+      ship.order_data = (data & 0xFFFF0000u) |
+                        (static_cast<std::uint32_t>(arg_int(av[2])) & 0xFFFFu);
+    }
+  });
+
+  registry.add("ShipOrderData2", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipOrderData2");
+    record_call(state, "ShipOrderData2");
+    ShipInfo& ship = require_ship(state, av[1], "ShipOrderData2");
+    const std::uint32_t data = ship.order_data;
+    av[0] = Value::from_int(static_cast<std::int32_t>(data >> 16));
+    if (argument_count(av) > 1) {
+      ship.order_data = (data & 0xFFFFu) |
+                        ((static_cast<std::uint32_t>(arg_int(av[2])) & 0xFFFFu)
+                         << 16);
+    }
+  });
+
+  // SF_ShipOrderObj(ship[, obj]): OrderTarget.
+  registry.add("ShipOrderObj", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipOrderObj");
+    record_call(state, "ShipOrderObj");
+    av[0] = Value::from_dword(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_dword(ship->order_target);
+    if (argument_count(av) > 1) {
+      ship->order_target = arg_dword(av[2]);
+    }
+  });
+
+  // SF_OrderMove(ship, x, y[, absolute]): a move to the coordinate, or OrderNone
+  // when the ship has no positive speed.  The place form needs TScriptPlace
+  // geometry the port does not model, and no corpus call uses it.
+  registry.add("OrderMove", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "OrderMove");
+    record_call(state, "OrderMove");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    if (argument_count(av) > 2) {
+      if (ship->speed <= 0) {
+        order_none(*ship);
+        return;
+      }
+      const bool absolute = argument_count(av) > 3 && arg_int(av[4]) != 0;
+      ship->order = k_order_move;
+      ship->order_destination_x = static_cast<float>(arg_int(av[2]));
+      ship->order_destination_y = static_cast<float>(arg_int(av[3]));
+      ship->order_absolute = absolute;
+      ship->order_target = 0;
+      return;
+    }
+    throw ScriptError("Error.Script OrderMove invalid place");
+  });
+
+  // SF_ShipTurnBeforeEndOrder(ship): EstimateOrderTravelTurns.
+  registry.add("ShipTurnBeforeEndOrder", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipTurnBeforeEndOrder");
+    record_call(state, "ShipTurnBeforeEndOrder");
+    ShipInfo& ship = require_ship(state, av[1], "ShipTurnBeforeEndOrder");
+    av[0] = Value::from_int(estimate_order_travel_turns(state, ship));
   });
 
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is

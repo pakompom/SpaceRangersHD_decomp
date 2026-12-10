@@ -240,6 +240,16 @@ inline constexpr std::uint32_t k_ship_type_pirate = 3;  // stPirate
 // D37: the ship types ShipInPrison branches on.
 inline constexpr std::int32_t k_ship_type_ranger = 1;  // stRanger
 
+// D39: TShipOrder, matching simulation::ShipOrder.  ShipInfo::order stores the
+// raw value so ShipOrder can write any byte, as the original does.
+inline constexpr std::int32_t k_order_none = 0;
+inline constexpr std::int32_t k_order_move = 1;
+inline constexpr std::int32_t k_order_land = 2;
+inline constexpr std::int32_t k_order_jump = 3;
+inline constexpr std::int32_t k_order_jump_hole = 4;
+inline constexpr std::int32_t k_order_takeoff = 5;
+inline constexpr std::int32_t k_order_follow_ship = 6;
+inline constexpr std::int32_t k_order_teleport = 7;
 // CoalitionRankPointThresholds and PirateRankPointThresholds of
 // source/game/aConst.pas:1076, the point totals ShipNextRankPoints and
 // ShipNextPirateRankPoints look up by rank; index 7 is the maximum rank's zero.
@@ -374,6 +384,15 @@ struct ShipInfo {
   std::int32_t hull_weight = 0;       // HullDamage(ship)
   std::int32_t landing_target = -1;   // OrderLanding/OrderNone(ship[, ...])
   bool landing_absolute = false;
+  // D39: the general TShip order fields the Order*/ShipOrder* bindings read and
+  // write.  `order` mirrors the simulation::ShipOrder enum; order_target is a
+  // script handle (0 = nil); order_data is OrderStateData (two words).
+  std::int32_t order = 0;             // TShip.Order (ShipOrder)
+  std::uint32_t order_target = 0;     // TShip.OrderTarget, handle, 0 = nil
+  std::uint32_t order_data = 0;       // TShip.OrderStateData
+  float order_destination_x = 0.0f;   // TShip.OrderDestination.X (Single)
+  float order_destination_y = 0.0f;   // TShip.OrderDestination.Y
+  bool order_absolute = false;        // TShip.OrderAbsolute
 
   // D19: backing fields for the nine goods/ruins builtins that were stubs in
   // D18 (SF_GoodsCount/SF_PlanetSetGoods/SF_BuildRuins/SF_StarRuins/

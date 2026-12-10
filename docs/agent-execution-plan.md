@@ -329,7 +329,10 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/d37-pirate-ranks-status.md`](d37-pirate-ranks-status.md),
 дыры (`GalaxyHoles`, `StarHoles`, `HoleStar1/2`, `HoleX1..Y2`,
 `HoleTurnCreate`, `HoleMap`, `HoleCreate2`) —
-[`docs/d38-holes-status.md`](d38-holes-status.md):
+[`docs/d38-holes-status.md`](d38-holes-status.md),
+приказы корабля (`ShipIsTakeoff`, `OrderFollowShip`, `ShipOrder`,
+`ShipOrderData1/2`, `ShipOrderObj`, `OrderMove`, `ShipTurnBeforeEndOrder`) —
+[`docs/d39-orders-status.md`](d39-orders-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

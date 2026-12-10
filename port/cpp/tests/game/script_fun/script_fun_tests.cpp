@@ -3893,6 +3893,60 @@ void test_holes() {
   check_text(program.variable("m2").as_string(), "map2", "HoleMap writes the arcade map");
 }
 
+// D39 ship orders: takeoff flag, follow, order/data/target, move and the turn
+// estimate.
+void test_ship_orders() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  const std::uint32_t target = state.AddShip(u"FollowTarget");
+  ShipInfo* ship = state.ShipFor(player);
+  ship->x = 0;
+  ship->y = 0;
+  ship->speed = 9;
+
+  Program program = make_program(
+      "t0 = ShipIsTakeoff(pl);\n"
+      "ShipOrder(pl, 5);\n"
+      "t1 = ShipIsTakeoff(pl);\n"
+      "o1 = ShipOrder(pl);\n"
+      "OrderFollowShip(pl, px, 3, 1);\n"
+      "o2 = ShipOrder(pl);\n"
+      "ob = ShipOrderObj(pl);\n"
+      "d1 = ShipOrderData1(pl);\n"
+      "d2 = ShipOrderData2(pl);\n"
+      "OrderMove(pl, 30, 40, 1);\n"
+      "o3 = ShipOrder(pl);\n"
+      "dx = ShipOrder(pl, 'X');\n"
+      "dy = ShipOrder(pl, 'Y');\n"
+      "tt = ShipTurnBeforeEndOrder(pl);\n"
+      "OrderNone(pl);\n"
+      "o4 = ShipOrder(pl);\n",
+      state);
+  declare(program, {"t0", "t1", "o1", "o2", "ob", "d1", "d2", "o3", "dx",
+                    "dy", "tt", "o4"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.variables()["px"] = Value::from_dword(target);
+  program.run();
+
+  check_equal(program.variable("t0").as_int(), 0, "ShipIsTakeoff starts false");
+  check_equal(program.variable("t1").as_int(), 1,
+              "ShipOrder(5) makes ShipIsTakeoff true");
+  check_equal(program.variable("o1").as_int(), 5, "ShipOrder reads soTakeoff");
+  check_equal(program.variable("o2").as_int(), 6, "OrderFollowShip sets soFollowShip");
+  check_equal(program.variable("ob").as_dword(), target,
+              "OrderFollowShip sets OrderTarget");
+  check_equal(program.variable("d1").as_int(), 3, "OrderFollowShip stores the mode");
+  check_equal(program.variable("d2").as_int(), 0, "the high word starts at 0");
+  check_equal(program.variable("o3").as_int(), 1, "OrderMove sets soMove");
+  check_equal(static_cast<std::int64_t>(program.variable("dx").as_float()), 30,
+              "ShipOrder 'X' reads the move destination");
+  check_equal(static_cast<std::int64_t>(program.variable("dy").as_float()), 40,
+              "ShipOrder 'Y' reads the move destination");
+  check_equal(program.variable("tt").as_int(), 6,
+              "ShipTurnBeforeEndOrder is round(dist / (speed+1)) + 1");
+  check_equal(program.variable("o4").as_int(), 0, "OrderNone clears the order");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4191,6 +4245,7 @@ int main() {
   test_ship_improve_items_zero_count();
   test_star_neighbourhood();
   test_ship_service();
+  test_ship_orders();
   test_pirate_status_and_tags();
   test_galaxy_planet_queries();
   test_space_distances();

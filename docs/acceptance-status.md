@@ -50,6 +50,7 @@
 | D36 (космическая геометрия) | выполнено | `docs/d36-space-geometry-status.md`, `space_position_tests`, `script_fun_tests`, Vita3K-прогон |
 | D37 (ранги, пираты, тюрьма) | выполнено | `docs/d37-pirate-ranks-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D38 (дыры) | выполнено | `docs/d38-holes-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D39 (приказы корабля) | выполнено | `docs/d39-orders-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
@@ -85,6 +86,7 @@ Frame p50/p95 — 16 665/16 896 мкс. Наблюдаемый пик heap пр�
     running space distances → space distances: ship 50 planet 100 … →
     running rank and pirate status → rank pirate: rank 0 next 100 … →
     running holes → holes: count 1 touching 1 x 1065 … →
+    running ship orders → ship orders: takeoff 1 follow 6 … →
     running game script → script: … → loading script definition →
     script definition: … → scanning script containers → 40 × script container →
     script containers: files 40 ok 40 → running mission scripts →
@@ -92,7 +94,7 @@ Frame p50/p95 — 16 665/16 896 мкс. Наблюдаемый пик heap пр�
     mission scripts: files 7 ok 7 failed 0 → entering frame loop →
     exited cleanly`;
   - decode `40x704`, stride 160, 112 640 байт, FNV-1a `4023632054_3519354986` — совпадает с host/Vita3K;
-  - 60 кадров, frame p50/p95 16 656/16 911 мкс, heap peak 6.94 МБ (пик разбора `Lang.dat`; кадровый heap 426 336 байт);
+  - 60 кадров, frame p50/p95 16 672/17 264 мкс, heap peak 6.94 МБ (пик разбора `Lang.dat`; кадровый heap 426 336 байт);
   - число строк CSV совпадает с `frames`.
 - Комплект для физической Vita: `docs/vita-test-kit.md`, VPK и ZIP в `.local/vita-test/`.
 

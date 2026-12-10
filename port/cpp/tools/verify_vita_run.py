@@ -84,6 +84,9 @@ RANK_SUMMARY = (
 # D38 gave the slice the hole cluster.
 HOLE_MARKER = "running holes"
 HOLE_SUMMARY = "holes: count 1 touching 1 x 1065 turn 10 map arc"
+# D39 gave the slice the order builtins.
+ORDER_MARKER = "running ship orders"
+ORDER_SUMMARY = "ship orders: takeoff 1 follow 6 target 2 move 1 x 30 turn 6"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -127,6 +130,8 @@ EXPECTED_HEAD = [
     RANK_SUMMARY,
     HOLE_MARKER,
     HOLE_SUMMARY,
+    ORDER_MARKER,
+    ORDER_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",
