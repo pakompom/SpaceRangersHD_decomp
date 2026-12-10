@@ -28,8 +28,11 @@ class StandaloneExportTests(unittest.TestCase):
         exec(compile(script, "<export>", "exec"), self.module.__dict__)  # noqa: S102 -- generated test artifact
 
     def test_bundle_loads_without_repository_on_import_path(self):
-        # Preserve other tests' module state; load only the private package.
-        with patch.dict(sys.modules), patch.object(sys, "path", []):
+        # Exclude source checkouts while keeping standard-library imports available.
+        search_path = [entry for entry in sys.path if not any(
+            Path(entry).resolve().is_relative_to(root) for root in (ROOT, EXPORTER.SHARED))]
+        with patch.dict(sys.modules), patch.object(sys, "path", search_path):
+            sys.modules.pop("__future__", None)
             manifest, synchronize = self.module._srhd_load()
             self.assertEqual(manifest, self.manifest)
             self.assertEqual(synchronize.__module__, "_srhd_standalone_sync.ida_backend")
