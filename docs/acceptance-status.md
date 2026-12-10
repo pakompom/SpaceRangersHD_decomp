@@ -95,6 +95,7 @@
 | U4 (экраны) | выполнено | `docs/u4-screens-status.md`, `ui_screens_tests`, Vita3K-прогон |
 | U5 (выделение и управление) | выполнено | `docs/u5-selection-input-status.md`, `ui_screens_tests`, Vita3K-прогон |
 | U6 (Return/скролл/ввод) | выполнено | `docs/u6-actions-scroll-status.md`, `ui_screens_tests`, `script_fun_tests`, Vita3K-прогон |
+| U7 (раскладка из UI-конфига) | выполнено | `docs/u7-layout-status.md`, `layout_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

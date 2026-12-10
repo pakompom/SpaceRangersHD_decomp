@@ -18,6 +18,7 @@
 #include "srhd/render/gxm_renderer.hpp"
 #include "srhd/ui/overlay/overlay.hpp"
 #include "srhd/ui/input/events.hpp"
+#include "srhd/ui/layout/layout.hpp"
 #include "srhd/ui/screens/screens.hpp"
 #include "srhd/ui/text/compose.hpp"
 #include "srhd/ui/text/font.hpp"
@@ -2140,6 +2141,27 @@ int main() {
         srhd::ui::make_list_screen("SHOP", shop_rows),
         srhd::ui::make_list_screen("MAP", map_rows),
     };
+    srhd::resources::ConfigTree layout_tree;
+    layout_tree.parse_text(
+        "Layout {\n"
+        "  Badge {\n"
+        "    X = 760\n"
+        "    Y = 56\n"
+        "    W = 180\n"
+        "    H = 40\n"
+        "    Color = 32,52,72\n"
+        "  }\n"
+        "  Ready {\n"
+        "    Text = READY\n"
+        "    X = 772\n"
+        "    Y = 66\n"
+        "    Color = 255,240,140\n"
+        "  }\n"
+        "}\n");
+    const srhd::ui::Layout layout = srhd::ui::load_layout(layout_tree);
+    log_printf("ui layout: elements %u",
+               static_cast<unsigned int>(layout.elements.size()));
+
     std::vector<srhd::slice::Image> screen_bases;
     for (std::size_t index = 0; index < 3; ++index) {
       srhd::slice::Image base = srhd::ui::compose_screen(image);
@@ -2147,6 +2169,7 @@ int main() {
       const srhd::ui::Color white{255, 255, 255, 255};
       srhd::ui::draw_text(base, "TURN 33  CR 12345  STARS 73", 16, 12, 2,
                           white);
+      srhd::ui::draw_layout(base, layout);
       screen_bases.push_back(std::move(base));
     }
     std::size_t ui_screen = 0;

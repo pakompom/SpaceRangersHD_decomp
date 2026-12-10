@@ -424,7 +424,9 @@ UI U4 (экраны) —
 UI U5 (выделение и управление) —
 [`docs/u5-selection-input-status.md`](u5-selection-input-status.md),
 UI U6 (Return/скролл/ввод) —
-[`docs/u6-actions-scroll-status.md`](u6-actions-scroll-status.md):
+[`docs/u6-actions-scroll-status.md`](u6-actions-scroll-status.md),
+UI U7 (раскладка из UI-конфига) —
+[`docs/u7-layout-status.md`](u7-layout-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
