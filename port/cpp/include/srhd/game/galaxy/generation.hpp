@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -16,6 +17,7 @@ struct GeneratedStar {
   std::int32_t control_faction = 0;  // TStar.ControlFaction (sfCoalition at gen)
   std::uint32_t random_state = 0;    // TStar.RandomState
   std::int32_t constellation = -1;   // index into constellations, -1 = none
+  float system_radius = 0.0f;        // TStar.SystemRadius (fallback template)
 };
 
 // A generated constellation (TConstellation subset).  G2 fills the center,
@@ -31,11 +33,38 @@ struct GeneratedConstellation {
   std::vector<int> adjacent;       // constellation indices, symmetric
 };
 
+// A generated planet (TPlanet.InitGenerated subset).  G3 fills the orbit, owner,
+// race, government, economy and science; satellites, rings, goods, population and
+// shops are deferred.
+struct GeneratedPlanet {
+  std::uint32_t id = 0;            // galaxy-wide, creation order
+  int star = 0;                    // star index
+  int index_in_star = 0;           // 0-based within the star
+  float orbit_radius = 0.0f;
+  int orbit_angle_degrees = 0;     // 0..359
+  float orbital_velocity = 0.0f;
+  float radius = 0.0f;
+  int owner = 6;                   // oiUninhabited default
+  int race = 0;                    // 0..4, 0 when uninhabited
+  int government = 0;              // 0..4
+  int economy = 0;                 // 0..2
+  int research_level_percent = 0;
+  int research_level_step = 0;
+  bool is_main_pirate_planet = false;
+  std::array<std::uint8_t, 20> invention_levels{};  // 1..3
+};
+
 struct GeneratedGalaxy {
   std::uint32_t generation_seed = 0;
   std::uint32_t galaxy_random_state = 0;  // final value of stream A
   std::vector<GeneratedStar> stars;
   std::vector<GeneratedConstellation> constellations;
+  std::vector<GeneratedPlanet> planets;
+  int home_star = -1;
+  std::uint32_t home_planet = 0;
+  int special_star = -1;
+  std::uint32_t main_pirate_planet = 0;
+  float map_diameter = 0.0f;       // ComputeMapDiameter
 };
 
 // The constants `LoadConstellationsConfiguration` reads, with the shipped defaults.

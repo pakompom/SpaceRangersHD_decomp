@@ -67,6 +67,7 @@
 | D53 (мост перелётов, OrderJumpHole) | выполнено | `docs/d53-travel-bridge-status.md`, `travel_simulation_tests`, `script_fun_tests`, Vita3K-прогон |
 | G1 (генерация галактики: звёзды) | выполнено (модуль) | `docs/g1-galaxy-layout-status.md`, `generation_tests` (VPK не менялся) |
 | G2 (генерация галактики: созвездия) | выполнено (модуль) | `docs/g2-constellations-status.md`, `generation_tests` (VPK не менялся) |
+| G3 (генерация галактики: планеты) | выполнено (модуль) | `docs/g3-planets-status.md`, `generation_tests` (VPK не менялся) |
 
 ## Приёмка по логам Vita3K
 

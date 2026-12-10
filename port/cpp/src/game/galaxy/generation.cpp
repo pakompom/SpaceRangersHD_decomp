@@ -115,7 +115,6 @@ GeneratedGalaxy generate_galaxy(std::uint32_t seed,
     star.constellation = -1;
     galaxy.stars.push_back(std::move(star));
   }
-  galaxy.galaxy_random_state = stream_a.state;
 
   // G2: twenty constellations on a 5x4 center grid.
   const int constellation_count = config.constellation_count;
@@ -220,34 +219,203 @@ GeneratedGalaxy generate_galaxy(std::uint32_t seed,
       }
     }
 
-    // Home-distance tiers by center distance to the map middle; the nearest
-    // constellations are visible (a proxy for the home outline).
-    const double map_x = size_x / 2.0;
-    const double map_y = size_y / 2.0;
-    std::vector<std::pair<double, int>> ranked;
-    for (int c = 0; c < constellation_count; ++c) {
-      const double dx =
-          galaxy.constellations[static_cast<std::size_t>(c)].center_x - map_x;
-      const double dy =
-          galaxy.constellations[static_cast<std::size_t>(c)].center_y - map_y;
-      ranked.emplace_back(dx * dx + dy * dy, c);
+  }
+
+  // G3: planets per star (GenerateSystemContents + TPlanet.InitGenerated subset).
+  const int constellation_count_g3 = config.constellation_count;
+  galaxy.planets.clear();
+  float max_diameter = 0.0f;
+  for (std::uint32_t s = 0; s < star_count; ++s) {
+    GeneratedStar& star = galaxy.stars[s];
+    DelphyRandom star_rng{star.random_state == 0 ? 1u : star.random_state};
+    int total_planets = 0;
+    int inhabited = 0;
+    const int idx = static_cast<int>(s);
+    int special = 0;
+    if (idx == 2) {
+      total_planets = 7;
+      inhabited = 0;
+    } else if (idx < 5) {
+      total_planets = 6;
+      inhabited = 3;
+    } else if (idx == 70) {
+      total_planets = 3;
+      inhabited = 10;  // main-pirate sentinel (InhabitedCountOrSpecialMode)
+      special = 10;
+    } else if (idx == 71) {
+      total_planets = 5;
+      inhabited = 11;  // special-star sentinel
+      special = 11;
+      galaxy.special_star = idx;
+    } else {
+      total_planets = star_rng.next_int(3, 6);
+      inhabited = total_planets / 2 + star_rng.next_int(0, 1);
+      if (inhabited > 2 * total_planets / 3.0) {
+        inhabited = round_half_even(2.0 * total_planets / 3.0);
+      }
+      if (inhabited > 3) {
+        inhabited = 3;
+      }
     }
-    std::stable_sort(ranked.begin(), ranked.end(),
-                     [](const auto& left, const auto& right) {
-                       return left.first < right.first;
-                     });
-    for (std::size_t rank = 0; rank < ranked.size(); ++rank) {
-      GeneratedConstellation& constellation =
-          galaxy.constellations[static_cast<std::size_t>(ranked[rank].second)];
-      const std::uint8_t tier = rank < 3    ? 0
-                                : rank < 7  ? 1
-                                : rank < 12 ? 2
-                                            : 3;
-      constellation.home_distance_tier = tier;
-      constellation.visible = tier == 0;
+
+    // Star radius: a fallback template, the original loads it from Main.dat.
+    star.system_radius = static_cast<float>(120 + star_rng.next_int(0, 80));
+
+    int inhabited_count = inhabited;
+    if (special == 10) {
+      inhabited_count = 1;
+    } else if (special == 11) {
+      inhabited_count = std::min(3, total_planets);
+    }
+
+    for (int k = 0; k < total_planets; ++k) {
+      GeneratedPlanet planet;
+      planet.star = idx;
+      planet.index_in_star = k;
+      planet.id = static_cast<std::uint32_t>(galaxy.planets.size()) + 1u;
+
+      // The planet seed advances stream A; InitGenerated then uses the planet's
+      // own RandomState.
+      const std::uint32_t planet_seed = static_cast<std::uint32_t>(
+          stream_a.next_int(100000, 0x7FFFFFFF));
+      DelphyRandom prng{planet_seed == 0 ? 1u : planet_seed};
+
+      const bool is_inhabited = k < inhabited_count;
+      planet.radius = static_cast<float>(
+          is_inhabited ? 70 + prng.next_int(0, 50) : 40 + prng.next_int(0, 30));
+
+      if (k == 0) {
+        planet.orbit_radius = planet.radius + star.system_radius + 350.0f;
+      } else {
+        const GeneratedPlanet& previous =
+            galaxy.planets[galaxy.planets.size() - 1];
+        const double clamped =
+            std::min(6.0, std::max(1.0, static_cast<double>(k)));
+        const double extra =
+            200.0 + std::nearbyint(200.0 - (clamped - 1.0) / 5.0 * 200.0);
+        planet.orbit_radius = previous.orbit_radius + previous.radius +
+                              planet.radius + static_cast<float>(extra);
+      }
+      planet.orbital_velocity =
+          static_cast<float>(prng.next_int(0, 1) * 2 - 1) *
+          static_cast<float>(4.5 - k / 2.0);
+      planet.orbit_angle_degrees = prng.next_int(0, 359);
+
+      if (!is_inhabited) {
+        planet.owner = 6;  // oiUninhabited
+        planet.race = 0;
+      } else if (special == 10 && k == 0) {
+        planet.owner = 7;  // oiPirate
+        planet.race = 0;
+        planet.is_main_pirate_planet = true;
+        galaxy.main_pirate_planet = planet.id;
+      } else {
+        const int c = star.constellation;
+        int race = 0;
+        if (c == 0 || c == 6) {
+          race = 0;  // oiMaloc
+        } else if (c == 1 || c == 5) {
+          race = 1;  // oiPeleng
+        } else if (c == 2 || c == 7) {
+          race = 2;  // oiHuman
+        } else if (c == 3 || c == 8) {
+          race = 3;  // oiFeyan
+        } else if (c == 4 || c == 9) {
+          race = 4;  // oiGaal
+        } else {
+          race = prng.next_int(0, 4);
+        }
+        planet.owner = race;
+        planet.race = race;
+      }
+
+      planet.government = prng.next_int(0, 4);
+      const int economy_roll = prng.next_int(1, 3);
+      planet.economy = economy_roll <= 1 ? 0 : (economy_roll <= 2 ? 1 : 2);
+
+      planet.invention_levels.fill(1);
+      static const int boost_by_race[5] = {5, 6, 7, 8, 9};
+      const int race_for_boost =
+          planet.race >= 0 && planet.race < 5 ? planet.race : 0;
+      for (int b = 0; b < boost_by_race[race_for_boost]; ++b) {
+        const int track = prng.next_int(0, 19);
+        if (planet.invention_levels[static_cast<std::size_t>(track)] < 3) {
+          ++planet.invention_levels[static_cast<std::size_t>(track)];
+        }
+      }
+      planet.research_level_percent = prng.next_int(20, 40);
+      planet.research_level_step = prng.next_int(5, 10);
+
+      const float diameter = static_cast<float>(
+          round_half_even(planet.orbit_radius + planet.radius + 800.0) * 2);
+      if (diameter > max_diameter) {
+        max_diameter = diameter;
+      }
+      galaxy.planets.push_back(planet);
+    }
+  }
+  galaxy.map_diameter = max_diameter;
+
+  // Home star from the player-race planet; tiers/visibility follow the home
+  // constellation (visible = home or a direct neighbour).
+  int home_star = -1;
+  std::uint32_t home_planet = 0;
+  for (const GeneratedPlanet& planet : galaxy.planets) {
+    if (planet.owner == config.player_race && planet.race == config.player_race) {
+      home_star = planet.star;
+      home_planet = planet.id;
+      break;
+    }
+  }
+  if (home_star < 0) {
+    for (const GeneratedPlanet& planet : galaxy.planets) {
+      if (planet.owner != 6) {
+        home_star = planet.star;
+        home_planet = planet.id;
+        break;
+      }
+    }
+  }
+  if (home_star < 0 && !galaxy.planets.empty()) {
+    home_star = galaxy.planets.front().star;
+    home_planet = galaxy.planets.front().id;
+  }
+  galaxy.home_star = home_star;
+  galaxy.home_planet = home_planet;
+
+  if (constellation_count_g3 > 0 && !galaxy.constellations.empty()) {
+    const int home_c =
+        home_star >= 0
+            ? galaxy.stars[static_cast<std::size_t>(home_star)].constellation
+            : 0;
+    for (GeneratedConstellation& constellation : galaxy.constellations) {
+      constellation.home_distance_tier = 3;
+      constellation.visible = false;
+    }
+    if (home_c >= 0 && home_c < constellation_count_g3) {
+      galaxy.constellations[static_cast<std::size_t>(home_c)]
+          .home_distance_tier = 0;
+      galaxy.constellations[static_cast<std::size_t>(home_c)].visible = true;
+      for (const int adjacent :
+           galaxy.constellations[static_cast<std::size_t>(home_c)].adjacent) {
+        GeneratedConstellation& la =
+            galaxy.constellations[static_cast<std::size_t>(adjacent)];
+        if (la.home_distance_tier > 1) {
+          la.home_distance_tier = 1;
+        }
+        la.visible = true;
+        for (const int second : la.adjacent) {
+          GeneratedConstellation& lb =
+              galaxy.constellations[static_cast<std::size_t>(second)];
+          if (lb.home_distance_tier > 2) {
+            lb.home_distance_tier = 2;
+          }
+        }
+      }
     }
   }
 
+  galaxy.galaxy_random_state = stream_a.state;
   return galaxy;
 }
 

@@ -19,6 +19,7 @@ void check(bool condition, const std::string& description) {
 
 using srhd::game::galaxy::generate_galaxy;
 using srhd::game::galaxy::GeneratedGalaxy;
+using srhd::game::galaxy::GeneratedPlanet;
 using srhd::game::galaxy::GenerationConfig;
 
 bool same_galaxy(const GeneratedGalaxy& a, const GeneratedGalaxy& b) {
@@ -32,7 +33,24 @@ bool same_galaxy(const GeneratedGalaxy& a, const GeneratedGalaxy& b) {
       return false;
     }
   }
-  return true;
+  if (a.constellations.size() != b.constellations.size() ||
+      a.planets.size() != b.planets.size()) {
+    return false;
+  }
+  for (std::size_t i = 0; i < a.planets.size(); ++i) {
+    if (a.planets[i].id != b.planets[i].id ||
+        a.planets[i].orbit_radius != b.planets[i].orbit_radius ||
+        a.planets[i].owner != b.planets[i].owner ||
+        a.planets[i].race != b.planets[i].race ||
+        a.planets[i].orbit_angle_degrees != b.planets[i].orbit_angle_degrees) {
+      return false;
+    }
+  }
+  return a.home_star == b.home_star && a.home_planet == b.home_planet &&
+         a.special_star == b.special_star &&
+         a.main_pirate_planet == b.main_pirate_planet &&
+         a.map_diameter == b.map_diameter &&
+         a.galaxy_random_state == b.galaxy_random_state;
 }
 
 void test_layout() {
@@ -125,15 +143,145 @@ void test_constellations() {
     if (constellation.home_distance_tier > 3) {
       tier_ok = false;
     }
-    if (constellation.visible != (constellation.home_distance_tier == 0)) {
+    if (constellation.visible != (constellation.home_distance_tier <= 1)) {
       tier_ok = false;
     }
   }
-  check(tier_ok, "tiers are 0..3 and visibility follows tier 0");
+  check(tier_ok, "tiers are 0..3 and visibility covers the home tier 0 and 1");
 
   check(!galaxy.stars.empty() && galaxy.stars[70].constellation == 19 &&
             galaxy.stars[71].constellation == 19,
         "stars 70 and 71 land in the hidden constellation 19");
+}
+
+void test_planets() {
+  const GenerationConfig config;
+  const GeneratedGalaxy galaxy = generate_galaxy(12345, config);
+
+  std::vector<int> per_star(galaxy.stars.size(), 0);
+  for (const auto& planet : galaxy.planets) {
+    if (planet.star < 0 ||
+        static_cast<std::size_t>(planet.star) >= per_star.size()) {
+      check(false, "planet star index valid");
+      return;
+    }
+    ++per_star[static_cast<std::size_t>(planet.star)];
+  }
+
+  bool counts_ok = true;
+  for (std::size_t s = 0; s < per_star.size(); ++s) {
+    const int count = per_star[s];
+    int expected = -1;
+    if (s == 2) {
+      expected = 7;
+    } else if (s < 5) {
+      expected = 6;
+    } else if (s == 70) {
+      expected = 3;
+    } else if (s == 71) {
+      expected = 5;
+    }
+    if (expected >= 0 && count != expected) {
+      counts_ok = false;
+    }
+    if (expected < 0 && (count < 3 || count > 6)) {
+      counts_ok = false;
+    }
+  }
+  check(counts_ok, "planet counts follow the per-index table");
+
+  bool orbit_ok = true;
+  bool angle_ok = true;
+  bool velocity_ok = true;
+  bool ranges_ok = true;
+  bool science_ok = true;
+  float last_orbit = -1.0f;
+  int current_star = -1;
+  const GeneratedPlanet* last_planet = nullptr;
+  for (const auto& planet : galaxy.planets) {
+    if (planet.star != current_star) {
+      current_star = planet.star;
+      last_orbit = -1.0f;
+    }
+    if (planet.orbit_radius <= last_orbit) {
+      orbit_ok = false;
+    }
+    last_orbit = planet.orbit_radius;
+    last_planet = &planet;
+    if (planet.orbit_angle_degrees < 0 || planet.orbit_angle_degrees > 359) {
+      angle_ok = false;
+    }
+    if (std::fabs(planet.orbital_velocity) > 4.5f + 1e-4f) {
+      velocity_ok = false;
+    }
+    if (planet.owner < 0 || planet.owner > 7 || planet.race < 0 ||
+        planet.race > 4 || planet.economy < 0 || planet.economy > 2) {
+      ranges_ok = false;
+    }
+    if (planet.owner == 6 && planet.race != 0) {
+      ranges_ok = false;
+    }
+    for (const auto level : planet.invention_levels) {
+      if (level < 1 || level > 3) {
+        science_ok = false;
+      }
+    }
+  }
+  check(orbit_ok, "orbit radius strictly increases within a star");
+  check(angle_ok, "orbit angle is 0..359");
+  check(velocity_ok, "orbital velocity magnitude is at most 4.5");
+  check(ranges_ok, "owner/race/economy in range; uninhabited has race 0");
+  check(science_ok, "invention levels are 1..3");
+
+  bool pirate_ok = false;
+  for (const auto& planet : galaxy.planets) {
+    if (planet.id == galaxy.main_pirate_planet) {
+      pirate_ok = planet.is_main_pirate_planet && planet.star == 70;
+    }
+  }
+  check(pirate_ok, "main pirate planet is flagged and on star 70");
+
+  bool home_ok = false;
+  if (galaxy.home_star >= 0 &&
+      static_cast<std::size_t>(galaxy.home_star) < galaxy.stars.size()) {
+    const int home_c = galaxy.stars[static_cast<std::size_t>(galaxy.home_star)]
+                           .constellation;
+    if (home_c >= 0 &&
+        static_cast<std::size_t>(home_c) < galaxy.constellations.size()) {
+      home_ok = galaxy.constellations[static_cast<std::size_t>(home_c)]
+                    .home_distance_tier == 0 &&
+                galaxy.constellations[static_cast<std::size_t>(home_c)]
+                    .visible;
+    }
+  }
+  check(home_ok, "home constellation is tier 0 and visible");
+
+  float expected_diameter = 0.0f;
+  current_star = -1;
+  last_planet = nullptr;
+  for (const auto& planet : galaxy.planets) {
+    if (planet.star != current_star) {
+      if (last_planet != nullptr) {
+        const float d = static_cast<float>(
+            std::nearbyint(last_planet->orbit_radius + last_planet->radius + 800.0) *
+            2);
+        if (d > expected_diameter) {
+          expected_diameter = d;
+        }
+      }
+      current_star = planet.star;
+    }
+    last_planet = &planet;
+  }
+  if (last_planet != nullptr) {
+    const float d = static_cast<float>(
+        std::nearbyint(last_planet->orbit_radius + last_planet->radius + 800.0) * 2);
+    if (d > expected_diameter) {
+      expected_diameter = d;
+    }
+  }
+  check(std::fabs(galaxy.map_diameter - expected_diameter) < 1e-3f,
+        "map diameter follows ComputeMapDiameter");
 }
 
 void test_determinism() {
@@ -151,6 +299,7 @@ void test_determinism() {
 int main() {
   test_layout();
   test_constellations();
+  test_planets();
   test_determinism();
   if (failures == 0) {
     std::printf("generation_tests: all checks passed\n");
