@@ -43,6 +43,7 @@
 | D29 (аксессоры галактики/планеты/звезды/корабля) | выполнено | `docs/d29-galaxy-accessors-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D30 (модель `TEquipment`, спец-модули) | выполнено | `docs/d30-equipment-status.md`, `micro_module_tests`, `script_fun_tests`, Vita3K-прогон |
 | D31 (прокачка корабля) | выполнено | `docs/d31-ship-improve-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D32 (звёздное соседство) | выполнено | `docs/d32-star-neighbourhood-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
@@ -57,6 +58,7 @@
     running equipment bindings → equipment bindings: own 7 total 7 … →
     equipment special: type 42 … →
     running ship improvement → ship improvement: answer 0 armor 12 … →
+    reading star neighbourhood → star neighbourhood: count 3 self 1 … →
     running game script → script: … → loading script definition →
     script definition: … → scanning script containers → 40 × script container →
     script containers: files 40 ok 40 → running mission scripts →
@@ -64,7 +66,7 @@
     mission scripts: files 7 ok 7 failed 0 → entering frame loop →
     exited cleanly`;
   - decode `40x704`, stride 160, 112 640 байт, FNV-1a `4023632054_3519354986` — совпадает с host/Vita3K;
-  - 60 кадров, frame p50/p95 16 663/16 768 мкс, heap peak 425 240 байт;
+  - 60 кадров, frame p50/p95 16 668/16 865 мкс, heap peak 425 240 байт;
   - число строк CSV совпадает с `frames`.
 - Комплект для физической Vita: `docs/vita-test-kit.md`, VPK и ZIP в `.local/vita-test/`.
 

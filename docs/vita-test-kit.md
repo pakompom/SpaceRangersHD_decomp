@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 984 028 B | `2fe0a01a1db228cf916651cab96656b18975f1885f70a2fee587b10bef98edc1` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 990 173 B | `a3a6e05bfd88613b0d187359d6595f6fd85b1a3fd3bcb65ac1e8d6da7bb8657a` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -59,6 +59,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    equipment special: type 42 special 80 weight 22 hull type 9
    running ship improvement
    ship improvement: answer 0 armor 12 cost 2850 micro 76
+   reading star neighbourhood
+   star neighbourhood: count 3 self 1 near 1 dist 50 enemy 50 cf Pirates
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

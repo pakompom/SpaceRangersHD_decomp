@@ -27,6 +27,7 @@ using srhd::game::script_fun::EtherEntry;
 using srhd::game::script_fun::GalaxyEventEntry;
 using srhd::game::script_fun::k_hull_type_special;
 using srhd::game::script_fun::k_item_type_hull;
+using srhd::game::script_fun::k_star_faction_dominators;
 using srhd::game::script_fun::PlanetGoodsSlot;
 using srhd::game::script_fun::ScriptFunState;
 using srhd::game::script_fun::ScriptItemClass;
@@ -3480,6 +3481,66 @@ void test_ship_improve_items_zero_count() {
               "ShipImproveItems with count 0 leaves the hull untouched");
 }
 
+// D32 star neighbourhood.  Four stars at (0,0), (30,40), (60,80) and (100,0):
+// distances from the first are 0, 50, 100, 100, so the two far stars tie and keep
+// creation order.
+void test_star_neighbourhood() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t s0 = state.AddStar(u"A", 0, 0);
+  state.AddStar(u"B", 30, 40);   // handle s1
+  state.AddStar(u"C", 60, 80);   // handle s2
+  const std::uint32_t s3 = state.AddStar(u"D", 100, 0);
+  const std::uint32_t s1 =
+      state.stars[1].handle;
+
+  Program program = make_program(
+      "count = GalaxyStars();\n"
+      "self0 = StarNearbyStars(s0, 0);\n"
+      "near1 = StarNearbyStars(s0, 1);\n"
+      "dist1 = StarNearbyStarsDist(s0, 1);\n"
+      "dist2 = StarNearbyStarsDist(s0, 2);\n"
+      "dist3 = StarNearbyStarsDist(s0, 3);\n"
+      "enemyNone = DistToNearestEnemySystem(s0);\n"
+      "cf0 = StarCustomFaction(s3);\n"
+      "StarCustomFaction(s3, 'Foo');\n"
+      "cf1 = StarCustomFaction(s3);\n",
+      state);
+  declare(program, {"count", "self0", "near1", "dist1", "dist2", "dist3",
+                    "enemyNone", "cf0", "cf1"});
+  program.variables()["s0"] = Value::from_dword(s0);
+  program.variables()["s3"] = Value::from_dword(s3);
+  program.run();
+
+  check_equal(program.variable("count").as_int(), 4,
+              "GalaxyStars answers the star count");
+  check_equal(program.variable("self0").as_dword(), s0,
+              "StarNearbyStars index 0 is the star itself");
+  check_equal(program.variable("near1").as_dword(), s1,
+              "StarNearbyStars index 1 is the nearest star");
+  check_equal(program.variable("dist1").as_int(), 50,
+              "the nearest distance is 50");
+  check_equal(program.variable("dist2").as_int(), 100,
+              "the second distance is 100");
+  check_equal(program.variable("dist3").as_int(), 100,
+              "the tied third distance is 100");
+  check_equal(program.variable("enemyNone").as_int(), -1,
+              "a galaxy without an enemy star answers -1");
+  check_text(program.variable("cf0").as_string(), "",
+             "a star starts without a custom faction");
+  check_text(program.variable("cf1").as_string(), "Foo",
+             "StarCustomFaction writes the faction back");
+
+  // A Dominator at distance 50 becomes the nearest enemy system.
+  state.stars[1].control_faction = k_star_faction_dominators;
+  Program enemy = make_program("e = DistToNearestEnemySystem(s0);\n", state);
+  declare(enemy, {"e"});
+  enemy.variables()["s0"] = Value::from_dword(s0);
+  enemy.run();
+  check_equal(enemy.variable("e").as_int(), 50,
+              "the Dominator star at distance 50 is the nearest enemy");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -3776,6 +3837,7 @@ int main() {
   test_equipment_special_builtins();
   test_ship_improve_items();
   test_ship_improve_items_zero_count();
+  test_star_neighbourhood();
   test_array_builtins();
 
   if (failures != 0) {

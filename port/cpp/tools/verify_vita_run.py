@@ -51,6 +51,14 @@ EQUIPMENT_SPECIAL_SUMMARY = (
 # RandomState starts at 0, so the pass is deterministic.
 IMPROVE_MARKER = "running ship improvement"
 IMPROVE_SUMMARY = "ship improvement: answer 0 armor 12 cost 2850 micro 76"
+# D32 gave the slice the star roster and neighbourhood.  GalaxyStars and
+# StarNearbyStars read TStar.StarDistances, the all-stars list sorted by rounded
+# distance, so the slice places three stars on a line and walks the neighbour
+# chain.
+NEIGHBOUR_MARKER = "reading star neighbourhood"
+NEIGHBOUR_SUMMARY = (
+    "star neighbourhood: count 3 self 1 near 1 dist 50 enemy 50 cf Pirates"
+)
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -80,6 +88,8 @@ EXPECTED_HEAD = [
     EQUIPMENT_SPECIAL_SUMMARY,
     IMPROVE_MARKER,
     IMPROVE_SUMMARY,
+    NEIGHBOUR_MARKER,
+    NEIGHBOUR_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

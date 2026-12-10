@@ -688,6 +688,45 @@ int main() {
                improved != nullptr ? improved->micro_module_index : -1);
   }
 
+  // D32: the star roster and neighbourhood.  GalaxyStars/StarNearbyStars read
+  // TStar.StarDistances, the all-stars list sorted by rounded distance, so the
+  // slice places three stars on a line and reads the neighbour chain back.
+  log_message("reading star neighbourhood");
+  {
+    srhd::game::script_fun::ScriptFunState star_state;
+    const std::uint32_t s0 = star_state.AddStar(u"NeighbourA", 0, 0);
+    const std::uint32_t s1 = star_state.AddStar(u"NeighbourB", 30, 40);
+    const std::uint32_t s2 = star_state.AddStar(u"NeighbourC", 60, 80);
+    star_state.stars[1].control_faction =
+        srhd::game::script_fun::k_star_faction_dominators;
+    const auto star_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(star_state);
+    srhd::script::Program stars_program(
+        "count = GalaxyStars();\n"
+        "self0 = StarNearbyStars(s0, 0);\n"
+        "near1 = StarNearbyStars(s0, 1);\n"
+        "dist1 = StarNearbyStarsDist(s0, 1);\n"
+        "enemy = DistToNearestEnemySystem(s0);\n"
+        "StarCustomFaction(s2, 'Pirates');\n"
+        "cf = StarCustomFaction(s2);\n",
+        star_builtins);
+    for (const char* name :
+         {"count", "self0", "near1", "dist1", "enemy", "cf", "s0", "s2"}) {
+      stars_program.variables()[name] = srhd::script::Value{};
+    }
+    stars_program.variables()["s0"] = srhd::script::Value::from_dword(s0);
+    stars_program.variables()["s2"] = srhd::script::Value::from_dword(s2);
+    stars_program.run();
+    log_printf(
+        "star neighbourhood: count %d self %d near %d dist %d enemy %d cf %s",
+        stars_program.variable("count").as_int(),
+        stars_program.variable("self0").as_dword() == s0 ? 1 : 0,
+        stars_program.variable("near1").as_dword() == s1 ? 1 : 0,
+        stars_program.variable("dist1").as_int(),
+        stars_program.variable("enemy").as_int(),
+        stars_program.variable("cf").as_string().c_str());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

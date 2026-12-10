@@ -607,6 +607,36 @@ double remap_clamped(double value, double in_min, double in_max, double out_min,
   return ((value - in_min) / (in_max - in_min)) * (out_max - out_min) + out_min;
 }
 
+// One entry of TStar.StarDistances (source/game/aGalaxy.pas:652): a star handle
+// and its rounded distance.  The list includes Self and is sorted ascending.
+struct StarDistanceEntry {
+  std::uint32_t handle = 0;
+  int distance = 0;
+};
+
+// TStar.RebuildStarDistances of aGalaxy.pas:11061: every star, including Self,
+// paired with Round(PointDistance), sorted ascending by distance.  The port
+// recomputes it on demand from the integer star coordinates; the original
+// bubbles equal distances without swapping, so a stable_sort keeps star order
+// for ties.
+std::vector<StarDistanceEntry> star_distances(const ScriptFunState& state,
+                                              const StarInfo& star) {
+  std::vector<StarDistanceEntry> entries;
+  entries.reserve(state.stars.size());
+  for (const StarInfo& other : state.stars) {
+    const double dx = static_cast<double>(other.x - star.x);
+    const double dy = static_cast<double>(other.y - star.y);
+    entries.push_back(StarDistanceEntry{
+        other.handle, delphi_round(std::sqrt(dx * dx + dy * dy))});
+  }
+  std::stable_sort(entries.begin(), entries.end(),
+                   [](const StarDistanceEntry& left,
+                      const StarDistanceEntry& right) {
+                     return left.distance < right.distance;
+                   });
+  return entries;
+}
+
 void refresh_goods_prices(PlanetGoodsSlot& goods, float price_state) {
   goods.price_state = price_state;
   goods.purchase_price = delphi_round(price_state);
@@ -3459,6 +3489,94 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
       av[0] = Value::from_dword(planets[static_cast<std::size_t>(index)]);
     } else {
       av[0] = Value::from_dword(0);
+    }
+  });
+
+  // D32 star roster and neighbourhood.  GalaxyStars answers the star count; the
+  // StarNearbyStars pair reads TStar.StarDistances, the all-stars list sorted by
+  // rounded distance with Self first at distance zero; DistToNearestEnemySystem
+  // walks that list to the first Dominator or custom-faction star; and
+  // StarCustomFaction reads and writes TStar.Status.CustomFaction.
+
+  // SF_GalaxyStars: Galaxy.Stars.Count, declared without an argument check.
+  registry.add("GalaxyStars", [&state](BuiltinArgumentList& av) {
+    record_call(state, "GalaxyStars");
+    av[0] = Value::from_int(static_cast<int>(state.stars.size()));
+  });
+
+  // SF_StarNearbyStars(star, index): StarDistances[index].Star, or 0 for a nil
+  // star or an index past the star count.
+  registry.add("StarNearbyStars", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "StarNearbyStars");
+    record_call(state, "StarNearbyStars");
+    av[0] = Value::from_dword(0);
+    StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index < 0 || static_cast<std::size_t>(index) >= state.stars.size()) {
+      return;
+    }
+    av[0] = Value::from_dword(
+        star_distances(state, *star)[static_cast<std::size_t>(index)].handle);
+  });
+
+  // SF_StarNearbyStarsDist(star, index): StarDistances[index].Distance.
+  registry.add("StarNearbyStarsDist", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "StarNearbyStarsDist");
+    record_call(state, "StarNearbyStarsDist");
+    av[0] = Value::from_int(0);
+    StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index < 0 || static_cast<std::size_t>(index) >= state.stars.size()) {
+      return;
+    }
+    av[0] = Value::from_int(
+        star_distances(state, *star)[static_cast<std::size_t>(index)].distance);
+  });
+
+  // SF_DistToNearestEnemySystem(star): the distance to the first Dominator or
+  // custom-faction star in the neighbour list, or -1.  A nil star answers -1
+  // where the original dereferences nil.
+  registry.add("DistToNearestEnemySystem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "DistToNearestEnemySystem");
+    record_call(state, "DistToNearestEnemySystem");
+    av[0] = Value::from_int(-1);
+    StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    for (const StarDistanceEntry& entry : star_distances(state, *star)) {
+      const StarInfo* other = state.StarFor(entry.handle);
+      if (other == nullptr) {
+        continue;
+      }
+      if (other->control_faction == k_star_faction_dominators ||
+          !other->custom_faction.empty()) {
+        av[0] = Value::from_int(entry.distance);
+        return;
+      }
+    }
+  });
+
+  // SF_StarCustomFaction(star[, faction]): TStar.Status.CustomFaction.  Writing
+  // an empty string clears it; clearing leaves control_faction unchanged because
+  // ResetControlFaction is not modelled.
+  registry.add("StarCustomFaction", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarCustomFaction");
+    record_call(state, "StarCustomFaction");
+    av[0] = Value::from_string(std::string{});
+    StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    av[0] = Value::from_string(ToUtf8(star->custom_faction));
+    if (argument_count(av) > 1) {
+      star->custom_faction = ToUtf16(arg_text(av[2]));
     }
   });
 

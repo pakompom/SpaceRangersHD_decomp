@@ -225,6 +225,13 @@ inline constexpr std::uint32_t k_owner_human = 2;   // oiHuman
 inline constexpr std::uint32_t k_owner_feyan = 3;   // oiFeyan
 inline constexpr std::uint32_t k_owner_gaal = 4;    // oiGaal
 
+// TStarFaction (source/game/aGalaxyStruct.pas), the values StarInfo::
+// control_faction carries.  DistToNearestEnemySystem treats a Dominator star as
+// an enemy system.
+inline constexpr std::int32_t k_star_faction_coalition = 0;  // sfCoalition
+inline constexpr std::int32_t k_star_faction_dominators = 1;  // sfDominators
+inline constexpr std::int32_t k_star_faction_pirates = 2;     // sfPirates
+
 // TShip.TypeId constants (source/game/aGalaxyStruct.pas:11), which name the
 // ShipTypeNames table of source/game/aConst.pas:396.
 inline constexpr std::uint32_t k_ship_type_pirate = 3;  // stPirate
@@ -506,6 +513,11 @@ struct StarInfo {
   // keeps a planet that changes star from leaving a stale entry behind.
   std::int32_t control_faction = 0;  // TStar.ControlFaction
   bool no_come_kling = false;        // TStar.NoComeKling
+  // D32: TStar.Status.CustomFaction.  StarCustomFaction reads and writes it, and
+  // DistToNearestEnemySystem treats a star with one as an enemy system.  Clearing
+  // it does not recompute ControlFaction, whose ResetControlFaction reads ship
+  // standings and planet ownership the port does not simulate.
+  std::u16string custom_faction;     // TStar.Status.CustomFaction
 };
 
 // Ether (player bubble) record.  Mirrors the TMessagePlayer subset that
