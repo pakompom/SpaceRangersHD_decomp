@@ -92,6 +92,7 @@
 | C8f (оценка по статам) | выполнено (упрощённо) | `docs/c8f-effectiveness-status.md`, `script_fun_tests`, Vita3K-прогон |
 | U1 (HUD-оверлей) | выполнено | `docs/u1-hud-overlay-status.md`, `overlay_tests`, Vita3K-прогон |
 | U2/U3 (текст, CPU-кадр) | выполнено | `docs/u2u3-text-frame-status.md`, `font_tests`, Vita3K-прогон |
+| U4 (экраны) | выполнено | `docs/u4-screens-status.md`, `ui_screens_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

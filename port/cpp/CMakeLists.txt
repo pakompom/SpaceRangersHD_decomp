@@ -128,6 +128,7 @@ target_link_libraries(srhd_ui_config PUBLIC srhd_resources)
 target_compile_options(srhd_ui_config PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_ui_text STATIC
+  src/ui/screens/screens.cpp
   src/ui/text/compose.cpp
   src/ui/text/font.cpp
 )
@@ -356,6 +357,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(micro_module_tests PRIVATE srhd_game_config)
   target_compile_options(micro_module_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME micro_module_tests COMMAND micro_module_tests)
+
+  add_executable(ui_screens_tests tests/ui/screens_tests.cpp)
+  target_link_libraries(ui_screens_tests PRIVATE srhd_ui_text)
+  target_compile_options(ui_screens_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME ui_screens_tests COMMAND ui_screens_tests)
 
   add_executable(font_tests tests/ui/font_tests.cpp)
   target_link_libraries(font_tests PRIVATE srhd_ui_text)

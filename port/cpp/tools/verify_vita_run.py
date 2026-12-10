@@ -273,7 +273,7 @@ EXPECTED_HEAD = [
 EXPECTED_TAIL = [
     "building hud overlay",
     "ui overlay: panels 4",
-    "ui frame: 960x544 hud",
+    "ui screens: 3 inventory 8 shop 8 map 3",
     "entering frame loop",
     "exited cleanly",
 ]

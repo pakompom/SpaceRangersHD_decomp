@@ -17,6 +17,7 @@
 #include "srhd/resources/config_tree.hpp"
 #include "srhd/render/gxm_renderer.hpp"
 #include "srhd/ui/overlay/overlay.hpp"
+#include "srhd/ui/screens/screens.hpp"
 #include "srhd/ui/text/compose.hpp"
 #include "srhd/ui/text/font.hpp"
 #include "srhd/script/error.hpp"
@@ -2072,20 +2073,92 @@ int main() {
     log_printf("ui overlay: panels %u",
                static_cast<unsigned int>(overlay.panels.size()));
 
-    srhd::slice::Image frame = srhd::ui::compose_screen(image);
-    srhd::ui::draw_overlay(frame, overlay);
-    const srhd::ui::Color white{255, 255, 255, 255};
-    srhd::ui::draw_text(frame, "TURN 33  CR 12345  STARS 73", 16, 12, 2, white);
-    srhd::ui::draw_text(frame, "INVENTORY", 16, 84, 2, white);
-    srhd::ui::draw_text(frame, "HULL 250", 20, 108, 1, white);
-    srhd::ui::draw_text(frame, "ENGINE 80", 20, 124, 1, white);
-    srhd::ui::draw_text(frame, "WEAPON 45", 20, 140, 1, white);
-    const auto frame_texture = renderer.upload(frame);
-    if (frame_texture == srhd::slice::kInvalidTexture) {
-      throw std::runtime_error("texture upload failed");
+    // U4: build inventory/shop/map screens from a small script galaxy.
+    srhd::game::script_fun::ScriptFunState ui_state;
+    if (equipment_config.has_value()) {
+      ui_state.equipment = *equipment_config;
     }
-    log_printf("ui frame: 960x544 hud");
+    ui_state.weapon_templates = weapon_infos;
+    const std::uint32_t ui_star_a = ui_state.AddStar(u"Alpha", 10, 20);
+    ui_state.AddStar(u"Beta", 40, 55);
+    ui_state.AddStar(u"Gamma", 90, 30);
+    const std::uint32_t ui_planet = ui_state.AddPlanet(u"Shop");
+    srhd::game::script_fun::PlanetInfo* ui_info =
+        ui_state.PlanetFor(ui_planet);
+    ui_info->star = static_cast<std::int32_t>(ui_star_a);
+    ui_info->owner = srhd::game::script_fun::k_owner_human;
+    ui_info->race = 2;
+    ui_info->random_state = 424242;
+    ui_info->invention_levels.fill(3);
+    ui_state.generate_equipment_shop(*ui_info);
+    const std::uint32_t ui_ship_handle = ui_state.AddShip(u"Player");
+    srhd::game::script_fun::ShipInfo* ui_ship =
+        ui_state.ShipFor(ui_ship_handle);
+    ui_ship->slot_counts = ui_state.equipment.k_default_hull_slot_counts;
+    ui_ship->money = 100000;
+    ui_state.buy_equipment_at_planet(*ui_ship, *ui_info);
 
+    const auto item_label = [](const srhd::game::script_fun::ScriptItemObject& item) {
+      const char* name = "ITEM";
+      switch (static_cast<std::int32_t>(item.item_type)) {
+        case srhd::game::script_fun::k_item_type_hull: name = "HULL"; break;
+        case srhd::game::script_fun::k_item_type_fuel_tanks: name = "FUEL"; break;
+        case srhd::game::script_fun::k_item_type_engine: name = "ENGINE"; break;
+        case srhd::game::script_fun::k_item_type_radar: name = "RADAR"; break;
+        case srhd::game::script_fun::k_item_type_scaner: name = "SCANER"; break;
+        case srhd::game::script_fun::k_item_type_repair_robot: name = "REPAIR"; break;
+        case srhd::game::script_fun::k_item_type_cargo_hook: name = "HOOK"; break;
+        case srhd::game::script_fun::k_item_type_def_generator: name = "DEF"; break;
+        default: name = "WEAPON"; break;
+      }
+      return std::string(name) + " " + std::to_string(item.weight) + " C" +
+             std::to_string(item.cost);
+    };
+    std::vector<std::string> inventory_rows;
+    for (const std::uint32_t handle : ui_ship->inventory) {
+      if (const auto* item = ui_state.ItemObjectFor(handle)) {
+        inventory_rows.push_back(item_label(*item));
+      }
+    }
+    std::vector<std::string> shop_rows;
+    for (const std::uint32_t handle : ui_info->equipment_shop) {
+      if (const auto* item = ui_state.ItemObjectFor(handle)) {
+        shop_rows.push_back(item_label(*item));
+      }
+    }
+    std::vector<std::string> map_rows;
+    for (const auto& star : ui_state.stars) {
+      map_rows.push_back("STAR " + std::to_string(star.id) + " " +
+                         std::to_string(star.x) + "," +
+                         std::to_string(star.y));
+    }
+    const srhd::ui::Screen screens[] = {
+        srhd::ui::make_list_screen("INVENTORY", inventory_rows),
+        srhd::ui::make_list_screen("SHOP", shop_rows),
+        srhd::ui::make_list_screen("MAP", map_rows),
+    };
+    std::vector<srhd::slice::TextureHandle> screen_textures;
+    for (const srhd::ui::Screen& screen : screens) {
+      srhd::slice::Image frame = srhd::ui::compose_screen(image);
+      srhd::ui::draw_overlay(frame, overlay);
+      const srhd::ui::Color white{255, 255, 255, 255};
+      srhd::ui::draw_text(frame, "TURN 33  CR 12345  STARS 73", 16, 12, 2,
+                          white);
+      srhd::ui::draw_screen(frame, screen, 16, 84);
+      const auto handle = renderer.upload(frame);
+      if (handle == srhd::slice::kInvalidTexture) {
+        throw std::runtime_error("texture upload failed");
+      }
+      screen_textures.push_back(handle);
+    }
+    const unsigned int inventory_count =
+        static_cast<unsigned int>(screens[0].rows.size());
+    const unsigned int shop_count =
+        static_cast<unsigned int>(screens[1].rows.size());
+    const unsigned int map_count =
+        static_cast<unsigned int>(screens[2].rows.size());
+    log_printf("ui screens: 3 inventory %u shop %u map %u", inventory_count,
+               shop_count, map_count);
     const std::uint64_t load_us = sceKernelGetProcessTimeWide() - start_us;
     log_message("entering frame loop");
     SceCtrlData pad{};
@@ -2095,6 +2168,7 @@ int main() {
 
     std::uint64_t min_frame_us = 0;
     std::uint64_t max_frame_us = 0;
+    std::size_t ui_screen = 0;
     while (true) {
       sceCtrlReadBufferPositive(0, &pad, 1);
       if ((pad.buttons & SCE_CTRL_START) != 0 ||
@@ -2102,8 +2176,14 @@ int main() {
         break;
       }
       const std::uint64_t frame_start_us = sceKernelGetProcessTimeWide();
+      if ((pad.buttons & SCE_CTRL_RIGHT) != 0 &&
+          ui_screen + 1 < screen_textures.size()) {
+        ++ui_screen;
+      } else if ((pad.buttons & SCE_CTRL_LEFT) != 0 && ui_screen > 0) {
+        --ui_screen;
+      }
       renderer.begin_frame();
-      renderer.draw(frame_texture, 0.0f, 0.0f, 960.0f, 544.0f);
+      renderer.draw(screen_textures[ui_screen], 0.0f, 0.0f, 960.0f, 544.0f);
       renderer.end_frame();
       const std::uint64_t frame_end_us = sceKernelGetProcessTimeWide();
       const std::uint64_t frame_interval_us =
