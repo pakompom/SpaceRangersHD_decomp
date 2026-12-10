@@ -59,6 +59,11 @@ NEIGHBOUR_MARKER = "reading star neighbourhood"
 NEIGHBOUR_SUMMARY = (
     "star neighbourhood: count 3 self 1 near 1 dist 50 enemy 50 cf Pirates"
 )
+# D33 gave the slice the ship service bindings.  ShipFreeSpace reads
+# GetCargoFreeSpace, ShipFuel/ShipRefuel move the fuel level, and ShipRepairEq
+# repairs equipped equipment and artefacts.
+SERVICE_MARKER = "running ship service"
+SERVICE_SUMMARY = "ship service: free 65 fuel 5 refuel 50 broken 0"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -90,6 +95,8 @@ EXPECTED_HEAD = [
     IMPROVE_SUMMARY,
     NEIGHBOUR_MARKER,
     NEIGHBOUR_SUMMARY,
+    SERVICE_MARKER,
+    SERVICE_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

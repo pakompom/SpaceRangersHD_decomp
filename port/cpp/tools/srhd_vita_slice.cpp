@@ -727,6 +727,67 @@ int main() {
         stars_program.variable("cf").as_string().c_str());
   }
 
+  // D33: the ship service bindings.  ShipFreeSpace reads GetCargoFreeSpace,
+  // ShipFuel/ShipRefuel move the fuel level, and ShipRepairEq repairs equipped
+  // equipment and artefacts.  The slice fills a hull, a broken gear item and a
+  // broken artefact, then reads the service back.
+  log_message("running ship service");
+  {
+    using srhd::game::script_fun::ScriptItemClass;
+    srhd::game::script_fun::ScriptFunState service_state;
+    const std::uint32_t ship = service_state.AddShip(u"SliceServiceShip");
+    service_state.player_ship = ship;
+    auto* ship_info = service_state.ShipFor(ship);
+    const std::uint32_t hull = service_state.AddItemObject(
+        ScriptItemClass::kHull,
+        static_cast<std::uint32_t>(
+            srhd::game::script_fun::k_item_type_hull));
+    const std::uint32_t gear =
+        service_state.AddItemObject(ScriptItemClass::kEquipment, 45);
+    const std::uint32_t art =
+        service_state.AddItemObject(ScriptItemClass::kArtefact, 10);
+    service_state.ItemObjectFor(hull)->weight = 100;
+    ship_info->inventory.push_back(hull);
+    ship_info->equipped_hull = hull;
+    {
+      auto* item = service_state.ItemObjectFor(gear);
+      item->weight = 20;
+      item->equipped_flag = true;
+      item->broken = true;
+    }
+    {
+      auto* item = service_state.ItemObjectFor(art);
+      item->weight = 5;
+      item->equipped_flag = true;
+      item->broken = true;
+    }
+    ship_info->inventory.push_back(gear);
+    ship_info->artefacts.push_back(art);
+    ship_info->cargo_goods[0].count = 10;
+    ship_info->fuel = 5;
+    ship_info->fuel_capacity = 50;
+    const auto service_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(service_state);
+    srhd::script::Program service(
+        "free = ShipFreeSpace(s);\n"
+        "f0 = ShipFuel(s);\n"
+        "ShipRefuel(s);\n"
+        "f1 = ShipFuel(s);\n"
+        "ShipRepairEq(s);\n",
+        service_builtins);
+    for (const char* name : {"free", "f0", "f1", "s"}) {
+      service.variables()[name] = srhd::script::Value{};
+    }
+    service.variables()["s"] = srhd::script::Value::from_dword(ship);
+    service.run();
+    const auto* repaired = service_state.ItemObjectFor(gear);
+    log_printf("ship service: free %d fuel %d refuel %d broken %d",
+               service.variable("free").as_int(),
+               service.variable("f0").as_int(),
+               service.variable("f1").as_int(),
+               repaired != nullptr && repaired->broken ? 1 : 0);
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

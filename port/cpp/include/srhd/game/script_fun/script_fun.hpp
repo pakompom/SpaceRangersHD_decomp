@@ -273,6 +273,10 @@ struct ScriptItemObject {
   std::int32_t hill_exploration = 0;
   bool pirate_built = false;      // THull.PirateBuilt
   bool broken = false;            // TEquipment/TArtefact.BrokenFlag <> 0
+  // D33: TEquipment.ConditionPercent, which TEquipment.Repair raises to 100.
+  // Nothing in the port lowers it yet (NeedsRepair is not ported), so it stays at
+  // its 100 default until ShipRepairEq repairs an item.
+  std::int32_t condition_percent = 100;
   // D26: TItem.NoDropFlag, which NoDropItem reads and writes.
   bool no_drop_flag = false;
   // D26: TEquipment.EquippedFlag and AssignedSlotData, which ItemIsInUse reads

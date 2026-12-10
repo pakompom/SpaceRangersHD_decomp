@@ -3541,6 +3541,76 @@ void test_star_neighbourhood() {
               "the Dominator star at distance 50 is the nearest enemy");
 }
 
+// D33 ship service: cargo free space, fuel level and the repair pass.
+void test_ship_service() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  ShipInfo* ship = state.ShipFor(player);
+  if (ship == nullptr) {
+    check(false, "make_state produced a player ship");
+    return;
+  }
+  const std::uint32_t hull =
+      state.AddItemObject(ScriptItemClass::kHull, k_item_type_hull);
+  const std::uint32_t gear =
+      state.AddItemObject(ScriptItemClass::kEquipment, 45);  // radar
+  const std::uint32_t art =
+      state.AddItemObject(ScriptItemClass::kArtefact, 10);
+  state.ItemObjectFor(hull)->weight = 100;
+  ship->inventory.push_back(hull);
+  ship->equipped_hull = hull;
+  {
+    ScriptItemObject* item = state.ItemObjectFor(gear);
+    item->weight = 20;
+    item->equipped_flag = true;
+    item->broken = true;
+    item->condition_percent = 40;
+  }
+  {
+    ScriptItemObject* item = state.ItemObjectFor(art);
+    item->weight = 5;
+    item->equipped_flag = true;
+    item->broken = true;
+    item->condition_percent = 40;
+  }
+  ship->inventory.push_back(gear);
+  ship->artefacts.push_back(art);
+  ship->cargo_goods[0].count = 10;
+  ship->fuel = 5;
+  ship->fuel_capacity = 50;
+
+  Program program = make_program(
+      "free = ShipFreeSpace(pl);\n"
+      "fuel0 = ShipFuel(pl);\n"
+      "ShipFuel(pl, -5);\n"
+      "fuelNeg = ShipFuel(pl);\n"
+      "ShipFuel(pl, 7);\n"
+      "fuel7 = ShipFuel(pl);\n"
+      "ShipRefuel(pl);\n"
+      "fuelFull = ShipFuel(pl);\n"
+      "ShipRepairEq(pl);\n",
+      state);
+  declare(program,
+          {"free", "fuel0", "fuelNeg", "fuel7", "fuelFull"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.run();
+
+  check_equal(program.variable("free").as_int(), 65,
+              "ShipFreeSpace is hull weight minus carried items and goods");
+  check_equal(program.variable("fuel0").as_int(), 5, "ShipFuel reads the level");
+  check_equal(program.variable("fuelNeg").as_int(), 0,
+              "ShipFuel clamps a negative level to zero");
+  check_equal(program.variable("fuel7").as_int(), 7, "ShipFuel writes the level");
+  check_equal(program.variable("fuelFull").as_int(), 50,
+              "ShipRefuel fills the tanks to capacity");
+  const ScriptItemObject* gear_obj = state.ItemObjectFor(gear);
+  const ScriptItemObject* art_obj = state.ItemObjectFor(art);
+  check(!gear_obj->broken && gear_obj->condition_percent == 100,
+        "ShipRepairEq repairs the equipped equipment");
+  check(!art_obj->broken && art_obj->condition_percent == 100,
+        "ShipRepairEq repairs the equipped artefact");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -3838,6 +3908,7 @@ int main() {
   test_ship_improve_items();
   test_ship_improve_items_zero_count();
   test_star_neighbourhood();
+  test_ship_service();
   test_array_builtins();
 
   if (failures != 0) {

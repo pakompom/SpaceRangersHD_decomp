@@ -312,7 +312,10 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/d31-ship-improve-status.md`](d31-ship-improve-status.md),
 звёздное соседство (`GalaxyStars`, `StarNearbyStars`, `StarNearbyStarsDist`,
 `DistToNearestEnemySystem`, `StarCustomFaction`) —
-[`docs/d32-star-neighbourhood-status.md`](d32-star-neighbourhood-status.md):
+[`docs/d32-star-neighbourhood-status.md`](d32-star-neighbourhood-status.md),
+обслуживание корабля (`ShipFreeSpace`, `ShipFuel`, `ShipRefuel`,
+`ShipRepairEq`) —
+[`docs/d33-ship-service-status.md`](d33-ship-service-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -2972,6 +2972,69 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_int(ship.fuel < ship.fuel_capacity ? 1 : 0);
   });
 
+  // D33 ship service.  ShipFreeSpace answers GetCargoFreeSpace (hull weight minus
+  // carried items and cargo goods); ShipFuel reads and writes the same fuel level
+  // ShipFuelLow reads; ShipRefuel fills the tanks to capacity; ShipRepairEq
+  // repairs the equipped inventory items and artefacts, clearing BrokenFlag and
+  // raising ConditionPercent to 100 (TEquipment.Repair).
+
+  // SF_ShipFreeSpace: High(av) = 1, and a nil ship leaves the answer as it was.
+  registry.add("ShipFreeSpace", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipFreeSpace");
+    record_call(state, "ShipFreeSpace");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship != nullptr) {
+      av[0] = Value::from_int(ship_cargo_free_space(state, *ship));
+    }
+  });
+
+  registry.add("ShipFuel", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipFuel");
+    record_call(state, "ShipFuel");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(ship->fuel);
+    if (argument_count(av) > 1) {
+      ship->fuel = arg_int(av[2]);
+      if (ship->fuel < 0) {
+        ship->fuel = 0;
+      }
+    }
+  });
+
+  registry.add("ShipRefuel", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipRefuel");
+    record_call(state, "ShipRefuel");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship != nullptr) {
+      ship->fuel = ship->fuel_capacity;
+    }
+  });
+
+  registry.add("ShipRepairEq", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipRepairEq");
+    record_call(state, "ShipRepairEq");
+    ShipInfo& ship = require_ship(state, av[1], "ShipRepairEq");
+    for (std::size_t i = 1; i < ship.inventory.size(); ++i) {
+      ScriptItemObject* item = state.ItemObjectFor(ship.inventory[i]);
+      if (item != nullptr && !item->freed && item->equipped_flag) {
+        item->condition_percent = 100;
+        item->broken = false;
+      }
+    }
+    for (const std::uint32_t handle : ship.artefacts) {
+      ScriptItemObject* item = state.ItemObjectFor(handle);
+      if (item != nullptr && !item->freed && item->equipped_flag) {
+        item->condition_percent = 100;
+        item->broken = false;
+      }
+    }
+  });
+
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is
   // round-half-to-even, so std::nearbyint matches it.  A hull without weight
   // data reports no damage.
