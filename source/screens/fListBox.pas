@@ -15,41 +15,40 @@ type
     Items: TList; // @offset $E4 Borrowed PWideString entries.
     OffsetX: Integer; // @offset $E8
     OffsetY: Integer; // @offset $EC
-    constructor Create; override; // @addr $50362C
-    destructor Destroy; override; // @addr $503664
-    procedure OnOpen; override; // @addr $50368C
-    procedure OnClose; override; // @addr $503E9C
-    procedure PopulateChoices; // @addr $503EA0
-    procedure AcceptClicked(Sender: TObjectGI); // @addr $50409C
-    procedure CancelClicked(Sender: TObjectGI); // @addr $5040CC
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5040D8
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $50411C
-    procedure ChoiceDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5041A4
-    procedure ProcessCallbackTimers; override; // @addr $5041C4
+    procedure OnOpen; override; // @addr $4F3D1C
+    procedure OnClose; override; // @addr $4F452C
+    procedure ProcessCallbackTimers; override; // @addr $4F4854
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $4F4768
+    constructor Create; // @addr $4F3CBC
+    destructor Destroy; override; // @addr $4F3CF4
+    procedure PopulateChoices; // @addr $4F4530
+    procedure AcceptClicked(Sender: TObjectGI); // @addr $4F472C
+    procedure CancelClicked(Sender: TObjectGI); // @addr $4F475C
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $4F47AC
+    procedure ChoiceDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $4F4834
   end;
-
-function ShowListDialog(Parent: TMessageLoopGI; var SelectedIndex: Integer; Caption: WideString; Items: TList; OffsetX, OffsetY: Integer): Cardinal; // @addr $5041EC @note "Borrows a list of PWideString choices; copies the selection back and clears the dialog's borrowed list before freeing it."
+function ShowListDialog(Parent: TMessageLoopGI; var SelectedIndex: Integer; Caption: WideString; Items: TList; OffsetX: Integer; OffsetY: Integer): Cardinal; // @addr $4F487C @note "Borrows a list of PWideString choices; copies the selection back and clears the dialog's borrowed list before freeing it."
 
 implementation
 
 uses Windows, GI_Window, GI_Frame, GI_Label, GI_Panel, GI_Main, GR_Main, Globals, GlobalsV;
 
 
-{ @routine $50362C TfListBox_Create }
+{ @routine $4F3CBC TfListBox_Create }
 constructor TfListBox.Create;
 begin
   inherited;
 end;
-{ @end $50362C }
+{ @end $4F3CBC }
 
-{ @routine $503664 TfListBox_Destroy }
+{ @routine $4F3CF4 TfListBox_Destroy }
 destructor TfListBox.Destroy;
 begin
   inherited;
 end;
-{ @end $503664 }
+{ @end $4F3CF4 }
 
-{ @routine $50368C TfListBox_OnOpen }
+{ @routine $4F3D1C TfListBox_OnOpen }
 procedure TfListBox.OnOpen;
 var
   Window: TWindowGI;
@@ -140,16 +139,16 @@ begin
   ContentPanel.UpdateAbsolutePosition;
   ContentPanel.UpdateSubtreeHitBounds;
 end;
-{ @end $50368C }
+{ @end $4F3D1C }
 
-{ @routine $503E9C TfListBox_OnClose }
+{ @routine $4F452C TfListBox_OnClose }
 procedure TfListBox.OnClose;
 begin
 
 end;
-{ @end $503E9C }
+{ @end $4F452C }
 
-{ @routine $503EA0 TfListBox_PopulateChoices }
+{ @routine $4F4530 TfListBox_PopulateChoices }
 procedure TfListBox.PopulateChoices;
 var
   I, Count, Y: Integer;
@@ -188,9 +187,9 @@ begin
     VerticalScrollBar.SetPageSize(ClientSize.Y);
   end;
 end;
-{ @end $503EA0 }
+{ @end $4F4530 }
 
-{ @routine $50409C TfListBox_AcceptClicked }
+{ @routine $4F472C TfListBox_AcceptClicked }
 procedure TfListBox.AcceptClicked(Sender: TObjectGI);
 begin
   if SelectedControl <> nil then
@@ -200,25 +199,25 @@ begin
       RequestClose(1);
     end;
 end;
-{ @end $50409C }
+{ @end $4F472C }
 
-{ @routine $5040CC TfListBox_CancelClicked }
+{ @routine $4F475C TfListBox_CancelClicked }
 procedure TfListBox.CancelClicked(Sender: TObjectGI);
 begin
   RequestClose(2);
 end;
-{ @end $5040CC }
+{ @end $4F475C }
 
-{ @routine $5040D8 TfListBox_ProcessMouseWheel }
+{ @routine $4F4768 TfListBox_ProcessMouseWheel }
 procedure TfListBox.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   with ScrollPanel.VerticalScrollBar do
     if Delta = WHEEL_DELTA then SetPosition(Position - SmallChange)
     else if Delta = -WHEEL_DELTA then SetPosition(Position + SmallChange);
 end;
-{ @end $5040D8 }
+{ @end $4F4768 }
 
-{ @routine $50411C TfListBox_ChoiceMouseDown }
+{ @routine $4F47AC TfListBox_ChoiceMouseDown }
 procedure TfListBox.ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if SelectedControl <> nil then
@@ -229,25 +228,25 @@ begin
   SelectedControl := Sender;
   (SelectedControl as TLabelGI).SetTextColor(CurrentPixelFormat.PackRgbBytes(150,150,0));
 end;
-{ @end $50411C }
+{ @end $4F47AC }
 
-{ @routine $5041A4 TfListBox_ChoiceDoubleClick }
+{ @routine $4F4834 TfListBox_ChoiceDoubleClick }
 procedure TfListBox.ChoiceDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   AcceptClicked(nil);
 end;
-{ @end $5041A4 }
+{ @end $4F4834 }
 
-{ @routine $5041C4 TfListBox_ProcessCallbackTimers }
+{ @routine $4F4854 TfListBox_ProcessCallbackTimers }
 procedure TfListBox.ProcessCallbackTimers;
 begin
   inherited;
   if ParentLoop.ExitCode <> 0 then
     if ExitCode = 0 then RequestClose(255);
 end;
-{ @end $5041C4 }
+{ @end $4F4854 }
 
-{ @routine $5041EC ShowListDialog }
+{ @routine $4F487C ShowListDialog }
 function ShowListDialog(Parent: TMessageLoopGI; var SelectedIndex: Integer; Caption: WideString; Items: TList; OffsetX, OffsetY: Integer): Cardinal;
 var
   Dialog: TfListBox;
@@ -281,6 +280,6 @@ begin
   Parent.RootUiObject.OnModalResume;
   if Result = 254 then BreakUiMessage;
 end;
-{ @end $5041EC }
+{ @end $4F487C }
 
 end.

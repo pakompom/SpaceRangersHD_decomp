@@ -22,10 +22,9 @@ type
     PhaseCountdown: Byte; // @offset $2C
   end;
   TPhaserPalette = array[0..8] of Single;
-  TPhaserPalettes = array of TPhaserPalette;
 
 var
-  PhaserPalettes: array of TPhaserPalette; // @addr $81B3F8
+  PhaserPalettes: array of TPhaserPalette; // @addr $81B3A8
 
 type
   TPSWeapon06Phaser = class(TPSWeaponGI) // @size $144
@@ -35,31 +34,35 @@ type
     ParticleCapacity: Integer; // @offset $138
     OriginalLength: Single; // @offset $13C
     PaletteIndex: Integer; // @offset $140
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F7984
-    destructor Destroy; override; // @addr $4F79DC
-    procedure Invalidate; override; // @addr $4F7A08 @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4F7A0C
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F7A38
-    procedure UpdateHitTestBounds; override; // @addr $4F7A74
-    procedure ClearParticles; // @addr $4F7A98
-    procedure GrowParticles; // @addr $4F7AC4
-    function AddParticle: PPhaserParticle; // @addr $4F7B38
-    procedure AdvanceWave; // @addr $4F7BB0
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4F7D28
-    procedure Draw(ClipRect: TRect); override; // @addr $4F7FC4
+    procedure UpdateHitTestBounds; override; // @addr $4E8104
+    procedure SetPosition(Position: TPoint); override; // @addr $4E809C
+    procedure Invalidate; override; // @addr $4E8098 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4E8654
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4E80C8
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4E83B8
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4E8014
+    destructor Destroy; override; // @addr $4E806C
+    procedure ClearParticles; // @addr $4E8128
+    procedure GrowParticles; // @addr $4E8154
+    function AddParticle: PPhaserParticle; // @addr $4E81C8
+    procedure AdvanceWave; // @addr $4E8240
   end;
 
-procedure LoadPhaserPalettes; // @addr $4F8240 @note "Loads SE.Weapon.5.Palettes; native visual numbering differs from the class name."
+procedure LoadPhaserPalettes; // @addr $4E88D0 @note "Loads SE.Weapon.5.Palettes; native visual numbering differs from the class name."
+
+{$IFDEF DECOMP_METADATA}
+type
+  TPhaserPalettes = array of TPhaserPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $80686C
-// @unit-finalization $4F8474
+// @unit-finalization $4E8B04
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $4F7984 TPSWeapon06Phaser_Create }
+{ @routine $4E8014 TPSWeapon06Phaser_Create }
 constructor TPSWeapon06Phaser.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -67,39 +70,39 @@ begin
   LifetimeTicks := 60;
   PaletteIndex := APaletteIndex;
 end;
-{ @end $4F7984 }
+{ @end $4E8014 }
 
-{ @routine $4F79DC TPSWeapon06Phaser_Destroy }
+{ @routine $4E806C TPSWeapon06Phaser_Destroy }
 destructor TPSWeapon06Phaser.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4F79DC }
+{ @end $4E806C }
 
-{ @routine $4F7A08 TPSWeapon06Phaser_Invalidate }
+{ @routine $4E8098 TPSWeapon06Phaser_Invalidate }
 procedure TPSWeapon06Phaser.Invalidate;
 begin
 end;
-{ @end $4F7A08 }
+{ @end $4E8098 }
 
-{ @routine $4F7A0C TPSWeapon06Phaser_SetPosition }
+{ @routine $4E809C TPSWeapon06Phaser_SetPosition }
 procedure TPSWeapon06Phaser.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
     inherited SetPosition(Position);
 end;
-{ @end $4F7A0C }
+{ @end $4E809C }
 
-{ @routine $4F7A38 TPSWeapon06Phaser_SetTargetPoint }
+{ @routine $4E80C8 TPSWeapon06Phaser_SetTargetPoint }
 procedure TPSWeapon06Phaser.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
     TargetPoint := Point;
 end;
-{ @end $4F7A38 }
+{ @end $4E80C8 }
 
-{ @routine $4F7A74 TPSWeapon06Phaser_UpdateHitTestBounds }
+{ @routine $4E8104 TPSWeapon06Phaser_UpdateHitTestBounds }
 procedure TPSWeapon06Phaser.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := 0;
@@ -107,9 +110,9 @@ begin
   HitTestBounds.Right := GameScreenWidth;
   HitTestBounds.Bottom := GameScreenHeight;
 end;
-{ @end $4F7A74 }
+{ @end $4E8104 }
 
-{ @routine $4F7A98 TPSWeapon06Phaser_ClearParticles }
+{ @routine $4E8128 TPSWeapon06Phaser_ClearParticles }
 procedure TPSWeapon06Phaser.ClearParticles;
 begin
   if Particles <> nil then
@@ -120,9 +123,9 @@ begin
   ParticleCount := 0;
   ParticleCapacity := 0;
 end;
-{ @end $4F7A98 }
+{ @end $4E8128 }
 
-{ @routine $4F7AC4 TPSWeapon06Phaser_GrowParticles }
+{ @routine $4E8154 TPSWeapon06Phaser_GrowParticles }
 procedure TPSWeapon06Phaser.GrowParticles;
 var
   Index: Integer;
@@ -142,9 +145,9 @@ begin
     Particle := Following;
   end;
 end;
-{ @end $4F7AC4 }
+{ @end $4E8154 }
 
-{ @routine $4F7B38 TPSWeapon06Phaser_AddParticle }
+{ @routine $4E81C8 TPSWeapon06Phaser_AddParticle }
 function TPSWeapon06Phaser.AddParticle: PPhaserParticle;
 var
   Previous, Particle: PPhaserParticle;
@@ -159,9 +162,9 @@ begin
   Particle.Prev := Previous;
   if Previous <> nil then Previous.Next := Particle;
 end;
-{ @end $4F7B38 }
+{ @end $4E81C8 }
 
-{ @routine $4F7BB0 TPSWeapon06Phaser_AdvanceWave }
+{ @routine $4E8240 TPSWeapon06Phaser_AdvanceWave }
 procedure TPSWeapon06Phaser.AdvanceWave;
 var
   Particle: PPhaserParticle;
@@ -208,9 +211,9 @@ begin
     Dec(Count);
   end;
 end;
-{ @end $4F7BB0 }
+{ @end $4E8240 }
 
-{ @routine $4F7D28 TPSWeapon06Phaser_Advance }
+{ @routine $4E83B8 TPSWeapon06Phaser_Advance }
 procedure TPSWeapon06Phaser.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Particle: PPhaserParticle;
@@ -260,9 +263,9 @@ begin
   for Step := 1 to 6 do AdvanceWave;
   if RemainingTicks > 0 then Dec(RemainingTicks);
 end;
-{ @end $4F7D28 }
+{ @end $4E83B8 }
 
-{ @routine $4F7FC4 TPSWeapon06Phaser_Draw }
+{ @routine $4E8654 TPSWeapon06Phaser_Draw }
 procedure TPSWeapon06Phaser.Draw(ClipRect: TRect);
 var
   Particle: PPhaserParticle;
@@ -316,9 +319,9 @@ begin
     end;
   end;
 end;
-{ @end $4F7FC4 }
+{ @end $4E8654 }
 
-{ @routine $4F8240 LoadPhaserPalettes }
+{ @routine $4E88D0 LoadPhaserPalettes }
 procedure LoadPhaserPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -347,6 +350,6 @@ begin
     end;
   end;
 end;
-{ @end $4F8240 }
+{ @end $4E88D0 }
 
 end.

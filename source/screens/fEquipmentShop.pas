@@ -15,11 +15,11 @@ type
     ItemIconImage: TImageGI; // @offset 0x1C
     ItemAnimation: TgaiGI; // @offset 0x20
     MicroModuleImage: TImageGI; // @offset 0x24
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr $67E8A0
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr $67E918
     // Owns Item while the location's shop list is detached, and frees remaining controls.
-    constructor Create; // @addr 0x0067E7CC
-    destructor Destroy; override; // @addr 0x0067E804
+    constructor Create; // @addr 0x0066EFC4
+    destructor Destroy; override; // @addr 0x0066EFFC
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr $66F098
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr $66F110
   end;
 
   TfEquipmentShop = class(TMessageLoopGIWithMainPanel) // @size 0x120
@@ -39,65 +39,61 @@ type
     HullSizeOffset: TPoint; // @offset 0x108
     HullPriceOffset: TPoint; // @offset 0x110
     HullRaceOffset: TPoint; // @offset 0x118
-
-    constructor Create; // @addr 0x0067E978
-    destructor Destroy; override; // @addr 0x0067E9E4
-    procedure OnOpen; override; // @addr 0x0067EFAC
-    procedure OnClose; override; // @addr 0x0067F6D8
-    procedure SelectMusic; override; // @addr 0x0068460C
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x006843A8
-    procedure InitializeLayout; override; // @addr 0x0067EA50
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x006845A8
-    procedure BuildGoodsControls; // @addr 0x0067F844
-    procedure ClearGoodsControls; // @addr 0x00680650
-    procedure UpdateScrollButtons; // @addr 0x00680AFC
-    procedure ScrollLeft(Sender: TObjectGI); // @addr 0x00680ED8
-    procedure ScrollRight(Sender: TObjectGI); // @addr 0x00680F98
-    procedure ItemMouseEnter(Sender: TObjectGI); // @addr 0x00680C5C
-    procedure ItemMouseLeave(Sender: TObjectGI); // @addr 0x00680DD8
-    procedure RefreshItemInfo(Item: TItem); // @addr 0x00682150
-
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr $680748
-    procedure ShipClicked(Sender: TObjectGI); // @addr $6809EC
-    procedure ScrollTick(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $68106C
-    procedure ItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $681178
-    procedure ChooseAnimatedPreview(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $681F64
-    procedure PreviewCycleComplete(Sender: TObjectGI); // @addr $68202C
-    procedure HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $682044
-    procedure BuildHullSlotOverlays(Parent: TObjectGI; Hull: THull; OffsetX, OffsetY: Integer); // @addr $682E30
-    procedure RefreshHullInfo(Target: TMessageLoopGI; Hull: THull; Text: WideString; SuppressImage: Boolean); // @addr $68323C
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $684448
-
-    procedure StartSlotAnimatedPreview(Slot: TShopSlot); // @addr 0x00680BEC
-    procedure ScheduleSlotPreviewStop(Slot: TShopSlot); // @addr 0x00680C40 @note "Playback continues until the current animation cycle ends."
-    procedure PanelScrollChanged(Sender: TObjectGI); // @addr 0x0068112C
+    procedure OnOpen; override; // @addr 0x0066F7A4
+    procedure OnClose; override; // @addr 0x0066FED0
+    procedure SelectMusic; override; // @addr 0x00674E04
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x00674BA0
+    procedure InitializeLayout; override; // @addr 0x0066F248
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x00674DA0
+    constructor Create; // @addr 0x0066F170
+    destructor Destroy; override; // @addr 0x0066F1DC
+    procedure BuildGoodsControls; // @addr 0x0067003C
+    procedure ClearGoodsControls; // @addr 0x00670E48
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr $670F40
+    procedure ShipClicked(Sender: TObjectGI); // @addr $6711E4
+    procedure UpdateScrollButtons; // @addr 0x006712F4
+    procedure StartSlotAnimatedPreview(Slot: TShopSlot); // @addr 0x006713E4
+    procedure ScheduleSlotPreviewStop(Slot: TShopSlot); // @addr 0x00671438 @note "Playback continues until the current animation cycle ends."
+    procedure ItemMouseEnter(Sender: TObjectGI); // @addr 0x00671454
+    procedure ItemMouseLeave(Sender: TObjectGI); // @addr 0x006715D0
+    procedure ScrollLeft(Sender: TObjectGI); // @addr 0x006716D0
+    procedure ScrollRight(Sender: TObjectGI); // @addr 0x00671790
+    procedure ScrollTick(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $671864
+    procedure PanelScrollChanged(Sender: TObjectGI); // @addr 0x00671924
+    procedure ItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $671970
+    procedure ChooseAnimatedPreview(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $67275C
+    procedure PreviewCycleComplete(Sender: TObjectGI); // @addr $672824
+    procedure HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $67283C
+    procedure RefreshItemInfo(Item: TItem); // @addr 0x00672948
+    procedure BuildHullSlotOverlays(Parent: TObjectGI; Hull: THull; OffsetX: Integer; OffsetY: Integer); // @addr $673628
+    procedure RefreshHullInfo(Target: TMessageLoopGI; Hull: THull; Text: WideString; SuppressImage: Boolean); // @addr $673A34
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $674C40
   end;
 
-procedure TemporaryShopStockHook(Argument: Pointer); // @addr $67E2AC Native no-op. Sole caller passes nil; original parameter meaning is unresolved.
-procedure BuildTemporaryShopSlotGrid; // @addr 0x0067E2B0 @note "Transfers ownership of market inventory into the temporary slots."
-procedure RestoreTemporaryShopStock; // @addr 0x0067E5D4 @note "Returns ownership of remaining items to the original market."
-procedure ClearTemporaryShopSlotGrid; // @addr 0x0067E68C @note "Frees remaining items without returning them to the market."
-function FindShopSlotByGridPoint(Point: TPoint): TShopSlot; // @addr 0x0067E6E0
-function FindShopSlotByItem(Item: TItem): TShopSlot; // @addr 0x0067E728
-function GetShopItemIconName(Item: TItem): WideString; // @addr 0x0067E768
-
 var
-  ShopGridRowCount: Integer = 4; // @addr 0x0080F7D8
-  ShopVisibleColumnCount: Integer = 6; // @addr 0x0080F7DC
-  TemporaryShopSlots: TList = nil; // @addr 0x0080F7E0
-  TemporaryShopPlanet: TPlanet = nil; // @addr 0x0080F7E4
-  TemporaryShopStation: TRuins = nil; // @addr 0x0080F7E8
+  ShopGridRowCount: Integer = 4; // @addr 0x0080F7A8
+  ShopVisibleColumnCount: Integer = 6; // @addr 0x0080F7AC
+  TemporaryShopSlots: TList = nil; // @addr 0x0080F7B0
+  TemporaryShopPlanet: TPlanet = nil; // @addr 0x0080F7B4
+  TemporaryShopStation: TRuins = nil; // @addr 0x0080F7B8
+procedure TemporaryShopStockHook(Argument: Pointer); // @addr $66EAA4 Native no-op. Sole caller passes nil; original parameter meaning is unresolved.
+procedure BuildTemporaryShopSlotGrid; // @addr 0x0066EAA8 @note "Transfers ownership of market inventory into the temporary slots."
+procedure RestoreTemporaryShopStock; // @addr 0x0066EDCC @note "Returns ownership of remaining items to the original market."
+procedure ClearTemporaryShopSlotGrid; // @addr 0x0066EE84 @note "Frees remaining items without returning them to the market."
+function FindShopSlotByGridPoint(Point: TPoint): TShopSlot; // @addr 0x0066EED8
+function FindShopSlotByItem(Item: TItem): TShopSlot; // @addr 0x0066EF20
+function GetShopItemIconName(Item: TItem): WideString; // @addr 0x0066EF60
 
 implementation
 
-uses aGalaxyEvent, GI_MessageBox, SE_Space, aKling, aScript, GI_GraphBuf, GI_GI, fShip2, fRuinsTalk, aPlayer, aGalaxyStruct, aConst, aShip, aMyFunction, EC_Str, Math, Windows, SysUtils, GI_Panel, GI_PanelScrollBar, GI_GraphButton, GI_Label, GR_Main, GR_Music, Globals, GlobalsV;
-{ @routine $67E2AC TemporaryShopStockHook }
+uses GI_Main, ThreadCalc, aCalc, aGalaxyEvent, GI_MessageBox, SE_Space, aKling, aScript, GI_GraphBuf, GI_GI, fShip2, fRuinsTalk, aPlayer, aGalaxyStruct, aConst, aShip, aMyFunction, EC_Str, Math, Windows, SysUtils, GI_Panel, GI_PanelScrollBar, GI_GraphButton, GI_Label, GR_Main, GR_Music, Globals, GlobalsV;
+{ @routine $66EAA4 TemporaryShopStockHook }
 procedure TemporaryShopStockHook(Argument: Pointer);
 begin
 end;
-{ @end $67E2AC }
+{ @end $66EAA4 }
 
-{ @routine $67E2B0 BuildTemporaryShopSlotGrid }
+{ @routine $66EAA8 BuildTemporaryShopSlotGrid }
 procedure BuildTemporaryShopSlotGrid;
 var X, Y, EmptyCount, I, J: Integer; Slot, Other: TShopSlot; Item: TItem; ItemOrder, OtherOrder: Integer; Station: TRuins;
 begin
@@ -171,9 +167,9 @@ begin
       Inc(EmptyCount);
     end;
 end;
-{ @end $67E2B0 }
+{ @end $66EAA8 }
 
-{ @routine $67E5D4 RestoreTemporaryShopStock }
+{ @routine $66EDCC RestoreTemporaryShopStock }
 procedure RestoreTemporaryShopStock;
 var I, Count: Integer; Slot: TShopSlot;
 begin
@@ -200,9 +196,9 @@ begin
   end;
   ClearTemporaryShopSlotGrid;
 end;
-{ @end $67E5D4 }
+{ @end $66EDCC }
 
-{ @routine $67E68C ClearTemporaryShopSlotGrid }
+{ @routine $66EE84 ClearTemporaryShopSlotGrid }
 procedure ClearTemporaryShopSlotGrid;
 var I, Count: Integer; Slot: TShopSlot;
 begin
@@ -219,9 +215,9 @@ begin
   TemporaryShopPlanet := nil;
   TemporaryShopStation := nil;
 end;
-{ @end $67E68C }
+{ @end $66EE84 }
 
-{ @routine $67E6E0 FindShopSlotByGridPoint }
+{ @routine $66EED8 FindShopSlotByGridPoint }
 function FindShopSlotByGridPoint(Point: TPoint): TShopSlot;
 var
   Count, I: Integer;
@@ -239,9 +235,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $67E6E0 }
+{ @end $66EED8 }
 
-{ @routine $67E728 FindShopSlotByItem }
+{ @routine $66EF20 FindShopSlotByItem }
 function FindShopSlotByItem(Item: TItem): TShopSlot;
 var I: Integer;
 begin
@@ -253,9 +249,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $67E728 }
+{ @end $66EF20 }
 
-{ @routine $67E768 GetShopItemIconName }
+{ @routine $66EF60 GetShopItemIconName }
 function GetShopItemIconName(Item: TItem): WideString;
 var Owner: TOwnerId;
 begin
@@ -269,16 +265,16 @@ begin
   end
   else Result := Item.GetBitmapResourceName;
 end;
-{ @end $67E768 }
+{ @end $66EF60 }
 
-{ @routine $67E7CC TShopSlot_Create }
+{ @routine $66EFC4 TShopSlot_Create }
 constructor TShopSlot.Create;
 begin
   inherited Create;
 end;
-{ @end $67E7CC }
+{ @end $66EFC4 }
 
-{ @routine $67E804 TShopSlot_Destroy }
+{ @routine $66EFFC TShopSlot_Destroy }
 destructor TShopSlot.Destroy;
 begin
   if Item <> nil then
@@ -318,9 +314,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $67E804 }
+{ @end $66EFFC }
 
-{ @routine $67E8A0 TShopSlot_SaveToBuffer }
+{ @routine $66F098 TShopSlot_SaveToBuffer }
 procedure TShopSlot.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddAnsiChar(AnsiChar(GridPoint.X));
@@ -334,9 +330,9 @@ begin
     Item.SaveToBuffer(Buffer);
   end;
 end;
-{ @end $67E8A0 }
+{ @end $66F098 }
 
-{ @routine $67E918 TShopSlot_LoadFromBuffer }
+{ @routine $66F110 TShopSlot_LoadFromBuffer }
 procedure TShopSlot.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 begin
   GridPoint.X := Buffer.GetByte;
@@ -347,9 +343,9 @@ begin
     Item.LoadFromBuffer(Buffer, Galaxy);
   end;
 end;
-{ @end $67E918 }
+{ @end $66F110 }
 
-{ @routine $67E978 TfEquipmentShop_Create }
+{ @routine $66F170 TfEquipmentShop_Create }
 constructor TfEquipmentShop.Create;
 begin
   inherited Create;
@@ -357,9 +353,9 @@ begin
   StationPanel := TfPanelRuins.Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $67E978 }
+{ @end $66F170 }
 
-{ @routine $67E9E4 TfEquipmentShop_Destroy }
+{ @routine $66F1DC TfEquipmentShop_Destroy }
 destructor TfEquipmentShop.Destroy;
 begin
   if PlanetPanel <> nil then begin PlanetPanel.Free; PlanetPanel := nil; end;
@@ -367,9 +363,9 @@ begin
   if LoadPanel <> nil then begin LoadPanel.Free; LoadPanel := nil; end;
   inherited Destroy;
 end;
-{ @end $67E9E4 }
+{ @end $66F1DC }
 
-{ @routine $67EA50 TfEquipmentShop_InitializeLayout }
+{ @routine $66F248 TfEquipmentShop_InitializeLayout }
 procedure TfEquipmentShop.InitializeLayout;
 var ExtraWidth: Integer;
 begin
@@ -411,9 +407,9 @@ begin
   with GetByName('InfoHullPrice') do HullPriceOffset := Classes.Point(LocalPosition.X, LocalPosition.Y - Parent.ClientSize.Y);
   with GetByName('InfoHullEmRace') do HullRaceOffset := Classes.Point(LocalPosition.X - Parent.ClientSize.X, LocalPosition.Y - Parent.ClientSize.Y);
 end;
-{ @end $67EA50 }
+{ @end $66F248 }
 
-{ @routine $67EFAC TfEquipmentShop_OnOpen }
+{ @routine $66F7A4 TfEquipmentShop_OnOpen }
 procedure TfEquipmentShop.OnOpen;
 var
   Owner: TOwnerId;
@@ -505,9 +501,9 @@ begin
   MainPanel.RebuildMessageButtons(False);
   Galaxy.PrimeIntegrityChecksum(190);
 end;
-{ @end $67EFAC }
+{ @end $66F7A4 }
 
-{ @routine $67F6D8 TfEquipmentShop_OnClose }
+{ @routine $66FED0 TfEquipmentShop_OnClose }
 procedure TfEquipmentShop.OnClose;
 var
   Slot: TShopSlot;
@@ -538,9 +534,9 @@ begin
   if (GetPlayer <> nil) and GetPlayer.IsOnPlanet then PlanetPanel.OnClose
   else StationPanel.OnClose;
 end;
-{ @end $67F6D8 }
+{ @end $66FED0 }
 
-{ @routine $67F844 TfEquipmentShop_BuildGoodsControls }
+{ @routine $67003C TfEquipmentShop_BuildGoodsControls }
 procedure TfEquipmentShop.BuildGoodsControls;
 var
   Slot: TShopSlot;
@@ -695,9 +691,9 @@ begin
   TargetScrollX := 0;
   Panel.SetScrollOffset(Classes.Point(0, 0));
 end;
-{ @end $67F844 }
+{ @end $67003C }
 
-{ @routine $680650 TfEquipmentShop_ClearGoodsControls }
+{ @routine $670E48 TfEquipmentShop_ClearGoodsControls }
 procedure TfEquipmentShop.ClearGoodsControls;
 var
   Slot: TShopSlot;
@@ -728,9 +724,9 @@ begin
     if Current.UserData = 1 then Current.Free;
   end;
 end;
-{ @end $680650 }
+{ @end $670E48 }
 
-{ @routine $680748 TfEquipmentShop_EndTurnClicked }
+{ @routine $670F40 TfEquipmentShop_EndTurnClicked }
 procedure TfEquipmentShop.EndTurnClicked(Sender: TObjectGI);
 begin
   if GetPlayer = nil then Exit;
@@ -782,9 +778,9 @@ begin
     end;
   end;
 end;
-{ @end $680748 }
+{ @end $670F40 }
 
-{ @routine $6809EC TfEquipmentShop_ShipClicked }
+{ @routine $6711E4 TfEquipmentShop_ShipClicked }
 procedure TfEquipmentShop.ShipClicked(Sender: TObjectGI);
 begin
   if ExitCode <> 0 then Exit;
@@ -817,9 +813,9 @@ begin
       RequestClose(1);
     end;
 end;
-{ @end $6809EC }
+{ @end $6711E4 }
 
-{ @routine $680AFC TfEquipmentShop_UpdateScrollButtons }
+{ @routine $6712F4 TfEquipmentShop_UpdateScrollButtons }
 procedure TfEquipmentShop.UpdateScrollButtons;
 var Panel: TPanelGI;
 begin
@@ -828,9 +824,9 @@ begin
   with GetByName('Right') as TGraphButtonGI do
     SetDisabled(Panel.ScrollOffset.X >= Round(Panel.ClientSize.X / ShopVisibleColumnCount * ContentColumnCount - Panel.ClientSize.X / ShopVisibleColumnCount * ShopVisibleColumnCount) - 1);
 end;
-{ @end $680AFC }
+{ @end $6712F4 }
 
-{ @routine $680BEC TfEquipmentShop_StartSlotAnimatedPreview }
+{ @routine $6713E4 TfEquipmentShop_StartSlotAnimatedPreview }
 procedure TfEquipmentShop.StartSlotAnimatedPreview(Slot: TShopSlot);
 begin
   if Slot.ItemAnimation = nil then Exit;
@@ -848,16 +844,16 @@ begin
     Slot.ItemIconImage := nil;
   end;
 end;
-{ @end $680BEC }
+{ @end $6713E4 }
 
-{ @routine $680C40 TfEquipmentShop_ScheduleSlotPreviewStop }
+{ @routine $671438 TfEquipmentShop_ScheduleSlotPreviewStop }
 procedure TfEquipmentShop.ScheduleSlotPreviewStop(Slot: TShopSlot);
 begin
   if Slot.ItemAnimation <> nil then Slot.ItemAnimation.CycleCompleteCallback := PreviewCycleComplete;
 end;
-{ @end $680C40 }
+{ @end $671438 }
 
-{ @routine $680C5C TfEquipmentShop_ItemMouseEnter }
+{ @routine $671454 TfEquipmentShop_ItemMouseEnter }
 procedure TfEquipmentShop.ItemMouseEnter(Sender: TObjectGI);
 var
   Slot: TShopSlot;
@@ -873,9 +869,9 @@ begin
   RefreshItemInfo(Slot.Item);
   if not IsCursorImageSelected('Take') then SetCursorByName('Take');
 end;
-{ @end $680C5C }
+{ @end $671454 }
 
-{ @routine $680DD8 TfEquipmentShop_ItemMouseLeave }
+{ @routine $6715D0 TfEquipmentShop_ItemMouseLeave }
 procedure TfEquipmentShop.ItemMouseLeave(Sender: TObjectGI);
 var Slot: TShopSlot;
 begin
@@ -887,9 +883,9 @@ begin
   RefreshItemInfo(nil);
   if not IsCursorImageSelected('Main') then SetCursorByName('Main');
 end;
-{ @end $680DD8 }
+{ @end $6715D0 }
 
-{ @routine $680ED8 TfEquipmentShop_ScrollLeft }
+{ @routine $6716D0 TfEquipmentShop_ScrollLeft }
 procedure TfEquipmentShop.ScrollLeft(Sender: TObjectGI);
 var
   Panel: TPanelGI;
@@ -902,9 +898,9 @@ begin
   if (ScrollTimer = 0) and (TargetScrollX <> Panel.ScrollOffset.X) then ScrollTimer := ScheduleCallbackTimer(0, 20, ScrollTick);
   UpdateScrollButtons;
 end;
-{ @end $680ED8 }
+{ @end $6716D0 }
 
-{ @routine $680F98 TfEquipmentShop_ScrollRight }
+{ @routine $671790 TfEquipmentShop_ScrollRight }
 procedure TfEquipmentShop.ScrollRight(Sender: TObjectGI);
 var
   Panel: TPanelGI;
@@ -917,9 +913,9 @@ begin
   if (ScrollTimer = 0) and (TargetScrollX <> Panel.ScrollOffset.X) then ScrollTimer := ScheduleCallbackTimer(0, 20, ScrollTick);
   UpdateScrollButtons;
 end;
-{ @end $680F98 }
+{ @end $671790 }
 
-{ @routine $68106C TfEquipmentShop_ScrollTick }
+{ @routine $671864 TfEquipmentShop_ScrollTick }
 procedure TfEquipmentShop.ScrollTick(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Panel: TPanelGI;
 begin
@@ -936,17 +932,17 @@ begin
   else Panel.SetScrollOffset(Classes.Point(Min(TargetScrollX, Panel.ScrollOffset.X + 12), 0));
   UpdateScrollButtons;
 end;
-{ @end $68106C }
+{ @end $671864 }
 
-{ @routine $68112C TfEquipmentShop_PanelScrollChanged }
+{ @routine $671924 TfEquipmentShop_PanelScrollChanged }
 procedure TfEquipmentShop.PanelScrollChanged(Sender: TObjectGI);
 begin
   (GetByName('PanelGoods') as TPanelScrollBarGI).PanelScrollChanged(Sender);
   UpdateScrollButtons;
 end;
-{ @end $68112C }
+{ @end $671924 }
 
-{ @routine $681178 TfEquipmentShop_ItemMouseUp }
+{ @routine $671970 TfEquipmentShop_ItemMouseUp }
 procedure TfEquipmentShop.ItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Slot: TShopSlot;
@@ -1133,9 +1129,9 @@ begin
     end;
   end;
 end;
-{ @end $681178 }
+{ @end $671970 }
 
-{ @routine $681F64 TfEquipmentShop_ChooseAnimatedPreview }
+{ @routine $67275C TfEquipmentShop_ChooseAnimatedPreview }
 procedure TfEquipmentShop.ChooseAnimatedPreview(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   I: Integer;
@@ -1164,16 +1160,16 @@ begin
   end;
   if AnimItem then OpenPreviewTimer := ScheduleCallbackTimer(RandomIntRange(3000, 6000), 99999, ChooseAnimatedPreview);
 end;
-{ @end $681F64 }
+{ @end $67275C }
 
-{ @routine $68202C TfEquipmentShop_PreviewCycleComplete }
+{ @routine $672824 TfEquipmentShop_PreviewCycleComplete }
 procedure TfEquipmentShop.PreviewCycleComplete(Sender: TObjectGI);
 begin
   (Sender as TgaiGI).StopAutoPlayback;
 end;
-{ @end $68202C }
+{ @end $672824 }
 
-{ @routine $682044 TfEquipmentShop_HideItemInfo }
+{ @routine $67283C TfEquipmentShop_HideItemInfo }
 procedure TfEquipmentShop.HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if ItemInfoTimer <> 0 then
@@ -1187,9 +1183,9 @@ begin
   (GetByName('InfoSize') as TLabelGI).Text := '';
   (GetByName('InfoPrice') as TLabelGI).Text := '';
 end;
-{ @end $682044 }
+{ @end $67283C }
 
-{ @routine $682150 TfEquipmentShop_RefreshItemInfo }
+{ @routine $672948 TfEquipmentShop_RefreshItemInfo }
 procedure TfEquipmentShop.RefreshItemInfo(Item: TItem);
 const
   DurableTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
@@ -1306,16 +1302,16 @@ begin
     end;
   end;
 end;
-{ @end $682150 }
+{ @end $672948 }
 
-{ @routine $682E30 TfEquipmentShop_BuildHullSlotOverlays }
+{ @routine $673628 TfEquipmentShop_BuildHullSlotOverlays }
 procedure TfEquipmentShop.BuildHullSlotOverlays(Parent: TObjectGI; Hull: THull; OffsetX, OffsetY: Integer);
 var
   Root: TObjectGI;
   I: Integer;
 
-  // @nested $682D0C AddOverlay
-  procedure AddOverlay(Name: WideString); // @addr $682D0C @calls "0x00682E77,0x00682E8F,0x00682EA9,0x00682EC3,0x00682EDD,0x00682EF7,0x00682F3A,0x00682F56,0x00682F6E,0x00682F86,0x00682F9E,0x00682FB6,0x00682FCE,0x00682FE6" @note "Nested in BuildHullSlotOverlays; captures root, parent and offsets."
+  // @nested $673504 AddOverlay
+  procedure AddOverlay(Name: WideString); // @addr $673504 @calls "0x0067366F,0x00673687,0x006736A1,0x006736BB,0x006736D5,0x006736EF,0x00673732,0x0067374E,0x00673766,0x0067377E,0x00673796,0x006737AE,0x006737C6,0x006737DE" @note "Nested in BuildHullSlotOverlays; captures root, parent and offsets."
   var
     Control: TObjectGI;
     Path: WideString;
@@ -1353,12 +1349,12 @@ begin
   if Hull.GetSlotCount(slot_cargo_hook) < 1 then AddOverlay('InfoHull_CargoHook');
   if Hull.GetSlotCount(slot_defense_generator) < 1 then AddOverlay('InfoHull_DefGenerator');
 end;
-{ @end $682E30 }
+{ @end $673628 }
 
 var
-  ShopDominatorImagePrefixes: TDominatorSeriesNameTable = ('B', 'K', 'T'); // @addr $80F7EC
+  ShopDominatorImagePrefixes: TDominatorSeriesNameTable = ('B', 'K', 'T'); // @addr $80F7BC
 
-{ @routine $68323C TfEquipmentShop_RefreshHullInfo }
+{ @routine $673A34 TfEquipmentShop_RefreshHullInfo }
 procedure TfEquipmentShop.RefreshHullInfo(Target: TMessageLoopGI; Hull: THull; Text: WideString; SuppressImage: Boolean);
 var
   Window: TWindowGI;
@@ -1487,9 +1483,9 @@ begin
   if DynamicTipsPos then Window.SetPosition(Classes.Point(ItemInfoAnchor.X - Window.ClientSize.X div 2, ItemInfoAnchor.Y))
   else Window.SetPosition(Classes.Point(10, 10));
 end;
-{ @end $68323C }
+{ @end $673A34 }
 
-{ @routine $6843A8 TfEquipmentShop_ProcessMouseWheel }
+{ @routine $674BA0 TfEquipmentShop_ProcessMouseWheel }
 procedure TfEquipmentShop.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if (Delta = WHEEL_DELTA) and not (GetByName('Left') as TGraphButtonGI).Disabled then
@@ -1503,9 +1499,9 @@ begin
     RefreshItemInfo(nil);
   end;
 end;
-{ @end $6843A8 }
+{ @end $674BA0 }
 
-{ @routine $684448 TfEquipmentShop_MainPanelKeyDown }
+{ @routine $674C40 TfEquipmentShop_MainPanelKeyDown }
 procedure TfEquipmentShop.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) or (ExitCode <> 0) then Exit;
@@ -1535,9 +1531,9 @@ begin
     StationPanel.ProcessKeyDown(Key);
   end;
 end;
-{ @end $684448 }
+{ @end $674C40 }
 
-{ @routine $6845A8 TfEquipmentShop_ExecuteUiCode }
+{ @routine $674DA0 TfEquipmentShop_ExecuteUiCode }
 procedure TfEquipmentShop.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if MainPanel.NavigationLocked then Exit;
@@ -1549,9 +1545,9 @@ begin
     Galaxy.PrimeIntegrityChecksum(20011);
   end;
 end;
-{ @end $6845A8 }
+{ @end $674DA0 }
 
-{ @routine $68460C TfEquipmentShop_SelectMusic }
+{ @routine $674E04 TfEquipmentShop_SelectMusic }
 procedure TfEquipmentShop.SelectMusic;
 begin
   if (ActiveLoadPanel <> nil) and (ActiveLoadPanel.GetShutterDirection = -1) then Exit;
@@ -1578,6 +1574,6 @@ begin
     else MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName);
   end;
 end;
-{ @end $68460C }
+{ @end $674E04 }
 
 end.

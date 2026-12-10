@@ -5,21 +5,21 @@ interface
 uses EC_BlockPar, EC_Buf, EC_File, EC_Struct, SyncObjs;
 
 type
-  TDataEntryKind = (data_file = 1, data_subtree = 2); // @size 0x04
-
   TDataEC = class;
-
+  TDataFileEC = class;
+  PDataFileEC = ^TDataFileEC;
+  {$Z4}
+  TDataEntryKind = (data_file = 1, data_subtree = 2); // @size 0x04
   TDataFileEC = class(TObjectEx) // @size 0x10
   public
     Prev: TDataFileEC; // @offset 0x04
     Next: TDataFileEC; // @offset 0x08
     FileRef: TFileEC; // @offset 0x0C
 
-    constructor Create; // @addr 0x004D13EC
-    destructor Destroy; override; // @addr 0x004D1430
-    procedure Clear; // @addr 0x004D1464 @note "Empty in this binary."
+    constructor Create; // @addr 0x004C1A7C
+    destructor Destroy; override; // @addr 0x004C1AC0
+    procedure Clear; // @addr 0x004C1AF4 @note "Empty in this binary."
   end;
-  PDataFileEC = ^TDataFileEC;
 
   TDataElEC = class(TObjectEx) // @size 0x24
   public
@@ -32,9 +32,9 @@ type
     FileOffset: Cardinal; // @offset 0x1C
     ByteCount: Integer; // @offset 0x20
 
-    constructor Create; // @addr 0x004D1468
-    destructor Destroy; override; // @addr 0x004D14A0
-    procedure ClearChildData; // @addr 0x004D14CC
+    constructor Create; // @addr 0x004C1AF8
+    destructor Destroy; override; // @addr 0x004C1B30
+    procedure ClearChildData; // @addr 0x004C1B5C
   end;
 
   TDataEC = class(TObjectEx) // @size 0x2C
@@ -51,38 +51,34 @@ type
     IndexedEntries: array of TDataElEC; // @offset 0x24
     IndexedEntryCount: Integer; // @offset 0x28
 
-    constructor Create; // @addr 0x004D14E4
-    destructor Destroy; override; // @addr 0x004D1534
-    function IsEmpty: Boolean; // @addr 0x004D1568
-    procedure Clear; // @addr 0x004D1570 @note "Frees owned files; linked-list head/tail fields remain unchanged."
-    function AddEntry(EntryKind: TDataEntryKind): TDataElEC; // @addr 0x004D15D4 @note "Caller must update the index. Child subtrees share the interned-file list."
-    function FindIndexedEntry(const Name: WideString): TDataElEC; // @addr 0x004D1638 @note "Returns nil when absent."
-    function FindInsertionIndex(Entry: TDataElEC): Integer; // @addr 0x004D16CC
-    procedure InsertIntoIndex(Entry: TDataElEC); // @addr 0x004D1760
-    procedure RebuildIndex; // @addr 0x004D17C8
-    function InternFileName(const FileName: WideString): TDataFileEC; // @addr 0x004D1804
-    function FindEntry(const Name: WideString): TDataElEC; // @addr 0x004D18BC
-    function FindEntryByPath(const Path: WideString): TDataElEC; // @addr 0x004D1934 @note "Accepts dot, slash and backslash separators; returns nil when absent or an intermediate entry is not a subtree."
-    procedure ReadEntryBuffer(Entry: TDataElEC; Dest: TBufEC); // @addr 0x004D19D4 @note "Requires a file entry. Negative ByteCount uses file size minus FileOffset; zero FileOffset skips seeking."
-    function GetData(const Name: WideString): TDataEC; // @addr 0x004D1A9C @note "Raises when Name is absent or is not a subtree."
-    procedure ReadBufferByPath(const Path: WideString; Dest: TBufEC); // @addr 0x004D1B58 @note "Raises when Path is absent or is not a file entry."
-    function FileExistsByPath(const Path: WideString): Boolean; // @addr 0x004D1C28
-    procedure AddMissingFromBlock(Block: TBlockParEC); // @addr 0x004D1C74 @note "Adds only absent names; existing subtrees are not merged recursively."
-    procedure WriteToBlock(Block: TBlockParEC); // @addr 0x004D1DB8
-    procedure MergeFrom(Source: TDataEC); // @addr 0x004D1E54 @note "Different-kind name matches are skipped."
-    procedure LoadFromDecodedBuffer(Buf: TBufEC); // @addr 0x004D1EE8 @note "Replaces existing contents; trusts index order from the stream."
-    procedure LoadFromEncryptedDatFile(const FileName: WideString); // @addr 0x004D1FE8 @note "An inner checksum mismatch leaves the tree unchanged."
+    constructor Create; // @addr 0x004C1B74
+    destructor Destroy; override; // @addr 0x004C1BC4
+    function IsEmpty: Boolean; // @addr 0x004C1BF8
+    procedure Clear; // @addr 0x004C1C00 @note "Frees owned files; linked-list head/tail fields remain unchanged."
+    function AddEntry(EntryKind: TDataEntryKind): TDataElEC; // @addr 0x004C1C64 @note "Caller must update the index. Child subtrees share the interned-file list."
+    function FindIndexedEntry(const Name: WideString): TDataElEC; // @addr 0x004C1CC8 @note "Returns nil when absent."
+    function FindInsertionIndex(Entry: TDataElEC): Integer; // @addr 0x004C1D5C
+    procedure InsertIntoIndex(Entry: TDataElEC); // @addr 0x004C1DF0
+    procedure RebuildIndex; // @addr 0x004C1E58
+    function InternFileName(const FileName: WideString): TDataFileEC; // @addr 0x004C1E94
+    function FindEntry(const Name: WideString): TDataElEC; // @addr 0x004C1F4C
+    function FindEntryByPath(const Path: WideString): TDataElEC; // @addr 0x004C1FC4 @note "Accepts dot, slash and backslash separators; returns nil when absent or an intermediate entry is not a subtree."
+    procedure ReadEntryBuffer(Entry: TDataElEC; Dest: TBufEC); // @addr 0x004C2064 @note "Requires a file entry. Negative ByteCount uses file size minus FileOffset; zero FileOffset skips seeking."
+    function GetData(const Name: WideString): TDataEC; // @addr 0x004C212C @note "Raises when Name is absent or is not a subtree."
+    procedure ReadBufferByPath(const Path: WideString; Dest: TBufEC); // @addr 0x004C21E8 @note "Raises when Path is absent or is not a file entry."
+    function FileExistsByPath(const Path: WideString): Boolean; // @addr 0x004C22B8
+    procedure AddMissingFromBlock(Block: TBlockParEC); // @addr 0x004C2304 @note "Adds only absent names; existing subtrees are not merged recursively."
+    procedure WriteToBlock(Block: TBlockParEC); // @addr 0x004C2448
+    procedure MergeFrom(Source: TDataEC); // @addr 0x004C24E4 @note "Different-kind name matches are skipped."
+    procedure LoadFromDecodedBuffer(Buf: TBufEC); // @addr 0x004C2578 @note "Replaces existing contents; trusts index order from the stream."
+    procedure LoadFromEncryptedDatFile(const FileName: WideString); // @addr 0x004C2678 @note "An inner checksum mismatch leaves the tree unchanged."
   end;
-
-type
   tclist = record // @size $0C
     NameCrc: Cardinal; // @offset $00
     FileCrc: Cardinal; // @offset $04
     EncodedName: WideString; // @offset $08
   end;
   TResourceChecksumTable = array[0..1023] of tclist;
-
-procedure VerifyResourceFileChecksum(const FileName: WideString); // @addr 0x004D21F4 @note "Checks only names present in the built-in checksum table; folds ASCII uppercase for lookup."
 
 const
 
@@ -1113,67 +1109,67 @@ const
     (NameCrc: $00000000; FileCrc: $00000000; EncodedName: ''),
     (NameCrc: $00000000; FileCrc: $00000000; EncodedName: ''),
     (NameCrc: $00000000; FileCrc: $00000000; EncodedName: '')
-  ); // @addr $80B740
-const
-  ResourceDatSeedKey: Cardinal = $EA8F3F37; // @addr $80E740
-  ResourceDatCrcKey1: Cardinal = $7DB6C99D; // @addr $80E744
-  ResourceDatCrcKey2: Cardinal = $C83FCBF3; // @addr $80E748
+  ); // @addr $80B710
+  ResourceDatSeedKey: Cardinal = $EA8F3F37; // @addr $80E710
+  ResourceDatCrcKey1: Cardinal = $7DB6C99D; // @addr $80E714
+  ResourceDatCrcKey2: Cardinal = $C83FCBF3; // @addr $80E718
+procedure VerifyResourceFileChecksum(const FileName: WideString); // @addr 0x004C2884 @note "Checks only names present in the built-in checksum table; folds ASCII uppercase for lookup."
 
 implementation
 
 // @unit-initialization $8067E8
-// @unit-finalization $4D235C
+// @unit-finalization $4C29EC
 
 uses EC_Str, Windows, SysUtils, GlobalsV, CrcUnit, GR_Main;
 
-{ @routine $4D13EC TDataFileEC_Create }
+{ @routine $4C1A7C TDataFileEC_Create }
 constructor TDataFileEC.Create;
 begin
   inherited Create;
   FileRef := TFileEC.Create;
 end;
-{ @end $4D13EC }
+{ @end $4C1A7C }
 
-{ @routine $4D1430 TDataFileEC_Destroy }
+{ @routine $4C1AC0 TDataFileEC_Destroy }
 destructor TDataFileEC.Destroy;
 begin
   Clear;
   FileRef.Free;
   inherited Destroy;
 end;
-{ @end $4D1430 }
+{ @end $4C1AC0 }
 
-{ @routine $4D1464 TDataFileEC_Clear }
+{ @routine $4C1AF4 TDataFileEC_Clear }
 procedure TDataFileEC.Clear;
 begin
 end;
-{ @end $4D1464 }
+{ @end $4C1AF4 }
 
-{ @routine $4D1468 TDataElEC_Create }
+{ @routine $4C1AF8 TDataElEC_Create }
 constructor TDataElEC.Create;
 begin
   inherited Create;
 end;
-{ @end $4D1468 }
+{ @end $4C1AF8 }
 
-{ @routine $4D14A0 TDataElEC_Destroy }
+{ @routine $4C1B30 TDataElEC_Destroy }
 destructor TDataElEC.Destroy;
 begin
   ClearChildData;
   inherited Destroy;
 end;
-{ @end $4D14A0 }
+{ @end $4C1B30 }
 
-{ @routine $4D14CC TDataElEC_ClearChildData }
+{ @routine $4C1B5C TDataElEC_ClearChildData }
 procedure TDataElEC.ClearChildData;
 begin
   if ChildData = nil then Exit;
   ChildData.Free;
   ChildData := nil;
 end;
-{ @end $4D14CC }
+{ @end $4C1B5C }
 
-{ @routine $4D14E4 TDataEC_Create }
+{ @routine $4C1B74 TDataEC_Create }
 constructor TDataEC.Create;
 begin
   inherited Create;
@@ -1181,25 +1177,25 @@ begin
   InternedFileListHeadRef := @OwnedInternedFileListHead;
   InternedFileListTailRef := @OwnedInternedFileListTail;
 end;
-{ @end $4D14E4 }
+{ @end $4C1B74 }
 
-{ @routine $4D1534 TDataEC_Destroy }
+{ @routine $4C1BC4 TDataEC_Destroy }
 destructor TDataEC.Destroy;
 begin
   Clear;
   FileLock.Free;
   inherited Destroy;
 end;
-{ @end $4D1534 }
+{ @end $4C1BC4 }
 
-{ @routine $4D1568 TDataEC_IsEmpty }
+{ @routine $4C1BF8 TDataEC_IsEmpty }
 function TDataEC.IsEmpty: Boolean;
 begin
   Result := FirstEntry = nil;
 end;
-{ @end $4D1568 }
+{ @end $4C1BF8 }
 
-{ @routine $4D1570 TDataEC_Clear }
+{ @routine $4C1C00 TDataEC_Clear }
 procedure TDataEC.Clear;
 var FileEntry, RemovedFile: TDataFileEC;
     Entry, RemovedEntry: TDataElEC;
@@ -1227,9 +1223,9 @@ begin
   IndexedEntries := nil;
   IndexedEntryCount := 0;
 end;
-{ @end $4D1570 }
+{ @end $4C1C00 }
 
-{ @routine $4D15D4 TDataEC_AddEntry }
+{ @routine $4C1C64 TDataEC_AddEntry }
 function TDataEC.AddEntry(EntryKind: TDataEntryKind): TDataElEC;
 var Entry: TDataElEC;
 begin
@@ -1250,9 +1246,9 @@ begin
   end;
   Result := Entry;
 end;
-{ @end $4D15D4 }
+{ @end $4C1C64 }
 
-{ @routine $4D1638 TDataEC_FindIndexedEntry }
+{ @routine $4C1CC8 TDataEC_FindIndexedEntry }
 function TDataEC.FindIndexedEntry(const Name: WideString): TDataElEC;
 var Lo, Hi, Mid, Order: Integer;
     Entry: TDataElEC;
@@ -1279,9 +1275,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $4D1638 }
+{ @end $4C1CC8 }
 
-{ @routine $4D16CC TDataEC_FindInsertionIndex }
+{ @routine $4C1D5C TDataEC_FindInsertionIndex }
 function TDataEC.FindInsertionIndex(Entry: TDataElEC): Integer;
 var Lo, Hi, Mid, Order: Integer;
     Existing: TDataElEC;
@@ -1308,9 +1304,9 @@ begin
   end;
   if Order < 0 then Result := Mid else Result := Mid + 1;
 end;
-{ @end $4D16CC }
+{ @end $4C1D5C }
 
-{ @routine $4D1760 TDataEC_InsertIntoIndex }
+{ @routine $4C1DF0 TDataEC_InsertIntoIndex }
 procedure TDataEC.InsertIntoIndex(Entry: TDataElEC);
 var Index: Integer;
 begin
@@ -1328,9 +1324,9 @@ begin
     Inc(IndexedEntryCount);
   end;
 end;
-{ @end $4D1760 }
+{ @end $4C1DF0 }
 
-{ @routine $4D17C8 TDataEC_RebuildIndex }
+{ @routine $4C1E58 TDataEC_RebuildIndex }
 procedure TDataEC.RebuildIndex;
 var Entry: TDataElEC;
 begin
@@ -1343,9 +1339,9 @@ begin
     Entry := Entry.Next;
   end;
 end;
-{ @end $4D17C8 }
+{ @end $4C1E58 }
 
-{ @routine $4D1804 TDataEC_InternFileName }
+{ @routine $4C1E94 TDataEC_InternFileName }
 function TDataEC.InternFileName(const FileName: WideString): TDataFileEC;
 var Entry: TDataFileEC;
 begin
@@ -1368,22 +1364,22 @@ begin
   Entry.FileRef.SetFileName(FileName);
   Result := Entry;
 end;
-{ @end $4D1804 }
+{ @end $4C1E94 }
 
-{ @routine $4D18BC TDataEC_FindEntry }
+{ @routine $4C1F4C TDataEC_FindEntry }
 function TDataEC.FindEntry(const Name: WideString): TDataElEC;
 begin
   Result := FindIndexedEntry(Name);
 end;
-{ @end $4D18BC }
+{ @end $4C1F4C }
 
-{ @routine $4D1934 TDataEC_FindEntryByPath }
+{ @routine $4C1FC4 TDataEC_FindEntryByPath }
 function TDataEC.FindEntryByPath(const Path: WideString): TDataElEC;
 var Position, PathLength, PartStart, PartLength: Integer;
     Entry: TDataElEC;
     Data: TDataEC;
-  // @nested $4D18C4 NextDataPathComponent
-  function NextDataPathComponent: Boolean; // @addr 0x004D18C4 @ida "bool __cdecl $name(void *ParentFrame);" @note "Nested helper of TDataEC.FindEntryByPath; requires its parent stack frame."
+  // @nested $4C1F54 NextDataPathComponent
+  function NextDataPathComponent: Boolean; // @addr 0x004C1F54 @ida "bool __cdecl $name(void *ParentFrame);" @note "Nested helper of TDataEC.FindEntryByPath; requires its parent stack frame."
   var Ch: WideChar;
       i: Integer;
   begin
@@ -1422,9 +1418,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $4D1934 }
+{ @end $4C1FC4 }
 
-{ @routine $4D19D4 TDataEC_ReadEntryBuffer }
+{ @routine $4C2064 TDataEC_ReadEntryBuffer }
 procedure TDataEC.ReadEntryBuffer(Entry: TDataElEC; Dest: TBufEC);
 var Size: Integer;
 begin
@@ -1441,9 +1437,9 @@ begin
     FileLock.Leave;
   end;
 end;
-{ @end $4D19D4 }
+{ @end $4C2064 }
 
-{ @routine $4D1A9C TDataEC_GetData }
+{ @routine $4C212C TDataEC_GetData }
 function TDataEC.GetData(const Name: WideString): TDataEC;
 var Entry: TDataElEC;
 begin
@@ -1452,9 +1448,9 @@ begin
     raise Exception.Create('TDataEC.GetData. name=' + Name);
   Result := Entry.ChildData;
 end;
-{ @end $4D1A9C }
+{ @end $4C212C }
 
-{ @routine $4D1B58 TDataEC_ReadBufferByPath }
+{ @routine $4C21E8 TDataEC_ReadBufferByPath }
 procedure TDataEC.ReadBufferByPath(const Path: WideString; Dest: TBufEC);
 var Entry: TDataElEC;
 begin
@@ -1463,9 +1459,9 @@ begin
     raise Exception.Create('TDataEC.PathGetBuf. path=' + Path);
   ReadEntryBuffer(Entry, Dest);
 end;
-{ @end $4D1B58 }
+{ @end $4C21E8 }
 
-{ @routine $4D1C28 TDataEC_FileExistsByPath }
+{ @routine $4C22B8 TDataEC_FileExistsByPath }
 function TDataEC.FileExistsByPath(const Path: WideString): Boolean;
 var Entry: TDataElEC;
 begin
@@ -1485,9 +1481,9 @@ begin
   end;
   Result := True;
 end;
-{ @end $4D1C28 }
+{ @end $4C22B8 }
 
-{ @routine $4D1C74 TDataEC_AddMissingFromBlock }
+{ @routine $4C2304 TDataEC_AddMissingFromBlock }
 procedure TDataEC.AddMissingFromBlock(Block: TBlockParEC);
 var Count, i: Integer;
     Kind: TConfigEntryKind;
@@ -1517,9 +1513,9 @@ begin
     end;
   end;
 end;
-{ @end $4D1C74 }
+{ @end $4C2304 }
 
-{ @routine $4D1DB8 TDataEC_WriteToBlock }
+{ @routine $4C2448 TDataEC_WriteToBlock }
 procedure TDataEC.WriteToBlock(Block: TBlockParEC);
 var i: Integer;
     Entry: TDataElEC;
@@ -1532,9 +1528,9 @@ begin
     else Entry.ChildData.WriteToBlock(Block.AddChildBlock(Entry.Name));
   end;
 end;
-{ @end $4D1DB8 }
+{ @end $4C2448 }
 
-{ @routine $4D1E54 TDataEC_MergeFrom }
+{ @routine $4C24E4 TDataEC_MergeFrom }
 procedure TDataEC.MergeFrom(Source: TDataEC);
 var Entry, Existing: TDataElEC;
 begin
@@ -1565,9 +1561,9 @@ begin
   end;
   RebuildIndex;
 end;
-{ @end $4D1E54 }
+{ @end $4C24E4 }
 
-{ @routine $4D1EE8 TDataEC_LoadFromDecodedBuffer }
+{ @routine $4C2578 TDataEC_LoadFromDecodedBuffer }
 procedure TDataEC.LoadFromDecodedBuffer(Buf: TBufEC);
 var Entry: TDataElEC;
     i: Integer;
@@ -1588,9 +1584,9 @@ begin
     IndexedEntries[i] := Entry;
   end;
 end;
-{ @end $4D1EE8 }
+{ @end $4C2578 }
 
-{ @routine $4D1FE8 TDataEC_LoadFromEncryptedDatFile }
+{ @routine $4C2678 TDataEC_LoadFromEncryptedDatFile }
 procedure TDataEC.LoadFromEncryptedDatFile(const FileName: WideString);
 var
   Buf: TBufEC;
@@ -1638,9 +1634,9 @@ begin
   Buf.Free;
   FileObj.Free;
 end;
-{ @end $4D1FE8 }
+{ @end $4C2678 }
 
-{ @routine $4D21F4 VerifyResourceFileChecksum }
+{ @routine $4C2884 VerifyResourceFileChecksum }
 procedure VerifyResourceFileChecksum(const FileName: WideString);
 var LowerName: WideString;
     CharacterIndex, Index, NameLength, TableSize: Integer;
@@ -1685,6 +1681,6 @@ begin
     if Index >= TableSize then Index := 0;
   end;
 end;
-{ @end $4D21F4 }
+{ @end $4C2884 }
 
 end.

@@ -10,27 +10,26 @@ type
 
   TCTBitmapControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0048B9D0
-    function CreateData: TCacheDataEC; override; // @addr 0x0048BA3C
-    function AcquireData: TCacheDataEC; override; // @addr 0x0048BA6C
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0047C060
+    function CreateData: TCacheDataEC; override; // @addr 0x0047C0CC
+    function AcquireData: TCacheDataEC; override; // @addr 0x0047C0FC
   end;
   TCTBitmapEC = class(TCacheDataEC) // @size 0x2C
   public
     TransBuffer: Pointer; // @offset 0x20
     PixelSize: TPoint; // @offset $24  Native controls copy these dimensions as one point.
-
-    constructor Create; // @addr 0x0048BA74
-    destructor Destroy; override; // @addr 0x0048BAAC
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0048BAE4 @note "Applies LoadOption image operations before building the transparent buffer."
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0047C174 @note "Applies LoadOption image operations before building the transparent buffer."
+    constructor Create; // @addr 0x0047C104
+    destructor Destroy; override; // @addr 0x0047C13C
   end;
 
-function AcquireCachedTransBitmap(Control: TCacheControlEC): TCTBitmapEC; // @addr 0x0048BA4C
+function AcquireCachedTransBitmap(Control: TCacheControlEC): TCTBitmapEC; // @addr 0x0047C0DC
 
 implementation
 
 uses SysUtils, EC_Str, GR_Main, GR_GraphBuf;
 
-{ @routine $48B9D0 TCTBitmapControlEC_QueueLoadIfMissing }
+{ @routine $47C060 TCTBitmapControlEC_QueueLoadIfMissing }
 procedure TCTBitmapControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var Control: TCTBitmapControlEC;
 begin
@@ -43,37 +42,37 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $48B9D0 }
+{ @end $47C060 }
 
-{ @routine $48BA3C TCTBitmapControlEC_CreateData }
+{ @routine $47C0CC TCTBitmapControlEC_CreateData }
 function TCTBitmapControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCTBitmapEC.Create;
 end;
-{ @end $48BA3C }
+{ @end $47C0CC }
 
-{ @routine $48BA4C AcquireCachedTransBitmap }
+{ @routine $47C0DC AcquireCachedTransBitmap }
 function AcquireCachedTransBitmap(Control: TCacheControlEC): TCTBitmapEC;
 begin
   Result := Control.AcquireDataFromConfig(TCTBitmapEC) as TCTBitmapEC;
 end;
-{ @end $48BA4C }
+{ @end $47C0DC }
 
-{ @routine $48BA6C TCTBitmapControlEC_AcquireData }
+{ @routine $47C0FC TCTBitmapControlEC_AcquireData }
 function TCTBitmapControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireCachedTransBitmap(Self);
 end;
-{ @end $48BA6C }
+{ @end $47C0FC }
 
-{ @routine $48BA74 TCTBitmapEC_Create }
+{ @routine $47C104 TCTBitmapEC_Create }
 constructor TCTBitmapEC.Create;
 begin
   inherited Create;
 end;
-{ @end $48BA74 }
+{ @end $47C104 }
 
-{ @routine $48BAAC TCTBitmapEC_Destroy }
+{ @routine $47C13C TCTBitmapEC_Destroy }
 destructor TCTBitmapEC.Destroy;
 begin
   if TransBuffer <> nil then
@@ -83,9 +82,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $48BAAC }
+{ @end $47C13C }
 
-{ @routine $48BAE4 TCTBitmapEC_LoadFromConfigBuffer }
+{ @routine $47C174 TCTBitmapEC_LoadFromConfigBuffer }
 procedure TCTBitmapEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 var Bitmap: TGraphBufGR; ByteCount: Cardinal;
 begin
@@ -101,6 +100,6 @@ begin
   PixelSize.Y := Bitmap.Height;
   Bitmap.Free;
 end;
-{ @end $48BAE4 }
+{ @end $47C174 }
 
 end.

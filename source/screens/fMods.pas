@@ -17,44 +17,44 @@ type
     ErrorCounts: array of Integer; // @offset $EC
     InvalidSelections: array of Boolean; // @offset $F0
     NeedsValidation: Boolean; // @offset $F4
-    destructor Destroy; override; // @addr $5293D4
-    procedure InitializeLayout; override; // @addr $52A044
-    procedure OnOpen; override; // @addr $52B23C
-    procedure SelectMusic; override; // @addr $52E6C4
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $52C1B8
-    procedure TabClick(Sender: TObjectGI); // @addr $52B558
-    procedure UpdateTabDisplay; // @addr $52B5F8
-    procedure ValidateSelection; // @addr $52B7BC
-    procedure ClearSelectionClick(Sender: TObjectGI); // @addr $52B9D0
-    procedure SelectAll; // @addr $52BA10
-    procedure DeselectAll; // @addr $52BC2C
-    procedure CloseClick(Sender: TObjectGI); // @addr $52BDF0
-    procedure ApplyClick(Sender: TObjectGI); // @addr $52BE08
-    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $52C158
-    procedure SwitchMouseEnter(Sender: TObjectGI); // @addr $52C23C
-    procedure SwitchMouseLeave(Sender: TObjectGI); // @addr $52C300
-    procedure SwitchMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $52C81C
-    procedure SetModSelected(Sender: TObjectGI; Value: Boolean); // @addr $52D6F8
-    procedure UpdateModSwitch(Sender: TObjectGI); // @addr $52D7F0
-    procedure ShowInfoClick(Sender: TObjectGI); // @addr $52D964
-    procedure ShowProblemsClick(Sender: TObjectGI); // @addr $52DE58
+    procedure OnOpen; override; // @addr $51B8CC
+    procedure SelectMusic; override; // @addr $51ED54
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $51C848
+    procedure InitializeLayout; override; // @addr $51A6D4
+    destructor Destroy; override; // @addr $519A64
+    procedure TabClick(Sender: TObjectGI); // @addr $51BBE8
+    procedure UpdateTabDisplay; // @addr $51BC88
+    procedure ValidateSelection; // @addr $51BE4C
+    procedure ClearSelectionClick(Sender: TObjectGI); // @addr $51C060
+    procedure SelectAll; // @addr $51C0A0
+    procedure DeselectAll; // @addr $51C2BC
+    procedure CloseClick(Sender: TObjectGI); // @addr $51C480
+    procedure ApplyClick(Sender: TObjectGI); // @addr $51C498
+    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $51C7E8
+    procedure SwitchMouseEnter(Sender: TObjectGI); // @addr $51C8CC
+    procedure SwitchMouseLeave(Sender: TObjectGI); // @addr $51C990
+    procedure SwitchMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $51CEAC
+    procedure SetModSelected(Sender: TObjectGI; Value: Boolean); // @addr $51DD88
+    procedure UpdateModSwitch(Sender: TObjectGI); // @addr $51DE80
+    procedure ShowInfoClick(Sender: TObjectGI); // @addr $51DFF4
+    procedure ShowProblemsClick(Sender: TObjectGI); // @addr $51E4E8
   end;
 
 var
-  ModsManagerScreen: TfModsManager = nil; // @addr $80E984
-  ModTabColor: Cardinal; // @addr $81B638
-  ModTabDownColor: Cardinal; // @addr $81B63C
-  ModSelectedColor: Cardinal; // @addr $81B640
-  ModWarningColor: Cardinal; // @addr $81B644
-  ModErrorColor: Cardinal; // @addr $81B648
+  ModsManagerScreen: TfModsManager = nil; // @addr $80E954
+  ModTabColor: Cardinal; // @addr $81B5E8
+  ModTabDownColor: Cardinal; // @addr $81B5EC
+  ModSelectedColor: Cardinal; // @addr $81B5F0
+  ModWarningColor: Cardinal; // @addr $81B5F4
+  ModErrorColor: Cardinal; // @addr $81B5F8
 
-function ShowModsManager(Parent: TMessageLoopGI): Integer; // @addr $52E6E8
+function ShowModsManager(Parent: TMessageLoopGI): Integer; // @addr $51ED78
 
 implementation
 
-uses Windows, EC_Str, GR_Main, GI_PanelScrollBar, GI_ScrollBar, GI_Label, GI_MessageBox, GI_Main, Globals, aConst, GI_GraphBuf, EC_BlockPar, aMyFunction, fListBox;
+uses GlobalsV, Windows, EC_Str, GR_Main, GI_PanelScrollBar, GI_ScrollBar, GI_Label, GI_MessageBox, GI_Main, Globals, aConst, GI_GraphBuf, EC_BlockPar, aMyFunction, fListBox;
 
-{ @routine $5293D4 TfModsManager_Destroy }
+{ @routine $519A64 TfModsManager_Destroy }
 destructor TfModsManager.Destroy;
 begin
   SetLength(TabButtons, 0);
@@ -66,9 +66,9 @@ begin
   SetLength(InvalidSelections, 0);
   inherited Destroy;
 end;
-{ @end $5293D4 }
+{ @end $519A64 }
 
-{ @routine $52A044 TfModsManager_InitializeLayout }
+{ @routine $51A6D4 TfModsManager_InitializeLayout }
 procedure TfModsManager.InitializeLayout;
 var
   ButtonWidth, I, J, GroupIndex, SeparateGroups, Weight, CandidateWeight,
@@ -81,14 +81,14 @@ var
   Missing, Anonymous, NoSection, Groups, Group, Weights: TList;
   GroupIndices, Dependents, Block: TBlockParEC;
 
-  // @nested $5294B8 AlignModRowHeight
-  function AlignModRowHeight(Height, Step: Integer): Integer; // @addr $5294B8 @calls "0x005296B7,0x00529BAF,0x00529D29"
+  // @nested $519B48 AlignModRowHeight
+  function AlignModRowHeight(Height, Step: Integer): Integer; // @addr $519B48 @calls "0x00519D47,0x0051A23F,0x0051A3B9"
   begin
     Result := Round(Height / Step + 0.501) * Step;
   end;
 
-  // @nested $5294F4 AddModSectionTitle
-  procedure AddModSectionTitle(Text: WideString; Tab: Integer); // @addr $5294F4 @calls "0x0052AD99,0x0052AE9C"
+  // @nested $519B84 AddModSectionTitle
+  procedure AddModSectionTitle(Text: WideString; Tab: Integer); // @addr $519B84 @calls "0x0051B429,0x0051B52C"
   var Image: TImageGI; LabelControl: TLabelGI;
   begin
     if TabHeights[Tab] <> 0 then
@@ -116,8 +116,8 @@ var
     TabHeights[Tab] := TabHeights[Tab] + AlignModRowHeight(LabelControl.ClientSize.Y, 10) + 2;
   end;
 
-  // @nested $529738 AddModRow
-  procedure AddModRow(Info: TModInfo; Tab: Integer); // @addr $529738 @calls "0x00529FA3"
+  // @nested $519DC8 AddModRow
+  procedure AddModRow(Info: TModInfo; Tab: Integer); // @addr $519DC8 @calls "0x0051A633"
   var
     Switch, Line: TImageGI;
     InfoButton: TGraphButtonGI;
@@ -200,8 +200,8 @@ var
     UpdateModSwitch(Switch);
   end;
 
-  // @nested $529F7C AddModRows
-  procedure AddModRows(List: TList; Tab: Integer); // @addr $529F7C @calls "0x0052AC85,0x0052ADA4,0x0052AEA9"
+  // @nested $51A60C AddModRows
+  procedure AddModRows(List: TList; Tab: Integer); // @addr $51A60C @calls "0x0051B315,0x0051B434,0x0051B539"
   var I: Integer; Info: TModInfo;
   begin
     for I := 0 to List.Count - 1 do
@@ -211,8 +211,8 @@ var
     end;
   end;
 
-  // @nested $529FB4 ConfigureModTab
-  procedure ConfigureModTab(Text: WideString; Tab: Integer); // @addr $529FB4 @calls "0x0052ACA4,0x0052ADB0,0x0052AED3"
+  // @nested $51A644 ConfigureModTab
+  procedure ConfigureModTab(Text: WideString; Tab: Integer); // @addr $51A644 @calls "0x0051B334,0x0051B440,0x0051B563"
   begin
     with TabButtons[Tab] do
     begin
@@ -461,9 +461,9 @@ begin
   Weights.Free;
   GroupIndices.Free;
 end;
-{ @end $52A044 }
+{ @end $51A6D4 }
 
-{ @routine $52B23C TfModsManager_OnOpen }
+{ @routine $51B8CC TfModsManager_OnOpen }
 procedure TfModsManager.OnOpen;
 var
   FileName: WideString;
@@ -506,9 +506,9 @@ begin
     UserSettingsConfig.SaveTextFile(PWideChar(FileName), True, False);
   end;
 end;
-{ @end $52B23C }
+{ @end $51B8CC }
 
-{ @routine $52B558 TfModsManager_TabClick }
+{ @routine $51BBE8 TfModsManager_TabClick }
 procedure TfModsManager.TabClick(Sender: TObjectGI);
 var Index: Integer;
 begin
@@ -526,9 +526,9 @@ begin
     end;
   end;
 end;
-{ @end $52B558 }
+{ @end $51BBE8 }
 
-{ @routine $52B5F8 TfModsManager_UpdateTabDisplay }
+{ @routine $51BC88 TfModsManager_UpdateTabDisplay }
 procedure TfModsManager.UpdateTabDisplay;
 var I: Integer;
 begin
@@ -558,9 +558,9 @@ begin
         TabPanels[I].SetActive(I = SelectedTab);
       end;
 end;
-{ @end $52B5F8 }
+{ @end $51BC88 }
 
-{ @routine $52B7BC TfModsManager_ValidateSelection }
+{ @routine $51BE4C TfModsManager_ValidateSelection }
 procedure TfModsManager.ValidateSelection;
 var
   I, J, VariantIndex: Integer;
@@ -633,18 +633,18 @@ begin
   end;
   NeedsValidation := False;
 end;
-{ @end $52B7BC }
+{ @end $51BE4C }
 
-{ @routine $52B9D0 TfModsManager_ClearSelectionClick }
+{ @routine $51C060 TfModsManager_ClearSelectionClick }
 procedure TfModsManager.ClearSelectionClick(Sender: TObjectGI);
 var I: Integer;
 begin
   for I := 0 to ModInfos.Count - 1 do SetModSelected(TModInfo(ModInfos[I]).SwitchImage, False);
   UpdateTabDisplay;
 end;
-{ @end $52B9D0 }
+{ @end $51C060 }
 
-{ @routine $52BA10 TfModsManager_SelectAll }
+{ @routine $51C0A0 TfModsManager_SelectAll }
 procedure TfModsManager.SelectAll;
 var
   I, J, K: Integer;
@@ -739,9 +739,9 @@ begin
   until not Changed;
   UpdateTabDisplay;
 end;
-{ @end $52BA10 }
+{ @end $51C0A0 }
 
-{ @routine $52BC2C TfModsManager_DeselectAll }
+{ @routine $51C2BC TfModsManager_DeselectAll }
 procedure TfModsManager.DeselectAll;
 var
   I, J, K, VariantIndex: Integer;
@@ -803,16 +803,16 @@ begin
   until not Changed;
   UpdateTabDisplay;
 end;
-{ @end $52BC2C }
+{ @end $51C2BC }
 
-{ @routine $52BDF0 TfModsManager_CloseClick }
+{ @routine $51C480 TfModsManager_CloseClick }
 procedure TfModsManager.CloseClick(Sender: TObjectGI);
 begin
   if ExitCode = 0 then RequestClose(2) else RequestClose(ExitCode);
 end;
-{ @end $52BDF0 }
+{ @end $51C480 }
 
-{ @routine $52BE08 TfModsManager_ApplyClick }
+{ @routine $51C498 TfModsManager_ApplyClick }
 procedure TfModsManager.ApplyClick(Sender: TObjectGI);
 var
   I, J: Integer;
@@ -876,9 +876,9 @@ begin
   ReloadModsRequested := True;
   if ExitCode = 0 then RequestClose(2) else RequestClose(ExitCode);
 end;
-{ @end $52BE08 }
+{ @end $51C498 }
 
-{ @routine $52C158 TfModsManager_KeyDown }
+{ @routine $51C7E8 TfModsManager_KeyDown }
 procedure TfModsManager.KeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if Key = VK_RETURN then ApplyClick(nil)
@@ -886,34 +886,34 @@ begin
   else if (Key = Ord('A')) and IsVirtualKeyDown(VK_CONTROL) then SelectAll
   else if (Key = Ord('Z')) and IsVirtualKeyDown(VK_CONTROL) then DeselectAll;
 end;
-{ @end $52C158 }
+{ @end $51C7E8 }
 
-{ @routine $52C1B8 TfModsManager_ProcessMouseWheel }
+{ @routine $51C848 TfModsManager_ProcessMouseWheel }
 procedure TfModsManager.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   with GetByName('PanelSet') as TPanelScrollBarGI do
     if Delta = WHEEL_DELTA then VerticalScrollBar.SetPosition(VerticalScrollBar.Position - VerticalScrollBar.SmallChange)
     else if Delta = -WHEEL_DELTA then VerticalScrollBar.SetPosition(VerticalScrollBar.Position + VerticalScrollBar.SmallChange);
 end;
-{ @end $52C1B8 }
+{ @end $51C848 }
 
-{ @routine $52C23C TfModsManager_SwitchMouseEnter }
+{ @routine $51C8CC TfModsManager_SwitchMouseEnter }
 procedure TfModsManager.SwitchMouseEnter(Sender: TObjectGI);
 begin
   if Sender.UserIndex <> 1 then
     (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA';
 end;
-{ @end $52C23C }
+{ @end $51C8CC }
 
-{ @routine $52C300 TfModsManager_SwitchMouseLeave }
+{ @routine $51C990 TfModsManager_SwitchMouseLeave }
 procedure TfModsManager.SwitchMouseLeave(Sender: TObjectGI);
 begin
   if Sender.UserIndex <> 1 then
     (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN';
 end;
-{ @end $52C300 }
+{ @end $51C990 }
 
-{ @routine $52C81C TfModsManager_SwitchMouseDown }
+{ @routine $51CEAC TfModsManager_SwitchMouseDown }
 procedure TfModsManager.SwitchMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   EnableIndices, KnownNames: TBlockParEC;
@@ -926,8 +926,8 @@ var
   DisableIndices, DisableNames: TBlockParEC;
   Changed, PassChanged, Alternative: Boolean;
 
-  // @nested $52C3C4 CollectModDependencies
-  function CollectModDependencies(Info: TModInfo): Boolean; // @addr $52C3C4 @calls "0x0052C4F0,0x0052C699,0x0052CC8C"
+  // @nested $51CA54 CollectModDependencies
+  function CollectModDependencies(Info: TModInfo): Boolean; // @addr $51CA54 @calls "0x0051CB80,0x0051CD29,0x0051D31C"
   var
     Name, Caption: WideString;
     Related: TModInfo;
@@ -1256,9 +1256,9 @@ begin
     SwitchMouseLeave(Sender);
   end;
 end;
-{ @end $52C81C }
+{ @end $51CEAC }
 
-{ @routine $52D6F8 TfModsManager_SetModSelected }
+{ @routine $51DD88 TfModsManager_SetModSelected }
 procedure TfModsManager.SetModSelected(Sender: TObjectGI; Value: Boolean);
 var
   Info: TModInfo;
@@ -1295,9 +1295,9 @@ begin
   if (Info.ConflictCount > 0) or (Info.DependencyCount > 0) or
     Info.ReferencedAsConflict or Info.ReferencedAsDependency then NeedsValidation := True;
 end;
-{ @end $52D6F8 }
+{ @end $51DD88 }
 
-{ @routine $52D7F0 TfModsManager_UpdateModSwitch }
+{ @routine $51DE80 TfModsManager_UpdateModSwitch }
 procedure TfModsManager.UpdateModSwitch(Sender: TObjectGI);
 var
   Info: TModInfo;
@@ -1316,9 +1316,9 @@ begin
     else if Selected then SetTextColor(ModSelectedColor)
     else SetTextColor(CurrentPixelFormat.PackRgbBytes(255, 234, 118));
 end;
-{ @end $52D7F0 }
+{ @end $51DE80 }
 
-{ @routine $52D964 TfModsManager_ShowInfoClick }
+{ @routine $51DFF4 TfModsManager_ShowInfoClick }
 procedure TfModsManager.ShowInfoClick(Sender: TObjectGI);
 var
   Info: TModInfo;
@@ -1352,9 +1352,9 @@ begin
   Body := Body + Text;
   ShowMessageBoxGI(Self, Body, messagebox_ok or messagebox_info or messagebox_align_left);
 end;
-{ @end $52D964 }
+{ @end $51DFF4 }
 
-{ @routine $52DE58 TfModsManager_ShowProblemsClick }
+{ @routine $51E4E8 TfModsManager_ShowProblemsClick }
 procedure TfModsManager.ShowProblemsClick(Sender: TObjectGI);
 var
   I, J, VariantIndex: Integer;
@@ -1473,16 +1473,16 @@ begin
   if Critical then Options := $20 else Options := $08;
   ShowMessageBoxGI(Self, Body, Options or (messagebox_ok or messagebox_info));
 end;
-{ @end $52DE58 }
+{ @end $51E4E8 }
 
-{ @routine $52E6C4 TfModsManager_SelectMusic }
+{ @routine $51ED54 TfModsManager_SelectMusic }
 procedure TfModsManager.SelectMusic;
 begin
   MusicManager.PlayCategory('Base');
 end;
-{ @end $52E6C4 }
+{ @end $51ED54 }
 
-{ @routine $52E6E8 ShowModsManager }
+{ @routine $51ED78 ShowModsManager }
 function ShowModsManager(Parent: TMessageLoopGI): Integer;
 var State: TCursorStateGI;
 begin
@@ -1522,6 +1522,6 @@ begin
   Parent.UpdateCursorPosition;
   Parent.RootUiObject.OnModalResume;
 end;
-{ @end $52E6E8 }
+{ @end $51ED78 }
 
 end.

@@ -10,20 +10,20 @@ type
     Damage: Integer; // @offset $B0
     Image: PabWorldImage; // @offset $B4
     Exploding: Boolean; // @offset $B8
-    constructor Create; // @addr $5538D8
-    destructor Destroy; override; // @addr $553994
-    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $5539D8
-    procedure Explode; // @addr $553AE4
-    procedure Advance; override; // @addr $553B90
-    procedure UpdateVisuals; override; // @addr $553C88
+    procedure Advance; override; // @addr $544220
+    procedure UpdateVisuals; override; // @addr $544318
+    constructor Create; // @addr $543F68
+    destructor Destroy; override; // @addr $544024
+    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $544068
+    procedure Explode; // @addr $544174
   end;
 
 var
-  ProjectileCount: Integer = 0; // @addr $80E99C
+  ProjectileCount: Integer = 0; // @addr $80E96C
 
 implementation
 
-{ @routine $5538D8 TabW03_Create }
+{ @routine $543F68 TabW03_Create }
 constructor TabW03.Create;
 var
   Obj: TabObject;
@@ -49,9 +49,9 @@ begin
     end;
   end;
 end;
-{ @end $5538D8 }
+{ @end $543F68 }
 
-{ @routine $553994 TabW03_Destroy }
+{ @routine $544024 TabW03_Destroy }
 destructor TabW03.Destroy;
 begin
   if Image <> nil then
@@ -62,9 +62,9 @@ begin
   Dec(ProjectileCount);
   inherited Destroy;
 end;
-{ @end $553994 }
+{ @end $544024 }
 
-{ @routine $5539D8 TabW03_Launch }
+{ @routine $544068 TabW03_Launch }
 procedure TabW03.Launch(Owner: TabObject; Amount: Integer; Offset: Single);
 begin
   SourceObject := Owner;
@@ -76,9 +76,9 @@ begin
   ab_WorldImage_SetFrameMode(Image, animation_random_start);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $5539D8 }
+{ @end $544068 }
 
-{ @routine $553AE4 TabW03_Explode }
+{ @routine $544174 TabW03_Explode }
 procedure TabW03.Explode;
 begin
   Exploding := True;
@@ -86,9 +86,9 @@ begin
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
   ab_WorldImage_SetLooping(Image, False);
 end;
-{ @end $553AE4 }
+{ @end $544174 }
 
-{ @routine $553B90 TabW03_Advance }
+{ @routine $544220 TabW03_Advance }
 procedure TabW03.Advance;
 var
   Collision: TabObject;
@@ -113,13 +113,13 @@ begin
   end
   else if Exploding then DeletionPending := Image.Finished;
 end;
-{ @end $553B90 }
+{ @end $544220 }
 
-{ @routine $553C88 TabW03_UpdateVisuals }
+{ @routine $544318 TabW03_UpdateVisuals }
 procedure TabW03.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $553C88 }
+{ @end $544318 }
 
 end.

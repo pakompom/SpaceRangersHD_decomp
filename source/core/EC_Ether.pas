@@ -5,6 +5,7 @@ interface
 uses EC_Struct, EC_Buf, SyncObjs;
 
 type
+  PEtherIndex = ^TEtherIndex;
   TEtherUnit = class(TObject) // @size $14
   public
     Prev: TEtherUnit; // @offset $04
@@ -12,9 +13,7 @@ type
     Value: Integer; // @offset $0C
     Name: WideString; // @offset $10
   end;
-  PEtherIndex = ^TEtherIndex;
-  TEtherIndex = array[0..$1FFFFFFE] of TEtherUnit;
-
+  TEtherIndex = array[0..536870910] of TEtherUnit;
   TEther = class(TObjectEx) // @size $18
   public
     First: TEtherUnit; // @offset $04
@@ -22,19 +21,19 @@ type
     Count: Integer; // @offset $0C
     SortedItems: PEtherIndex; // @offset $10
     Lock: TCriticalSection; // @offset $14
-    constructor Create; // @addr $4E9838
-    destructor Destroy; override; // @addr $4E987C @note "Native destructor leaves the critical section; it does not free the lock or clear entries."
-    procedure Clear; // @addr $4E98AC
-    function AppendEntry: TEtherUnit; // @addr $4E98DC
-    procedure RemoveEntry(Item: TEtherUnit); // @addr $4E9910 @note "Unlinks and frees the entry without updating SortedItems or Count."
-    function GetIndexedEntry(Index: Integer): TEtherUnit; // @addr $4E994C @note "Native assembly restores EAX after loading the entry, returning Self instead of the indexed value."
-    procedure SetIndexedEntry(Index: Integer; Item: TEtherUnit); // @addr $4E9960
-    function FindInsertionIndex(const Name: WideString): Integer; // @addr $4E9974
-    procedure Add(const Name: WideString; Value: Integer); // @addr $4E9A08
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr $4E9AB4
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr $4E9AEC
-    procedure Enter; // @addr $4E9B68
-    procedure Leave; // @addr $4E9B74
+    constructor Create; // @addr $4D9EC8
+    destructor Destroy; override; // @addr $4D9F0C @note "Native destructor leaves the critical section; it does not free the lock or clear entries."
+    procedure Clear; // @addr $4D9F3C
+    function AppendEntry: TEtherUnit; // @addr $4D9F6C
+    procedure RemoveEntry(Item: TEtherUnit); // @addr $4D9FA0 @note "Unlinks and frees the entry without updating SortedItems or Count."
+    function GetIndexedEntry(Index: Integer): TEtherUnit; // @addr $4D9FDC @note "Native assembly restores EAX after loading the entry, returning Self instead of the indexed value."
+    procedure SetIndexedEntry(Index: Integer; Item: TEtherUnit); // @addr $4D9FF0
+    function FindInsertionIndex(const Name: WideString): Integer; // @addr $4DA004
+    procedure Add(const Name: WideString; Value: Integer); // @addr $4DA098
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr $4DA144
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr $4DA17C
+    procedure Enter; // @addr $4DA1F8
+    procedure Leave; // @addr $4DA204
     property Items[Index: Integer]: TEtherUnit read GetIndexedEntry write SetIndexedEntry; default;
   end;
 
@@ -42,23 +41,23 @@ implementation
 
 uses EC_Mem, EC_Str;
 
-{ @routine $4E9838 TEther_Create }
+{ @routine $4D9EC8 TEther_Create }
 constructor TEther.Create;
 begin
   inherited Create;
   Lock := TCriticalSection.Create;
 end;
-{ @end $4E9838 }
+{ @end $4D9EC8 }
 
-{ @routine $4E987C TEther_Destroy }
+{ @routine $4D9F0C TEther_Destroy }
 destructor TEther.Destroy;
 begin
   Lock.Leave;
   inherited Destroy;
 end;
-{ @end $4E987C }
+{ @end $4D9F0C }
 
-{ @routine $4E98AC TEther_Clear }
+{ @routine $4D9F3C TEther_Clear }
 procedure TEther.Clear;
 begin
   while First <> nil do RemoveEntry(Last);
@@ -69,9 +68,9 @@ begin
   end;
   Count := 0;
 end;
-{ @end $4E98AC }
+{ @end $4D9F3C }
 
-{ @routine $4E98DC TEther_AppendEntry }
+{ @routine $4D9F6C TEther_AppendEntry }
 function TEther.AppendEntry: TEtherUnit;
 begin
   Result := TEtherUnit.Create;
@@ -81,9 +80,9 @@ begin
   Last := Result;
   if First = nil then First := Result;
 end;
-{ @end $4E98DC }
+{ @end $4D9F6C }
 
-{ @routine $4E9910 TEther_RemoveEntry }
+{ @routine $4D9FA0 TEther_RemoveEntry }
 procedure TEther.RemoveEntry(Item: TEtherUnit);
 begin
   if Item.Prev <> nil then Item.Prev.Next := Item.Next;
@@ -92,9 +91,9 @@ begin
   if First = Item then First := Item.Next;
   Item.Free;
 end;
-{ @end $4E9910 }
+{ @end $4D9FA0 }
 
-{ @routine $4E994C TEther_GetIndexedEntry }
+{ @routine $4D9FDC TEther_GetIndexedEntry }
 function TEther.GetIndexedEntry(Index: Integer): TEtherUnit;
 asm
   PUSH EAX
@@ -107,9 +106,9 @@ asm
   POP EBX
   POP EAX
 end;
-{ @end $4E994C }
+{ @end $4D9FDC }
 
-{ @routine $4E9960 TEther_SetIndexedEntry }
+{ @routine $4D9FF0 TEther_SetIndexedEntry }
 procedure TEther.SetIndexedEntry(Index: Integer; Item: TEtherUnit);
 asm
   PUSH EAX
@@ -123,9 +122,9 @@ asm
   POP EBX
   POP EAX
 end;
-{ @end $4E9960 }
+{ @end $4D9FF0 }
 
-{ @routine $4E9974 TEther_FindInsertionIndex }
+{ @routine $4DA004 TEther_FindInsertionIndex }
 function TEther.FindInsertionIndex(const Name: WideString): Integer;
 var Left, Right, Middle, Comparison: Integer; Item: TEtherUnit;
 begin
@@ -151,9 +150,9 @@ begin
   end;
   if Comparison < 0 then Result := Middle else Result := Middle + 1;
 end;
-{ @end $4E9974 }
+{ @end $4DA004 }
 
-{ @routine $4E9A08 TEther_Add }
+{ @routine $4DA098 TEther_Add }
 procedure TEther.Add(const Name: WideString; Value: Integer);
 var MoveCount: Integer; Item: TEtherUnit; Index: Integer;
 begin
@@ -189,9 +188,9 @@ begin
   Items[Index] := Item;
   Leave;
 end;
-{ @end $4E9A08 }
+{ @end $4DA098 }
 
-{ @routine $4E9AB4 TEther_SaveToBuffer }
+{ @routine $4DA144 TEther_SaveToBuffer }
 procedure TEther.SaveToBuffer(Buffer: TBufEC);
 var Item: TEtherUnit;
 begin
@@ -203,9 +202,9 @@ begin
     Item := Item.Next;
   end;
 end;
-{ @end $4E9AB4 }
+{ @end $4DA144 }
 
-{ @routine $4E9AEC TEther_LoadFromBuffer }
+{ @routine $4DA17C TEther_LoadFromBuffer }
 procedure TEther.LoadFromBuffer(Buffer: TBufEC);
 var Name: WideString; Index, ItemCount, Value: Integer;
 begin
@@ -218,20 +217,20 @@ begin
     Add(Name, Value);
   end;
 end;
-{ @end $4E9AEC }
+{ @end $4DA17C }
 
-{ @routine $4E9B68 TEther_Enter }
+{ @routine $4DA1F8 TEther_Enter }
 procedure TEther.Enter;
 begin
   Lock.Enter;
 end;
-{ @end $4E9B68 }
+{ @end $4DA1F8 }
 
-{ @routine $4E9B74 TEther_Leave }
+{ @routine $4DA204 TEther_Leave }
 procedure TEther.Leave;
 begin
   Lock.Leave;
 end;
-{ @end $4E9B74 }
+{ @end $4DA204 }
 
 end.

@@ -3,145 +3,153 @@
 ## Setup
 
 Python 3.11+, Rust 1.90+, Clang, 7-Zip and innoextract are required.
-Linux needs Wine with 32-bit support. macOS setup downloads a pinned Wine build;
-Apple Silicon also needs Rosetta 2.
+Linux needs Wine with 32-bit support; macOS setup downloads a pinned Wine build,
+and Apple Silicon needs Rosetta 2.
 
 Ubuntu 24.04 (x86-64):
 
 ```sh
 sudo dpkg --add-architecture i386
 sudo apt-get update
-sudo apt-get install --no-install-recommends build-essential clang python3 python3-venv innoextract p7zip-full wine wine32:i386 xvfb xauth
+sudo apt-get install --no-install-recommends build-essential clang python3 python3-venv p7zip-full wine wine32:i386 xvfb xauth innoextract
 ```
 
 macOS, with Homebrew and the command-line developer tools:
 
 ```sh
-xcode-select --install
-brew install python rust innoextract sevenzip
+brew install python rust sevenzip innoextract
 ```
 
-Install Rust through [rustup](https://www.rust-lang.org/tools/install) if needed,
-then run `./decomp setup`. This downloads the pinned inputs, prepares Delphi and
-builds the tooling. Downloads and generated files go under `.local/`; Cargo uses
-`target/`. Both directories are excluded from Git.
+Clone with `--recurse-submodules`, or initialize an existing checkout, then prepare
+the compiler:
 
-`WINE=/path/to/wine` selects an existing Wine install.
-`./decomp setup --compiler-dir /path/to/original/bin` accepts the compiler and
-linker pinned in `toolchain/inputs.json`; other inputs still download.
+```sh
+git submodule update --init
+python3 setup/setup.py
+```
+
+Setup downloads the inputs pinned in `setup/inputs.json`, prepares Delphi and
+builds pasmatch. Project downloads and build outputs go under `.local/`; Rust
+build output goes under `pasmatch/target/`.
+
+The pasmatch launcher uses `.local/wine/` when present, or `WINE=/path/to/wine` to select an
+existing installation, with a project-specific `.local/wineprefix`.
+`python3 setup/setup.py --compiler-dir PATH` accepts a directory containing the
+pinned Delphi 2007 executables.
+
+## Shared toolchain
+
+[pasmatch](https://github.com/pakompom/pasmatch) is pinned in the `pasmatch/`
+submodule. Run `git submodule update --init` after changing project revisions.
+For local toolchain development, set `PASMATCH_HOME` to a separate checkout;
+`PASMATCH_BIN` can select an already-built CLI. See the
+[pasmatch development guide](https://github.com/pakompom/pasmatch/blob/main/docs/development.md) for dependency updates and Rust checks.
 
 ## Build and match
 
 ```sh
-./decomp check
-./decomp verify
+./pasmatch/pasmatch check
+./pasmatch/pasmatch verify
 ```
 
 `check` validates declarations and recovered bodies. `verify` builds
-`.local/build/layout/Rangers.exe` and checks the whole file's SHA-256 against
-`project.toml`, recording the result in `.local/verification.json`.
-If `game/Rangers.exe` exists, it must also match byte for byte. Verification
-requires no game installation or IDA database and does not execute the game.
-On headless Linux, use `xvfb-run -a ./decomp verify`.
+`.local/build/layout/Rangers.exe`, checks the complete file against `project.toml`,
+and records `.local/verification.json`. It also compares with `game/Rangers.exe`
+when present; checksum verification works without a game installation.
 
-For per-function diagnostics, place the original at `game/Rangers.exe` and run
-`./decomp match --all`. Narrow the selection with a source path or routine name,
-for example `./decomp match source/quests`. Matching uses a separate build that
-exports routines for inspection. Use `verify` to check the final executable,
-including linker metadata and padding.
+For function diagnostics, place the original executable
+at `game/Rangers.exe`:
 
-The compiler worker starts automatically. Run `./decomp worker stop` after
-changing compiler inputs or Wine so the next command starts a new worker.
-Use separate checkouts and `.local/` directories for the two branches.
-The October build uses `O+`, natural field alignment, eight-byte method-pointer
-alignment, and `-B` to rebuild shared declarations. The older release branch
-precompiles `aGalaxyStruct` to reproduce its DCU alignment.
+```sh
+./pasmatch/pasmatch match --all
+./pasmatch/pasmatch match source/quests
+./pasmatch/pasmatch match RoutineName
+./pasmatch/pasmatch layout
+```
+
+`match` reports instruction and reference differences under `.local/match/`,
+using a build that retains addressed routines for inspection. `layout` audits
+physical placement, resources and library contributions. See the
+[matching guide](https://github.com/pakompom/pasmatch/blob/main/docs/matching.md) for report details.
+
+Run compiler commands serially. The compiler worker starts automatically;
+stop it with `./pasmatch/pasmatch worker stop` after changing compiler inputs or Wine.
+On headless Linux, use `xvfb-run -a ./pasmatch/pasmatch verify`.
 
 ## Progress reports
 
-`./decomp report` verifies the executable and writes `.local/report.json` in
-[objdiff report v2 format](https://github.com/encounter/objdiff/blob/main/objdiff-core/protos/report.proto).
-Use `-o PATH` to change the destination. A failed build or verification removes
-any prior report there and produces no replacement.
+`./pasmatch/pasmatch report` verifies the complete executable and writes
+`.local/report.json` in objdiff v2 format. `-o PATH` changes the destination; failed verification removes
+the previous report there. Totals cover recovered routine entry chunks, excluding
+shared tails, libraries, compiler-generated routines and data. Use `match` to
+inspect individual routines and diagnose mismatches.
 
-The treemap groups recovered routines by source file and directory. Sizes count
-native entry chunks, excluding shared tails, out-of-line chunks, precompiled
-libraries, compiler-generated routines and data. Percentages cover these recovered
-routines only. Reports require a complete match and do not track partial progress.
+## Source and compiler
 
-## Source and changes
+`source/` groups directly compiled Delphi units by subsystem. Field padding,
+enum-width directives, declaration order and dependencies stay explicit in Pascal.
+`Rangers.dpr` owns the entry point; the unlinked `Rangers.pas` describes symbols
+used by matching and IDA. The shared [annotation reference](https://github.com/pakompom/pasmatch/blob/main/docs/declarations.md)
+explains native addresses, layouts and routine ownership markers.
+Compiler controls in `tests/delphi/` can be built with `./pasmatch/pasmatch compile PATH`.
 
-`source/` groups annotated Delphi units by subsystem. Unit names share one
-namespace; generated units use a flat directory. Folder grouping is independent
-of the original unit boundaries.
+The November target uses Delphi 2007 **11.0.2963.11001** with optimization enabled.
+`aGalaxyStruct` is precompiled so imported set types retain their DCU alignment.
+A preliminary build resolves `aItem`'s cyclic interfaces, and the final build reuses
+its DCU to preserve default-argument constants in callers. Use a separate checkout
+and cache for each release branch.
 
-Preserve native behavior, including bugs, and base interpretations on native code
-evidence. Keep uncertain meanings explicit. Run `check` and `verify` after source
-changes. See [declarations.md](declarations.md) for source structure and annotations.
-Compiler controls live under `tests/delphi/`; compile one with `./decomp compile PATH`.
-`./decomp --help` lists the available commands.
+`setup/inputs.json` pins the December 2007 RAD Studio compiler and resource linker
+and the Update 4 libraries. Setup copies the Update 4 DVCLAL resource into the
+compiler. Hooks and TSV tables in `setup/delphi/` reproduce physical unit order,
+reference-cell order, startup and PACKAGEINFO order, and build timestamps.
+Delphi resolves the reference targets and emits their relocations;
+`source/Rangers.res` supplies the application icons and version resources.
 
-## Inputs and reproduction
-
-`toolchain/inputs.json` pins download URLs and SHA-256 hashes, checked before reuse.
-The code generator and resource linker come from the
-[December 2007 RAD Studio media](https://archive.org/details/code-gear-radstudio-2007-dec-2007),
-using compiler **11.0.2963.11001**. Setup fetches the installer and two component
-archives directly from the archived ISO.
-
-The runtime libraries and compiler DVCLAL resource come from the
-[Delphi 2007 Update 4 distribution](https://archive.org/details/codegear-delphi-2007-lite-1.4).
-Setup extracts these files without running the installers or Delphi IDE.
-
-Preparation replaces the compiler's 16-byte DVCLAL resource with Update 4's value
-and applies the hooks in `toolchain/delphi/`:
-
-- `unit_order.s`: physical unit contribution order.
-- `reference_order.s`: native reference-cell order.
-- `metadata_order.s`: startup and PACKAGEINFO order.
-- `build_metadata.s`: original build timestamps.
-
-The adjacent TSV files hold settings for each build. RTTI names are not patched.
-Reference cells are generated by stock Delphi for cross-unit references. Their
-placement follows 256 identifier-hash buckets and reverse creation order within
-each bucket, so recovered names affect the layout. The reference hook preserves
-the buckets for later fixup lookup and changes cell offsets and write destinations;
-the compiler still resolves every target and emits the relocations. Disabling
-this hook on the August target produces the same cells and targets in a
-different order, with corresponding changes to their address operands.
-
-Two field-only `object` declarations reproduce the anonymous-type numbering;
-their original spelling and placement remain uncertain. This compiler reproduces
-the binary layout; the original build environment and some source spellings
-remain unknown. Some control-flow scopes and arithmetic identities are retained
-because simpler spellings produce different optimized code. These are source
-reconstruction constraints, not additional game changes.
-
-Matching changes belong in the recovered Pascal or compiler metadata layer;
-avoid replacing Pascal with assembly or patching executable bytes to force a match.
-Compiler preparation uses no target game binary, and the compiled executable is
-not post-processed. `source/Rangers.res` supplies the application icons and version
-resource; Delphi generates the runtime resources and PACKAGEINFO.
+Two field-only `object` declarations reproduce anonymous-type numbering, while
+some arithmetic grouping and control-flow scopes reproduce optimizer output.
 
 ## Optional IDA integration
 
-IDA 9.x with IDAPython supports native inspection and annotation updates.
-Open the original executable in IDA, wait for analysis, and save the database to
-`.local/Rangers.i64` (or set `project.database`). Close it before using batch mode.
-Set `IDA` to IDA's batch executable, such as `idat`, or place it on PATH.
+Set `project.database` to the matching IDA database. Batch synchronization uses
+IDA with IDAPython: `idat` on PATH, or the executable selected by `IDA`. Close the
+database before batch use. The [IDA workflow](https://github.com/pakompom/pasmatch/blob/main/docs/matching.md#ida) covers setup, previewing changes,
+conflict handling and saving the database.
+
+### Standalone import (no project toolchain)
+
+Generate a single-file IDA importer from this checkout:
 
 ```sh
-./decomp sync check
-./decomp sync diff
-./decomp sync apply
-./decomp index
+python3 tools/export_ida.py
 ```
 
-`diff` previews changes; `apply` saves them. For conflict handling and annotation
-rules, see [Synchronizing with IDA](declarations.md#synchronizing-with-ida).
-The tool runs `toolchain/adapters/ida/entry.py` through IDA's `-A` and `-S` options.
-Requests, replies and logs go under `.local/ida/`. The adapter's `run(request)`
-function can also be called from the IDAPython console.
+The exporter needs Python 3.11+, Rust, a C compiler and the initialized pasmatch submodule.
+It builds the declaration parser through Cargo and writes
+`exports/ida/srhd-2026-11-28.py`. `-o PATH.py` changes the destination. The filename
+and target follow `project.toml`. Regenerate after source or adapter edits.
 
-`index` writes `.local/native_ranges.json`, which takes precedence over the bundled
-reference. Review inventory changes before copying them into `reference/`.
+In IDA 9.3+ with IDAPython, open the matching executable, finish auto-analysis,
+and choose **File → Script file** (Alt+F7). The importer checks the executable
+checksum and original image base before importing declarations. It provides
+structures, field notes, routine signatures and names, globals, comments and
+call-site annotations. Recorded function boundaries support missing-function
+repair. Save the database after completion.
+
+Manual IDA edits produce conflicts. **Use decomp** resolves the reported conflicts
+in favor of source declarations. **Cancel** retains the preflight report. In the
+IDA console, `srhd_report` shows details, `srhd_sync(apply=False)` previews changes
+and `srhd_sync(take_headers=["name:401000"])` resolves an individual key.
+Recipients need the generated file and the matching executable in IDA.
+
+## Maintenance
+
+Run the project Python tests with:
+
+```sh
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+CI initializes pasmatch, prepares Delphi and generates the verified report on
+Ubuntu. Shared Rust and adapter checks are documented in the
+[pasmatch development guide](https://github.com/pakompom/pasmatch/blob/main/docs/development.md).

@@ -19,44 +19,44 @@ type
     FirstEntry: PEFilmEndEntry; // @offset 0x04
     LastEntry: PEFilmEndEntry; // @offset 0x08
 
-    constructor Create; // @addr 0x00785CF8
-    destructor Destroy; override; // @addr 0x00785D30
-    procedure RemoveLinkedWeaponEffects; // @addr $7863D0 Removes weapon entries whose Projectile is nonzero.
-    procedure Clear; // @addr 0x00785D5C
-    function AppendEntry: PEFilmEndEntry; // @addr 0x00785D74
-    procedure RemoveEntry(Entry: PEFilmEndEntry); // @addr 0x00785DB4 @note "Detaches and releases all three retained scene references, then frees Entry."
-    procedure TakeTrailingEffects(Film: TEFilm); // @addr 0x00785E28 @note "Transfers selected scene references from Film. Requires its 0x18 command marker."
-    procedure AdvanceEffects; // @addr 0x00785F8C
-    procedure ReleaseObjectReferences(Obj: TObjectSE); // @addr 0x0078637C @note "Clears matching references without unlinking entries."
+    constructor Create; // @addr 0x00776598
+    destructor Destroy; override; // @addr 0x007765D0
+    procedure Clear; // @addr 0x007765FC
+    function AppendEntry: PEFilmEndEntry; // @addr 0x00776614
+    procedure RemoveEntry(Entry: PEFilmEndEntry); // @addr 0x00776654 @note "Detaches and releases all three retained scene references, then frees Entry."
+    procedure TakeTrailingEffects(Film: TEFilm); // @addr 0x007766C8 @note "Transfers selected scene references from Film. Requires its 0x18 command marker."
+    procedure AdvanceEffects; // @addr 0x0077682C
+    procedure ReleaseObjectReferences(Obj: TObjectSE); // @addr 0x00776C1C @note "Clears matching references without unlinking entries."
+    procedure RemoveLinkedWeaponEffects; // @addr $776C70 Removes weapon entries whose Projectile is nonzero.
   end;
 
 implementation
 
 uses SysUtils, EC_Mem, GR_Main, SE_GAIEffect, SE_Hole, SE_Weapon;
 
-{ @routine $785CF8 TEFilmEnd_Create }
+{ @routine $776598 TEFilmEnd_Create }
 constructor TEFilmEnd.Create;
 begin
   inherited Create;
 end;
-{ @end $785CF8 }
+{ @end $776598 }
 
-{ @routine $785D30 TEFilmEnd_Destroy }
+{ @routine $7765D0 TEFilmEnd_Destroy }
 destructor TEFilmEnd.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $785D30 }
+{ @end $7765D0 }
 
-{ @routine $785D5C TEFilmEnd_Clear }
+{ @routine $7765FC TEFilmEnd_Clear }
 procedure TEFilmEnd.Clear;
 begin
   while FirstEntry <> nil do RemoveEntry(LastEntry);
 end;
-{ @end $785D5C }
+{ @end $7765FC }
 
-{ @routine $785D74 TEFilmEnd_AppendEntry }
+{ @routine $776614 TEFilmEnd_AppendEntry }
 function TEFilmEnd.AppendEntry: PEFilmEndEntry;
 var Entry: PEFilmEndEntry;
 begin
@@ -71,9 +71,9 @@ begin
   Entry.RelatedObject2 := nil;
   Result := Entry;
 end;
-{ @end $785D74 }
+{ @end $776614 }
 
-{ @routine $785DB4 TEFilmEnd_RemoveEntry }
+{ @routine $776654 TEFilmEnd_RemoveEntry }
 procedure TEFilmEnd.RemoveEntry(Entry: PEFilmEndEntry);
 begin
   if Entry.Prev <> nil then Entry.Prev.Next := Entry.Next;
@@ -97,9 +97,9 @@ begin
   end;
   FreeEC(Entry);
 end;
-{ @end $785DB4 }
+{ @end $776654 }
 
-{ @routine $785E28 TEFilmEnd_TakeTrailingEffects }
+{ @routine $7766C8 TEFilmEnd_TakeTrailingEffects }
 procedure TEFilmEnd.TakeTrailingEffects(Film: TEFilm);
 var
   Command, FirstTrailing: PEFilmCommand;
@@ -163,9 +163,9 @@ begin
     Obj := Obj.Next;
   end;
 end;
-{ @end $785E28 }
+{ @end $7766C8 }
 
-{ @routine $785F8C TEFilmEnd_AdvanceEffects }
+{ @routine $77682C TEFilmEnd_AdvanceEffects }
 procedure TEFilmEnd.AdvanceEffects;
 var NextEntry, Entry: PEFilmEndEntry;
 begin
@@ -208,9 +208,9 @@ begin
     end;
   end;
 end;
-{ @end $785F8C }
+{ @end $77682C }
 
-{ @routine $78637C TEFilmEnd_ReleaseObjectReferences }
+{ @routine $776C1C TEFilmEnd_ReleaseObjectReferences }
 procedure TEFilmEnd.ReleaseObjectReferences(Obj: TObjectSE);
 var Entry: PEFilmEndEntry;
 begin
@@ -226,9 +226,9 @@ begin
     Entry := Entry.Next;
   end;
 end;
-{ @end $78637C }
+{ @end $776C1C }
 
-{ @routine $7863D0 TEFilmEnd_RemoveLinkedWeaponEffects }
+{ @routine $776C70 TEFilmEnd_RemoveLinkedWeaponEffects }
 procedure TEFilmEnd.RemoveLinkedWeaponEffects;
 var
   NextEntry, Entry: PEFilmEndEntry;
@@ -242,6 +242,6 @@ begin
       if (Entry.SceneObject as TWeaponSE).Projectile <> nil then RemoveEntry(Entry);
   end;
 end;
-{ @end $7863D0 }
+{ @end $776C70 }
 
 end.

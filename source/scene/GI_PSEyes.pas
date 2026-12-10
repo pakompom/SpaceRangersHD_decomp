@@ -6,6 +6,7 @@ interface
 uses EC_Struct, GI_MessageLoop, GI_PSWeapon, Types;
 
 type
+  PEyesLine = ^TEyesLine;
   PEyesParticle = ^TEyesParticle;
   TEyesParticle = record // @size $2C
     Prev: PEyesParticle; // @offset $00
@@ -18,24 +19,25 @@ type
     State: Byte; // @offset $24
     Countdown: Integer; // @offset $28
   end;
-  PEyesLine = ^TEyesLine;
   TEyesLine = packed record // @size $1C
     Next: PEyesLine; // @offset $00
+    Gap4: array[0..3] of Byte; { @offset 4 }
     First: TPoint; // @offset $08
     Last: TPoint; // @offset $10
     Color: Word; // @offset $18
     // Other native line-cache fields are unused by this renderer.
+    Gap1A: array[0..0] of Byte; { @offset 26 }
     Alpha: Byte; // @offset $1B
   end;
 
   TEyesPalette = array[0..1] of Word;
 
 var
-  EyesPalettes: array of TEyesPalette; // @addr $81B180
-  EyesWidths: array of Integer; // @addr $81B184
-  EyesSegmentLengths: array of Integer; // @addr $81B188
-  EyesDispersions: array of Integer; // @addr $81B18C
-  EyesStartingAlphas: array of Integer; // @addr $81B190
+  EyesPalettes: array of TEyesPalette; // @addr $81B130
+  EyesWidths: array of Integer; // @addr $81B134
+  EyesSegmentLengths: array of Integer; // @addr $81B138
+  EyesDispersions: array of Integer; // @addr $81B13C
+  EyesStartingAlphas: array of Integer; // @addr $81B140
 
 type
   TPSEyesGI = class(TPSWeaponGI) // @size $168
@@ -52,34 +54,33 @@ type
     PrimaryColor: Word; // @offset $160
     SecondaryColor: Word; // @offset $162
     BeamTicks: Integer; // @offset $164
-
-    constructor Create(Owner: TObjectGI; PaletteIndex: Integer); // @addr $4EC018
-    destructor Destroy; override; // @addr $4EC0E8
-    procedure SetPosition(Position: TPoint); override; // @addr $4EC128
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EC160
-    procedure UpdateProjectionBounds; // @addr $4EC1A0
-    procedure UpdateHitTestBounds; override; // @addr $4EC4F8
-    function GetLocalBounds: TRect; override; // @addr $4EC52C
-    function AddParticle: PEyesParticle; // @addr $4EC55C
-    procedure ClearParticles; // @addr $4EC59C
-    procedure ClearLines; // @addr $4EC5D0
-    procedure EmitBurst(Point: TPoint; Radius: Integer); // @addr $4EC6C0
-    procedure Invalidate; override; // @addr $4EC604 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4EC608
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4EC898
-    procedure Draw(ClipRect: TRect); override; // @addr $4ECA40
+    procedure UpdateHitTestBounds; override; // @addr $4DCB88
+    procedure SetPosition(Position: TPoint); override; // @addr $4DC7B8
+    function GetLocalBounds: TRect; override; // @addr $4DCBBC
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4DCC98
+    procedure Invalidate; override; // @addr $4DCC94 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4DD0D0
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4DC7F0
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4DCF28
+    constructor Create(Owner: TObjectGI; PaletteIndex: Integer); // @addr $4DC6A8
+    destructor Destroy; override; // @addr $4DC778
+    procedure UpdateProjectionBounds; // @addr $4DC830
+    function AddParticle: PEyesParticle; // @addr $4DCBEC
+    procedure ClearParticles; // @addr $4DCC2C
+    procedure ClearLines; // @addr $4DCC60
+    procedure EmitBurst(Point: TPoint; Radius: Integer); // @addr $4DCD50
   end;
 
-procedure LoadEyesPalettes; // @addr $4ED2C0
+procedure LoadEyesPalettes; // @addr $4DD950
 
 implementation
 
 // @unit-initialization $806814
-// @unit-finalization $4ED8CC
+// @unit-finalization $4DDF5C
 
-uses SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $4EC018 TPSEyesGI_Create }
+{ @routine $4DC6A8 TPSEyesGI_Create }
 constructor TPSEyesGI.Create(Owner: TObjectGI; PaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -96,9 +97,9 @@ begin
   LastLine := nil;
   StartingAlpha := EyesStartingAlphas[PaletteIndex];
 end;
-{ @end $4EC018 }
+{ @end $4DC6A8 }
 
-{ @routine $4EC0E8 TPSEyesGI_Destroy }
+{ @routine $4DC778 TPSEyesGI_Destroy }
 destructor TPSEyesGI.Destroy;
 begin
   InvalidateRect(HitTestBounds);
@@ -106,9 +107,9 @@ begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4EC0E8 }
+{ @end $4DC778 }
 
-{ @routine $4EC128 TPSEyesGI_SetPosition }
+{ @routine $4DC7B8 TPSEyesGI_SetPosition }
 procedure TPSEyesGI.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
@@ -117,9 +118,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4EC128 }
+{ @end $4DC7B8 }
 
-{ @routine $4EC160 TPSEyesGI_SetTargetPoint }
+{ @routine $4DC7F0 TPSEyesGI_SetTargetPoint }
 procedure TPSEyesGI.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
@@ -128,9 +129,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4EC160 }
+{ @end $4DC7F0 }
 
-{ @routine $4EC1A0 TPSEyesGI_UpdateProjectionBounds }
+{ @routine $4DC830 TPSEyesGI_UpdateProjectionBounds }
 procedure TPSEyesGI.UpdateProjectionBounds;
 var
   Distance, Angle, Sine, Cosine, A, B, C, D: Single;
@@ -156,9 +157,9 @@ begin
   ProjectionBounds.Top := Floor(Math.Min(Math.Min(Math.Min(A, B), C), D));
   ProjectionBounds.Bottom := Ceil(Math.Max(Math.Max(Math.Max(A, B), C), D));
 end;
-{ @end $4EC1A0 }
+{ @end $4DC830 }
 
-{ @routine $4EC4F8 TPSEyesGI_UpdateHitTestBounds }
+{ @routine $4DCB88 TPSEyesGI_UpdateHitTestBounds }
 procedure TPSEyesGI.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := ProjectionBounds.Left + AbsolutePosition.X;
@@ -166,9 +167,9 @@ begin
   HitTestBounds.Right := ProjectionBounds.Right + AbsolutePosition.X;
   HitTestBounds.Bottom := ProjectionBounds.Bottom + AbsolutePosition.Y;
 end;
-{ @end $4EC4F8 }
+{ @end $4DCB88 }
 
-{ @routine $4EC52C TPSEyesGI_GetLocalBounds }
+{ @routine $4DCBBC TPSEyesGI_GetLocalBounds }
 function TPSEyesGI.GetLocalBounds: TRect;
 begin
   Result.Left := ProjectionBounds.Left + LocalPosition.X;
@@ -176,9 +177,9 @@ begin
   Result.Right := ProjectionBounds.Right + LocalPosition.X;
   Result.Bottom := ProjectionBounds.Bottom + LocalPosition.Y;
 end;
-{ @end $4EC52C }
+{ @end $4DCBBC }
 
-{ @routine $4EC55C TPSEyesGI_AddParticle }
+{ @routine $4DCBEC TPSEyesGI_AddParticle }
 function TPSEyesGI.AddParticle: PEyesParticle;
 var
   Particle: PEyesParticle;
@@ -191,9 +192,9 @@ begin
   if FirstParticle = nil then FirstParticle := Particle;
   Result := Particle;
 end;
-{ @end $4EC55C }
+{ @end $4DCBEC }
 
-{ @routine $4EC59C TPSEyesGI_ClearParticles }
+{ @routine $4DCC2C TPSEyesGI_ClearParticles }
 procedure TPSEyesGI.ClearParticles;
 var
   Particle, Current: PEyesParticle;
@@ -208,9 +209,9 @@ begin
   FirstParticle := nil;
   LastParticle := nil;
 end;
-{ @end $4EC59C }
+{ @end $4DCC2C }
 
-{ @routine $4EC5D0 TPSEyesGI_ClearLines }
+{ @routine $4DCC60 TPSEyesGI_ClearLines }
 procedure TPSEyesGI.ClearLines;
 var
   Particle, Current: PEyesLine;
@@ -225,15 +226,15 @@ begin
   FirstLine := nil;
   LastLine := nil;
 end;
-{ @end $4EC5D0 }
+{ @end $4DCC60 }
 
-{ @routine $4EC604 TPSEyesGI_Invalidate }
+{ @routine $4DCC94 TPSEyesGI_Invalidate }
 procedure TPSEyesGI.Invalidate;
 begin
 end;
-{ @end $4EC604 }
+{ @end $4DCC94 }
 
-{ @routine $4EC608 TPSEyesGI_InvalidateRect }
+{ @routine $4DCC98 TPSEyesGI_InvalidateRect }
 procedure TPSEyesGI.InvalidateRect(Rect: TRect);
 var
   Target: TPoint;
@@ -248,9 +249,9 @@ begin
   if IntersectRects(Intersection, Rect, GameScreenRect) then
     MessageLoop.QueueUpdateRect(Intersection);
 end;
-{ @end $4EC608 }
+{ @end $4DCC98 }
 
-{ @routine $4EC6C0 TPSEyesGI_EmitBurst }
+{ @routine $4DCD50 TPSEyesGI_EmitBurst }
 procedure TPSEyesGI.EmitBurst(Point: TPoint; Radius: Integer);
 var
   X, Y: Integer;
@@ -273,9 +274,9 @@ begin
       else Particle.Velocity.Y := Particle.Velocity.Y + Random(11) / 16.0;
     end;
 end;
-{ @end $4EC6C0 }
+{ @end $4DCD50 }
 
-{ @routine $4EC898 TPSEyesGI_Advance }
+{ @routine $4DCF28 TPSEyesGI_Advance }
 procedure TPSEyesGI.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Particle, Current: PEyesParticle;
@@ -322,9 +323,9 @@ begin
   Dec(RemainingTicks);
   Dec(BeamTicks);
 end;
-{ @end $4EC898 }
+{ @end $4DCF28 }
 
-{ @routine $4ECA40 TPSEyesGI_Draw }
+{ @routine $4DD0D0 TPSEyesGI_Draw }
 procedure TPSEyesGI.Draw(ClipRect: TRect);
 var
   Particle: PEyesParticle;
@@ -472,9 +473,9 @@ begin
     end;
   end;
 end;
-{ @end $4ECA40 }
+{ @end $4DD0D0 }
 
-{ @routine $4ED2C0 LoadEyesPalettes }
+{ @routine $4DD950 LoadEyesPalettes }
 procedure LoadEyesPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -551,6 +552,6 @@ begin
     end;
   end;
 end;
-{ @end $4ED2C0 }
+{ @end $4DD950 }
 
 end.

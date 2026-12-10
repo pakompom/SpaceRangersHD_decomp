@@ -1,8 +1,8 @@
 License scope (paths relative to the repository root)
 
 The MIT license below applies only to original project-authored material in:
-- toolchain/, tests/, docs/, and .github/ (including their subdirectories);
-- decomp, README.md, NOTICE.md, Cargo.toml, Cargo.lock, project.toml,
+- setup/, tools/, tests/, docs/, and .github/ (including their subdirectories);
+- README.md, NOTICE.md, project.toml, .gitmodules,
   .editorconfig, .gitattributes, and .gitignore.
 
 MIT License

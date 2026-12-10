@@ -33,61 +33,57 @@ type
     CargoWarningTicks: Integer; // @offset $188
     CargoWarningTimer: TCallbackTimerIdGI; // @offset $18C
     AmbientSound: TSoundBufferControl; // @offset $190
-
-    procedure GoodsMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $510050
-    procedure GoodsRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $510CF4
-    procedure GoodsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $510D34
-    procedure GoodsMouseEnter(Sender: TObjectGI); // @addr $51165C
-    procedure GoodsMouseLeave(Sender: TObjectGI); // @addr $511664
-    function GetMaximumTradeCount(Index: Integer; IgnoreCargoSpace: Boolean): Integer; // @addr $51166C
-    function GetAvailableGoodsCount(Index: Integer): Integer; // @addr $5117CC
-    procedure SavePricesClicked(Sender: TObjectGI); // @addr $512730
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr $512878
-    procedure GalaxyClicked(Sender: TObjectGI); // @addr $512B2C
-    procedure QuestClicked(Sender: TObjectGI); // @addr $512B60
-    procedure MenuClicked(Sender: TObjectGI); // @addr $512B94
-    procedure ShipClicked(Sender: TObjectGI); // @addr $512BC8
-    procedure FinishModalTrade; // @addr $512D1C
-    procedure CaptureMerchantBackground(Sender: TObjectGI); // @addr $512D3C
-    procedure MerchantAnimationComplete(Sender: TObjectGI); // @addr $512E54
-    procedure CloseClicked(Sender: TObjectGI); // @addr $513110
-    procedure RefreshMoneyWarning; // @addr $513128
-    procedure FlashMoneyWarning; // @addr $513260
-    procedure MoneyWarningTick(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5132B8
-    procedure RefreshCargoWarning; // @addr $5132F8
-    procedure FlashCargoWarning; // @addr $513430
-    procedure CargoWarningTick(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $513488
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5134C8
-    procedure ShowControlHelp(Sender: TObjectGI; Visible: Boolean); // @addr $513650
-    procedure ShowHelpText(Value: WideString; Visible: Boolean); // @addr $5136DC
-
-    constructor Create; // @addr 0x0050C86C
-    destructor Destroy; override; // @addr 0x0050C924
-    procedure OnOpen; override; // @addr 0x0050D0C4
-    procedure RefreshGoodsDisplay; // @addr $50EB70 Rebuilds cargo/market controls and prices for the current trading context.
-    procedure OnClose; override; // @addr 0x0050EA18
-    procedure ProcessCallbackTimers; override; // @addr 0x00513790
-    procedure SelectMusic; override; // @addr 0x00513820
-    procedure InitializeLayout; override; // @addr 0x0050C99C
-    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x0051141C
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005137BC
-    function BuildPriceText(Location: TObject): WideString; // @addr $511804
+    procedure OnOpen; override; // @addr 0x004FD754
+    procedure OnClose; override; // @addr 0x004FF0A8
+    procedure ProcessCallbackTimers; override; // @addr 0x00503E20
+    procedure SelectMusic; override; // @addr 0x00503EB0
+    procedure InitializeLayout; override; // @addr 0x004FD02C
+    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x00501AAC
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x00503E4C
+    constructor Create; // @addr 0x004FCEFC
+    destructor Destroy; override; // @addr 0x004FCFB4
+    procedure RefreshGoodsDisplay; // @addr $4FF200 Rebuilds cargo/market controls and prices for the current trading context.
+    procedure GoodsMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5006E0
+    procedure GoodsRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $501384
+    procedure GoodsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5013C4
+    procedure GoodsMouseEnter(Sender: TObjectGI); // @addr $501CEC
+    procedure GoodsMouseLeave(Sender: TObjectGI); // @addr $501CF4
+    function GetMaximumTradeCount(Index: Integer; IgnoreCargoSpace: Boolean): Integer; // @addr $501CFC
+    function GetAvailableGoodsCount(Index: Integer): Integer; // @addr $501E5C
+    function BuildPriceText(Location: TObject): WideString; // @addr $501E94
+    procedure SavePricesClicked(Sender: TObjectGI); // @addr $502DC0
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr $502F08
+    procedure GalaxyClicked(Sender: TObjectGI); // @addr $5031BC
+    procedure QuestClicked(Sender: TObjectGI); // @addr $5031F0
+    procedure MenuClicked(Sender: TObjectGI); // @addr $503224
+    procedure ShipClicked(Sender: TObjectGI); // @addr $503258
+    procedure FinishModalTrade; // @addr $5033AC
+    procedure CaptureMerchantBackground(Sender: TObjectGI); // @addr $5033CC
+    procedure MerchantAnimationComplete(Sender: TObjectGI); // @addr $5034E4
+    procedure CloseClicked(Sender: TObjectGI); // @addr $5037A0
+    procedure RefreshMoneyWarning; // @addr $5037B8
+    procedure FlashMoneyWarning; // @addr $5038F0
+    procedure MoneyWarningTick(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $503948
+    procedure RefreshCargoWarning; // @addr $503988
+    procedure FlashCargoWarning; // @addr $503AC0
+    procedure CargoWarningTick(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $503B18
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $503B58
+    procedure ShowControlHelp(Sender: TObjectGI; Visible: Boolean); // @addr $503CE0
+    procedure ShowHelpText(Value: WideString; Visible: Boolean); // @addr $503D6C
   end;
 
-function RunGoodsShop(ParentLoop: TMessageLoopGI): Boolean; // @addr $513A8C Native modal wrapper used while talking to another ship.
-
 const
-  ShopGoodsOrder: TGoodsTextOrder = (0, 1, 5, 4, 3, 2, 6, 7); // @addr $80E964 Native unit-local copy of the goods presentation order.
-
+  ShopGoodsOrder: TGoodsTextOrder = (0, 1, 5, 4, 3, 2, 6, 7); // @addr $80E934 Native unit-local copy of the goods presentation order.
+function RunGoodsShop(ParentLoop: TMessageLoopGI): Boolean; // @addr $50411C Native modal wrapper used while talking to another ship.
 
 implementation
 
-uses GI_Panel, SE_Ruins, aRanger, GI_MessageBox, fCount2, EC_Str, EC_Mem, GI_GAI, fRuinsTalk, Classes, Math, Windows, GI_Main, GI_Image, GI_GraphButton, GI_GraphBuf, GI_Label, GR_GraphBuf, GR_Music, fStarMap, fShip2, Globals, GlobalsV, GR_Main, SysUtils, aGalaxy, aConst, aMyFunction, aPlanet, aPlayer, aRuins, aShip;
+uses GI_GI, ThreadCalc, aCalc, aItem, aScript, fEquipmentShop, GI_Panel, SE_Ruins, aRanger, GI_MessageBox, fCount2, EC_Str, EC_Mem, GI_GAI, fRuinsTalk, Classes, Math, Windows, GI_Main, GI_Image, GI_GraphButton, GI_GraphBuf, GI_Label, GR_GraphBuf, GR_Music, fStarMap, fShip2, Globals, GlobalsV, GR_Main, SysUtils, aGalaxy, aConst, aMyFunction, aPlanet, aPlayer, aRuins, aShip;
 
 var
-  OutOfStockColor: WideString; // @addr $81B630 Native style-derived out-of-stock price markup.
+  OutOfStockColor: WideString; // @addr $81B5E0 Native style-derived out-of-stock price markup.
 
-{ @routine $50C86C TfGoodsShop2_Create }
+{ @routine $4FCEFC TfGoodsShop2_Create }
 constructor TfGoodsShop2.Create;
 begin
   inherited Create;
@@ -97,9 +93,9 @@ begin
   AmbientSound := TSoundBufferControl.Create;
   AmbientSound.Configure('Sound.GoodsLoop', 0, True);
 end;
-{ @end $50C86C }
+{ @end $4FCEFC }
 
-{ @routine $50C924 TfGoodsShop2_Destroy }
+{ @routine $4FCFB4 TfGoodsShop2_Destroy }
 destructor TfGoodsShop2.Destroy;
 begin
   if PlanetPanel <> nil then begin PlanetPanel.Free; PlanetPanel := nil; end;
@@ -108,9 +104,9 @@ begin
   AmbientSound.Free;
   inherited Destroy;
 end;
-{ @end $50C924 }
+{ @end $4FCFB4 }
 
-{ @routine $50C99C TfGoodsShop2_InitializeLayout }
+{ @routine $4FD02C TfGoodsShop2_InitializeLayout }
 procedure TfGoodsShop2.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -150,9 +146,9 @@ begin
   FaceCaptionHeight := (GetByName('CharFace') as TLabelGI).LocalPosition.Y + (GetByName('CharFace') as TLabelGI).ClientSize.Y - (GetByName('NameFace') as TLabelGI).LocalPosition.Y;
   OutOfStockColor := GetStyleColorTagGI('GoodsShop.GoodsColorOutOfStock', 127, 127, 127);
 end;
-{ @end $50C99C }
+{ @end $4FD02C }
 
-{ @routine $50D0C4 TfGoodsShop2_OnOpen }
+{ @routine $4FD754 TfGoodsShop2_OnOpen }
 procedure TfGoodsShop2.OnOpen;
 var
   I: Integer;
@@ -445,9 +441,9 @@ begin
   if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_enter_form, nil, nil, 0);
   if not GetPlayer.InNormalSpace then Galaxy.PrimeIntegrityChecksum(134);
 end;
-{ @end $50D0C4 }
+{ @end $4FD754 }
 
-{ @routine $50EA18 TfGoodsShop2_OnClose }
+{ @routine $4FF0A8 TfGoodsShop2_OnClose }
 procedure TfGoodsShop2.OnClose;
 begin
   if GetPlayer <> nil then
@@ -472,9 +468,9 @@ begin
     if GetPlayer.IsDockedToShip then StationPanel.OnClose;
   if not ReopenRequested then AmbientSound.SetVolume(0);
 end;
-{ @end $50EA18 }
+{ @end $4FF0A8 }
 
-{ @routine $50EB70 TfGoodsShop2_RefreshGoodsDisplay }
+{ @routine $4FF200 TfGoodsShop2_RefreshGoodsDisplay }
 procedure TfGoodsShop2.RefreshGoodsDisplay;
 var
   Good: Byte;
@@ -611,9 +607,9 @@ begin
     if GetPlayer.InNormalSpace then SetDisabled(True)
     else SetDisabled(FindPlayerBubbleByText(BuildPriceText(Location), False) <> nil);
 end;
-{ @end $50EB70 }
+{ @end $4FF200 }
 
-{ @routine $510050 TfGoodsShop2_GoodsMouseUp }
+{ @routine $5006E0 TfGoodsShop2_GoodsMouseUp }
 procedure TfGoodsShop2.GoodsMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 label
   TradeFinished;
@@ -797,9 +793,9 @@ begin
   end;
   BreakUiMessage;
 end;
-{ @end $510050 }
+{ @end $5006E0 }
 
-{ @routine $510CF4 TfGoodsShop2_GoodsRightMouseDown }
+{ @routine $501384 TfGoodsShop2_GoodsRightMouseDown }
 procedure TfGoodsShop2.GoodsRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if DraggedGoodsIndex >= 0 then
@@ -809,9 +805,9 @@ begin
     RefreshGoodsDisplay;
   end;
 end;
-{ @end $510CF4 }
+{ @end $501384 }
 
-{ @routine $510D34 TfGoodsShop2_GoodsMouseMove }
+{ @routine $5013C4 TfGoodsShop2_GoodsMouseMove }
 procedure TfGoodsShop2.GoodsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Index, Count, Price: Integer;
@@ -874,9 +870,9 @@ begin
   end;
   if (HoveredControl = nil) or (HoveredControl.HelpText = '') then ShowHelpText(Text, Text <> '');
 end;
-{ @end $510D34 }
+{ @end $5013C4 }
 
-{ @routine $51141C TfGoodsShop2_UpdateActionCursor }
+{ @routine $501AAC TfGoodsShop2_UpdateActionCursor }
 procedure TfGoodsShop2.UpdateActionCursor(CanTake: Boolean);
 var
   Found: Boolean;
@@ -904,23 +900,23 @@ begin
     else if not IsCursorImageSelected('Main') then SetCursorByName('Main');
   end;
 end;
-{ @end $51141C }
+{ @end $501AAC }
 
-{ @routine $51165C TfGoodsShop2_GoodsMouseEnter }
+{ @routine $501CEC TfGoodsShop2_GoodsMouseEnter }
 procedure TfGoodsShop2.GoodsMouseEnter(Sender: TObjectGI);
 begin
   UpdateActionCursor(False);
 end;
-{ @end $51165C }
+{ @end $501CEC }
 
-{ @routine $511664 TfGoodsShop2_GoodsMouseLeave }
+{ @routine $501CF4 TfGoodsShop2_GoodsMouseLeave }
 procedure TfGoodsShop2.GoodsMouseLeave(Sender: TObjectGI);
 begin
   UpdateActionCursor(False);
 end;
-{ @end $511664 }
+{ @end $501CF4 }
 
-{ @routine $51166C TfGoodsShop2_GetMaximumTradeCount }
+{ @routine $501CFC TfGoodsShop2_GetMaximumTradeCount }
 function TfGoodsShop2.GetMaximumTradeCount(Index: Integer; IgnoreCargoSpace: Boolean): Integer;
 var Total: Double;
 begin
@@ -945,17 +941,17 @@ begin
     end;
   end;
 end;
-{ @end $51166C }
+{ @end $501CFC }
 
-{ @routine $5117CC TfGoodsShop2_GetAvailableGoodsCount }
+{ @routine $501E5C TfGoodsShop2_GetAvailableGoodsCount }
 function TfGoodsShop2.GetAvailableGoodsCount(Index: Integer): Integer;
 begin
   if (Index >= 0) and (Index < 10) then Result := GetPlayer.GetLocationGoodsEntry(ShopGoodsOrder[Index]).Count
   else Result := GetPlayer.CargoGoods[ShopGoodsOrder[Index - 10]].Count;
 end;
-{ @end $5117CC }
+{ @end $501E5C }
 
-{ @routine $511804 TfGoodsShop2_BuildPriceText }
+{ @routine $501E94 TfGoodsShop2_BuildPriceText }
 function TfGoodsShop2.BuildPriceText(Location: TObject): WideString;
 var
   RowNumber, SeparatorLength, Stock: Integer;
@@ -1024,9 +1020,9 @@ begin
   end;
   Result := Text;
 end;
-{ @end $511804 }
+{ @end $501E94 }
 
-{ @routine $512730 TfGoodsShop2_SavePricesClicked }
+{ @routine $502DC0 TfGoodsShop2_SavePricesClicked }
 procedure TfGoodsShop2.SavePricesClicked(Sender: TObjectGI);
 var
   Location: TObject;
@@ -1040,9 +1036,9 @@ begin
   MainPanel.RebuildMessageButtons(False);
   FinishModalTrade;
 end;
-{ @end $512730 }
+{ @end $502DC0 }
 
-{ @routine $512878 TfGoodsShop2_EndTurnClicked }
+{ @routine $502F08 TfGoodsShop2_EndTurnClicked }
 procedure TfGoodsShop2.EndTurnClicked(Sender: TObjectGI);
 begin
   if GetPlayer = nil then Exit;
@@ -1092,36 +1088,36 @@ begin
     end;
   end;
 end;
-{ @end $512878 }
+{ @end $502F08 }
 
-{ @routine $512B2C TfGoodsShop2_GalaxyClicked }
+{ @routine $5031BC TfGoodsShop2_GalaxyClicked }
 procedure TfGoodsShop2.GalaxyClicked(Sender: TObjectGI);
 begin
   AmbientSound.SetVolume(0);
   MainPanel.GalaxyClicked(Sender);
   AmbientSound.SetVolume(1);
 end;
-{ @end $512B2C }
+{ @end $5031BC }
 
-{ @routine $512B60 TfGoodsShop2_QuestClicked }
+{ @routine $5031F0 TfGoodsShop2_QuestClicked }
 procedure TfGoodsShop2.QuestClicked(Sender: TObjectGI);
 begin
   AmbientSound.SetVolume(0);
   MainPanel.QuestClicked(Sender);
   AmbientSound.SetVolume(1);
 end;
-{ @end $512B60 }
+{ @end $5031F0 }
 
-{ @routine $512B94 TfGoodsShop2_MenuClicked }
+{ @routine $503224 TfGoodsShop2_MenuClicked }
 procedure TfGoodsShop2.MenuClicked(Sender: TObjectGI);
 begin
   AmbientSound.SetVolume(0);
   MainPanel.MenuClicked(Sender);
   AmbientSound.SetVolume(1);
 end;
-{ @end $512B94 }
+{ @end $503224 }
 
-{ @routine $512BC8 TfGoodsShop2_ShipClicked }
+{ @routine $503258 TfGoodsShop2_ShipClicked }
 procedure TfGoodsShop2.ShipClicked(Sender: TObjectGI);
 begin
   if ExitCode <> 0 then Exit;
@@ -1159,9 +1155,9 @@ begin
       RequestClose(1);
     end;
 end;
-{ @end $512BC8 }
+{ @end $503258 }
 
-{ @routine $512D1C TfGoodsShop2_FinishModalTrade }
+{ @routine $5033AC TfGoodsShop2_FinishModalTrade }
 procedure TfGoodsShop2.FinishModalTrade;
 begin
   if ParentLoop <> nil then
@@ -1171,9 +1167,9 @@ begin
     BreakUiMessage;
   end;
 end;
-{ @end $512D1C }
+{ @end $5033AC }
 
-{ @routine $512D3C TfGoodsShop2_CaptureMerchantBackground }
+{ @routine $5033CC TfGoodsShop2_CaptureMerchantBackground }
 procedure TfGoodsShop2.CaptureMerchantBackground(Sender: TObjectGI);
 var Position: TPoint;
 begin
@@ -1193,9 +1189,9 @@ begin
       SetActive(True);
     end;
 end;
-{ @end $512D3C }
+{ @end $5033CC }
 
-{ @routine $512E54 TfGoodsShop2_MerchantAnimationComplete }
+{ @routine $5034E4 TfGoodsShop2_MerchantAnimationComplete }
 procedure TfGoodsShop2.MerchantAnimationComplete(Sender: TObjectGI);
 var Sequence: Integer;
 begin
@@ -1233,9 +1229,9 @@ begin
     CycleCompleteCallback := MerchantAnimationComplete;
   end;
 end;
-{ @end $512E54 }
+{ @end $5034E4 }
 
-{ @routine $513110 TfGoodsShop2_CloseClicked }
+{ @routine $5037A0 TfGoodsShop2_CloseClicked }
 procedure TfGoodsShop2.CloseClicked(Sender: TObjectGI);
 begin
   if ParentLoop <> nil then
@@ -1244,9 +1240,9 @@ begin
     BreakUiMessage;
   end;
 end;
-{ @end $513110 }
+{ @end $5037A0 }
 
-{ @routine $513128 TfGoodsShop2_RefreshMoneyWarning }
+{ @routine $5037B8 TfGoodsShop2_RefreshMoneyWarning }
 procedure TfGoodsShop2.RefreshMoneyWarning;
 begin
   if MoneyWarningActive and not Odd(MoneyWarningTicks) then
@@ -1265,9 +1261,9 @@ begin
     GetByName('ADD_Money').SetActive(False);
   end;
 end;
-{ @end $513128 }
+{ @end $5037B8 }
 
-{ @routine $513260 TfGoodsShop2_FlashMoneyWarning }
+{ @routine $5038F0 TfGoodsShop2_FlashMoneyWarning }
 procedure TfGoodsShop2.FlashMoneyWarning;
 begin
   if MoneyWarningTimer <> 0 then
@@ -1280,9 +1276,9 @@ begin
   MoneyWarningTicks := 6;
   RefreshMoneyWarning;
 end;
-{ @end $513260 }
+{ @end $5038F0 }
 
-{ @routine $5132B8 TfGoodsShop2_MoneyWarningTick }
+{ @routine $503948 TfGoodsShop2_MoneyWarningTick }
 procedure TfGoodsShop2.MoneyWarningTick(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   Dec(MoneyWarningTicks);
@@ -1297,9 +1293,9 @@ begin
   end;
   RefreshMoneyWarning;
 end;
-{ @end $5132B8 }
+{ @end $503948 }
 
-{ @routine $5132F8 TfGoodsShop2_RefreshCargoWarning }
+{ @routine $503988 TfGoodsShop2_RefreshCargoWarning }
 procedure TfGoodsShop2.RefreshCargoWarning;
 begin
   if CargoWarningActive and not Odd(CargoWarningTicks) then
@@ -1318,9 +1314,9 @@ begin
     GetByName('ADD_Space').SetActive(False);
   end;
 end;
-{ @end $5132F8 }
+{ @end $503988 }
 
-{ @routine $513430 TfGoodsShop2_FlashCargoWarning }
+{ @routine $503AC0 TfGoodsShop2_FlashCargoWarning }
 procedure TfGoodsShop2.FlashCargoWarning;
 begin
   if CargoWarningTimer <> 0 then
@@ -1333,9 +1329,9 @@ begin
   CargoWarningTicks := 6;
   RefreshCargoWarning;
 end;
-{ @end $513430 }
+{ @end $503AC0 }
 
-{ @routine $513488 TfGoodsShop2_CargoWarningTick }
+{ @routine $503B18 TfGoodsShop2_CargoWarningTick }
 procedure TfGoodsShop2.CargoWarningTick(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   Dec(CargoWarningTicks);
@@ -1350,9 +1346,9 @@ begin
   end;
   RefreshCargoWarning;
 end;
-{ @end $513488 }
+{ @end $503B18 }
 
-{ @routine $5134C8 TfGoodsShop2_MainPanelKeyDown }
+{ @routine $503B58 TfGoodsShop2_MainPanelKeyDown }
 procedure TfGoodsShop2.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) then Exit;
@@ -1377,9 +1373,9 @@ begin
     if (Key = Ord('M')) or (Key = Ord('R')) or (Key = VK_ESCAPE) or (Key = VK_F2) or (Key = VK_F3) then AmbientSound.SetVolume(1);
   end;
 end;
-{ @end $5134C8 }
+{ @end $503B58 }
 
-{ @routine $513650 TfGoodsShop2_ShowControlHelp }
+{ @routine $503CE0 TfGoodsShop2_ShowControlHelp }
 procedure TfGoodsShop2.ShowControlHelp(Sender: TObjectGI; Visible: Boolean);
 begin
   if (GetPlayer <> nil) and GetPlayer.InNormalSpace then
@@ -1391,9 +1387,9 @@ begin
     end
   else MainPanel.ShowControlHelp(Sender, Visible);
 end;
-{ @end $513650 }
+{ @end $503CE0 }
 
-{ @routine $5136DC TfGoodsShop2_ShowHelpText }
+{ @routine $503D6C TfGoodsShop2_ShowHelpText }
 procedure TfGoodsShop2.ShowHelpText(Value: WideString; Visible: Boolean);
 begin
   if (GetPlayer <> nil) and GetPlayer.InNormalSpace then
@@ -1404,17 +1400,17 @@ begin
     end
   else MainPanel.ShowHelpText(Value, Visible);
 end;
-{ @end $5136DC }
+{ @end $503D6C }
 
-{ @routine $513790 TfGoodsShop2_ProcessCallbackTimers }
+{ @routine $503E20 TfGoodsShop2_ProcessCallbackTimers }
 procedure TfGoodsShop2.ProcessCallbackTimers;
 begin
   inherited ProcessCallbackTimers;
   if (ParentLoop <> nil) and (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(2);
 end;
-{ @end $513790 }
+{ @end $503E20 }
 
-{ @routine $5137BC TfGoodsShop2_ExecuteUiCode }
+{ @routine $503E4C TfGoodsShop2_ExecuteUiCode }
 procedure TfGoodsShop2.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if MainPanel.NavigationLocked then Exit;
@@ -1426,9 +1422,9 @@ begin
     Galaxy.PrimeIntegrityChecksum(20006);
   end;
 end;
-{ @end $5137BC }
+{ @end $503E4C }
 
-{ @routine $513820 TfGoodsShop2_SelectMusic }
+{ @routine $503EB0 TfGoodsShop2_SelectMusic }
 procedure TfGoodsShop2.SelectMusic;
 begin
   if (ActiveLoadPanel <> nil) and (ActiveLoadPanel.GetShutterDirection = -1) then Exit;
@@ -1455,9 +1451,9 @@ begin
     else MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName);
   end;
 end;
-{ @end $513820 }
+{ @end $503EB0 }
 
-{ @routine $513A8C RunGoodsShop }
+{ @routine $50411C RunGoodsShop }
 function RunGoodsShop(ParentLoop: TMessageLoopGI): Boolean;
 begin
   ParentLoop.RootUiObject.OnModalSuspend;
@@ -1468,5 +1464,5 @@ begin
   ParentLoop.ChildLoop := nil;
   ParentLoop.RootUiObject.OnModalResume;
 end;
-{ @end $513A8C }
+{ @end $50411C }
 end.

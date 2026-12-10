@@ -43,56 +43,52 @@ type
     HealthScalePercent: Integer; // @offset $2D4 Scripted encounter health multiplier.
     DamageScalePercent: Integer; // @offset $2D8 Scripted encounter weapon damage multiplier.
     HasFiredWeapon: Boolean; // @offset $2DC Set by firing; retained for the no-shots victory check.
-
-    constructor Create; // @addr $65F794
-    destructor Destroy; override; // @addr $65F880
-    procedure CreateShipVisual(const GraphKey: WideString; Diameter: Integer); // @addr $65FB58
-    procedure CreateRuinsVisual(const GraphKey: WideString; Diameter: Integer); // @addr $65FC9C
-    procedure AttachVisual; // @addr $65FD68
-    procedure DetachVisual; // @addr $65FD88
-    function FindNearestEnemy(Origin: TabObject): TabShip; // @addr $65FDF8
-    function FindNearestEnemyWithBearing(Origin: TabObject; var Bearing: TSphericalBearingDistance): TabShip; // @addr $65FE98
-    procedure AddEnemy(Ship: TabShip); // @addr $65FF4C
-    procedure AddTrackedShip(Ship: TabShip); // @addr $65FF70
-    procedure SetTurnInput(Value: Double); // @addr $65FFF0
-    procedure StartThrust; // @addr $66000C
-    procedure StopThrust; // @addr $66001C
-    procedure StartReverseThrust; // @addr $660028
-    procedure Brake; // @addr $660038
-    procedure FirePrimary; // @addr $660048
-    procedure FireSecondary; // @addr $660258
-    procedure FirePrimaryAt(Target: TabObject); // @addr $660474
-    procedure FireSecondaryAt(Target: TabObject); // @addr $6604C0
-    procedure SelectWeapon(Index: Integer); // @addr $66050C
-    function CanFireWeapon(Index: Integer): Boolean; // @addr $660568
-    function MinimumWeaponRange: Double; // @addr $6605B8
-    function MaximumWeaponRange: Double; // @addr $660638
-    procedure AddWeapon(Kind: Integer); // @addr $6606B0
-    procedure UpdateAvoidanceDistances; // @addr $661614
-    procedure UpdateObstacleSensors; // @addr $6616FC
-    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $65FF7C
-    procedure UpdateState; override; // @addr $6606DC
-    procedure Advance; override; // @addr $66095C
-    procedure UpdateVisuals; override; // @addr $660BCC
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $65FD9C
+    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $650768
+    procedure UpdateState; override; // @addr $650EC8
+    procedure Advance; override; // @addr $651148
+    procedure UpdateVisuals; override; // @addr $6513B8
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $650588
+    constructor Create; // @addr $64FF80
+    destructor Destroy; override; // @addr $65006C
+    procedure CreateShipVisual(const GraphKey: WideString; Diameter: Integer); // @addr $650344
+    procedure CreateRuinsVisual(const GraphKey: WideString; Diameter: Integer); // @addr $650488
+    procedure AttachVisual; // @addr $650554
+    procedure DetachVisual; // @addr $650574
+    function FindNearestEnemy(Origin: TabObject): TabShip; // @addr $6505E4
+    function FindNearestEnemyWithBearing(Origin: TabObject; var Bearing: TSphericalBearingDistance): TabShip; // @addr $650684
+    procedure AddEnemy(Ship: TabShip); // @addr $650738
+    procedure AddTrackedShip(Ship: TabShip); // @addr $65075C
+    procedure SetTurnInput(Value: Double); // @addr $6507DC
+    procedure StartThrust; // @addr $6507F8
+    procedure StopThrust; // @addr $650808
+    procedure StartReverseThrust; // @addr $650814
+    procedure Brake; // @addr $650824
+    procedure FirePrimary; // @addr $650834
+    procedure FireSecondary; // @addr $650A44
+    procedure FirePrimaryAt(Target: TabObject); // @addr $650C60
+    procedure FireSecondaryAt(Target: TabObject); // @addr $650CAC
+    procedure SelectWeapon(Index: Integer); // @addr $650CF8
+    function CanFireWeapon(Index: Integer): Boolean; // @addr $650D54
+    function MinimumWeaponRange: Double; // @addr $650DA4
+    function MaximumWeaponRange: Double; // @addr $650E24
+    procedure AddWeapon(Kind: Integer); // @addr $650E9C
+    procedure UpdateAvoidanceDistances; // @addr $651E00
+    procedure UpdateObstacleSensors; // @addr $651EE8
   end;
 
-procedure ab_Ship_RepelOverlaps; // @addr $6618AC
-
 var
-  PlayerArcadeShip: TabShip = nil; // @addr $80F760
-  KellerArcadeShip: TabShip = nil; // @addr $80F764
-  KellerAuxiliaryShip: TabShip = nil; // @addr $80F768 Keeps Keller alive while non-nil.
-
-var
-  ArcadePaused: Boolean; // @addr $81B8D4
-  ArcadePauseWithShift: Boolean; // @addr $81B8D5
+  PlayerArcadeShip: TabShip = nil; // @addr $80F730
+  KellerArcadeShip: TabShip = nil; // @addr $80F734
+  KellerAuxiliaryShip: TabShip = nil; // @addr $80F738 Keeps Keller alive while non-nil.
+  ArcadePaused: Boolean; // @addr $81B884
+  ArcadePauseWithShift: Boolean; // @addr $81B885
+procedure ab_Ship_RepelOverlaps; // @addr $652098
 
 implementation
 
-uses aItem, aConst, Math, EC_Struct, aMyFunction, GR_Main, GlobalsV, SE_Process, SE_Ship2, SE_Ruins, ab_MainForm, ab_StopLine, ab_Zone, abWall, ab_ShipAI, aPlayer, aShip, aGalaxy;
+uses Globals, Types, ab_Space, aItem, aConst, Math, EC_Struct, aMyFunction, GR_Main, GlobalsV, SE_Process, SE_Ship2, SE_Ruins, ab_MainForm, ab_StopLine, ab_Zone, abWall, ab_ShipAI, aPlayer, aShip, aGalaxy;
 
-{ @routine $65F794 TabShip_Create }
+{ @routine $64FF80 TabShip_Create }
 constructor TabShip.Create;
 begin
   inherited Create;
@@ -114,9 +110,9 @@ begin
   RewardObject := nil;
   RandomRewardsDisabled := False;
 end;
-{ @end $65F794 }
+{ @end $64FF80 }
 
-{ @routine $65F880 TabShip_Destroy }
+{ @routine $65006C TabShip_Destroy }
 destructor TabShip.Destroy;
 var
   Obj: TabObject;
@@ -210,9 +206,9 @@ begin
   RewardObject := nil;
   inherited Destroy;
 end;
-{ @end $65F880 }
+{ @end $65006C }
 
-{ @routine $65FB58 TabShip_CreateShipVisual }
+{ @routine $650344 TabShip_CreateShipVisual }
 procedure TabShip.CreateShipVisual(const GraphKey: WideString; Diameter: Integer);
 begin
   RetainSpaceObject(Visual, CreateSpaceObjectByName('Ship2', GraphKey, Classes.Point(0, 0)));
@@ -231,9 +227,9 @@ begin
   ZoneRadius := 0.9 * CollisionRadius;
   HasFiredWeapon := False;
 end;
-{ @end $65FB58 }
+{ @end $650344 }
 
-{ @routine $65FC9C TabShip_CreateRuinsVisual }
+{ @routine $650488 TabShip_CreateRuinsVisual }
 procedure TabShip.CreateRuinsVisual(const GraphKey: WideString; Diameter: Integer);
 begin
   RetainSpaceObject(Visual, CreateSpaceObjectByName('Ruins', GraphKey, Classes.Point(0, 0)));
@@ -246,23 +242,23 @@ begin
   CollisionRadius := Diameter / 2 * 1.1;
   ZoneRadius := 0.9 * CollisionRadius;
 end;
-{ @end $65FC9C }
+{ @end $650488 }
 
-{ @routine $65FD68 TabShip_AttachVisual }
+{ @routine $650554 TabShip_AttachVisual }
 procedure TabShip.AttachVisual;
 begin
   if Visual <> nil then Visual.AttachToSpace(ArcadeSpaceProcess.Space);
 end;
-{ @end $65FD68 }
+{ @end $650554 }
 
-{ @routine $65FD88 TabShip_DetachVisual }
+{ @routine $650574 TabShip_DetachVisual }
 procedure TabShip.DetachVisual;
 begin
   if Visual <> nil then Visual.DetachFromSpace;
 end;
-{ @end $65FD88 }
+{ @end $650574 }
 
-{ @routine $65FD9C TabShip_QueueImageLoad }
+{ @routine $650588 TabShip_QueueImageLoad }
 procedure TabShip.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 var
   Index: Integer;
@@ -271,9 +267,9 @@ begin
   for Index := 0 to WeaponCount - 1 do
     ab_Weapon_QueueImageLoad(@Weapons[Index], PendingLoads, Owner);
 end;
-{ @end $65FD9C }
+{ @end $650588 }
 
-{ @routine $65FDF8 TabShip_FindNearestEnemy }
+{ @routine $6505E4 TabShip_FindNearestEnemy }
 function TabShip.FindNearestEnemy(Origin: TabObject): TabShip;
 var
   Index: Integer;
@@ -296,9 +292,9 @@ begin
     end;
   end;
 end;
-{ @end $65FDF8 }
+{ @end $6505E4 }
 
-{ @routine $65FE98 TabShip_FindNearestEnemyWithBearing }
+{ @routine $650684 TabShip_FindNearestEnemyWithBearing }
 function TabShip.FindNearestEnemyWithBearing(Origin: TabObject; var Bearing: TSphericalBearingDistance): TabShip;
 var
   Index: Integer;
@@ -323,24 +319,24 @@ begin
     end;
   end;
 end;
-{ @end $65FE98 }
+{ @end $650684 }
 
-{ @routine $65FF4C TabShip_AddEnemy }
+{ @routine $650738 TabShip_AddEnemy }
 procedure TabShip.AddEnemy(Ship: TabShip);
 begin
   Enemies.Add(Ship);
   InitialEnemies.Add(Ship);
 end;
-{ @end $65FF4C }
+{ @end $650738 }
 
-{ @routine $65FF70 TabShip_AddTrackedShip }
+{ @routine $65075C TabShip_AddTrackedShip }
 procedure TabShip.AddTrackedShip(Ship: TabShip);
 begin
   TrackedShips.Add(Ship);
 end;
-{ @end $65FF70 }
+{ @end $65075C }
 
-{ @routine $65FF7C TabShip_ApplyDamage }
+{ @routine $650768 TabShip_ApplyDamage }
 procedure TabShip.ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean);
 begin
   if Health > 0 then
@@ -349,44 +345,44 @@ begin
     else
       inherited ApplyDamage(Round(Amount * DamageTakenScale), Source, Disrupt);
 end;
-{ @end $65FF7C }
+{ @end $650768 }
 
-{ @routine $65FFF0 TabShip_SetTurnInput }
+{ @routine $6507DC TabShip_SetTurnInput }
 procedure TabShip.SetTurnInput(Value: Double);
 begin
   TurnInput := Value;
 end;
-{ @end $65FFF0 }
+{ @end $6507DC }
 
-{ @routine $66000C TabShip_StartThrust }
+{ @routine $6507F8 TabShip_StartThrust }
 procedure TabShip.StartThrust;
 begin
   Thrust := 2.5;
 end;
-{ @end $66000C }
+{ @end $6507F8 }
 
-{ @routine $66001C TabShip_StopThrust }
+{ @routine $650808 TabShip_StopThrust }
 procedure TabShip.StopThrust;
 begin
   Thrust := 0;
 end;
-{ @end $66001C }
+{ @end $650808 }
 
-{ @routine $660028 TabShip_StartReverseThrust }
+{ @routine $650814 TabShip_StartReverseThrust }
 procedure TabShip.StartReverseThrust;
 begin
   Thrust := -1.8;
 end;
-{ @end $660028 }
+{ @end $650814 }
 
-{ @routine $660038 TabShip_Brake }
+{ @routine $650824 TabShip_Brake }
 procedure TabShip.Brake;
 begin
   ChangeSpeed(-1);
 end;
-{ @end $660038 }
+{ @end $650824 }
 
-{ @routine $660048 TabShip_FirePrimary }
+{ @routine $650834 TabShip_FirePrimary }
 procedure TabShip.FirePrimary;
 var
   Score, BestScore, Index, Candidate, BestWeapon: Integer;
@@ -432,9 +428,9 @@ begin
         HasFiredWeapon := True;
       end;
 end;
-{ @end $660048 }
+{ @end $650834 }
 
-{ @routine $660258 TabShip_FireSecondary }
+{ @routine $650A44 TabShip_FireSecondary }
 procedure TabShip.FireSecondary;
 var
   Score, BestScore, Index, Candidate, BestWeapon: Integer;
@@ -483,9 +479,9 @@ begin
         HasFiredWeapon := True;
       end;
 end;
-{ @end $660258 }
+{ @end $650A44 }
 
-{ @routine $660474 TabShip_FirePrimaryAt }
+{ @routine $650C60 TabShip_FirePrimaryAt }
 procedure TabShip.FirePrimaryAt(Target: TabObject);
 var
   Distance: Double;
@@ -494,9 +490,9 @@ begin
   Distance := DistanceTo(Target);
   if Distance <= Weapons[PrimaryWeapon].Range then FirePrimary;
 end;
-{ @end $660474 }
+{ @end $650C60 }
 
-{ @routine $6604C0 TabShip_FireSecondaryAt }
+{ @routine $650CAC TabShip_FireSecondaryAt }
 procedure TabShip.FireSecondaryAt(Target: TabObject);
 var
   Distance: Double;
@@ -505,9 +501,9 @@ begin
   Distance := DistanceTo(Target);
   if Distance <= Weapons[SecondaryWeapon].Range then FireSecondary;
 end;
-{ @end $6604C0 }
+{ @end $650CAC }
 
-{ @routine $66050C TabShip_SelectWeapon }
+{ @routine $650CF8 TabShip_SelectWeapon }
 procedure TabShip.SelectWeapon(Index: Integer);
 begin
   if Self = PlayerArcadeShip then
@@ -526,9 +522,9 @@ begin
   end
   else if PrimaryWeapon <> Index then PrimaryWeapon := Index;
 end;
-{ @end $66050C }
+{ @end $650CF8 }
 
-{ @routine $660568 TabShip_CanFireWeapon }
+{ @routine $650D54 TabShip_CanFireWeapon }
 function TabShip.CanFireWeapon(Index: Integer): Boolean;
 begin
   Result := False;
@@ -538,9 +534,9 @@ begin
     if (Weapons[Index].AmmoCost <= Weapons[Index].Ammo) then
     Result := ArcadeTickCount - Weapons[Index].LastFireTick >= Weapons[Index].FireIntervalTicks;
 end;
-{ @end $660568 }
+{ @end $650D54 }
 
-{ @routine $6605B8 TabShip_MinimumWeaponRange }
+{ @routine $650DA4 TabShip_MinimumWeaponRange }
 function TabShip.MinimumWeaponRange: Double;
 var
   Index: Integer;
@@ -548,9 +544,9 @@ begin
   Result := 1e20;
   for Index := 0 to WeaponCount - 1 do Result := Min(Result, Weapons[Index].Range);
 end;
-{ @end $6605B8 }
+{ @end $650DA4 }
 
-{ @routine $660638 TabShip_MaximumWeaponRange }
+{ @routine $650E24 TabShip_MaximumWeaponRange }
 function TabShip.MaximumWeaponRange: Double;
 var
   Index: Integer;
@@ -558,18 +554,18 @@ begin
   Result := 0;
   for Index := 0 to WeaponCount - 1 do Result := Max(Result, Weapons[Index].Range);
 end;
-{ @end $660638 }
+{ @end $650E24 }
 
-{ @routine $6606B0 TabShip_AddWeapon }
+{ @routine $650E9C TabShip_AddWeapon }
 procedure TabShip.AddWeapon(Kind: Integer);
 begin
   if WeaponCount >= Length(Weapons) then Exit;
   ab_Weapon_Initialize(@Weapons[WeaponCount], Kind + 50);
   Inc(WeaponCount);
 end;
-{ @end $6606B0 }
+{ @end $650E9C }
 
-{ @routine $6606DC TabShip_UpdateState }
+{ @routine $650EC8 TabShip_UpdateState }
 procedure TabShip.UpdateState;
 var
   Turn: Double;
@@ -600,9 +596,9 @@ begin
   if BonusTicks[arcade_effect_speed_boost] > 0 then TurnSpeedScale := TurnSpeedScale * SpeedBonusScale;
   if BonusTicks[arcade_effect_slowdown] > 0 then TurnSpeedScale := TurnSpeedScale * SpeedPenaltyScale;
 end;
-{ @end $6606DC }
+{ @end $650EC8 }
 
-{ @routine $66095C TabShip_Advance }
+{ @routine $651148 TabShip_Advance }
 procedure TabShip.Advance;
 var
   Index: Integer;
@@ -647,9 +643,9 @@ begin
       end;
   TickCounter := (TickCounter + 1) mod 10000;
 end;
-{ @end $66095C }
+{ @end $651148 }
 
-{ @routine $660BCC TabShip_UpdateVisuals }
+{ @routine $6513B8 TabShip_UpdateVisuals }
 procedure TabShip.UpdateVisuals;
 var
   ViewSize: TPoint;
@@ -757,9 +753,9 @@ begin
       else OffscreenMarker.Angle := HeadingDegreesToByte(WrapHeadingDegrees(PointBearingDegrees(OffscreenMarker.Position, Visual.Position) - Bearing.BearingDeltaDegrees));
     end;
 end;
-{ @end $660BCC }
+{ @end $6513B8 }
 
-{ @routine $661614 TabShip_UpdateAvoidanceDistances }
+{ @routine $651E00 TabShip_UpdateAvoidanceDistances }
 procedure TabShip.UpdateAvoidanceDistances;
 begin
   if TurnSpeed = 0 then
@@ -773,9 +769,9 @@ begin
   MiddleAvoidanceDistance := 180 / (TurnSpeed * TurnSpeedScale) * (5 * MaxSpeed / 4) / Pi * 2;
   InnerAvoidanceDistance := 60;
 end;
-{ @end $661614 }
+{ @end $651E00 }
 
-{ @routine $6616FC TabShip_UpdateObstacleSensors }
+{ @routine $651EE8 TabShip_UpdateObstacleSensors }
 procedure TabShip.UpdateObstacleSensors;
 var
   Index: Integer;
@@ -793,9 +789,9 @@ begin
     else if ObstacleDistances[Index] > InnerAvoidanceDistance then ObstacleLevels[Index] := 2
     else ObstacleLevels[Index] := 3;
 end;
-{ @end $6616FC }
+{ @end $651EE8 }
 
-{ @routine $6618AC ab_Ship_RepelOverlaps }
+{ @routine $652098 ab_Ship_RepelOverlaps }
 procedure ab_Ship_RepelOverlaps;
 var
   Obj, Other: TabObject;
@@ -830,6 +826,6 @@ begin
     Obj := Obj.Next;
   end;
 end;
-{ @end $6618AC }
+{ @end $652098 }
 
 end.

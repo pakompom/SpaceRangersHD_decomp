@@ -12,29 +12,29 @@ type
     LoopAnimation: Boolean; // @offset $58
     Animation: TgaiGI; // @offset $5C
     FinishedCallback: TNotifyEvent; // @offset $60
-    destructor Destroy; override; // @addr $77F5A0
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $77F5C8
-    procedure DetachFromSpace; override; // @addr $77F684
-    procedure SetPosition(APosition: TPointF); override; // @addr $77F6B4
-    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $77F6F8
-    function HitTestCursor: Boolean; override; // @addr $77F71C
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $77F738
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $77F84C
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $77F934
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $76FE68
+    procedure DetachFromSpace; override; // @addr $76FF24
+    procedure SetPosition(APosition: TPointF); override; // @addr $76FF54
+    function HitTestCursor: Boolean; override; // @addr $76FFBC
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $76FFD8
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7700EC
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $7701D4
+    destructor Destroy; override; // @addr $76FE40
+    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $76FF98
   end;
 
 implementation
 
 uses GI_Main;
 
-{ @routine $77F5A0 TAnimSE_Destroy }
+{ @routine $76FE40 TAnimSE_Destroy }
 destructor TAnimSE.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $77F5A0 }
+{ @end $76FE40 }
 
-{ @routine $77F5C8 TAnimSE_AttachToSpace }
+{ @routine $76FE68 TAnimSE_AttachToSpace }
 procedure TAnimSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if IsAttachedToSpace then Exit;
@@ -51,9 +51,9 @@ begin
   Animation.CycleCompleteCallback := AnimationCycleComplete;
   Animation.RestartPlayback;
 end;
-{ @end $77F5C8 }
+{ @end $76FE68 }
 
-{ @routine $77F684 TAnimSE_DetachFromSpace }
+{ @routine $76FF24 TAnimSE_DetachFromSpace }
 procedure TAnimSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -62,34 +62,34 @@ begin
   Animation := nil;
   inherited DetachFromSpace;
 end;
-{ @end $77F684 }
+{ @end $76FF24 }
 
-{ @routine $77F6B4 TAnimSE_SetPosition }
+{ @routine $76FF54 TAnimSE_SetPosition }
 procedure TAnimSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
   if IsAttachedToSpace then Animation.Pos := TruncatePointF(Position);
 end;
-{ @end $77F6B4 }
+{ @end $76FF54 }
 
-{ @routine $77F6F8 TAnimSE_AnimationCycleComplete }
+{ @routine $76FF98 TAnimSE_AnimationCycleComplete }
 procedure TAnimSE.AnimationCycleComplete(Sender: TObjectGI);
 begin
   if LoopAnimation then Exit;
   DetachFromSpace;
   if Assigned(FinishedCallback) then FinishedCallback(Self);
 end;
-{ @end $77F6F8 }
+{ @end $76FF98 }
 
-{ @routine $77F71C TAnimSE_HitTestCursor }
+{ @routine $76FFBC TAnimSE_HitTestCursor }
 function TAnimSE.HitTestCursor: Boolean;
 begin
   if not IsAttachedToSpace then Result := False
   else Result := Animation.HitTestCursor;
 end;
-{ @end $77F71C }
+{ @end $76FFBC }
 
-{ @routine $77F738 TAnimSE_LoadTemplate }
+{ @routine $76FFD8 TAnimSE_LoadTemplate }
 procedure TAnimSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
@@ -97,18 +97,18 @@ begin
   if Block.CountParams('LoopAnim') > 0 then LoopAnimation := ParseEnabledNameGI(Block.GetParam('LoopAnim'));
   if Block.CountParams('SmeImage') > 0 then ImageOrigin := GetPointGI(Block.GetParam('SmeImage'));
 end;
-{ @end $77F738 }
+{ @end $76FFD8 }
 
-{ @routine $77F84C TAnimSE_ApplyConfig }
+{ @routine $7700EC TAnimSE_ApplyConfig }
 procedure TAnimSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
   if Block.CountParams('LoopAnim') > 0 then LoopAnimation := ParseEnabledNameGI(Block.GetParam('LoopAnim'));
   if Block.CountParams('SmeImage') > 0 then ImageOrigin := GetPointGI(Block.GetParam('SmeImage'));
 end;
-{ @end $77F84C }
+{ @end $7700EC }
 
-{ @routine $77F934 TAnimSE_QueueImageLoad }
+{ @routine $7701D4 TAnimSE_QueueImageLoad }
 procedure TAnimSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 var
   Image: TgaiGI;
@@ -118,6 +118,6 @@ begin
   Image.QueueImageLoad(PendingLoads);
   Image.Free;
 end;
-{ @end $77F934 }
+{ @end $7701D4 }
 
 end.

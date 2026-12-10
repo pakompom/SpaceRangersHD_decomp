@@ -7,9 +7,9 @@ uses Classes, EC_BlockPar, EC_Buf, EC_Struct, GI_Circle, GI_GI, GI_MessageLoop, 
 
 type
   TSpaceSE = class;
+  PSpaceTimerSE = ^TSpaceTimerSE;
   TSpaceScrollEventSE = procedure of object;
-
-  TObjectSE = class(TObjectEx) // @size 0x4C @methodorder source
+  TObjectSE = class(TObjectEx) // @size 0x4C
   public
     Prev: TObjectSE; // @offset 0x04
     Next: TObjectSE; // @offset 0x08
@@ -28,53 +28,51 @@ type
     NextSoundTime: Cardinal; // @offset $44
     RefCount: Integer; // @offset 0x48
 
-    constructor CreateEmpty; // @addr 0x0078654C
-    constructor Create(const AGraphKey: WideString; UnusedPosition: TPoint); // @addr 0x00786584 @note "UnusedPosition is copied but does not initialize Position."
-    destructor Destroy; override; // @addr 0x00786664
-    procedure CopyTo(Destination: TObjectSE); virtual; // @addr 0x00786774 @slot 0x00 @note "Copies graph key, size, position and depth expression only."
+    constructor CreateEmpty; // @addr 0x00776DEC
+    constructor Create(const AGraphKey: WideString; UnusedPosition: TPoint); // @addr 0x00776E24 @note "UnusedPosition is copied but does not initialize Position."
+    destructor Destroy; override; // @addr 0x00776F04
+    procedure CopyTo(Destination: TObjectSE); virtual; // @addr 0x00777014 @slot 0x00 @note "Copies graph key, size, position and depth expression only."
     property ObjPrev: TObjectSE read Prev write Prev;
     property ObjNext: TObjectSE read Next write Next;
     property PObjPrev: TObjectSE read ProcessPrev write ProcessPrev;
     property PObjNext: TObjectSE read ProcessNext write ProcessNext;
     property SpaceOwner: TSpaceSE read Space;
-    procedure AttachToSpace(ASpace: TSpaceSE); virtual; // @addr 0x007867AC @slot 0x04
-    procedure DetachFromSpace; virtual; // @addr 0x007867F0 @slot 0x08
-    function IsAttachedToSpace: Boolean; // @addr 0x00786820
+    procedure AttachToSpace(ASpace: TSpaceSE); virtual; // @addr 0x0077704C @slot 0x04
+    procedure DetachFromSpace; virtual; // @addr 0x00777090 @slot 0x08
+    function IsAttachedToSpace: Boolean; // @addr 0x007770C0
     property TypeO: WideString read GraphKey;
-    procedure SetPosition(APosition: TPointF); virtual; // @addr 0x0078682C @slot 0x0C
+    procedure SetPosition(APosition: TPointF); virtual; // @addr 0x007770CC @slot 0x0C
     property Pos: TPointF read Position write SetPosition;
-    procedure SetDepth(Value: Single); virtual; // @addr $78684C @slot $10
-    function GetDepth: Single; virtual; // @addr $786854 @slot $14
+    procedure SetDepth(Value: Single); virtual; // @addr $7770EC @slot $10
+    function GetDepth: Single; virtual; // @addr $7770F4 @slot $14
     property DepthValue: Single read GetDepth write SetDepth;
-    procedure SetOrbitCenter(Center: TPointF); virtual; // @addr $786860 @slot $18
-    function GetOrbitCenter: TPointF; virtual; // @addr $786864 @slot $1C @note "Subclasses interpret this point differently: Sputnik returns the orbit center, Ship2 returns scaled dimensions."
+    procedure SetOrbitCenter(Center: TPointF); virtual; // @addr $777100 @slot $18
+    function GetOrbitCenter: TPointF; virtual; // @addr $777104 @slot $1C @note "Subclasses interpret this point differently: Sputnik returns the orbit center, Ship2 returns scaled dimensions."
     property OrbitCenter: TPointF read GetOrbitCenter write SetOrbitCenter;
-    function GetAlpha: Byte; virtual; // @addr $786874 @slot $20
-    procedure SetAlpha(Value: Byte); virtual; // @addr $786878 @slot $24
+    function GetAlpha: Byte; virtual; // @addr $777114 @slot $20
+    procedure SetAlpha(Value: Byte); virtual; // @addr $777118 @slot $24
     property Alpha: Byte read GetAlpha write SetAlpha;
-    function GetAngle: Byte; virtual; // @addr 0x0078687C @slot 0x28 @note "Base returns zero; TGateSE returns its stored angle."
-    procedure SetAngle(Value: Byte); virtual; // @addr $786880 @slot $2C
+    function GetAngle: Byte; virtual; // @addr 0x0077711C @slot 0x28 @note "Base returns zero; TGateSE returns its stored angle."
+    procedure SetAngle(Value: Byte); virtual; // @addr $777120 @slot $2C
     property Angle: Byte read GetAngle write SetAngle;
-    function GetText: WideString; virtual; // @addr 0x00786884 @slot 0x30 @note "Base returns empty; TGateSE overrides it with the label text."
-    procedure SetText(const Value: WideString); virtual; // @addr $786890 @slot $34
+    function GetText: WideString; virtual; // @addr 0x00777124 @slot 0x30 @note "Base returns empty; TGateSE overrides it with the label text."
+    procedure SetText(const Value: WideString); virtual; // @addr $777130 @slot $34
     property Text: WideString read GetText write SetText;
-    function BuildStateBuffer: TBufEC; virtual; // @addr $786894 @slot $38
-    procedure LoadStateBuffer(Buffer: TBufEC); virtual; // @addr $786898 @slot $3C
-    procedure Advance; virtual; // @addr $78689C @slot $40
-    procedure SetSize(Value: TPoint); virtual; // @addr $786A8C @slot $44
+    function BuildStateBuffer: TBufEC; virtual; // @addr $777134 @slot $38
+    procedure LoadStateBuffer(Buffer: TBufEC); virtual; // @addr $777138 @slot $3C
+    procedure Advance; virtual; // @addr $77713C @slot $40
+    procedure SetSize(Value: TPoint); virtual; // @addr $77732C @slot $44
     property ObjectSize: TPoint read Size write SetSize;
-    function HitTestCursor: Boolean; virtual; // @addr 0x00786AAC @slot 0x48
-    procedure DrawMap; virtual; // @addr 0x00786AB0 @slot 0x4C
-    procedure ConfigureLoopSound(const Name: WideString); // @addr $786AB4
+    function HitTestCursor: Boolean; virtual; // @addr 0x0077734C @slot 0x48
+    procedure DrawMap; virtual; // @addr 0x00777350 @slot 0x4C
+    procedure ConfigureLoopSound(const Name: WideString); // @addr $777354
     property LoopSoundName: WideString write ConfigureLoopSound;
-    procedure ConfigureRandomSound(const Name: WideString); // @addr $786C34
+    procedure ConfigureRandomSound(const Name: WideString); // @addr $7774D4
     property RandomSoundName: WideString write ConfigureRandomSound;
-    procedure LoadTemplate(Block: TBlockParEC); virtual; // @addr 0x00786C84 @slot 0x50
-    procedure ApplyConfig(Block: TBlockParEC); virtual; // @addr 0x00786D8C @slot 0x54
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); virtual; // @addr 0x00786E68 @slot 0x58
+    procedure LoadTemplate(Block: TBlockParEC); virtual; // @addr 0x00777524 @slot 0x50
+    procedure ApplyConfig(Block: TBlockParEC); virtual; // @addr 0x0077762C @slot 0x54
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); virtual; // @addr 0x00777708 @slot 0x58
   end;
-
-  PSpaceTimerSE = ^TSpaceTimerSE;
   TSpaceTimerEventSE = procedure(Timer: PSpaceTimerSE; UserData: Integer) of object;
   TSpaceTimerSE = record // @size 0x20
     Prev: PSpaceTimerSE; // @offset 0x00
@@ -111,52 +109,51 @@ type
     PathPointCount: Integer; // @offset 0x64
     AlphaShift: Integer; // @offset $68 Ship2 alpha is shifted by this amount.
 
-    constructor Create(AMapPanel: TPanelGI; AScreen: TMessageLoopGI); // @addr 0x00786E6C
-    destructor Destroy; override; // @addr 0x007871A8 @note "Requires all timers to have been removed."
-    procedure LinkObject(Obj: TObjectSE); // @addr 0x00787268 @note "Only changes list links; does not retain Obj or set Obj.Space."
-    procedure UnlinkObject(Obj: TObjectSE); // @addr 0x0078728C @note "Does not release Obj or clear its links."
-    procedure DeleteTimer(Timer: PSpaceTimerSE); // @addr 0x00787344 @note "Raises if Timer is NextTimerToProcess."
-    function CreateTimer(DelayMs, RepeatMs: Integer; Callback: TSpaceTimerEventSE; UserData: Integer): PSpaceTimerSE; // @addr 0x007872C0 @note "Converts milliseconds to ticks by rounding division by 18. Callback receives Context, Timer, UserData in Delphi registers. Zero delay still waits for AdvanceTimers."
-    procedure AdvanceTimers; // @addr 0x007873C8
-    procedure AdvanceObjects; // @addr 0x00787408
-    procedure ClearPath; // @addr 0x00787420
-    procedure SetPath(Points: PPointF; Count: Integer); // @addr 0x0078743C @note "Copies Count points. A nonpositive count clears the path."
-    procedure CreateMinimapViewport; // @addr $7878B4
-    procedure FreeMinimapViewport; // @addr $78798C
-    procedure MinimapMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $787ABC
-    procedure MinimapMouseEnter(Sender: TObjectGI); // @addr $787BD8
-    procedure MinimapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $787BE0
-    procedure DrawMinimap; // @addr 0x00787480
-    function ContainsMapPoint(Point: TPointF): Boolean; // @addr $787CD0
-    procedure MapScrollChanged(Sender: TObjectGI); // @addr 0x007879A4
+    constructor Create(AMapPanel: TPanelGI; AScreen: TMessageLoopGI); // @addr 0x0077770C
+    destructor Destroy; override; // @addr 0x00777A48 @note "Requires all timers to have been removed."
+    procedure LinkObject(Obj: TObjectSE); // @addr 0x00777B08 @note "Only changes list links; does not retain Obj or set Obj.Space."
+    procedure UnlinkObject(Obj: TObjectSE); // @addr 0x00777B2C @note "Does not release Obj or clear its links."
+    function CreateTimer(DelayMs: Integer; RepeatMs: Integer; Callback: TSpaceTimerEventSE; UserData: Integer): PSpaceTimerSE; // @addr 0x00777B60 @note "Converts milliseconds to ticks by rounding division by 18. Callback receives Context, Timer, UserData in Delphi registers. Zero delay still waits for AdvanceTimers."
+    procedure DeleteTimer(Timer: PSpaceTimerSE); // @addr 0x00777BE4 @note "Raises if Timer is NextTimerToProcess."
+    procedure AdvanceTimers; // @addr 0x00777C68
+    procedure AdvanceObjects; // @addr 0x00777CA8
+    procedure ClearPath; // @addr 0x00777CC0
+    procedure SetPath(Points: PPointF; Count: Integer); // @addr 0x00777CDC @note "Copies Count points. A nonpositive count clears the path."
+    procedure DrawMinimap; // @addr 0x00777D20
+    procedure CreateMinimapViewport; // @addr $778154
+    procedure FreeMinimapViewport; // @addr $77822C
+    procedure MapScrollChanged(Sender: TObjectGI); // @addr 0x00778244
+    procedure MinimapMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $77835C
+    procedure MinimapMouseEnter(Sender: TObjectGI); // @addr $778478
+    procedure MinimapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $778480
+    function ContainsMapPoint(Point: TPointF): Boolean; // @addr $778570
   end;
 
 // Untyped reference slots accept fields declared with concrete scene subclasses.
-procedure RetainSpaceObject(var Dest; Source: TObjectSE); // @addr 0x0078674C @note "Overwrites Dest without releasing its previous reference."
-procedure ReleaseSpaceObject(var Obj); // @addr 0x00786758 @note "Clears Obj; frees its previous value when the decremented reference count is nonpositive."
+procedure RetainSpaceObject(var Dest; Source: TObjectSE); // @addr 0x00776FEC @note "Overwrites Dest without releasing its previous reference."
+procedure ReleaseSpaceObject(var Obj); // @addr 0x00776FF8 @note "Clears Obj; frees its previous value when the decremented reference count is nonpositive."
 
 implementation
 
-uses Windows, SysUtils, MMSystem, EC_Str, GR_Main, Globals, GlobalsV, aMyFunction,
-  SE_Process, SE_Weapon, aEFilm, aEFilmEnd, EC_Mem, GI_Main, GR_GraphBuf, SE_Star, SE_Planet, GI_GraphButton, fStarMap, fFilm;
+uses Windows, SysUtils, MMSystem, EC_Str, GR_Main, Globals, GlobalsV, aMyFunction, SE_Process, SE_Weapon, aEFilm, aEFilmEnd, EC_Mem, GI_Main, GR_GraphBuf, SE_Star, SE_Planet, GI_GraphButton, fStarMap, fFilm;
 
-{ @routine $78654C TObjectSE_CreateEmpty }
+{ @routine $776DEC TObjectSE_CreateEmpty }
 constructor TObjectSE.CreateEmpty;
 begin
   inherited Create;
 end;
-{ @end $78654C }
+{ @end $776DEC }
 
-{ @routine $786584 TObjectSE_Create }
+{ @routine $776E24 TObjectSE_Create }
 constructor TObjectSE.Create(const AGraphKey: WideString; UnusedPosition: TPoint);
 begin
   inherited Create;
   GraphKey := AGraphKey;
   LoadTemplate(GameDataConfig.GetBlockByPath('SE.' + ExtractDelimitedPartW(AGraphKey, 0, ',')));
 end;
-{ @end $786584 }
+{ @end $776E24 }
 
-{ @routine $786664 TObjectSE_Destroy }
+{ @routine $776F04 TObjectSE_Destroy }
 destructor TObjectSE.Destroy;
 var
   Obj: TObjectSE;
@@ -180,17 +177,17 @@ begin
   if TrailingFilmEffects <> nil then TrailingFilmEffects.ReleaseObjectReferences(Self);
   inherited Destroy;
 end;
-{ @end $786664 }
+{ @end $776F04 }
 
-{ @routine $78674C RetainSpaceObject }
+{ @routine $776FEC RetainSpaceObject }
 procedure RetainSpaceObject(var Dest; Source: TObjectSE);
 begin
   TObjectSE(Dest) := Source;
   if Source <> nil then Inc(Source.RefCount);
 end;
-{ @end $78674C }
+{ @end $776FEC }
 
-{ @routine $786758 ReleaseSpaceObject }
+{ @routine $776FF8 ReleaseSpaceObject }
 procedure ReleaseSpaceObject(var Obj);
 var
   Previous: TObjectSE;
@@ -203,9 +200,9 @@ begin
     if Previous.RefCount <= 0 then Previous.Free;
   end;
 end;
-{ @end $786758 }
+{ @end $776FF8 }
 
-{ @routine $786774 TObjectSE_CopyTo }
+{ @routine $777014 TObjectSE_CopyTo }
 procedure TObjectSE.CopyTo(Destination: TObjectSE);
 begin
   Destination.GraphKey := GraphKey;
@@ -213,9 +210,9 @@ begin
   Destination.Position := Position;
   Destination.DepthExpression := DepthExpression;
 end;
-{ @end $786774 }
+{ @end $777014 }
 
-{ @routine $7867AC TObjectSE_AttachToSpace }
+{ @routine $77704C TObjectSE_AttachToSpace }
 procedure TObjectSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   ASpace.LinkObject(Self);
@@ -226,9 +223,9 @@ begin
     LoopSound.Configure(SoundLoopPath, SoundGroup, True);
   end;
 end;
-{ @end $7867AC }
+{ @end $77704C }
 
-{ @routine $7867F0 TObjectSE_DetachFromSpace }
+{ @routine $777090 TObjectSE_DetachFromSpace }
 procedure TObjectSE.DetachFromSpace;
 begin
   if LoopSound <> nil then
@@ -242,107 +239,107 @@ begin
     Space := nil;
   end;
 end;
-{ @end $7867F0 }
+{ @end $777090 }
 
-{ @routine $786820 TObjectSE_IsAttachedToSpace }
+{ @routine $7770C0 TObjectSE_IsAttachedToSpace }
 function TObjectSE.IsAttachedToSpace: Boolean;
 begin
   if Space = nil then Result := False else Result := True;
 end;
-{ @end $786820 }
+{ @end $7770C0 }
 
-{ @routine $78682C TObjectSE_SetPosition }
+{ @routine $7770CC TObjectSE_SetPosition }
 procedure TObjectSE.SetPosition(APosition: TPointF);
 begin
   Position := APosition;
 end;
-{ @end $78682C }
+{ @end $7770CC }
 
-{ @routine $78684C TObjectSE_SetDepth }
+{ @routine $7770EC TObjectSE_SetDepth }
 procedure TObjectSE.SetDepth(Value: Single);
 begin
 
 end;
-{ @end $78684C }
+{ @end $7770EC }
 
-{ @routine $786854 TObjectSE_GetDepth }
+{ @routine $7770F4 TObjectSE_GetDepth }
 function TObjectSE.GetDepth: Single;
 begin
   Result := 0;
 end;
-{ @end $786854 }
+{ @end $7770F4 }
 
-{ @routine $786860 TObjectSE_SetOrbitCenter }
+{ @routine $777100 TObjectSE_SetOrbitCenter }
 procedure TObjectSE.SetOrbitCenter(Center: TPointF);
 begin
 
 end;
-{ @end $786860 }
+{ @end $777100 }
 
-{ @routine $786864 TObjectSE_GetOrbitCenter }
+{ @routine $777104 TObjectSE_GetOrbitCenter }
 function TObjectSE.GetOrbitCenter: TPointF;
 begin
   Result := MakePointF(0, 0);
 end;
-{ @end $786864 }
+{ @end $777104 }
 
-{ @routine $786874 TObjectSE_GetAlpha }
+{ @routine $777114 TObjectSE_GetAlpha }
 function TObjectSE.GetAlpha: Byte;
 begin
   Result := 0;
 end;
-{ @end $786874 }
+{ @end $777114 }
 
-{ @routine $786878 TObjectSE_SetAlpha }
+{ @routine $777118 TObjectSE_SetAlpha }
 procedure TObjectSE.SetAlpha(Value: Byte);
 begin
 
 end;
-{ @end $786878 }
+{ @end $777118 }
 
-{ @routine $78687C TObjectSE_GetAngle }
+{ @routine $77711C TObjectSE_GetAngle }
 function TObjectSE.GetAngle: Byte;
 begin
   Result := 0;
 end;
-{ @end $78687C }
+{ @end $77711C }
 
-{ @routine $786880 TObjectSE_SetAngle }
+{ @routine $777120 TObjectSE_SetAngle }
 procedure TObjectSE.SetAngle(Value: Byte);
 begin
 
 end;
-{ @end $786880 }
+{ @end $777120 }
 
-{ @routine $786884 TObjectSE_GetText }
+{ @routine $777124 TObjectSE_GetText }
 function TObjectSE.GetText: WideString;
 begin
   Result := '';
 end;
-{ @end $786884 }
+{ @end $777124 }
 
-{ @routine $786890 TObjectSE_SetText }
+{ @routine $777130 TObjectSE_SetText }
 procedure TObjectSE.SetText(const Value: WideString);
 begin
 
 end;
-{ @end $786890 }
+{ @end $777130 }
 
-{ @routine $786894 TObjectSE_BuildStateBuffer }
+{ @routine $777134 TObjectSE_BuildStateBuffer }
 function TObjectSE.BuildStateBuffer: TBufEC;
 begin
   Result := nil;
 end;
-{ @end $786894 }
+{ @end $777134 }
 
-{ @routine $786898 TObjectSE_LoadStateBuffer }
+{ @routine $777138 TObjectSE_LoadStateBuffer }
 procedure TObjectSE.LoadStateBuffer(Buffer: TBufEC);
 begin
 
 end;
-{ @end $786898 }
+{ @end $777138 }
 
-{ @routine $78689C TObjectSE_Advance }
+{ @routine $77713C TObjectSE_Advance }
 procedure TObjectSE.Advance;
 var
   Distance: Single;
@@ -377,30 +374,30 @@ begin
     end;
   end;
 end;
-{ @end $78689C }
+{ @end $77713C }
 
-{ @routine $786A8C TObjectSE_SetSize }
+{ @routine $77732C TObjectSE_SetSize }
 procedure TObjectSE.SetSize(Value: TPoint);
 begin
   Size := Value;
 end;
-{ @end $786A8C }
+{ @end $77732C }
 
-{ @routine $786AAC TObjectSE_HitTestCursor }
+{ @routine $77734C TObjectSE_HitTestCursor }
 function TObjectSE.HitTestCursor: Boolean;
 begin
   Result := False;
 end;
-{ @end $786AAC }
+{ @end $77734C }
 
-{ @routine $786AB0 TObjectSE_DrawMap }
+{ @routine $777350 TObjectSE_DrawMap }
 procedure TObjectSE.DrawMap;
 begin
 
 end;
-{ @end $786AB0 }
+{ @end $777350 }
 
-{ @routine $786AB4 TObjectSE_ConfigureLoopSound }
+{ @routine $777354 TObjectSE_ConfigureLoopSound }
 procedure TObjectSE.ConfigureLoopSound(const Name: WideString);
 var
   Block: TBlockParEC;
@@ -428,9 +425,9 @@ begin
   SoundLoopPath := '';
   SoundGroup := 0;
 end;
-{ @end $786AB4 }
+{ @end $777354 }
 
-{ @routine $786C34 TObjectSE_ConfigureRandomSound }
+{ @routine $7774D4 TObjectSE_ConfigureRandomSound }
 procedure TObjectSE.ConfigureRandomSound(const Name: WideString);
 begin
   RandomSound := FindRandomSound(Name, RandomSoundGroup);
@@ -438,18 +435,18 @@ begin
     NextSoundTime := timeGetTime + RandomIntRange(RandomSound.Groups[RandomSoundGroup].NextTimeMin,
       RandomSound.Groups[RandomSoundGroup].NextTimeMax);
 end;
-{ @end $786C34 }
+{ @end $7774D4 }
 
-{ @routine $786C84 TObjectSE_LoadTemplate }
+{ @routine $777524 TObjectSE_LoadTemplate }
 procedure TObjectSE.LoadTemplate(Block: TBlockParEC);
 begin
   if Block.CountParams('PosZ') > 0 then DepthExpression := Block.GetParam('PosZ');
   if Block.CountParams('SoundLoop') > 0 then SoundLoopPath := Block.GetParam('SoundLoop');
   if Block.CountParams('SoundGroup') > 0 then SoundGroup := ExtractDigitsToIntW(Block.GetParam('SoundGroup'));
 end;
-{ @end $786C84 }
+{ @end $777524 }
 
-{ @routine $786D8C TObjectSE_ApplyConfig }
+{ @routine $77762C TObjectSE_ApplyConfig }
 procedure TObjectSE.ApplyConfig(Block: TBlockParEC);
 var
   Text: WideString;
@@ -461,16 +458,16 @@ begin
       ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 1, ',')));
   end;
 end;
-{ @end $786D8C }
+{ @end $77762C }
 
-{ @routine $786E68 TObjectSE_QueueImageLoad }
+{ @routine $777708 TObjectSE_QueueImageLoad }
 procedure TObjectSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
 
 end;
-{ @end $786E68 }
+{ @end $777708 }
 
-{ @routine $786E6C TSpaceSE_Create }
+{ @routine $77770C TSpaceSE_Create }
 constructor TSpaceSE.Create(AMapPanel: TPanelGI; AScreen: TMessageLoopGI);
 begin
   inherited Create;
@@ -508,9 +505,9 @@ begin
   StarFieldImages := TStarFieldImgGI(Screen.FindControlByPath('StarFieldImg'));
   AlphaShift := 0;
 end;
-{ @end $786E6C }
+{ @end $77770C }
 
-{ @routine $7871A8 TSpaceSE_Destroy }
+{ @routine $777A48 TSpaceSE_Destroy }
 destructor TSpaceSE.Destroy;
 begin
   ClearPath;
@@ -529,9 +526,9 @@ begin
   if FirstTimer <> nil then raise Exception.Create('destructor TSpaceSE.Destroy;');
   inherited Destroy;
 end;
-{ @end $7871A8 }
+{ @end $777A48 }
 
-{ @routine $787268 TSpaceSE_LinkObject }
+{ @routine $777B08 TSpaceSE_LinkObject }
 procedure TSpaceSE.LinkObject(Obj: TObjectSE);
 begin
   if LastObject <> nil then LastObject.Next := Obj;
@@ -540,9 +537,9 @@ begin
   LastObject := Obj;
   if FirstObject = nil then FirstObject := Obj;
 end;
-{ @end $787268 }
+{ @end $777B08 }
 
-{ @routine $78728C TSpaceSE_UnlinkObject }
+{ @routine $777B2C TSpaceSE_UnlinkObject }
 procedure TSpaceSE.UnlinkObject(Obj: TObjectSE);
 begin
   if Obj.Prev <> nil then Obj.Prev.Next := Obj.Next;
@@ -550,9 +547,9 @@ begin
   if LastObject = Obj then LastObject := Obj.Prev;
   if FirstObject = Obj then FirstObject := Obj.Next;
 end;
-{ @end $78728C }
+{ @end $777B2C }
 
-{ @routine $7872C0 TSpaceSE_CreateTimer }
+{ @routine $777B60 TSpaceSE_CreateTimer }
 function TSpaceSE.CreateTimer(DelayMs, RepeatMs: Integer; Callback: TSpaceTimerEventSE; UserData: Integer): PSpaceTimerSE;
 var
   Timer: PSpaceTimerSE;
@@ -569,9 +566,9 @@ begin
   Timer.UserData := UserData;
   Result := Timer;
 end;
-{ @end $7872C0 }
+{ @end $777B60 }
 
-{ @routine $787344 TSpaceSE_DeleteTimer }
+{ @routine $777BE4 TSpaceSE_DeleteTimer }
 procedure TSpaceSE.DeleteTimer(Timer: PSpaceTimerSE);
 var
   Entry: PSpaceTimerSE;
@@ -584,9 +581,9 @@ begin
   if FirstTimer = Entry then FirstTimer := Entry.Next;
   FreeEC(Entry);
 end;
-{ @end $787344 }
+{ @end $777BE4 }
 
-{ @routine $7873C8 TSpaceSE_AdvanceTimers }
+{ @routine $777C68 TSpaceSE_AdvanceTimers }
 procedure TSpaceSE.AdvanceTimers;
 var
   Timer: PSpaceTimerSE;
@@ -605,9 +602,9 @@ begin
   end;
   NextTimerToProcess := nil;
 end;
-{ @end $7873C8 }
+{ @end $777C68 }
 
-{ @routine $787408 TSpaceSE_AdvanceObjects }
+{ @routine $777CA8 TSpaceSE_AdvanceObjects }
 procedure TSpaceSE.AdvanceObjects;
 var
   Obj: TObjectSE;
@@ -619,9 +616,9 @@ begin
     Obj := Obj.Next;
   end;
 end;
-{ @end $787408 }
+{ @end $777CA8 }
 
-{ @routine $787420 TSpaceSE_ClearPath }
+{ @routine $777CC0 TSpaceSE_ClearPath }
 procedure TSpaceSE.ClearPath;
 begin
   if PathPoints <> nil then
@@ -631,9 +628,9 @@ begin
   end;
   PathPointCount := 0;
 end;
-{ @end $787420 }
+{ @end $777CC0 }
 
-{ @routine $78743C TSpaceSE_SetPath }
+{ @routine $777CDC TSpaceSE_SetPath }
 procedure TSpaceSE.SetPath(Points: PPointF; Count: Integer);
 begin
   ClearPath;
@@ -642,9 +639,9 @@ begin
   PathPoints := AllocEC(Count * SizeOf(TPointF));
   CopyMemory(PathPoints, Points, Count * SizeOf(TPointF));
 end;
-{ @end $78743C }
+{ @end $777CDC }
 
-{ @routine $787480 TSpaceSE_DrawMinimap }
+{ @routine $777D20 TSpaceSE_DrawMinimap }
 procedure TSpaceSE.DrawMinimap;
 var
   Obj: TObjectSE;
@@ -724,9 +721,9 @@ begin
   HardwareRenderingEnabled := SavedHardware;
   ScreenRenderBuffer := SavedBuffer;
 end;
-{ @end $787480 }
+{ @end $777D20 }
 
-{ @routine $7878B4 TSpaceSE_CreateMinimapViewport }
+{ @routine $778154 TSpaceSE_CreateMinimapViewport }
 procedure TSpaceSE.CreateMinimapViewport;
 var
   Width, Height: Integer;
@@ -743,9 +740,9 @@ begin
   MapPanel.ScrollChangedCallback := MapScrollChanged;
   MapScrollChanged(nil);
 end;
-{ @end $7878B4 }
+{ @end $778154 }
 
-{ @routine $78798C TSpaceSE_FreeMinimapViewport }
+{ @routine $77822C TSpaceSE_FreeMinimapViewport }
 procedure TSpaceSE.FreeMinimapViewport;
 begin
   if MinimapViewportFrame <> nil then
@@ -754,9 +751,9 @@ begin
     MinimapViewportFrame := nil;
   end;
 end;
-{ @end $78798C }
+{ @end $77822C }
 
-{ @routine $7879A4 TSpaceSE_MapScrollChanged }
+{ @routine $778244 TSpaceSE_MapScrollChanged }
 procedure TSpaceSE.MapScrollChanged(Sender: TObjectGI);
 begin
   if Sender = MapPanel then FilmCameraFollow := False;
@@ -773,9 +770,9 @@ begin
   (Process as TProcessSE).UpdateViewRect;
   SpaceViewPosition := PointToPointF(MapPanel.ScrollOffset);
 end;
-{ @end $7879A4 }
+{ @end $778244 }
 
-{ @routine $787ABC TSpaceSE_MinimapMouseDown }
+{ @routine $77835C TSpaceSE_MinimapMouseDown }
 procedure TSpaceSE.MinimapMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Local: TPoint;
@@ -802,16 +799,16 @@ begin
   MapScrollChanged(nil);
   MinimapFrameCounter := 0;
 end;
-{ @end $787ABC }
+{ @end $77835C }
 
-{ @routine $787BD8 TSpaceSE_MinimapMouseEnter }
+{ @routine $778478 TSpaceSE_MinimapMouseEnter }
 procedure TSpaceSE.MinimapMouseEnter(Sender: TObjectGI);
 begin
   MinimapDragging := False;
 end;
-{ @end $787BD8 }
+{ @end $778478 }
 
-{ @routine $787BE0 TSpaceSE_MinimapMouseMove }
+{ @routine $778480 TSpaceSE_MinimapMouseMove }
 procedure TSpaceSE.MinimapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Local: TPoint;
@@ -828,14 +825,14 @@ begin
   MapScrollChanged(nil);
   MinimapFrameCounter := 0;
 end;
-{ @end $787BE0 }
+{ @end $778480 }
 
-{ @routine $787CD0 TSpaceSE_ContainsMapPoint }
+{ @routine $778570 TSpaceSE_ContainsMapPoint }
 function TSpaceSE.ContainsMapPoint(Point: TPointF): Boolean;
 begin
   if MapPanel = nil then Result := False
   else Result := MapPanel.ContainsPoint(MapPanel.ToAbsolutePoint(TruncatePointF(Point)));
 end;
-{ @end $787CD0 }
+{ @end $778570 }
 
 end.

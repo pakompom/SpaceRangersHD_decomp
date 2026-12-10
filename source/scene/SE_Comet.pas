@@ -26,7 +26,9 @@ type
     TrailPath: WideString; // @offset $64
     TrailFrames: WideString; // @offset $68
     FirstTrailEntry: PCometTrailEntry; // @offset $6C
+    Gap70: array[0..3] of Byte; { @offset 112 }
     SavedFrameIndex: Integer; // @offset $74
+    Gap78: array[0..119] of Byte; { @offset 120 }
     TrailHistoryCount: Integer; // @offset $F0
     Animation: TgaiGI; // @offset $F4
     CompletedExplosion: TgaiGI; // @offset $F8
@@ -38,31 +40,30 @@ type
     Speed: Single; // @offset $114
     StarAttraction: Single; // @offset $118
     ObjectAttraction: Single; // @offset $11C
-
-    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $77FA54
-    destructor Destroy; override; // @addr $77FB00
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $77FB28
-    procedure DetachFromSpace; override; // @addr $77FC7C
-    procedure SetPosition(APosition: TPointF); override; // @addr $77FD04
-    procedure ResetTrajectory(Angle: Single); // @addr $77FD54
-    procedure StartMotionTimer; // @addr $77FEF4
-    procedure StopMotionTimer; // @addr $77FF1C
-    procedure AdvanceMotionTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr $77FF38
-    procedure ApplyAttraction(Center: TPointF; Strength: Single); // @addr $77FF44
-    procedure ExplosionFinished(Sender: TObjectGI); // @addr $780154
-    procedure RemoveTrailEntry(Entry: PCometTrailEntry); // @addr $7801B4
-    procedure ExplodeAndRespawn; // @addr $7801FC
-    procedure AdvanceSteps(Count: Integer); // @addr $7804F0
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $780934
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $780D38
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $780D40
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7703C8
+    procedure DetachFromSpace; override; // @addr $77051C
+    procedure SetPosition(APosition: TPointF); override; // @addr $7705A4
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7711D4
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7715D8
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $7715E0
+    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $7702F4
+    destructor Destroy; override; // @addr $7703A0
+    procedure ResetTrajectory(Angle: Single); // @addr $7705F4
+    procedure StartMotionTimer; // @addr $770794
+    procedure StopMotionTimer; // @addr $7707BC
+    procedure AdvanceMotionTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr $7707D8
+    procedure ApplyAttraction(Center: TPointF; Strength: Single); // @addr $7707E4
+    procedure ExplosionFinished(Sender: TObjectGI); // @addr $7709F4
+    procedure RemoveTrailEntry(Entry: PCometTrailEntry); // @addr $770A54
+    procedure ExplodeAndRespawn; // @addr $770A9C
+    procedure AdvanceSteps(Count: Integer); // @addr $770D90
   end;
 
 implementation
 
 uses SysUtils, Math, GlobalsV, GR_Main, GI_Main, EC_Str, aMyFunction, Globals, GR_Sound, SE_Planet;
 
-{ @routine $77FA54 TCometSE_Create }
+{ @routine $7702F4 TCometSE_Create }
 constructor TCometSE.Create(GraphKey: WideString; UnusedPosition: TPoint);
 begin
   inherited Create(GraphKey, UnusedPosition);
@@ -72,16 +73,16 @@ begin
   FirstTrailEntry := nil;
   TrailHistoryCount := 0;
 end;
-{ @end $77FA54 }
+{ @end $7702F4 }
 
-{ @routine $77FB00 TCometSE_Destroy }
+{ @routine $7703A0 TCometSE_Destroy }
 destructor TCometSE.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $77FB00 }
+{ @end $7703A0 }
 
-{ @routine $77FB28 TCometSE_AttachToSpace }
+{ @routine $7703C8 TCometSE_AttachToSpace }
 procedure TCometSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if IsAttachedToSpace then Exit;
@@ -105,9 +106,9 @@ begin
   while FirstTrailEntry <> nil do RemoveTrailEntry(FirstTrailEntry);
   StartMotionTimer;
 end;
-{ @end $77FB28 }
+{ @end $7703C8 }
 
-{ @routine $77FC7C TCometSE_DetachFromSpace }
+{ @routine $77051C TCometSE_DetachFromSpace }
 procedure TCometSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -131,17 +132,17 @@ begin
   end;
   inherited DetachFromSpace;
 end;
-{ @end $77FC7C }
+{ @end $77051C }
 
-{ @routine $77FD04 TCometSE_SetPosition }
+{ @routine $7705A4 TCometSE_SetPosition }
 procedure TCometSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
   if IsAttachedToSpace and (Animation <> nil) then Animation.Pos := TruncatePointF(APosition);
 end;
-{ @end $77FD04 }
+{ @end $7705A4 }
 
-{ @routine $77FD54 TCometSE_ResetTrajectory }
+{ @routine $7705F4 TCometSE_ResetTrajectory }
 procedure TCometSE.ResetTrajectory(Angle: Single);
 begin
   if SkipMoves < 0 then Exit;
@@ -167,17 +168,17 @@ begin
     Position.Y := RandomIntRange(-4096, 4096);
   end;
 end;
-{ @end $77FD54 }
+{ @end $7705F4 }
 
-{ @routine $77FEF4 TCometSE_StartMotionTimer }
+{ @routine $770794 TCometSE_StartMotionTimer }
 procedure TCometSE.StartMotionTimer;
 begin
   StopMotionTimer;
   MoveTimer := Space.CreateTimer(TimerInterval, TimerInterval, AdvanceMotionTimer, 0);
 end;
-{ @end $77FEF4 }
+{ @end $770794 }
 
-{ @routine $77FF1C TCometSE_StopMotionTimer }
+{ @routine $7707BC TCometSE_StopMotionTimer }
 procedure TCometSE.StopMotionTimer;
 begin
   if MoveTimer <> nil then
@@ -186,16 +187,16 @@ begin
     MoveTimer := nil;
   end;
 end;
-{ @end $77FF1C }
+{ @end $7707BC }
 
-{ @routine $77FF38 TCometSE_AdvanceMotionTimer }
+{ @routine $7707D8 TCometSE_AdvanceMotionTimer }
 procedure TCometSE.AdvanceMotionTimer(Timer: PSpaceTimerSE; UserData: Integer);
 begin
   AdvanceSteps(1);
 end;
-{ @end $77FF38 }
+{ @end $7707D8 }
 
-{ @routine $77FF44 TCometSE_ApplyAttraction }
+{ @routine $7707E4 TCometSE_ApplyAttraction }
 procedure TCometSE.ApplyAttraction(Center: TPointF; Strength: Single);
 var
   Angle: Double;
@@ -235,9 +236,9 @@ begin
     end;
   end;
 end;
-{ @end $77FF44 }
+{ @end $7707E4 }
 
-{ @routine $780154 TCometSE_ExplosionFinished }
+{ @routine $7709F4 TCometSE_ExplosionFinished }
 procedure TCometSE.ExplosionFinished(Sender: TObjectGI);
 begin
   if Sender <> nil then
@@ -256,9 +257,9 @@ begin
       end;
     end;
 end;
-{ @end $780154 }
+{ @end $7709F4 }
 
-{ @routine $7801B4 TCometSE_RemoveTrailEntry }
+{ @routine $770A54 TCometSE_RemoveTrailEntry }
 procedure TCometSE.RemoveTrailEntry(Entry: PCometTrailEntry);
 begin
   if Entry <> nil then
@@ -271,9 +272,9 @@ begin
     Dispose(Entry);
   end;
 end;
-{ @end $7801B4 }
+{ @end $770A54 }
 
-{ @routine $7801FC TCometSE_ExplodeAndRespawn }
+{ @routine $770A9C TCometSE_ExplodeAndRespawn }
 procedure TCometSE.ExplodeAndRespawn;
 var Control: TgaiGI;
 begin
@@ -326,9 +327,9 @@ begin
     Velocity.Y := Velocity.Y * 0.5;
   end;
 end;
-{ @end $7801FC }
+{ @end $770A9C }
 
-{ @routine $7804F0 TCometSE_AdvanceSteps }
+{ @routine $770D90 TCometSE_AdvanceSteps }
 procedure TCometSE.AdvanceSteps(Count: Integer);
 var
   NextEntry, Entry: PCometTrailEntry;
@@ -394,9 +395,9 @@ begin
     Dec(Count);
   end;
 end;
-{ @end $7804F0 }
+{ @end $770D90 }
 
-{ @routine $780934 TCometSE_LoadTemplate }
+{ @routine $7711D4 TCometSE_LoadTemplate }
 procedure TCometSE.LoadTemplate(Block: TBlockParEC);
 var
   IntRange: TPoint;
@@ -444,16 +445,16 @@ begin
   TrailFrames := Block.GetParam('TrackFrame');
   ResetTrajectory(MoveAngle);
 end;
-{ @end $780934 }
+{ @end $7711D4 }
 
-{ @routine $780D38 TCometSE_ApplyConfig }
+{ @routine $7715D8 TCometSE_ApplyConfig }
 procedure TCometSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
 end;
-{ @end $780D38 }
+{ @end $7715D8 }
 
-{ @routine $780D40 TCometSE_QueueImageLoad }
+{ @routine $7715E0 TCometSE_QueueImageLoad }
 procedure TCometSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 var Control: TgaiGI;
 begin
@@ -462,6 +463,6 @@ begin
   Control.QueueImageLoad(PendingLoads);
   Control.Free;
 end;
-{ @end $780D40 }
+{ @end $7715E0 }
 
 end.

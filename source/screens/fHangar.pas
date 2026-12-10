@@ -2,7 +2,7 @@ unit fHangar;
 
 interface
 
-uses Types, EC_BlockPar, GI_GraphBuf, GI_MessageLoop, GI_Window, GR_GraphBuf, aShip, fPanelLoad, fPanelMain, fPanelPlanet, fPanelRuins;
+uses aGalaxyStruct, Types, EC_BlockPar, GI_GraphBuf, GI_MessageLoop, GI_Window, GR_GraphBuf, aShip, fPanelLoad, fPanelMain, fPanelPlanet, fPanelRuins;
 
 type
   THangarShipSlot = record // @size 0x14
@@ -26,53 +26,51 @@ type
     DockedShipsTimer: TCallbackTimerIdGI; // @offset $F4
     ShipSlots: array[0..8] of THangarShipSlot; // @offset 0xF8
     SelectedShip: TShip; // @offset 0x1AC Borrowed inspected ship; forwarded to ShipScreen.ShipToInspect and used by CheatSkill.
-
-    constructor Create; // @addr 0x005FE270
-    destructor Destroy; override; // @addr 0x005FE308
-    procedure OnOpen; override; // @addr 0x005FED44
-    procedure OnClose; override; // @addr 0x005FF810
-    procedure SelectMusic; override; // @addr 0x006004F8
-    procedure InitializeLayout; override; // @addr 0x005FE39C
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x00604614
-
-    procedure RepairHullClicked(Sender: TObjectGI); // @addr 0x00600BCC @note "Insufficient funds buy a proportional partial repair."
-    procedure RefuelClicked(Sender: TObjectGI); // @addr 0x00600F60 @note "Requires enough money to fill the tank completely."
-    procedure TakeOffClicked(Sender: TObjectGI); // @addr 0x006011FC
-    function TryTakeOff: Boolean; // @addr $5FFDD0 @note "Orders player takeoff and runs campaign turn/transitions when accepted. Self is unused."
-    procedure ShipClicked(Sender: TObjectGI); // @addr 0x00600184
-    function RefreshTakeOffStatus: Boolean; // @addr $6013F0 Refreshes hull, fuel and engine warnings and reports whether takeoff is allowed.
-    procedure RefreshServiceButtons; // @addr 0x00600830
-    procedure MainMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $602AFC
-    procedure MainRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $602C50
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr $5FFF24
-    procedure BeginTakeOff; // @addr $6002B0
-    procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $6002FC
-    function IsServiceButtonDown: Boolean; // @addr $600774
-    procedure StopAnimation(Sender: TObjectGI); // @addr $6013CC
-    procedure AmbientAnimationComplete(Sender: TObjectGI); // @addr $601F18
-    procedure StartAmbientAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $602000
-    procedure ShowShipInfo(Ship: TShip); // @addr $602E38
-    procedure HideShipInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $602E00
-    procedure CaptureDispatcherMirror(Sender: TObjectGI); // @addr $5FF9B8
-    procedure DispatcherAnimationComplete(Sender: TObjectGI); // @addr $5FFAF4
-    function GetShipPortraitScale(Ship: TShip): Single; // @addr $6020B4
-    procedure LoadDockedShipImage(Index: Integer; ImagePath: WideString; LargeHull: Boolean; Scale: Single); // @addr $602144
-    procedure SetDockedShipOpacity(Index: Integer; Alpha: Byte); // @addr $602358
-    procedure AnimateDockedShips(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6024B4
-    procedure RefreshDockedShips; // @addr 0x006025F8
+    procedure OnOpen; override; // @addr 0x005EF3EC
+    procedure OnClose; override; // @addr 0x005EFEB8
+    procedure SelectMusic; override; // @addr 0x005F0BA0
+    procedure InitializeLayout; override; // @addr 0x005EEA44
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005F4CBC
+    constructor Create; // @addr 0x005EE918
+    destructor Destroy; override; // @addr 0x005EE9B0
+    procedure CaptureDispatcherMirror(Sender: TObjectGI); // @addr $5F0060
+    procedure DispatcherAnimationComplete(Sender: TObjectGI); // @addr $5F019C
+    function TryTakeOff: Boolean; // @addr $5F0478 @note "Orders player takeoff and runs campaign turn/transitions when accepted. Self is unused."
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr $5F05CC
+    procedure ShipClicked(Sender: TObjectGI); // @addr 0x005F082C
+    procedure BeginTakeOff; // @addr $5F0958
+    procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5F09A4
+    function IsServiceButtonDown: Boolean; // @addr $5F0E1C
+    procedure RefreshServiceButtons; // @addr 0x005F0ED8
+    procedure RepairHullClicked(Sender: TObjectGI); // @addr 0x005F1274 @note "Insufficient funds buy a proportional partial repair."
+    procedure RefuelClicked(Sender: TObjectGI); // @addr 0x005F1608 @note "Requires enough money to fill the tank completely."
+    procedure TakeOffClicked(Sender: TObjectGI); // @addr 0x005F18A4
+    procedure StopAnimation(Sender: TObjectGI); // @addr $5F1A74
+    function RefreshTakeOffStatus: Boolean; // @addr $5F1A98 Refreshes hull, fuel and engine warnings and reports whether takeoff is allowed.
+    procedure AmbientAnimationComplete(Sender: TObjectGI); // @addr $5F25C0
+    procedure StartAmbientAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5F26A8
+    function GetShipPortraitScale(Ship: TShip): Single; // @addr $5F275C
+    procedure LoadDockedShipImage(Index: Integer; ImagePath: WideString; LargeHull: Boolean; Scale: Single); // @addr $5F27EC
+    procedure SetDockedShipOpacity(Index: Integer; Alpha: Byte); // @addr $5F2A00
+    procedure AnimateDockedShips(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5F2B5C
+    procedure RefreshDockedShips; // @addr 0x005F2CA0
+    procedure MainMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5F31A4
+    procedure MainRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5F32F8
+    procedure HideShipInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5F34A8
+    procedure ShowShipInfo(Ship: TShip); // @addr $5F34E0
   end;
 
 const
-  HangarDominatorPortraitScales: array[TDominatorSeries, TDominatorKind] of Single = (
+  HangarDominatorPortraitScales: array[TDominatorSeries] of array[TDominatorKind] of Single = (
     (1.0,1.1,1.1,0.7,0.7,0.3,1.0,0.5),
     (1.0,1.2,0.9,0.9,0.8,0.7,1.0,0.5),
-    (1.0,1.1,0.9,0.7,0.6,0.5,1.0,0.5)); // @addr $80F6A0
+    (1.0,1.1,0.9,0.7,0.6,0.5,1.0,0.5)); // @addr $80F670
 
 implementation
 
-uses Windows, Math, aRanger, aPirate, SE_Ship2, SE_Ruins, SE_Star, aTranclucator, fShip2, fStarMap, fRuinsTalk, aRuins, GI_GI, aKling, EC_Str, GI_Image, aConst, aPlanet, EC_Data, GI_Label, aItem, aSaveLoad, aScript, GI_Main, GI_MessageBox, EC_Cache, GR_DX, GR_Music, fGalaxy2, fSaveManager, GR_Main, Classes, SysUtils, Globals, GlobalsV, GI_GAI, GI_GraphButton, GR_Sound, aGalaxy, aGalaxyStruct, aPlayer, aMyFunction, EC_Struct, ThreadCalc, aCalc;
+uses fEquipmentShop, Windows, Math, aRanger, aPirate, SE_Ship2, SE_Ruins, SE_Star, aTranclucator, fShip2, fStarMap, fRuinsTalk, aRuins, GI_GI, aKling, EC_Str, GI_Image, aConst, aPlanet, EC_Data, GI_Label, aItem, aSaveLoad, aScript, GI_Main, GI_MessageBox, EC_Cache, GR_DX, GR_Music, fGalaxy2, fSaveManager, GR_Main, Classes, SysUtils, Globals, GlobalsV, GI_GAI, GI_GraphButton, GR_Sound, aGalaxy, aPlayer, aMyFunction, EC_Struct, ThreadCalc, aCalc;
 
-{ @routine $5FE270 TfHangar_Create }
+{ @routine $5EE918 TfHangar_Create }
 constructor TfHangar.Create;
 var I: Integer;
 begin
@@ -83,9 +81,9 @@ begin
   for I := Low(ShipSlots) to High(ShipSlots) do ShipSlots[I].ImageBuffer := TGraphBufGR.Create(False);
   SelectedShip := nil;
 end;
-{ @end $5FE270 }
+{ @end $5EE918 }
 
-{ @routine $5FE308 TfHangar_Destroy }
+{ @routine $5EE9B0 TfHangar_Destroy }
 destructor TfHangar.Destroy;
 var I: Integer;
 begin
@@ -112,9 +110,9 @@ begin
     end;
   inherited Destroy;
 end;
-{ @end $5FE308 }
+{ @end $5EE9B0 }
 
-{ @routine $5FE39C TfHangar_InitializeLayout }
+{ @routine $5EEA44 TfHangar_InitializeLayout }
 procedure TfHangar.InitializeLayout;
 var I: Integer;
 begin
@@ -159,9 +157,9 @@ begin
   (GetByName('ButTakeOff') as TGraphButtonGI).UpCallback := TakeOffClicked;
   (GetByName('ButClose') as TGraphButtonGI).UpCallback := PlanetPanel.PlanetClicked;
 end;
-{ @end $5FE39C }
+{ @end $5EEA44 }
 
-{ @routine $5FED44 TfHangar_OnOpen }
+{ @routine $5EF3EC TfHangar_OnOpen }
 procedure TfHangar.OnOpen;
 var
   I: Integer;
@@ -315,9 +313,9 @@ begin
   RefreshServiceButtons;
   MainPanel.RebuildMessageButtons(False);
 end;
-{ @end $5FED44 }
+{ @end $5EF3EC }
 
-{ @routine $5FF810 TfHangar_OnClose }
+{ @routine $5EFEB8 TfHangar_OnClose }
 procedure TfHangar.OnClose;
 var I: Integer;
 begin
@@ -350,9 +348,9 @@ begin
   MainPanel.OnClose;
   if (GetPlayer <> nil) and GetPlayer.IsOnPlanet then PlanetPanel.OnClose else StationPanel.OnClose;
 end;
-{ @end $5FF810 }
+{ @end $5EFEB8 }
 
-{ @routine $5FF9B8 TfHangar_CaptureDispatcherMirror }
+{ @routine $5F0060 TfHangar_CaptureDispatcherMirror }
 procedure TfHangar.CaptureDispatcherMirror(Sender: TObjectGI);
 var
   Position: TPoint;
@@ -377,9 +375,9 @@ begin
   end;
   ShipInfoWindow.SetActive(WasActive);
 end;
-{ @end $5FF9B8 }
+{ @end $5F0060 }
 
-{ @routine $5FFAF4 TfHangar_DispatcherAnimationComplete }
+{ @routine $5F019C TfHangar_DispatcherAnimationComplete }
 procedure TfHangar.DispatcherAnimationComplete(Sender: TObjectGI);
 var Alternate: Integer;
 begin
@@ -412,9 +410,9 @@ begin
     RestartPlayback;
   end;
 end;
-{ @end $5FFAF4 }
+{ @end $5F019C }
 
-{ @routine $5FFDD0 TfHangar_TryTakeOff }
+{ @routine $5F0478 TfHangar_TryTakeOff }
 function TfHangar.TryTakeOff: Boolean;
 var I: Integer;
 begin
@@ -453,9 +451,9 @@ begin
   PostLoadScreenId := screen_star_map;
   RequestedScreenId := screen_asset_loading;
 end;
-{ @end $5FFDD0 }
+{ @end $5F0478 }
 
-{ @routine $5FFF24 TfHangar_EndTurnClicked }
+{ @routine $5F05CC TfHangar_EndTurnClicked }
 procedure TfHangar.EndTurnClicked(Sender: TObjectGI);
 begin
   if (GetPlayer = nil) or (GetPlayer.QueuedTravelTarget <> nil) then Exit;
@@ -497,9 +495,9 @@ begin
     RefreshDockedShips;
   end;
 end;
-{ @end $5FFF24 }
+{ @end $5F05CC }
 
-{ @routine $600184 TfHangar_ShipClicked }
+{ @routine $5F082C TfHangar_ShipClicked }
 procedure TfHangar.ShipClicked(Sender: TObjectGI);
 begin
   if IsServiceButtonDown then Exit;
@@ -519,9 +517,9 @@ begin
   end;
   RefreshServiceButtons;
 end;
-{ @end $600184 }
+{ @end $5F082C }
 
-{ @routine $6002B0 TfHangar_BeginTakeOff }
+{ @routine $5F0958 TfHangar_BeginTakeOff }
 procedure TfHangar.BeginTakeOff;
 begin
   MainPanel.NavigationLocked := True;
@@ -534,9 +532,9 @@ begin
   LoadPanel.RefreshBackgroundImages;
   LoadPanel.StartClosingShutters;
 end;
-{ @end $6002B0 }
+{ @end $5F0958 }
 
-{ @routine $6002FC TfHangar_MainKeyDown }
+{ @routine $5F09A4 TfHangar_MainKeyDown }
 procedure TfHangar.MainKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if (ExitCode <> 0) or LoadPanel.IsAnimatingShutters or IsServiceButtonDown or
@@ -569,9 +567,9 @@ begin
     else if GetPlayer.IsOnPlanet then PlanetPanel.ProcessKeyDown(Key);
   end;
 end;
-{ @end $6002FC }
+{ @end $5F09A4 }
 
-{ @routine $6004F8 TfHangar_SelectMusic }
+{ @routine $5F0BA0 TfHangar_SelectMusic }
 procedure TfHangar.SelectMusic;
 begin
   if ((ActiveLoadPanel <> nil) and (ActiveLoadPanel.GetShutterDirection = -1)) or TakeOffPending then Exit;
@@ -602,9 +600,9 @@ begin
     else MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName);
   end;
 end;
-{ @end $6004F8 }
+{ @end $5F0BA0 }
 
-{ @routine $600774 TfHangar_IsServiceButtonDown }
+{ @routine $5F0E1C TfHangar_IsServiceButtonDown }
 function TfHangar.IsServiceButtonDown: Boolean;
 begin
   Result := True;
@@ -613,9 +611,9 @@ begin
     (GetByName('ButRefuel') as TGraphButtonGI).Down then Exit;
   Result := False;
 end;
-{ @end $600774 }
+{ @end $5F0E1C }
 
-{ @routine $600830 TfHangar_RefreshServiceButtons }
+{ @routine $5F0ED8 TfHangar_RefreshServiceButtons }
 procedure TfHangar.RefreshServiceButtons;
 begin
   with GetByName('ButRepair') as TGraphButtonGI do
@@ -634,9 +632,9 @@ begin
   end;
   (GetByName('ButTakeOff') as TGraphButtonGI).SetDisabled(not RefreshTakeOffStatus);
 end;
-{ @end $600830 }
+{ @end $5F0ED8 }
 
-{ @routine $600BCC TfHangar_RepairHullClicked }
+{ @routine $5F1274 TfHangar_RepairHullClicked }
 procedure TfHangar.RepairHullClicked(Sender: TObjectGI);
 begin
   if LoadPanel.IsAnimatingShutters or MainPanel.NavigationLocked or HasPendingScriptRequests then Exit;
@@ -676,9 +674,9 @@ begin
   SetHoveredControl(nil);
   PostMouseMoveMessage;
 end;
-{ @end $600BCC }
+{ @end $5F1274 }
 
-{ @routine $600F60 TfHangar_RefuelClicked }
+{ @routine $5F1608 TfHangar_RefuelClicked }
 procedure TfHangar.RefuelClicked(Sender: TObjectGI);
 begin
   if LoadPanel.IsAnimatingShutters or MainPanel.NavigationLocked or HasPendingScriptRequests then Exit;
@@ -705,9 +703,9 @@ begin
   SetHoveredControl(nil);
   PostMouseMoveMessage;
 end;
-{ @end $600F60 }
+{ @end $5F1608 }
 
-{ @routine $6011FC TfHangar_TakeOffClicked }
+{ @routine $5F18A4 TfHangar_TakeOffClicked }
 procedure TfHangar.TakeOffClicked(Sender: TObjectGI);
 begin
   if LoadPanel.IsAnimatingShutters or MainPanel.NavigationLocked or HasPendingScriptRequests or
@@ -728,9 +726,9 @@ begin
   ReleaseAllTextureSurfaces;
   BeginTakeOff;
 end;
-{ @end $6011FC }
+{ @end $5F18A4 }
 
-{ @routine $6013CC TfHangar_StopAnimation }
+{ @routine $5F1A74 TfHangar_StopAnimation }
 procedure TfHangar.StopAnimation(Sender: TObjectGI);
 begin
   with Sender as TgaiGI do
@@ -739,9 +737,9 @@ begin
     StopAutoPlayback;
   end;
 end;
-{ @end $6013CC }
+{ @end $5F1A74 }
 
-{ @routine $6013F0 TfHangar_RefreshTakeOffStatus }
+{ @routine $5F1A98 TfHangar_RefreshTakeOffStatus }
 function TfHangar.RefreshTakeOffStatus: Boolean;
 var
   TotalText, Text: WideString;
@@ -868,9 +866,9 @@ begin
     GetByName('Light4').SetActive(not Result);
   end;
 end;
-{ @end $6013F0 }
+{ @end $5F1A98 }
 
-{ @routine $601F18 TfHangar_AmbientAnimationComplete }
+{ @routine $5F25C0 TfHangar_AmbientAnimationComplete }
 procedure TfHangar.AmbientAnimationComplete(Sender: TObjectGI);
 begin
   if not AnimHangar then Exit;
@@ -892,9 +890,9 @@ begin
   end;
   AmbientAnimationTimer := ScheduleCallbackTimer(RandomIntRange(2000,4000),1,StartAmbientAnimation);
 end;
-{ @end $601F18 }
+{ @end $5F25C0 }
 
-{ @routine $602000 TfHangar_StartAmbientAnimation }
+{ @routine $5F26A8 TfHangar_StartAmbientAnimation }
 procedure TfHangar.StartAmbientAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if AmbientAnimationTimer <> 0 then
@@ -915,18 +913,18 @@ begin
     RestartPlayback;
   end;
 end;
-{ @end $602000 }
+{ @end $5F26A8 }
 
-{ @routine $6020B4 TfHangar_GetShipPortraitScale }
+{ @routine $5F275C TfHangar_GetShipPortraitScale }
 function TfHangar.GetShipPortraitScale(Ship: TShip): Single;
 begin
   if Ship.ChameleonActive then Result := HangarDominatorPortraitScales[Ship.ChameleonSeries,Ship.ChameleonVisualType]
   else if Ship is TKling then Result := HangarDominatorPortraitScales[(Ship as TKling).DominatorSeries,(Ship as TKling).KlingType]
   else Result := 1.0;
 end;
-{ @end $6020B4 }
+{ @end $5F275C }
 
-{ @routine $602144 TfHangar_LoadDockedShipImage }
+{ @routine $5F27EC TfHangar_LoadDockedShipImage }
 procedure TfHangar.LoadDockedShipImage(Index: Integer; ImagePath: WideString; LargeHull: Boolean; Scale: Single);
 var Width: Integer;
 begin
@@ -948,9 +946,9 @@ begin
     SetImageKindY(image_y_top);
   end;
 end;
-{ @end $602144 }
+{ @end $5F27EC }
 
-{ @routine $602358 TfHangar_SetDockedShipOpacity }
+{ @routine $5F2A00 TfHangar_SetDockedShipOpacity }
 procedure TfHangar.SetDockedShipOpacity(Index: Integer; Alpha: Byte);
 begin
   with GetByName('Ship' + IntToStr(Index)) as TGraphBufGI do
@@ -961,9 +959,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $602358 }
+{ @end $5F2A00 }
 
-{ @routine $6024B4 TfHangar_AnimateDockedShips }
+{ @routine $5F2B5C TfHangar_AnimateDockedShips }
 procedure TfHangar.AnimateDockedShips(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var I: Integer;
 begin
@@ -991,9 +989,9 @@ begin
     end;
   RefreshDockedShips;
 end;
-{ @end $6024B4 }
+{ @end $5F2B5C }
 
-{ @routine $6025F8 TfHangar_RefreshDockedShips }
+{ @routine $5F2CA0 TfHangar_RefreshDockedShips }
 procedure TfHangar.RefreshDockedShips;
 var
   I, J, K, Swap: Integer;
@@ -1125,9 +1123,9 @@ begin
     SetDockedShipOpacity(SlotOrder[I],ShipSlots[I].Opacity);
   end;
 end;
-{ @end $6025F8 }
+{ @end $5F2CA0 }
 
-{ @routine $602AFC TfHangar_MainMouseMove }
+{ @routine $5F31A4 TfHangar_MainMouseMove }
 procedure TfHangar.MainMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   I: Integer;
@@ -1159,9 +1157,9 @@ begin
   end;
   ShipInfoHideTimer := ScheduleCallbackTimer(30,30,HideShipInfo);
 end;
-{ @end $602AFC }
+{ @end $5F31A4 }
 
-{ @routine $602C50 TfHangar_MainRightButtonDown }
+{ @routine $5F32F8 TfHangar_MainRightButtonDown }
 procedure TfHangar.MainRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   I: Integer;
@@ -1211,9 +1209,9 @@ begin
     end;
   end;
 end;
-{ @end $602C50 }
+{ @end $5F32F8 }
 
-{ @routine $602E00 TfHangar_HideShipInfo }
+{ @routine $5F34A8 TfHangar_HideShipInfo }
 procedure TfHangar.HideShipInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if ShipInfoHideTimer <> 0 then
@@ -1224,9 +1222,9 @@ begin
   ShipInfoWindow.SetActive(False);
   HoveredShip := nil;
 end;
-{ @end $602E00 }
+{ @end $5F34A8 }
 
-{ @routine $602E38 TfHangar_ShowShipInfo }
+{ @routine $5F34E0 TfHangar_ShowShipInfo }
 procedure TfHangar.ShowShipInfo(Ship: TShip);
 var
   Text, Path, ColorTag: WideString;
@@ -1411,9 +1409,9 @@ begin
     nil,nil,GetByName('InfoShipEmRace'),True,MinimumWidth);
   HoveredShip := Ship;
 end;
-{ @end $602E38 }
+{ @end $5F34E0 }
 
-{ @routine $604614 TfHangar_ExecuteUiCode }
+{ @routine $5F4CBC TfHangar_ExecuteUiCode }
 procedure TfHangar.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not LoadPanel.IsAnimatingShutters and not MainPanel.NavigationLocked and not ExitScreenLoop and
@@ -1424,6 +1422,6 @@ begin
     Galaxy.PrimeIntegrityChecksum(20000);
   end;
 end;
-{ @end $604614 }
+{ @end $5F4CBC }
 
 end.

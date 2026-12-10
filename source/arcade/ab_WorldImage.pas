@@ -6,7 +6,7 @@ interface
 uses EC_Struct, GI_Image;
 
 const
-  // ab_WorldImage_Update ($6634B8) applies these only when Dirty is set.
+  // ab_WorldImage_Update ($653CA4) applies these only when Dirty is set.
   // Other values, and ordinary front/back switches, preserve the current frame.
   animation_restart = 0;
   animation_random_start = 1;
@@ -29,27 +29,26 @@ type
     StopAnimation: Boolean; // @offset $3E
   end;
 
-procedure ab_WorldImage_Clear; // @addr $66322C
-function ab_WorldImage_Add: PabWorldImage; // @addr $663260 @note "Allocates and links a node owned by the world list."
-procedure ab_WorldImage_Delete(Entry: PabWorldImage); // @addr $663308
-function ab_WorldImage_Create(Position: TVector3D; const FrontPath, BackPath: WideString; StopAnimation: Boolean): PabWorldImage; // @addr $66337C
-procedure ab_WorldImage_Set(Entry: PabWorldImage; Position: TVector3D; const FrontPath, BackPath: WideString); // @addr $6633FC
-procedure ab_WorldImage_SetPosition(Entry: PabWorldImage; Position: TVector3D); // @addr $66346C
-procedure ab_WorldImage_SetDepth(Entry: PabWorldImage; FrontDepth, BackDepth: Single); // @addr $663490
-procedure ab_WorldImage_SetFrameMode(Entry: PabWorldImage; Value: Integer); // @addr $6634A8
-procedure ab_WorldImage_SetLooping(Entry: PabWorldImage; Value: Boolean); // @addr $6634AC
-procedure ab_WorldImage_Update; // @addr $6634B8
-
 var
-  WorldImageHeap: Cardinal = 0; // @addr $80F79C
-  FirstWorldImage: PabWorldImage = nil; // @addr $80F7A0
-  LastWorldImage: PabWorldImage = nil; // @addr $80F7A4
+  WorldImageHeap: Cardinal = 0; // @addr $80F76C
+  FirstWorldImage: PabWorldImage = nil; // @addr $80F770
+  LastWorldImage: PabWorldImage = nil; // @addr $80F774
+procedure ab_WorldImage_Clear; // @addr $653A18
+function ab_WorldImage_Add: PabWorldImage; // @addr $653A4C @note "Allocates and links a node owned by the world list."
+procedure ab_WorldImage_Delete(Entry: PabWorldImage); // @addr $653AF4
+function ab_WorldImage_Create(Position: TVector3D; const FrontPath: WideString; const BackPath: WideString; StopAnimation: Boolean): PabWorldImage; // @addr $653B68
+procedure ab_WorldImage_Set(Entry: PabWorldImage; Position: TVector3D; const FrontPath: WideString; const BackPath: WideString); // @addr $653BE8
+procedure ab_WorldImage_SetPosition(Entry: PabWorldImage; Position: TVector3D); // @addr $653C58
+procedure ab_WorldImage_SetDepth(Entry: PabWorldImage; FrontDepth: Single; BackDepth: Single); // @addr $653C7C
+procedure ab_WorldImage_SetFrameMode(Entry: PabWorldImage; Value: Integer); // @addr $653C94
+procedure ab_WorldImage_SetLooping(Entry: PabWorldImage; Value: Boolean); // @addr $653C98
+procedure ab_WorldImage_Update; // @addr $653CA4
 
 implementation
 
 uses Windows, Classes, SysUtils, EC_Mem, GI_Tail, ab_Global, Globals, aMyFunction;
 
-{ @routine $66322C ab_WorldImage_Clear }
+{ @routine $653A18 ab_WorldImage_Clear }
 procedure ab_WorldImage_Clear;
 begin
   while FirstWorldImage <> nil do ab_WorldImage_Delete(LastWorldImage);
@@ -59,9 +58,9 @@ begin
     WorldImageHeap := 0;
   end;
 end;
-{ @end $66322C }
+{ @end $653A18 }
 
-{ @routine $663260 ab_WorldImage_Add }
+{ @routine $653A4C ab_WorldImage_Add }
 function ab_WorldImage_Add: PabWorldImage;
 var
   Entry: PabWorldImage;
@@ -79,9 +78,9 @@ begin
   if FirstWorldImage = nil then FirstWorldImage := Entry;
   Result := Entry;
 end;
-{ @end $663260 }
+{ @end $653A4C }
 
-{ @routine $663308 ab_WorldImage_Delete }
+{ @routine $653AF4 ab_WorldImage_Delete }
 procedure ab_WorldImage_Delete(Entry: PabWorldImage);
 begin
   if Entry.Prev <> nil then Entry.Prev.Next := Entry.Next;
@@ -97,9 +96,9 @@ begin
   Entry.BackImagePath := '';
   if WorldImageHeap <> 0 then FreeFromHeapEC(WorldImageHeap, Entry);
 end;
-{ @end $663308 }
+{ @end $653AF4 }
 
-{ @routine $66337C ab_WorldImage_Create }
+{ @routine $653B68 ab_WorldImage_Create }
 function ab_WorldImage_Create(Position: TVector3D; const FrontPath, BackPath: WideString; StopAnimation: Boolean): PabWorldImage;
 var
   Entry: PabWorldImage;
@@ -117,9 +116,9 @@ begin
   Entry.StopAnimation := StopAnimation;
   Result := Entry;
 end;
-{ @end $66337C }
+{ @end $653B68 }
 
-{ @routine $6633FC ab_WorldImage_Set }
+{ @routine $653BE8 ab_WorldImage_Set }
 procedure ab_WorldImage_Set(Entry: PabWorldImage; Position: TVector3D; const FrontPath, BackPath: WideString);
 begin
   Entry.Position := Position;
@@ -132,41 +131,41 @@ begin
   Entry.FrameMode := animation_restart;
   Entry.Dirty := True;
 end;
-{ @end $6633FC }
+{ @end $653BE8 }
 
-{ @routine $66346C ab_WorldImage_SetPosition }
+{ @routine $653C58 ab_WorldImage_SetPosition }
 procedure ab_WorldImage_SetPosition(Entry: PabWorldImage; Position: TVector3D);
 begin
   Entry.Position := Position;
 end;
-{ @end $66346C }
+{ @end $653C58 }
 
-{ @routine $663490 ab_WorldImage_SetDepth }
+{ @routine $653C7C ab_WorldImage_SetDepth }
 procedure ab_WorldImage_SetDepth(Entry: PabWorldImage; FrontDepth, BackDepth: Single);
 begin
   Entry.FrontDepth := FrontDepth;
   Entry.BackDepth := BackDepth;
   Entry.Dirty := True;
 end;
-{ @end $663490 }
+{ @end $653C7C }
 
-{ @routine $6634A8 ab_WorldImage_SetFrameMode }
+{ @routine $653C94 ab_WorldImage_SetFrameMode }
 procedure ab_WorldImage_SetFrameMode(Entry: PabWorldImage; Value: Integer);
 begin
   Entry.FrameMode := Value;
 end;
-{ @end $6634A8 }
+{ @end $653C94 }
 
-{ @routine $6634AC ab_WorldImage_SetLooping }
+{ @routine $653C98 ab_WorldImage_SetLooping }
 procedure ab_WorldImage_SetLooping(Entry: PabWorldImage; Value: Boolean);
 begin
   Entry.LoopAnimation := Value;
   Entry.Dirty := True;
   Entry.StopAnimation := False;
 end;
-{ @end $6634AC }
+{ @end $653C98 }
 
-{ @routine $6634B8 ab_WorldImage_Update }
+{ @routine $653CA4 ab_WorldImage_Update }
 procedure ab_WorldImage_Update;
 var
   Entry: PabWorldImage;
@@ -245,6 +244,6 @@ begin
     Entry := Entry.Next;
   end;
 end;
-{ @end $6634B8 }
+{ @end $653CA4 }
 
 end.

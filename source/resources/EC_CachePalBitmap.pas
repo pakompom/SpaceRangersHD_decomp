@@ -10,27 +10,26 @@ type
 
   TCPalBitmapControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0048AB6C
-    function CreateData: TCacheDataEC; override; // @addr 0x0048ABD8
-    function AcquireData: TCacheDataEC; override; // @addr 0x0048AC08
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0047B1FC
+    function CreateData: TCacheDataEC; override; // @addr 0x0047B268
+    function AcquireData: TCacheDataEC; override; // @addr 0x0047B298
   end;
 
   TCPalBitmapEC = class(TCacheDataEC) // @size 0x24
   public
     Bitmap: TGraphBufPalGR; // @offset 0x20
-
-    constructor Create; // @addr 0x0048AC10
-    destructor Destroy; override; // @addr 0x0048AC54
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0048AC8C
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0047B31C
+    constructor Create; // @addr 0x0047B2A0
+    destructor Destroy; override; // @addr 0x0047B2E4
   end;
 
-function AcquireOrCreatePalBitmap(Control: TCacheControlEC): TCPalBitmapEC; // @addr 0x0048ABE8
+function AcquireOrCreatePalBitmap(Control: TCacheControlEC): TCPalBitmapEC; // @addr 0x0047B278
 
 implementation
 
 uses GR_Main;
 
-{ @routine $48AB6C TCPalBitmapControlEC_QueueLoadIfMissing }
+{ @routine $47B1FC TCPalBitmapControlEC_QueueLoadIfMissing }
 procedure TCPalBitmapControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var Control: TCPalBitmapControlEC;
 begin
@@ -43,38 +42,38 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $48AB6C }
+{ @end $47B1FC }
 
-{ @routine $48ABD8 TCPalBitmapControlEC_CreateData }
+{ @routine $47B268 TCPalBitmapControlEC_CreateData }
 function TCPalBitmapControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCPalBitmapEC.Create;
 end;
-{ @end $48ABD8 }
+{ @end $47B268 }
 
-{ @routine $48ABE8 AcquireOrCreatePalBitmap }
+{ @routine $47B278 AcquireOrCreatePalBitmap }
 function AcquireOrCreatePalBitmap(Control: TCacheControlEC): TCPalBitmapEC;
 begin
   Result := Control.AcquireDataFromConfig(TCPalBitmapEC) as TCPalBitmapEC;
 end;
-{ @end $48ABE8 }
+{ @end $47B278 }
 
-{ @routine $48AC08 TCPalBitmapControlEC_AcquireData }
+{ @routine $47B298 TCPalBitmapControlEC_AcquireData }
 function TCPalBitmapControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireOrCreatePalBitmap(Self);
 end;
-{ @end $48AC08 }
+{ @end $47B298 }
 
-{ @routine $48AC10 TCPalBitmapEC_Create }
+{ @routine $47B2A0 TCPalBitmapEC_Create }
 constructor TCPalBitmapEC.Create;
 begin
   inherited Create;
   Bitmap := TGraphBufPalGR.Create;
 end;
-{ @end $48AC10 }
+{ @end $47B2A0 }
 
-{ @routine $48AC54 TCPalBitmapEC_Destroy }
+{ @routine $47B2E4 TCPalBitmapEC_Destroy }
 destructor TCPalBitmapEC.Destroy;
 begin
   if Bitmap <> nil then
@@ -84,14 +83,14 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $48AC54 }
+{ @end $47B2E4 }
 
-{ @routine $48AC8C TCPalBitmapEC_LoadFromConfigBuffer }
+{ @routine $47B31C TCPalBitmapEC_LoadFromConfigBuffer }
 procedure TCPalBitmapEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 begin
   Bitmap.LoadImage(SourceBuffer);
   ResidentBytes := Bitmap.PitchBytes * Bitmap.Height + Bitmap.PaletteCount * SizeOf(Bitmap.Palette^);
 end;
-{ @end $48AC8C }
+{ @end $47B31C }
 
 end.

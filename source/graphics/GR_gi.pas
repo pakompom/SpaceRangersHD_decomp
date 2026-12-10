@@ -5,7 +5,11 @@ interface
 uses EC_Buf, EC_Struct, GR_GraphBuf, Types;
 
 type
-
+  PGaiSequenceTableHeader = ^TGaiSequenceTableHeader;
+  PgiClipRectDiskGR = ^TgiClipRectDiskGR;
+  PgiHeaderGR = ^TgiHeaderGR;
+  PgiPlaneGR = ^TgiPlaneGR;
+  PGaiHeader = ^TGaiHeader;
   // Shared GI/GAI disk structures.
   TGaiHeader = packed record // @size 0x30
     Magic: array[0..3] of AnsiChar; // @offset 0x00 'gai' followed by zero.
@@ -16,32 +20,27 @@ type
     SequenceTableOffset: Integer; // @offset 0x20
     SequenceTableSize: Integer; // @offset 0x24 Bytes in the sequence table; zero when absent.
     // +0x28..+0x2F remain unresolved.
+    Gap28: array[0..7] of Byte; { @offset 40 }
   end;
-  PGaiHeader = ^TGaiHeader;
   TGaiFrameEntry = packed record // @size 0x08
     DataOffset: Integer; // @offset 0x00
     DataSize: Integer; // @offset 0x04
   end;
-  PGaiFrameEntry = ^TGaiFrameEntry;
   TGaiSequenceTableHeader = packed record // @size 0x04
     SequenceCount: Integer; // @offset 0x00
   end;
-  PGaiSequenceTableHeader = ^TGaiSequenceTableHeader;
   TGaiSequenceDirectoryEntry = packed record // @size 0x08
     AuxiliaryDataOffset: Integer; // @offset 0x00 Relative to the sequence table; payload meaning unresolved.
     SequenceDataOffset: Integer; // @offset 0x04 Relative to the sequence table.
   end;
-  PGaiSequenceDirectoryEntry = ^TGaiSequenceDirectoryEntry;
   TGaiSequenceFrameEntry = packed record // @size 0x08
     SourceFrameIndex: Integer; // @offset 0x00
     FrameDelay: Integer; // @offset 0x04
   end;
-  PGaiSequenceFrameEntry = ^TGaiSequenceFrameEntry;
   TGaiSequenceDataBlock = packed record // @size 0x04
     FrameCount: Integer; // @offset 0x00
     // Followed by FrameCount TGaiSequenceFrameEntry records.
   end;
-  PGaiSequenceDataBlock = ^TGaiSequenceDataBlock;
 
   TgiHeaderGR = packed record // @size 0x40
     Magic: array[0..3] of AnsiChar; // @offset 0x00
@@ -56,22 +55,21 @@ type
     ClipRectCount: Integer; // @offset 0x30
     ClipRectTableOffset: Integer; // @offset 0x34
     // +0x38..+0x3F are not interpreted by the recovered reader/writer.
+    Gap38: array[0..7] of Byte; { @offset 56 }
   end;
-  PgiHeaderGR = ^TgiHeaderGR;
   TgiPlaneGR = packed record // @size 0x20
     DataOffset: Integer; // @offset 0x00
     DataSize: Integer; // @offset 0x04
     Bounds: TRect; // @offset 0x08
     // The last two dwords remain unresolved.
+    Gap18: array[0..7] of Byte; { @offset 24 }
   end;
-  PgiPlaneGR = ^TgiPlaneGR;
   TgiClipRectDiskGR = packed record // @size 0x08
     Left: Word; // @offset 0x00
     Top: Word; // @offset 0x02
     Bottom: Word; // @offset 0x04
     Right: Word; // @offset 0x06
   end;
-  PgiClipRectDiskGR = ^TgiClipRectDiskGR;
 
   TgiGR = class(TObjectEx) // @size 0x14
   public
@@ -80,74 +78,82 @@ type
     UsesExternalData: Boolean; // @offset 0x0C
     Header: PgiHeaderGR; // @offset 0x10
 
-    constructor Create; // @addr 0x00485F9C
-    destructor Destroy; override; // @addr 0x00485FD4
-    procedure ClearData; // @addr 0x00486000 @note "Borrowed data is detached without freeing it."
-    function IsEmpty: Boolean; // @addr 0x0048602C
-    procedure LoadRawGiBytes(BufferPtr: Pointer; ByteCount: Integer); // @addr 0x00486034 @note "BufferPtr is borrowed; its header and length are not validated."
-    procedure LoadRawGiFromBuffer(SourceBuffer: TBufEC); // @addr 0x00486058 @note "Owns its copy; ignores SourceBuffer.Position."
-    procedure LoadCompressedGiBytes(BufferPtr: Pointer; ByteCount: Integer); // @addr 0x00486098 @note "Owns decompressed storage; empty on decompression failure."
-    function GetBoundsRect: TRect; // @addr 0x00486104
-    function GetContentSize: TPoint; // @addr 0x00486118
-    function GetTopLeft: TPoint; // @addr 0x00486134
-    function GetFormat: Integer; // @addr 0x00486148
-    function GetPlane(PlaneIndex: Integer): PgiPlaneGR; // @addr 0x00486150 @note "Does not validate PlaneIndex."
-    function GetClipRectCount: Integer; // @addr 0x0048615C
-    function GetClipRect(RectIndex: Integer): TRect; // @addr 0x00486164 @note "Does not validate RectIndex."
-    procedure BuildPalettedFormat4ColorCache; // @addr 0x00486198 @note "Modifies Data even when borrowed."
-    procedure DrawToGraphBuf(GraphBuf: TGraphBufGR; X, Y: Integer; DrawRect: TRect; BlendMode, Alpha: Byte); // @addr 0x0048624C
-    procedure DecodeToGraphBuf(GraphBuf: TGraphBufGR; Keep16BitPixels: Boolean); // @addr 0x004866CC @note "Formats 0..4 create a 32-bit destination; formats 5/6 decode into an existing sufficiently large buffer. Keep16BitPixels affects format 0 without an alpha mask."
-    procedure DecodeRawRegion(Destination: Pointer; PitchBytes, SourceX, SourceY, Width, Height: Integer; Keep16BitPixels: Boolean); // @addr 0x00486BFC @note "Only format 0 is supported; other formats report an error."
-    procedure DecodeToPixels(Destination: Pointer; PitchBytes, Width, Height: Integer; Keep16BitPixels: Boolean); // @addr 0x00486E14
-    procedure CreateFromGraphBuf(GraphBuf: TGraphBufGR; StorageMode: Integer); // @addr 0x0048721C @note "Mode 1 uses RGB565; mode 0 uses ARGB masks. Native allocation reserves two bytes per pixel except for mode 2, whose payload is left uninitialized."
-    procedure CreateFormat2FromGraphBuf(GraphBuf: TGraphBufGR; TopLeft: TPoint); // @addr 0x00487398 @note "Uses RGB565 masks."
+    constructor Create; // @addr 0x0047662C
+    destructor Destroy; override; // @addr 0x00476664
+    procedure ClearData; // @addr 0x00476690 @note "Borrowed data is detached without freeing it."
+    function IsEmpty: Boolean; // @addr 0x004766BC
+    procedure LoadRawGiBytes(BufferPtr: Pointer; ByteCount: Integer); // @addr 0x004766C4 @note "BufferPtr is borrowed; its header and length are not validated."
+    procedure LoadRawGiFromBuffer(SourceBuffer: TBufEC); // @addr 0x004766E8 @note "Owns its copy; ignores SourceBuffer.Position."
+    procedure LoadCompressedGiBytes(BufferPtr: Pointer; ByteCount: Integer); // @addr 0x00476728 @note "Owns decompressed storage; empty on decompression failure."
+    function GetBoundsRect: TRect; // @addr 0x00476794
+    function GetContentSize: TPoint; // @addr 0x004767A8
+    function GetTopLeft: TPoint; // @addr 0x004767C4
+    function GetFormat: Integer; // @addr 0x004767D8
+    function GetPlane(PlaneIndex: Integer): PgiPlaneGR; // @addr 0x004767E0 @note "Does not validate PlaneIndex."
+    function GetClipRectCount: Integer; // @addr 0x004767EC
+    function GetClipRect(RectIndex: Integer): TRect; // @addr 0x004767F4 @note "Does not validate RectIndex."
+    procedure BuildPalettedFormat4ColorCache; // @addr 0x00476828 @note "Modifies Data even when borrowed."
+    procedure DrawToGraphBuf(GraphBuf: TGraphBufGR; X: Integer; Y: Integer; DrawRect: TRect; BlendMode: Byte; Alpha: Byte); // @addr 0x004768DC
+    procedure DecodeToGraphBuf(GraphBuf: TGraphBufGR; Keep16BitPixels: Boolean); // @addr 0x00476D5C @note "Formats 0..4 create a 32-bit destination; formats 5/6 decode into an existing sufficiently large buffer. Keep16BitPixels affects format 0 without an alpha mask."
+    procedure DecodeRawRegion(Destination: Pointer; PitchBytes: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer; Keep16BitPixels: Boolean); // @addr 0x0047728C @note "Only format 0 is supported; other formats report an error."
+    procedure DecodeToPixels(Destination: Pointer; PitchBytes: Integer; Width: Integer; Height: Integer; Keep16BitPixels: Boolean); // @addr 0x004774A4
+    procedure CreateFromGraphBuf(GraphBuf: TGraphBufGR; StorageMode: Integer); // @addr 0x004778AC @note "Mode 1 uses RGB565; mode 0 uses ARGB masks. Native allocation reserves two bytes per pixel except for mode 2, whose payload is left uninitialized."
+    procedure CreateFormat2FromGraphBuf(GraphBuf: TGraphBufGR; TopLeft: TPoint); // @addr 0x00477A28 @note "Uses RGB565 masks."
   end;
 
-procedure PrepareRawGiColorCache(Data: Pointer); // @addr $487570
+procedure PrepareRawGiColorCache(Data: Pointer); // @addr $477C00
+
+{$IFDEF DECOMP_METADATA}
+type
+  PGaiFrameEntry = ^TGaiFrameEntry;
+  PGaiSequenceDirectoryEntry = ^TGaiSequenceDirectoryEntry;
+  PGaiSequenceFrameEntry = ^TGaiSequenceFrameEntry;
+  PGaiSequenceDataBlock = ^TGaiSequenceDataBlock;
+{$ENDIF}
 
 implementation
 
-uses EC_Mem, EC_OKGF, Windows, GR_Main, GlobalsV, EC_Str;
+uses Classes, EC_Mem, EC_OKGF, Windows, GR_Main, GlobalsV, EC_Str;
 
-{ @routine $485F9C TgiGR_Create }
+{ @routine $47662C TgiGR_Create }
 constructor TgiGR.Create;
 begin
   inherited Create;
 end;
-{ @end $485F9C }
+{ @end $47662C }
 
-{ @routine $485FD4 TgiGR_Destroy }
+{ @routine $476664 TgiGR_Destroy }
 destructor TgiGR.Destroy;
 begin
   ClearData;
   inherited Destroy;
 end;
-{ @end $485FD4 }
+{ @end $476664 }
 
-{ @routine $486000 TgiGR_ClearData }
+{ @routine $476690 TgiGR_ClearData }
 procedure TgiGR.ClearData;
 begin
   if (Data <> nil) and not UsesExternalData then FreeEC(Data);
   Data := nil; DataSize := 0; UsesExternalData := False; Header := nil;
 end;
-{ @end $486000 }
+{ @end $476690 }
 
-{ @routine $48602C TgiGR_IsEmpty }
+{ @routine $4766BC TgiGR_IsEmpty }
 function TgiGR.IsEmpty: Boolean;
 begin
   Result := Header = nil;
 end;
-{ @end $48602C }
+{ @end $4766BC }
 
-{ @routine $486034 TgiGR_LoadRawGiBytes }
+{ @routine $4766C4 TgiGR_LoadRawGiBytes }
 procedure TgiGR.LoadRawGiBytes(BufferPtr: Pointer; ByteCount: Integer);
 begin
   ClearData;
   Data := BufferPtr; DataSize := ByteCount; UsesExternalData := True; Header := Data;
 end;
-{ @end $486034 }
+{ @end $4766C4 }
 
-{ @routine $486058 TgiGR_LoadRawGiFromBuffer }
+{ @routine $4766E8 TgiGR_LoadRawGiFromBuffer }
 procedure TgiGR.LoadRawGiFromBuffer(SourceBuffer: TBufEC);
 begin
   ClearData;
@@ -157,9 +163,9 @@ begin
   UsesExternalData := False;
   Header := Data;
 end;
-{ @end $486058 }
+{ @end $4766E8 }
 
-{ @routine $486098 TgiGR_LoadCompressedGiBytes }
+{ @routine $476728 TgiGR_LoadCompressedGiBytes }
 procedure TgiGR.LoadCompressedGiBytes(BufferPtr: Pointer; ByteCount: Integer);
 begin
   ClearData;
@@ -177,52 +183,52 @@ begin
   Header := Data;
   UsesExternalData := False;
 end;
-{ @end $486098 }
+{ @end $476728 }
 
-{ @routine $486104 TgiGR_GetBoundsRect }
+{ @routine $476794 TgiGR_GetBoundsRect }
 function TgiGR.GetBoundsRect: TRect;
 begin
   Result := Header.Bounds;
 end;
-{ @end $486104 }
+{ @end $476794 }
 
-{ @routine $486118 TgiGR_GetContentSize }
+{ @routine $4767A8 TgiGR_GetContentSize }
 function TgiGR.GetContentSize: TPoint;
 begin
   Result.X := Header.Bounds.Right - Header.Bounds.Left;
   Result.Y := Header.Bounds.Bottom - Header.Bounds.Top;
 end;
-{ @end $486118 }
+{ @end $4767A8 }
 
-{ @routine $486134 TgiGR_GetTopLeft }
+{ @routine $4767C4 TgiGR_GetTopLeft }
 function TgiGR.GetTopLeft: TPoint;
 begin
   Result.X := Header.Bounds.Left; Result.Y := Header.Bounds.Top;
 end;
-{ @end $486134 }
+{ @end $4767C4 }
 
-{ @routine $486148 TgiGR_GetFormat }
+{ @routine $4767D8 TgiGR_GetFormat }
 function TgiGR.GetFormat: Integer;
 begin
   Result := Header.Format;
 end;
-{ @end $486148 }
+{ @end $4767D8 }
 
-{ @routine $486150 TgiGR_GetPlane }
+{ @routine $4767E0 TgiGR_GetPlane }
 function TgiGR.GetPlane(PlaneIndex: Integer): PgiPlaneGR;
 begin
   Result := PgiPlaneGR(PlaneIndex * SizeOf(TgiPlaneGR) + SizeOf(TgiHeaderGR) + PAnsiChar(Data));
 end;
-{ @end $486150 }
+{ @end $4767E0 }
 
-{ @routine $48615C TgiGR_GetClipRectCount }
+{ @routine $4767EC TgiGR_GetClipRectCount }
 function TgiGR.GetClipRectCount: Integer;
 begin
   Result := Header.ClipRectCount;
 end;
-{ @end $48615C }
+{ @end $4767EC }
 
-{ @routine $486164 TgiGR_GetClipRect }
+{ @routine $4767F4 TgiGR_GetClipRect }
 function TgiGR.GetClipRect(RectIndex: Integer): TRect;
 var Rect: PgiClipRectDiskGR;
 begin
@@ -230,9 +236,9 @@ begin
   Result.Left := Rect.Left; Result.Top := Rect.Top;
   Result.Right := Rect.Right; Result.Bottom := Rect.Bottom;
 end;
-{ @end $486164 }
+{ @end $4767F4 }
 
-{ @routine $486198 TgiGR_BuildPalettedFormat4ColorCache }
+{ @routine $476828 TgiGR_BuildPalettedFormat4ColorCache }
 procedure TgiGR.BuildPalettedFormat4ColorCache;
 var Plane: PgiPlaneGR; Source, Dest: Pointer; Index, Count: Integer; Color: Cardinal;
 begin
@@ -252,9 +258,9 @@ begin
     Dest := AddPointerOffset(Dest, SizeOf(Word));
   end;
 end;
-{ @end $486198 }
+{ @end $476828 }
 
-{ @routine $48624C TgiGR_DrawToGraphBuf }
+{ @routine $4768DC TgiGR_DrawToGraphBuf }
 procedure TgiGR.DrawToGraphBuf(GraphBuf: TGraphBufGR; X, Y: Integer; DrawRect: TRect; BlendMode, Alpha: Byte);
 var Plane, PalettePlane: PgiPlaneGR; InclusiveClip: TRect;
 begin
@@ -356,9 +362,9 @@ begin
       end;
   end;
 end;
-{ @end $48624C }
+{ @end $4768DC }
 
-{ @routine $4866CC TgiGR_DecodeToGraphBuf }
+{ @routine $476D5C TgiGR_DecodeToGraphBuf }
 procedure TgiGR.DecodeToGraphBuf(GraphBuf: TGraphBufGR; Keep16BitPixels: Boolean);
 var Plane, PalettePlane: PgiPlaneGR; Y: Cardinal;
 begin
@@ -437,9 +443,9 @@ begin
     end;
   end;
 end;
-{ @end $4866CC }
+{ @end $476D5C }
 
-{ @routine $486BFC TgiGR_DecodeRawRegion }
+{ @routine $47728C TgiGR_DecodeRawRegion }
 procedure TgiGR.DecodeRawRegion(Destination: Pointer; PitchBytes, SourceX, SourceY, Width, Height: Integer; Keep16BitPixels: Boolean);
 var Plane: PgiPlaneGR; Y, SourcePitch: Integer;
 begin
@@ -468,9 +474,9 @@ begin
   end
   else AppendLogLineThreadSafe('Error in TgiGR.DrawRGBA()::FZag.format=' + IntToWideString(Header.Format));
 end;
-{ @end $486BFC }
+{ @end $47728C }
 
-{ @routine $486E14 TgiGR_DecodeToPixels }
+{ @routine $4774A4 TgiGR_DecodeToPixels }
 procedure TgiGR.DecodeToPixels(Destination: Pointer; PitchBytes, Width, Height: Integer; Keep16BitPixels: Boolean);
 var Plane, PalettePlane: PgiPlaneGR; Y: Integer;
 begin
@@ -532,14 +538,14 @@ begin
     Ex_OKGR_F6_DrawRGBA(Destination, PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
   end;
 end;
-{ @end $486E14 }
+{ @end $4774A4 }
 
-{ @routine $48721C TgiGR_CreateFromGraphBuf }
+{ @routine $4778AC TgiGR_CreateFromGraphBuf }
 procedure TgiGR.CreateFromGraphBuf(GraphBuf: TGraphBufGR; StorageMode: Integer);
 var Plane: PgiPlaneGR; ByteCount: Cardinal;
 
-  // @nested $4871D4 SwapGiSourceRedBlue
-  procedure SwapGiSourceRedBlue; // @addr $4871D4 @calls "0x0048732A,0x0048738B"
+  // @nested $477864 SwapGiSourceRedBlue
+  procedure SwapGiSourceRedBlue; // @addr $477864 @calls "0x004779BA,0x00477A1B"
   var Pixels: Pointer; Count: Integer;
   begin
     Pixels := GraphBuf.GetPixels;
@@ -593,9 +599,9 @@ begin
       end;
   end;
 end;
-{ @end $48721C }
+{ @end $4778AC }
 
-{ @routine $487398 TgiGR_CreateFormat2FromGraphBuf }
+{ @routine $477A28 TgiGR_CreateFormat2FromGraphBuf }
 procedure TgiGR.CreateFormat2FromGraphBuf(GraphBuf: TGraphBufGR; TopLeft: TPoint);
 var Plane: PgiPlaneGR; ByteCount, Offset: Integer;
 begin
@@ -623,9 +629,9 @@ begin
   Plane.DataSize := Ex_OKGR_AlphaBuf_BuildFromRGBA(GraphBuf.GetPixels, GraphBuf.PitchBytes, GraphBuf.Width, GraphBuf.Height, AddPointerOffset(Data, Offset));
   Plane.Bounds := Header.Bounds;
 end;
-{ @end $487398 }
+{ @end $477A28 }
 
-{ @routine $487570 PrepareRawGiColorCache }
+{ @routine $477C00 PrepareRawGiColorCache }
 procedure PrepareRawGiColorCache(Data: Pointer);
 var Image: TgiGR;
 begin
@@ -634,6 +640,6 @@ begin
   Image.BuildPalettedFormat4ColorCache;
   Image.Free;
 end;
-{ @end $487570 }
+{ @end $477C00 }
 
 end.

@@ -2,7 +2,7 @@ unit aRuins;
 
 interface
 
-uses EC_BlockPar, EC_Buf, EC_Struct, aGalaxy, aGalaxyStruct, aItem, aMyFunction, aPlanet, aShip;
+uses aConst, EC_BlockPar, EC_Buf, EC_Struct, aGalaxy, aGalaxyStruct, aItem, aMyFunction, aPlanet, aShip;
 
 type
 
@@ -25,8 +25,7 @@ type
     AdvancedLevel: Integer; // @offset $08
     MinimumRange: Integer; // @offset $0C
   end;
-
-  TRuins = class(TShip) // @size 0x568 @methodorder source
+  TRuins = class(TShip) // @size 0x568
   public
     EquipmentShop: TObjectList; // @offset 0x4D0  Owns equipment offers.
     ShopGoods: array[TGoodsIndex] of TGoodsTradePriceEntry; // @offset 0x4D4
@@ -39,104 +38,104 @@ type
     NoLanding: Boolean; // @offset 0x566
     ShopUpdateMode: TShopUpdateMode; // @offset 0x567
 
-    constructor Create; // @addr 0x0069A480
-    destructor Destroy; override; // @addr 0x0069A500
-    procedure Init(StationType: TStationType; Star: TStar; TypeNameOverride: WideString); // @addr 0x0069A8E4 @note "Also registers the station in Star. Type 13 inherits ranger-center defaults."
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x0069B140 @slot 0x00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x0069B264 @slot 0x04 @note "Requires a fresh instance. FlyToStar temporarily contains a saved star ID."
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x0069B404 @slot 0x10 @note "Includes the player's storage at this station and temporarily displayed shop stock."
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0069B9CC @slot 0x14 @note "Applies edits to existing state; can append new shop and player-storage items."
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x0069C090 @slot 0x08
-    procedure ClearObjectReferences; override; // @addr 0x0069C0F0 @slot 0x0C @note "Calls inherited, clears shop-item references and FlyToStar; leaves FlyDate unchanged."
-    procedure NextDay; override; // @addr 0x0069C134 @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x0069C1F8 @slot 0x1C
-    function GetName: WideString; override; // @addr 0x0069CAA0 @slot 0x24
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x0069CAB4 @slot 0x28
-    function GetColoredFullName(const ColorTag: WideString): WideString; // @addr 0x0069CBBC @note "Uses the station type's alternate localized caption and colors the individual name."
-    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $69CCFC @slot 0x30
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x0069CD00 @slot 0x38 @note "Always career_trader."
-    function GetHomeStar: TStar; override; // @addr $69CD04 @slot 0x34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $69CD08 @slot 0x3C
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x0069CD0C @slot 0x40 @note "Always zero."
-    procedure RegenerateSatelliteOffer; // @addr 0x0069CD10 @note "Invalidates TargetPlanet on the existing offer."
-    procedure RefuelAtLocation; override; // @addr 0x0069CD94 @slot 0x48
-    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x0069CDBC @slot 0x60 @note "Sponsored stations restore equipment condition without a repair transaction."
-    procedure ReloadWeapons; // @addr 0x0069CEB0 @note "Sponsored stations gain only one round per weapon; other stations refill to capacity."
-    procedure RefreshShopInventory; // @addr 0x0069CF04 @note "Disabled in modes 1 and 3; otherwise follows the station's weekly schedule after initial setup."
-    function CalculateEquipmentShopTargetCount: Integer; // @addr 0x0069D104 @note "Returns 10..18; advances the station RNG state."
-    function CountEquipmentShopItems(ItemType: TItemType): Integer; // @addr 0x0069D168 @note "Bucket 50 includes all weapon item types 50..68."
-    function FindMostExpensiveShopItem(MinCost, MaxCost: Integer): TItem; // @addr 0x0069D1B8 @note "Excludes hulls; inclusive cost bounds. Borrowed result, nil when absent."
-    function RemoveSimilarShopItem(Item: TEquipment): Boolean; // @addr 0x0069D220 @note "Frees at most one existing offer matching type and level; never inserts Item. May also compare size when below the target shop count."
-    function SelectEquipmentOfferSpecialMicroModule(Item: TEquipment; Planet: TPlanet): Integer; // @addr 0x0069D4E0 @note "Returns a zero-based module index or -1; advances the station RNG."
-    function SelectHullOfferSpecialMicroModule(Hull: THull; Planet: TPlanet): Integer; // @addr 0x0069D724 @note "Returns a zero-based module index or -1; advances the station RNG."
-    function SelectWeaponOfferSpecialMicroModule(Weapon: TWeapon; Planet: TPlanet): Integer; // @addr 0x0069D968 @note "Returns a zero-based module index or -1; advances the station RNG."
-    procedure BuildReachablePlanetQueue; override; // @addr 0x0069DBAC @slot 0x64 @note "Empty."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x0069DBB0 @slot 0x68 @note "Always false."
-    procedure SelectEnemyShipInStar; override; // @addr 0x0069DBB4 @slot 0x6C @note "Clears EnemyShip."
-    procedure EngageEnemyShip; override; // @addr 0x0069DBC0 @slot 0x70 @note "Empty."
-    procedure AssignWeaponTargetsInStar; override; // @addr 0x0069DBC4 @slot 0x20 @note "Targets hostile ships, incoming missiles and nearby asteroids."
+    constructor Create; // @addr 0x0068AC78
+    destructor Destroy; override; // @addr 0x0068ACF8
+    procedure Init(StationType: TStationType; Star: TStar; TypeNameOverride: WideString); // @addr 0x0068B0DC @note "Also registers the station in Star. Type 13 inherits ranger-center defaults."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x0068B938 @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x0068BA5C @slot 0x04 @note "Requires a fresh instance. FlyToStar temporarily contains a saved star ID."
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x0068BBFC @slot 0x10 @note "Includes the player's storage at this station and temporarily displayed shop stock."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0068C1C4 @slot 0x14 @note "Applies edits to existing state; can append new shop and player-storage items."
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x0068C888 @slot 0x08
+    procedure ClearObjectReferences; override; // @addr 0x0068C8E8 @slot 0x0C @note "Calls inherited, clears shop-item references and FlyToStar; leaves FlyDate unchanged."
+    procedure NextDay; override; // @addr 0x0068C92C @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x0068C9F0 @slot 0x1C
+    function GetName: WideString; override; // @addr 0x0068D298 @slot 0x24
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x0068D2AC @slot 0x28
+    function GetColoredFullName(const ColorTag: WideString): WideString; // @addr 0x0068D3B4 @note "Uses the station type's alternate localized caption and colors the individual name."
+    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $68D4F4 @slot 0x30
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x0068D4F8 @slot 0x38 @note "Always career_trader."
+    function GetHomeStar: TStar; override; // @addr $68D4FC @slot 0x34
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $68D500 @slot 0x3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x0068D504 @slot 0x40 @note "Always zero."
+    procedure RegenerateSatelliteOffer; // @addr 0x0068D508 @note "Invalidates TargetPlanet on the existing offer."
+    procedure RefuelAtLocation; override; // @addr 0x0068D58C @slot 0x48
+    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x0068D5B4 @slot 0x60 @note "Sponsored stations restore equipment condition without a repair transaction."
+    procedure ReloadWeapons; // @addr 0x0068D6A8 @note "Sponsored stations gain only one round per weapon; other stations refill to capacity."
+    procedure RefreshShopInventory; // @addr 0x0068D6FC @note "Disabled in modes 1 and 3; otherwise follows the station's weekly schedule after initial setup."
+    function CalculateEquipmentShopTargetCount: Integer; // @addr 0x0068D8FC @note "Returns 10..18; advances the station RNG state."
+    function CountEquipmentShopItems(ItemType: TItemType): Integer; // @addr 0x0068D960 @note "Bucket 50 includes all weapon item types 50..68."
+    function FindMostExpensiveShopItem(MinCost: Integer; MaxCost: Integer): TItem; // @addr 0x0068D9B0 @note "Excludes hulls; inclusive cost bounds. Borrowed result, nil when absent."
+    function RemoveSimilarShopItem(Item: TEquipment): Boolean; // @addr 0x0068DA18 @note "Frees at most one existing offer matching type and level; never inserts Item. May also compare size when below the target shop count."
+    function SelectEquipmentOfferSpecialMicroModule(Item: TEquipment; Planet: TPlanet): Integer; // @addr 0x0068DCD8 @note "Returns a zero-based module index or -1; advances the station RNG."
+    function SelectHullOfferSpecialMicroModule(Hull: THull; Planet: TPlanet): Integer; // @addr 0x0068DF1C @note "Returns a zero-based module index or -1; advances the station RNG."
+    function SelectWeaponOfferSpecialMicroModule(Weapon: TWeapon; Planet: TPlanet): Integer; // @addr 0x0068E160 @note "Returns a zero-based module index or -1; advances the station RNG."
+    procedure BuildReachablePlanetQueue; override; // @addr 0x0068E3A4 @slot 0x64 @note "Empty."
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x0068E3A8 @slot 0x68 @note "Always false."
+    procedure SelectEnemyShipInStar; override; // @addr 0x0068E3AC @slot 0x6C @note "Clears EnemyShip."
+    procedure EngageEnemyShip; override; // @addr 0x0068E3B8 @slot 0x70 @note "Empty."
+    procedure AssignWeaponTargetsInStar; override; // @addr 0x0068E3BC @slot 0x20 @note "Targets hostile ships, incoming missiles and nearby asteroids."
 
-    function TryStartAbductionCycle: Boolean; // @addr $69DFC0
-    procedure TryAbductDepartingShip(Ship: TShip); // @addr $69E2A4 @note "May redirect a departing ship to this station during its abduction cycle."
-    procedure ReportAbductionOutcome; // @addr $69E510 @note "Posts the native Pirate Clan success/failure message after the station reappears."
-    function EvaluateLocalForceBalance(Point: TPointF): Single; // @addr $69E800
-    function EvaluateRelocationPosition(Point: TPointF): Single; // @addr $69EADC
-    function TryRepositionInStar: Boolean; // @addr 0x0069EC00 @note "Successful repositioning initiates a teleport."
-    function TryRelocateToPirateStar: Boolean; // @addr 0x0069EEB4 @note "Travel starts next turn; transfers the star's Dominion ownership reference."
-    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr $69F010 @slot 0x94
-    procedure ApplyInventoryMicroModulesToShopItems; // @addr 0x0069F050 @note "Consumes compatible modules from Inventory, skipping index 0; modifies EquipmentShop items."
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $69F168 @slot 0x80
-    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr 0x0069F17C @slot 0x74 @note "Floors the stored relation at 50, except for the player when NoLanding is set."
-    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr 0x0069F1D8 @slot 0x78 @note "Positive changes receive the ranger's Charisma bonus; stored relation is clamped to 0..100."
-    procedure ReactToAttack(Attacker: TShip); override; // @addr $69F2FC @slot $7C
-    function RecomputeFearState: Boolean; override; // @addr 0x0069F5A0 @slot 0x84 @note "Returns false without changing InFear."
-    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $69F5A4 @slot 0x88
-    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $69F5A8 @slot 0x8C
-    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $69F5AC @slot 0x90
-    procedure ProcessCombatDialogue; override; // @addr $69F5B0 @slot 0xA0
-    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $69F5B4 @slot 0xA4
-    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $69F5B8 @slot 0xA8
-    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $69F604 @slot 0xAC
-    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $69F648 @slot 0xB0
-    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $69F694 @slot 0xB4
-    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $69F6E0 @slot 0xB8
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $69F724 @slot 0xBC
-    procedure ForceGoodsForSale(GoodsMask: TItemTypeMask); // @addr 0x0069F768 @ida "void __usercall $name(TRuins *Self@<eax>, TItemTypeMask *GoodsMask@<edx>);" @note "Script.GoodsRuinsForBuy. Restocks selected goods and sets prices near the global minimum."
+    function TryStartAbductionCycle: Boolean; // @addr $68E7B8
+    procedure TryAbductDepartingShip(Ship: TShip); // @addr $68EA9C @note "May redirect a departing ship to this station during its abduction cycle."
+    procedure ReportAbductionOutcome; // @addr $68ED08 @note "Posts the native Pirate Clan success/failure message after the station reappears."
+    function EvaluateLocalForceBalance(Point: TPointF): Single; // @addr $68EFF8
+    function EvaluateRelocationPosition(Point: TPointF): Single; // @addr $68F2D4
+    function TryRepositionInStar: Boolean; // @addr 0x0068F3F8 @note "Successful repositioning initiates a teleport."
+    function TryRelocateToPirateStar: Boolean; // @addr 0x0068F6AC @note "Travel starts next turn; transfers the star's Dominion ownership reference."
+    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr $68F808 @slot 0x94
+    procedure ApplyInventoryMicroModulesToShopItems; // @addr 0x0068F848 @note "Consumes compatible modules from Inventory, skipping index 0; modifies EquipmentShop items."
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $68F960 @slot 0x80
+    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr 0x0068F974 @slot 0x74 @note "Floors the stored relation at 50, except for the player when NoLanding is set."
+    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr 0x0068F9D0 @slot 0x78 @note "Positive changes receive the ranger's Charisma bonus; stored relation is clamped to 0..100."
+    procedure ReactToAttack(Attacker: TShip); override; // @addr $68FAF4 @slot $7C
+    function RecomputeFearState: Boolean; override; // @addr 0x0068FD98 @slot 0x84 @note "Returns false without changing InFear."
+    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $68FD9C @slot 0x88
+    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $68FDA0 @slot 0x8C
+    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $68FDA4 @slot 0x90
+    procedure ProcessCombatDialogue; override; // @addr $68FDA8 @slot 0xA0
+    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $68FDAC @slot 0xA4
+    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $68FDB0 @slot 0xA8
+    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $68FDFC @slot 0xAC
+    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $68FE40 @slot 0xB0
+    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $68FE8C @slot 0xB4
+    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $68FED8 @slot 0xB8
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $68FF1C @slot 0xBC
+    procedure ForceGoodsForSale(GoodsMask: TItemTypeMask); // @addr 0x0068FF60 @ida "void __usercall $name(TRuins *Self@<eax>, TItemTypeMask *GoodsMask@<edx>);" @note "Script.GoodsRuinsForBuy. Restocks selected goods and sets prices near the global minimum."
 
-    procedure GenerateCombatSkills; // @addr 0x0069F8A4 @note "Sets base Accuracy and Maneuverability to 0..5 using galaxy technology and war state."
-    procedure RandomizePosition; // @addr 0x0069F994 @note "Immediately replaces Position with a sampled arrival point in CurrentStar."
-    function SelectTeleportArrivalPoint(Star: TStar): TPointF; // @addr 0x0069FA40 @note "Search is limited to 1001 attempts."
-    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $69FB1C @slot 0x50
+    procedure GenerateCombatSkills; // @addr 0x0069009C @note "Sets base Accuracy and Maneuverability to 0..5 using galaxy technology and war state."
+    procedure RandomizePosition; // @addr 0x0069018C @note "Immediately replaces Position with a sampled arrival point in CurrentStar."
+    function SelectTeleportArrivalPoint(Star: TStar): TPointF; // @addr 0x00690238 @note "Search is limited to 1001 attempts."
+    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $690314 @slot 0x50
 
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $69FB30 @slot $54
-    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $69FFA4 @slot $58
-    procedure RefreshCurrentStanding; override; // @addr 0x006A0428 @slot 0xC4 @note "Script state can force standing_custom or preserve the current value; station_custom has no default assignment."
-    function GeneratePlanetHullOffer(Ship: TObject; Planet: TPlanet): THull; // @addr 0x006A0464 @note "Type-13 fallback through the planet's hull generator; may apply a special module."
-    function GenerateHullOffer(Ship: TObject; Planet: TPlanet): THull; // @addr 0x006A04F8 @note "Returns a newly allocated offer or nil; Planet supplies local technology."
-    function GenerateWeaponOffer(Ship: TObject; Planet: TPlanet): TWeapon; // @addr 0x006A0BA8 @note "Chooses the weapon type; returns a newly allocated offer or nil."
-    function GenerateEquipmentOffer(Ship: TObject; Planet: TPlanet; ItemType: TItemType): TEquipment; // @addr 0x006A0F18 @note "Accepts types 42..68; weapon types all select the weapon generator. Does not insert the result into EquipmentShop."
-    function GenerateEquipmentOfferBatch(Ship: TShip; UnusedForceGeneratedOffers: Boolean): TObjectList; // @addr 0x006A143C @note "Returns a new owning list of offers. Ignores the Boolean argument."
-    procedure UpdateGoodsMarketState; // @addr 0x006A1570 @note "Does nothing in modes 1 and 2."
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $690328 @slot $54
+    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $69079C @slot $58
+    procedure RefreshCurrentStanding; override; // @addr 0x00690C20 @slot 0xC4 @note "Script state can force standing_custom or preserve the current value; station_custom has no default assignment."
+    function GeneratePlanetHullOffer(Ship: TObject; Planet: TPlanet): THull; // @addr 0x00690C5C @note "Type-13 fallback through the planet's hull generator; may apply a special module."
+    function GenerateHullOffer(Ship: TObject; Planet: TPlanet): THull; // @addr 0x00690CF0 @note "Returns a newly allocated offer or nil; Planet supplies local technology."
+    function GenerateWeaponOffer(Ship: TObject; Planet: TPlanet): TWeapon; // @addr 0x006913A0 @note "Chooses the weapon type; returns a newly allocated offer or nil."
+    function GenerateEquipmentOffer(Ship: TObject; Planet: TPlanet; ItemType: TItemType): TEquipment; // @addr 0x00691710 @note "Accepts types 42..68; weapon types all select the weapon generator. Does not insert the result into EquipmentShop."
+    function GenerateEquipmentOfferBatch(Ship: TShip; UnusedForceGeneratedOffers: Boolean): TObjectList; // @addr 0x00691C34 @note "Returns a new owning list of offers. Ignores the Boolean argument."
+    procedure UpdateGoodsMarketState; // @addr 0x00691D68 @note "Does nothing in modes 1 and 2."
 
-    function CalculateRepairCost(Ship: TShip; out EquipmentCost: Integer): Integer; // @addr 0x006A1A30 @note "Returns the total including eligible artefacts; EquipmentCost excludes the separate artefact pass. Military discount uses the player's rank."
-    function GetRepairCost(Ship: TShip): Integer; // @addr 0x006A1BEC
-    procedure RepairShipEquipment(Ship: TShip); // @addr 0x006A1BF8 @note "Charges the full quote and repairs eligible items only if affordable. Caller refreshes ship statistics."
-    function GetNodeSaleBatchSize: Integer; // @addr 0x006A1D08 @note "Returns min(NodeReserve, 250), without a lower clamp."
-    function FindPirateBaseWithNodes: TRuins; // @addr 0x006A1D20 @note "Searches from CurrentStar for a standard pirate base with positive NodeReserve in a peaceful non-Dominator system. Borrowed result or nil."
-    function SelectServiceMicroModule(Kind, Index: Integer; InvertRarity: Boolean): Integer; // @addr 0x006A1E00 @note "Zero-based module index. Deterministic chain keyed by station, current turn and player RNG state; Kind 1 selects priorities 31..69, Kind 2 selects 0..20 or 10..30, others 70..100."
-    function CanDock(Ship: TShip): Boolean; override; // @addr 0x006A1F2C @slot 0xC8
-    function CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean; override; // @addr 0x006A1F80 @slot 0xCC @note "Clears Response on success; otherwise supplies a refusal message."
+    function CalculateRepairCost(Ship: TShip; out EquipmentCost: Integer): Integer; // @addr 0x00692228 @note "Returns the total including eligible artefacts; EquipmentCost excludes the separate artefact pass. Military discount uses the player's rank."
+    function GetRepairCost(Ship: TShip): Integer; // @addr 0x006923E4
+    procedure RepairShipEquipment(Ship: TShip); // @addr 0x006923F0 @note "Charges the full quote and repairs eligible items only if affordable. Caller refreshes ship statistics."
+    function GetNodeSaleBatchSize: Integer; // @addr 0x00692500 @note "Returns min(NodeReserve, 250), without a lower clamp."
+    function FindPirateBaseWithNodes: TRuins; // @addr 0x00692518 @note "Searches from CurrentStar for a standard pirate base with positive NodeReserve in a peaceful non-Dominator system. Borrowed result or nil."
+    function SelectServiceMicroModule(Kind: Integer; Index: Integer; InvertRarity: Boolean): Integer; // @addr 0x006925F8 @note "Zero-based module index. Deterministic chain keyed by station, current turn and player RNG state; Kind 1 selects priorities 31..69, Kind 2 selects 0..20 or 10..30, others 70..100."
+    function CanDock(Ship: TShip): Boolean; override; // @addr 0x00692724 @slot 0xC8
+    function CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean; override; // @addr 0x00692778 @slot 0xCC @note "Clears Response on success; otherwise supplies a refusal message."
   end;
 
 const
-  StationPilotRaces: array[station_ranger_center..station_dominion, 0..1] of TOwnerId = (
+  StationPilotRaces: array[station_ranger_center..station_dominion] of array[0..1] of TOwnerId = (
     (owner_feyan, owner_gaal),
     (owner_human, owner_peleng),
     (owner_maloc, owner_peleng),
     (owner_feyan, owner_gaal),
     (owner_human, owner_human),
     (owner_gaal, owner_gaal),
-    (owner_feyan, owner_feyan)); // @addr $80F848
+    (owner_feyan, owner_feyan)); // @addr $80F818
   StationHullGeneration: array[station_ranger_center..station_dominion] of TStationHullGeneration = (
     (MinSize: 900; MaxSize: 1600; TechSizeBonus: 1500; MinLevel: 2; MaxLevel: 6),
     (MinSize: 900; MaxSize: 1000; TechSizeBonus: 1500; MinLevel: 2; MaxLevel: 5),
@@ -144,7 +143,7 @@ const
     (MinSize: 800; MaxSize: 1200; TechSizeBonus: 1100; MinLevel: 2; MaxLevel: 7),
     (MinSize: 800; MaxSize: 1000; TechSizeBonus: 1100; MinLevel: 2; MaxLevel: 5),
     (MinSize: 800; MaxSize: 1000; TechSizeBonus: 1200; MinLevel: 2; MaxLevel: 5),
-    (MinSize: 900; MaxSize: 1000; TechSizeBonus: 1500; MinLevel: 2; MaxLevel: 5)); // @addr $80F858
+    (MinSize: 900; MaxSize: 1000; TechSizeBonus: 1500; MinLevel: 2; MaxLevel: 5)); // @addr $80F828
   StationDefenseLevels: array[station_ranger_center..station_dominion] of TStationLevelRange = (
     (Minimum: 2; Maximum: 6),
     (Minimum: 2; Maximum: 5),
@@ -152,7 +151,7 @@ const
     (Minimum: 2; Maximum: 8),
     (Minimum: 2; Maximum: 5),
     (Minimum: 2; Maximum: 4),
-    (Minimum: 2; Maximum: 5)); // @addr $80F8E4
+    (Minimum: 2; Maximum: 5)); // @addr $80F8B4
   StationRepairLevels: array[station_ranger_center..station_dominion] of TStationLevelRange = (
     (Minimum: 2; Maximum: 5),
     (Minimum: 1; Maximum: 4),
@@ -160,7 +159,7 @@ const
     (Minimum: 2; Maximum: 6),
     (Minimum: 2; Maximum: 4),
     (Minimum: 2; Maximum: 3),
-    (Minimum: 1; Maximum: 4)); // @addr $80F91C
+    (Minimum: 1; Maximum: 4)); // @addr $80F8EC
   StationWeaponGeneration: array[station_ranger_center..station_dominion] of TStationWeaponGeneration = (
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 450),
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 400),
@@ -168,17 +167,17 @@ const
     (BasicLevel: 4; IntermediateLevel: 4; AdvancedLevel: 4; MinimumRange: 500),
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 300),
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 350),
-    (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 400)); // @addr $80F954
-  StationWeaponTypes: array[station_ranger_center..station_dominion, 0..2] of TItemType = (
+    (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 400)); // @addr $80F924
+  StationWeaponTypes: array[station_ranger_center..station_dominion] of array[0..2] of TItemType = (
     (item_flux, item_flow_blaster, item_atomic_vision),
     (item_flux, item_wave_phaser, item_disintegrator),
     (item_flux, item_multiresonator, item_flow_blaster),
     (item_flux, item_treton, item_turbogravitron),
     (item_fragmentation_cannon, item_electronic_cutter, item_wave_phaser),
     (item_industrial_laser, item_treton, item_wave_phaser),
-    (item_flux, item_wave_phaser, item_disintegrator)); // @addr $80F9C4
-  StationSkillBonusWeights: array[bonus_accuracy..bonus_leadership] of Integer = (100, 100, 80, 0, 0, 0); // @addr $80F9DC
-  StationOfferHullLevelBonus: array[station_ranger_center..station_dominion] of Integer = (0,0,1,0,0,0,0); // @addr $80F9F4
+    (item_flux, item_wave_phaser, item_disintegrator)); // @addr $80F994
+  StationSkillBonusWeights: array[bonus_accuracy..bonus_leadership] of Integer = (100, 100, 80, 0, 0, 0); // @addr $80F9AC
+  StationOfferHullLevelBonus: array[station_ranger_center..station_dominion] of Integer = (0,0,1,0,0,0,0); // @addr $80F9C4
   StationOfferHullTypes: array[station_ranger_center..station_dominion] of TStationHullTypes = (
     [hull_ranger],
     [hull_pirate, hull_transport],
@@ -186,7 +185,7 @@ const
     [hull_ranger..hull_diplomat],
     [hull_transport, hull_liner],
     [hull_transport..hull_diplomat],
-    [hull_pirate]); // @addr $80FA10
+    [hull_pirate]); // @addr $80F9E0
   StationOfferRareHullTypes: array[station_ranger_center..station_dominion] of TStationHullTypes = (
     [hull_ranger],
     [hull_pirate],
@@ -194,17 +193,17 @@ const
     [hull_ranger, hull_transport..hull_diplomat],
     [hull_transport, hull_liner],
     [hull_transport..hull_diplomat],
-    [hull_pirate]); // @addr $80FA20
-  StationOfferWeaponLevelBonus: array[TStationType] of Integer = (1,1,2,1,1,1,2,1); // @addr $80FA30
-  StationOfferEquipmentLevelBonus: array[TStationType,item_fuel_tanks..item_defense_generator] of Integer = (
+    [hull_pirate]); // @addr $80F9F0
+  StationOfferWeaponLevelBonus: array[TStationType] of Integer = (1,1,2,1,1,1,2,1); // @addr $80FA00
+  StationOfferEquipmentLevelBonus: array[TStationType] of array[item_fuel_tanks..item_defense_generator] of Integer = (
     (1,0,1,0,0,0,0), (0,0,0,0,0,1,0), (0,0,0,0,0,0,0), (0,0,0,1,0,1,0),
-    (0,0,0,0,0,1,0), (0,0,0,0,0,1,0), (0,0,0,0,0,1,0), (0,0,0,0,0,0,0)); // @addr $80FA50
+    (0,0,0,0,0,1,0), (0,0,0,0,0,1,0), (0,0,0,0,0,1,0), (0,0,0,0,0,0,0)); // @addr $80FA20
 
 implementation
 
-uses aWarrior, aPlayer, aNormalShip, aPirate, aRanger, aConst, Math, Windows, GR_Main, aGalaxyEvent, SysUtils, Globals, aScript, fEquipmentShop, EC_Str, aAsteroid, aMissile, aTranclucator, GlobalsV;
+uses Classes, aWarrior, aPlayer, aNormalShip, aPirate, aRanger, Math, Windows, GR_Main, aGalaxyEvent, SysUtils, Globals, aScript, fEquipmentShop, EC_Str, aAsteroid, aMissile, aTranclucator, GlobalsV;
 
-{ @routine $69A480 TRuins_Create }
+{ @routine $68AC78 TRuins_Create }
 constructor TRuins.Create;
 begin
   inherited Create;
@@ -216,9 +215,9 @@ begin
   SpecialServiceActive := False;
   if Galaxy <> nil then RegenerateSatelliteOffer;
 end;
-{ @end $69A480 }
+{ @end $68AC78 }
 
-{ @routine $69A500 TRuins_Destroy }
+{ @routine $68ACF8 TRuins_Destroy }
 destructor TRuins.Destroy;
 var
   I: Integer;
@@ -254,14 +253,14 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $69A500 }
+{ @end $68ACF8 }
 
-{ @routine $69A8E4 TRuins_Init }
+{ @routine $68B0DC TRuins_Init }
 procedure TRuins.Init(StationType: TStationType; Star: TStar; TypeNameOverride: WideString);
 var I: Integer; Ranger: TRanger; Event: TGalaxyEvent; Good: Byte; Weapon: TWeapon; Hook: TCargoHook; EquipmentOwner: TOwnerId;
 
-  // @nested $69A650 SelectStationName
-  procedure SelectStationName(Config: TBlockParEC); // @addr $69A650 @calls "0x0069AA1A,0x0069AA49"
+  // @nested $68AE48 SelectStationName
+  procedure SelectStationName(Config: TBlockParEC); // @addr $68AE48 @calls "0x0068B212,0x0068B241"
   var Index, I, J, K, LastName: Integer; Used: Boolean; Ship: TShip; OtherStar: TStar;
   begin
     if Config = nil then Exit;
@@ -292,8 +291,8 @@ var I: Integer; Ranger: TRanger; Event: TGalaxyEvent; Good: Byte; Weapon: TWeapo
     end;
   end;
 
-  // @nested $69A88C RandomStationEquipmentSize
-  function RandomStationEquipmentSize(BaseSize: Integer): Integer; // @addr $69A88C @calls "0x0069ACE2,0x0069ACFD,0x0069AD4F,0x0069ADA0,0x0069AE68,0x0069AF45,0x0069AFC6,0x0069B050"
+  // @nested $68B084 RandomStationEquipmentSize
+  function RandomStationEquipmentSize(BaseSize: Integer): Integer; // @addr $68B084 @calls "0x0068B4DA,0x0068B4F5,0x0068B547,0x0068B598,0x0068B660,0x0068B73D,0x0068B7BE,0x0068B848"
   begin
     Result := NextRandomIntRange(Round(BaseSize * EquipmentSizeFactors[2] * 2), Round(BaseSize * EquipmentSizeFactors[1] * 2), RandomState);
   end;
@@ -371,9 +370,9 @@ begin
   NodeReserve := 0;
   TypeId := StationType;
 end;
-{ @end $69A8E4 }
+{ @end $68B0DC }
 
-{ @routine $69B140 TRuins_SaveToBuffer }
+{ @routine $68B938 TRuins_SaveToBuffer }
 procedure TRuins.SaveToBuffer(Buffer: TBufEC);
 var Count, I: Integer; Item: TItem; Good: Byte;
 begin
@@ -403,9 +402,9 @@ begin
   Buffer.AddBoolean(NoLanding);
   Buffer.AddAnsiChar(AnsiChar(ShopUpdateMode));
 end;
-{ @end $69B140 }
+{ @end $68B938 }
 
-{ @routine $69B264 TRuins_LoadFromBuffer }
+{ @routine $68BA5C TRuins_LoadFromBuffer }
 procedure TRuins.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 var Count, I: Integer; Item: TItem; Good: Byte;
 begin
@@ -443,9 +442,9 @@ begin
   if LoadedSaveVersion >= 83 then ShopUpdateMode := TShopUpdateMode(Buffer.GetByte)
   else ShopUpdateMode := shop_update_all;
 end;
-{ @end $69B264 }
+{ @end $68BA5C }
 
-{ @routine $69B404 TRuins_SaveToBlock }
+{ @routine $68BBFC TRuins_SaveToBlock }
 procedure TRuins.SaveToBlock(Block: TBlockParEC);
 var
   I: Integer;
@@ -498,9 +497,9 @@ begin
     AddParam(DecodeTextW('AodEdrIstaelma'), ''); // 'AddItem'
   end;
 end;
-{ @end $69B404 }
+{ @end $68BBFC }
 
-{ @routine $69B9CC TRuins_LoadFromBlock }
+{ @routine $68C1C4 TRuins_LoadFromBlock }
 procedure TRuins.LoadFromBlock(Block: TBlockParEC);
 var
   I: Integer;
@@ -597,9 +596,9 @@ begin
     end;
   end;
 end;
-{ @end $69B9CC }
+{ @end $68C1C4 }
 
-{ @routine $69C090 TRuins_ResolveLoadedReferences }
+{ @routine $68C888 TRuins_ResolveLoadedReferences }
 procedure TRuins.ResolveLoadedReferences(Galaxy: TGalaxy);
 var
   Count: Integer;
@@ -615,9 +614,9 @@ begin
   end;
   FlyToStar := TObject(Galaxy.IdToStar(Cardinal(FlyToStar))) as TStar;
 end;
-{ @end $69C090 }
+{ @end $68C888 }
 
-{ @routine $69C0F0 TRuins_ClearObjectReferences }
+{ @routine $68C8E8 TRuins_ClearObjectReferences }
 procedure TRuins.ClearObjectReferences;
 var
   Count: Integer;
@@ -633,9 +632,9 @@ begin
   end;
   FlyToStar := nil;
 end;
-{ @end $69C0F0 }
+{ @end $68C8E8 }
 
-{ @routine $69C134 TRuins_NextDay }
+{ @routine $68C92C TRuins_NextDay }
 procedure TRuins.NextDay;
 begin
   inherited NextDay;
@@ -647,9 +646,9 @@ begin
   NextDayLogic;
   if (ScriptShip <> nil) and not HasScriptControl then ScriptNextDay;
 end;
-{ @end $69C134 }
+{ @end $68C92C }
 
-{ @routine $69C1F8 TRuins_NextDayLogic }
+{ @routine $68C9F0 TRuins_NextDayLogic }
 procedure TRuins.NextDayLogic;
 var
   Stage: Integer;
@@ -657,8 +656,8 @@ var
   UnresolvedFrameBytes: array[0..3] of Byte;
   Imbalance, LocalBalance: Single;
 
-  // @nested $69C188 FindDominionHomeStar
-  function FindDominionHomeStar: TStar; // @addr $69C188 @calls "0x0069C609,0x0069C7C3"
+  // @nested $68C980 FindDominionHomeStar
+  function FindDominionHomeStar: TStar; // @addr $68C980 @calls "0x0068CE01,0x0068CFBB"
   var I: Integer; Star: TStar;
   begin
     Result := nil;
@@ -779,16 +778,16 @@ begin
     end;
   end;
 end;
-{ @end $69C1F8 }
+{ @end $68C9F0 }
 
-{ @routine $69CAA0 TRuins_GetName }
+{ @routine $68D298 TRuins_GetName }
 function TRuins.GetName: WideString;
 begin
   Result := Name;
 end;
-{ @end $69CAA0 }
+{ @end $68D298 }
 
-{ @routine $69CAB4 TRuins_GetFullName }
+{ @routine $68D2AC TRuins_GetFullName }
 function TRuins.GetFullName(const Separator: WideString): WideString;
 var Caption: WideString;
 begin
@@ -801,53 +800,53 @@ begin
     else Result := Name;
   end;
 end;
-{ @end $69CAB4 }
+{ @end $68D2AC }
 
-{ @routine $69CBBC TRuins_GetColoredFullName }
+{ @routine $68D3B4 TRuins_GetColoredFullName }
 function TRuins.GetColoredFullName(const ColorTag: WideString): WideString;
 begin
   if TypeNameOverrideKey = '' then
     Result := LocalizedText('ShipType.TypeName.' + GetTypeNameKey + 'Small') + ' ' + WrapTextInColor(Name, ColorTag)
   else Result := LocalizedText('ShipType.TypeName.' + TypeNameOverrideKey + 'Small') + ' ' + WrapTextInColor(Name, ColorTag);
 end;
-{ @end $69CBBC }
+{ @end $68D3B4 }
 
-{ @routine $69CCFC TRuins_GetGreetingShipCategory }
+{ @routine $68D4F4 TRuins_GetGreetingShipCategory }
 function TRuins.GetGreetingShipCategory: TGreetingShipCategory;
 begin
   Result := greeting_ship_transport; // Native default category, also used for transports.
 end;
-{ @end $69CCFC }
+{ @end $68D4F4 }
 
-{ @routine $69CD00 TRuins_GetDominantCareer }
+{ @routine $68D4F8 TRuins_GetDominantCareer }
 function TRuins.GetDominantCareer: TRangerCareer;
 begin
   Result := career_trader;
 end;
-{ @end $69CD00 }
+{ @end $68D4F8 }
 
-{ @routine $69CD04 TRuins_GetHomeStar }
+{ @routine $68D4FC TRuins_GetHomeStar }
 function TRuins.GetHomeStar: TStar;
 begin
   Result := nil;
 end;
-{ @end $69CD04 }
+{ @end $68D4FC }
 
-{ @routine $69CD08 TRuins_GetStrengthScaledPirateStatus }
+{ @routine $68D500 TRuins_GetStrengthScaledPirateStatus }
 function TRuins.GetStrengthScaledPirateStatus: TPercent;
 begin
   Result := 0;
 end;
-{ @end $69CD08 }
+{ @end $68D500 }
 
-{ @routine $69CD0C TRuins_GetDesiredCargoFreeSpace }
+{ @routine $68D504 TRuins_GetDesiredCargoFreeSpace }
 function TRuins.GetDesiredCargoFreeSpace: Integer;
 begin
   Result := 0;
 end;
-{ @end $69CD0C }
+{ @end $68D504 }
 
-{ @routine $69CD10 TRuins_RegenerateSatelliteOffer }
+{ @routine $68D508 TRuins_RegenerateSatelliteOffer }
 procedure TRuins.RegenerateSatelliteOffer;
 var Level: Integer;
 begin
@@ -856,16 +855,16 @@ begin
   SatelliteOffer.InitGenerated(Level, PickRandomEquipmentOwner(RandomState), RandomState);
   SatelliteOffer.TargetPlanet := nil;
 end;
-{ @end $69CD10 }
+{ @end $68D508 }
 
-{ @routine $69CD94 TRuins_RefuelAtLocation }
+{ @routine $68D58C TRuins_RefuelAtLocation }
 procedure TRuins.RefuelAtLocation;
 begin
   if GetFuelTanks <> nil then GetFuelTanks.Fuel := GetFuelTanks.Capacity;
 end;
-{ @end $69CD94 }
+{ @end $68D58C }
 
-{ @routine $69CDBC TRuins_RepairBrokenEquipmentAtLocation }
+{ @routine $68D5B4 TRuins_RepairBrokenEquipmentAtLocation }
 procedure TRuins.RepairBrokenEquipmentAtLocation;
 var I: Integer; Item, Artefact: TEquipment;
 begin
@@ -891,9 +890,9 @@ begin
     end;
   end;
 end;
-{ @end $69CDBC }
+{ @end $68D5B4 }
 
-{ @routine $69CEB0 TRuins_ReloadWeapons }
+{ @routine $68D6A8 TRuins_ReloadWeapons }
 procedure TRuins.ReloadWeapons;
 var I: Integer; Weapon: TWeapon;
 begin
@@ -907,9 +906,9 @@ begin
     end;
   end;
 end;
-{ @end $69CEB0 }
+{ @end $68D6A8 }
 
-{ @routine $69CF04 TRuins_RefreshShopInventory }
+{ @routine $68D6FC TRuins_RefreshShopInventory }
 procedure TRuins.RefreshShopInventory;
 var I, Attempts, Added: Integer; Item: TEquipment; Kind: TItemType; Planet: TPlanet;
 begin
@@ -947,9 +946,9 @@ begin
     end;
   end;
 end;
-{ @end $69CF04 }
+{ @end $68D6FC }
 
-{ @routine $69D104 TRuins_CalculateEquipmentShopTargetCount }
+{ @routine $68D8FC TRuins_CalculateEquipmentShopTargetCount }
 function TRuins.CalculateEquipmentShopTargetCount: Integer;
 var Count: Integer; Kind: TItemType;
 begin
@@ -958,9 +957,9 @@ begin
   Result := Round(Count + NextRandomIntRange(-2, 2, RandomState));
   Result := Max(10, Min(Result, 18));
 end;
-{ @end $69D104 }
+{ @end $68D8FC }
 
-{ @routine $69D168 TRuins_CountEquipmentShopItems }
+{ @routine $68D960 TRuins_CountEquipmentShopItems }
 function TRuins.CountEquipmentShopItems(ItemType: TItemType): Integer;
 var I, Count: Integer; Item: TItem;
 begin
@@ -973,9 +972,9 @@ begin
   end;
   Result := Count;
 end;
-{ @end $69D168 }
+{ @end $68D960 }
 
-{ @routine $69D1B8 TRuins_FindMostExpensiveShopItem }
+{ @routine $68D9B0 TRuins_FindMostExpensiveShopItem }
 function TRuins.FindMostExpensiveShopItem(MinCost, MaxCost: Integer): TItem;
 var I: Integer; Item: TEquipment; Best: TItem;
 begin
@@ -991,9 +990,9 @@ begin
   end;
   Result := Best;
 end;
-{ @end $69D1B8 }
+{ @end $68D9B0 }
 
-{ @routine $69D220 TRuins_RemoveSimilarShopItem }
+{ @routine $68DA18 TRuins_RemoveSimilarShopItem }
 function TRuins.RemoveSimilarShopItem(Item: TEquipment): Boolean;
 var I: Integer; Existing: TEquipment;
 begin
@@ -1029,9 +1028,9 @@ begin
     end;
   end;
 end;
-{ @end $69D220 }
+{ @end $68DA18 }
 
-{ @routine $69D4E0 TRuins_SelectEquipmentOfferSpecialMicroModule }
+{ @routine $68DCD8 TRuins_SelectEquipmentOfferSpecialMicroModule }
 function TRuins.SelectEquipmentOfferSpecialMicroModule(Item: TEquipment; Planet: TPlanet): Integer;
 var I, Candidate, Count: Integer; Template: PMicroModuleTemplate; Ceiling, Minimum, Maximum: Integer;
 begin
@@ -1082,9 +1081,9 @@ begin
     end;
   end;
 end;
-{ @end $69D4E0 }
+{ @end $68DCD8 }
 
-{ @routine $69D724 TRuins_SelectHullOfferSpecialMicroModule }
+{ @routine $68DF1C TRuins_SelectHullOfferSpecialMicroModule }
 function TRuins.SelectHullOfferSpecialMicroModule(Hull: THull; Planet: TPlanet): Integer;
 var I, Candidate, Count: Integer; Template: PMicroModuleTemplate; Ceiling, Minimum, Maximum: Integer;
 begin
@@ -1135,9 +1134,9 @@ begin
     end;
   end;
 end;
-{ @end $69D724 }
+{ @end $68DF1C }
 
-{ @routine $69D968 TRuins_SelectWeaponOfferSpecialMicroModule }
+{ @routine $68E160 TRuins_SelectWeaponOfferSpecialMicroModule }
 function TRuins.SelectWeaponOfferSpecialMicroModule(Weapon: TWeapon; Planet: TPlanet): Integer;
 var I, Candidate, Count: Integer; Template: PMicroModuleTemplate; Ceiling, Minimum, Maximum: Integer;
 begin
@@ -1188,35 +1187,35 @@ begin
     end;
   end;
 end;
-{ @end $69D968 }
+{ @end $68E160 }
 
-{ @routine $69DBAC TRuins_BuildReachablePlanetQueue }
+{ @routine $68E3A4 TRuins_BuildReachablePlanetQueue }
 procedure TRuins.BuildReachablePlanetQueue;
 begin
 end;
-{ @end $69DBAC }
+{ @end $68E3A4 }
 
-{ @routine $69DBB0 TRuins_CanQueueReachablePlanet }
+{ @routine $68E3A8 TRuins_CanQueueReachablePlanet }
 function TRuins.CanQueueReachablePlanet(Planet: TPlanet): Boolean;
 begin
   Result := False;
 end;
-{ @end $69DBB0 }
+{ @end $68E3A8 }
 
-{ @routine $69DBB4 TRuins_SelectEnemyShipInStar }
+{ @routine $68E3AC TRuins_SelectEnemyShipInStar }
 procedure TRuins.SelectEnemyShipInStar;
 begin
   EnemyShip := nil;
 end;
-{ @end $69DBB4 }
+{ @end $68E3AC }
 
-{ @routine $69DBC0 TRuins_EngageEnemyShip }
+{ @routine $68E3B8 TRuins_EngageEnemyShip }
 procedure TRuins.EngageEnemyShip;
 begin
 end;
-{ @end $69DBC0 }
+{ @end $68E3B8 }
 
-{ @routine $69DBC4 TRuins_AssignWeaponTargetsInStar }
+{ @routine $68E3BC TRuins_AssignWeaponTargetsInStar }
 procedure TRuins.AssignWeaponTargetsInStar;
 var I, J, Assigned: Integer; Ship: TShip; Weapon: TWeapon; Asteroid: TAsteroid; DistanceSquared: Single; Missile: TMissile;
 begin
@@ -1227,7 +1226,7 @@ begin
     Weapon.Target := nil;
   end;
   if (GetPlayer.CurrentStar = CurrentStar) or (NextRandomUnitFloat(RandomState) > 0.7) or Galaxy.IsFullStationTargetingEnabled or
-     (CurrentStar.ControlFaction = faction_dominators) or (CurrentStar.Status.CustomFaction <> '') then
+     (CurrentStar.ControlFaction = faction_dominators) or (CurrentStar.Status.HostileFaction <> '') then
     for I := 0 to CurrentStar.Ships.Count - 1 do
     begin
       Ship := CurrentStar.Ships[I];
@@ -1278,9 +1277,9 @@ begin
         end;
     end;
 end;
-{ @end $69DBC4 }
+{ @end $68E3BC }
 
-{ @routine $69DFC0 TRuins_TryStartAbductionCycle }
+{ @routine $68E7B8 TRuins_TryStartAbductionCycle }
 function TRuins.TryStartAbductionCycle: Boolean;
 var I, J, Count: Integer; Ship: TShip; Star: TStar;
 begin
@@ -1306,12 +1305,12 @@ begin
   begin
     if CurrentStar.StarDistances[I].Distance > 40 then Break;
     Star := TStar(CurrentStar.StarDistances[I].Star);
-    if not ((Star.ControlFaction = faction_coalition) and (Star.Status.CustomFaction = '')) then Continue;
+    if not ((Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = '')) then Continue;
     for J := 0 to Star.Ships.Count - 1 do
     begin
       Ship := Star.Ships[J];
       if Ship.InNormalSpace and (Ship.Order = order_jump) and
-        (TStar(Ship.OrderTarget).ControlFaction = faction_coalition) and (TStar(Ship.OrderTarget).Status.CustomFaction = '') and
+        (TStar(Ship.OrderTarget).ControlFaction = faction_coalition) and (TStar(Ship.OrderTarget).Status.HostileFaction = '') and
         (Ship.EstimateOrderTravelTurns >= 2) and (Ship is TNormalShip) and (Ship.OwnerId <> owner_pirate) and
         (Ship.TypeId in [ship_ranger..ship_transport]) and (Ship.ScriptShip = nil) and (Ship.AbsoluteScriptOrder <= 0) then Inc(Count);
     end;
@@ -1321,9 +1320,9 @@ begin
   OrderTeleport(CurrentStar, Position, 10, True);
   Result := True;
 end;
-{ @end $69DFC0 }
+{ @end $68E7B8 }
 
-{ @routine $69E2A4 TRuins_TryAbductDepartingShip }
+{ @routine $68EA9C TRuins_TryAbductDepartingShip }
 procedure TRuins.TryAbductDepartingShip(Ship: TShip);
 var
   Candidate: TNormalShip;
@@ -1358,9 +1357,9 @@ begin
   Candidate.OrderTarget := CurrentStar;
   Candidate.OrderStateData := OrderStateData + NextRandomIntRange(1, 10, RandomState);
 end;
-{ @end $69E2A4 }
+{ @end $68EA9C }
 
-{ @routine $69E510 TRuins_ReportAbductionOutcome }
+{ @routine $68ED08 TRuins_ReportAbductionOutcome }
 procedure TRuins.ReportAbductionOutcome;
 var
   Text: WideString;
@@ -1381,9 +1380,9 @@ begin
   else Text := Text + LookupTalkText('Talk.PirateClan.RuinTalkAfterAbduct.Success');
   AddOrUpdatePlayerBubble(message_radio, Galaxy.CurrentTurn, Text, '').Targets[0].ShipId := Id;
 end;
-{ @end $69E510 }
+{ @end $68ED08 }
 
-{ @routine $69E800 TRuins_EvaluateLocalForceBalance }
+{ @routine $68EFF8 TRuins_EvaluateLocalForceBalance }
 function TRuins.EvaluateLocalForceBalance(Point: TPointF): Single;
 var I: Integer; Ship: TShip; ReferenceStrength, RelationFactor, HullFraction: Single;
 begin
@@ -1406,9 +1405,9 @@ begin
       Min(1.0, Ship.Speed / Max(100, PointDistance(Point, Ship.Position)));
   end;
 end;
-{ @end $69E800 }
+{ @end $68EFF8 }
 
-{ @routine $69EADC TRuins_EvaluateRelocationPosition }
+{ @routine $68F2D4 TRuins_EvaluateRelocationPosition }
 function TRuins.EvaluateRelocationPosition(Point: TPointF): Single;
 var I, RangeSquared: Integer; Item: TItem;
 begin
@@ -1427,9 +1426,9 @@ begin
   Result := Result * RemapClamped(RelocationAge, 30, 90, 0.3, 1);
   if CurrentStar.Battle <> 0 then Result := Result + EvaluateLocalForceBalance(Point);
 end;
-{ @end $69EADC }
+{ @end $68F2D4 }
 
-{ @routine $69EC00 TRuins_TryRepositionInStar }
+{ @routine $68F3F8 TRuins_TryRepositionInStar }
 function TRuins.TryRepositionInStar: Boolean;
 const StationTypes = [station_ranger_center..station_custom];
 var SavedPoint, BestPoint: TPointF; InitialScore, BestScore, Score, Radius: Single; I: Integer;
@@ -1478,9 +1477,9 @@ begin
   OrderTeleport(CurrentStar, BestPoint, 0, True);
   Result := True;
 end;
-{ @end $69EC00 }
+{ @end $68F3F8 }
 
-{ @routine $69EEB4 TRuins_TryRelocateToPirateStar }
+{ @routine $68F6AC TRuins_TryRelocateToPirateStar }
 function TRuins.TryRelocateToPirateStar: Boolean;
 var I: Integer; Star: TStar; Candidates: TList; Constellation: TConstellation;
 begin
@@ -1499,7 +1498,7 @@ begin
     if Star.Battle <> 0 then Continue;
     if IsStarProtectedByScript(Star) then Continue;
     if Star.Dominion <> nil then Continue;
-    if Star.Status.CustomFaction <> '' then Continue;
+    if Star.Status.HostileFaction <> '' then Continue;
     Candidates.Add(Star);
   end;
   if Candidates.Count = 0 then
@@ -1516,9 +1515,9 @@ begin
   RelocationAge := (RelocationAge - 150) div 2;
   Result := True;
 end;
-{ @end $69EEB4 }
+{ @end $68F6AC }
 
-{ @routine $69F010 TRuins_AcceptPickupItem }
+{ @routine $68F808 TRuins_AcceptPickupItem }
 function TRuins.AcceptPickupItem(Item: TItem): Boolean;
 const
   DominionPickupTypes = [item_food..artefact_antigravity, artefact_defense_to_energy..artefact_hyperjump,
@@ -1533,9 +1532,9 @@ begin
   else if not ((Item.ItemType in StationPickupTypes) and (Item.OwnerId <> owner_dominator)) then Exit;
   Result := True;
 end;
-{ @end $69F010 }
+{ @end $68F808 }
 
-{ @routine $69F050 TRuins_ApplyInventoryMicroModulesToShopItems }
+{ @routine $68F848 TRuins_ApplyInventoryMicroModulesToShopItems }
 procedure TRuins.ApplyInventoryMicroModulesToShopItems;
 var I, J: Integer; Module: TItem; Item: TEquipment; Applied: Boolean;
 begin
@@ -1564,24 +1563,24 @@ begin
     end;
   end;
 end;
-{ @end $69F050 }
+{ @end $68F848 }
 
-{ @routine $69F168 TRuins_RelationToNonRanger }
+{ @routine $68F960 TRuins_RelationToNonRanger }
 function TRuins.RelationToNonRanger(Ship: TShip): Byte;
 begin
   if Ship.TypeId in [ship_dominator, ship_tranclucator] then Result := 50 else Result := 100;
 end;
-{ @end $69F168 }
+{ @end $68F960 }
 
-{ @routine $69F17C TRuins_RelationToRanger }
+{ @routine $68F974 TRuins_RelationToRanger }
 function TRuins.RelationToRanger(Ranger: Pointer): Byte;
 begin
   Result := Byte(RangerRelations[Galaxy.Rangers.IndexOf(TObject(Ranger) as TRanger)]);
   if not NoLanding or (GetPlayer <> Ranger) then Result := Max(50, Result);
 end;
-{ @end $69F17C }
+{ @end $68F974 }
 
-{ @routine $69F1D8 TRuins_ChangeRelationToRanger }
+{ @routine $68F9D0 TRuins_ChangeRelationToRanger }
 procedure TRuins.ChangeRelationToRanger(Ranger: Pointer; Amount: Integer);
 var Relation: Byte; NewRelation, Index: Integer;
 begin
@@ -1602,15 +1601,15 @@ begin
       GR_Main.CCInterface.SetTamperDetected(True);
   end;
 end;
-{ @end $69F1D8 }
+{ @end $68F9D0 }
 
-{ @routine $69F2FC TRuins_ReactToAttack }
+{ @routine $68FAF4 TRuins_ReactToAttack }
 procedure TRuins.ReactToAttack(Attacker: TShip);
 var I: Integer; Planet: TPlanet; Independent: Boolean;
 begin
   EnemyShip := Attacker;
   if CurrentStanding = standing_custom then Exit;
-  Independent := not (CurrentStanding in FactionStandingMasks[CurrentStar.ControlFaction]) or (CurrentStar.Status.CustomFaction <> '');
+  Independent := not (CurrentStanding in FactionStandingMasks[CurrentStar.ControlFaction]) or (CurrentStar.Status.HostileFaction <> '');
   if Attacker.TypeId = ship_ranger then
   begin
     ChangeRelationToRanger(Attacker, -10);
@@ -1651,97 +1650,97 @@ begin
      ((Attacker as TNormalShip).CurrentSystemKills.ByFaction[CurrentStar.ControlFaction] = 0) then
     (Attacker as TNormalShip).CurrentSystemKills.ByFaction[CurrentStar.ControlFaction] := 1;
 end;
-{ @end $69F2FC }
+{ @end $68FAF4 }
 
-{ @routine $69F5A0 TRuins_RecomputeFearState }
+{ @routine $68FD98 TRuins_RecomputeFearState }
 function TRuins.RecomputeFearState: Boolean;
 begin
   Result := False;
 end;
-{ @end $69F5A0 }
+{ @end $68FD98 }
 
-{ @routine $69F5A4 TRuins_AcceptsRansomDemandFrom }
+{ @routine $68FD9C TRuins_AcceptsRansomDemandFrom }
 function TRuins.AcceptsRansomDemandFrom(Ship: TShip): Boolean;
 begin
   Result := False;
 end;
-{ @end $69F5A4 }
+{ @end $68FD9C }
 
-{ @routine $69F5A8 TRuins_TrustsAttackRequester }
+{ @routine $68FDA0 TRuins_TrustsAttackRequester }
 function TRuins.TrustsAttackRequester(Ship: TShip): Boolean;
 begin
   Result := True;
 end;
-{ @end $69F5A8 }
+{ @end $68FDA0 }
 
-{ @routine $69F5AC TRuins_AcceptsAppealFrom }
+{ @routine $68FDA4 TRuins_AcceptsAppealFrom }
 function TRuins.AcceptsAppealFrom(Ship: TShip): Boolean;
 begin
   Result := False;
 end;
-{ @end $69F5AC }
+{ @end $68FDA4 }
 
-{ @routine $69F5B0 TRuins_ProcessCombatDialogue }
+{ @routine $68FDA8 TRuins_ProcessCombatDialogue }
 procedure TRuins.ProcessCombatDialogue;
 begin
 end;
-{ @end $69F5B0 }
+{ @end $68FDA8 }
 
-{ @routine $69F5B4 TRuins_ReactToExtortionDemand }
+{ @routine $68FDAC TRuins_ReactToExtortionDemand }
 procedure TRuins.ReactToExtortionDemand(Ranger: Pointer);
 begin
 end;
-{ @end $69F5B4 }
+{ @end $68FDAC }
 
-{ @routine $69F5B8 TRuins_BuildMoneyExtortionResponse }
+{ @routine $68FDB0 TRuins_BuildMoneyExtortionResponse }
 function TRuins.BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $69F5B8 }
+{ @end $68FDB0 }
 
-{ @routine $69F604 TRuins_BuildCargoExtortionResponse }
+{ @routine $68FDFC TRuins_BuildCargoExtortionResponse }
 function TRuins.BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $69F604 }
+{ @end $68FDFC }
 
-{ @routine $69F648 TRuins_BuildTrucePaymentResponse }
+{ @routine $68FE40 TRuins_BuildTrucePaymentResponse }
 function TRuins.BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $69F648 }
+{ @end $68FE40 }
 
-{ @routine $69F694 TRuins_BuildAttackRequestResponse }
+{ @routine $68FE8C TRuins_BuildAttackRequestResponse }
 function TRuins.BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $69F694 }
+{ @end $68FE8C }
 
-{ @routine $69F6E0 TRuins_AcceptPartnershipOffer }
+{ @routine $68FED8 TRuins_AcceptPartnershipOffer }
 function TRuins.AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Not supporting';
 end;
-{ @end $69F6E0 }
+{ @end $68FED8 }
 
-{ @routine $69F724 TRuins_BuildPartnershipOfferResponse }
+{ @routine $68FF1C TRuins_BuildPartnershipOfferResponse }
 function TRuins.BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Not supporting';
 end;
-{ @end $69F724 }
+{ @end $68FF1C }
 
-{ @routine $69F768 TRuins_ForceGoodsForSale }
+{ @routine $68FF60 TRuins_ForceGoodsForSale }
 procedure TRuins.ForceGoodsForSale(GoodsMask: TItemTypeMask);
 var Good: Byte;
 begin
@@ -1754,9 +1753,9 @@ begin
       ShopGoods[Good].BaseSalePrice := Max(1, Round(ShopGoods[Good].PriceState * 0.98 - 1));
     end;
 end;
-{ @end $69F768 }
+{ @end $68FF60 }
 
-{ @routine $69F8A4 TRuins_GenerateCombatSkills }
+{ @routine $69009C TRuins_GenerateCombatSkills }
 procedure TRuins.GenerateCombatSkills;
 var Level, Accuracy, Maneuverability: Integer;
 begin
@@ -1772,23 +1771,23 @@ begin
   BaseSkills[skill_accuracy] := Accuracy;
   BaseSkills[skill_maneuverability] := Maneuverability;
 end;
-{ @end $69F8A4 }
+{ @end $69009C }
 
-{ @routine $69F994 TRuins_RandomizePosition }
+{ @routine $69018C TRuins_RandomizePosition }
 procedure TRuins.RandomizePosition;
 var Point: TPointF;
 begin
   Point := SelectTeleportArrivalPoint(CurrentStar);
   Position := Point;
 end;
-{ @end $69F994 }
+{ @end $69018C }
 
-{ @routine $69FA40 TRuins_SelectTeleportArrivalPoint }
+{ @routine $690238 TRuins_SelectTeleportArrivalPoint }
 function TRuins.SelectTeleportArrivalPoint(Star: TStar): TPointF;
 var Attempts: Integer; Planet: TPlanet; LastPlanet: Integer; Polar: TPolarPoint;
 
-  // @nested $69F9B8 IsStationArrivalPointClear
-  function IsStationArrivalPointClear(Point: TPointF): Boolean; // @addr $69F9B8 @calls "0x0069FAFA"
+  // @nested $6901B0 IsStationArrivalPointClear
+  function IsStationArrivalPointClear(Point: TPointF): Boolean; // @addr $6901B0 @calls "0x006902F2"
   var I: Integer; Ship: TShip; DistanceSquared: Single;
   begin
     Result := False;
@@ -1815,16 +1814,16 @@ begin
     Inc(Attempts);
   until IsStationArrivalPointClear(Result) or (Attempts > 1000);
 end;
-{ @end $69FA40 }
+{ @end $690238 }
 
-{ @routine $69FB1C TRuins_AdjustItemEvaluation }
+{ @routine $690314 TRuins_AdjustItemEvaluation }
 function TRuins.AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single;
 begin
   Result := Effectiveness;
 end;
-{ @end $69FB1C }
+{ @end $690314 }
 
-{ @routine $69FB30 TRuins_EvaluateStatBonus }
+{ @routine $690328 TRuins_EvaluateStatBonus }
 function TRuins.EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single;
 const ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
       NoFlags = [];
@@ -1859,9 +1858,9 @@ begin
       bonus_hook_range: Result := Value * 1.5;
     end;
 end;
-{ @end $69FB30 }
+{ @end $690328 }
 
-{ @routine $69FFA4 TRuins_EvaluateWeaponDamage }
+{ @routine $69079C TRuins_EvaluateWeaponDamage }
 function TRuins.EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single;
 const
   ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -1912,9 +1911,9 @@ begin
     if not (Weapons[I].GetWeaponInfo.ShotType in [shot_area_damage..shot_rocket]) then HasOtherWeapon := True;
   if not HasOtherWeapon and (Weapon.GetWeaponInfo.ShotType in [shot_area_damage..shot_rocket]) then Result := Result * 0.5;
 end;
-{ @end $69FFA4 }
+{ @end $69079C }
 
-{ @routine $6A0428 TRuins_RefreshCurrentStanding }
+{ @routine $690C20 TRuins_RefreshCurrentStanding }
 procedure TRuins.RefreshCurrentStanding;
 var StandingMode: TStandingOverride;
 begin
@@ -1923,9 +1922,9 @@ begin
   else if StandingMode <> override_fixed then
     if TypeId <> station_custom then CurrentStanding := StationDefaultStandings[TypeId];
 end;
-{ @end $6A0428 }
+{ @end $690C20 }
 
-{ @routine $6A0464 TRuins_GeneratePlanetHullOffer }
+{ @routine $690C5C TRuins_GeneratePlanetHullOffer }
 function TRuins.GeneratePlanetHullOffer(Ship: TObject; Planet: TPlanet): THull;
 var Buyer: TShip; ModuleIndex: Integer;
 begin
@@ -1945,9 +1944,9 @@ begin
     end;
   end;
 end;
-{ @end $6A0464 }
+{ @end $690C5C }
 
-{ @routine $6A04F8 TRuins_GenerateHullOffer }
+{ @routine $690CF0 TRuins_GenerateHullOffer }
 function TRuins.GenerateHullOffer(Ship: TObject; Planet: TPlanet): THull;
 var Buyer: TShip; Count, MinLevel, MaxLevel, MinSize, MaxSize, Size: Integer;
   HullType: THullType; Owner: TOwnerId; Series, ModuleIndex: Integer; Flagship: Boolean;
@@ -2016,7 +2015,7 @@ begin
   Series := -1;
   ModuleIndex := -1;
   Result.OwnerId := Owner;
-  Result.PirateBuilt := (CurrentStar.ControlFaction = faction_pirates) and (CurrentStar.Status.CustomFaction = '');
+  Result.PirateBuilt := (CurrentStar.ControlFaction = faction_pirates) and (CurrentStar.Status.HostileFaction = '');
   if Buyer.CanGenerateSpecialHullModule then ModuleIndex := SelectHullOfferSpecialMicroModule(Result, Planet);
   if ModuleIndex < 0 then
   begin
@@ -2030,9 +2029,9 @@ begin
     ModuleIndex := Buyer.GetHull.SpecialModuleIndex - 1;
   if ModuleIndex >= 0 then ApplySpecialMicroModule(ModuleIndex, Result);
 end;
-{ @end $6A04F8 }
+{ @end $690CF0 }
 
-{ @routine $6A0BA8 TRuins_GenerateWeaponOffer }
+{ @routine $6913A0 TRuins_GenerateWeaponOffer }
 function TRuins.GenerateWeaponOffer(Ship: TObject; Planet: TPlanet): TWeapon;
 var Buyer: TShip; Attempts, MinLevel, MaxLevel, MinSize, MaxSize: Integer;
   Availability: TWeaponAvailabilityMask; Info: PWeaponInfo; Owner, CandidateOwner: TOwnerId; ModuleIndex: Integer;
@@ -2091,9 +2090,9 @@ begin
     end;
   end;
 end;
-{ @end $6A0BA8 }
+{ @end $6913A0 }
 
-{ @routine $6A0F18 TRuins_GenerateEquipmentOffer }
+{ @routine $691710 TRuins_GenerateEquipmentOffer }
 function TRuins.GenerateEquipmentOffer(Ship: TObject; Planet: TPlanet; ItemType: TItemType): TEquipment;
 var Buyer: TShip; Attempts, Priority, ModuleIndex, MinLevel, MaxLevel, MinSize, MaxSize, SpecialModule: Integer; Owner: TOwnerId;
 begin
@@ -2170,9 +2169,9 @@ begin
       Inc(Attempts);
     until Attempts > 50;
 end;
-{ @end $6A0F18 }
+{ @end $691710 }
 
-{ @routine $6A143C TRuins_GenerateEquipmentOfferBatch }
+{ @routine $691C34 TRuins_GenerateEquipmentOfferBatch }
 function TRuins.GenerateEquipmentOfferBatch(Ship: TShip; UnusedForceGeneratedOffers: Boolean): TObjectList;
 var
   Item: TEquipment;
@@ -2204,9 +2203,9 @@ begin
     if Item <> nil then Result.Add(Item);
   end;
 end;
-{ @end $6A143C }
+{ @end $691C34 }
 
-{ @routine $6A1570 TRuins_UpdateGoodsMarketState }
+{ @routine $691D68 TRuins_UpdateGoodsMarketState }
 procedure TRuins.UpdateGoodsMarketState;
 var Good: Byte; TargetPrice, PriceStep: Single; TargetCount, CountStep: Integer; Race: TOwnerId;
 begin
@@ -2242,9 +2241,9 @@ begin
     if ShopGoods[Good].Count < 0 then ShopGoods[Good].Count := 0;
   end;
 end;
-{ @end $6A1570 }
+{ @end $691D68 }
 
-{ @routine $6A1A30 TRuins_CalculateRepairCost }
+{ @routine $692228 TRuins_CalculateRepairCost }
 function TRuins.CalculateRepairCost(Ship: TShip; out EquipmentCost: Integer): Integer;
 var I: Integer; Item: TEquipment; EquipmentFactor, ArtefactFactor: Single;
 begin
@@ -2274,17 +2273,17 @@ begin
     Inc(Result, Round(Item.CalculateRepairCost * ArtefactFactor));
   end;
 end;
-{ @end $6A1A30 }
+{ @end $692228 }
 
-{ @routine $6A1BEC TRuins_GetRepairCost }
+{ @routine $6923E4 TRuins_GetRepairCost }
 function TRuins.GetRepairCost(Ship: TShip): Integer;
 var EquipmentCost: Integer;
 begin
   Result := CalculateRepairCost(Ship, EquipmentCost);
 end;
-{ @end $6A1BEC }
+{ @end $6923E4 }
 
-{ @routine $6A1BF8 TRuins_RepairShipEquipment }
+{ @routine $6923F0 TRuins_RepairShipEquipment }
 procedure TRuins.RepairShipEquipment(Ship: TShip);
 var I: Integer; Item: TEquipment;
 begin
@@ -2308,16 +2307,16 @@ begin
     Item.Repair;
   end;
 end;
-{ @end $6A1BF8 }
+{ @end $6923F0 }
 
-{ @routine $6A1D08 TRuins_GetNodeSaleBatchSize }
+{ @routine $692500 TRuins_GetNodeSaleBatchSize }
 function TRuins.GetNodeSaleBatchSize: Integer;
 begin
   Result := Min(NodeReserve, 250);
 end;
-{ @end $6A1D08 }
+{ @end $692500 }
 
-{ @routine $6A1D20 TRuins_FindPirateBaseWithNodes }
+{ @routine $692518 TRuins_FindPirateBaseWithNodes }
 function TRuins.FindPirateBaseWithNodes: TRuins;
 var I, J, Index: Integer; Star: TStar; Ship: TShip;
 begin
@@ -2328,7 +2327,7 @@ begin
     Star := Galaxy.Stars[Index];
     if Star.Battle <> 0 then Continue;
     if Star.ControlFaction = faction_dominators then Continue;
-    if Star.Status.CustomFaction <> '' then Continue;
+    if Star.Status.HostileFaction <> '' then Continue;
     if Star.ShipTypeCounts[station_pirate_base] = 0 then Continue;
     for J := 0 to Star.Ships.Count - 1 do
     begin
@@ -2342,9 +2341,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $6A1D20 }
+{ @end $692518 }
 
-{ @routine $6A1E00 TRuins_SelectServiceMicroModule }
+{ @routine $6925F8 TRuins_SelectServiceMicroModule }
 function TRuins.SelectServiceMicroModule(Kind, Index: Integer; InvertRarity: Boolean): Integer;
 var
   ChainIndex: Integer;
@@ -2360,18 +2359,18 @@ begin
   else Result := Galaxy.SelectMicroModule(70, 100, Galaxy.CurrentTurn div 57 + 17 * ChainIndex + Id, Self);
   end;
 end;
-{ @end $6A1E00 }
+{ @end $6925F8 }
 
-{ @routine $6A1F2C TRuins_CanDock }
+{ @routine $692724 TRuins_CanDock }
 function TRuins.CanDock(Ship: TShip): Boolean;
 begin
   Result := False;
   if InNormalSpace and (Ship.EnemyShip <> Self) and (GetRelationLevelToShip(Ship) > relation_level_hostile) and not NoLanding and
      (not (CurrentStanding in [standing_pirate_active..standing_pirate_military]) or (Ship.CurrentStanding in [standing_pirate_passive..standing_pirate_military])) then Result := True;
 end;
-{ @end $6A1F2C }
+{ @end $692724 }
 
-{ @routine $6A1F80 TRuins_CheckDockingPermission }
+{ @routine $692778 TRuins_CheckDockingPermission }
 function TRuins.CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean;
 begin
   Result := False;
@@ -2390,6 +2389,6 @@ begin
   Response := '';
   Result := True;
 end;
-{ @end $6A1F80 }
+{ @end $692778 }
 
 end.

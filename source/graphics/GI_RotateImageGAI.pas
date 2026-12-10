@@ -5,7 +5,7 @@ interface
 uses Classes, EC_BlockPar, EC_CacheGAI, EC_CacheRotateBuf, GI_MessageLoop, GR_GraphBufPal, Types, Direct3D9, GR_DX;
 
 type
-  TRotateImageGaiGI = class(TObjectGI) // @size 0x1C4 @methodorder source
+  TRotateImageGaiGI = class(TObjectGI) // @size 0x1C4
   public
     ImageCache: TCGaiControlEC; // @offset $120
     RotationCache: TCRotateBufControlEC; // @offset $124
@@ -24,28 +24,28 @@ type
     Vertices: array[0..3] of TScreenVertexGR; // @offset $150
     FrameTexture: IDirect3DTexture9; // @offset $1C0
 
-    destructor Destroy; override; // @addr $4B7400
-    procedure Clear; override; // @addr $4B7470
-    procedure ClearFrameSequence; // @addr $4B7914
-    function GetFrameSourceIndex(Index: Integer): Integer; // @addr $4B796C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4B7994
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4B79C0
-    procedure LoadImageProperties(Block: TBlockParEC); // @addr $4B79F8
-    procedure Draw(ClipRect: TRect); override; // @addr $4B7D30
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4B8520
-    procedure SetAngle(Value: Byte); // @addr $4B74A4
-    procedure SetAlpha(Value: Byte); // @addr $4B74C8
-    procedure SetFrame(Value: Integer); // @addr $4B78F0
-    constructor Create(Owner: TObjectGI); // @addr $4B7338
-    procedure SetImage(Path: WideString; ImageSize, Pivot: TPoint); // @addr 0x004B74EC
-    procedure UpdateAutoGeometry; override; // @addr 0x004B7BB4 @note "Diagnostic retains TgaiGI.AfterLoad, but this is TRotateImageGaiGI's geometry-update override."
+    destructor Destroy; override; // @addr $4A7A90
+    procedure Clear; override; // @addr $4A7B00
+    procedure ClearFrameSequence; // @addr $4A7FA4
+    function GetFrameSourceIndex(Index: Integer): Integer; // @addr $4A7FFC
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4A8024
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4A8050
+    procedure LoadImageProperties(Block: TBlockParEC); // @addr $4A8088
+    procedure Draw(ClipRect: TRect); override; // @addr $4A83C0
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4A8BB0
+    procedure SetAngle(Value: Byte); // @addr $4A7B34
+    procedure SetAlpha(Value: Byte); // @addr $4A7B58
+    procedure SetFrame(Value: Integer); // @addr $4A7F80
+    constructor Create(Owner: TObjectGI); // @addr $4A79C8
+    procedure SetImage(Path: WideString; ImageSize: TPoint; Pivot: TPoint); // @addr 0x004A7B7C
+    procedure UpdateAutoGeometry; override; // @addr 0x004A8244 @note "Diagnostic retains TgaiGI.AfterLoad, but this is TRotateImageGaiGI's geometry-update override."
   end;
 
 implementation
 
-uses EC_Struct, SysUtils, Math, EC_Cache, EC_Mem, GI_GAI, GI_Main, GR_Main, GR_GraphBuf, GR_gi, aMyFunction;
+uses GlobalsV, EC_Struct, SysUtils, Math, EC_Cache, EC_Mem, GI_GAI, GI_Main, GR_Main, GR_GraphBuf, GR_gi, aMyFunction;
 
-{ @routine $4B7338 TRotateImageGaiGI_Create }
+{ @routine $4A79C8 TRotateImageGaiGI_Create }
 constructor TRotateImageGaiGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -61,9 +61,9 @@ begin
   AnimationIndex := -1;
   FrameTexture := nil;
 end;
-{ @end $4B7338 }
+{ @end $4A79C8 }
 
-{ @routine $4B7400 TRotateImageGaiGI_Destroy }
+{ @routine $4A7A90 TRotateImageGaiGI_Destroy }
 destructor TRotateImageGaiGI.Destroy;
 begin
   ImageCache.Free;
@@ -76,9 +76,9 @@ begin
   ClearFrameSequence;
   inherited Destroy;
 end;
-{ @end $4B7400 }
+{ @end $4A7A90 }
 
-{ @routine $4B7470 TRotateImageGaiGI_Clear }
+{ @routine $4A7B00 TRotateImageGaiGI_Clear }
 procedure TRotateImageGaiGI.Clear;
 begin
   RenderedFrameIndex := 0;
@@ -89,9 +89,9 @@ begin
   Alpha := 255;
   inherited Clear;
 end;
-{ @end $4B7470 }
+{ @end $4A7B00 }
 
-{ @routine $4B74A4 TRotateImageGaiGI_SetAngle }
+{ @routine $4A7B34 TRotateImageGaiGI_SetAngle }
 procedure TRotateImageGaiGI.SetAngle(Value: Byte);
 begin
   if Value = Angle then Exit;
@@ -99,9 +99,9 @@ begin
   ImageDirty := True;
   Invalidate;
 end;
-{ @end $4B74A4 }
+{ @end $4A7B34 }
 
-{ @routine $4B74C8 TRotateImageGaiGI_SetAlpha }
+{ @routine $4A7B58 TRotateImageGaiGI_SetAlpha }
 procedure TRotateImageGaiGI.SetAlpha(Value: Byte);
 begin
   if Value = Alpha then Exit;
@@ -109,9 +109,9 @@ begin
   ImageDirty := True;
   Invalidate;
 end;
-{ @end $4B74C8 }
+{ @end $4A7B58 }
 
-{ @routine $4B74EC TRotateImageGaiGI_SetImage }
+{ @routine $4A7B7C TRotateImageGaiGI_SetImage }
 procedure TRotateImageGaiGI.SetImage(Path: WideString; ImageSize, Pivot: TPoint);
 var
   Data: TCGaiEC;
@@ -143,9 +143,9 @@ begin
   end;
   Invalidate;
 end;
-{ @end $4B74EC }
+{ @end $4A7B7C }
 
-{ @routine $4B78F0 TRotateImageGaiGI_SetFrame }
+{ @routine $4A7F80 TRotateImageGaiGI_SetFrame }
 procedure TRotateImageGaiGI.SetFrame(Value: Integer);
 begin
   if Value = FrameIndex then Exit;
@@ -153,9 +153,9 @@ begin
   ImageDirty := True;
   Invalidate;
 end;
-{ @end $4B78F0 }
+{ @end $4A7F80 }
 
-{ @routine $4B7914 TRotateImageGaiGI_ClearFrameSequence }
+{ @routine $4A7FA4 TRotateImageGaiGI_ClearFrameSequence }
 procedure TRotateImageGaiGI.ClearFrameSequence;
 begin
   if FrameIndexTable <> nil then
@@ -171,24 +171,24 @@ begin
   RenderedFrameIndex := 0;
   FrameCount := 0;
 end;
-{ @end $4B7914 }
+{ @end $4A7FA4 }
 
-{ @routine $4B796C TRotateImageGaiGI_GetFrameSourceIndex }
+{ @routine $4A7FFC TRotateImageGaiGI_GetFrameSourceIndex }
 function TRotateImageGaiGI.GetFrameSourceIndex(Index: Integer): Integer;
 begin
   Result := ReadIntegerEC(AddPointerOffset(FrameIndexTable, Index * SizeOf(Integer)));
 end;
-{ @end $4B796C }
+{ @end $4A7FFC }
 
-{ @routine $4B7994 TRotateImageGaiGI_LoadFromConfigPath }
+{ @routine $4A8024 TRotateImageGaiGI_LoadFromConfigPath }
 procedure TRotateImageGaiGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadImageProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4B7994 }
+{ @end $4A8024 }
 
-{ @routine $4B79C0 TRotateImageGaiGI_LoadFromBlock }
+{ @routine $4A8050 TRotateImageGaiGI_LoadFromBlock }
 procedure TRotateImageGaiGI.LoadFromBlock(Block: TBlockParEC);
 begin
   RenderedAngle := 255;
@@ -198,9 +198,9 @@ begin
   LoadImageProperties(Block);
   ImageDirty := True;
 end;
-{ @end $4B79C0 }
+{ @end $4A8050 }
 
-{ @routine $4B79F8 TRotateImageGaiGI_LoadImageProperties }
+{ @routine $4A8088 TRotateImageGaiGI_LoadImageProperties }
 procedure TRotateImageGaiGI.LoadImageProperties(Block: TBlockParEC);
 begin
   if (Block.CountParams('Image') > 0) and (Block.CountParams('Size') > 0) and (Block.CountParams('Sme') > 0) then
@@ -208,9 +208,9 @@ begin
   if Block.CountParams('Angle') > 0 then SetAngle(StrToInt(Block.GetParam('Angle')));
   if Block.CountParams('Trans') > 0 then SetAlpha(StrToInt(Block.GetParam('Trans')));
 end;
-{ @end $4B79F8 }
+{ @end $4A8088 }
 
-{ @routine $4B7BB4 TRotateImageGaiGI_UpdateAutoGeometry }
+{ @routine $4A8244 TRotateImageGaiGI_UpdateAutoGeometry }
 procedure TRotateImageGaiGI.UpdateAutoGeometry;
 var
   Data: TCGaiEC;
@@ -233,9 +233,9 @@ begin
     end;
   end;
 end;
-{ @end $4B7BB4 }
+{ @end $4A8244 }
 
-{ @routine $4B7D30 TRotateImageGaiGI_Draw }
+{ @routine $4A83C0 TRotateImageGaiGI_Draw }
 procedure TRotateImageGaiGI.Draw(ClipRect: TRect);
 var
   Data: TCGaiEC;
@@ -332,13 +332,13 @@ begin
       HitTestBounds.Left, HitTestBounds.Top, RotatedImage, ClipRect);
   end;
 end;
-{ @end $4B7D30 }
+{ @end $4A83C0 }
 
-{ @routine $4B8520 TRotateImageGaiGI_QueueImageLoad }
+{ @routine $4A8BB0 TRotateImageGaiGI_QueueImageLoad }
 procedure TRotateImageGaiGI.QueueImageLoad(PendingLoads: TList);
 begin
   ImageCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $4B8520 }
+{ @end $4A8BB0 }
 
 end.

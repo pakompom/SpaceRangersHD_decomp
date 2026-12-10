@@ -12,19 +12,18 @@ type
     Exploding: Boolean; // @offset $B8
     Generation: Integer; // @offset $BC
     ExpireTick: Integer; // @offset $C0
-    constructor Create; // @addr $54FCD0
-    destructor Destroy; override; // @addr $54FD3C
-    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single; AGeneration: Integer; Origin: TabObject); // @addr $54FD78
-    procedure Advance; override; // @addr $54FF58
-    procedure UpdateVisuals; override; // @addr $5501A4
+    procedure Advance; override; // @addr $5405E8
+    procedure UpdateVisuals; override; // @addr $540834
+    constructor Create; // @addr $540360
+    destructor Destroy; override; // @addr $5403CC
+    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single; AGeneration: Integer; Origin: TabObject); // @addr $540408
   end;
-
 
 implementation
 
 uses GlobalsV, aMyFunction;
 
-{ @routine $54FCD0 TabW13_Create }
+{ @routine $540360 TabW13_Create }
 constructor TabW13.Create;
 begin
   inherited Create;
@@ -34,9 +33,9 @@ begin
   CollisionRadius := 5;
   Collidable := False;
 end;
-{ @end $54FCD0 }
+{ @end $540360 }
 
-{ @routine $54FD3C TabW13_Destroy }
+{ @routine $5403CC TabW13_Destroy }
 destructor TabW13.Destroy;
 begin
   if Image <> nil then
@@ -46,9 +45,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $54FD3C }
+{ @end $5403CC }
 
-{ @routine $54FD78 TabW13_Launch }
+{ @routine $540408 TabW13_Launch }
 procedure TabW13.Launch(Owner: TabObject; Amount: Integer; Angle: Single; AGeneration: Integer; Origin: TabObject);
 begin
   SourceObject := Owner;
@@ -73,9 +72,9 @@ begin
     ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
   end;
 end;
-{ @end $54FD78 }
+{ @end $540408 }
 
-{ @routine $54FF58 TabW13_Advance }
+{ @routine $5405E8 TabW13_Advance }
 procedure TabW13.Advance;
 var
   Collision: TabObject;
@@ -111,13 +110,13 @@ begin
   end
   else if Exploding then DeletionPending := Image.Finished;
 end;
-{ @end $54FF58 }
+{ @end $5405E8 }
 
-{ @routine $5501A4 TabW13_UpdateVisuals }
+{ @routine $540834 TabW13_UpdateVisuals }
 procedure TabW13.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $5501A4 }
+{ @end $540834 }
 
 end.

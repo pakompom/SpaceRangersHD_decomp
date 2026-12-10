@@ -7,12 +7,12 @@ uses Classes, EC_BlockPar, EC_Struct, GI_Circle, GI_GraphBuf, GI_GraphButton, GI
 type
   TStarMapMode = (map_mode_inactive=0, map_mode_orders=1, map_mode_playback=2); // @size 0x1
   TStarMapResumeMode = (map_resume_default=0, map_resume_orders=1, map_resume_playback=2, map_resume_wait_for_turn=3); // @size 0x1
+  {$Z4}
   TStarMapPathKind = (map_path_none=0, map_path_asteroid=1, map_path_ship=2); // @size 0x4
   TStarMapReservedEntry = packed record // @size $08 Native anonymous array element size; no element accesses found in the indexed screen methods.
     Data: array[0..7] of Byte; // @offset $00
   end;
-
-  TfStarMap = class(TMessageLoopGIWithMainPanel) // @size 0x29C @methodorder source
+  TfStarMap = class(TMessageLoopGIWithMainPanel) // @size 0x29C
   public
     LoadPanel: TfPanelLoad; // @offset 0xD4
     Mode: TStarMapMode; // @offset 0xD8
@@ -22,6 +22,7 @@ type
     ScrollUpHeld: Boolean; // @offset 0xDC
     ScrollDownHeld: Boolean; // @offset 0xDD
     CenterShipButton: TGraphButtonGI; // @offset 0xE0
+    GapE4: array[0..3] of Byte; { @offset 228 }
     TerronFadeImage: TObjectGI; // @offset 0xE8
     LargeHelpBuffer: TGraphBufGI; // @offset 0xEC
     LargeHelpText: WideString; // @offset 0xF0
@@ -50,6 +51,7 @@ type
     CustomSelectionSuccessText: WideString; // @offset 0x144
     CustomSelectionOutOfRangeText: WideString; // @offset 0x148
     CustomSelectionFailureText: WideString; // @offset 0x14C
+    Gap150: array[0..3] of Byte; { @offset 336 }
     MinimapPathKind: TStarMapPathKind; // @offset 0x154
     WeaponPanel: TPanelGI; // @offset 0x158
     WeaponPanelRestTop: Integer; // @offset 0x15C
@@ -87,6 +89,7 @@ type
     ReservedEntries1: array of TStarMapReservedEntry; // @offset $1DC 250 allocated entries; purpose unresolved.
     ReservedEntries2: array of TStarMapReservedEntry; // @offset $1E0 250 allocated entries; purpose unresolved.
     ReservedFilmState1E4: Integer; // @offset $1E4 Cleared at film start/restart; no reads found.
+    Gap1E8: array[0..3] of Byte; { @offset 488 }
     TrailingEffectSteps: Integer; // @offset 0x1EC
     DisplayedFilmObject: TObjectSE; // @offset 0x1F0
     MapControls: TPanelGI; // @offset 0x1F4
@@ -120,132 +123,130 @@ type
     EndTurnAfterOpen: Boolean; // @offset 0x295
     PendingSceneObjects: TList; // @offset 0x298
 
-    constructor Create; // @addr 0x0075DF58
-    destructor Destroy; override; // @addr 0x0075E00C
-    procedure DrawFrame; override; // @addr 0x0076517C
-    procedure OnOpen; override; // @addr 0x0075F714
-    procedure OnClose; override; // @addr 0x007605CC
-    procedure SelectMusic; override; // @addr 0x0077DCF4
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x00774350
-    procedure InitializeLayout; override; // @addr 0x0075E294
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x0077DC68
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x0076182C
-    procedure ClearPathOverlay(PlayerPath: Boolean); // @addr 0x007634B8
-    procedure RefreshScoreModsLabel; // @addr 0x007620CC
+    constructor Create; // @addr 0x0074E7F8
+    destructor Destroy; override; // @addr 0x0074E8AC
+    procedure DrawFrame; override; // @addr 0x00755A1C
+    procedure OnOpen; override; // @addr 0x0074FFB4
+    procedure OnClose; override; // @addr 0x00750E6C
+    procedure SelectMusic; override; // @addr 0x0076E594
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x00764BF0
+    procedure InitializeLayout; override; // @addr 0x0074EB34
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x0076E508
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x007520CC
+    procedure ClearPathOverlay(PlayerPath: Boolean); // @addr 0x00753D58
+    procedure RefreshScoreModsLabel; // @addr 0x0075296C
 
-    procedure ProcessTurnFilm; // @addr 0x00774C64
-    procedure AdvanceFilmFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0077576C
-    procedure UpdateTurnCalculation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00775894
-    procedure StartTurnFilm; // @addr 0x00774600
-    procedure StopTurnFilm(StopTurnProcessing: Boolean); // @addr 0x00774970
-    procedure RestartTurnFilm; // @addr 0x00774A44
-    procedure OpenFilmHistoryClicked(Sender: TObjectGI); // @addr 0x00762090
+    procedure ProcessTurnFilm; // @addr 0x00765504
+    procedure AdvanceFilmFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0076600C
+    procedure UpdateTurnCalculation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00766134
+    procedure StartTurnFilm; // @addr 0x00764EA0
+    procedure StopTurnFilm(StopTurnProcessing: Boolean); // @addr 0x00765210
+    procedure RestartTurnFilm; // @addr 0x007652E4
+    procedure OpenFilmHistoryClicked(Sender: TObjectGI); // @addr 0x00752930
 
-    function GetMapCenter: TPoint; // @addr 0x0075E084
-    procedure SetMapCenterManually(Point: TPoint); // @addr 0x0075E0DC @note "Disables automatic film-camera following."
-    procedure SetMapCenter(Center: TPoint); // @addr 0x0075E168
-    procedure CenterMapForTalk(Position: TPointF); // @addr 0x0075E1EC
-    procedure RestorePendingSceneObjects; // @addr 0x00760988
-    procedure BuildSpaceBackground(StarField: TStarFieldGI; SpaceImage: TSpaceImgGI; Seed: Cardinal; BackgroundIndex: Integer); // @addr 0x00760ADC
-    procedure SaveSpaceImageState(SpaceImage: TSpaceImgGI); // @addr 0x00761654
-    procedure SaveSpaceBackground; // @addr 0x007617C0
-    procedure DeferredEndTurn(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00761800
-    procedure MapKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x00761B08
-    procedure MapKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr 0x00762004
-    procedure BuildShipPathOverlay(Ship: TShip; DelayEndImage: Boolean; InitialImagePath: WideString); // @addr 0x0076255C @note "May rebuild the ship movement path and update its order destination."
-    procedure UpdatePathEndImage(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0076342C
-    procedure ShowAsteroidPath(Asteroid: TAsteroid); // @addr 0x007635D8
-    procedure ClearAsteroidPath; // @addr 0x00763860
-    procedure ClearPartnerButtons; // @addr 0x007638D8
-    procedure RebuildPartnerButtons; // @addr 0x007638F8
-    procedure PartnerClicked(Sender: TObjectGI); // @addr 0x00764124
-    procedure PartnerRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00764394
-    procedure PartnerMouseEnter(Sender: TObjectGI); // @addr 0x0076447C
-    procedure PartnerMouseLeave(Sender: TObjectGI); // @addr 0x007644BC
-    procedure AddMapAnimation(Position: TPointF; ImagePath: WideString; DelayMs: Integer); // @addr 0x007644C4
-    procedure ClearMapAnimations; // @addr 0x007645DC
-    procedure MapAnimationFinished(Sender: TObjectGI); // @addr 0x00764610
-    function FindObjectAtCursor: TObject; // @addr 0x00764628 @note "Returns a borrowed game object or nil; updates HitObjectPosition and HitObjectSize."
-    procedure QueueInterfaceImages; // @addr 0x00764EAC
-    procedure ShowLargeHelp(const Text: WideString); // @addr 0x00764EFC
-    procedure HideLargeHelp; // @addr 0x00764F6C
-    procedure AnimateLargeHelp(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00764FA8
-    procedure RedrawMap; // @addr 0x00765150
-    procedure RunTalkDialogs; // @addr 0x0076549C
-    procedure GalaxyClicked(Sender: TObjectGI); // @addr 0x00765738
-    procedure ShipClicked(Sender: TObjectGI); // @addr 0x007657F0
-    procedure StartOrderMode; // @addr 0x007658EC
-    procedure StopOrderMode; // @addr 0x00765D44
-    procedure HideOrderInterface; // @addr 0x00765EB0
-    procedure ConfigureMiddleButtonAction; // @addr 0x00765F40
-    procedure ScrollMap(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00765F7C
-    procedure AdvanceSpaceEffects(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x007660E4
-    function IsMapPointBlocked(Sender: TObjectGI; Point: TPoint): Boolean; // @addr 0x0076613C
-    procedure MapLeftButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0076634C
-    procedure MapMiddleButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x007684E4
-    procedure MapRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00768CD4
-    procedure MapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00769790
-    procedure OrderKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x007698DC
-    procedure OrderKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr 0x0076A008
-    procedure SelectAllUsableWeapons; // @addr 0x0076A024
-    procedure SelectUntargetedWeapons; // @addr 0x0076A0B0
-    procedure ShowObjectInfo(Obj: TObject); // @addr 0x0076A11C @note "Nil hides the object panels. Accepts game objects, not scene objects."
-    procedure MapScrollChanged; // @addr 0x00771548
-    function GetPriceSnapshotKey(Obj: TObject): WideString; // @addr 0x00771560
-    procedure SaveVisiblePriceSnapshots; // @addr 0x00771658
-    procedure CenterOnShip(Ship: TShip); // @addr 0x0077188C
-    procedure CenterOnDominator(Selection: Integer); // @addr 0x007719A8 @note "Selection 1 chooses the nearest TKling; 2 chooses the farthest."
-    procedure CenterShipClicked(Sender: TObjectGI); // @addr 0x00771AB8
-    procedure CenterShipMouseEnter(Sender: TObjectGI); // @addr 0x00771ACC
-    procedure CenterShipMouseLeave(Sender: TObjectGI); // @addr 0x00771B0C
-    procedure AllWeaponsClicked(Sender: TObjectGI); // @addr 0x00771B14
-    procedure ScannerClicked(Sender: TObjectGI); // @addr 0x00771B64
-    procedure TalkClicked(Sender: TObjectGI); // @addr 0x00771C10
-    procedure SelectInterceptorTarget; // @addr 0x00771C9C
-    procedure BeginCustomSelection; // @addr 0x00771D2C
-    procedure ToggleWeaponPanelClicked(Sender: TObjectGI); // @addr 0x00771D90
-    procedure WeaponButtonDown(Sender: TObjectGI); // @addr 0x00771DD0
-    procedure WeaponButtonUp(Sender: TObjectGI); // @addr 0x00771E00
-    procedure RefreshWeaponButtons; // @addr 0x00771EF8
-    procedure RefreshActionRanges; // @addr 0x00772790
-    procedure HideActionRanges; // @addr 0x00772E90
-    procedure RebuildTargetMarkers; // @addr 0x00772EE4
-    procedure ClearTargetMarkers; // @addr 0x007735C4
-    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x007735F8
-    procedure UpdateWeaponPanelPosition; // @addr 0x00773F3C
-    procedure AnimateWeaponPanel(Target: Integer); // @addr 0x00774034 @note "Stores the animation direction; native toggle passes -1 to hide and +1 to show."
-    procedure AdvanceWeaponPanel(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00774080
-    procedure UpdateSpacePanelPosition; // @addr 0x0077415C
-    procedure AnimateSpacePanel(Target: Integer); // @addr 0x00774228 @note "Stores the signed animation direction."
-    procedure AdvanceSpacePanel(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00774274
-    procedure BreakTurnClicked(Sender: TObjectGI); // @addr 0x007759A4
-    procedure UpdateFilmCamera; // @addr 0x00775A54
-    procedure CenterFilmShipClicked(Sender: TObjectGI); // @addr 0x00776240
-    procedure CenterFilmShipMouseEnter(Sender: TObjectGI); // @addr 0x00776254
-    procedure CenterFilmShipMouseLeave(Sender: TObjectGI); // @addr 0x007762A4
-    procedure FilmMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x007762B0
-    function FindFilmObjectAtCursor(out ObjectId: Cardinal): TObjectSE; // @addr 0x00776344 @note "Returns a borrowed scene object; sets ObjectId to zero on failure."
-    procedure ShowFilmObjectInfo(Obj: TObjectSE; ObjectId: Cardinal); // @addr 0x00776694 @note "Nil hides the object panels. ObjectId resolves recorded information in the current film."
-    procedure PrepareTalkDisplay; // @addr 0x0077D4E0
-    procedure WaitForTurnOrTalk; // @addr 0x0077D57C
-    procedure UpdateTerronTransformation; // @addr 0x0077D6F0
-    procedure TerronTransformationStarted(Sender: TObjectGI); // @addr 0x0077D994
-    procedure TerronTransformationFrame(Sender: TObjectGI); // @addr 0x0077DA30
-    procedure TerronTransformationFinished(Sender: TObjectGI); // @addr 0x0077DBD0
+    function GetMapCenter: TPoint; // @addr 0x0074E924
+    procedure SetMapCenterManually(Point: TPoint); // @addr 0x0074E97C @note "Disables automatic film-camera following."
+    procedure SetMapCenter(Center: TPoint); // @addr 0x0074EA08
+    procedure CenterMapForTalk(Position: TPointF); // @addr 0x0074EA8C
+    procedure RestorePendingSceneObjects; // @addr 0x00751228
+    procedure BuildSpaceBackground(StarField: TStarFieldGI; SpaceImage: TSpaceImgGI; Seed: Cardinal; BackgroundIndex: Integer); // @addr 0x0075137C
+    procedure SaveSpaceImageState(SpaceImage: TSpaceImgGI); // @addr 0x00751EF4
+    procedure SaveSpaceBackground; // @addr 0x00752060
+    procedure DeferredEndTurn(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x007520A0
+    procedure MapKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x007523A8
+    procedure MapKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr 0x007528A4
+    procedure BuildShipPathOverlay(Ship: TShip; DelayEndImage: Boolean; InitialImagePath: WideString); // @addr 0x00752DFC @note "May rebuild the ship movement path and update its order destination."
+    procedure UpdatePathEndImage(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00753CCC
+    procedure ShowAsteroidPath(Asteroid: TAsteroid); // @addr 0x00753E78
+    procedure ClearAsteroidPath; // @addr 0x00754100
+    procedure ClearPartnerButtons; // @addr 0x00754178
+    procedure RebuildPartnerButtons; // @addr 0x00754198
+    procedure PartnerClicked(Sender: TObjectGI); // @addr 0x007549C4
+    procedure PartnerRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00754C34
+    procedure PartnerMouseEnter(Sender: TObjectGI); // @addr 0x00754D1C
+    procedure PartnerMouseLeave(Sender: TObjectGI); // @addr 0x00754D5C
+    procedure AddMapAnimation(Position: TPointF; ImagePath: WideString; DelayMs: Integer); // @addr 0x00754D64
+    procedure ClearMapAnimations; // @addr 0x00754E7C
+    procedure MapAnimationFinished(Sender: TObjectGI); // @addr 0x00754EB0
+    function FindObjectAtCursor: TObject; // @addr 0x00754EC8 @note "Returns a borrowed game object or nil; updates HitObjectPosition and HitObjectSize."
+    procedure QueueInterfaceImages; // @addr 0x0075574C
+    procedure ShowLargeHelp(const Text: WideString); // @addr 0x0075579C
+    procedure HideLargeHelp; // @addr 0x0075580C
+    procedure AnimateLargeHelp(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00755848
+    procedure RedrawMap; // @addr 0x007559F0
+    procedure RunTalkDialogs; // @addr 0x00755D3C
+    procedure GalaxyClicked(Sender: TObjectGI); // @addr 0x00755FD8
+    procedure ShipClicked(Sender: TObjectGI); // @addr 0x00756090
+    procedure StartOrderMode; // @addr 0x0075618C
+    procedure StopOrderMode; // @addr 0x007565E4
+    procedure HideOrderInterface; // @addr 0x00756750
+    procedure ConfigureMiddleButtonAction; // @addr 0x007567E0
+    procedure ScrollMap(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0075681C
+    procedure AdvanceSpaceEffects(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00756984
+    function IsMapPointBlocked(Sender: TObjectGI; Point: TPoint): Boolean; // @addr 0x007569DC
+    procedure MapLeftButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00756BEC
+    procedure MapMiddleButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00758D84
+    procedure MapRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00759574
+    procedure MapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0075A030
+    procedure OrderKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x0075A17C
+    procedure OrderKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr 0x0075A8A8
+    procedure SelectAllUsableWeapons; // @addr 0x0075A8C4
+    procedure SelectUntargetedWeapons; // @addr 0x0075A950
+    procedure ShowObjectInfo(Obj: TObject); // @addr 0x0075A9BC @note "Nil hides the object panels. Accepts game objects, not scene objects."
+    procedure MapScrollChanged; // @addr 0x00761DE8
+    function GetPriceSnapshotKey(Obj: TObject): WideString; // @addr 0x00761E00
+    procedure SaveVisiblePriceSnapshots; // @addr 0x00761EF8
+    procedure CenterOnShip(Ship: TShip); // @addr 0x0076212C
+    procedure CenterOnDominator(Selection: Integer); // @addr 0x00762248 @note "Selection 1 chooses the nearest TKling; 2 chooses the farthest."
+    procedure CenterShipClicked(Sender: TObjectGI); // @addr 0x00762358
+    procedure CenterShipMouseEnter(Sender: TObjectGI); // @addr 0x0076236C
+    procedure CenterShipMouseLeave(Sender: TObjectGI); // @addr 0x007623AC
+    procedure AllWeaponsClicked(Sender: TObjectGI); // @addr 0x007623B4
+    procedure ScannerClicked(Sender: TObjectGI); // @addr 0x00762404
+    procedure TalkClicked(Sender: TObjectGI); // @addr 0x007624B0
+    procedure SelectInterceptorTarget; // @addr 0x0076253C
+    procedure BeginCustomSelection; // @addr 0x007625CC
+    procedure ToggleWeaponPanelClicked(Sender: TObjectGI); // @addr 0x00762630
+    procedure WeaponButtonDown(Sender: TObjectGI); // @addr 0x00762670
+    procedure WeaponButtonUp(Sender: TObjectGI); // @addr 0x007626A0
+    procedure RefreshWeaponButtons; // @addr 0x00762798
+    procedure RefreshActionRanges; // @addr 0x00763030
+    procedure HideActionRanges; // @addr 0x00763730
+    procedure RebuildTargetMarkers; // @addr 0x00763784
+    procedure ClearTargetMarkers; // @addr 0x00763E64
+    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x00763E98
+    procedure UpdateWeaponPanelPosition; // @addr 0x007647DC
+    procedure AnimateWeaponPanel(Target: Integer); // @addr 0x007648D4 @note "Stores the animation direction; native toggle passes -1 to hide and +1 to show."
+    procedure AdvanceWeaponPanel(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00764920
+    procedure UpdateSpacePanelPosition; // @addr 0x007649FC
+    procedure AnimateSpacePanel(Target: Integer); // @addr 0x00764AC8 @note "Stores the signed animation direction."
+    procedure AdvanceSpacePanel(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00764B14
+    procedure BreakTurnClicked(Sender: TObjectGI); // @addr 0x00766244
+    procedure UpdateFilmCamera; // @addr 0x007662F4
+    procedure CenterFilmShipClicked(Sender: TObjectGI); // @addr 0x00766AE0
+    procedure CenterFilmShipMouseEnter(Sender: TObjectGI); // @addr 0x00766AF4
+    procedure CenterFilmShipMouseLeave(Sender: TObjectGI); // @addr 0x00766B44
+    procedure FilmMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00766B50
+    function FindFilmObjectAtCursor(out ObjectId: Cardinal): TObjectSE; // @addr 0x00766BE4 @note "Returns a borrowed scene object; sets ObjectId to zero on failure."
+    procedure ShowFilmObjectInfo(Obj: TObjectSE; ObjectId: Cardinal); // @addr 0x00766F34 @note "Nil hides the object panels. ObjectId resolves recorded information in the current film."
+    procedure PrepareTalkDisplay; // @addr 0x0076DD80
+    procedure WaitForTurnOrTalk; // @addr 0x0076DE1C
+    procedure UpdateTerronTransformation; // @addr 0x0076DF90
+    procedure TerronTransformationStarted(Sender: TObjectGI); // @addr 0x0076E234
+    procedure TerronTransformationFrame(Sender: TObjectGI); // @addr 0x0076E2D0
+    procedure TerronTransformationFinished(Sender: TObjectGI); // @addr 0x0076E470
   end;
 
-function GetTurnFilmFrameInterval(Activity: Cardinal): Integer; // @addr 0x0077459C @note "Returns milliseconds, adjusted by the configured film speed."
-
 var
-  PanelSlideCurve: array[0..15] of Single = (0, 0.033, 0.112, 0.269, 0.456, 0.675, 0.882, 1.023, 1.09, 1.127, 1.129, 1.111, 1.064, 1.036, 1.011, 1); // @addr $810174
-  FilmCameraLookAheadSteps: Integer = 30; // @addr $8101B4
+  PanelSlideCurve: array[0..15] of Single = (0, 0.033, 0.112, 0.269, 0.456, 0.675, 0.882, 1.023, 1.09, 1.127, 1.129, 1.111, 1.064, 1.036, 1.011, 1); // @addr $810144
+  FilmCameraLookAheadSteps: Integer = 30; // @addr $810184
+function GetTurnFilmFrameInterval(Activity: Cardinal): Integer; // @addr 0x00764E3C @note "Returns milliseconds, adjusted by the configured film speed."
 
 implementation
 
-uses EC_CacheBitmap, Globals, GlobalsV, SE_Process, GR_Main, ThreadCalc, aCalc, aPlayer, EC_Str,
-  GI_GAI, aEFilmEnd, aMyFunction, fLoad, fFilmFile, Windows, Messages, GI_MultiImage, aGalaxyStruct, aScript, fShip2, SysUtils, GR_DX, GR_Rect, SE_Hole, aKling, GR_Gi, aRanger, fGalaxy2, fSaveManager, GI_MessageBox, aConst, aPlanet, aRuins, Robot, aSaveLoad, fLoadRobot, GI_StarFieldImg, Math, Achievements, EC_Mem, aMissile, SE_Missile, SE_Ship2, SE_Container, SE_Ruins, SE_Asteroid, SE_Planet, SE_Star, aEObjInfo, aPirate, aPath, fTalk, fGoodsShop2, aTranclucator, ab_MainForm;
+uses EC_Cache, GI_GI, GI_Main, EC_CacheBitmap, Globals, GlobalsV, SE_Process, GR_Main, ThreadCalc, aCalc, aPlayer, EC_Str, GI_GAI, aEFilmEnd, aMyFunction, fLoad, fFilmFile, Windows, Messages, GI_MultiImage, aGalaxyStruct, aScript, fShip2, SysUtils, GR_DX, GR_Rect, SE_Hole, aKling, GR_gi, aRanger, fGalaxy2, fSaveManager, GI_MessageBox, aConst, aPlanet, aRuins, Robot, aSaveLoad, fLoadRobot, GI_StarFieldImg, Math, Achievements, EC_Mem, aMissile, SE_Missile, SE_Ship2, SE_Container, SE_Ruins, SE_Asteroid, SE_Planet, SE_Star, aEObjInfo, aPirate, aPath, fTalk, fGoodsShop2, aTranclucator, ab_MainForm;
 
-{ @routine $75DF58 TfStarMap_Create }
+{ @routine $74E7F8 TfStarMap_Create }
 constructor TfStarMap.Create;
 begin
   inherited Create;
@@ -258,9 +259,9 @@ begin
   PendingHoleRefresh := nil;
   PendingSceneObjects := TList.Create;
 end;
-{ @end $75DF58 }
+{ @end $74E7F8 }
 
-{ @routine $75E00C TfStarMap_Destroy }
+{ @routine $74E8AC TfStarMap_Destroy }
 destructor TfStarMap.Destroy;
 begin
   ReservedEntries1 := nil;
@@ -274,17 +275,17 @@ begin
   PendingSceneObjects := nil;
   inherited Destroy;
 end;
-{ @end $75E00C }
+{ @end $74E8AC }
 
-{ @routine $75E084 TfStarMap_GetMapCenter }
+{ @routine $74E924 TfStarMap_GetMapCenter }
 function TfStarMap.GetMapCenter: TPoint;
 begin
   if MapControls = nil then MapControls := GetByName('MainPanel') as TPanelGI;
   Result := MapControls.ScrollOffset;
 end;
-{ @end $75E084 }
+{ @end $74E924 }
 
-{ @routine $75E0DC TfStarMap_SetMapCenterManually }
+{ @routine $74E97C TfStarMap_SetMapCenterManually }
 procedure TfStarMap.SetMapCenterManually(Point: TPoint);
 begin
   if MapControls = nil then MapControls := GetByName('MainPanel') as TPanelGI;
@@ -292,18 +293,18 @@ begin
   if SpaceProcess.IsSpaceOpen then SpaceProcess.Space.MapScrollChanged(nil);
   FilmCameraFollow := False;
 end;
-{ @end $75E0DC }
+{ @end $74E97C }
 
-{ @routine $75E168 TfStarMap_SetMapCenter }
+{ @routine $74EA08 TfStarMap_SetMapCenter }
 procedure TfStarMap.SetMapCenter(Center: TPoint);
 begin
   if MapControls = nil then MapControls := GetByName('MainPanel') as TPanelGI;
   MapControls.SetScrollOffset(Center);
   if SpaceProcess.IsSpaceOpen then SpaceProcess.Space.MapScrollChanged(nil);
 end;
-{ @end $75E168 }
+{ @end $74EA08 }
 
-{ @routine $75E1EC TfStarMap_CenterMapForTalk }
+{ @routine $74EA8C TfStarMap_CenterMapForTalk }
 procedure TfStarMap.CenterMapForTalk(Position: TPointF);
 var
   Offset: TPoint;
@@ -315,9 +316,9 @@ begin
   else if (TalkPlanet <> nil) and (TalkPlanet.CurrentStar = GetPlayer.CurrentStar) then
     SetMapCenter(SubtractPoints(TruncatePointF(Position), Offset));
 end;
-{ @end $75E1EC }
+{ @end $74EA8C }
 
-{ @routine $75E294 TfStarMap_InitializeLayout }
+{ @routine $74EB34 TfStarMap_InitializeLayout }
 procedure TfStarMap.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -478,9 +479,9 @@ begin
   BattleMusicSelected := False;
   EndTurnAfterOpen := False;
 end;
-{ @end $75E294 }
+{ @end $74EB34 }
 
-{ @routine $75F714 TfStarMap_OnOpen }
+{ @routine $74FFB4 TfStarMap_OnOpen }
 procedure TfStarMap.OnOpen;
 var
   Entry: PEFilmEndEntry;
@@ -733,9 +734,9 @@ begin
     end;
   end;
 end;
-{ @end $75F714 }
+{ @end $74FFB4 }
 
-{ @routine $7605CC TfStarMap_OnClose }
+{ @routine $750E6C TfStarMap_OnClose }
 procedure TfStarMap.OnClose;
 var
   Stage: Integer;
@@ -816,9 +817,9 @@ begin
     end;
   end;
 end;
-{ @end $7605CC }
+{ @end $750E6C }
 
-{ @routine $760988 TfStarMap_RestorePendingSceneObjects }
+{ @routine $751228 TfStarMap_RestorePendingSceneObjects }
 procedure TfStarMap.RestorePendingSceneObjects;
 var
   Entry: PEFilmEndEntry;
@@ -855,9 +856,9 @@ begin
     PendingHoleRefresh := nil;
   end;
 end;
-{ @end $760988 }
+{ @end $751228 }
 
-{ @routine $760ADC TfStarMap_BuildSpaceBackground }
+{ @routine $75137C TfStarMap_BuildSpaceBackground }
 procedure TfStarMap.BuildSpaceBackground(StarField: TStarFieldGI; SpaceImage: TSpaceImgGI; Seed: Cardinal; BackgroundIndex: Integer);
 var
   Radius, Diameter, X, Y, Index, Attempts: Integer;
@@ -976,9 +977,9 @@ begin
   else StarField.SetBackgroundImage(WideString('Bm.BGO.bg' + IntToStr(BackgroundIndex)));
   StarField.BackgroundScale := Diameter * 3 / 2000.0;
 end;
-{ @end $760ADC }
+{ @end $75137C }
 
-{ @routine $761654 TfStarMap_SaveSpaceImageState }
+{ @routine $751EF4 TfStarMap_SaveSpaceImageState }
 procedure TfStarMap.SaveSpaceImageState(SpaceImage: TSpaceImgGI);
 var
   Index, SavedCount: Integer;
@@ -1002,16 +1003,16 @@ begin
   end;
   SetLength(Galaxy.SpaceBackgroundEntries, SavedCount);
 end;
-{ @end $761654 }
+{ @end $751EF4 }
 
-{ @routine $7617C0 TfStarMap_SaveSpaceBackground }
+{ @routine $752060 TfStarMap_SaveSpaceBackground }
 procedure TfStarMap.SaveSpaceBackground;
 begin
   SaveSpaceImageState(GetByName('SpaceImg') as TSpaceImgGI);
 end;
-{ @end $7617C0 }
+{ @end $752060 }
 
-{ @routine $761800 TfStarMap_DeferredEndTurn }
+{ @routine $7520A0 TfStarMap_DeferredEndTurn }
 procedure TfStarMap.DeferredEndTurn(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if DeferredEndTurnTimer <> 0 then
@@ -1021,9 +1022,9 @@ begin
   end;
   EndTurnClicked(nil);
 end;
-{ @end $761800 }
+{ @end $7520A0 }
 
-{ @routine $76182C TfStarMap_EndTurnClicked }
+{ @routine $7520CC TfStarMap_EndTurnClicked }
 procedure TfStarMap.EndTurnClicked(Sender: TObjectGI);
 var
   WaitResult: Cardinal;
@@ -1075,9 +1076,9 @@ begin
     end;
   end;
 end;
-{ @end $76182C }
+{ @end $7520CC }
 
-{ @routine $761B08 TfStarMap_MapKeyDown }
+{ @routine $7523A8 TfStarMap_MapKeyDown }
 procedure TfStarMap.MapKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if MainPanel.NavigationLocked or ShipScreen.ReopenRequested then Exit;
@@ -1191,9 +1192,9 @@ begin
   else if (Mode = map_mode_playback) and (Key = VK_SPACE) then
     if not (GetByName('PM_Break') as TGraphButtonGI).Disabled then BreakTurnClicked(nil);
 end;
-{ @end $761B08 }
+{ @end $7523A8 }
 
-{ @routine $762004 TfStarMap_MapKeyUp }
+{ @routine $7528A4 TfStarMap_MapKeyUp }
 procedure TfStarMap.MapKeyUp(Sender: TObjectGI; Key: Cardinal);
 begin
   if Mode = map_mode_orders then DisplayedObject := nil;
@@ -1218,9 +1219,9 @@ begin
     ShowObjectInfo(FindObjectAtCursor);
   end;
 end;
-{ @end $762004 }
+{ @end $7528A4 }
 
-{ @routine $762090 TfStarMap_OpenFilmHistoryClicked }
+{ @routine $752930 TfStarMap_OpenFilmHistoryClicked }
 procedure TfStarMap.OpenFilmHistoryClicked(Sender: TObjectGI);
 begin
   if (Mode = map_mode_orders) and not IsTurnCalculationRunningUI and (FilmHistory.GetCount > 0) then
@@ -1229,9 +1230,9 @@ begin
     RequestClose(1);
   end;
 end;
-{ @end $762090 }
+{ @end $752930 }
 
-{ @routine $7620CC TfStarMap_RefreshScoreModsLabel }
+{ @routine $75296C TfStarMap_RefreshScoreModsLabel }
 procedure TfStarMap.RefreshScoreModsLabel;
 var
   CaptionText: WideString;
@@ -1290,9 +1291,9 @@ begin
     end;
   end;
 end;
-{ @end $7620CC }
+{ @end $75296C }
 
-{ @routine $76255C TfStarMap_BuildShipPathOverlay }
+{ @routine $752DFC TfStarMap_BuildShipPathOverlay }
 procedure TfStarMap.BuildShipPathOverlay(Ship: TShip; DelayEndImage: Boolean; InitialImagePath: WideString);
 var
   Point, TargetPosition: TPointF;
@@ -1535,9 +1536,9 @@ begin
     end;
   end;
 end;
-{ @end $76255C }
+{ @end $752DFC }
 
-{ @routine $76342C TfStarMap_UpdatePathEndImage }
+{ @routine $753CCC TfStarMap_UpdatePathEndImage }
 procedure TfStarMap.UpdatePathEndImage(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if PlayerPathTimer <> 0 then
@@ -1553,9 +1554,9 @@ begin
   TgaiGI(UserData).SetSize(TgaiGI(UserData).GetContentSize);
   TgaiGI(UserData).RestartPlayback;
 end;
-{ @end $76342C }
+{ @end $753CCC }
 
-{ @routine $7634B8 TfStarMap_ClearPathOverlay }
+{ @routine $753D58 TfStarMap_ClearPathOverlay }
 procedure TfStarMap.ClearPathOverlay(PlayerPath: Boolean);
 var
   NextControl, Control: TObjectGI;
@@ -1588,9 +1589,9 @@ begin
     MinimapPathKind := map_path_none;
   end;
 end;
-{ @end $7634B8 }
+{ @end $753D58 }
 
-{ @routine $7635D8 TfStarMap_ShowAsteroidPath }
+{ @routine $753E78 TfStarMap_ShowAsteroidPath }
 procedure TfStarMap.ShowAsteroidPath(Asteroid: TAsteroid);
 var
   Count: Integer;
@@ -1640,9 +1641,9 @@ begin
   FreeEC(Cursor);
   MinimapPathKind := map_path_asteroid;
 end;
-{ @end $7635D8 }
+{ @end $753E78 }
 
-{ @routine $763860 TfStarMap_ClearAsteroidPath }
+{ @routine $754100 TfStarMap_ClearAsteroidPath }
 procedure TfStarMap.ClearAsteroidPath;
 var
   NextControl, Control: TObjectGI;
@@ -1667,17 +1668,17 @@ begin
     end;
   end;
 end;
-{ @end $763860 }
+{ @end $754100 }
 
-{ @routine $7638D8 TfStarMap_ClearPartnerButtons }
+{ @routine $754178 TfStarMap_ClearPartnerButtons }
 procedure TfStarMap.ClearPartnerButtons;
 begin
   PartnerPanel.Parent.SetActive(False);
   SecondaryPartnerPanel.FreeOwnedChildren;
 end;
-{ @end $7638D8 }
+{ @end $754178 }
 
-{ @routine $7638F8 TfStarMap_RebuildPartnerButtons }
+{ @routine $754198 TfStarMap_RebuildPartnerButtons }
 procedure TfStarMap.RebuildPartnerButtons;
 var
   StarIndex, ShipIndex, PlacedCount, PartnerCount: Integer;
@@ -1761,9 +1762,9 @@ begin
     end;
   end;
 end;
-{ @end $7638F8 }
+{ @end $754198 }
 
-{ @routine $764124 TfStarMap_PartnerClicked }
+{ @routine $7549C4 TfStarMap_PartnerClicked }
 procedure TfStarMap.PartnerClicked(Sender: TObjectGI);
 var Ship: TShip; FilmObject: TEFilmObj; Instance: TObject;
 begin
@@ -1788,9 +1789,9 @@ begin
   AddMapAnimation(PointToPointF(GetMapCenter), 'Bm.SI.' + GiResourceSuffix + 'Ring', 200);
   AddMapAnimation(PointToPointF(GetMapCenter), 'Bm.SI.' + GiResourceSuffix + 'Ring', 400);
 end;
-{ @end $764124 }
+{ @end $7549C4 }
 
-{ @routine $764394 TfStarMap_PartnerRightButtonDown }
+{ @routine $754C34 TfStarMap_PartnerRightButtonDown }
 procedure TfStarMap.PartnerRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Ship: TShip;
@@ -1811,9 +1812,9 @@ begin
     BreakUiMessage;
   end;
 end;
-{ @end $764394 }
+{ @end $754C34 }
 
-{ @routine $76447C TfStarMap_PartnerMouseEnter }
+{ @routine $754D1C TfStarMap_PartnerMouseEnter }
 procedure TfStarMap.PartnerMouseEnter(Sender: TObjectGI);
 var
   Obj, Instance: TObject;
@@ -1828,16 +1829,16 @@ begin
     end;
   end;
 end;
-{ @end $76447C }
+{ @end $754D1C }
 
-{ @routine $7644BC TfStarMap_PartnerMouseLeave }
+{ @routine $754D5C TfStarMap_PartnerMouseLeave }
 procedure TfStarMap.PartnerMouseLeave(Sender: TObjectGI);
 begin
   ShowObjectInfo(nil);
 end;
-{ @end $7644BC }
+{ @end $754D5C }
 
-{ @routine $7644C4 TfStarMap_AddMapAnimation }
+{ @routine $754D64 TfStarMap_AddMapAnimation }
 procedure TfStarMap.AddMapAnimation(Position: TPointF; ImagePath: WideString; DelayMs: Integer);
 var
   Animation: TgaiGI;
@@ -1856,9 +1857,9 @@ begin
   Animation.CycleCompleteCallback := MapAnimationFinished;
   Animation.RestartPlayback;
 end;
-{ @end $7644C4 }
+{ @end $754D64 }
 
-{ @routine $7645DC TfStarMap_ClearMapAnimations }
+{ @routine $754E7C TfStarMap_ClearMapAnimations }
 procedure TfStarMap.ClearMapAnimations;
 var
   NextControl, Control: TObjectGI;
@@ -1875,17 +1876,17 @@ begin
     end;
   end;
 end;
-{ @end $7645DC }
+{ @end $754E7C }
 
-{ @routine $764610 TfStarMap_MapAnimationFinished }
+{ @routine $754EB0 TfStarMap_MapAnimationFinished }
 procedure TfStarMap.MapAnimationFinished(Sender: TObjectGI);
 begin
   Sender.SetActive(False);
   Sender.Free;
 end;
-{ @end $764610 }
+{ @end $754EB0 }
 
-{ @routine $764628 TfStarMap_FindObjectAtCursor }
+{ @routine $754EC8 TfStarMap_FindObjectAtCursor }
 function TfStarMap.FindObjectAtCursor: TObject;
 var
   Index, Count: Integer;
@@ -2019,9 +2020,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $764628 }
+{ @end $754EC8 }
 
-{ @routine $764EAC TfStarMap_QueueInterfaceImages }
+{ @routine $75574C TfStarMap_QueueInterfaceImages }
 procedure TfStarMap.QueueInterfaceImages;
 var Loads: TList;
 begin
@@ -2033,9 +2034,9 @@ begin
     else Loads.Free;
   end;
 end;
-{ @end $764EAC }
+{ @end $75574C }
 
-{ @routine $764EFC TfStarMap_ShowLargeHelp }
+{ @routine $75579C TfStarMap_ShowLargeHelp }
 procedure TfStarMap.ShowLargeHelp(const Text: WideString);
 begin
   LargeHelpText := Text;
@@ -2049,9 +2050,9 @@ begin
   LargeHelpProgress := 0;
   AnimateLargeHelp(0, 0);
 end;
-{ @end $764EFC }
+{ @end $75579C }
 
-{ @routine $764F6C TfStarMap_HideLargeHelp }
+{ @routine $75580C TfStarMap_HideLargeHelp }
 procedure TfStarMap.HideLargeHelp;
 begin
   if LargeHelpTimer <> 0 then
@@ -2062,9 +2063,9 @@ begin
   LargeHelpBuffer.Invalidate;
   LargeHelpBuffer.SetActive(False);
 end;
-{ @end $764F6C }
+{ @end $75580C }
 
-{ @routine $764FA8 TfStarMap_AnimateLargeHelp }
+{ @routine $755848 TfStarMap_AnimateLargeHelp }
 procedure TfStarMap.AnimateLargeHelp(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Intensity: Single;
@@ -2094,9 +2095,9 @@ begin
     end;
   end;
 end;
-{ @end $764FA8 }
+{ @end $755848 }
 
-{ @routine $765150 TfStarMap_RedrawMap }
+{ @routine $7559F0 TfStarMap_RedrawMap }
 procedure TfStarMap.RedrawMap;
 begin
   UpdateRectsEnabled := True;
@@ -2105,9 +2106,9 @@ begin
   UpdateRectsEnabled := False;
   InvalidateTransientControl;
 end;
-{ @end $765150 }
+{ @end $7559F0 }
 
-{ @routine $76517C TfStarMap_DrawFrame }
+{ @routine $755A1C TfStarMap_DrawFrame }
 procedure TfStarMap.DrawFrame;
 var
   RectNode: TRectGR;
@@ -2182,9 +2183,9 @@ begin
     end;
   end;
 end;
-{ @end $76517C }
+{ @end $755A1C }
 
-{ @routine $76549C TfStarMap_RunTalkDialogs }
+{ @routine $755D3C TfStarMap_RunTalkDialogs }
 procedure TfStarMap.RunTalkDialogs;
 var
   Trading: Integer;
@@ -2260,9 +2261,9 @@ begin
     RequestClose(1);
   end;
 end;
-{ @end $76549C }
+{ @end $755D3C }
 
-{ @routine $765738 TfStarMap_GalaxyClicked }
+{ @routine $755FD8 TfStarMap_GalaxyClicked }
 procedure TfStarMap.GalaxyClicked(Sender: TObjectGI);
 begin
   if Galaxy.SpecialSimulationMode <> 0 then Exit;
@@ -2281,9 +2282,9 @@ begin
     RequestClose(1);
   end;
 end;
-{ @end $765738 }
+{ @end $755FD8 }
 
-{ @routine $7657F0 TfStarMap_ShipClicked }
+{ @routine $756090 TfStarMap_ShipClicked }
 procedure TfStarMap.ShipClicked(Sender: TObjectGI);
 begin
   if Galaxy.SpecialSimulationMode <> 0 then Exit;
@@ -2306,9 +2307,9 @@ begin
   RequestedScreenId := screen_ship;
   RequestClose(1);
 end;
-{ @end $7657F0 }
+{ @end $756090 }
 
-{ @routine $7658EC TfStarMap_StartOrderMode }
+{ @routine $75618C TfStarMap_StartOrderMode }
 procedure TfStarMap.StartOrderMode;
 var
   Index: Integer;
@@ -2417,9 +2418,9 @@ begin
   Galaxy.CheckIntegrityChecksum(105);
   Galaxy.PrimeIntegrityChecksum(106);
 end;
-{ @end $7658EC }
+{ @end $75618C }
 
-{ @routine $765D44 TfStarMap_StopOrderMode }
+{ @routine $7565E4 TfStarMap_StopOrderMode }
 procedure TfStarMap.StopOrderMode;
 var
   Index: Integer;
@@ -2466,9 +2467,9 @@ begin
     SpaceEffectsTimer := 0;
   end;
 end;
-{ @end $765D44 }
+{ @end $7565E4 }
 
-{ @routine $765EB0 TfStarMap_HideOrderInterface }
+{ @routine $756750 TfStarMap_HideOrderInterface }
 procedure TfStarMap.HideOrderInterface;
 begin
   ClearAsteroidPath;
@@ -2485,9 +2486,9 @@ begin
   StandardInfoPanel.SetActive(False);
   MainPanel.Hide;
 end;
-{ @end $765EB0 }
+{ @end $756750 }
 
-{ @routine $765F40 TfStarMap_ConfigureMiddleButtonAction }
+{ @routine $7567E0 TfStarMap_ConfigureMiddleButtonAction }
 procedure TfStarMap.ConfigureMiddleButtonAction;
 begin
   if ActionDoubleClick then
@@ -2497,9 +2498,9 @@ begin
   end;
   MapControls.LeftButtonDoubleClickCallback := MapLeftButtonDown;
 end;
-{ @end $765F40 }
+{ @end $7567E0 }
 
-{ @routine $765F7C TfStarMap_ScrollMap }
+{ @routine $75681C TfStarMap_ScrollMap }
 procedure TfStarMap.ScrollMap(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Point, OldPoint: TPoint;
@@ -2526,9 +2527,9 @@ begin
   end;
   if (OldPoint.X <> Point.X) or (OldPoint.Y <> Point.Y) then SetMapCenterManually(Point);
 end;
-{ @end $765F7C }
+{ @end $75681C }
 
-{ @routine $7660E4 TfStarMap_AdvanceSpaceEffects }
+{ @routine $756984 TfStarMap_AdvanceSpaceEffects }
 procedure TfStarMap.AdvanceSpaceEffects(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if TrailingFilmEffects <> nil then
@@ -2543,9 +2544,9 @@ begin
   SpaceProcess.Space.AdvanceTimers;
   SpaceProcess.Space.AdvanceObjects;
 end;
-{ @end $7660E4 }
+{ @end $756984 }
 
-{ @routine $76613C TfStarMap_IsMapPointBlocked }
+{ @routine $7569DC TfStarMap_IsMapPointBlocked }
 function TfStarMap.IsMapPointBlocked(Sender: TObjectGI; Point: TPoint): Boolean;
 begin
   Result := True;
@@ -2571,9 +2572,9 @@ begin
   if MainPanel.MenuButton.HitTest(Point) then Exit;
   Result := False;
 end;
-{ @end $76613C }
+{ @end $7569DC }
 
-{ @routine $76634C TfStarMap_MapLeftButtonDown }
+{ @routine $756BEC TfStarMap_MapLeftButtonDown }
 procedure TfStarMap.MapLeftButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   MapControl: TPanelGI;
@@ -2746,7 +2747,7 @@ begin
     PendingPlayerFollowTarget := nil;
     if not (((GetPlayer.Order = order_land) and (GetPlayer.OrderTarget = Location)) or
       ((CursorObject as TPlanet).OwnerId = owner_dominator) or
-      ((GetPlayer.CurrentStar.Status.CustomFaction <> '') and ((CursorObject as TPlanet).OwnerId <> owner_uninhabited))) then
+      ((GetPlayer.CurrentStar.Status.HostileFaction <> '') and ((CursorObject as TPlanet).OwnerId <> owner_uninhabited))) then
     begin
       GetPlayer.OrderLanding(Location, False);
       GetPlayer.OrderDestination := SubtractPointsF(Destination, TPlanet(Location).GetPosition);
@@ -3167,9 +3168,9 @@ begin
   RefreshWeaponButtons;
   UpdateActionCursor(False);
 end;
-{ @end $76634C }
+{ @end $756BEC }
 
-{ @routine $7684E4 TfStarMap_MapMiddleButtonDown }
+{ @routine $758D84 TfStarMap_MapMiddleButtonDown }
 procedure TfStarMap.MapMiddleButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Vector: TPointF;
@@ -3261,7 +3262,7 @@ begin
     Galaxy.CheckIntegrityChecksum(67);
     PendingPlayerFollowTarget := nil;
     if ((CursorObject as TPlanet).OwnerId <> owner_dominator) and
-      ((GetPlayer.CurrentStar.Status.CustomFaction = '') or ((CursorObject as TPlanet).OwnerId = owner_uninhabited)) then
+      ((GetPlayer.CurrentStar.Status.HostileFaction = '') or ((CursorObject as TPlanet).OwnerId = owner_uninhabited)) then
     begin
       GetPlayer.OrderLanding(Planet, False);
       GetPlayer.OrderDestination := SubtractPointsF(Destination, Planet.GetPosition);
@@ -3305,9 +3306,9 @@ begin
     DeferredEndTurnTimer := ScheduleCallbackTimer(200, 200, DeferredEndTurn);
   end;
 end;
-{ @end $7684E4 }
+{ @end $758D84 }
 
-{ @routine $768CD4 TfStarMap_MapRightButtonDown }
+{ @routine $759574 TfStarMap_MapRightButtonDown }
 procedure TfStarMap.MapRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Index, FollowMode: Integer;
@@ -3455,7 +3456,7 @@ begin
     end;
   end
   else if ((CursorObject is TPlanet) and ((CursorObject as TPlanet).OwnerId in [owner_maloc..owner_gaal, owner_pirate]) and
-    ((CursorObject as TPlanet).CurrentStar.Status.CustomFaction = '') and
+    ((CursorObject as TPlanet).CurrentStar.Status.HostileFaction = '') and
     (PointDistance(GetPlayer.Position, (CursorObject as TPlanet).GetPosition) <= GetPlayer.GetRadarRange)) or
     ((CursorObject is TRuins) and (CursorObject as TRuins).CanDock(GetPlayer) and
     not (CursorObject as TRuins).NoTalk and
@@ -3469,9 +3470,9 @@ begin
   RefreshWeaponButtons;
   UpdateActionCursor(False);
 end;
-{ @end $768CD4 }
+{ @end $759574 }
 
-{ @routine $769790 TfStarMap_MapMouseMove }
+{ @routine $75A030 TfStarMap_MapMouseMove }
 procedure TfStarMap.MapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if MainPanel.NavigationLocked or ShipScreen.ReopenRequested then Exit;
@@ -3493,9 +3494,9 @@ begin
     end;
   end;
 end;
-{ @end $769790 }
+{ @end $75A030 }
 
-{ @routine $7698DC TfStarMap_OrderKeyDown }
+{ @routine $75A17C TfStarMap_OrderKeyDown }
 procedure TfStarMap.OrderKeyDown(Sender: TObjectGI; Key: Cardinal);
 var
   Index: Integer;
@@ -3658,9 +3659,9 @@ begin
     end;
   end;
 end;
-{ @end $7698DC }
+{ @end $75A17C }
 
-{ @routine $76A008 TfStarMap_OrderKeyUp }
+{ @routine $75A8A8 TfStarMap_OrderKeyUp }
 procedure TfStarMap.OrderKeyUp(Sender: TObjectGI; Key: Cardinal);
 begin
   // The native body retains these guard reads despite having no guarded action.
@@ -3668,9 +3669,9 @@ begin
   begin
   end;
 end;
-{ @end $76A008 }
+{ @end $75A8A8 }
 
-{ @routine $76A024 TfStarMap_SelectAllUsableWeapons }
+{ @routine $75A8C4 TfStarMap_SelectAllUsableWeapons }
 procedure TfStarMap.SelectAllUsableWeapons;
 var
   Index: Integer;
@@ -3691,9 +3692,9 @@ begin
   end;
   Galaxy.PrimeIntegrityChecksum(86);
 end;
-{ @end $76A024 }
+{ @end $75A8C4 }
 
-{ @routine $76A0B0 TfStarMap_SelectUntargetedWeapons }
+{ @routine $75A950 TfStarMap_SelectUntargetedWeapons }
 procedure TfStarMap.SelectUntargetedWeapons;
 var
   Index: Integer;
@@ -3711,9 +3712,9 @@ begin
     end;
   end;
 end;
-{ @end $76A0B0 }
+{ @end $75A950 }
 
-{ @routine $76A11C TfStarMap_ShowObjectInfo }
+{ @routine $75A9BC TfStarMap_ShowObjectInfo }
 procedure TfStarMap.ShowObjectInfo(Obj: TObject);
 label
   PositionInfo, ShipName, AfterItemScript, CenterRemoteItemImage;
@@ -3928,13 +3929,13 @@ begin
         else if Obj is TPlanet then
         begin
           if ((Obj as TPlanet).OwnerId in [owner_maloc..owner_gaal, owner_pirate]) and not (Obj as TPlanet).IsMainPiratePlanet and
-            (TPlanet(Obj).CurrentStar.Status.CustomFaction = '') then
+            (TPlanet(Obj).CurrentStar.Status.HostileFaction = '') then
           begin
             if DisplayedObject = Obj then Exit;
             PlanetInfoPanel.SetActive(True);
             StandardInfoPanel.SetActive(False);
             (GetByName('InfoPlanetName') as TLabelGI).Text := WrapTextInColor((Obj as TPlanet).Name, InfoNameColorTag);
-            if (TPlanet(Obj).OwnerId in [owner_maloc..owner_gaal, owner_pirate]) and (TPlanet(Obj).CurrentStar.Status.CustomFaction = '') then
+            if (TPlanet(Obj).OwnerId in [owner_maloc..owner_gaal, owner_pirate]) and (TPlanet(Obj).CurrentStar.Status.HostileFaction = '') then
             begin
               with GetByName('InfoPlanetEmRace') as TImageGI do
               begin
@@ -4547,7 +4548,7 @@ begin
                 SetImageKindY(image_y_center);
               end;
           if (TObject(Objects[I]) is TPlanet) and ((TObject(Objects[I]) as TPlanet).OwnerId in [owner_maloc..owner_gaal, owner_pirate]) and
-            not (TObject(Objects[I]) as TPlanet).IsMainPiratePlanet and ((TObject(Objects[I]) as TPlanet).CurrentStar.Status.CustomFaction = '') then
+            not (TObject(Objects[I]) as TPlanet).IsMainPiratePlanet and ((TObject(Objects[I]) as TPlanet).CurrentStar.Status.HostileFaction = '') then
           begin
             RowX := NameWidth + 5 + RowHeight + 5 + 1;
             with TImageGI.Create(Panel) do
@@ -4739,17 +4740,17 @@ PositionInfo:
   end
   else ActivePanel.SetPosition(Classes.Point(10 - GameScreenWidth div 2, 10 - GameScreenHeight div 2));
 end;
-{ @end $76A11C }
+{ @end $75A9BC }
 
-{ @routine $771548 TfStarMap_MapScrollChanged }
+{ @routine $761DE8 TfStarMap_MapScrollChanged }
 procedure TfStarMap.MapScrollChanged;
 begin
   RefreshActionRanges;
   SpaceProcess.Space.DrawMinimap;
 end;
-{ @end $771548 }
+{ @end $761DE8 }
 
-{ @routine $771560 TfStarMap_GetPriceSnapshotKey }
+{ @routine $761E00 TfStarMap_GetPriceSnapshotKey }
 function TfStarMap.GetPriceSnapshotKey(Obj: TObject): WideString;
 begin
   if Obj is TPlanet then Result := (Obj as TPlanet).Name
@@ -4758,9 +4759,9 @@ begin
   else Result := '';
   Result := 'GOODS' + Result + Galaxy.FormatTurnDate(-1);
 end;
-{ @end $771560 }
+{ @end $761E00 }
 
-{ @routine $771658 TfStarMap_SaveVisiblePriceSnapshots }
+{ @routine $761EF8 TfStarMap_SaveVisiblePriceSnapshots }
 procedure TfStarMap.SaveVisiblePriceSnapshots;
 var
   Index: Integer;
@@ -4793,9 +4794,9 @@ begin
     MainPanel.RebuildMessageButtons(False);
   end;
 end;
-{ @end $771658 }
+{ @end $761EF8 }
 
-{ @routine $77188C TfStarMap_CenterOnShip }
+{ @routine $76212C TfStarMap_CenterOnShip }
 procedure TfStarMap.CenterOnShip(Ship: TShip);
 begin
   SetMapCenterManually(TruncatePointF(Ship.Position));
@@ -4803,9 +4804,9 @@ begin
   AddMapAnimation(Ship.Position, 'Bm.SI.' + GiResourceSuffix + 'Ring', 200);
   AddMapAnimation(Ship.Position, 'Bm.SI.' + GiResourceSuffix + 'Ring', 400);
 end;
-{ @end $77188C }
+{ @end $76212C }
 
-{ @routine $7719A8 TfStarMap_CenterOnDominator }
+{ @routine $762248 TfStarMap_CenterOnDominator }
 procedure TfStarMap.CenterOnDominator(Selection: Integer);
 var
   Index: Integer;
@@ -4838,16 +4839,16 @@ begin
   else if Selection = 2 then
     if FarthestShip <> nil then CenterOnShip(FarthestShip);
 end;
-{ @end $7719A8 }
+{ @end $762248 }
 
-{ @routine $771AB8 TfStarMap_CenterShipClicked }
+{ @routine $762358 TfStarMap_CenterShipClicked }
 procedure TfStarMap.CenterShipClicked(Sender: TObjectGI);
 begin
   CenterOnShip(GetPlayer);
 end;
-{ @end $771AB8 }
+{ @end $762358 }
 
-{ @routine $771ACC TfStarMap_CenterShipMouseEnter }
+{ @routine $76236C TfStarMap_CenterShipMouseEnter }
 procedure TfStarMap.CenterShipMouseEnter(Sender: TObjectGI);
 begin
   if IsTurnCalculationRunning and ((TurnCalculationThread.Job = turn_job_prepare_player_star) or
@@ -4855,16 +4856,16 @@ begin
   if GetPlayer = nil then Exit;
   ShowObjectInfo(GetPlayer);
 end;
-{ @end $771ACC }
+{ @end $76236C }
 
-{ @routine $771B0C TfStarMap_CenterShipMouseLeave }
+{ @routine $7623AC TfStarMap_CenterShipMouseLeave }
 procedure TfStarMap.CenterShipMouseLeave(Sender: TObjectGI);
 begin
   ShowObjectInfo(nil);
 end;
-{ @end $771B0C }
+{ @end $7623AC }
 
-{ @routine $771B14 TfStarMap_AllWeaponsClicked }
+{ @routine $7623B4 TfStarMap_AllWeaponsClicked }
 procedure TfStarMap.AllWeaponsClicked(Sender: TObjectGI);
 begin
   if Mode = map_mode_orders then
@@ -4880,9 +4881,9 @@ begin
     UpdateActionCursor(False);
   end;
 end;
-{ @end $771B14 }
+{ @end $7623B4 }
 
-{ @routine $771B64 TfStarMap_ScannerClicked }
+{ @routine $762404 TfStarMap_ScannerClicked }
 procedure TfStarMap.ScannerClicked(Sender: TObjectGI);
 var
   Index: Integer;
@@ -4899,9 +4900,9 @@ begin
   RefreshWeaponButtons;
   UpdateActionCursor(False);
 end;
-{ @end $771B64 }
+{ @end $762404 }
 
-{ @routine $771C10 TfStarMap_TalkClicked }
+{ @routine $7624B0 TfStarMap_TalkClicked }
 procedure TfStarMap.TalkClicked(Sender: TObjectGI);
 var
   Index: Integer;
@@ -4920,9 +4921,9 @@ begin
     UpdateActionCursor(False);
   end;
 end;
-{ @end $771C10 }
+{ @end $7624B0 }
 
-{ @routine $771C9C TfStarMap_SelectInterceptorTarget }
+{ @routine $76253C TfStarMap_SelectInterceptorTarget }
 procedure TfStarMap.SelectInterceptorTarget;
 var
   Index: Integer;
@@ -4941,9 +4942,9 @@ begin
     UpdateActionCursor(False);
   end;
 end;
-{ @end $771C9C }
+{ @end $76253C }
 
-{ @routine $771D2C TfStarMap_BeginCustomSelection }
+{ @routine $7625CC TfStarMap_BeginCustomSelection }
 procedure TfStarMap.BeginCustomSelection;
 var
   Index: Integer;
@@ -4961,9 +4962,9 @@ begin
     UpdateActionCursor(False);
   end;
 end;
-{ @end $771D2C }
+{ @end $7625CC }
 
-{ @routine $771D90 TfStarMap_ToggleWeaponPanelClicked }
+{ @routine $762630 TfStarMap_ToggleWeaponPanelClicked }
 procedure TfStarMap.ToggleWeaponPanelClicked(Sender: TObjectGI);
 begin
   if Mode = map_mode_orders then
@@ -4973,9 +4974,9 @@ begin
     else AnimateWeaponPanel(-1);
   end;
 end;
-{ @end $771D90 }
+{ @end $762630 }
 
-{ @routine $771DD0 TfStarMap_WeaponButtonDown }
+{ @routine $762670 TfStarMap_WeaponButtonDown }
 procedure TfStarMap.WeaponButtonDown(Sender: TObjectGI);
 var
   Index: Integer;
@@ -4985,9 +4986,9 @@ begin
   Image := WeaponImages[Index];
   Image.SetPosition(Classes.Point(Image.LocalPosition.X, 0));
 end;
-{ @end $771DD0 }
+{ @end $762670 }
 
-{ @routine $771E00 TfStarMap_WeaponButtonUp }
+{ @routine $7626A0 TfStarMap_WeaponButtonUp }
 procedure TfStarMap.WeaponButtonUp(Sender: TObjectGI);
 var
   Index: Integer;
@@ -5020,9 +5021,9 @@ begin
   RefreshWeaponButtons;
   UpdateActionCursor(False);
 end;
-{ @end $771E00 }
+{ @end $7626A0 }
 
-{ @routine $771EF8 TfStarMap_RefreshWeaponButtons }
+{ @routine $762798 TfStarMap_RefreshWeaponButtons }
 procedure TfStarMap.RefreshWeaponButtons;
 var
   Slot: Integer;
@@ -5076,9 +5077,9 @@ begin
       WeaponButtons[Slot].HelpText := Weapon.GetDisplayName + ' (' + WrapTextInColor(IntToStr(Slot + 1), TextHighlightColorTag) + ')';
   end;
 end;
-{ @end $771EF8 }
+{ @end $762798 }
 
-{ @routine $772790 TfStarMap_RefreshActionRanges }
+{ @routine $763030 TfStarMap_RefreshActionRanges }
 procedure TfStarMap.RefreshActionRanges;
 var
   Point: TPoint;
@@ -5271,9 +5272,9 @@ begin
   end;
   if RadarChanged then SpaceProcess.Space.DrawMinimap;
 end;
-{ @end $772790 }
+{ @end $763030 }
 
-{ @routine $772E90 TfStarMap_HideActionRanges }
+{ @routine $763730 TfStarMap_HideActionRanges }
 procedure TfStarMap.HideActionRanges;
 begin
   with ActionColorCircle do SetActive(False);
@@ -5283,9 +5284,9 @@ begin
   with WeaponColorCircles[3] do SetActive(False);
   with ActionCircle do SetActive(False);
 end;
-{ @end $772E90 }
+{ @end $763730 }
 
-{ @routine $772EE4 TfStarMap_RebuildTargetMarkers }
+{ @routine $763784 TfStarMap_RebuildTargetMarkers }
 procedure TfStarMap.RebuildTargetMarkers;
 const
   TargetDamageFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -5380,9 +5381,9 @@ begin
       Image.RestartPlayback;
     end;
 end;
-{ @end $772EE4 }
+{ @end $763784 }
 
-{ @routine $7735C4 TfStarMap_ClearTargetMarkers }
+{ @routine $763E64 TfStarMap_ClearTargetMarkers }
 procedure TfStarMap.ClearTargetMarkers;
 var
   NextControl, Control: TObjectGI;
@@ -5399,9 +5400,9 @@ begin
     end;
   end;
 end;
-{ @end $7735C4 }
+{ @end $763E64 }
 
-{ @routine $7735F8 TfStarMap_UpdateActionCursor }
+{ @routine $763E98 TfStarMap_UpdateActionCursor }
 procedure TfStarMap.UpdateActionCursor(CanTake: Boolean);
 var
   Point: TPointF;
@@ -5545,9 +5546,9 @@ begin
     else if not IsCursorImageSelected('Main') then SetCursorByName('Main');
   end;
 end;
-{ @end $7735F8 }
+{ @end $763E98 }
 
-{ @routine $773F3C TfStarMap_UpdateWeaponPanelPosition }
+{ @routine $7647DC TfStarMap_UpdateWeaponPanelPosition }
 procedure TfStarMap.UpdateWeaponPanelPosition;
 var
   Progress: Single;
@@ -5561,9 +5562,9 @@ begin
   ShowSpacePanelButton.SetActive(not StarMapWeaponPanelOpen);
   HideSpacePanelButton.SetActive(StarMapWeaponPanelOpen);
 end;
-{ @end $773F3C }
+{ @end $7647DC }
 
-{ @routine $774034 TfStarMap_AnimateWeaponPanel }
+{ @routine $7648D4 TfStarMap_AnimateWeaponPanel }
 procedure TfStarMap.AnimateWeaponPanel(Target: Integer);
 begin
   WeaponPanelTarget := Target;
@@ -5575,9 +5576,9 @@ begin
   WeaponPanelTimer := ScheduleCallbackTimer(30, 30, AdvanceWeaponPanel);
   UpdateWeaponPanelPosition;
 end;
-{ @end $774034 }
+{ @end $7648D4 }
 
-{ @routine $774080 TfStarMap_AdvanceWeaponPanel }
+{ @routine $764920 TfStarMap_AdvanceWeaponPanel }
 procedure TfStarMap.AdvanceWeaponPanel(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if WeaponPanelTarget <= 0.0 then
@@ -5608,9 +5609,9 @@ begin
   end;
   UpdateWeaponPanelPosition;
 end;
-{ @end $774080 }
+{ @end $764920 }
 
-{ @routine $77415C TfStarMap_UpdateSpacePanelPosition }
+{ @routine $7649FC TfStarMap_UpdateSpacePanelPosition }
 procedure TfStarMap.UpdateSpacePanelPosition;
 var
   Progress: Single;
@@ -5622,9 +5623,9 @@ begin
   SpacePanel.SetPosition(Classes.Point(SpacePanel.LocalPosition.X,
     SpacePanelRestTop + SpacePanel.ClientSize.Y - Round(SpacePanel.ClientSize.Y * Progress)));
 end;
-{ @end $77415C }
+{ @end $7649FC }
 
-{ @routine $774228 TfStarMap_AnimateSpacePanel }
+{ @routine $764AC8 TfStarMap_AnimateSpacePanel }
 procedure TfStarMap.AnimateSpacePanel(Target: Integer);
 begin
   SpacePanelTarget := Target;
@@ -5636,9 +5637,9 @@ begin
   SpacePanelTimer := ScheduleCallbackTimer(30, 30, AdvanceSpacePanel);
   UpdateSpacePanelPosition;
 end;
-{ @end $774228 }
+{ @end $764AC8 }
 
-{ @routine $774274 TfStarMap_AdvanceSpacePanel }
+{ @routine $764B14 TfStarMap_AdvanceSpacePanel }
 procedure TfStarMap.AdvanceSpacePanel(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if SpacePanelTarget <= 0.0 then
@@ -5669,9 +5670,9 @@ begin
   end;
   UpdateSpacePanelPosition;
 end;
-{ @end $774274 }
+{ @end $764B14 }
 
-{ @routine $774350 TfStarMap_ProcessMouseWheel }
+{ @routine $764BF0 TfStarMap_ProcessMouseWheel }
 procedure TfStarMap.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 var
   FollowMode: Integer;
@@ -5728,9 +5729,9 @@ begin
   Galaxy.PrimeIntegrityChecksum(90);
   BuildShipPathOverlay(GetPlayer, False, '');
 end;
-{ @end $774350 }
+{ @end $764BF0 }
 
-{ @routine $77459C GetTurnFilmFrameInterval }
+{ @routine $764E3C GetTurnFilmFrameInterval }
 function GetTurnFilmFrameInterval(Activity: Cardinal): Integer;
 begin
   if Activity = 0 then Result := 18
@@ -5740,9 +5741,9 @@ begin
   else if FilmSpeed = 2 then Dec(Result, 2)
   else if FilmSpeed = 3 then Result := Round(Result / 2);
 end;
-{ @end $77459C }
+{ @end $764E3C }
 
-{ @routine $774600 TfStarMap_StartTurnFilm }
+{ @routine $764EA0 TfStarMap_StartTurnFilm }
 procedure TfStarMap.StartTurnFilm;
 begin
   DisplayedFilmObject := nil;
@@ -5802,9 +5803,9 @@ begin
   if not IsCursorImageSelected('Main') then SetCursorByName('Main');
   if CenterShipButton.IsHovered then CenterFilmShipMouseEnter(nil);
 end;
-{ @end $774600 }
+{ @end $764EA0 }
 
-{ @routine $774970 TfStarMap_StopTurnFilm }
+{ @routine $765210 TfStarMap_StopTurnFilm }
 procedure TfStarMap.StopTurnFilm(StopTurnProcessing: Boolean);
 begin
   DisplayedFilmObject := nil;
@@ -5826,9 +5827,9 @@ begin
   MainPanel.ClearMessageButtons;
   MainPanel.Hide;
 end;
-{ @end $774970 }
+{ @end $765210 }
 
-{ @routine $774A44 TfStarMap_RestartTurnFilm }
+{ @routine $7652E4 TfStarMap_RestartTurnFilm }
 procedure TfStarMap.RestartTurnFilm;
 begin
   DisplayedFilmObject := nil;
@@ -5866,9 +5867,9 @@ begin
   AdvanceFilmFrame(0, 0);
   if CenterShipButton.IsHovered then CenterFilmShipMouseEnter(nil);
 end;
-{ @end $774A44 }
+{ @end $7652E4 }
 
-{ @routine $774C64 TfStarMap_ProcessTurnFilm }
+{ @routine $765504 TfStarMap_ProcessTurnFilm }
 procedure TfStarMap.ProcessTurnFilm;
 var
   WaitResult: Cardinal;
@@ -6124,9 +6125,9 @@ begin
     end;
   end;
 end;
-{ @end $774C64 }
+{ @end $765504 }
 
-{ @routine $77576C TfStarMap_AdvanceFilmFrame }
+{ @routine $76600C TfStarMap_AdvanceFilmFrame }
 procedure TfStarMap.AdvanceFilmFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   ProcessTurnFilm;
@@ -6154,9 +6155,9 @@ begin
     FilmFrameTimer := ScheduleCallbackTimer(Round(FilmFrameIntervalMs), Round(FilmFrameIntervalMs), AdvanceFilmFrame);
   end;
 end;
-{ @end $77576C }
+{ @end $76600C }
 
-{ @routine $775894 TfStarMap_UpdateTurnCalculation }
+{ @routine $766134 TfStarMap_UpdateTurnCalculation }
 procedure TfStarMap.UpdateTurnCalculation(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if BreakRequested and (GetPlayer <> nil) and not GetPlayer.IsOnPlanet then
@@ -6178,18 +6179,18 @@ begin
     end;
   end;
 end;
-{ @end $775894 }
+{ @end $766134 }
 
-{ @routine $7759A4 TfStarMap_BreakTurnClicked }
+{ @routine $766244 TfStarMap_BreakTurnClicked }
 procedure TfStarMap.BreakTurnClicked(Sender: TObjectGI);
 begin
   ShowLargeHelp(LookupLocalizedTextByKey('Help.MoveBreak'));
   BreakRequested := True;
   (GetByName('PM_Break') as TGraphButtonGI).SetDisabled(True);
 end;
-{ @end $7759A4 }
+{ @end $766244 }
 
-{ @routine $775A54 TfStarMap_UpdateFilmCamera }
+{ @routine $7662F4 TfStarMap_UpdateFilmCamera }
 procedure TfStarMap.UpdateFilmCamera;
 var
   BestPriority, BestIndex: Integer;
@@ -6312,17 +6313,17 @@ begin
       Round(FilmCameraPosition.Y + FilmCameraShakeOffset.Y)));
   end;
 end;
-{ @end $775A54 }
+{ @end $7662F4 }
 
-{ @routine $776240 TfStarMap_CenterFilmShipClicked }
+{ @routine $766AE0 TfStarMap_CenterFilmShipClicked }
 procedure TfStarMap.CenterFilmShipClicked(Sender: TObjectGI);
 begin
   FilmCameraFollow := True;
   FilmCameraMoving := True;
 end;
-{ @end $776240 }
+{ @end $766AE0 }
 
-{ @routine $776254 TfStarMap_CenterFilmShipMouseEnter }
+{ @routine $766AF4 TfStarMap_CenterFilmShipMouseEnter }
 procedure TfStarMap.CenterFilmShipMouseEnter(Sender: TObjectGI);
 begin
   if IsTurnCalculationRunning and ((TurnCalculationThread.Job = turn_job_prepare_player_star) or
@@ -6330,16 +6331,16 @@ begin
   if GetPlayer = nil then Exit;
   ShowFilmObjectInfo(GetPlayer.Graphic, GetPlayer.Id);
 end;
-{ @end $776254 }
+{ @end $766AF4 }
 
-{ @routine $7762A4 TfStarMap_CenterFilmShipMouseLeave }
+{ @routine $766B44 TfStarMap_CenterFilmShipMouseLeave }
 procedure TfStarMap.CenterFilmShipMouseLeave(Sender: TObjectGI);
 begin
   ShowFilmObjectInfo(nil, 0);
 end;
-{ @end $7762A4 }
+{ @end $766B44 }
 
-{ @routine $7762B0 TfStarMap_FilmMouseMove }
+{ @routine $766B50 TfStarMap_FilmMouseMove }
 procedure TfStarMap.FilmMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Obj: TObjectSE;
@@ -6356,9 +6357,9 @@ begin
     end;
   end;
 end;
-{ @end $7762B0 }
+{ @end $766B50 }
 
-{ @routine $776344 TfStarMap_FindFilmObjectAtCursor }
+{ @routine $766BE4 TfStarMap_FindFilmObjectAtCursor }
 function TfStarMap.FindFilmObjectAtCursor(out ObjectId: Cardinal): TObjectSE;
 var Point: TPoint; Obj: TEFilmObj;
 begin
@@ -6490,9 +6491,9 @@ begin
   Result := nil;
   ObjectId := 0;
 end;
-{ @end $776344 }
+{ @end $766BE4 }
 
-{ @routine $776694 TfStarMap_ShowFilmObjectInfo }
+{ @routine $766F34 TfStarMap_ShowFilmObjectInfo }
 procedure TfStarMap.ShowFilmObjectInfo(Obj: TObjectSE; ObjectId: Cardinal);
 
 const
@@ -7596,9 +7597,9 @@ begin
   end
   else ActivePanel.SetPosition(Classes.Point(10 - GameScreenWidth div 2, 10 - GameScreenHeight div 2));
 end;
-{ @end $776694 }
+{ @end $766F34 }
 
-{ @routine $77D4E0 TfStarMap_PrepareTalkDisplay }
+{ @routine $76DD80 TfStarMap_PrepareTalkDisplay }
 procedure TfStarMap.PrepareTalkDisplay;
 begin
   FilmCameraMoving := True;
@@ -7613,9 +7614,9 @@ begin
   CaptureScreenBackground(True, 0);
   Self.ShowCursor := True;
 end;
-{ @end $77D4E0 }
+{ @end $76DD80 }
 
-{ @routine $77D57C TfStarMap_WaitForTurnOrTalk }
+{ @routine $76DE1C TfStarMap_WaitForTurnOrTalk }
 procedure TfStarMap.WaitForTurnOrTalk;
 var
   WaitResult: Cardinal;
@@ -7658,9 +7659,9 @@ begin
     WaitForTurnOrTalk;
   end;
 end;
-{ @end $77D57C }
+{ @end $76DE1C }
 
-{ @routine $77D6F0 TfStarMap_UpdateTerronTransformation }
+{ @routine $76DF90 TfStarMap_UpdateTerronTransformation }
 procedure TfStarMap.UpdateTerronTransformation;
 var Obj: TObjectSE;
 begin
@@ -7737,9 +7738,9 @@ begin
     end;
   end;
 end;
-{ @end $77D6F0 }
+{ @end $76DF90 }
 
-{ @routine $77D994 TfStarMap_TerronTransformationStarted }
+{ @routine $76E234 TfStarMap_TerronTransformationStarted }
 procedure TfStarMap.TerronTransformationStarted(Sender: TObjectGI);
 var Image: TgaiGI;
 begin
@@ -7751,9 +7752,9 @@ begin
   Image.CycleCompleteCallback := TerronTransformationFinished;
   Image.FrameAdvancedCallback := TerronTransformationFrame;
 end;
-{ @end $77D994 }
+{ @end $76E234 }
 
-{ @routine $77DA30 TfStarMap_TerronTransformationFrame }
+{ @routine $76E2D0 TfStarMap_TerronTransformationFrame }
 procedure TfStarMap.TerronTransformationFrame(Sender: TObjectGI);
 var
   Alpha: Byte;
@@ -7791,9 +7792,9 @@ begin
     end;
   end;
 end;
-{ @end $77DA30 }
+{ @end $76E2D0 }
 
-{ @routine $77DBD0 TfStarMap_TerronTransformationFinished }
+{ @routine $76E470 TfStarMap_TerronTransformationFinished }
 procedure TfStarMap.TerronTransformationFinished(Sender: TObjectGI);
 var
   Animation: TgaiGI;
@@ -7807,9 +7808,9 @@ begin
   Animation.CycleCompleteCallback := nil;
   Galaxy.TerronToStarTurn := Galaxy.TerronToStarTurn or $20000000;
 end;
-{ @end $77DBD0 }
+{ @end $76E470 }
 
-{ @routine $77DC68 TfStarMap_ExecuteUiCode }
+{ @routine $76E508 TfStarMap_ExecuteUiCode }
 procedure TfStarMap.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if MainPanel.NavigationLocked then Exit;
@@ -7822,9 +7823,9 @@ begin
   ExecuteGameplayUiCode(Block, Key);
   Galaxy.PrimeIntegrityChecksum(20007);
 end;
-{ @end $77DC68 }
+{ @end $76E508 }
 
-{ @routine $77DCF4 TfStarMap_SelectMusic }
+{ @routine $76E594 TfStarMap_SelectMusic }
 procedure TfStarMap.SelectMusic;
 begin
   if GetPlayer = nil then
@@ -7847,6 +7848,6 @@ begin
   end
   else MusicManager.RequestFadeOut;
 end;
-{ @end $77DCF4 }
+{ @end $76E594 }
 
 end.

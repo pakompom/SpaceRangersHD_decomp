@@ -21,43 +21,43 @@ type
     FreeTail: PSPathNode; // @offset 0x10
     NodeCount: Integer; // @offset 0x14  Active nodes only.
 
-    constructor Create; // @addr 0x004D92B4
-    destructor Destroy; override; // @addr 0x004D92F0
-    procedure AllocateNodeUnit; // @addr 0x004D9390 @note "Acquires 24 nodes from the shared pool; raises on allocation failure."
-    function PopFreeNode: PSPathNode; // @addr 0x004D94C0 @note "Increments NodeCount without linking into the active list. May allocate; payload is uninitialized."
-    procedure AppendNode; // @addr 0x004D95B4 @note "New node is ActiveTail; payload is uninitialized."
-    procedure AppendWaypoint(Position: TPointF; Heading: Single); // @addr 0x004D95E0
-    function InsertNodeBefore(Node: PSPathNode): PSPathNode; // @addr 0x004D9634 @note "Nil appends. Payload is uninitialized."
-    procedure RemoveNode(Node: PSPathNode); // @addr 0x004D94E8 @note "Node must belong to this path; it is recycled."
-    procedure RemoveNodeRange(FirstNode, LastNode: PSPathNode); // @addr 0x004D953C @note "Inclusive range must be ordered and belong to this path; nodes are recycled."
-    procedure Clear; // @addr 0x004D95A4 @note "Recycles active nodes into this path's free list."
-    function GetFollowingNode(Node: PSPathNode; SkipCount: Integer): PSPathNode; // @addr 0x004D9670 @note "Starts at Node.Next; nonpositive SkipCount selects that immediate successor. Node must be non-nil."
-    function FindNearestFollowingNode(Node: PSPathNode; Position: TPointF): PSPathNode; // @addr 0x004D968C @note "Excludes Node itself, which must be non-nil. Ties keep the earlier node."
-    procedure ResampleBezierRange(FirstNode, LastNode: PSPathNode; SampleCount: Integer); // @addr $4D976C @note "Uses the inclusive nodes as Bezier controls, unwraps headings, inserts samples and recycles the controls."
-    function GetLength: Single; // @addr 0x004D96E4
-    function CountNodeRangeInclusive(FirstNode, LastNode: PSPathNode): Integer; // @addr 0x004D971C @note "Returns zero for nil endpoints or when LastNode is not reachable from FirstNode."
+    constructor Create; // @addr 0x004C9944
+    destructor Destroy; override; // @addr 0x004C9980
+    procedure AllocateNodeUnit; // @addr 0x004C9A20 @note "Acquires 24 nodes from the shared pool; raises on allocation failure."
+    function PopFreeNode: PSPathNode; // @addr 0x004C9B50 @note "Increments NodeCount without linking into the active list. May allocate; payload is uninitialized."
+    procedure RemoveNode(Node: PSPathNode); // @addr 0x004C9B78 @note "Node must belong to this path; it is recycled."
+    procedure RemoveNodeRange(FirstNode: PSPathNode; LastNode: PSPathNode); // @addr 0x004C9BCC @note "Inclusive range must be ordered and belong to this path; nodes are recycled."
+    procedure Clear; // @addr 0x004C9C34 @note "Recycles active nodes into this path's free list."
+    procedure AppendNode; // @addr 0x004C9C44 @note "New node is ActiveTail; payload is uninitialized."
+    procedure AppendWaypoint(Position: TPointF; Heading: Single); // @addr 0x004C9C70
+    function InsertNodeBefore(Node: PSPathNode): PSPathNode; // @addr 0x004C9CC4 @note "Nil appends. Payload is uninitialized."
+    function GetFollowingNode(Node: PSPathNode; SkipCount: Integer): PSPathNode; // @addr 0x004C9D00 @note "Starts at Node.Next; nonpositive SkipCount selects that immediate successor. Node must be non-nil."
+    function FindNearestFollowingNode(Node: PSPathNode; Position: TPointF): PSPathNode; // @addr 0x004C9D1C @note "Excludes Node itself, which must be non-nil. Ties keep the earlier node."
+    function GetLength: Single; // @addr 0x004C9D74
+    function CountNodeRangeInclusive(FirstNode: PSPathNode; LastNode: PSPathNode): Integer; // @addr 0x004C9DAC @note "Returns zero for nil endpoints or when LastNode is not reachable from FirstNode."
+    procedure ResampleBezierRange(FirstNode: PSPathNode; LastNode: PSPathNode; SampleCount: Integer); // @addr $4C9DFC @note "Uses the inclusive nodes as Bezier controls, unwraps headings, inserts samples and recycles the controls."
   end;
 
 var
-  PathNodeHeap: Cardinal = 0; // @addr $80E774
-  PathPoolHead: PSPathNode = nil; // @addr $80E778
-  PathPoolTail: PSPathNode = nil; // @addr $80E77C
-  PathPoolLock: TCriticalSection = nil; // @addr $80E780
-  PathGrowthBlockCount: Integer = -1; // @addr $80E784
+  PathNodeHeap: Cardinal = 0; // @addr $80E744
+  PathPoolHead: PSPathNode = nil; // @addr $80E748
+  PathPoolTail: PSPathNode = nil; // @addr $80E74C
+  PathPoolLock: TCriticalSection = nil; // @addr $80E750
+  PathGrowthBlockCount: Integer = -1; // @addr $80E754
 
-procedure InitializePathNodePool; // @addr $4D9018
-procedure EnsurePathGrowthBlockSlot; // @addr $4D910C
-procedure FreePathGrowthBlocks; // @addr $4D914C
-function ReservePathGrowthBlock: Boolean; // @addr $4D91A8
-function GrowPathNodePool: Boolean; // @addr $4D91C4 @note "Native growth increments the free count before allocation and never records the allocated block in PathGrowthBlocks."
-procedure FinalizePathNodePool; // @addr $4D9254
+procedure InitializePathNodePool; // @addr $4C96A8
+procedure EnsurePathGrowthBlockSlot; // @addr $4C979C
+procedure FreePathGrowthBlocks; // @addr $4C97DC
+function ReservePathGrowthBlock: Boolean; // @addr $4C9838
+function GrowPathNodePool: Boolean; // @addr $4C9854 @note "Native growth increments the free count before allocation and never records the allocated block in PathGrowthBlocks."
+procedure FinalizePathNodePool; // @addr $4C98E4
 
 implementation
 
 // @unit-initialization $8067FC
-// @unit-finalization $4D9A9C
+// @unit-finalization $4CA12C
 
-uses EC_Mem, GR_Main, Math, SysUtils, Windows;
+uses aMyFunction, EC_Mem, GR_Main, Math, SysUtils, Windows;
 
 const
   InitialPathNodeCapacity = 200000;
@@ -65,11 +65,11 @@ const
   NodesPerPathAllocation = 24;
 
 var
-  PathInitialBlock: Pointer; // @addr $81AE08
-  PathPoolFreeCount: Integer; // @addr $81AE0C
-  PathGrowthBlocks: array of Pointer; // @addr $81AE10
+  PathInitialBlock: Pointer; // @addr $81ADB8
+  PathPoolFreeCount: Integer; // @addr $81ADBC
+  PathGrowthBlocks: array of Pointer; // @addr $81ADC0
 
-{ @routine $4D9018 InitializePathNodePool }
+{ @routine $4C96A8 InitializePathNodePool }
 procedure InitializePathNodePool;
 var Index: Integer; Node, Prev: PSPathNode;
 begin
@@ -92,9 +92,9 @@ begin
   PathPoolTail := Prev;
   PathPoolTail.Next := nil;
 end;
-{ @end $4D9018 }
+{ @end $4C96A8 }
 
-{ @routine $4D910C EnsurePathGrowthBlockSlot }
+{ @routine $4C979C EnsurePathGrowthBlockSlot }
 procedure EnsurePathGrowthBlockSlot;
 var Count: Integer;
 begin
@@ -103,9 +103,9 @@ begin
   SetLength(PathGrowthBlocks, Count + 1);
   PathGrowthBlocks[Count] := nil;
 end;
-{ @end $4D910C }
+{ @end $4C979C }
 
-{ @routine $4D914C FreePathGrowthBlocks }
+{ @routine $4C97DC FreePathGrowthBlocks }
 procedure FreePathGrowthBlocks;
 var Index: Integer;
 begin
@@ -118,9 +118,9 @@ begin
   SetLength(PathGrowthBlocks, 0);
   PathGrowthBlockCount := 0;
 end;
-{ @end $4D914C }
+{ @end $4C97DC }
 
-{ @routine $4D91A8 ReservePathGrowthBlock }
+{ @routine $4C9838 ReservePathGrowthBlock }
 function ReservePathGrowthBlock: Boolean;
 begin
   Result := False;
@@ -129,9 +129,9 @@ begin
   EnsurePathGrowthBlockSlot;
   Result := True;
 end;
-{ @end $4D91A8 }
+{ @end $4C9838 }
 
-{ @routine $4D91C4 GrowPathNodePool }
+{ @routine $4C9854 GrowPathNodePool }
 function GrowPathNodePool: Boolean;
 var Index, Count, ByteCount: Integer; Node, Prev: PSPathNode; Block: Pointer;
 begin
@@ -157,9 +157,9 @@ begin
   PathPoolTail.Next := nil;
   Result := True;
 end;
-{ @end $4D91C4 }
+{ @end $4C9854 }
 
-{ @routine $4D9254 FinalizePathNodePool }
+{ @routine $4C98E4 FinalizePathNodePool }
 procedure FinalizePathNodePool;
 begin
   FreePathGrowthBlocks;
@@ -179,17 +179,17 @@ begin
     PathPoolLock := nil;
   end;
 end;
-{ @end $4D9254 }
+{ @end $4C98E4 }
 
-{ @routine $4D92B4 TSPath_Create }
+{ @routine $4C9944 TSPath_Create }
 constructor TSPath.Create;
 begin
   inherited Create;
   AllocateNodeUnit;
 end;
-{ @end $4D92B4 }
+{ @end $4C9944 }
 
-{ @routine $4D92F0 TSPath_Destroy }
+{ @routine $4C9980 TSPath_Destroy }
 destructor TSPath.Destroy;
 begin
   Clear;
@@ -206,9 +206,9 @@ begin
   NodeCount := 0;
   inherited Destroy;
 end;
-{ @end $4D92F0 }
+{ @end $4C9980 }
 
-{ @routine $4D9390 TSPath_AllocateNodeUnit }
+{ @routine $4C9A20 TSPath_AllocateNodeUnit }
 procedure TSPath.AllocateNodeUnit;
 var Index: Integer; First, Last: PSPathNode; Count: Integer;
 begin
@@ -233,9 +233,9 @@ begin
   FreeTail := Last;
   if FreeHead = nil then FreeHead := First;
 end;
-{ @end $4D9390 }
+{ @end $4C9A20 }
 
-{ @routine $4D94C0 TSPath_PopFreeNode }
+{ @routine $4C9B50 TSPath_PopFreeNode }
 function TSPath.PopFreeNode: PSPathNode;
 var Node: PSPathNode;
 begin
@@ -246,9 +246,9 @@ begin
   Inc(NodeCount);
   Result := Node;
 end;
-{ @end $4D94C0 }
+{ @end $4C9B50 }
 
-{ @routine $4D94E8 TSPath_RemoveNode }
+{ @routine $4C9B78 TSPath_RemoveNode }
 procedure TSPath.RemoveNode(Node: PSPathNode);
 begin
   if Node.Prev <> nil then Node.Prev.Next := Node.Next;
@@ -262,9 +262,9 @@ begin
   if FreeHead = nil then FreeHead := Node;
   Dec(NodeCount);
 end;
-{ @end $4D94E8 }
+{ @end $4C9B78 }
 
-{ @routine $4D953C TSPath_RemoveNodeRange }
+{ @routine $4C9BCC TSPath_RemoveNodeRange }
 procedure TSPath.RemoveNodeRange(FirstNode, LastNode: PSPathNode);
 begin
   Dec(NodeCount, CountNodeRangeInclusive(FirstNode, LastNode));
@@ -278,16 +278,16 @@ begin
   FreeTail := LastNode;
   if FreeHead = nil then FreeHead := FirstNode;
 end;
-{ @end $4D953C }
+{ @end $4C9BCC }
 
-{ @routine $4D95A4 TSPath_Clear }
+{ @routine $4C9C34 TSPath_Clear }
 procedure TSPath.Clear;
 begin
   if ActiveHead <> nil then RemoveNodeRange(ActiveHead, ActiveTail);
 end;
-{ @end $4D95A4 }
+{ @end $4C9C34 }
 
-{ @routine $4D95B4 TSPath_AppendNode }
+{ @routine $4C9C44 TSPath_AppendNode }
 procedure TSPath.AppendNode;
 var Node: PSPathNode;
 begin
@@ -298,9 +298,9 @@ begin
   ActiveTail := Node;
   if ActiveHead = nil then ActiveHead := Node;
 end;
-{ @end $4D95B4 }
+{ @end $4C9C44 }
 
-{ @routine $4D95E0 TSPath_AppendWaypoint }
+{ @routine $4C9C70 TSPath_AppendWaypoint }
 procedure TSPath.AppendWaypoint(Position: TPointF; Heading: Single);
 var Node: PSPathNode;
 begin
@@ -313,9 +313,9 @@ begin
   Node.Position := Position;
   Node.Heading := Heading;
 end;
-{ @end $4D95E0 }
+{ @end $4C9C70 }
 
-{ @routine $4D9634 TSPath_InsertNodeBefore }
+{ @routine $4C9CC4 TSPath_InsertNodeBefore }
 function TSPath.InsertNodeBefore(Node: PSPathNode): PSPathNode;
 var NewNode: PSPathNode;
 begin
@@ -333,9 +333,9 @@ begin
   if Node = ActiveHead then ActiveHead := NewNode;
   Result := NewNode;
 end;
-{ @end $4D9634 }
+{ @end $4C9CC4 }
 
-{ @routine $4D9670 TSPath_GetFollowingNode }
+{ @routine $4C9D00 TSPath_GetFollowingNode }
 function TSPath.GetFollowingNode(Node: PSPathNode; SkipCount: Integer): PSPathNode;
 begin
   Node := Node.Next;
@@ -347,9 +347,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $4D9670 }
+{ @end $4C9D00 }
 
-{ @routine $4D968C TSPath_FindNearestFollowingNode }
+{ @routine $4C9D1C TSPath_FindNearestFollowingNode }
 function TSPath.FindNearestFollowingNode(Node: PSPathNode; Position: TPointF): PSPathNode;
 var BestDistance, Distance: Single;
 begin
@@ -363,9 +363,9 @@ begin
     Node := Node.Next;
   end;
 end;
-{ @end $4D968C }
+{ @end $4C9D1C }
 
-{ @routine $4D96E4 TSPath_GetLength }
+{ @routine $4C9D74 TSPath_GetLength }
 function TSPath.GetLength: Single;
 var Node: PSPathNode;
 begin
@@ -378,9 +378,9 @@ begin
     Node := Node.Next;
   end;
 end;
-{ @end $4D96E4 }
+{ @end $4C9D74 }
 
-{ @routine $4D971C TSPath_CountNodeRangeInclusive }
+{ @routine $4C9DAC TSPath_CountNodeRangeInclusive }
 function TSPath.CountNodeRangeInclusive(FirstNode, LastNode: PSPathNode): Integer;
 var
   Count: Integer;
@@ -405,9 +405,9 @@ begin
   end;
   Result := Count;
 end;
-{ @end $4D971C }
+{ @end $4C9DAC }
 
-{ @routine $4D976C TSPath_ResampleBezierRange }
+{ @routine $4C9DFC TSPath_ResampleBezierRange }
 procedure TSPath.ResampleBezierRange(FirstNode, LastNode: PSPathNode; SampleCount: Integer);
 var
   Coefficients: array of Double;
@@ -484,6 +484,6 @@ begin
   RemoveNodeRange(FirstNode, LastNode);
   Coefficients := nil;
 end;
-{ @end $4D976C }
+{ @end $4C9DFC }
 
 end.

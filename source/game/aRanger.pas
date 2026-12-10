@@ -5,6 +5,8 @@ interface
 uses Classes, EC_BlockPar, EC_Buf, aConst, aGalaxy, aGalaxyStruct, aItem, aNormalShip, aPlanet, aShip;
 
 type
+  PQuest = ^TQuest;
+  PPlayerOldQuest = ^TPlayerOldQuest;
   TRelationChangeMode = (
     relation_change_cap = 0, relation_change_floor = 1, relation_change_add = 2,
     relation_change_subtract = 3, relation_change_subtract_floor_20 = 4
@@ -14,7 +16,7 @@ type
   TRangerCareerCounters = array[TRangerCareer] of Byte;
 
   TRangerProgramMask = set of TProgramIndex; // @size 2 Bits 0..11 select program IDs.
-
+  {$Z4}
   TQuestTextKind = (quest_text_offer = 0, quest_text_completion = 1, quest_text_protected_ship_lost = 2); // @size 0x4
 
   TQuest = record // @size 0x24
@@ -29,7 +31,6 @@ type
     CompletionText: WideString; // @offset 0x1C
     SpecialCompletionText: WideString; // @offset 0x20  Protected ship lost after success.
   end;
-  PQuest = ^TQuest;
 
   TPlayerOldQuest = record // @size 0x10
     Planet: TPlanet; // @offset 0x00
@@ -39,10 +40,7 @@ type
     QuestType: TQuestKind; // @offset 0x0A
     QuestNumber: Word; // @offset 0x0C
   end;
-  PPlayerOldQuest = ^TPlayerOldQuest;
-  PQuestHistoryList = ^TList;
-
-  TRanger = class(TNormalShip) // @size 0x560 @methodorder source
+  TRanger = class(TNormalShip) // @size 0x560
   public
     PlaceInRating: Word; // @offset 0x510  One-based experience ranking.
     ExcludedFromRating: Boolean; // @offset 0x512  Excludes strength/title eligibility; placement sorting still assigns a position.
@@ -57,131 +55,136 @@ type
     BaseNodes: Integer; // @offset 0x52C
     ProgramCounts: array[TProgramIndex] of Integer; // @offset 0x530
 
-    destructor Destroy; override; // @addr 0x00710D4C @note "Requires registered ranger/home-planet state. Removes quests and relation-column entries, adjusts the player index and refreshes galaxy ratings."
-    procedure InitializeAtPlanet(Planet: TPlanet; InitialMoney: Integer); virtual; // @addr 0x00711240 @slot 0xD0 @note "For a fresh inherited TNormalShip instance; creates loadout, career, quests and relation entries and registers it in the galaxy."
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x00711CE8 @slot 0x00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x00711F64 @slot 0x04 @note "Creates the quest list and loads IDs for later resolution; rejects quest counts above 10000."
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x00712248 @slot 0x08 @note "Resolves quest targets by quest type and LastDockedNonPlanetLocation."
-    procedure ClearObjectReferences; override; // @addr 0x00712380 @slot 0x0C @note "Finalizes and removes quest records and clears LastDockedNonPlanetLocation after inherited reference cleanup."
-    procedure NextDay; override; // @addr 0x007123E4 @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x0071264C @slot 0x1C
-    procedure AssignWeaponTargetsInStar; override; // @addr 0x0071931C @slot 0x20
-    function GetName: WideString; override; // @addr 0x007135DC @slot 0x24
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x007135F0 @slot 0x28
-    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr 0x00713790 @slot 0x30 @note "Returns the ranger category used by ship-greeting filters."
-    function GetHomeStar: TStar; override; // @addr 0x007135D4 @slot 0x34 @note "Requires HomePlanet."
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x00713794 @slot 0x38 @note "Ties favor trader, then pirate."
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr 0x00713AEC @slot 0x3C @note "Rounded pirate career status times StrengthInBestRanger, clamped to 0..100."
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x00713B30 @slot 0x40
-    function GetEstimatedMemoryUsage: Integer; override; // @addr 0x00713DCC @slot 0x44 @note "Native estimate omits quest/program allocations."
-    procedure RefuelAtLocation; override; // @addr 0x00713F18 @slot 0x48 @note "Only buys a full refill when its positive cost is affordable."
-    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr 0x0071C5C8 @slot 0x50
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr 0x0071CB78 @slot 0x54
-    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr 0x0071D8D4 @slot 0x58
-    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x00716ADC @slot 0x60 @note "Repairs eligible installed items even without sufficient money; subtracts cost only when Money is strictly greater."
-    procedure BuildReachablePlanetQueue; override; // @addr 0x007158D8 @slot 0x64 @note "Replaces PlanetQueue; excludes LastDockedPlanet. A scripted system encountered in distance order ends the scan."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x00715A08 @slot 0x68
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr 0x00716BE4 @slot 0x80
-    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr 0x00716DF0 @slot 0x74 @note "Two female human pilots receive 100; otherwise reads the stored galaxy-indexed relation."
-    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr 0x00716E40 @slot 0x78 @note "Applies the target's Charisma to positive changes, clamps to 0..100, and may break partnership or select an enemy."
-    procedure ReactToAttack(Attacker: TShip); override; // @addr 0x00716F88 @slot 0x7C @note "Sets EnemyShip and penalizes relations with the attacking ranger or its controlling ranger."
-    procedure SelectEnemyShipInStar; override; // @addr 0x00719954 @slot 0x6C @note "May attempt extortion and assign weapon targets; preserves a prior enemy when no replacement qualifies."
-    procedure EngageEnemyShip; override; // @addr 0x00719DA8 @slot 0x70
-    function RecomputeFearState: Boolean; override; // @addr 0x007170F4 @slot 0x84 @note "Updates InFear and can replace EnemyShip; special simulation mode clears fear."
-    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr 0x0071777C @slot 0x88
-    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr 0x00718554 @slot 0x8C @note "Relation of at least 30."
-    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr 0x0071856C @slot 0x90 @note "Tests relation plus a relative-strength score against 120; used by TfTalk.RequestProtection and RequestPreserveItems."
-    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr 0x0071E334 @slot 0x94 @note "Always true."
-    function AcceptPickupDistance(Item: TItem; Distance: Double): Boolean; override; // @addr 0x0071E338 @slot 0x98
-    procedure ProcessCombatDialogue; override; // @addr 0x00719F38 @slot 0xA0
-    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr 0x00719FF8 @slot 0xA4 @note "Can reduce ship/home-planet relations and adds pirate career activity to the requester."
-    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr 0x0071A298 @slot 0xA8 @note "May execute payment and truce, or open the player's response dialogue; not a text-only query."
-    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr 0x0071AAF0 @slot 0xAC @note "Successful requests jettison cargo and establish a truce."
-    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr 0x0071B150 @slot 0xB0 @note "Acceptance transfers OfferedAmount from OtherShip to Self and establishes a truce."
-    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr 0x0071B658 @slot 0xB4 @note "May change relations/career activity even on refusal; acceptance issues a joint attack."
-    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr 0x0071C074 @slot 0xB8 @note "Calls the eligibility method, then sets PartnerShip/duration and transfers payment. Requires a ranger requester."
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr 0x0071BCB0 @slot 0xBC @note "Checks eligibility and formats refusal text; OtherShip must be a ranger. Success does not clear preexisting Response."
-    procedure RefreshCurrentStanding; override; // @addr 0x0071E3F8 @slot 0xC4
-    procedure RegisterInGalaxyRelations; // @addr 0x00711B80 @note "Appends Self and relation entries; requires an unregistered ranger with initialized lists."
-    function ProcessPendingPlayerFollowTargeting: Boolean; // @addr 0x0071349C @note "True only for the pending auto-equip branch; normal follow/weapon assignment returns false."
-    function GetCareerSimilarity(Values: TRangerCareerValues): TPercent; // @addr 0x007137D4 @ida "unsigned __int8 __userpurge $name@<al>(TRanger *Self@<eax>, unsigned int Values@<^0>);" @note "Values occupies the low three bytes of one stack slot; result is the average of 100 minus each career-distance."
-    function GetCharacterName: WideString; // @addr 0x0071383C @note "Selects the closest configured ShipCharacter profile; equal similarities retain the earlier profile."
-    function GetObjectInfoText(Instance: TObject): WideString; // @addr 0x00713BBC @note "Dispatches by object class and radar distance; unsupported objects yield unknown object."
-    function CountWingmen: Integer; // @addr 0x00713E08 @note "Counts galaxy star-list ships whose PartnerShip is Self; includes docked ships."
-    function NeedsStrengthCatchup: Boolean; // @addr 0x00713E88
-    function NeedsWealthCatchup: Boolean; // @addr 0x00713ED0 @note "Either the absolute or relative career threshold can trigger catch-up."
-    procedure SimulateUnseenProgression; // @addr 0x00713F70 @note "Can grant money, experience, equipment, awards and simulated kills; requires the unseen-day threshold, a player and unresolved Dominators."
-    procedure AddTraderCareerActivity(Amount: Byte); // @addr 0x00714AD8 @note "Saturates at 100."
-    procedure AddPirateCareerActivity(Amount: Byte); // @addr 0x00714AFC @note "Saturates at 100."
-    procedure AddWarriorCareerActivity(Amount: Byte); // @addr 0x00714B20 @note "Saturates at 100."
-    procedure ClearPendingCareerActivity; // @addr 0x00714B44
-    procedure ProcessCareerActivityAndEminentProgress; // @addr 0x00714CB4 @note "Clears pending activity even when an NPC already holds a featured title. New titles require a non-excluded ranger in the upper half of the ranking and an undefeated Coalition."
-    procedure HalveAllRangerEminentProgress(Career: TRangerCareer); // @addr 0x00715558 @note "Affects every galaxy ranger, including excluded entries."
-    function OrderBestQueuedTradePlanet: Boolean; // @addr 0x007155BC
-    function SelectBestTradePlanetFromQueue: TPlanet; // @addr 0x007155F0
-    function SelectRandomPlanetFromQueue: TPlanet; // @addr 0x007158A4 @note "Borrowed result, nil for an empty queue."
-    procedure SelectIdleFreeFlightDestination(UnusedMode: Byte); // @addr 0x00715A34 @note "The native UnusedMode comparison has no branch effect. Chooses travel toward combat opportunities only with no cargo, a gripper and a full hull."
-    function TryOrderTravelToShipTypeLocation(ShipType: TShipType): Boolean; // @addr 0x00715E38 @note "Native distant-system branch tests ships in the current system, rather than the candidate system."
-    procedure SelectNearestReachableDestination; // @addr 0x00715FB4 @note "Can follow a partner's travel order; otherwise favors short travel to a suitable planet, station or peaceful system."
-    procedure SelectAlternateReachableDestination; // @addr 0x00716390 @note "Excludes the last docked planet/station and can favor leaving their system."
-    procedure SellCargoGoods; // @addr 0x007165D4
-    procedure BuyProfitableGoods; // @addr 0x00716660
-    function FindBestQueuedSellPlanetProfitScore(Good: Byte; var BestPlanet: TPlanet; UnitCost: Double): Byte; // @addr 0x00716904 @note "Skips queue index 0. Leaves BestPlanet unchanged unless a candidate improves the score; UnitCost must be nonzero."
-    procedure ApplyIllegalGoodsTradeRelationsPenalty(TotalTradeValue: Integer); // @addr 0x00716A08
-    procedure TryOfferRansomToPursuer; // @addr 0x007174A4
-    procedure ApplyAttackReputationChanges(Victim: TShip; Severity: Double); // @addr 0x00717848 @note "Propagates reactions among nearby ships/planets; can update player achievements. Script-bound victims suppress the relation pass."
-    procedure ApplyExtortionReputationPenalty(Victim: TShip); // @addr 0x00717DDC @note "Also adds pirate career activity and improves the main pirate planet's relation."
-    procedure TryRecruitWingman; // @addr 0x00717FF8
-    procedure CheckForPartnershipBreakup; // @addr 0x007183EC
-    function ProcessPrisonAndHostileCheck: Boolean; // @addr 0x007189A8 @note "Returns whether imprisonment blocks this turn; may imprison, release or update standing."
-    procedure ChangeGlobalRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask); // @addr 0x00718AB8
-    procedure ChangeShipRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask); // @addr 0x00718C28 @note "Scope filters by ship, star or sector; nil selects all. Bulk changes skip scripted ships for which HasScriptControl is true. Masks use ShipToHullType categories and owner IDs, not TShip.TypeId."
-    procedure ChangePlanetRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; OwnerMask: TOwnerMask); // @addr 0x00718DEC @ida "void __userpurge $name(TRanger *Self@<eax>, TObject *Scope@<edx>, TRelationChangeMode Mode@<cl>, unsigned __int8 Amount@<^4>, unsigned __int8 OwnerMask@<^0>);" @note "Scope filters by planet, star or sector; nil selects all. Only coalition planets are affected. OwnerMask uses owner IDs as bits."
-    function GlobalRelationsShips(Scope: TObject; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask): Byte; // @addr 0x00719080 @note "Averages stored relations for matching ships; empty selection returns 50. A single ship uses its virtual RelationToRanger."
-    function GlobalRelationsPlanets(Scope: TObject; OwnerMask: TOwnerMask): Byte; // @addr 0x007191EC @note "Averages Coalition planets in matching stars/sectors; empty selection returns 50. A planet Scope does not narrow this native scan."
-    function GetProgramName(ProgramIndex: TProgramIndex): WideString; // @addr 0x0071C244
-    function GetProgramInfoText(ProgramIndex: TProgramIndex): WideString; // @addr 0x0071C2D8
-    function HasProgram(ProgramIndex: TProgramIndex): Boolean; // @addr 0x0071C408 @note "Does not mask or validate ProgramIndex."
-    function CountProgramsInFilter(Filter: TRangerProgramMask): Integer; // @addr 0x0071C418 @note "Sums owned quantities for bits 0..11; higher bits are ignored. Native signed 32-bit additions wrap on overflow."
-    function SelectRandomProgramIdFromFilter(Filter: TRangerProgramMask): TProgramIndex; // @addr 0x0071C448 @note "Selects an allowed ID regardless of inventory counts; deterministic system/turn seed. Empty filter returns zero after 10000 attempts."
-    function SelectProgramReward: TProgramIndex; // @addr 0x0071C4AC @note "Favors program 5 until enough copies exist; otherwise selects among IDs 6..11."
-    function GetProgramRewardCount(ProgramIndex: TProgramIndex): Integer; // @addr 0x0071C504 @note "At least one; uses galaxy seed, turn and difficulty."
-    procedure ProcessQuestTimersAndOutcomes; // @addr 0x0071E4B4
-    function CountFailedQuests(OwnerId: TOwnerId; QuestTypes: TQuestTypes): Integer; // @addr 0x0071EB48 @note "Uses player history."
-    procedure CheckQuestFailureAward(Quest: PQuest; QuestTypes: TQuestTypes); // @addr 0x0071ED6C
-    procedure TryTurnInQuests; // @addr 0x0071EDD0
-    procedure ArchiveQuest(Index: Integer); // @addr 0x0071EE0C
-    function TryTurnInAnyQuest(var ResponseText: WideString): Boolean; // @addr 0x0071EE9C
-    function TryTurnInQuest(Index: Integer; var ResponseText: WideString): Boolean; // @addr 0x0071F768
-    function GrantPlanetQuestReward(Difficulty: Integer; var ExperienceAwarded: Integer): WideString; // @addr 0x007212B0 @note "Requires CurrentPlanet. Grants an award, program, item or module plus experience and relation effects. The hidden WideString result is cleared on entry; NPC result is empty."
-    function GenerateQuestOffer(var Quest: TQuest; var ResponseText: WideString): Boolean; // @addr 0x00722228 @note "Requires CurrentPlanet."
-    function BuildQuestText(Quest: TQuest; Kind: TQuestTextKind): WideString; // @addr 0x007257EC
-    procedure PublishQuestStatus(Quest: PQuest; Outcome: Integer); // @addr 0x0072677C @note "Outcome: 0=active, positive=completed, negative=failed."
-    procedure ProcessShipDestructionQuests(Ship: TShip); // @addr 0x00726DD4
-    function HasQuestOfType(QuestType: TQuestKind): Boolean; // @addr 0x00727528
-    function ShouldKeepShipForQuests(Ship: TShip): Boolean; // @addr 0x00727564 @note "Player-only; pending history can also preserve unrelated ships."
-    procedure RefreshPlayerQuestTargets; // @addr 0x00727628 @note "Does nothing for NPC rangers."
+    destructor Destroy; override; // @addr 0x0070154C @note "Requires registered ranger/home-planet state. Removes quests and relation-column entries, adjusts the player index and refreshes galaxy ratings."
+    procedure InitializeAtPlanet(Planet: TPlanet; InitialMoney: Integer); virtual; // @addr 0x00701A40 @slot 0xD0 @note "For a fresh inherited TNormalShip instance; creates loadout, career, quests and relation entries and registers it in the galaxy."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x007024E8 @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x00702764 @slot 0x04 @note "Creates the quest list and loads IDs for later resolution; rejects quest counts above 10000."
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x00702A48 @slot 0x08 @note "Resolves quest targets by quest type and LastDockedNonPlanetLocation."
+    procedure ClearObjectReferences; override; // @addr 0x00702B80 @slot 0x0C @note "Finalizes and removes quest records and clears LastDockedNonPlanetLocation after inherited reference cleanup."
+    procedure NextDay; override; // @addr 0x00702BE4 @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x00702E4C @slot 0x1C
+    procedure AssignWeaponTargetsInStar; override; // @addr 0x00709B1C @slot 0x20
+    function GetName: WideString; override; // @addr 0x00703DDC @slot 0x24
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x00703DF0 @slot 0x28
+    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr 0x00703F90 @slot 0x30 @note "Returns the ranger category used by ship-greeting filters."
+    function GetHomeStar: TStar; override; // @addr 0x00703DD4 @slot 0x34 @note "Requires HomePlanet."
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x00703F94 @slot 0x38 @note "Ties favor trader, then pirate."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr 0x007042EC @slot 0x3C @note "Rounded pirate career status times StrengthInBestRanger, clamped to 0..100."
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x00704330 @slot 0x40
+    function GetEstimatedMemoryUsage: Integer; override; // @addr 0x007045CC @slot 0x44 @note "Native estimate omits quest/program allocations."
+    procedure RefuelAtLocation; override; // @addr 0x00704718 @slot 0x48 @note "Only buys a full refill when its positive cost is affordable."
+    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr 0x0070CDC8 @slot 0x50
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr 0x0070D378 @slot 0x54
+    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr 0x0070E0D4 @slot 0x58
+    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x007072DC @slot 0x60 @note "Repairs eligible installed items even without sufficient money; subtracts cost only when Money is strictly greater."
+    procedure BuildReachablePlanetQueue; override; // @addr 0x007060D8 @slot 0x64 @note "Replaces PlanetQueue; excludes LastDockedPlanet. A scripted system encountered in distance order ends the scan."
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x00706208 @slot 0x68
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr 0x007073E4 @slot 0x80
+    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr 0x007075F0 @slot 0x74 @note "Two female human pilots receive 100; otherwise reads the stored galaxy-indexed relation."
+    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr 0x00707640 @slot 0x78 @note "Applies the target's Charisma to positive changes, clamps to 0..100, and may break partnership or select an enemy."
+    procedure ReactToAttack(Attacker: TShip); override; // @addr 0x00707788 @slot 0x7C @note "Sets EnemyShip and penalizes relations with the attacking ranger or its controlling ranger."
+    procedure SelectEnemyShipInStar; override; // @addr 0x0070A154 @slot 0x6C @note "May attempt extortion and assign weapon targets; preserves a prior enemy when no replacement qualifies."
+    procedure EngageEnemyShip; override; // @addr 0x0070A5A8 @slot 0x70
+    function RecomputeFearState: Boolean; override; // @addr 0x007078F4 @slot 0x84 @note "Updates InFear and can replace EnemyShip; special simulation mode clears fear."
+    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr 0x00707F7C @slot 0x88
+    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr 0x00708D54 @slot 0x8C @note "Relation of at least 30."
+    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr 0x00708D6C @slot 0x90 @note "Tests relation plus a relative-strength score against 120; used by TfTalk.RequestProtection and RequestPreserveItems."
+    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr 0x0070EB34 @slot 0x94 @note "Always true."
+    function AcceptPickupDistance(Item: TItem; Distance: Double): Boolean; override; // @addr 0x0070EB38 @slot 0x98
+    procedure ProcessCombatDialogue; override; // @addr 0x0070A738 @slot 0xA0
+    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr 0x0070A7F8 @slot 0xA4 @note "Can reduce ship/home-planet relations and adds pirate career activity to the requester."
+    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr 0x0070AA98 @slot 0xA8 @note "May execute payment and truce, or open the player's response dialogue; not a text-only query."
+    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr 0x0070B2F0 @slot 0xAC @note "Successful requests jettison cargo and establish a truce."
+    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr 0x0070B950 @slot 0xB0 @note "Acceptance transfers OfferedAmount from OtherShip to Self and establishes a truce."
+    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr 0x0070BE58 @slot 0xB4 @note "May change relations/career activity even on refusal; acceptance issues a joint attack."
+    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr 0x0070C874 @slot 0xB8 @note "Calls the eligibility method, then sets PartnerShip/duration and transfers payment. Requires a ranger requester."
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr 0x0070C4B0 @slot 0xBC @note "Checks eligibility and formats refusal text; OtherShip must be a ranger. Success does not clear preexisting Response."
+    procedure RefreshCurrentStanding; override; // @addr 0x0070EBF8 @slot 0xC4
+    procedure RegisterInGalaxyRelations; // @addr 0x00702380 @note "Appends Self and relation entries; requires an unregistered ranger with initialized lists."
+    function ProcessPendingPlayerFollowTargeting: Boolean; // @addr 0x00703C9C @note "True only for the pending auto-equip branch; normal follow/weapon assignment returns false."
+    function GetCareerSimilarity(Values: TRangerCareerValues): TPercent; // @addr 0x00703FD4 @ida "unsigned __int8 __userpurge $name@<al>(TRanger *Self@<eax>, unsigned int Values@<^0>);" @note "Values occupies the low three bytes of one stack slot; result is the average of 100 minus each career-distance."
+    function GetCharacterName: WideString; // @addr 0x0070403C @note "Selects the closest configured ShipCharacter profile; equal similarities retain the earlier profile."
+    function GetObjectInfoText(Instance: TObject): WideString; // @addr 0x007043BC @note "Dispatches by object class and radar distance; unsupported objects yield unknown object."
+    function CountWingmen: Integer; // @addr 0x00704608 @note "Counts galaxy star-list ships whose PartnerShip is Self; includes docked ships."
+    function NeedsStrengthCatchup: Boolean; // @addr 0x00704688
+    function NeedsWealthCatchup: Boolean; // @addr 0x007046D0 @note "Either the absolute or relative career threshold can trigger catch-up."
+    procedure SimulateUnseenProgression; // @addr 0x00704770 @note "Can grant money, experience, equipment, awards and simulated kills; requires the unseen-day threshold, a player and unresolved Dominators."
+    procedure AddTraderCareerActivity(Amount: Byte); // @addr 0x007052D8 @note "Saturates at 100."
+    procedure AddPirateCareerActivity(Amount: Byte); // @addr 0x007052FC @note "Saturates at 100."
+    procedure AddWarriorCareerActivity(Amount: Byte); // @addr 0x00705320 @note "Saturates at 100."
+    procedure ClearPendingCareerActivity; // @addr 0x00705344
+    procedure ProcessCareerActivityAndEminentProgress; // @addr 0x007054B4 @note "Clears pending activity even when an NPC already holds a featured title. New titles require a non-excluded ranger in the upper half of the ranking and an undefeated Coalition."
+    procedure HalveAllRangerEminentProgress(Career: TRangerCareer); // @addr 0x00705D58 @note "Affects every galaxy ranger, including excluded entries."
+    function OrderBestQueuedTradePlanet: Boolean; // @addr 0x00705DBC
+    function SelectBestTradePlanetFromQueue: TPlanet; // @addr 0x00705DF0
+    function SelectRandomPlanetFromQueue: TPlanet; // @addr 0x007060A4 @note "Borrowed result, nil for an empty queue."
+    procedure SelectIdleFreeFlightDestination(UnusedMode: Byte); // @addr 0x00706234 @note "The native UnusedMode comparison has no branch effect. Chooses travel toward combat opportunities only with no cargo, a gripper and a full hull."
+    function TryOrderTravelToShipTypeLocation(ShipType: TShipType): Boolean; // @addr 0x00706638 @note "Native distant-system branch tests ships in the current system, rather than the candidate system."
+    procedure SelectNearestReachableDestination; // @addr 0x007067B4 @note "Can follow a partner's travel order; otherwise favors short travel to a suitable planet, station or peaceful system."
+    procedure SelectAlternateReachableDestination; // @addr 0x00706B90 @note "Excludes the last docked planet/station and can favor leaving their system."
+    procedure SellCargoGoods; // @addr 0x00706DD4
+    procedure BuyProfitableGoods; // @addr 0x00706E60
+    function FindBestQueuedSellPlanetProfitScore(Good: Byte; var BestPlanet: TPlanet; UnitCost: Double): Byte; // @addr 0x00707104 @note "Skips queue index 0. Leaves BestPlanet unchanged unless a candidate improves the score; UnitCost must be nonzero."
+    procedure ApplyIllegalGoodsTradeRelationsPenalty(TotalTradeValue: Integer); // @addr 0x00707208
+    procedure TryOfferRansomToPursuer; // @addr 0x00707CA4
+    procedure ApplyAttackReputationChanges(Victim: TShip; Severity: Double); // @addr 0x00708048 @note "Propagates reactions among nearby ships/planets; can update player achievements. Script-bound victims suppress the relation pass."
+    procedure ApplyExtortionReputationPenalty(Victim: TShip); // @addr 0x007085DC @note "Also adds pirate career activity and improves the main pirate planet's relation."
+    procedure TryRecruitWingman; // @addr 0x007087F8
+    procedure CheckForPartnershipBreakup; // @addr 0x00708BEC
+    function ProcessPrisonAndHostileCheck: Boolean; // @addr 0x007091A8 @note "Returns whether imprisonment blocks this turn; may imprison, release or update standing."
+    procedure ChangeGlobalRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask); // @addr 0x007092B8
+    procedure ChangeShipRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask); // @addr 0x00709428 @note "Scope filters by ship, star or sector; nil selects all. Bulk changes skip scripted ships for which HasScriptControl is true. Masks use ShipToHullType categories and owner IDs, not TShip.TypeId."
+    procedure ChangePlanetRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; OwnerMask: TOwnerMask); // @addr 0x007095EC @ida "void __userpurge $name(TRanger *Self@<eax>, TObject *Scope@<edx>, TRelationChangeMode Mode@<cl>, unsigned __int8 Amount@<^4>, unsigned __int8 OwnerMask@<^0>);" @note "Scope filters by planet, star or sector; nil selects all. Only coalition planets are affected. OwnerMask uses owner IDs as bits."
+    function GlobalRelationsShips(Scope: TObject; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask): Byte; // @addr 0x00709880 @note "Averages stored relations for matching ships; empty selection returns 50. A single ship uses its virtual RelationToRanger."
+    function GlobalRelationsPlanets(Scope: TObject; OwnerMask: TOwnerMask): Byte; // @addr 0x007099EC @note "Averages Coalition planets in matching stars/sectors; empty selection returns 50. A planet Scope does not narrow this native scan."
+    function GetProgramName(ProgramIndex: TProgramIndex): WideString; // @addr 0x0070CA44
+    function GetProgramInfoText(ProgramIndex: TProgramIndex): WideString; // @addr 0x0070CAD8
+    function HasProgram(ProgramIndex: TProgramIndex): Boolean; // @addr 0x0070CC08 @note "Does not mask or validate ProgramIndex."
+    function CountProgramsInFilter(Filter: TRangerProgramMask): Integer; // @addr 0x0070CC18 @note "Sums owned quantities for bits 0..11; higher bits are ignored. Native signed 32-bit additions wrap on overflow."
+    function SelectRandomProgramIdFromFilter(Filter: TRangerProgramMask): TProgramIndex; // @addr 0x0070CC48 @note "Selects an allowed ID regardless of inventory counts; deterministic system/turn seed. Empty filter returns zero after 10000 attempts."
+    function SelectProgramReward: TProgramIndex; // @addr 0x0070CCAC @note "Favors program 5 until enough copies exist; otherwise selects among IDs 6..11."
+    function GetProgramRewardCount(ProgramIndex: TProgramIndex): Integer; // @addr 0x0070CD04 @note "At least one; uses galaxy seed, turn and difficulty."
+    procedure ProcessQuestTimersAndOutcomes; // @addr 0x0070ECB4
+    function CountFailedQuests(OwnerId: TOwnerId; QuestTypes: TQuestTypes): Integer; // @addr 0x0070F348 @note "Uses player history."
+    procedure CheckQuestFailureAward(Quest: PQuest; QuestTypes: TQuestTypes); // @addr 0x0070F56C
+    procedure TryTurnInQuests; // @addr 0x0070F5D0
+    procedure ArchiveQuest(Index: Integer); // @addr 0x0070F60C
+    function TryTurnInAnyQuest(var ResponseText: WideString): Boolean; // @addr 0x0070F69C
+    function TryTurnInQuest(Index: Integer; var ResponseText: WideString): Boolean; // @addr 0x0070FF68
+    function GrantPlanetQuestReward(Difficulty: Integer; var ExperienceAwarded: Integer): WideString; // @addr 0x00711AB0 @note "Requires CurrentPlanet. Grants an award, program, item or module plus experience and relation effects. The hidden WideString result is cleared on entry; NPC result is empty."
+    function GenerateQuestOffer(var Quest: TQuest; var ResponseText: WideString): Boolean; // @addr 0x00712A28 @note "Requires CurrentPlanet."
+    function BuildQuestText(Quest: TQuest; Kind: TQuestTextKind): WideString; // @addr 0x00715FEC
+    procedure PublishQuestStatus(Quest: PQuest; Outcome: Integer); // @addr 0x00716F7C @note "Outcome: 0=active, positive=completed, negative=failed."
+    procedure ProcessShipDestructionQuests(Ship: TShip); // @addr 0x007175D4
+    function HasQuestOfType(QuestType: TQuestKind): Boolean; // @addr 0x00717D28
+    function ShouldKeepShipForQuests(Ship: TShip): Boolean; // @addr 0x00717D64 @note "Player-only; pending history can also preserve unrelated ships."
+    procedure RefreshPlayerQuestTargets; // @addr 0x00717E28 @note "Does nothing for NPC rangers."
   end;
 
 var
-  PendingPlayerFollowTarget: TShip = nil; // @addr 0x0080FFA0
-  PlayerAutomaticControl: Boolean = False; // @addr 0x0080FFA4  Auto-equips in the follow helper and uses NPC dialogue branches for the player.
-  PlayerEquipmentBrokenThisTurn: Boolean = False; // @addr $80FFA8 Set by equipped-item breakage; ShouldContinuePlayerTravel checks it.
-  RangerSkillBonusEvaluationWeights: array[TRangerCareer, bonus_accuracy..bonus_leadership] of Integer = (
+  PendingPlayerFollowTarget: TShip = nil; // @addr 0x0080FF70
+  PlayerAutomaticControl: Boolean = False; // @addr 0x0080FF74  Auto-equips in the follow helper and uses NPC dialogue branches for the player.
+  PlayerEquipmentBrokenThisTurn: Boolean = False; // @addr $80FF78 Set by equipped-item breakage; ShouldContinuePlayerTravel checks it.
+  RangerSkillBonusEvaluationWeights: array[TRangerCareer] of array[bonus_accuracy..bonus_leadership] of Integer = (
     (70, 70, 100, 100, 50, 50),
     (100, 80, 80, 80, 70, 50),
-    (80, 100, 100, 80, 50, 80)); // @addr $80FFAC Career, then bonus_accuracy..bonus_leadership.
-  RangerSlotBonusEvaluationWeights: array[TRangerCareer, bonus_radar_slots..bonus_afterburner_slots] of Integer = (
+    (80, 100, 100, 80, 50, 80)); // @addr $80FF7C Career, then bonus_accuracy..bonus_leadership.
+  RangerSlotBonusEvaluationWeights: array[TRangerCareer] of array[bonus_radar_slots..bonus_afterburner_slots] of Integer = (
     (150, 80, 100, 500, 100, 75, 30, 30),
     (100, 150, 150, 500, 150, 150, 30, 50),
-    (120, 120, 200, 500, 200, 100, 30, 30)); // @addr $80FFF4 Career, then bonus_radar_slots..bonus_afterburner_slots.
-  PlayerOldQuests: TList; // @addr 0x0081B900  Owned PPlayerOldQuest records.
+    (120, 120, 200, 500, 200, 100, 30, 30)); // @addr $80FFC4 Career, then bonus_radar_slots..bonus_afterburner_slots.
+  PlayerOldQuests: TList; // @addr 0x0081B8B0  Owned PPlayerOldQuest records.
+
+{$IFDEF DECOMP_METADATA}
+type
+  PQuestHistoryList = ^TList;
+{$ENDIF}
 
 implementation
 
 uses TextQuest, EC_Cache, EC_CacheBuf, aTransport, aAsteroid, aMissile, aKling, aRuins, Windows, aWarrior, aTranclucator, aPirate, SysUtils, Math, EC_Str, Achievements, Globals, GlobalsV, aMyFunction, aPlayer, aGalaxyEvent, GR_Main;
 
-{ @routine $710D4C TRanger_Destroy }
+{ @routine $70154C TRanger_Destroy }
 destructor TRanger.Destroy;
 var
   I, J, RangerIndex: Integer;
@@ -237,9 +240,9 @@ begin
   Galaxy.RefreshRangerRatingPlaces;
   inherited Destroy;
 end;
-{ @end $710D4C }
+{ @end $70154C }
 
-{ @routine $711240 TRanger_InitializeAtPlanet }
+{ @routine $701A40 TRanger_InitializeAtPlanet }
 procedure TRanger.InitializeAtPlanet(Planet: TPlanet; InitialMoney: Integer);
 var
   I, J: Integer;
@@ -249,8 +252,8 @@ var
   Ship: TShip;
   Ranger: TRanger;
 
-  // @nested $710F94 SelectName
-  procedure SelectName(Config: TBlockParEC); // @addr 0x00710F94 @note "Caller-popped static link; ranger at -4. Tries unused race/faction names and appends an ID suffix when exhausted."
+  // @nested $701794 SelectName
+  procedure SelectName(Config: TBlockParEC); // @addr 0x00701794 @note "Caller-popped static link; ranger at -4. Tries unused race/faction names and appends an ID suffix when exhausted."
   var
     Index, I, J, LastIndex, FirstIndex: Integer;
     Used: Boolean;
@@ -405,9 +408,9 @@ begin
   Quests := TList.Create;
   PrisonTermRemaining := 0;
 end;
-{ @end $711240 }
+{ @end $701A40 }
 
-{ @routine $711B80 TRanger_RegisterInGalaxyRelations }
+{ @routine $702380 TRanger_RegisterInGalaxyRelations }
 procedure TRanger.RegisterInGalaxyRelations;
 var
   Planet: TPlanet;
@@ -440,9 +443,9 @@ begin
     RangerRelations.Add(Pointer(OwnerRelations[OwnerId, Ranger.OwnerId]));
   end;
 end;
-{ @end $711B80 }
+{ @end $702380 }
 
-{ @routine $711CE8 TRanger_SaveToBuffer }
+{ @routine $7024E8 TRanger_SaveToBuffer }
 procedure TRanger.SaveToBuffer(Buffer: TBufEC);
 var
   I, Count: Integer;
@@ -488,9 +491,9 @@ begin
   for ProgramIndex := Low(ProgramCounts) to High(ProgramCounts) do Buffer.AddIntegerValue(ProgramCounts[ProgramIndex]);
   Buffer.AddBoolean(ExcludedFromRating);
 end;
-{ @end $711CE8 }
+{ @end $7024E8 }
 
-{ @routine $711F64 TRanger_LoadFromBuffer }
+{ @routine $702764 TRanger_LoadFromBuffer }
 procedure TRanger.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 var
   I, Count: Integer;
@@ -544,9 +547,9 @@ begin
     for ProgramIndex := Low(ProgramCounts) to High(ProgramCounts) do ProgramCounts[ProgramIndex] := Buffer.GetInt32;
   if LoadedSaveVersion >= 110 then ExcludedFromRating := Buffer.GetBoolean;
 end;
-{ @end $711F64 }
+{ @end $702764 }
 
-{ @routine $712248 TRanger_ResolveLoadedReferences }
+{ @routine $702A48 TRanger_ResolveLoadedReferences }
 procedure TRanger.ResolveLoadedReferences(Galaxy: TGalaxy);
 var
   I, Count: Integer;
@@ -568,9 +571,9 @@ begin
   end;
   LastDockedNonPlanetLocation := Galaxy.IdToShip(Cardinal(LastDockedNonPlanetLocation), False) as TShip;
 end;
-{ @end $712248 }
+{ @end $702A48 }
 
-{ @routine $712380 TRanger_ClearObjectReferences }
+{ @routine $702B80 TRanger_ClearObjectReferences }
 procedure TRanger.ClearObjectReferences;
 var
   I: Integer;
@@ -586,9 +589,9 @@ begin
   Quests.Clear;
   LastDockedNonPlanetLocation := nil;
 end;
-{ @end $712380 }
+{ @end $702B80 }
 
-{ @routine $7123E4 TRanger_NextDay }
+{ @routine $702BE4 TRanger_NextDay }
 procedure TRanger.NextDay;
 begin
   inherited NextDay;
@@ -620,9 +623,9 @@ begin
     end;
   end;
 end;
-{ @end $7123E4 }
+{ @end $702BE4 }
 
-{ @routine $71264C TRanger_NextDayLogic }
+{ @routine $702E4C TRanger_NextDayLogic }
 procedure TRanger.NextDayLogic;
 var
   Location: TPlanet;
@@ -728,12 +731,12 @@ begin
       if PartnerShip <> nil then
       begin
         if PartnerShip.CurrentStar = CurrentStar then SelectAlternateReachableDestination
-        else if (PartnerShip.CurrentStar.ControlFaction = faction_coalition) and (PartnerShip.CurrentStar.Status.CustomFaction = '') then
+        else if (PartnerShip.CurrentStar.ControlFaction = faction_coalition) and (PartnerShip.CurrentStar.Status.HostileFaction = '') then
         begin
           if (PartnerShip.Order = order_jump) and (PartnerShip.OrderTarget is TStar) and
             (PartnerShip.OrderTarget <> CurrentStar) and (PartnerShip.OrderTarget <> PartnerShip.CurrentStar) and
             ((PartnerShip.OrderTarget as TStar).ControlFaction = faction_coalition) and
-            ((PartnerShip.OrderTarget as TStar).Status.CustomFaction = '') then
+            ((PartnerShip.OrderTarget as TStar).Status.HostileFaction = '') then
           begin
             OrderJump(PartnerShip.OrderTarget as TStar, True);
             Exit;
@@ -827,9 +830,9 @@ begin
     end;
   end;
 end;
-{ @end $71264C }
+{ @end $702E4C }
 
-{ @routine $71349C TRanger_ProcessPendingPlayerFollowTargeting }
+{ @routine $703C9C TRanger_ProcessPendingPlayerFollowTargeting }
 function TRanger.ProcessPendingPlayerFollowTargeting: Boolean;
 var
   I: Integer;
@@ -860,23 +863,23 @@ begin
   end;
   Result := False;
 end;
-{ @end $71349C }
+{ @end $703C9C }
 
-{ @routine $7135D4 TRanger_GetHomeStar }
+{ @routine $703DD4 TRanger_GetHomeStar }
 function TRanger.GetHomeStar: TStar;
 begin
   Result := HomePlanet.CurrentStar;
 end;
-{ @end $7135D4 }
+{ @end $703DD4 }
 
-{ @routine $7135DC TRanger_GetName }
+{ @routine $703DDC TRanger_GetName }
 function TRanger.GetName: WideString;
 begin
   Result := Name;
 end;
-{ @end $7135DC }
+{ @end $703DDC }
 
-{ @routine $7135F0 TRanger_GetFullName }
+{ @routine $703DF0 TRanger_GetFullName }
 function TRanger.GetFullName(const Separator: WideString): WideString;
 var
   Path, Text: WideString;
@@ -891,16 +894,16 @@ begin
     if Text <> '' then Result := Text + Separator + Name else Result := Name;
   end;
 end;
-{ @end $7135F0 }
+{ @end $703DF0 }
 
-{ @routine $713790 TRanger_GetGreetingShipCategory }
+{ @routine $703F90 TRanger_GetGreetingShipCategory }
 function TRanger.GetGreetingShipCategory: TGreetingShipCategory;
 begin
   Result := greeting_ship_ranger;
 end;
-{ @end $713790 }
+{ @end $703F90 }
 
-{ @routine $713794 TRanger_GetDominantCareer }
+{ @routine $703F94 TRanger_GetDominantCareer }
 function TRanger.GetDominantCareer: TRangerCareer;
 var
   Maximum: Integer;
@@ -910,9 +913,9 @@ begin
   else if Maximum = CareerStatus[career_pirate] then Result := career_pirate
   else Result := career_warrior;
 end;
-{ @end $713794 }
+{ @end $703F94 }
 
-{ @routine $7137D4 TRanger_GetCareerSimilarity }
+{ @routine $703FD4 TRanger_GetCareerSimilarity }
 function TRanger.GetCareerSimilarity(Values: TRangerCareerValues): TPercent;
 var
   TraderSimilarity, PirateSimilarity, WarriorSimilarity: Integer;
@@ -922,9 +925,9 @@ begin
   WarriorSimilarity := 100 - Abs(CareerStatus[career_warrior] - Values[career_warrior]);
   Result := (TraderSimilarity + PirateSimilarity + WarriorSimilarity) div 3;
 end;
-{ @end $7137D4 }
+{ @end $703FD4 }
 
-{ @routine $71383C TRanger_GetCharacterName }
+{ @routine $70403C TRanger_GetCharacterName }
 function TRanger.GetCharacterName: WideString;
 var
   I, Best: Integer;
@@ -949,16 +952,16 @@ begin
     end;
   end;
 end;
-{ @end $71383C }
+{ @end $70403C }
 
-{ @routine $713AEC TRanger_GetStrengthScaledPirateStatus }
+{ @routine $7042EC TRanger_GetStrengthScaledPirateStatus }
 function TRanger.GetStrengthScaledPirateStatus: TPercent;
 begin
   Result := Round(RemapClamped(CareerStatus[career_pirate] * StrengthInBestRanger, 0.0, 100.0, 0.0, 100.0));
 end;
-{ @end $713AEC }
+{ @end $7042EC }
 
-{ @routine $713B30 TRanger_GetDesiredCargoFreeSpace }
+{ @routine $704330 TRanger_GetDesiredCargoFreeSpace }
 function TRanger.GetDesiredCargoFreeSpace: Integer;
 begin
   case PreferredCareer of
@@ -968,9 +971,9 @@ begin
   else Result := 50;
   end;
 end;
-{ @end $713B30 }
+{ @end $704330 }
 
-{ @routine $713BBC TRanger_GetObjectInfoText }
+{ @routine $7043BC TRanger_GetObjectInfoText }
 function TRanger.GetObjectInfoText(Instance: TObject): WideString;
 begin
   if Instance is TStar then Result := (Instance as TStar).Name
@@ -995,18 +998,18 @@ begin
   end
   else Result := 'unknown object';
 end;
-{ @end $713BBC }
+{ @end $7043BC }
 
-{ @routine $713DCC TRanger_GetEstimatedMemoryUsage }
+{ @routine $7045CC TRanger_GetEstimatedMemoryUsage }
 function TRanger.GetEstimatedMemoryUsage: Integer;
 begin
   Result := inherited GetEstimatedMemoryUsage;
   Result := Result + RangerRelations.InstanceSize + RangerRelations.Count * 4;
   Result := Result + Length(Name) * 2;
 end;
-{ @end $713DCC }
+{ @end $7045CC }
 
-{ @routine $713E08 TRanger_CountWingmen }
+{ @routine $704608 TRanger_CountWingmen }
 function TRanger.CountWingmen: Integer;
 var
   I, J: Integer;
@@ -1024,25 +1027,25 @@ begin
     end;
   end;
 end;
-{ @end $713E08 }
+{ @end $704608 }
 
-{ @routine $713E88 TRanger_NeedsStrengthCatchup }
+{ @routine $704688 TRanger_NeedsStrengthCatchup }
 function TRanger.NeedsStrengthCatchup: Boolean;
 begin
   Result := (Strength / Galaxy.AverageRangerStrength < CareerTuning[PreferredCareer].MinimumStrengthToAverageRatio) or
     (StrengthInBestRanger < CareerTuning[PreferredCareer].MinimumStrengthToBestRatio);
 end;
-{ @end $713E88 }
+{ @end $704688 }
 
-{ @routine $713ED0 TRanger_NeedsWealthCatchup }
+{ @routine $7046D0 TRanger_NeedsWealthCatchup }
 function TRanger.NeedsWealthCatchup: Boolean;
 begin
   Result := (Wealth / Galaxy.AverageRangerCapital < CareerTuning[PreferredCareer].MinimumWealthToAverageRatio) or
     (WealthInBestRanger < CareerTuning[PreferredCareer].MinimumWealthToBestRatio);
 end;
-{ @end $713ED0 }
+{ @end $7046D0 }
 
-{ @routine $713F18 TRanger_RefuelAtLocation }
+{ @routine $704718 TRanger_RefuelAtLocation }
 procedure TRanger.RefuelAtLocation;
 begin
   if (GetFuelTanks <> nil) and (GetFullRefuelCost > 0) and (GetFullRefuelCost <= Money) then
@@ -1051,9 +1054,9 @@ begin
     GetFuelTanks.Fuel := GetFuelTanks.Capacity;
   end;
 end;
-{ @end $713F18 }
+{ @end $704718 }
 
-{ @routine $713F70 TRanger_SimulateUnseenProgression }
+{ @routine $704770 TRanger_SimulateUnseenProgression }
 procedure TRanger.SimulateUnseenProgression;
 var Award: Byte;
 begin
@@ -1152,49 +1155,49 @@ begin
       (((GetPlayer.StrengthInBestRanger > 0.9) and (StrengthInBestRanger < 0.7)) or (StrengthInBestRanger < 0.3)) then GenerateExtraWeapon;
   end;
 end;
-{ @end $713F70 }
+{ @end $704770 }
 
-{ @routine $714AD8 TRanger_AddTraderCareerActivity }
+{ @routine $7052D8 TRanger_AddTraderCareerActivity }
 procedure TRanger.AddTraderCareerActivity(Amount: Byte);
 begin
   if Cardinal(PendingCareerActivity[career_trader]) + Amount < 100 then Inc(PendingCareerActivity[career_trader], Amount)
   else PendingCareerActivity[career_trader] := 100;
 end;
-{ @end $714AD8 }
+{ @end $7052D8 }
 
-{ @routine $714AFC TRanger_AddPirateCareerActivity }
+{ @routine $7052FC TRanger_AddPirateCareerActivity }
 procedure TRanger.AddPirateCareerActivity(Amount: Byte);
 begin
   if Cardinal(PendingCareerActivity[career_pirate]) + Amount < 100 then Inc(PendingCareerActivity[career_pirate], Amount)
   else PendingCareerActivity[career_pirate] := 100;
 end;
-{ @end $714AFC }
+{ @end $7052FC }
 
-{ @routine $714B20 TRanger_AddWarriorCareerActivity }
+{ @routine $705320 TRanger_AddWarriorCareerActivity }
 procedure TRanger.AddWarriorCareerActivity(Amount: Byte);
 begin
   if Cardinal(PendingCareerActivity[career_warrior]) + Amount < 100 then Inc(PendingCareerActivity[career_warrior], Amount)
   else PendingCareerActivity[career_warrior] := 100;
 end;
-{ @end $714B20 }
+{ @end $705320 }
 
-{ @routine $714B44 TRanger_ClearPendingCareerActivity }
+{ @routine $705344 TRanger_ClearPendingCareerActivity }
 procedure TRanger.ClearPendingCareerActivity;
 begin
   PendingCareerActivity[career_trader] := 0;
   PendingCareerActivity[career_pirate] := 0;
   PendingCareerActivity[career_warrior] := 0;
 end;
-{ @end $714B44 }
+{ @end $705344 }
 
-{ @routine $714CB4 TRanger_ProcessCareerActivityAndEminentProgress }
+{ @routine $7054B4 TRanger_ProcessCareerActivityAndEminentProgress }
 procedure TRanger.ProcessCareerActivityAndEminentProgress;
 var
   Delta: Integer;
   Text: WideString;
   Amount: Integer;
-  // @nested $714B5C IncreaseRangerCareerAxis
-  procedure IncreaseRangerCareerAxis(var Selected, OtherA, OtherB: TPercent; Amount: Integer); // @addr 0x00714B5C @calls "0x00714DE3,0x00714E83,0x00714FE1,0x00715081,0x007151DD,0x00715280" @ida "void __usercall $name(unsigned __int8 *Selected@<eax>, unsigned __int8 *OtherA@<edx>, unsigned __int8 *OtherB@<ecx>, int Amount@<^0>, void *ParentFrame@<^4>);" @stackpop 0x4 @note "Raises Selected up to 100 and proportionally reduces the other axes when needed."
+  // @nested $70535C IncreaseRangerCareerAxis
+  procedure IncreaseRangerCareerAxis(var Selected, OtherA, OtherB: TPercent; Amount: Integer); // @addr 0x0070535C @calls "0x007055E3,0x00705683,0x007057E1,0x00705881,0x007059DD,0x00705A80" @ida "void __usercall $name(unsigned __int8 *Selected@<eax>, unsigned __int8 *OtherA@<edx>, unsigned __int8 *OtherB@<ecx>, int Amount@<^0>, void *ParentFrame@<^4>);" @stackpop 0x4 @note "Raises Selected up to 100 and proportionally reduces the other axes when needed."
   var
     Smaller, Larger: PByte;
     Reduction, SmallReduction, LargeReduction: Integer;
@@ -1331,9 +1334,9 @@ begin
   end;
   ClearPendingCareerActivity;
 end;
-{ @end $714CB4 }
+{ @end $7054B4 }
 
-{ @routine $715558 TRanger_HalveAllRangerEminentProgress }
+{ @routine $705D58 TRanger_HalveAllRangerEminentProgress }
 procedure TRanger.HalveAllRangerEminentProgress(Career: TRangerCareer);
 var
   I: Integer;
@@ -1345,9 +1348,9 @@ begin
     Ranger.EminentProgress[Career] := Round(Ranger.EminentProgress[Career] * 0.5);
   end;
 end;
-{ @end $715558 }
+{ @end $705D58 }
 
-{ @routine $7155BC TRanger_OrderBestQueuedTradePlanet }
+{ @routine $705DBC TRanger_OrderBestQueuedTradePlanet }
 function TRanger.OrderBestQueuedTradePlanet: Boolean;
 var
   Planet: TPlanet;
@@ -1361,9 +1364,9 @@ begin
   end
   else Result := False;
 end;
-{ @end $7155BC }
+{ @end $705DBC }
 
-{ @routine $7155F0 TRanger_SelectBestTradePlanetFromQueue }
+{ @routine $705DF0 TRanger_SelectBestTradePlanetFromQueue }
 function TRanger.SelectBestTradePlanetFromQueue: TPlanet;
 var
   Good: Byte;
@@ -1404,17 +1407,17 @@ begin
   end;
   Result := BestPlanet;
 end;
-{ @end $7155F0 }
+{ @end $705DF0 }
 
-{ @routine $7158A4 TRanger_SelectRandomPlanetFromQueue }
+{ @routine $7060A4 TRanger_SelectRandomPlanetFromQueue }
 function TRanger.SelectRandomPlanetFromQueue: TPlanet;
 begin
   if PlanetQueue.Count > 0 then Result := PlanetQueue[NextRandomIntRange(0, PlanetQueue.Count - 1, RandomState)]
   else Result := nil;
 end;
-{ @end $7158A4 }
+{ @end $7060A4 }
 
-{ @routine $7158D8 TRanger_BuildReachablePlanetQueue }
+{ @routine $7060D8 TRanger_BuildReachablePlanetQueue }
 procedure TRanger.BuildReachablePlanetQueue;
 var
   I, J: Integer;
@@ -1430,7 +1433,7 @@ begin
     Star := CurrentStar.StarDistances[I].Star as TStar;
     if (I > 0) and (CurrentStar.StarDistances[I].Distance > JumpRange) then Break;
     if Star.Constellation.Id = 20 then Continue;
-    if Star.Status.CustomFaction <> '' then Exit;
+    if Star.Status.HostileFaction <> '' then Exit;
     for J := 0 to Star.Planets.Count - 1 do
     begin
       Planet := Star.Planets[J];
@@ -1439,16 +1442,16 @@ begin
     end;
   end;
 end;
-{ @end $7158D8 }
+{ @end $7060D8 }
 
-{ @routine $715A08 TRanger_CanQueueReachablePlanet }
+{ @routine $706208 TRanger_CanQueueReachablePlanet }
 function TRanger.CanQueueReachablePlanet(Planet: TPlanet): Boolean;
 begin
   Result := (Planet.OwnerId <> owner_dominator) and (InFear or (Planet.GetRelationLevelToShip(Self) > relation_level_hostile));
 end;
-{ @end $715A08 }
+{ @end $706208 }
 
-{ @routine $715A34 TRanger_SelectIdleFreeFlightDestination }
+{ @routine $706234 TRanger_SelectIdleFreeFlightDestination }
 procedure TRanger.SelectIdleFreeFlightDestination(UnusedMode: Byte);
 const
   CoalitionShipTypes = [ship_ranger..ship_tranclucator];
@@ -1526,9 +1529,9 @@ begin
     end;
   if NextStar <> nil then OrderJump(NextStar, False);
 end;
-{ @end $715A34 }
+{ @end $706234 }
 
-{ @routine $715E38 TRanger_TryOrderTravelToShipTypeLocation }
+{ @routine $706638 TRanger_TryOrderTravelToShipTypeLocation }
 function TRanger.TryOrderTravelToShipTypeLocation(ShipType: TShipType): Boolean;
 var
   I, J: Integer;
@@ -1569,9 +1572,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $715E38 }
+{ @end $706638 }
 
-{ @routine $715FB4 TRanger_SelectNearestReachableDestination }
+{ @routine $7067B4 TRanger_SelectNearestReachableDestination }
 procedure TRanger.SelectNearestReachableDestination;
 var
   I: Integer;
@@ -1602,7 +1605,7 @@ begin
       else if PartnerShip.Order = order_jump then
       begin
         Star := PartnerShip.OrderTarget as TStar;
-        if (Star.ControlFaction = faction_coalition) and (Star.Status.CustomFaction = '') then
+        if (Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = '') then
         begin
           OrderJump(Star, False);
           Exit;
@@ -1660,7 +1663,7 @@ begin
   begin
     if CurrentStar.StarDistances[I].Distance > JumpRange then Break;
     Star := CurrentStar.StarDistances[I].Star as TStar;
-    if (Star.ControlFaction <> faction_dominators) and (Star.Constellation.Id <> 20) and (Star.Status.CustomFaction = '') then
+    if (Star.ControlFaction <> faction_dominators) and (Star.Constellation.Id <> 20) and (Star.Status.HostileFaction = '') then
     begin
       Turns := EstimateTravelTurnsToObject(Star);
       if BestTurns > Turns then
@@ -1675,9 +1678,9 @@ begin
     else if BestTarget is TShip then OrderLanding(BestTarget, False)
     else if BestTarget is TStar then OrderJump(BestTarget as TStar, False);
 end;
-{ @end $715FB4 }
+{ @end $7067B4 }
 
-{ @routine $716390 TRanger_SelectAlternateReachableDestination }
+{ @routine $706B90 TRanger_SelectAlternateReachableDestination }
 procedure TRanger.SelectAlternateReachableDestination;
 var
   I: Integer;
@@ -1734,7 +1737,7 @@ begin
   begin
     if CurrentStar.StarDistances[I].Distance > JumpRange then Break;
     Star := CurrentStar.StarDistances[I].Star as TStar;
-    if (Star.ControlFaction <> faction_dominators) and (Star.Constellation.Id <> 20) and (Star.Status.CustomFaction = '') then
+    if (Star.ControlFaction <> faction_dominators) and (Star.Constellation.Id <> 20) and (Star.Status.HostileFaction = '') then
     begin
       Turns := EstimateTravelTurnsToObject(Star) - LeavingBonus;
       if BestTurns > Turns then
@@ -1749,9 +1752,9 @@ begin
     else if BestTarget is TShip then OrderLanding(BestTarget, False)
     else if BestTarget is TStar then OrderJump(BestTarget as TStar, False);
 end;
-{ @end $716390 }
+{ @end $706B90 }
 
-{ @routine $7165D4 TRanger_SellCargoGoods }
+{ @routine $706DD4 TRanger_SellCargoGoods }
 procedure TRanger.SellCargoGoods;
 var
   Good: Byte;
@@ -1767,9 +1770,9 @@ begin
     end;
   RefreshDerivedStats(True);
 end;
-{ @end $7165D4 }
+{ @end $706DD4 }
 
-{ @routine $716660 TRanger_BuyProfitableGoods }
+{ @routine $706E60 TRanger_BuyProfitableGoods }
 procedure TRanger.BuyProfitableGoods;
 var
   Good, BestGood: Byte;
@@ -1805,9 +1808,9 @@ begin
     RefreshDerivedStats(True);
   end;
 end;
-{ @end $716660 }
+{ @end $706E60 }
 
-{ @routine $716904 TRanger_FindBestQueuedSellPlanetProfitScore }
+{ @routine $707104 TRanger_FindBestQueuedSellPlanetProfitScore }
 function TRanger.FindBestQueuedSellPlanetProfitScore(Good: Byte; var BestPlanet: TPlanet; UnitCost: Double): Byte;
 var
   I: Integer;
@@ -1829,9 +1832,9 @@ begin
     end;
   end;
 end;
-{ @end $716904 }
+{ @end $707104 }
 
-{ @routine $716A08 TRanger_ApplyIllegalGoodsTradeRelationsPenalty }
+{ @routine $707208 TRanger_ApplyIllegalGoodsTradeRelationsPenalty }
 procedure TRanger.ApplyIllegalGoodsTradeRelationsPenalty(TotalTradeValue: Integer);
 begin
   if CurrentPlanet <> nil then
@@ -1842,9 +1845,9 @@ begin
     else if NextRandomUnitFloat(RandomState) < 0.2 then AddPirateCareerActivity(4);
   end;
 end;
-{ @end $716A08 }
+{ @end $707208 }
 
-{ @routine $716ADC TRanger_RepairBrokenEquipmentAtLocation }
+{ @routine $7072DC TRanger_RepairBrokenEquipmentAtLocation }
 procedure TRanger.RepairBrokenEquipmentAtLocation;
 var
   I, Cost: Integer;
@@ -1875,9 +1878,9 @@ begin
       end;
     end;
 end;
-{ @end $716ADC }
+{ @end $7072DC }
 
-{ @routine $716BE4 TRanger_RelationToNonRanger }
+{ @routine $7073E4 TRanger_RelationToNonRanger }
 function TRanger.RelationToNonRanger(Ship: TShip): Byte;
 begin
   if (CurrentStanding = standing_coalition_active) and (Ship.CurrentStanding = standing_pirate_military) then
@@ -1917,17 +1920,17 @@ begin
     else Result := 100;
   end;
 end;
-{ @end $716BE4 }
+{ @end $7073E4 }
 
-{ @routine $716DF0 TRanger_RelationToRanger }
+{ @routine $7075F0 TRanger_RelationToRanger }
 function TRanger.RelationToRanger(Ranger: Pointer): Byte;
 begin
   if IsFemaleHumanPilot and TShip(Ranger).IsFemaleHumanPilot then Result := 100
   else Result := Byte(RangerRelations[Galaxy.Rangers.IndexOf(TObject(Ranger) as TRanger)]);
 end;
-{ @end $716DF0 }
+{ @end $7075F0 }
 
-{ @routine $716E40 TRanger_ChangeRelationToRanger }
+{ @routine $707640 TRanger_ChangeRelationToRanger }
 procedure TRanger.ChangeRelationToRanger(Ranger: Pointer; Amount: Integer);
 var
   Relation: Byte;
@@ -1955,9 +1958,9 @@ begin
       GR_Main.CCInterface.SetTamperDetected(True);
   end;
 end;
-{ @end $716E40 }
+{ @end $707640 }
 
-{ @routine $716F88 TRanger_ReactToAttack }
+{ @routine $707788 TRanger_ReactToAttack }
 procedure TRanger.ReactToAttack(Attacker: TShip);
 begin
   EnemyShip := Attacker;
@@ -1968,9 +1971,9 @@ begin
   if (Attacker is TTranclucator) and (TTranclucator(Attacker).OwnerShip <> nil) and (TTranclucator(Attacker).OwnerShip.TypeId = ship_ranger) then
     ChangeRelationToRanger(TTranclucator(Attacker).OwnerShip, Round(RemapClamped(GetHull.HullPoints, GetHull.Weight * 0.5, GetHull.Weight, -80, -20)));
 end;
-{ @end $716F88 }
+{ @end $707788 }
 
-{ @routine $7170F4 TRanger_RecomputeFearState }
+{ @routine $7078F4 TRanger_RecomputeFearState }
 function TRanger.RecomputeFearState: Boolean;
 var
   I, AttackerCount: Integer;
@@ -2030,9 +2033,9 @@ begin
     GetPlayer.InNormalSpace and OrderAbsolute then Result := False;
   InFear := Result;
 end;
-{ @end $7170F4 }
+{ @end $7078F4 }
 
-{ @routine $7174A4 TRanger_TryOfferRansomToPursuer }
+{ @routine $707CA4 TRanger_TryOfferRansomToPursuer }
 procedure TRanger.TryOfferRansomToPursuer;
 var
   Text: WideString;
@@ -2056,9 +2059,9 @@ begin
       if Accepted and RecomputeFearState then TryOfferRansomToPursuer;
     end;
 end;
-{ @end $7174A4 }
+{ @end $707CA4 }
 
-{ @routine $71777C TRanger_AcceptsRansomDemandFrom }
+{ @routine $707F7C TRanger_AcceptsRansomDemandFrom }
 function TRanger.AcceptsRansomDemandFrom(Ship: TShip): Boolean;
 var
   LicenseFactor: Single;
@@ -2068,9 +2071,9 @@ begin
   Result := ((80 * LicenseFactor > GetHullIntegrityPercent) and
     (1 * LicenseFactor > ChanceToWin(Ship) + Aggression * 0.005)) or (0.2 * LicenseFactor > ChanceToWin(Ship));
 end;
-{ @end $71777C }
+{ @end $707F7C }
 
-{ @routine $717848 TRanger_ApplyAttackReputationChanges }
+{ @routine $708048 TRanger_ApplyAttackReputationChanges }
 procedure TRanger.ApplyAttackReputationChanges(Victim: TShip; Severity: Double);
 var
   I, J, LastStar: Integer;
@@ -2115,7 +2118,7 @@ begin
         if (Ship <> Victim) and not Ship.IsHullDestroyed and (Ship.TypeId in [ship_ranger..ship_pirate]) then
           Ship.ChangeRelationToRanger(Self, Round((50 - Ship.RelationToShip(Victim)) * Effect));
       end;
-      if Star.Status.CustomFaction = '' then
+      if Star.Status.HostileFaction = '' then
         for J := 0 to Star.Planets.Count - 1 do
         begin
           Planet := Star.Planets[J];
@@ -2132,12 +2135,12 @@ begin
   if (Galaxy.CoalitionDefeatedTurn <> 0) and (CurrentStar.Battle = 0) then Effect := 0.2 * Effect;
   if MainPiratePlanet <> nil then
     MainPiratePlanet.ChangeRelationToRanger(Self, Round((50 - MainPiratePlanet.RelationToShip(Victim)) * Effect));
-  if (Victim.HomePlanet <> nil) and Victim.HomePlanet.IsCoalitionOwned and (Victim.HomePlanet.CurrentStar.Status.CustomFaction = '') then
+  if (Victim.HomePlanet <> nil) and Victim.HomePlanet.IsCoalitionOwned and (Victim.HomePlanet.CurrentStar.Status.HostileFaction = '') then
     Victim.HomePlanet.ChangeRelationToRanger(Self, Round((50 - Victim.HomePlanet.RelationToShip(Victim)) / 2));
 end;
-{ @end $717848 }
+{ @end $708048 }
 
-{ @routine $717DDC TRanger_ApplyExtortionReputationPenalty }
+{ @routine $7085DC TRanger_ApplyExtortionReputationPenalty }
 procedure TRanger.ApplyExtortionReputationPenalty(Victim: TShip);
 var
   I, J, LastStar, Activity: Integer;
@@ -2153,7 +2156,7 @@ begin
   begin
     Star := CurrentStar.StarDistances[I].Star as TStar;
     if (Star.ControlFaction <> faction_coalition) and (Star.Battle = 0) then Continue;
-    if (Star.Status.CustomFaction <> '') and (Star.Battle = 0) then Continue;
+    if (Star.Status.HostileFaction <> '') and (Star.Battle = 0) then Continue;
     Effect := RemapClamped(I, 0, LastStar, 0.3, 0.05);
     if GetPlayer <> Self then Effect := 0.1 * Effect;
     for J := 0 to Star.Ships.Count - 1 do
@@ -2172,9 +2175,9 @@ begin
   end;
   if MainPiratePlanet <> nil then MainPiratePlanet.ChangeRelationToRanger(Self, 1);
 end;
-{ @end $717DDC }
+{ @end $7085DC }
 
-{ @routine $717FF8 TRanger_TryRecruitWingman }
+{ @routine $7087F8 TRanger_TryRecruitWingman }
 procedure TRanger.TryRecruitWingman;
 var
   I, Offers, MaxDistance, Amount: Integer;
@@ -2214,14 +2217,14 @@ begin
     end;
   end;
 end;
-{ @end $717FF8 }
+{ @end $7087F8 }
 
-{ @routine $7183EC TRanger_CheckForPartnershipBreakup }
+{ @routine $708BEC TRanger_CheckForPartnershipBreakup }
 procedure TRanger.CheckForPartnershipBreakup;
 var
   Leader: TShip;
-  // @nested $71834C CanNotifyPartner
-  function CanNotifyPartner: Boolean; // @addr $71834C @calls "0x00718412,0x0071847C,0x007184FC" @ida "unsigned __int8 __usercall $name@<al>(void *ParentFrame@<^0>);" @stackpop 0 @note "Nested in the partnership check; caller-popped static link."
+  // @nested $708B4C CanNotifyPartner
+  function CanNotifyPartner: Boolean; // @addr $708B4C @calls "0x00708C12,0x00708C7C,0x00708CFC" @ida "unsigned __int8 __usercall $name@<al>(void *ParentFrame@<^0>);" @stackpop 0 @note "Nested in the partnership check; caller-popped static link."
   begin
     if (CurrentStar <> PartnerShip.CurrentStar) or not InNormalSpace or not PartnerShip.InNormalSpace then
     begin
@@ -2274,31 +2277,31 @@ begin
     NotifyPartnerRebellion(Leader);
   end;
 end;
-{ @end $7183EC }
+{ @end $708BEC }
 
-{ @routine $718554 TRanger_TrustsAttackRequester }
+{ @routine $708D54 TRanger_TrustsAttackRequester }
 function TRanger.TrustsAttackRequester(Ship: TShip): Boolean;
 begin
   Result := RelationToShip(Ship) >= RelationNormalMin;
 end;
-{ @end $718554 }
+{ @end $708D54 }
 
-{ @routine $71856C TRanger_AcceptsAppealFrom }
+{ @routine $708D6C TRanger_AcceptsAppealFrom }
 function TRanger.AcceptsAppealFrom(Ship: TShip): Boolean;
 begin
   Result := RelationToShip(Ship) +
     RemapClamped(Ship.Strength, 0.9 * Strength, Strength * 3.0, 0.0, 100.0) > 120.0;
 end;
-{ @end $71856C }
+{ @end $708D6C }
 
-{ @routine $7189A8 TRanger_ProcessPrisonAndHostileCheck }
+{ @routine $7091A8 TRanger_ProcessPrisonAndHostileCheck }
 function TRanger.ProcessPrisonAndHostileCheck: Boolean;
 var
   I: Integer;
   Warrior: TShip;
 
-  // @nested $7185FC Imprison
-  procedure Imprison; // @addr 0x007185FC @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ranger -4, blocked-turn output -5. Female human pilots have their resulting prison term cleared."
+  // @nested $708DFC Imprison
+  procedure Imprison; // @addr 0x00708DFC @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ranger -4, blocked-turn output -5. Female human pilots have their resulting prison term cleared."
   var
     I: Integer;
     Ship: TShip;
@@ -2383,21 +2386,21 @@ begin
       end;
   end;
 end;
-{ @end $7189A8 }
+{ @end $7091A8 }
 
-{ @routine $718AB8 TRanger_ChangeGlobalRelations }
+{ @routine $7092B8 TRanger_ChangeGlobalRelations }
 procedure TRanger.ChangeGlobalRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask);
 begin
   ChangeShipRelations(Scope, Mode, Amount, HullTypeMask, OwnerMask);
   ChangePlanetRelations(Scope, Mode, Amount, OwnerMask);
 end;
-{ @end $718AB8 }
+{ @end $7092B8 }
 
-{ @routine $718C28 TRanger_ChangeShipRelations }
+{ @routine $709428 TRanger_ChangeShipRelations }
 procedure TRanger.ChangeShipRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask);
 var Previous: Byte; Ship: TShip; RangerIndex, I, J: Integer; Star: TStar;
-  // @nested $718AFC ApplyToShip
-  procedure ApplyToShip; // @addr 0x00718AFC @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; mode -1, previous relation -2, target ship -8, ranger index -12, ranger -16, amount +16."
+  // @nested $7092FC ApplyToShip
+  procedure ApplyToShip; // @addr 0x007092FC @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; mode -1, previous relation -2, target ship -8, ranger index -12, ranger -16, amount +16."
   begin
     case Mode of
       relation_change_cap: if Previous > Amount then Ship.RangerRelations[RangerIndex] := Pointer(Amount);
@@ -2436,9 +2439,9 @@ begin
     end;
   end;
 end;
-{ @end $718C28 }
+{ @end $709428 }
 
-{ @routine $718DEC TRanger_ChangePlanetRelations }
+{ @routine $7095EC TRanger_ChangePlanetRelations }
 procedure TRanger.ChangePlanetRelations(Scope: TObject; Mode: TRelationChangeMode; Amount: Byte; OwnerMask: TOwnerMask);
 var
   I, J, RangerIndex: Integer;
@@ -2481,9 +2484,9 @@ begin
     Event.AddData(Byte(OwnerMask));
   end;
 end;
-{ @end $718DEC }
+{ @end $7095EC }
 
-{ @routine $719080 TRanger_GlobalRelationsShips }
+{ @routine $709880 TRanger_GlobalRelationsShips }
 function TRanger.GlobalRelationsShips(Scope: TObject; HullTypeMask: THullShipTypeMask; OwnerMask: TOwnerMask): Byte;
 var I, J, RangerIndex, Total, Count: Integer; Star: TStar; Ship: TShip; Previous: TPercent;
 begin
@@ -2511,9 +2514,9 @@ begin
   end;
   if Count <> 0 then Result := Total div Count else Result := 50;
 end;
-{ @end $719080 }
+{ @end $709880 }
 
-{ @routine $7191EC TRanger_GlobalRelationsPlanets }
+{ @routine $7099EC TRanger_GlobalRelationsPlanets }
 function TRanger.GlobalRelationsPlanets(Scope: TObject; OwnerMask: TOwnerMask): Byte;
 var I, J, RangerIndex, Total, Count: Integer; Star: TStar; Planet: TPlanet; Previous: TPercent;
 begin
@@ -2537,9 +2540,9 @@ begin
   end;
   if Count <> 0 then Result := Total div Count else Result := 50;
 end;
-{ @end $7191EC }
+{ @end $7099EC }
 
-{ @routine $71931C TRanger_AssignWeaponTargetsInStar }
+{ @routine $709B1C TRanger_AssignWeaponTargetsInStar }
 procedure TRanger.AssignWeaponTargetsInStar;
 var
   I, J, AssignedCount: Integer;
@@ -2667,9 +2670,9 @@ begin
     end;
   end;
 end;
-{ @end $71931C }
+{ @end $709B1C }
 
-{ @routine $719954 TRanger_SelectEnemyShipInStar }
+{ @routine $70A154 TRanger_SelectEnemyShipInStar }
 procedure TRanger.SelectEnemyShipInStar;
 var
   I: Integer;
@@ -2765,9 +2768,9 @@ begin
   end;
   EnemyShip := PreviousEnemy;
 end;
-{ @end $719954 }
+{ @end $70A154 }
 
-{ @routine $719DA8 TRanger_EngageEnemyShip }
+{ @routine $70A5A8 TRanger_EngageEnemyShip }
 procedure TRanger.EngageEnemyShip;
 var Enemy: TShip;
 begin
@@ -2800,9 +2803,9 @@ begin
       else if EnemyShip.DockedTo <> nil then OrderMove(EnemyShip.DockedTo.Position, False);
     end;
 end;
-{ @end $719DA8 }
+{ @end $70A5A8 }
 
-{ @routine $719F38 TRanger_ProcessCombatDialogue }
+{ @routine $70A738 TRanger_ProcessCombatDialogue }
 procedure TRanger.ProcessCombatDialogue;
 begin
   if (EnemyShip <> nil) and (OrderTarget = EnemyShip) and ((Integer(Seed) + Galaxy.CurrentTurn) mod 4 = 0) and
@@ -2810,9 +2813,9 @@ begin
   if (EnemyShip <> nil) and (OrderTarget = EnemyShip) and ((Integer(Seed) + Galaxy.CurrentTurn) mod 6 = 0) and
     (ChanceToWin(EnemyShip) < 1.1) and (GetHullIntegrityPercent > 30) then RequestAlliesAttackShip(EnemyShip);
 end;
-{ @end $719F38 }
+{ @end $70A738 }
 
-{ @routine $719FF8 TRanger_ReactToExtortionDemand }
+{ @routine $70A7F8 TRanger_ReactToExtortionDemand }
 procedure TRanger.ReactToExtortionDemand(Ranger: Pointer);
 begin
   if (GetPlayer = Ranger) or (NextRandomUnitFloat(RandomState) < 0.05) then
@@ -2822,13 +2825,13 @@ begin
     (TObject(Ranger) as TRanger).AddPirateCareerActivity(2);
   end;
 end;
-{ @end $719FF8 }
+{ @end $70A7F8 }
 
-{ @routine $71A298 TRanger_BuildMoneyExtortionResponse }
+{ @routine $70AA98 TRanger_BuildMoneyExtortionResponse }
 function TRanger.BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean;
 var NextDemandTurn: Integer; LicenseFactor: Single;
-  // @nested $71A064 AcceptMoneyDemand
-  procedure AcceptMoneyDemand; // @addr 0x0071A064 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; paying ranger -4, requester -8, amount +8."
+  // @nested $70A864 AcceptMoneyDemand
+  procedure AcceptMoneyDemand; // @addr 0x0070A864 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; paying ranger -4, requester -8, amount +8."
   var Event: TGalaxyEvent;
   begin
     AddTraderCareerActivity(4);
@@ -2882,13 +2885,13 @@ begin
     Result := True;
   end;
 end;
-{ @end $71A298 }
+{ @end $70AA98 }
 
-{ @routine $71AAF0 TRanger_BuildCargoExtortionResponse }
+{ @routine $70B2F0 TRanger_BuildCargoExtortionResponse }
 function TRanger.BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean;
 var Forced: Boolean; NextDemandTurn: Integer;
-  // @nested $71A810 AcceptCargoDemand
-  procedure AcceptCargoDemand; // @addr 0x0071A810 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; paying ranger -4, requester -8. Drops goods and can set the player pact flag."
+  // @nested $70B010 AcceptCargoDemand
+  procedure AcceptCargoDemand; // @addr 0x0070B010 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; paying ranger -4, requester -8. Drops goods and can set the player pact flag."
   var Good: Byte; Pass, Count, TotalValue, LowValue, HighValue: Integer; Enough: Boolean; Divisor: Single; Event: TGalaxyEvent;
   begin
     AddTraderCareerActivity(4);
@@ -2953,13 +2956,13 @@ begin
   end;
   end;
 end;
-{ @end $71AAF0 }
+{ @end $70B2F0 }
 
-{ @routine $71B150 TRanger_BuildTrucePaymentResponse }
+{ @routine $70B950 TRanger_BuildTrucePaymentResponse }
 function TRanger.BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean;
 var Text: WideString; NextDemandTurn: Integer;
-  // @nested $71AF10 AcceptTrucePayment
-  procedure AcceptTrucePayment; // @addr 0x0071AF10 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; payer -4, receiving ranger -8, amount +8."
+  // @nested $70B710 AcceptTrucePayment
+  procedure AcceptTrucePayment; // @addr 0x0070B710 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; payer -4, receiving ranger -8, amount +8."
   var Event: TGalaxyEvent;
   begin
     OtherShip.SetMoney(OtherShip.Money - OfferedAmount);
@@ -3007,12 +3010,12 @@ begin
     Result := True;
   end else Response := LookupVisibleTalkText('Talk.Truce.' + GetTypeNameKey + 'No', OtherShip);
 end;
-{ @end $71B150 }
+{ @end $70B950 }
 
-{ @routine $71B658 TRanger_BuildAttackRequestResponse }
+{ @routine $70BE58 TRanger_BuildAttackRequestResponse }
 function TRanger.BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean;
-  // @nested $71B580 AcceptAttackRequest
-  procedure AcceptAttackRequest; // @addr 0x0071B580 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ranger -4, requester -8, text output -12, Boolean output -13, target +8."
+  // @nested $70BD80 AcceptAttackRequest
+  procedure AcceptAttackRequest; // @addr 0x0070BD80 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ranger -4, requester -8, text output -12, Boolean output -13, target +8."
   begin
     Response := LookupVisibleTalkText('Talk.Attack.' + GetTypeNameKey + 'Ok', Requester);
     SetJointAttackTarget(Requester, Target);
@@ -3046,9 +3049,9 @@ begin
   else if HasLockedOrFollowOrder and (PartnerShip <> Requester) then Response := LookupVisibleTalkText('Talk.Attack.' + GetTypeNameKey + 'HaveBusiness', Requester)
   else AcceptAttackRequest;
 end;
-{ @end $71B658 }
+{ @end $70BE58 }
 
-{ @routine $71BCB0 TRanger_BuildPartnershipOfferResponse }
+{ @routine $70C4B0 TRanger_BuildPartnershipOfferResponse }
 function TRanger.BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
@@ -3064,9 +3067,9 @@ begin
   else Result := True;
   Response := FormatText1(Response, TextHighlightColorTag, '<Ranger>', (OtherShip as TRanger).Name);
 end;
-{ @end $71BCB0 }
+{ @end $70C4B0 }
 
-{ @routine $71C074 TRanger_AcceptPartnershipOffer }
+{ @routine $70C874 TRanger_AcceptPartnershipOffer }
 function TRanger.AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   if BuildPartnershipOfferResponse(OtherShip, Response, PaymentAmount) then
@@ -3083,31 +3086,31 @@ begin
   end
   else Result := False;
 end;
-{ @end $71C074 }
+{ @end $70C874 }
 
-{ @routine $71C244 TRanger_GetProgramName }
+{ @routine $70CA44 TRanger_GetProgramName }
 function TRanger.GetProgramName(ProgramIndex: TProgramIndex): WideString;
 begin
   Result := LocalizedText('Programms.' + ProgramNames[ProgramIndex] + '.Name');
 end;
-{ @end $71C244 }
+{ @end $70CA44 }
 
-{ @routine $71C2D8 TRanger_GetProgramInfoText }
+{ @routine $70CAD8 TRanger_GetProgramInfoText }
 function TRanger.GetProgramInfoText(ProgramIndex: TProgramIndex): WideString;
 begin
   Result := FormatText1(LocalizedText('Programms.' + ProgramNames[ProgramIndex] + '.Text'),
     TextHighlightColorTag, '<Count>', IntToStr(ProgramCounts[ProgramIndex]));
 end;
-{ @end $71C2D8 }
+{ @end $70CAD8 }
 
-{ @routine $71C408 TRanger_HasProgram }
+{ @routine $70CC08 TRanger_HasProgram }
 function TRanger.HasProgram(ProgramIndex: TProgramIndex): Boolean;
 begin
   Result := ProgramCounts[ProgramIndex] > 0;
 end;
-{ @end $71C408 }
+{ @end $70CC08 }
 
-{ @routine $71C418 TRanger_CountProgramsInFilter }
+{ @routine $70CC18 TRanger_CountProgramsInFilter }
 function TRanger.CountProgramsInFilter(Filter: TRangerProgramMask): Integer;
 var
   I: TProgramIndex;
@@ -3116,9 +3119,9 @@ begin
   for I := Low(ProgramCounts) to High(ProgramCounts) do
     if I in Filter then Inc(Result, ProgramCounts[I]);
 end;
-{ @end $71C418 }
+{ @end $70CC18 }
 
-{ @routine $71C448 TRanger_SelectRandomProgramIdFromFilter }
+{ @routine $70CC48 TRanger_SelectRandomProgramIdFromFilter }
 function TRanger.SelectRandomProgramIdFromFilter(Filter: TRangerProgramMask): TProgramIndex;
 var
   ProgramId: TProgramIndex;
@@ -3138,9 +3141,9 @@ begin
     end;
   end;
 end;
-{ @end $71C448 }
+{ @end $70CC48 }
 
-{ @routine $71C4AC TRanger_SelectProgramReward }
+{ @routine $70CCAC TRanger_SelectProgramReward }
 function TRanger.SelectProgramReward: TProgramIndex;
 const
   BasicProgram = [program_intercom];
@@ -3149,9 +3152,9 @@ begin
   if (CountProgramsInFilter(BasicProgram) = 0) or (CountProgramsInFilter(BasicProgram) < RandomIntRange(3, 10)) then Result := program_intercom
   else Result := SelectRandomProgramIdFromFilter(OtherPrograms);
 end;
-{ @end $71C4AC }
+{ @end $70CCAC }
 
-{ @routine $71C504 TRanger_GetProgramRewardCount }
+{ @routine $70CD04 TRanger_GetProgramRewardCount }
 function TRanger.GetProgramRewardCount(ProgramIndex: TProgramIndex): Integer;
 begin
   if ProgramIndex = program_intercom then
@@ -3162,9 +3165,9 @@ begin
       GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor);
   Result := Max(1, Result);
 end;
-{ @end $71C504 }
+{ @end $70CD04 }
 
-{ @routine $71C5C8 TRanger_AdjustItemEvaluation }
+{ @routine $70CDC8 TRanger_AdjustItemEvaluation }
 function TRanger.AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single;
 const
   NoFlags = [];
@@ -3220,9 +3223,9 @@ begin
     Result := (HullValueScale * Item.Weight / Max(0.01, TEquipment(Item).GetFragilityFactor(NoFlags)) + Effectiveness) * EffectivenessScale +
       Item.Weight * WeightPenalty - Price * 0.25 * MoneyPenalty;
 end;
-{ @end $71C5C8 }
+{ @end $70CDC8 }
 
-{ @routine $71CB78 TRanger_EvaluateStatBonus }
+{ @routine $70D378 TRanger_EvaluateStatBonus }
 function TRanger.EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single;
 const
   ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -3310,9 +3313,9 @@ begin
   else
     Result := Result * 0.01 * (100 + SeededRandomIntRange(-15, 15, Ord(BonusKind) * 131 + Seed));
 end;
-{ @end $71CB78 }
+{ @end $70D378 }
 
-{ @routine $71D8D4 TRanger_EvaluateWeaponDamage }
+{ @routine $70E0D4 TRanger_EvaluateWeaponDamage }
 function TRanger.EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single;
 const
   ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -3395,16 +3398,16 @@ begin
   Result := Result * Weapon.GetAttackCount;
   Result := Result * 0.01 * (100 + SeededRandomIntRange(-20, 20, Seed + Weapon.GetWeaponInfo.TypeHash));
 end;
-{ @end $71D8D4 }
+{ @end $70E0D4 }
 
-{ @routine $71E334 TRanger_AcceptPickupItem }
+{ @routine $70EB34 TRanger_AcceptPickupItem }
 function TRanger.AcceptPickupItem(Item: TItem): Boolean;
 begin
   Result := True;
 end;
-{ @end $71E334 }
+{ @end $70EB34 }
 
-{ @routine $71E338 TRanger_AcceptPickupDistance }
+{ @routine $70EB38 TRanger_AcceptPickupDistance }
 function TRanger.AcceptPickupDistance(Item: TItem; Distance: Double): Boolean;
 begin
   if Speed < 1 then
@@ -3416,9 +3419,9 @@ begin
     Result := (Item.Weight >= 30) or (Distance / Speed <= 3.0)
   else Result := (Speed * 1.2 >= Distance) or (Item.Cost >= RemapClamped(Distance / Speed, 1.0, 10.0, 0.01, 0.05) * Wealth);
 end;
-{ @end $71E338 }
+{ @end $70EB38 }
 
-{ @routine $71E3F8 TRanger_RefreshCurrentStanding }
+{ @routine $70EBF8 TRanger_RefreshCurrentStanding }
 procedure TRanger.RefreshCurrentStanding;
 var
   Owner: TOwnerId;
@@ -3442,9 +3445,9 @@ begin
   else if (CurrentSystemKills.Normal > 0) or (CurrentStar.ControlFaction = faction_pirates) then CurrentStanding := standing_pirate_active
   else CurrentStanding := standing_pirate_passive;
 end;
-{ @end $71E3F8 }
+{ @end $70EBF8 }
 
-{ @routine $71E4B4 TRanger_ProcessQuestTimersAndOutcomes }
+{ @routine $70ECB4 TRanger_ProcessQuestTimersAndOutcomes }
 procedure TRanger.ProcessQuestTimersAndOutcomes;
 var
   I: Integer;
@@ -3513,9 +3516,9 @@ begin
     else PublishQuestStatus(Quest, 0);
   end;
 end;
-{ @end $71E4B4 }
+{ @end $70ECB4 }
 
-{ @routine $71EB48 TRanger_CountFailedQuests }
+{ @routine $70F348 TRanger_CountFailedQuests }
 function TRanger.CountFailedQuests(OwnerId: TOwnerId; QuestTypes: TQuestTypes): Integer;
 var
   I: Integer;
@@ -3529,15 +3532,15 @@ begin
     Inc(Result);
   end;
 end;
-{ @end $71EB48 }
+{ @end $70F348 }
 
-{ @routine $71ED6C TRanger_CheckQuestFailureAward }
+{ @routine $70F56C TRanger_CheckQuestFailureAward }
 procedure TRanger.CheckQuestFailureAward(Quest: PQuest; QuestTypes: TQuestTypes);
 var
   FailureCount: Integer;
 
-  // @nested $71EBA4 GrantQuestFailureMilestoneAward
-  procedure GrantQuestFailureMilestoneAward(InitialThreshold, Multiplier, FailureCount: Integer; OwnerId: TOwnerId); // @addr 0x0071EBA4 @calls "0x0071EDC4" @ida "void __usercall $name(int InitialThreshold@<eax>, int Multiplier@<edx>, int FailureCount@<ecx>, unsigned __int8 OwnerId@<^0>, void *ParentFrame@<^4>);" @stackpop 0x4 @note "Caller-popped static link; ranger -4. Awards only at an exact geometric milestone, checking at most ten thresholds."
+  // @nested $70F3A4 GrantQuestFailureMilestoneAward
+  procedure GrantQuestFailureMilestoneAward(InitialThreshold, Multiplier, FailureCount: Integer; OwnerId: TOwnerId); // @addr 0x0070F3A4 @calls "0x0070F5C4" @ida "void __usercall $name(int InitialThreshold@<eax>, int Multiplier@<edx>, int FailureCount@<ecx>, unsigned __int8 OwnerId@<^0>, void *ParentFrame@<^4>);" @stackpop 0x4 @note "Caller-popped static link; ranger -4. Awards only at an exact geometric milestone, checking at most ten thresholds."
   var
     I, Threshold, Award: Integer;
     Text: WideString;
@@ -3573,18 +3576,18 @@ begin
     if FailureCount > 0 then GrantQuestFailureMilestoneAward(3, 2, FailureCount, RaceToOwner(Quest.Planet.RaceId));
   end;
 end;
-{ @end $71ED6C }
+{ @end $70F56C }
 
-{ @routine $71EDD0 TRanger_TryTurnInQuests }
+{ @routine $70F5D0 TRanger_TryTurnInQuests }
 procedure TRanger.TryTurnInQuests;
 var
   Text: WideString;
 begin
   TryTurnInAnyQuest(Text);
 end;
-{ @end $71EDD0 }
+{ @end $70F5D0 }
 
-{ @routine $71EE0C TRanger_ArchiveQuest }
+{ @routine $70F60C TRanger_ArchiveQuest }
 procedure TRanger.ArchiveQuest(Index: Integer);
 var
   OldQuest: PPlayerOldQuest;
@@ -3606,9 +3609,9 @@ begin
   Dispose(Quest);
   RefreshPlayerQuestTargets;
 end;
-{ @end $71EE0C }
+{ @end $70F60C }
 
-{ @routine $71EE9C TRanger_TryTurnInAnyQuest }
+{ @routine $70F69C TRanger_TryTurnInAnyQuest }
 function TRanger.TryTurnInAnyQuest(var ResponseText: WideString): Boolean;
 var
   I: Integer;
@@ -3622,9 +3625,9 @@ begin
       Exit;
     end;
 end;
-{ @end $71EE9C }
+{ @end $70F69C }
 
-{ @routine $71F768 TRanger_TryTurnInQuest }
+{ @routine $70FF68 TRanger_TryTurnInQuest }
 function TRanger.TryTurnInQuest(Index: Integer; var ResponseText: WideString): Boolean;
 const RewardPrograms = [program_shipwreck..program_disconnection];
 var
@@ -3639,8 +3642,8 @@ var
   ProgramIndex: TProgramIndex;
   ModuleItem: TMicroModule;
   Factions: WideString;
-  // @nested $71EEE4 ConsumeQuestDeliveryItem
-  function ConsumeQuestDeliveryItem: Boolean; // @addr 0x0071EEE4 @ida "bool __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ranger -4, quest -8. Removes/frees matching delivery cargo; true also when this planet quest requires no item."
+  // @nested $70F6E4 ConsumeQuestDeliveryItem
+  function ConsumeQuestDeliveryItem: Boolean; // @addr 0x0070F6E4 @ida "bool __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ranger -4, quest -8. Removes/frees matching delivery cargo; true also when this planet quest requires no item."
   var I: Integer; Item: TItem;
   begin
     for I := 1 to Inventory.Count - 1 do begin
@@ -3662,8 +3665,8 @@ var
       ((LookupLocalizedTextByKey('PlanetQuest.ItemForPlanetQuest.' + IntToStr(Quest.QuestNumber)) = 'None') or
        (LookupLocalizedTextByKey('PlanetQuest.ItemForPlanetQuest.' + IntToStr(Quest.QuestNumber)) = '')) then Result := True else Result := False;
   end;
-  // @nested $71F1D0 FinalizeSuccessfulQuestTurnIn
-  procedure FinalizeSuccessfulQuestTurnIn; // @addr 0x0071F1D0 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ranger -4, quest -8, seed input -12, experience -16, response output -20, event -24, quest index -28. Grants experience, archives the quest and updates relations."
+  // @nested $70F9D0 FinalizeSuccessfulQuestTurnIn
+  procedure FinalizeSuccessfulQuestTurnIn; // @addr 0x0070F9D0 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ranger -4, quest -8, seed input -12, experience -16, response output -20, event -24, quest index -28. Grants experience, archives the quest and updates relations."
   begin
     Experience := RoundAndTruncateToTens(SeededRandomFloatRange((GenerationSeed + Galaxy.CurrentTurn) div 100 + 123, 0.7, 1.5) *
       (Galaxy.ScaleIntByTechLevel(QuestExperience[Quest.QuestType], 2 * QuestExperience[Quest.QuestType]) /
@@ -3889,9 +3892,9 @@ begin
   end;
   FinalizeSuccessfulQuestTurnIn;
 end;
-{ @end $71F768 }
+{ @end $70FF68 }
 
-{ @routine $7212B0 TRanger_GrantPlanetQuestReward }
+{ @routine $711AB0 TRanger_GrantPlanetQuestReward }
 function TRanger.GrantPlanetQuestReward(Difficulty: Integer; var ExperienceAwarded: Integer): WideString;
 const RewardPrograms = [program_shipwreck..program_disconnection];
 var
@@ -4006,9 +4009,9 @@ begin
       ChangeRelationToRanger(Self, Max(0, 100 - MainPiratePlanet.RelationToShip(Self)));
   end;
 end;
-{ @end $7212B0 }
+{ @end $711AB0 }
 
-{ @routine $722228 TRanger_GenerateQuestOffer }
+{ @routine $712A28 TRanger_GenerateQuestOffer }
 function TRanger.GenerateQuestOffer(var Quest: TQuest; var ResponseText: WideString): Boolean;
 var
   I, J, K, Attempts, Interval, QuestNumber, MaximumQuest, FirstStar: Integer;
@@ -4102,7 +4105,7 @@ begin
     if (not HasQuestOfType(quest_kind_destroy_ship) and (Galaxy.CurrentTurn > 665) and (ForcedPlanetQuestId < 0)) and (FractionalQuotient(CurrentPlanet.GenerationSeed, (Galaxy.CurrentTurn + 222) div Interval) < PlanetGovernmentMarket[CurrentPlanet.Government].QuestOfferProbabilities[quest_kind_destroy_ship]) then
       for I := Min(20, Galaxy.Stars.Count - 1) downto 1 do begin
         Star := CurrentStar.StarDistances[I].Star as TStar;
-        if (Star.Constellation.Id <> 20) and Star.IsConstellationVisible and (Star.ControlFaction <> faction_dominators) and (Star.Status.CustomFaction = '') then
+        if (Star.Constellation.Id <> 20) and Star.IsConstellationVisible and (Star.ControlFaction <> faction_dominators) and (Star.Status.HostileFaction = '') then
           for J := 0 to Star.Ships.Count - 1 do begin
             Target := Star.Ships[J];
             if (Target.TypeId in [ship_ranger..ship_pirate]) and (Target <> Self) and (Target.ScriptShip = nil) and not Target.DestroyQueued and
@@ -4182,7 +4185,7 @@ begin
     if (not HasQuestOfType(quest_kind_text_adventure)) and ((ForcedPlanetQuestId >= 0) or (FractionalQuotient(CurrentPlanet.GenerationSeed, (Galaxy.CurrentTurn + 333) div Interval) < PlanetGovernmentMarket[CurrentPlanet.Government].QuestOfferProbabilities[quest_kind_text_adventure])) then
       for I := FirstStar to Galaxy.Stars.Count - 1 do begin
         Star := CurrentStar.StarDistances[I].Star as TStar;
-        if (Star.ShipTypeCounts[ship_dominator] <= 0) and (Star.Battle = 0) and (Star.ControlFaction <> faction_dominators) and (Star.Status.CustomFaction = '') and
+        if (Star.ShipTypeCounts[ship_dominator] <= 0) and (Star.Battle = 0) and (Star.ControlFaction <> faction_dominators) and (Star.Status.HostileFaction = '') and
           (Star.Constellation.Id <> 20) and Star.IsConstellationVisible then
           for J := 0 to Star.Planets.Count - 1 do begin
             Planet := Star.Planets[J];
@@ -4357,9 +4360,9 @@ begin
   end;
   ResponseText := PickLocalizedTextVariant('FormGov.DontQuest.WeDontHaveQuest', CurrentPlanet.GenerationSeed * (Galaxy.CurrentTurn div 5) + 1895643);
 end;
-{ @end $722228 }
+{ @end $712A28 }
 
-{ @routine $7257EC TRanger_BuildQuestText }
+{ @routine $715FEC TRanger_BuildQuestText }
 function TRanger.BuildQuestText(Quest: TQuest; Kind: TQuestTextKind): WideString;
 var Text, Suffix: WideString; TextQuest: TTextQuest; Control: TCacheControlEC; Buffer: TCBufEC;
 begin
@@ -4466,9 +4469,9 @@ begin
     end;
   end;
 end;
-{ @end $7257EC }
+{ @end $715FEC }
 
-{ @routine $72677C TRanger_PublishQuestStatus }
+{ @routine $716F7C TRanger_PublishQuestStatus }
 procedure TRanger.PublishQuestStatus(Quest: PQuest; Outcome: Integer);
 var Text: WideString; Message: TMessagePlayer;
 begin
@@ -4501,9 +4504,9 @@ begin
   end
   else if Quest.Planet <> nil then AddOrUpdatePlayerBubble(message_quest_cancelled, Galaxy.CurrentTurn, Text, 'ZP_' + IntToStr(Quest.Planet.Id) + '_' + IntToStr(Quest.QuestNumber));
 end;
-{ @end $72677C }
+{ @end $716F7C }
 
-{ @routine $726DD4 TRanger_ProcessShipDestructionQuests }
+{ @routine $7175D4 TRanger_ProcessShipDestructionQuests }
 procedure TRanger.ProcessShipDestructionQuests(Ship: TShip);
 var
   I, J: Integer;
@@ -4597,9 +4600,9 @@ begin
     end;
   end;
 end;
-{ @end $726DD4 }
+{ @end $7175D4 }
 
-{ @routine $727528 TRanger_HasQuestOfType }
+{ @routine $717D28 TRanger_HasQuestOfType }
 function TRanger.HasQuestOfType(QuestType: TQuestKind): Boolean;
 var
   I: Integer;
@@ -4616,9 +4619,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $727528 }
+{ @end $717D28 }
 
-{ @routine $727564 TRanger_ShouldKeepShipForQuests }
+{ @routine $717D64 TRanger_ShouldKeepShipForQuests }
 function TRanger.ShouldKeepShipForQuests(Ship: TShip): Boolean;
 var
   I: Integer;
@@ -4644,9 +4647,9 @@ begin
     if Pos(Ship.Name, OldQuest.Description) > 0 then Result := True;
   end;
 end;
-{ @end $727564 }
+{ @end $717D64 }
 
-{ @routine $727628 TRanger_RefreshPlayerQuestTargets }
+{ @routine $717E28 TRanger_RefreshPlayerQuestTargets }
 procedure TRanger.RefreshPlayerQuestTargets;
 var
   I: Integer;
@@ -4669,6 +4672,6 @@ begin
       end;
   end;
 end;
-{ @end $727628 }
+{ @end $717E28 }
 
 end.

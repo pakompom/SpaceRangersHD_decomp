@@ -14,18 +14,18 @@ type
     ExpireTick: Integer; // @offset $C0
     TurnSpeed: Single; // @offset $C4
     TrailImages: TList; // @offset $C8
-    constructor Create; // @addr $552138
-    destructor Destroy; override; // @addr $5521C0
-    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $552240
-    procedure Advance; override; // @addr $55239C
-    procedure UpdateVisuals; override; // @addr $552588
+    procedure Advance; override; // @addr $542A2C
+    procedure UpdateVisuals; override; // @addr $542C18
+    constructor Create; // @addr $5427C8
+    destructor Destroy; override; // @addr $542850
+    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $5428D0
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
-{ @routine $552138 TabW07_Create }
+{ @routine $5427C8 TabW07_Create }
 constructor TabW07.Create;
 begin
   inherited Create;
@@ -37,9 +37,9 @@ begin
   Collidable := True;
   TrailImages := TList.Create;
 end;
-{ @end $552138 }
+{ @end $5427C8 }
 
-{ @routine $5521C0 TabW07_Destroy }
+{ @routine $542850 TabW07_Destroy }
 destructor TabW07.Destroy;
 var
   Index: Integer;
@@ -57,9 +57,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $5521C0 }
+{ @end $542850 }
 
-{ @routine $552240 TabW07_Launch }
+{ @routine $5428D0 TabW07_Launch }
 procedure TabW07.Launch(Owner: TabObject; Amount: Integer; Offset: Single);
 var
   Heading, HeadingDelta: Double;
@@ -80,9 +80,9 @@ begin
   Image := ab_WorldImage_Create(MakeVector3D(0, 0, 0), 'GAI,Bm.AB.w07_f', 'GAI,Bm.AB.w07_s', False);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $552240 }
+{ @end $5428D0 }
 
-{ @routine $55239C TabW07_Advance }
+{ @routine $542A2C TabW07_Advance }
 procedure TabW07.Advance;
 var
   Collision: TabObject;
@@ -122,9 +122,9 @@ begin
   end
   else if Exploding then DeletionPending := Image.Finished;
 end;
-{ @end $55239C }
+{ @end $542A2C }
 
-{ @routine $552588 TabW07_UpdateVisuals }
+{ @routine $542C18 TabW07_UpdateVisuals }
 procedure TabW07.UpdateVisuals;
 var
   Entry: PabWorldImage;
@@ -156,6 +156,6 @@ begin
     end;
   end;
 end;
-{ @end $552588 }
+{ @end $542C18 }
 
 end.

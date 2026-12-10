@@ -16,13 +16,11 @@ type
     EdgeDistance: array[0..11] of Integer; // @offset $20
   end;
   TRadiationPalette = array[0..5] of Single;
-  TRadiationPalettes = array of TRadiationPalette;
-  TAuraAnimationPaths = array of WideString;
 
 var
-  AuraAnimationPaths: array of WideString; // @addr $81AFE8
-  RadiationRadii: array of Integer; // @addr $81AFEC
-  RadiationPalettes: array of TRadiationPalette; // @addr $81AFF0
+  AuraAnimationPaths: array of WideString; // @addr $81AF98
+  RadiationRadii: array of Integer; // @addr $81AF9C
+  RadiationPalettes: array of TRadiationPalette; // @addr $81AFA0
 
 type
   TPSRadEffectGI = class(TPSWeaponGI) // @size $164
@@ -36,40 +34,44 @@ type
     ProjectionBounds: TRect; // @offset $148
     LatticeOffset: TPointF; // @offset $158
     PositionInitialized: Boolean; // @offset $160
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4E9F68
-    destructor Destroy; override; // @addr $4EA014
-    procedure SetColor(Value: Word); // @addr $4EA040
-    procedure SetPosition(Position: TPoint); override; // @addr $4EA048
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EA21C
-    procedure UpdateProjectionBounds; // @addr $4EA25C
-    procedure UpdateHitTestBounds; override; // @addr $4EA2B8
-    function GetLocalBounds: TRect; override; // @addr $4EA2EC
-    function AddParticle: PRadiationParticle; // @addr $4EA31C
-    procedure ClearParticles; // @addr $4EA35C
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4EA390
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4EA444
-    procedure Draw(ClipRect: TRect); override; // @addr $4EADD8
+    procedure UpdateHitTestBounds; override; // @addr $4DA948
+    procedure SetPosition(Position: TPoint); override; // @addr $4DA6D8
+    function GetLocalBounds: TRect; override; // @addr $4DA97C
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4DAA20
+    procedure Draw(ClipRect: TRect); override; // @addr $4DB468
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4DA8AC
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4DAAD4
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4DA5F8
+    destructor Destroy; override; // @addr $4DA6A4
+    procedure SetColor(Value: Word); // @addr $4DA6D0
+    procedure UpdateProjectionBounds; // @addr $4DA8EC
+    function AddParticle: PRadiationParticle; // @addr $4DA9AC
+    procedure ClearParticles; // @addr $4DA9EC
   end;
 
-procedure LoadRadiationPalettes; // @addr $4EB018
-
 var
-  RadiationEdgeStarts: array[0..23] of TPoint; // @addr $81AFF4
-  RadiationEdgeEnds: array[0..23] of TPoint; // @addr $81B0B4
+  RadiationEdgeStarts: array[0..23] of TPoint; // @addr $81AFA4
+  RadiationEdgeEnds: array[0..23] of TPoint; // @addr $81B064
   RadiationHexagon: array[0..5] of TPointF = (
     (X: -0.866025404; Y: 0.5), (X: 0; Y: 1),
     (X: 0.866025404; Y: 0.5), (X: 0.866025404; Y: -0.5),
-    (X: 0; Y: -1), (X: -0.866025404; Y: -0.5)); // @addr $80E928
+    (X: 0; Y: -1), (X: -0.866025404; Y: -0.5)); // @addr $80E8F8
+procedure LoadRadiationPalettes; // @addr $4DB6A8
+
+{$IFDEF DECOMP_METADATA}
+type
+  TRadiationPalettes = array of TRadiationPalette;
+  TAuraAnimationPaths = array of WideString;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $806804
-// @unit-finalization $4EB4AC
+// @unit-finalization $4DBB3C
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $4E9F68 TPSRadEffectGI_Create }
+{ @routine $4DA5F8 TPSRadEffectGI_Create }
 constructor TPSRadEffectGI.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -80,24 +82,24 @@ begin
   PaletteIndex := APaletteIndex;
   SetColor(CurrentPixelFormat.PackNormalizedRgb(RadiationPalettes[APaletteIndex][0], RadiationPalettes[APaletteIndex][1], RadiationPalettes[APaletteIndex][2]));
 end;
-{ @end $4E9F68 }
+{ @end $4DA5F8 }
 
-{ @routine $4EA014 TPSRadEffectGI_Destroy }
+{ @routine $4DA6A4 TPSRadEffectGI_Destroy }
 destructor TPSRadEffectGI.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4EA014 }
+{ @end $4DA6A4 }
 
-{ @routine $4EA040 TPSRadEffectGI_SetColor }
+{ @routine $4DA6D0 TPSRadEffectGI_SetColor }
 procedure TPSRadEffectGI.SetColor(Value: Word);
 begin
   Color := Value;
 end;
-{ @end $4EA040 }
+{ @end $4DA6D0 }
 
-{ @routine $4EA048 TPSRadEffectGI_SetPosition }
+{ @routine $4DA6D8 TPSRadEffectGI_SetPosition }
 procedure TPSRadEffectGI.SetPosition(Position: TPoint);
 var
   X1, Y1, X2, Y2, Distance1, Distance2: Single;
@@ -125,9 +127,9 @@ begin
   end;
   UpdateProjectionBounds;
 end;
-{ @end $4EA048 }
+{ @end $4DA6D8 }
 
-{ @routine $4EA21C TPSRadEffectGI_SetTargetPoint }
+{ @routine $4DA8AC TPSRadEffectGI_SetTargetPoint }
 procedure TPSRadEffectGI.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
@@ -136,9 +138,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4EA21C }
+{ @end $4DA8AC }
 
-{ @routine $4EA25C TPSRadEffectGI_UpdateProjectionBounds }
+{ @routine $4DA8EC TPSRadEffectGI_UpdateProjectionBounds }
 procedure TPSRadEffectGI.UpdateProjectionBounds;
 begin
   ProjectionBounds.Left := -RadiationRadii[PaletteIndex];
@@ -146,9 +148,9 @@ begin
   ProjectionBounds.Top := -RadiationRadii[PaletteIndex];
   ProjectionBounds.Bottom := RadiationRadii[PaletteIndex];
 end;
-{ @end $4EA25C }
+{ @end $4DA8EC }
 
-{ @routine $4EA2B8 TPSRadEffectGI_UpdateHitTestBounds }
+{ @routine $4DA948 TPSRadEffectGI_UpdateHitTestBounds }
 procedure TPSRadEffectGI.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := ProjectionBounds.Left + AbsolutePosition.X;
@@ -156,9 +158,9 @@ begin
   HitTestBounds.Right := ProjectionBounds.Right + AbsolutePosition.X;
   HitTestBounds.Bottom := ProjectionBounds.Bottom + AbsolutePosition.Y;
 end;
-{ @end $4EA2B8 }
+{ @end $4DA948 }
 
-{ @routine $4EA2EC TPSRadEffectGI_GetLocalBounds }
+{ @routine $4DA97C TPSRadEffectGI_GetLocalBounds }
 function TPSRadEffectGI.GetLocalBounds: TRect;
 begin
   Result.Left := ProjectionBounds.Left + LocalPosition.X;
@@ -166,9 +168,9 @@ begin
   Result.Right := ProjectionBounds.Right + LocalPosition.X;
   Result.Bottom := ProjectionBounds.Bottom + LocalPosition.Y;
 end;
-{ @end $4EA2EC }
+{ @end $4DA97C }
 
-{ @routine $4EA31C TPSRadEffectGI_AddParticle }
+{ @routine $4DA9AC TPSRadEffectGI_AddParticle }
 function TPSRadEffectGI.AddParticle: PRadiationParticle;
 var
   Particle: PRadiationParticle;
@@ -181,9 +183,9 @@ begin
   if FirstParticle = nil then FirstParticle := Particle;
   Result := Particle;
 end;
-{ @end $4EA31C }
+{ @end $4DA9AC }
 
-{ @routine $4EA35C TPSRadEffectGI_ClearParticles }
+{ @routine $4DA9EC TPSRadEffectGI_ClearParticles }
 procedure TPSRadEffectGI.ClearParticles;
 var
   Particle, Current: PRadiationParticle;
@@ -198,9 +200,9 @@ begin
   FirstParticle := nil;
   LastParticle := nil;
 end;
-{ @end $4EA35C }
+{ @end $4DA9EC }
 
-{ @routine $4EA390 TPSRadEffectGI_InvalidateRect }
+{ @routine $4DAA20 TPSRadEffectGI_InvalidateRect }
 procedure TPSRadEffectGI.InvalidateRect(Rect: TRect);
 var
   Target: TPoint;
@@ -215,9 +217,9 @@ begin
   if IntersectRects(Intersection, Rect, GameScreenRect) then
     MessageLoop.QueueUpdateRect(Intersection);
 end;
-{ @end $4EA390 }
+{ @end $4DAA20 }
 
-{ @routine $4EA444 TPSRadEffectGI_Advance }
+{ @routine $4DAAD4 TPSRadEffectGI_Advance }
 procedure TPSRadEffectGI.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Column, Row, Edge, X, Y, Columns, Rows, RingOffset, FadeAlpha: Integer;
@@ -269,29 +271,29 @@ begin
   Dec(RemainingTicks);
   if RadiationRadii[PaletteIndex] < Radius then RemainingTicks := 0;
 end;
-{ @end $4EA444 }
+{ @end $4DAAD4 }
 
-{ @routine $4EADD8 TPSRadEffectGI_Draw }
+{ @routine $4DB468 TPSRadEffectGI_Draw }
 procedure TPSRadEffectGI.Draw(ClipRect: TRect);
 var
   DistanceSquared, FadeRadius, CenterX, CenterY: Integer;
 
-  // @nested $4EA92C RadiationRingColor
-  function RadiationRingColor(Value: Integer): Cardinal; // @addr $4EA92C @calls "0x004EAB25,0x004EACE2"
+  // @nested $4DAFBC RadiationRingColor
+  function RadiationRingColor(Value: Integer): Cardinal; // @addr $4DAFBC @calls "0x004DB1B5,0x004DB372"
   begin
     Result := SampleGradientColor(RadiationPalettes[PaletteIndex], Sqr(Value / 255.0));
   end;
 
-  // @nested $4EA978 RadiationRingAlpha
-  function RadiationRingAlpha(Distance: Single): Integer; // @addr $4EA978 @calls "0x004EAB0F,0x004EACC8"
+  // @nested $4DB008 RadiationRingAlpha
+  function RadiationRingAlpha(Distance: Single): Integer; // @addr $4DB008 @calls "0x004DB19F,0x004DB358"
   begin
     if Distance > 0 then Result := Round(Math.Max(0, Alpha - Sqr(Distance) * 10.0))
     else if Distance > -10.0 then Result := Round(Math.Max(0, 10.0 * Distance + Alpha))
     else Result := Round(Math.Max(0, (Distance + 10.0) * 3.0 + (Alpha - 100)));
   end;
 
-  // @nested $4EAAD8 QueueRadiationOctants
-  procedure QueueRadiationOctants(X, Y: Integer); // @addr $4EAAD8 @calls "0x004EAF0D"
+  // @nested $4DB168 QueueRadiationOctants
+  procedure QueueRadiationOctants(X, Y: Integer); // @addr $4DB168 @calls "0x004DB59D"
   var
     PixelColor: Cardinal;
     PixelAlpha: Integer;
@@ -323,14 +325,14 @@ var
 var
   Edge: Integer;
 
-  // @nested $4EAC78 BlendRadiationOctants
-  procedure BlendRadiationOctants(X, Y: Integer); // @addr $4EAC78 @calls "0x004EB006"
+  // @nested $4DB308 BlendRadiationOctants
+  procedure BlendRadiationOctants(X, Y: Integer); // @addr $4DB308 @calls "0x004DB696"
   var
     PixelColor: Cardinal;
     PixelAlpha: Integer;
 
-    // @nested $4EAC28 BlendRadiationPoint
-    procedure BlendRadiationPoint(X, Y: Integer); // @addr $4EAC28 @calls "0x004EAD04,0x004EAD1F,0x004EAD40,0x004EAD59,0x004EAD74,0x004EAD8F,0x004EADB0,0x004EADC9"
+    // @nested $4DB2B8 BlendRadiationPoint
+    procedure BlendRadiationPoint(X, Y: Integer); // @addr $4DB2B8 @calls "0x004DB394,0x004DB3AF,0x004DB3D0,0x004DB3E9,0x004DB404,0x004DB41F,0x004DB440,0x004DB459"
     begin
       if ClipRect.Left > X then Exit;
       if ClipRect.Right <= X then Exit;
@@ -454,9 +456,9 @@ begin
     end;
   end;
 end;
-{ @end $4EADD8 }
+{ @end $4DB468 }
 
-{ @routine $4EB018 LoadRadiationPalettes }
+{ @routine $4DB6A8 LoadRadiationPalettes }
 procedure LoadRadiationPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -511,6 +513,6 @@ begin
       AuraAnimationPaths[Index] := PaletteBlock.GetParam('GAI');
   end;
 end;
-{ @end $4EB018 }
+{ @end $4DB6A8 }
 
 end.

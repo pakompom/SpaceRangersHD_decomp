@@ -26,36 +26,35 @@ type
     FocusLostCallback: TObjectNotifyEventGI; // @offset $158
     AcceptCharCallback: TEditAcceptCharEventGI; // @offset $160
     ClearFocusOnEnter: Boolean; // @offset 0x168
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004B0160
-    destructor Destroy; override; // @addr 0x004B0250
-    procedure Clear; override; // @addr 0x004B029C
-    procedure SetFontName(FontName: WideString); // @addr 0x004B0334
-    procedure SetBorderEnabled(Value: Boolean); // @addr 0x004B0390
-    procedure SetText(Value: WideString); // @addr 0x004B03B0 @note "Resets CaretPosition on change; does not clamp to MaxLength or invoke ChangedCallback."
-    function HasGlyph(Character: WideChar): Boolean; // @addr 0x004B0424
-    procedure SetTextColor(Value: Cardinal); // @addr 0x004B0490
-    procedure SetBorderLightColor(Value: Cardinal); // @addr 0x004B04B0
-    procedure SetBorderDarkColor(Value: Cardinal); // @addr 0x004B04D0
-    procedure SetTextAlignX(Value: TTextAlignXGI); // @addr 0x004B04F0 @note "Only Left and Center are accepted; other values raise."
-    procedure SetCaretPosition(Value: Integer); // @addr 0x004B055C @note "Clamps to 0..Length(Text)."
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4B05A8
-    procedure OnCaretBlink; override; // @addr $4B09DC
-    procedure OnFocusGained; override; // @addr 0x004B05D8
-    procedure OnFocusLost; override; // @addr 0x004B0608
-    procedure ProcessKeyDown(Key: Integer); override; // @addr 0x004B0640
-    procedure ProcessCharacter(Character: WideChar); override; // @addr 0x004B0908 @note "Requires a font glyph, acceptance by the optional callback, and length below MaxLength."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004B09E8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004B10F4
-    procedure Draw(ClipRect: TRect); override; // @addr 0x004B1854
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x004B2114
+    procedure Clear; override; // @addr 0x004A092C
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x004A27A4
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004A1078
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A0C38
+    procedure OnFocusGained; override; // @addr 0x004A0C68
+    procedure OnFocusLost; override; // @addr 0x004A0C98
+    procedure ProcessKeyDown(Key: Integer); override; // @addr 0x004A0CD0
+    procedure ProcessCharacter(Character: WideChar); override; // @addr 0x004A0F98 @note "Requires a font glyph, acceptance by the optional callback, and length below MaxLength."
+    procedure OnCaretBlink; override; // @addr $4A106C
+    procedure Draw(ClipRect: TRect); override; // @addr 0x004A1EE4
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004A1784
+    constructor Create(Owner: TObjectGI); // @addr 0x004A07F0
+    destructor Destroy; override; // @addr 0x004A08E0
+    procedure SetFontName(FontName: WideString); // @addr 0x004A09C4
+    procedure SetBorderEnabled(Value: Boolean); // @addr 0x004A0A20
+    procedure SetText(Value: WideString); // @addr 0x004A0A40 @note "Resets CaretPosition on change; does not clamp to MaxLength or invoke ChangedCallback."
+    function HasGlyph(Character: WideChar): Boolean; // @addr 0x004A0AB4
+    procedure SetTextColor(Value: Cardinal); // @addr 0x004A0B20
+    procedure SetBorderLightColor(Value: Cardinal); // @addr 0x004A0B40
+    procedure SetBorderDarkColor(Value: Cardinal); // @addr 0x004A0B60
+    procedure SetTextAlignX(Value: TTextAlignXGI); // @addr 0x004A0B80 @note "Only Left and Center are accepted; other values raise."
+    procedure SetCaretPosition(Value: Integer); // @addr 0x004A0BEC @note "Clamps to 0..Length(Text)."
   end;
 
 implementation
 
-uses SysUtils, Windows, EC_Cache, GR_Main, GR_GraphBuf, GR_DX, EC_Str;
+uses GlobalsV, SysUtils, Windows, EC_Cache, GR_Main, GR_GraphBuf, GR_DX, EC_Str;
 
-{ @routine $4B0160 TEditGI_Create }
+{ @routine $4A07F0 TEditGI_Create }
 constructor TEditGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -71,9 +70,9 @@ begin
   MaxLength := 256;
   ClearFocusOnEnter := True;
 end;
-{ @end $4B0160 }
+{ @end $4A07F0 }
 
-{ @routine $4B0250 TEditGI_Destroy }
+{ @routine $4A08E0 TEditGI_Destroy }
 destructor TEditGI.Destroy;
 begin
   FontCache.Free;
@@ -82,9 +81,9 @@ begin
   BackgroundCache := nil;
   inherited Destroy;
 end;
-{ @end $4B0250 }
+{ @end $4A08E0 }
 
-{ @routine $4B029C TEditGI_Clear }
+{ @routine $4A092C TEditGI_Clear }
 procedure TEditGI.Clear;
 begin
   inherited Clear;
@@ -97,26 +96,26 @@ begin
   AutoScrollText := False;
   Text := '';
 end;
-{ @end $4B029C }
+{ @end $4A092C }
 
-{ @routine $4B0334 TEditGI_SetFontName }
+{ @routine $4A09C4 TEditGI_SetFontName }
 procedure TEditGI.SetFontName(FontName: WideString);
 begin
   FontCache.SetCacheKey(FontName);
   Invalidate;
 end;
-{ @end $4B0334 }
+{ @end $4A09C4 }
 
-{ @routine $4B0390 TEditGI_SetBorderEnabled }
+{ @routine $4A0A20 TEditGI_SetBorderEnabled }
 procedure TEditGI.SetBorderEnabled(Value: Boolean);
 begin
   if Value = BorderEnabled then Exit;
   BorderEnabled := Value;
   Invalidate;
 end;
-{ @end $4B0390 }
+{ @end $4A0A20 }
 
-{ @routine $4B03B0 TEditGI_SetText }
+{ @routine $4A0A40 TEditGI_SetText }
 procedure TEditGI.SetText(Value: WideString);
 begin
   if Text = Value then Exit;
@@ -124,9 +123,9 @@ begin
   CaretPosition := 0;
   Invalidate;
 end;
-{ @end $4B03B0 }
+{ @end $4A0A40 }
 
-{ @routine $4B0424 TEditGI_HasGlyph }
+{ @routine $4A0AB4 TEditGI_HasGlyph }
 function TEditGI.HasGlyph(Character: WideChar): Boolean;
 var Font: TCFontEC;
 begin
@@ -138,36 +137,36 @@ begin
     FontCache.Release;
   end;
 end;
-{ @end $4B0424 }
+{ @end $4A0AB4 }
 
-{ @routine $4B0490 TEditGI_SetTextColor }
+{ @routine $4A0B20 TEditGI_SetTextColor }
 procedure TEditGI.SetTextColor(Value: Cardinal);
 begin
   if TextColor = Value then Exit;
   TextColor := Value;
   Invalidate;
 end;
-{ @end $4B0490 }
+{ @end $4A0B20 }
 
-{ @routine $4B04B0 TEditGI_SetBorderLightColor }
+{ @routine $4A0B40 TEditGI_SetBorderLightColor }
 procedure TEditGI.SetBorderLightColor(Value: Cardinal);
 begin
   if BorderLightColor = Value then Exit;
   BorderLightColor := Value;
   Invalidate;
 end;
-{ @end $4B04B0 }
+{ @end $4A0B40 }
 
-{ @routine $4B04D0 TEditGI_SetBorderDarkColor }
+{ @routine $4A0B60 TEditGI_SetBorderDarkColor }
 procedure TEditGI.SetBorderDarkColor(Value: Cardinal);
 begin
   if BorderDarkColor = Value then Exit;
   BorderDarkColor := Value;
   Invalidate;
 end;
-{ @end $4B04D0 }
+{ @end $4A0B60 }
 
-{ @routine $4B04F0 TEditGI_SetTextAlignX }
+{ @routine $4A0B80 TEditGI_SetTextAlignX }
 procedure TEditGI.SetTextAlignX(Value: TTextAlignXGI);
 begin
   if (Value <> text_x_left) and (Value <> text_x_center) then raise Exception.Create('Error TEditGI. This align not support.');
@@ -177,9 +176,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4B04F0 }
+{ @end $4A0B80 }
 
-{ @routine $4B055C TEditGI_SetCaretPosition }
+{ @routine $4A0BEC TEditGI_SetCaretPosition }
 procedure TEditGI.SetCaretPosition(Value: Integer);
 begin
   if Value > Length(Text) then CaretPosition := Length(Text)
@@ -187,17 +186,17 @@ begin
   else CaretPosition := Value;
   Invalidate;
 end;
-{ @end $4B055C }
+{ @end $4A0BEC }
 
-{ @routine $4B05A8 TEditGI_ProcessLeftButtonDown }
+{ @routine $4A0C38 TEditGI_ProcessLeftButtonDown }
 procedure TEditGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonDown(KeyState, Point);
   if Active = True then MessageLoop.SetFocusedControl(Self);
 end;
-{ @end $4B05A8 }
+{ @end $4A0C38 }
 
-{ @routine $4B05D8 TEditGI_OnFocusGained }
+{ @routine $4A0C68 TEditGI_OnFocusGained }
 procedure TEditGI.OnFocusGained;
 begin
   inherited OnFocusGained;
@@ -205,9 +204,9 @@ begin
   CaretPosition := Length(Text);
   Invalidate;
 end;
-{ @end $4B05D8 }
+{ @end $4A0C68 }
 
-{ @routine $4B0608 TEditGI_OnFocusLost }
+{ @routine $4A0C98 TEditGI_OnFocusLost }
 procedure TEditGI.OnFocusLost;
 begin
   inherited OnFocusLost;
@@ -215,9 +214,9 @@ begin
   if Assigned(FocusLostCallback) then FocusLostCallback(Self);
   Invalidate;
 end;
-{ @end $4B0608 }
+{ @end $4A0C98 }
 
-{ @routine $4B0640 TEditGI_ProcessKeyDown }
+{ @routine $4A0CD0 TEditGI_ProcessKeyDown }
 procedure TEditGI.ProcessKeyDown(Key: Integer);
 var
   CharIndex, TextLength: Integer;
@@ -320,9 +319,9 @@ begin
     end;
   end;
 end;
-{ @end $4B0640 }
+{ @end $4A0CD0 }
 
-{ @routine $4B0908 TEditGI_ProcessCharacter }
+{ @routine $4A0F98 TEditGI_ProcessCharacter }
 procedure TEditGI.ProcessCharacter(Character: WideChar);
 var CharIndex, TextLength: Integer;
 begin
@@ -348,16 +347,16 @@ begin
       end;
     end;
 end;
-{ @end $4B0908 }
+{ @end $4A0F98 }
 
-{ @routine $4B09DC TEditGI_OnCaretBlink }
+{ @routine $4A106C TEditGI_OnCaretBlink }
 procedure TEditGI.OnCaretBlink;
 begin
   Invalidate;
 end;
-{ @end $4B09DC }
+{ @end $4A106C }
 
-{ @routine $4B09E8 TEditGI_LoadFromConfigPath }
+{ @routine $4A1078 TEditGI_LoadFromConfigPath }
 procedure TEditGI.LoadFromConfigPath(const Path: WideString);
 var
   Block: TBlockParEC;
@@ -416,9 +415,9 @@ begin
   if Block.CountParams('MaxLen') > 0 then MaxLength := StrToInt(Block.GetParam('MaxLen'));
   if Block.CountParams('AlignX') > 0 then SetTextAlignX(ParseTextAlignXName(TrimWideString(Block.GetParam('AlignX'))));
 end;
-{ @end $4B09E8 }
+{ @end $4A1078 }
 
-{ @routine $4B10F4 TEditGI_LoadFromBlock }
+{ @routine $4A1784 TEditGI_LoadFromBlock }
 procedure TEditGI.LoadFromBlock(Block: TBlockParEC);
 var
   ColorText: WideString;
@@ -476,9 +475,9 @@ begin
   if Block.CountParams('MaxLen') > 0 then MaxLength := StrToInt(Block.GetParam('MaxLen'));
   if Block.CountParams('AlignX') > 0 then SetTextAlignX(ParseTextAlignXName(TrimWideString(Block.GetParam('AlignX'))));
 end;
-{ @end $4B10F4 }
+{ @end $4A1784 }
 
-{ @routine $4B1854 TEditGI_Draw }
+{ @routine $4A1EE4 TEditGI_Draw }
 procedure TEditGI.Draw(ClipRect: TRect);
 var
   Font: TCFontEC;
@@ -600,14 +599,14 @@ begin
     if Bitmap <> nil then BackgroundCache.Release;
   end;
 end;
-{ @end $4B1854 }
+{ @end $4A1EE4 }
 
-{ @routine $4B2114 TEditGI_QueueImageLoad }
+{ @routine $4A27A4 TEditGI_QueueImageLoad }
 procedure TEditGI.QueueImageLoad(PendingLoads: TList);
 begin
   FontCache.QueueLoadIfMissing(PendingLoads);
   if BackgroundCache <> nil then BackgroundCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $4B2114 }
+{ @end $4A27A4 }
 
 end.

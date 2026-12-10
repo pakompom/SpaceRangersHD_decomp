@@ -14,34 +14,33 @@ type
     TurnSpeedScale: Double; // @offset $C0
     Effects: TList; // @offset $C8
     HealthBarVisible: Boolean; // @offset $CC Tested by TfAB.DrawShipHealthBars; hidden during Keller breakup/death and on fragments.
-
-    constructor Create; // @addr $65E3A8
-    destructor Destroy; override; // @addr $65E414
-    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $65E47C
-    procedure UpdateState; override; // @addr $65ECA8
-    procedure Advance; override; // @addr $65ED2C
-    procedure UpdateVisuals; override; // @addr $65F1B4
-    procedure ExplosionComplete(Sender: TObjectGI); // @addr $65F24C
-    procedure KellerBreakupComplete(Sender: TObjectGI); // @addr $65F290
-    procedure KellerDeathComplete(Sender: TObjectGI); // @addr $65F6C8
-    procedure HitEffectComplete(Sender: TObjectGI); // @addr $65F6E4
+    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $64EC68
+    procedure UpdateState; override; // @addr $64F494
+    procedure Advance; override; // @addr $64F518
+    procedure UpdateVisuals; override; // @addr $64F9A0
+    constructor Create; // @addr $64EB94
+    destructor Destroy; override; // @addr $64EC00
+    procedure ExplosionComplete(Sender: TObjectGI); // @addr $64FA38
+    procedure KellerBreakupComplete(Sender: TObjectGI); // @addr $64FA7C
+    procedure KellerDeathComplete(Sender: TObjectGI); // @addr $64FEB4
+    procedure HitEffectComplete(Sender: TObjectGI); // @addr $64FED0
   end;
 
 var
-  KellerFragments: array[0..3] of TabHit; // @addr $81B87C Native objects are TabShip instances.
+  KellerFragments: array[0..3] of TabHit; // @addr $81B82C Native objects are TabShip instances.
   // Advance and KellerBreakupComplete iterate the four fragment slots, indices 0..3.
-  KellerFragmentDistances: array[0..3] of Double; // @addr $81B88C
-  KellerFragmentValuesAC: array[0..3] of Double; // @addr $81B8AC Only reset to zero; no reader in the recovered code.
-  KellerBreakupTicks: Integer; // @addr $81B8CC
-  KellerSplitActive: Boolean; // @addr $81B8D0
-  KellerFinishRequested: Boolean; // @addr $81B8D1
-  KellerDeathPending: Boolean; // @addr $81B8D2
+  KellerFragmentDistances: array[0..3] of Double; // @addr $81B83C
+  KellerFragmentValuesAC: array[0..3] of Double; // @addr $81B85C Only reset to zero; no reader in the recovered code.
+  KellerBreakupTicks: Integer; // @addr $81B87C
+  KellerSplitActive: Boolean; // @addr $81B880
+  KellerFinishRequested: Boolean; // @addr $81B881
+  KellerDeathPending: Boolean; // @addr $81B882
 
 implementation
 
-uses aKling, Math, SysUtils, Globals, GR_Main, aConst, abWall, aMyFunction, ab_MainForm, EC_Struct, GI_Tail, ab_Global, GI_GAI, GlobalsV, ab_Ship, ab_ShipAI, SE_Ruins, aGalaxy, aPlayer;
+uses Types, aGalaxyStruct, aKling, Math, SysUtils, Globals, GR_Main, aConst, abWall, aMyFunction, ab_MainForm, EC_Struct, GI_Tail, ab_Global, GI_GAI, GlobalsV, ab_Ship, ab_ShipAI, SE_Ruins, aGalaxy, aPlayer;
 
-{ @routine $65E3A8 TabHit_Create }
+{ @routine $64EB94 TabHit_Create }
 constructor TabHit.Create;
 begin
   inherited Create;
@@ -51,9 +50,9 @@ begin
   Effects := TList.Create;
   HealthBarVisible := True;
 end;
-{ @end $65E3A8 }
+{ @end $64EB94 }
 
-{ @routine $65E414 TabHit_Destroy }
+{ @routine $64EC00 TabHit_Destroy }
 destructor TabHit.Destroy;
 var
   Index: Integer;
@@ -71,9 +70,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $65E414 }
+{ @end $64EC00 }
 
-{ @routine $65E47C TabHit_ApplyDamage }
+{ @routine $64EC68 TabHit_ApplyDamage }
 procedure TabHit.ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean);
 var
   Frame: Integer;
@@ -182,9 +181,9 @@ begin
     end;
   end;
 end;
-{ @end $65E47C }
+{ @end $64EC68 }
 
-{ @routine $65ECA8 TabHit_UpdateState }
+{ @routine $64F494 TabHit_UpdateState }
 procedure TabHit.UpdateState;
 begin
   if ArcadeTickCount < DisruptUntilTick then
@@ -207,9 +206,9 @@ begin
   end;
   inherited UpdateState;
 end;
-{ @end $65ECA8 }
+{ @end $64F494 }
 
-{ @routine $65ED2C TabHit_Advance }
+{ @routine $64F518 TabHit_Advance }
 procedure TabHit.Advance;
 var
   Index: Integer;
@@ -305,9 +304,9 @@ begin
     end;
   end;
 end;
-{ @end $65ED2C }
+{ @end $64F518 }
 
-{ @routine $65F1B4 TabHit_UpdateVisuals }
+{ @routine $64F9A0 TabHit_UpdateVisuals }
 procedure TabHit.UpdateVisuals;
 var
   Effect: TObjectGI;
@@ -323,9 +322,9 @@ begin
     Effect.Pos := Classes.Point(Round(Position.X), Round(Position.Y));
   end;
 end;
-{ @end $65F1B4 }
+{ @end $64F9A0 }
 
-{ @routine $65F24C TabHit_ExplosionComplete }
+{ @routine $64FA38 TabHit_ExplosionComplete }
 procedure TabHit.ExplosionComplete(Sender: TObjectGI);
 begin
   Effects.Delete(Effects.IndexOf(Sender));
@@ -333,9 +332,9 @@ begin
   if Effects.Count <= 0 then
     if Health <= 0 then DeletionPending := True;
 end;
-{ @end $65F24C }
+{ @end $64FA38 }
 
-{ @routine $65F290 TabHit_KellerBreakupComplete }
+{ @routine $64FA7C TabHit_KellerBreakupComplete }
 procedure TabHit.KellerBreakupComplete(Sender: TObjectGI);
 var
   Index: Integer;
@@ -412,22 +411,22 @@ begin
     FragmentAnimation.StopAutoPlayback;
   end;
 end;
-{ @end $65F290 }
+{ @end $64FA7C }
 
-{ @routine $65F6C8 TabHit_KellerDeathComplete }
+{ @routine $64FEB4 TabHit_KellerDeathComplete }
 procedure TabHit.KellerDeathComplete(Sender: TObjectGI);
 begin
   DeletionPending := True;
   (Self as TabShip).DetachVisual;
 end;
-{ @end $65F6C8 }
+{ @end $64FEB4 }
 
-{ @routine $65F6E4 TabHit_HitEffectComplete }
+{ @routine $64FED0 TabHit_HitEffectComplete }
 procedure TabHit.HitEffectComplete(Sender: TObjectGI);
 begin
   Effects.Delete(Effects.IndexOf(Sender));
   Sender.Free;
 end;
-{ @end $65F6E4 }
+{ @end $64FED0 }
 
 end.

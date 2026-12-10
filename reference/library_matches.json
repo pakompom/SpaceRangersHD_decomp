@@ -1,8 +1,8 @@
 {
-  "input_sha256": "e43a4b15503c705eebe2d8ce5778c2a2fb090db515a3fd86d319e5c5aa692ebf",
+  "input_sha256": "041e2e4eef742d75e7eb42b48757e6e537c630200976223b59151d88f3e81215",
   "reference_sha256": "86fa4e094fdad79ffd17fc47e627e2ece0c54e9e4ac511b279ae9b8382edffff",
   "reference_source": "Delphi library comparison program (not included)",
-  "method": "Normalized native entry span using IDA instruction boundaries, PE relocations and external branch targets; candidate callee and DLL API consistency. Separate tail chunks are not part of the entry-byte comparison. October transfer requires identified identical normalized baseline/target native bodies.",
+  "method": "Normalized native entry span using IDA instruction boundaries, PE relocations and external branch targets; candidate callee and DLL API consistency. Separate tail chunks are not part of the entry-byte comparison. October transfer requires identified identical normalized baseline/target native bodies. November transfer validates the normalized native entry bodies and their direct branch targets.",
   "nominated": 2222,
   "matches": [
     {
@@ -762,8 +762,8 @@
       "declaration": "System.TextClose"
     },
     {
-      "address": "0x4036d0",
-      "end": "0x40387b",
+      "address": "0x4036D0",
+      "end": "0x40387B",
       "unit": "System",
       "symbol": "System.TextOpen",
       "reference_addresses": [
@@ -1002,7 +1002,7 @@
       "declaration": "System.InitializeFpu"
     },
     {
-      "address": "0x40447c",
+      "address": "0x40447C",
       "end": "0x404484",
       "unit": "System",
       "symbol": "System.@IntOver",
@@ -1361,8 +1361,8 @@
       "declaration": "System._TryFinallyExit"
     },
     {
-      "address": "0x404ee4",
-      "end": "0x404f7e",
+      "address": "0x404EE4",
+      "end": "0x404F7E",
       "unit": "System",
       "symbol": "System.MapToRunError",
       "reference_addresses": [
@@ -1372,7 +1372,7 @@
       "declaration": "System.MapToRunError"
     },
     {
-      "address": "0x404f84",
+      "address": "0x404F84",
       "end": "0x405021",
       "unit": "System",
       "symbol": "System.@ExceptionHandler",
@@ -12452,8 +12452,8 @@
       "declaration": "Menus.TMenuItem.ActionChange"
     },
     {
-      "address": "0x435cf0",
-      "end": "0x435d13",
+      "address": "0x435CF0",
+      "end": "0x435D13",
       "unit": "Menus",
       "symbol": "Menus.TMenuItem.DoActionChange",
       "reference_addresses": [
@@ -15444,8 +15444,8 @@
       "declaration": "Controls.TControl.ActionChange"
     },
     {
-      "address": "0x44099c",
-      "end": "0x4409bf",
+      "address": "0x44099C",
+      "end": "0x4409BF",
       "unit": "Controls",
       "symbol": "Controls.TControl.DoActionChange",
       "reference_addresses": [
@@ -18513,8 +18513,8 @@
       "declaration": "Controls.TDockTree.UpdateAll"
     },
     {
-      "address": "0x44a908",
-      "end": "0x44a91a",
+      "address": "0x44A908",
+      "end": "0x44A91A",
       "unit": "Controls",
       "symbol": "Controls.TDockTree.WindowProc",
       "reference_addresses": [
@@ -23691,8 +23691,8 @@
       "declaration": "Forms.FinalizeForms"
     },
     {
-      "address": "0x46EBF8",
-      "end": "0x46EC0C",
+      "address": "0x45F288",
+      "end": "0x45F29C",
       "unit": "jpeg",
       "symbol": "jpeg._memset",
       "reference_addresses": [
@@ -23702,8 +23702,8 @@
       "declaration": "jpeg.JpegFill"
     },
     {
-      "address": "0x46EC20",
-      "end": "0x46EC39",
+      "address": "0x45F2B0",
+      "end": "0x45F2C9",
       "unit": "jpeg",
       "symbol": "jpeg._fread",
       "reference_addresses": [
@@ -23713,8 +23713,8 @@
       "declaration": "jpeg.JpegStreamRead"
     },
     {
-      "address": "0x46EC3C",
-      "end": "0x46EC55",
+      "address": "0x45F2CC",
+      "end": "0x45F2E5",
       "unit": "jpeg",
       "symbol": "jpeg._fwrite",
       "reference_addresses": [
@@ -23724,8 +23724,8 @@
       "declaration": "jpeg.JpegStreamWrite"
     },
     {
-      "address": "0x46EC60",
-      "end": "0x46EC77",
+      "address": "0x45F2F0",
+      "end": "0x45F307",
       "unit": "jpeg",
       "symbol": "jpeg.__ftol",
       "reference_addresses": [
@@ -23735,8 +23735,8 @@
       "declaration": "jpeg.__ftol"
     },
     {
-      "address": "0x46ECE4",
-      "end": "0x46ED55",
+      "address": "0x45F374",
+      "end": "0x45F3E5",
       "unit": "jpeg",
       "symbol": "jpeg.JpegError",
       "reference_addresses": [
@@ -23746,8 +23746,8 @@
       "declaration": "jpeg.JpegError"
     },
     {
-      "address": "0x46ED74",
-      "end": "0x46EDA1",
+      "address": "0x45F404",
+      "end": "0x45F431",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGData.Destroy",
       "reference_addresses": [
@@ -23757,8 +23757,8 @@
       "declaration": "jpeg.TJPEGData.Destroy"
     },
     {
-      "address": "0x46EDA8",
-      "end": "0x46EE22",
+      "address": "0x45F438",
+      "end": "0x45F4B2",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.Create",
       "reference_addresses": [
@@ -23768,8 +23768,8 @@
       "declaration": "jpeg.TJPEGImage.Create"
     },
     {
-      "address": "0x46EE24",
-      "end": "0x46EE66",
+      "address": "0x45F4B4",
+      "end": "0x45F4F6",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.Destroy",
       "reference_addresses": [
@@ -23779,8 +23779,8 @@
       "declaration": "jpeg.TJPEGImage.Destroy"
     },
     {
-      "address": "0x46EE68",
-      "end": "0x46EEE7",
+      "address": "0x45F4F8",
+      "end": "0x45F577",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.Assign",
       "reference_addresses": [
@@ -23790,8 +23790,8 @@
       "declaration": "jpeg.TJPEGImage.Assign"
     },
     {
-      "address": "0x46EEE8",
-      "end": "0x46EF1E",
+      "address": "0x45F578",
+      "end": "0x45F5AE",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.AssignTo",
       "reference_addresses": [
@@ -23801,8 +23801,8 @@
       "declaration": "jpeg.TJPEGImage.AssignTo"
     },
     {
-      "address": "0x46F028",
-      "end": "0x46F049",
+      "address": "0x45F6B8",
+      "end": "0x45F6D9",
       "unit": "jpeg",
       "symbol": "jpeg.ReleaseContext",
       "reference_addresses": [
@@ -23812,8 +23812,8 @@
       "declaration": "jpeg.ReleaseContext"
     },
     {
-      "address": "0x46F04C",
-      "end": "0x46F259",
+      "address": "0x45F6DC",
+      "end": "0x45F8E9",
       "unit": "jpeg",
       "symbol": "jpeg.InitDecompressor",
       "reference_addresses": [
@@ -23823,8 +23823,8 @@
       "declaration": "jpeg.InitDecompressor"
     },
     {
-      "address": "0x46F25C",
-      "end": "0x46F2E7",
+      "address": "0x45F8EC",
+      "end": "0x45F977",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.CalcOutputDimensions",
       "reference_addresses": [
@@ -23834,8 +23834,8 @@
       "declaration": "jpeg.TJPEGImage.CalcOutputDimensions"
     },
     {
-      "address": "0x46F2F0",
-      "end": "0x46F66A",
+      "address": "0x45F980",
+      "end": "0x45FCFA",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.Compress",
       "reference_addresses": [
@@ -23845,8 +23845,8 @@
       "declaration": "jpeg.TJPEGImage.Compress"
     },
     {
-      "address": "0x46F66C",
-      "end": "0x46F68B",
+      "address": "0x45FCFC",
+      "end": "0x45FD1B",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.Draw",
       "reference_addresses": [
@@ -23856,8 +23856,8 @@
       "declaration": "jpeg.TJPEGImage.Draw"
     },
     {
-      "address": "0x46F68C",
-      "end": "0x46F6D1",
+      "address": "0x45FD1C",
+      "end": "0x45FD61",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.Equals",
       "reference_addresses": [
@@ -23867,8 +23867,8 @@
       "declaration": "jpeg.TJPEGImage.Equals"
     },
     {
-      "address": "0x46F6E8",
-      "end": "0x46F793",
+      "address": "0x45FD78",
+      "end": "0x45FE23",
       "unit": "jpeg",
       "symbol": "jpeg.BuildPalette",
       "reference_addresses": [
@@ -23878,8 +23878,8 @@
       "declaration": "jpeg.BuildPalette"
     },
     {
-      "address": "0x46F794",
-      "end": "0x46F81F",
+      "address": "0x45FE24",
+      "end": "0x45FEAF",
       "unit": "jpeg",
       "symbol": "jpeg.BuildColorMap",
       "reference_addresses": [
@@ -23889,8 +23889,8 @@
       "declaration": "jpeg.BuildColorMap"
     },
     {
-      "address": "0x46F820",
-      "end": "0x46FC2E",
+      "address": "0x45FEB0",
+      "end": "0x4602BE",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.GetBitmap",
       "reference_addresses": [
@@ -23900,8 +23900,8 @@
       "declaration": "jpeg.TJPEGImage.GetBitmap"
     },
     {
-      "address": "0x46FC30",
-      "end": "0x46FC59",
+      "address": "0x4602C0",
+      "end": "0x4602E9",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.GetEmpty",
       "reference_addresses": [
@@ -23911,8 +23911,8 @@
       "declaration": "jpeg.TJPEGImage.GetEmpty"
     },
     {
-      "address": "0x46FC5C",
-      "end": "0x46FCC2",
+      "address": "0x4602EC",
+      "end": "0x460352",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.GetPalette",
       "reference_addresses": [
@@ -23922,8 +23922,8 @@
       "declaration": "jpeg.TJPEGImage.GetPalette"
     },
     {
-      "address": "0x46FCC4",
-      "end": "0x46FCEF",
+      "address": "0x460354",
+      "end": "0x46037F",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.GetHeight",
       "reference_addresses": [
@@ -23933,8 +23933,8 @@
       "declaration": "jpeg.TJPEGImage.GetHeight"
     },
     {
-      "address": "0x46FCF0",
-      "end": "0x46FD1B",
+      "address": "0x460380",
+      "end": "0x4603AB",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.GetWidth",
       "reference_addresses": [
@@ -23944,8 +23944,8 @@
       "declaration": "jpeg.TJPEGImage.GetWidth"
     },
     {
-      "address": "0x46FD2C",
-      "end": "0x46FD4B",
+      "address": "0x4603BC",
+      "end": "0x4603DB",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.LoadFromClipboardFormat",
       "reference_addresses": [
@@ -23955,8 +23955,8 @@
       "declaration": "jpeg.TJPEGImage.LoadFromClipboardFormat"
     },
     {
-      "address": "0x46FD4C",
-      "end": "0x46FD6F",
+      "address": "0x4603DC",
+      "end": "0x4603FF",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.LoadFromStream",
       "reference_addresses": [
@@ -23966,8 +23966,8 @@
       "declaration": "jpeg.TJPEGImage.LoadFromStream"
     },
     {
-      "address": "0x46FD70",
-      "end": "0x46FD8C",
+      "address": "0x460400",
+      "end": "0x46041C",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.NewBitmap",
       "reference_addresses": [
@@ -23977,8 +23977,8 @@
       "declaration": "jpeg.TJPEGImage.NewBitmap"
     },
     {
-      "address": "0x46FD8C",
-      "end": "0x46FDB7",
+      "address": "0x46041C",
+      "end": "0x460447",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.NewImage",
       "reference_addresses": [
@@ -23988,8 +23988,8 @@
       "declaration": "jpeg.TJPEGImage.NewImage"
     },
     {
-      "address": "0x46FDB8",
-      "end": "0x46FDDF",
+      "address": "0x460448",
+      "end": "0x46046F",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.ReadData",
       "reference_addresses": [
@@ -23999,8 +23999,8 @@
       "declaration": "jpeg.TJPEGImage.ReadData"
     },
     {
-      "address": "0x46FDE0",
-      "end": "0x46FF22",
+      "address": "0x460470",
+      "end": "0x4605B2",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.ReadStream",
       "reference_addresses": [
@@ -24010,8 +24010,8 @@
       "declaration": "jpeg.TJPEGImage.ReadJpegData"
     },
     {
-      "address": "0x46FF24",
-      "end": "0x46FF4F",
+      "address": "0x4605B4",
+      "end": "0x4605DF",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.SaveToClipboardFormat",
       "reference_addresses": [
@@ -24021,8 +24021,8 @@
       "declaration": "jpeg.TJPEGImage.SaveToClipboardFormat"
     },
     {
-      "address": "0x46FF50",
-      "end": "0x46FF78",
+      "address": "0x4605E0",
+      "end": "0x460608",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.SaveToStream",
       "reference_addresses": [
@@ -24032,8 +24032,8 @@
       "declaration": "jpeg.TJPEGImage.SaveToStream"
     },
     {
-      "address": "0x46FFC0",
-      "end": "0x470016",
+      "address": "0x460650",
+      "end": "0x4606A6",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.SetPalette",
       "reference_addresses": [
@@ -24043,8 +24043,8 @@
       "declaration": "jpeg.TJPEGImage.SetPalette"
     },
     {
-      "address": "0x470060",
-      "end": "0x4700AC",
+      "address": "0x4606F0",
+      "end": "0x46073C",
       "unit": "jpeg",
       "symbol": "jpeg.TJPEGImage.WriteData",
       "reference_addresses": [
@@ -24054,8 +24054,8 @@
       "declaration": "jpeg.TJPEGImage.WriteData"
     },
     {
-      "address": "0x4700AC",
-      "end": "0x4700EC",
+      "address": "0x46073C",
+      "end": "0x46077C",
       "unit": "jpeg",
       "symbol": "jpeg.InitDefaults",
       "reference_addresses": [
@@ -24065,8 +24065,8 @@
       "declaration": "jpeg.InitDefaults"
     },
     {
-      "address": "0x4700EC",
-      "end": "0x4701B9",
+      "address": "0x46077C",
+      "end": "0x460849",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_CreateDecompress",
       "reference_addresses": [
@@ -24076,8 +24076,8 @@
       "declaration": "jpeg.jpeg_CreateDecompress"
     },
     {
-      "address": "0x4703B4",
-      "end": "0x47041E",
+      "address": "0x460A44",
+      "end": "0x460AAE",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_read_header",
       "reference_addresses": [
@@ -24087,8 +24087,8 @@
       "declaration": "jpeg.jpeg_read_header"
     },
     {
-      "address": "0x470420",
-      "end": "0x4704C9",
+      "address": "0x460AB0",
+      "end": "0x460B59",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_consume_input",
       "reference_addresses": [
@@ -24098,8 +24098,8 @@
       "declaration": "jpeg.jpeg_consume_input"
     },
     {
-      "address": "0x470500",
-      "end": "0x470534",
+      "address": "0x460B90",
+      "end": "0x460BC4",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_has_multiple_scans",
       "reference_addresses": [
@@ -24109,8 +24109,8 @@
       "declaration": "jpeg.jpeg_has_multiple_scans"
     },
     {
-      "address": "0x470534",
-      "end": "0x4705E2",
+      "address": "0x460BC4",
+      "end": "0x460C72",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_finish_decompress",
       "reference_addresses": [
@@ -24120,8 +24120,8 @@
       "declaration": "jpeg.jpeg_finish_decompress"
     },
     {
-      "address": "0x4705E4",
-      "end": "0x4705F5",
+      "address": "0x460C74",
+      "end": "0x460C85",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24130,8 +24130,8 @@
       "entry_sha256": "53d937ce7acb36b778efecfc4ce637e7098cda785261c40b5927f600635c2e3e"
     },
     {
-      "address": "0x471110",
-      "end": "0x471203",
+      "address": "0x4617A0",
+      "end": "0x461893",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_memory_mgr",
       "reference_addresses": [
@@ -24141,8 +24141,8 @@
       "declaration": "jpeg.jinit_memory_mgr"
     },
     {
-      "address": "0x471248",
-      "end": "0x47140F",
+      "address": "0x4618D8",
+      "end": "0x461A9F",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24151,8 +24151,8 @@
       "entry_sha256": "b74893155afce7c23c613eaf23c384b0400e84c4adad398c384e9d14cea96795"
     },
     {
-      "address": "0x471764",
-      "end": "0x4717AB",
+      "address": "0x461DF4",
+      "end": "0x461E3B",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_input_controller",
       "reference_addresses": [
@@ -24162,8 +24162,8 @@
       "declaration": "jpeg.jinit_input_controller"
     },
     {
-      "address": "0x471858",
-      "end": "0x4718C2",
+      "address": "0x461EE8",
+      "end": "0x461F52",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_stdio_src",
       "reference_addresses": [
@@ -24173,8 +24173,8 @@
       "declaration": "jpeg.jpeg_stdio_src"
     },
     {
-      "address": "0x4718C4",
-      "end": "0x47198A",
+      "address": "0x461F54",
+      "end": "0x46201A",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_start_decompress",
       "reference_addresses": [
@@ -24184,8 +24184,8 @@
       "declaration": "jpeg.jpeg_start_decompress"
     },
     {
-      "address": "0x471A4C",
-      "end": "0x471ADB",
+      "address": "0x4620DC",
+      "end": "0x46216B",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_read_scanlines",
       "reference_addresses": [
@@ -24195,8 +24195,8 @@
       "declaration": "jpeg.jpeg_read_scanlines"
     },
     {
-      "address": "0x471B88",
-      "end": "0x471BE7",
+      "address": "0x462218",
+      "end": "0x462277",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_start_output",
       "reference_addresses": [
@@ -24206,8 +24206,8 @@
       "declaration": "jpeg.jpeg_start_output"
     },
     {
-      "address": "0x471BE8",
-      "end": "0x471C70",
+      "address": "0x462278",
+      "end": "0x462300",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_finish_output",
       "reference_addresses": [
@@ -24217,8 +24217,8 @@
       "declaration": "jpeg.jpeg_finish_output"
     },
     {
-      "address": "0x471C70",
-      "end": "0x471CFF",
+      "address": "0x462300",
+      "end": "0x46238F",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24227,8 +24227,8 @@
       "entry_sha256": "8534484fdb08255b164628a83d437a5bad2520d8e0955727867441559bf77646"
     },
     {
-      "address": "0x471D00",
-      "end": "0x471EEC",
+      "address": "0x462390",
+      "end": "0x46257C",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_calc_output_dimensions",
       "reference_addresses": [
@@ -24238,8 +24238,8 @@
       "declaration": "jpeg.jpeg_calc_output_dimensions"
     },
     {
-      "address": "0x472378",
-      "end": "0x4723AF",
+      "address": "0x462A08",
+      "end": "0x462A3F",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_master_decompress",
       "reference_addresses": [
@@ -24249,8 +24249,8 @@
       "declaration": "jpeg.jinit_master_decompress"
     },
     {
-      "address": "0x4723B0",
-      "end": "0x472601",
+      "address": "0x462A40",
+      "end": "0x462C91",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24259,8 +24259,8 @@
       "entry_sha256": "c12573652f895ed5166103f6333e4905ae0c5af9a7c819a0c9e20ec9f37741cc"
     },
     {
-      "address": "0x473064",
-      "end": "0x4730D8",
+      "address": "0x4636F4",
+      "end": "0x463768",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_phuff_decoder",
       "reference_addresses": [
@@ -24270,8 +24270,8 @@
       "declaration": "jpeg.jinit_phuff_decoder"
     },
     {
-      "address": "0x4730D8",
-      "end": "0x473210",
+      "address": "0x463768",
+      "end": "0x4638A0",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24280,8 +24280,8 @@
       "entry_sha256": "581ffac2cb46d636a9834d50f7a9a6ddca14374c6564273ea40bf3876b08c1fc"
     },
     {
-      "address": "0x473210",
-      "end": "0x473509",
+      "address": "0x4638A0",
+      "end": "0x463B99",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_make_d_derived_tbl",
       "reference_addresses": [
@@ -24291,8 +24291,8 @@
       "declaration": "jpeg.jpeg_make_d_derived_tbl"
     },
     {
-      "address": "0x47350C",
-      "end": "0x473656",
+      "address": "0x463B9C",
+      "end": "0x463CE6",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_fill_bit_buffer",
       "reference_addresses": [
@@ -24302,8 +24302,8 @@
       "declaration": "jpeg.jpeg_fill_bit_buffer"
     },
     {
-      "address": "0x473658",
-      "end": "0x473750",
+      "address": "0x463CE8",
+      "end": "0x463DE0",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_huff_decode",
       "reference_addresses": [
@@ -24313,8 +24313,8 @@
       "declaration": "jpeg.jpeg_huff_decode"
     },
     {
-      "address": "0x473C24",
-      "end": "0x473C64",
+      "address": "0x4642B4",
+      "end": "0x4642F4",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_huff_decoder",
       "reference_addresses": [
@@ -24324,8 +24324,8 @@
       "declaration": "jpeg.jinit_huff_decoder"
     },
     {
-      "address": "0x473C64",
-      "end": "0x473D1B",
+      "address": "0x4642F4",
+      "end": "0x4643AB",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24334,8 +24334,8 @@
       "entry_sha256": "f8bf6e6e509e0beb3d6bcb65fb2e5b7d709b71e24121c15a2a5462783b2e402d"
     },
     {
-      "address": "0x4741D0",
-      "end": "0x47424D",
+      "address": "0x464860",
+      "end": "0x4648DD",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_merged_upsampler",
       "reference_addresses": [
@@ -24345,8 +24345,8 @@
       "declaration": "jpeg.jinit_merged_upsampler"
     },
     {
-      "address": "0x474250",
-      "end": "0x474307",
+      "address": "0x4648E0",
+      "end": "0x464997",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24355,8 +24355,8 @@
       "entry_sha256": "aa92b4c1d2b794cd78ae0658c41d81f2aced73ffe3d55503c724c4796d3de8d4"
     },
     {
-      "address": "0x47462C",
-      "end": "0x4747F8",
+      "address": "0x464CBC",
+      "end": "0x464E88",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_color_deconverter",
       "reference_addresses": [
@@ -24366,8 +24366,8 @@
       "declaration": "jpeg.jinit_color_deconverter"
     },
     {
-      "address": "0x4747F8",
-      "end": "0x4748EE",
+      "address": "0x464E88",
+      "end": "0x464F7E",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24376,8 +24376,8 @@
       "entry_sha256": "9b41ea5bdd8076cda38309ddf450ca80f72798cbad990ca9231030b249b001fa"
     },
     {
-      "address": "0x4753AC",
-      "end": "0x47543E",
+      "address": "0x465A3C",
+      "end": "0x465ACE",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_1pass_quantizer",
       "reference_addresses": [
@@ -24387,8 +24387,8 @@
       "declaration": "jpeg.jinit_1pass_quantizer"
     },
     {
-      "address": "0x475440",
-      "end": "0x4754C1",
+      "address": "0x465AD0",
+      "end": "0x465B51",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24397,8 +24397,8 @@
       "entry_sha256": "5a87dc593b59b65171c69082556e162e89640a06f95a1e39b826dac3e1b62884"
     },
     {
-      "address": "0x476620",
-      "end": "0x476740",
+      "address": "0x466CB0",
+      "end": "0x466DD0",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_2pass_quantizer",
       "reference_addresses": [
@@ -24408,8 +24408,8 @@
       "declaration": "jpeg.jinit_2pass_quantizer"
     },
     {
-      "address": "0x476740",
-      "end": "0x476807",
+      "address": "0x466DD0",
+      "end": "0x466E97",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24418,8 +24418,8 @@
       "entry_sha256": "40263a2e2ec7a99fecd870ad4221a9d8e013e8937dbd0355e575b7d5c9d2c724"
     },
     {
-      "address": "0x476D38",
-      "end": "0x476E15",
+      "address": "0x4673C8",
+      "end": "0x4674A5",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_d_main_controller",
       "reference_addresses": [
@@ -24429,8 +24429,8 @@
       "declaration": "jpeg.jinit_d_main_controller"
     },
     {
-      "address": "0x476E18",
-      "end": "0x476E64",
+      "address": "0x4674A8",
+      "end": "0x4674F4",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24439,8 +24439,8 @@
       "entry_sha256": "232d52b0b20e654898bf0ab46a4d9daac92d98a36a57214bb0bb20ca1d07de7a"
     },
     {
-      "address": "0x477D94",
-      "end": "0x477EA5",
+      "address": "0x468424",
+      "end": "0x468535",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_d_coef_controller",
       "reference_addresses": [
@@ -24450,8 +24450,8 @@
       "declaration": "jpeg.jinit_d_coef_controller"
     },
     {
-      "address": "0x477EA8",
-      "end": "0x477F4E",
+      "address": "0x468538",
+      "end": "0x4685DE",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24460,8 +24460,8 @@
       "entry_sha256": "038628ea7d6e0578d5616936534a9700f37dfad8198ac1f7a06476899f50e7bc"
     },
     {
-      "address": "0x478108",
-      "end": "0x478199",
+      "address": "0x468798",
+      "end": "0x468829",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_d_post_controller",
       "reference_addresses": [
@@ -24471,8 +24471,8 @@
       "declaration": "jpeg.jinit_d_post_controller"
     },
     {
-      "address": "0x47819C",
-      "end": "0x4783EF",
+      "address": "0x46882C",
+      "end": "0x468A7F",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24481,8 +24481,8 @@
       "entry_sha256": "18dbda8cebff970efa8f08831128f9131bb0509b3502a7e16b95d0ea20125cf0"
     },
     {
-      "address": "0x4783F0",
-      "end": "0x478469",
+      "address": "0x468A80",
+      "end": "0x468AF9",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_inverse_dct",
       "reference_addresses": [
@@ -24492,8 +24492,8 @@
       "declaration": "jpeg.jinit_inverse_dct"
     },
     {
-      "address": "0x47846C",
-      "end": "0x478482",
+      "address": "0x468AFC",
+      "end": "0x468B12",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24502,8 +24502,8 @@
       "entry_sha256": "bac92525abb356b13c0226ee5428e25efeea719a0aad842cf7945cb162f288e9"
     },
     {
-      "address": "0x478950",
-      "end": "0x478B68",
+      "address": "0x468FE0",
+      "end": "0x4691F8",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_upsampler",
       "reference_addresses": [
@@ -24513,8 +24513,8 @@
       "declaration": "jpeg.jinit_upsampler"
     },
     {
-      "address": "0x478B68",
-      "end": "0x478F9B",
+      "address": "0x4691F8",
+      "end": "0x46962B",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_idct_float",
       "reference_addresses": [
@@ -24524,8 +24524,8 @@
       "declaration": "jpeg.jpeg_idct_float"
     },
     {
-      "address": "0x478FAC",
-      "end": "0x4793DD",
+      "address": "0x46963C",
+      "end": "0x469A6D",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_idct_ifast",
       "reference_addresses": [
@@ -24535,8 +24535,8 @@
       "declaration": "jpeg.jpeg_idct_ifast"
     },
     {
-      "address": "0x4793E0",
-      "end": "0x479793",
+      "address": "0x469A70",
+      "end": "0x469E23",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_idct_4x4",
       "reference_addresses": [
@@ -24546,8 +24546,8 @@
       "declaration": "jpeg.jpeg_idct_4x4"
     },
     {
-      "address": "0x479794",
-      "end": "0x479982",
+      "address": "0x469E24",
+      "end": "0x46A012",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_idct_2x2",
       "reference_addresses": [
@@ -24557,8 +24557,8 @@
       "declaration": "jpeg.jpeg_idct_2x2"
     },
     {
-      "address": "0x479984",
-      "end": "0x4799BD",
+      "address": "0x46A014",
+      "end": "0x46A04D",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_idct_1x1",
       "reference_addresses": [
@@ -24568,8 +24568,8 @@
       "declaration": "jpeg.jpeg_idct_1x1"
     },
     {
-      "address": "0x4799C0",
-      "end": "0x479A74",
+      "address": "0x46A050",
+      "end": "0x46A104",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24578,8 +24578,8 @@
       "entry_sha256": "2dfd155f34fb96e6fe92c2c8fae17b6190e4d43a557e57696b550302e47f1134"
     },
     {
-      "address": "0x47B588",
-      "end": "0x47B682",
+      "address": "0x46BC18",
+      "end": "0x46BD12",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_resync_to_restart",
       "reference_addresses": [
@@ -24589,8 +24589,8 @@
       "declaration": "jpeg.jpeg_resync_to_restart"
     },
     {
-      "address": "0x47B6BC",
-      "end": "0x47B72D",
+      "address": "0x46BD4C",
+      "end": "0x46BDBD",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_marker_reader",
       "reference_addresses": [
@@ -24600,8 +24600,8 @@
       "declaration": "jpeg.jinit_marker_reader"
     },
     {
-      "address": "0x47B730",
-      "end": "0x47B7D7",
+      "address": "0x46BDC0",
+      "end": "0x46BE67",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_save_markers",
       "reference_addresses": [
@@ -24611,8 +24611,8 @@
       "declaration": "jpeg.jpeg_save_markers"
     },
     {
-      "address": "0x47B828",
-      "end": "0x47B83D",
+      "address": "0x46BEB8",
+      "end": "0x46BECD",
       "unit": "jpeg",
       "symbol": "jpeg.@jround_up",
       "reference_addresses": [
@@ -24622,8 +24622,8 @@
       "declaration": "jpeg.jround_up"
     },
     {
-      "address": "0x47B840",
-      "end": "0x47B88A",
+      "address": "0x46BED0",
+      "end": "0x46BF1A",
       "unit": "jpeg",
       "symbol": "jpeg.@jcopy_sample_rows",
       "reference_addresses": [
@@ -24633,8 +24633,8 @@
       "declaration": "jpeg.jcopy_sample_rows"
     },
     {
-      "address": "0x47B8AC",
-      "end": "0x47B8EC",
+      "address": "0x46BF3C",
+      "end": "0x46BF7C",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_abort",
       "reference_addresses": [
@@ -24644,8 +24644,8 @@
       "declaration": "jpeg.jpeg_abort"
     },
     {
-      "address": "0x47B8EC",
-      "end": "0x47B909",
+      "address": "0x46BF7C",
+      "end": "0x46BF99",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_destroy",
       "reference_addresses": [
@@ -24655,8 +24655,8 @@
       "declaration": "jpeg.jpeg_destroy"
     },
     {
-      "address": "0x47B90C",
-      "end": "0x47B923",
+      "address": "0x46BF9C",
+      "end": "0x46BFB3",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_alloc_quant_table",
       "reference_addresses": [
@@ -24666,8 +24666,8 @@
       "declaration": "jpeg.jpeg_alloc_quant_table"
     },
     {
-      "address": "0x47B924",
-      "end": "0x47B93B",
+      "address": "0x46BFB4",
+      "end": "0x46BFCB",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_alloc_huff_table",
       "reference_addresses": [
@@ -24677,8 +24677,8 @@
       "declaration": "jpeg.jpeg_alloc_huff_table"
     },
     {
-      "address": "0x47B93C",
-      "end": "0x47B967",
+      "address": "0x46BFCC",
+      "end": "0x46BFF7",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24687,8 +24687,8 @@
       "entry_sha256": "857e8d7a1dadfeed60e3273f02fd66791855564a23a932c49e31be775ac3b5be"
     },
     {
-      "address": "0x47BA0C",
-      "end": "0x47BA49",
+      "address": "0x46C09C",
+      "end": "0x46C0D9",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_stdio_dest",
       "reference_addresses": [
@@ -24698,8 +24698,8 @@
       "declaration": "jpeg.jpeg_stdio_dest"
     },
     {
-      "address": "0x47BA4C",
-      "end": "0x47BB03",
+      "address": "0x46C0DC",
+      "end": "0x46C193",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24708,8 +24708,8 @@
       "entry_sha256": "a5989c9d14e36d12c8a63d10ed3456c5d1495c9b8978febbaca597d8fc6feb42"
     },
     {
-      "address": "0x47BB68",
-      "end": "0x47BB83",
+      "address": "0x46C1F8",
+      "end": "0x46C213",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_set_quality",
       "reference_addresses": [
@@ -24719,8 +24719,8 @@
       "declaration": "jpeg.jpeg_set_quality"
     },
     {
-      "address": "0x47BC64",
-      "end": "0x47BD63",
+      "address": "0x46C2F4",
+      "end": "0x46C3F3",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_set_defaults",
       "reference_addresses": [
@@ -24730,8 +24730,8 @@
       "declaration": "jpeg.jpeg_set_defaults"
     },
     {
-      "address": "0x47BDD8",
-      "end": "0x47C18D",
+      "address": "0x46C468",
+      "end": "0x46C81D",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_set_colorspace",
       "reference_addresses": [
@@ -24741,8 +24741,8 @@
       "declaration": "jpeg.jpeg_set_colorspace"
     },
     {
-      "address": "0x47C240",
-      "end": "0x47C456",
+      "address": "0x46C8D0",
+      "end": "0x46CAE6",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_simple_progression",
       "reference_addresses": [
@@ -24752,8 +24752,8 @@
       "declaration": "jpeg.jpeg_simple_progression"
     },
     {
-      "address": "0x47C458",
-      "end": "0x47C4C9",
+      "address": "0x46CAE8",
+      "end": "0x46CB59",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_start_compress",
       "reference_addresses": [
@@ -24763,8 +24763,8 @@
       "declaration": "jpeg.jpeg_start_compress"
     },
     {
-      "address": "0x47C4CC",
-      "end": "0x47C57A",
+      "address": "0x46CB5C",
+      "end": "0x46CC0A",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_write_scanlines",
       "reference_addresses": [
@@ -24774,8 +24774,8 @@
       "declaration": "jpeg.jpeg_write_scanlines"
     },
     {
-      "address": "0x47C638",
-      "end": "0x47C700",
+      "address": "0x46CCC8",
+      "end": "0x46CD90",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_CreateCompress",
       "reference_addresses": [
@@ -24785,8 +24785,8 @@
       "declaration": "jpeg.jpeg_CreateCompress"
     },
     {
-      "address": "0x47C710",
-      "end": "0x47C756",
+      "address": "0x46CDA0",
+      "end": "0x46CDE6",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_suppress_tables",
       "reference_addresses": [
@@ -24796,8 +24796,8 @@
       "declaration": "jpeg.jpeg_suppress_tables"
     },
     {
-      "address": "0x47C758",
-      "end": "0x47C832",
+      "address": "0x46CDE8",
+      "end": "0x46CEC2",
       "unit": "jpeg",
       "symbol": "jpeg.jpeg_finish_compress",
       "reference_addresses": [
@@ -24807,8 +24807,8 @@
       "declaration": "jpeg.jpeg_finish_compress"
     },
     {
-      "address": "0x47C94C",
-      "end": "0x47C9F8",
+      "address": "0x46CFDC",
+      "end": "0x46D088",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_compress_master",
       "reference_addresses": [
@@ -24818,8 +24818,8 @@
       "declaration": "jpeg.jinit_compress_master"
     },
     {
-      "address": "0x47C9F8",
-      "end": "0x47CA27",
+      "address": "0x46D088",
+      "end": "0x46D0B7",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24828,8 +24828,8 @@
       "entry_sha256": "8c35be7f07957eb11cc1e3ea0e244225eaa351f91353dc3fc4237b19a8a649a2"
     },
     {
-      "address": "0x47D1CC",
-      "end": "0x47D21F",
+      "address": "0x46D85C",
+      "end": "0x46D8AF",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_marker_writer",
       "reference_addresses": [
@@ -24839,8 +24839,8 @@
       "declaration": "jpeg.jinit_marker_writer"
     },
     {
-      "address": "0x47D220",
-      "end": "0x47D3E3",
+      "address": "0x46D8B0",
+      "end": "0x46DA73",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24849,8 +24849,8 @@
       "entry_sha256": "14f28296df58c672eecfe0bc12b895e66ea28c98bca76cf2f17db4b6c914b9c8"
     },
     {
-      "address": "0x47DC88",
-      "end": "0x47DD50",
+      "address": "0x46E318",
+      "end": "0x46E3E0",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_c_master_control",
       "reference_addresses": [
@@ -24860,8 +24860,8 @@
       "declaration": "jpeg.jinit_c_master_control"
     },
     {
-      "address": "0x47DD50",
-      "end": "0x47DD8F",
+      "address": "0x46E3E0",
+      "end": "0x46E41F",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24870,8 +24870,8 @@
       "entry_sha256": "b6c7b237e86dbc8823eaba3675d26678be8f66a696e74a3aaff8491c8cc2882f"
     },
     {
-      "address": "0x47DE28",
-      "end": "0x47DEAC",
+      "address": "0x46E4B8",
+      "end": "0x46E53C",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_c_main_controller",
       "reference_addresses": [
@@ -24881,8 +24881,8 @@
       "declaration": "jpeg.jinit_c_main_controller"
     },
     {
-      "address": "0x47DEAC",
-      "end": "0x47DEE7",
+      "address": "0x46E53C",
+      "end": "0x46E577",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24891,8 +24891,8 @@
       "entry_sha256": "fede0945a3761c3e36febfae6a4170b1ad4c842cef578416979c74c631401c13"
     },
     {
-      "address": "0x47E340",
-      "end": "0x47E3E6",
+      "address": "0x46E9D0",
+      "end": "0x46EA76",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_c_prep_controller",
       "reference_addresses": [
@@ -24902,8 +24902,8 @@
       "declaration": "jpeg.jinit_c_prep_controller"
     },
     {
-      "address": "0x47E3E8",
-      "end": "0x47E431",
+      "address": "0x46EA78",
+      "end": "0x46EAC1",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24912,8 +24912,8 @@
       "entry_sha256": "631c37311390583113b622833d117195d764ff3d5fb8d7e78b3042affd660d83"
     },
     {
-      "address": "0x47EB24",
-      "end": "0x47EBE9",
+      "address": "0x46F1B4",
+      "end": "0x46F279",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_c_coef_controller",
       "reference_addresses": [
@@ -24923,8 +24923,8 @@
       "declaration": "jpeg.jinit_c_coef_controller"
     },
     {
-      "address": "0x47EBEC",
-      "end": "0x47EC8C",
+      "address": "0x46F27C",
+      "end": "0x46F31C",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24933,8 +24933,8 @@
       "entry_sha256": "73a74bae7c643da58a2fffb4935e912bbbce88c629eac516d8dd250784666181"
     },
     {
-      "address": "0x47F028",
-      "end": "0x47F271",
+      "address": "0x46F6B8",
+      "end": "0x46F901",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_color_converter",
       "reference_addresses": [
@@ -24944,8 +24944,8 @@
       "declaration": "jpeg.jinit_color_converter"
     },
     {
-      "address": "0x47FA14",
-      "end": "0x47FB99",
+      "address": "0x4700A4",
+      "end": "0x470229",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_downsampler",
       "reference_addresses": [
@@ -24955,8 +24955,8 @@
       "declaration": "jpeg.jinit_downsampler"
     },
     {
-      "address": "0x47FB9C",
-      "end": "0x47FD4C",
+      "address": "0x47022C",
+      "end": "0x4703DC",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24965,8 +24965,8 @@
       "entry_sha256": "f4fc4266647bd12c69d9edad9622748aa41cdfd301e8bbd49d9e9df860ffdc46"
     },
     {
-      "address": "0x480038",
-      "end": "0x4800B2",
+      "address": "0x4706C8",
+      "end": "0x470742",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_forward_dct",
       "reference_addresses": [
@@ -24976,8 +24976,8 @@
       "declaration": "jpeg.jinit_forward_dct"
     },
     {
-      "address": "0x4800B4",
-      "end": "0x48023C",
+      "address": "0x470744",
+      "end": "0x4708CC",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -24986,8 +24986,8 @@
       "entry_sha256": "a8f18b1fe6491a0c910af5a6039830c273c453da848020d71705ceb70c9fa158"
     },
     {
-      "address": "0x480B44",
-      "end": "0x480B86",
+      "address": "0x4711D4",
+      "end": "0x471216",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_phuff_encoder",
       "reference_addresses": [
@@ -24997,8 +24997,8 @@
       "declaration": "jpeg.jinit_phuff_encoder"
     },
     {
-      "address": "0x480B88",
-      "end": "0x480DF2",
+      "address": "0x471218",
+      "end": "0x471482",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_fdct_ifast",
       "reference_addresses": [
@@ -25008,8 +25008,8 @@
       "declaration": "jpeg.jpeg_fdct_ifast"
     },
     {
-      "address": "0x480DF4",
-      "end": "0x48110D",
+      "address": "0x471484",
+      "end": "0x47179D",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_fdct_float",
       "reference_addresses": [
@@ -25019,8 +25019,8 @@
       "declaration": "jpeg.jpeg_fdct_float"
     },
     {
-      "address": "0x481120",
-      "end": "0x4812AD",
+      "address": "0x4717B0",
+      "end": "0x47193D",
       "unit": "jpeg",
       "symbol": "jpeg...",
       "reference_addresses": [
@@ -25029,8 +25029,8 @@
       "entry_sha256": "f67a03b0f5ff618dc3fd987b1a210c38c100f52c5a9203d3de5aae80af432d5c"
     },
     {
-      "address": "0x4812B0",
-      "end": "0x4814A6",
+      "address": "0x471940",
+      "end": "0x471B36",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_make_c_derived_tbl",
       "reference_addresses": [
@@ -25040,8 +25040,8 @@
       "declaration": "jpeg.jpeg_make_c_derived_tbl"
     },
     {
-      "address": "0x481AC0",
-      "end": "0x481CA2",
+      "address": "0x472150",
+      "end": "0x472332",
       "unit": "jpeg",
       "symbol": "jpeg.@jpeg_gen_optimal_table",
       "reference_addresses": [
@@ -25051,8 +25051,8 @@
       "declaration": "jpeg.jpeg_gen_optimal_table"
     },
     {
-      "address": "0x481D7C",
-      "end": "0x481DBD",
+      "address": "0x47240C",
+      "end": "0x47244D",
       "unit": "jpeg",
       "symbol": "jpeg.@jinit_huff_encoder",
       "reference_addresses": [
@@ -25062,8 +25062,8 @@
       "declaration": "jpeg.jinit_huff_encoder"
     },
     {
-      "address": "0x481DC0",
-      "end": "0x481E00",
+      "address": "0x472450",
+      "end": "0x472490",
       "unit": "jpeg",
       "symbol": "jpeg.Finalization",
       "reference_addresses": [
@@ -25073,8 +25073,8 @@
       "declaration": "jpeg.Finalizejpeg"
     },
     {
-      "address": "0x4827E4",
-      "end": "0x482810",
+      "address": "0x472E74",
+      "end": "0x472EA0",
       "unit": "DateUtils",
       "symbol": "DateUtils.DateTimeToUnix",
       "reference_addresses": [
@@ -25084,8 +25084,8 @@
       "declaration": "DateUtils.DateTimeToUnix"
     },
     {
-      "address": "0x482818",
-      "end": "0x48283A",
+      "address": "0x472EA8",
+      "end": "0x472ECA",
       "unit": "DateUtils",
       "symbol": "DateUtils.UnixToDateTime",
       "reference_addresses": [
@@ -25095,8 +25095,8 @@
       "declaration": "DateUtils.UnixToDateTime"
     },
     {
-      "address": "0x482508",
-      "end": "0x482662",
+      "address": "0x472B98",
+      "end": "0x472CF2",
       "unit": "TlHelp32",
       "symbol": "TlHelp32.InitToolHelp",
       "reference_addresses": [
@@ -25106,24 +25106,24 @@
       "declaration": "TlHelp32.InitToolHelp"
     },
     {
-      "address": "0x482784",
-      "end": "0x4827A3",
+      "address": "0x472E14",
+      "end": "0x472E33",
       "unit": "TlHelp32",
       "symbol": "TlHelp32.CreateToolhelp32Snapshot",
       "declaration": "TlHelp32.CreateToolhelp32Snapshot",
       "evidence": "Native instruction sequence and installed Delphi 2007 source; complete linked-body comparison during platform-check recovery."
     },
     {
-      "address": "0x4827A4",
-      "end": "0x4827C3",
+      "address": "0x472E34",
+      "end": "0x472E53",
       "unit": "TlHelp32",
       "symbol": "TlHelp32.Module32First",
       "declaration": "TlHelp32.Module32First",
       "evidence": "Native instruction sequence and installed Delphi 2007 source; complete linked-body comparison during platform-check recovery."
     },
     {
-      "address": "0x4827C4",
-      "end": "0x4827E3",
+      "address": "0x472E54",
+      "end": "0x472E73",
       "unit": "TlHelp32",
       "symbol": "TlHelp32.Module32Next",
       "declaration": "TlHelp32.Module32Next",

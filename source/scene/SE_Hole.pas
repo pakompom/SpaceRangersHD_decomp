@@ -19,23 +19,23 @@ type
     NameTextPath: WideString; // @offset $70 Localization key read by TfStarMap.ShowFilmObjectInfo.
     InfoTextPath: WideString; // @offset $74 Localization key read by TfStarMap.ShowFilmObjectInfo.
 
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7277B4
-    procedure DetachFromSpace; override; // @addr $727994
-    procedure SetPosition(APosition: TPointF); override; // @addr $727A00
-    procedure DrawMap; override; // @addr $727A84
-    function HitTestCursor: Boolean; override; // @addr $727AF4
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $727B10
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $727DE0
-    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $727DE8
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $727ED0
-    procedure SetState(Value: Integer); // @addr $7279DC Preserves state 1 when asked to reset an attached effect to state 0.
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $717FB4
+    procedure DetachFromSpace; override; // @addr $718194
+    procedure SetPosition(APosition: TPointF); override; // @addr $718200
+    function HitTestCursor: Boolean; override; // @addr $7182F4
+    procedure DrawMap; override; // @addr $718284
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $718310
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $7185E0
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $7186D0
+    procedure SetState(Value: Integer); // @addr $7181DC Preserves state 1 when asked to reset an attached effect to state 0.
+    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $7185E8
   end;
 
 implementation
 
-uses Globals, GR_Main, GI_Main, EC_Str, SE_Process;
+uses aMyFunction, Globals, GR_Main, GI_Main, EC_Str, SE_Process;
 
-{ @routine $7277B4 THoleSE_AttachToSpace }
+{ @routine $717FB4 THoleSE_AttachToSpace }
 procedure THoleSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if IsAttachedToSpace then Exit;
@@ -66,9 +66,9 @@ begin
   MapImage.ObjectSize := MapImage.GetContentSize;
   MapImage.Sme := HalfPoint(MapImage.GetContentSize);
 end;
-{ @end $7277B4 }
+{ @end $717FB4 }
 
-{ @routine $727994 THoleSE_DetachFromSpace }
+{ @routine $718194 THoleSE_DetachFromSpace }
 procedure THoleSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -85,17 +85,17 @@ begin
   end;
   inherited DetachFromSpace;
 end;
-{ @end $727994 }
+{ @end $718194 }
 
-{ @routine $7279DC THoleSE_SetState }
+{ @routine $7181DC THoleSE_SetState }
 procedure THoleSE.SetState(Value: Integer);
 begin
   if (State = 1) and (Value = 0) and IsAttachedToSpace then Exit;
   State := Value;
 end;
-{ @end $7279DC }
+{ @end $7181DC }
 
-{ @routine $727A00 THoleSE_SetPosition }
+{ @routine $718200 THoleSE_SetPosition }
 procedure THoleSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
@@ -105,26 +105,26 @@ begin
     MapImage.Pos := TruncatePointF(MakePointF(APosition.X * Space.MinimapScale, APosition.Y * Space.MinimapScale));
   end;
 end;
-{ @end $727A00 }
+{ @end $718200 }
 
-{ @routine $727A84 THoleSE_DrawMap }
+{ @routine $718284 THoleSE_DrawMap }
 procedure THoleSE.DrawMap;
 begin
   with Space.Process as TProcessSE do
     if PointDistanceSquared(Self.Position, RadarCenter) < Sqr(RadarRange) then
       MapImage.Draw(Classes.Rect(0, 0, RenderScratchBuffer.Width, RenderScratchBuffer.Height));
 end;
-{ @end $727A84 }
+{ @end $718284 }
 
-{ @routine $727AF4 THoleSE_HitTestCursor }
+{ @routine $7182F4 THoleSE_HitTestCursor }
 function THoleSE.HitTestCursor: Boolean;
 begin
   if not IsAttachedToSpace then Result := False
   else Result := Animation.HitTestCursor;
 end;
-{ @end $727AF4 }
+{ @end $7182F4 }
 
-{ @routine $727B10 THoleSE_LoadTemplate }
+{ @routine $718310 THoleSE_LoadTemplate }
 procedure THoleSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
@@ -141,16 +141,16 @@ begin
   if Block.CountParams('TextPath') > 0 then InfoTextPath := Block.GetParam('TextPath')
   else InfoTextPath := 'FormInfo.HoleText';
 end;
-{ @end $727B10 }
+{ @end $718310 }
 
-{ @routine $727DE0 THoleSE_ApplyConfig }
+{ @routine $7185E0 THoleSE_ApplyConfig }
 procedure THoleSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
 end;
-{ @end $727DE0 }
+{ @end $7185E0 }
 
-{ @routine $727DE8 THoleSE_AnimationCycleComplete }
+{ @routine $7185E8 THoleSE_AnimationCycleComplete }
 procedure THoleSE.AnimationCycleComplete(Sender: TObjectGI);
 begin
   if State = 1 then
@@ -178,9 +178,9 @@ begin
     end;
   end;
 end;
-{ @end $727DE8 }
+{ @end $7185E8 }
 
-{ @routine $727ED0 THoleSE_QueueImageLoad }
+{ @routine $7186D0 THoleSE_QueueImageLoad }
 procedure THoleSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
   with TgaiGI.Create(Owner) do
@@ -196,6 +196,6 @@ begin
     Free;
   end;
 end;
-{ @end $727ED0 }
+{ @end $7186D0 }
 
 end.

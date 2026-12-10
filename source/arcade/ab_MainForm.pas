@@ -2,9 +2,12 @@ unit ab_MainForm;
 
 interface
 
-uses aGalaxyStruct, Classes, aItem, EC_Buf, EC_Struct, aScript, aMyFunction, ab_Space, GI_GAI, GI_Image, GI_Label, GI_StarField, GI_Window, GI_GraphButton, GI_MessageLoop, GI_Panel, GI_PolyLine, SE_Space, fLoad, fPanelLoad, aPath, ab_Item, ab_Zone;
+uses Types, aGalaxyStruct, Classes, aItem, EC_Buf, EC_Struct, aScript, aMyFunction, ab_Space, GI_GAI, GI_Image, GI_Label, GI_StarField, GI_Window, GI_GraphButton, GI_MessageLoop, GI_Panel, GI_PolyLine, SE_Space, fLoad, fPanelLoad, aPath, ab_Item, ab_Zone;
 
 type
+  PArcadeMapColorHeader = ^TArcadeMapColorHeader;
+  PArcadeMapColorSequence = ^TArcadeMapColorSequence;
+  PArcadeMapColorVariant = ^TArcadeMapColorVariant;
   // Variable-length map-color blocks read by LoadMap.
   // Offsets are relative to the start of each color block.
   TArcadeMapColorHeader = packed record // @size $10
@@ -13,17 +16,14 @@ type
     SelectedVariant: Integer; // @offset $08
     ByteSize: Integer; // @offset $0C
   end;
-  PArcadeMapColorHeader = ^TArcadeMapColorHeader;
   TArcadeMapColorVariant = packed record // @size $08
     SequenceOffset: Integer; // @offset $00 Relative to the containing color header.
     AppearanceTag: Integer; // @offset $04
   end;
-  PArcadeMapColorVariant = ^TArcadeMapColorVariant;
   TArcadeMapColorSequence = packed record // @size $08
     FrameIndex: Integer; // @offset $00
     FrameCount: Integer; // @offset $04 Followed by FrameCount packed 32-bit colors.
   end;
-  PArcadeMapColorSequence = ^TArcadeMapColorSequence;
 
   TArcadeMapDrag = packed record // @size $09
     Active: Boolean; // @offset $00
@@ -56,6 +56,7 @@ type
     WeaponChargeImages: array[0..4] of TImageGI; // @offset $150
     WeaponPrimaryImages: array[0..4] of TImageGI; // @offset $164
     WeaponSecondaryImages: array[0..4] of TImageGI; // @offset $178
+    Gap18C: array[0..3] of Byte; { @offset 396 }
     PlayButton: TGraphButtonGI; // @offset $190
     PauseButton: TGraphButtonGI; // @offset $194
     WorldLines: TPolyLineGI; // @offset $198
@@ -81,7 +82,9 @@ type
     GridLines: TList; // @offset $2C4 Borrowed nodes owned by the world-line list.
     MapState2C8: Integer; // @offset $2C8 Reset by ClearBattle; remaining meaning unresolved.
     Text2CC: WideString; // @offset $2CC Native managed field; role unresolved.
+    Gap2D0: array[0..15] of Byte; { @offset 720 }
     OverlaySegments: array[0..3] of PPolyLineSegmentGI; // @offset $2E0
+    Gap2F0: array[0..31] of Byte; { @offset 752 }
     TransitionSpeed: Double; // @offset $310 Set to 10 by BeginMapTransition.
     CampaignTransitionStarted: Boolean; // @offset $318
     CampaignLoadStarted: Boolean; // @offset $319
@@ -102,105 +105,103 @@ type
     ListedObjects: TList; // @offset $34C Owned list; borrowed objects supply text to the battle list controls.
     LoadPanel: TfPanelLoad; // @offset $350 Owned.
     SelectedMapName: WideString; // @offset $354 Arena Map value supplied by the standalone selector.
-
-    constructor Create; // @addr $665584
-    destructor Destroy; override; // @addr $6655E0
-    function ScreenPointToSphere(Point: TPoint; var Longitude, PolarAngle: Double): Boolean; // @addr $6688C0
-    function RandomRange(BoundA, BoundB: Integer): Integer; // @addr $673B50
-    function RandomFloat(BoundA, BoundB: Double): Double; // @addr $673BA4
-    procedure UpdateHelp(Sender: TObjectGI; Show: Boolean); // @addr $673C28
-    procedure ControlMouseEnter(Sender: TObjectGI); // @addr $673C54
-    procedure ControlMouseLeave(Sender: TObjectGI); // @addr $673C5C
-    procedure HideHelp; // @addr $673C64
-    procedure HideObjectInfo; // @addr $67284C
-    procedure TogglePause(Sender: TObjectGI); // @addr $66A6D8
-    procedure WeaponSelect(Sender: TObjectGI); // @addr $66A484
-    procedure ToggleWeaponGroup(Sender: TObjectGI); // @addr $66A4C4
-    procedure WeaponButtonClick(Sender: TObjectGI); // @addr $66A59C
-    procedure NormalizeWeaponSelection; // @addr $66A5A4
-    procedure ClearWeaponPanel; // @addr $669B18
-    procedure InvalidateFrame; // @addr $66F624
-    procedure DrawShipHealthBars; // @addr $66F698
-    procedure UpdateShipStatusIcons; // @addr $66FAF0
-    procedure WeaponStateChanged(Sender: TObjectGI); // @addr $669738
-    procedure UpdateWeaponPanel; // @addr $668A64
-    procedure UpdateWeaponHighlights(Force: Boolean); // @addr $669C60
-    procedure OpenShipEquipment(Sender: TObjectGI); // @addr $673600
-    procedure RequestExit(Sender: TObjectGI); // @addr $66743C
-    procedure BeginKellerDialogTransition; // @addr $671894
-    procedure FinishCampaignTransition; // @addr $66F448
-    procedure ReportSurvivingShips; // @addr $66A760
-    procedure BeginBattleExit; // @addr $6718A8
-    procedure SyncWeaponInventory; // @addr $67379C
-    procedure EnterMapView; // @addr $66C280
-    procedure AdvanceMapColors; // @addr $66D200
-    procedure EnterCurrentSpace; // @addr $66C5F8
-    procedure BattleKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $6675D4
-    procedure BattleKeyUp(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $667F24
-    procedure BattleMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6680CC
-    procedure BattleMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6683CC
-    procedure BattleRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6683E4
-    procedure BattleRightMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $66847C
-    procedure BattleMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6684F4
-    procedure BuildSpaceRoute(Route: TList; Origin, Destination: TabSpace); // @addr $6711F4
-    procedure AppendShipPathArc(Destination: TPointF); // @addr $670BE8
-    procedure AppendShipPathLine(Destination: TPointF); // @addr $670ED0
-    procedure AppendShipPath(Destination: TPointF); // @addr $671180
-    procedure UpdateShipPathImages; // @addr $6716FC
-    procedure RebuildShipPath; // @addr $6713D0
-    procedure BuildShipPathImages; // @addr $671424
-    procedure ShowSpaceInfo(Space: TabSpace); // @addr $671A34
-    procedure ShowItemInfo(Item: TabItem); // @addr $6728C0
-    procedure UpdateAutopilotButtons; // @addr $66A67C
-    procedure ToggleAutopilot(Sender: TObjectGI); // @addr $66A6AC
-    procedure ResetBattleControls; // @addr $66C160
-    procedure BeginMapTransition; // @addr $66C224
-    procedure CancelCargoPickup; // @addr $673598
-    procedure PickUpItem(Item: TabItem); // @addr $673900
-    procedure ShowVictory; // @addr $673C74
-    procedure CloseVictory(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $67410C
-    procedure ClearEnemyStatus(Index: Integer); // @addr $66FA44
-    procedure ClearTrackedShipStatus(Index: Integer); // @addr $66FAB4
-    procedure ClearShipPath; // @addr $671820
-    procedure DrawFrame; override; // @addr $6709A8
-    procedure OnOpen; override; // @addr $6663AC
-    procedure OnClose; override; // @addr $6672F0
-    procedure SelectMusic; override; // @addr $67416C
-    procedure InitializeLayout; override; // @addr $665634
-    procedure ABSpaceBuild(GridSize: Integer; Angle: Single); // @addr 0x0066B000
-    procedure WorldImageCycleComplete(Sender: TObjectGI); // @addr $670BCC
-    procedure ClearOverlaySegments; // @addr $668890
-    procedure ClearBattle; // @addr $66A8C8
-    procedure ClearMap; // @addr $66A928
-    procedure LoadMap(Buffer: TBufEC; LoadPolygons: Boolean); // @addr $66A970
-    procedure LoadMapResource(Path: WideString; LoadPolygons: Boolean); // @addr $66AA80
-    procedure LoadMapFile(Path: WideString; LoadPolygons: Boolean); // @addr $66AC00
-    procedure ClearGrid; // @addr $66AD28
-    procedure BuildGrid; // @addr $66AD70
-    procedure ScrollMapTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $66F1D8
-    procedure TimerTakt(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0066D294
+    procedure DrawFrame; override; // @addr $661194
+    procedure OnOpen; override; // @addr $656B98
+    procedure OnClose; override; // @addr $657ADC
+    procedure SelectMusic; override; // @addr $664958
+    procedure InitializeLayout; override; // @addr $655E20
+    constructor Create; // @addr $655D70
+    destructor Destroy; override; // @addr $655DCC
+    procedure RequestExit(Sender: TObjectGI); // @addr $657C28
+    procedure BattleKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $657DC0
+    procedure BattleKeyUp(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $658710
+    procedure BattleMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6588B8
+    procedure BattleMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $658BB8
+    procedure BattleRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $658BD0
+    procedure BattleRightMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $658C68
+    procedure BattleMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $658CE0
+    procedure ClearOverlaySegments; // @addr $65907C
+    function ScreenPointToSphere(Point: TPoint; var Longitude: Double; var PolarAngle: Double): Boolean; // @addr $6590AC
+    procedure UpdateWeaponPanel; // @addr $659250
+    procedure WeaponStateChanged(Sender: TObjectGI); // @addr $659F24
+    procedure ClearWeaponPanel; // @addr $65A304
+    procedure UpdateWeaponHighlights(Force: Boolean); // @addr $65A44C
+    procedure WeaponSelect(Sender: TObjectGI); // @addr $65AC70
+    procedure ToggleWeaponGroup(Sender: TObjectGI); // @addr $65ACB0
+    procedure WeaponButtonClick(Sender: TObjectGI); // @addr $65AD88
+    procedure NormalizeWeaponSelection; // @addr $65AD90
+    procedure UpdateAutopilotButtons; // @addr $65AE68
+    procedure ToggleAutopilot(Sender: TObjectGI); // @addr $65AE98
+    procedure TogglePause(Sender: TObjectGI); // @addr $65AEC4
+    procedure ReportSurvivingShips; // @addr $65AF4C
+    procedure ClearBattle; // @addr $65B0B4
+    procedure ClearMap; // @addr $65B114
+    procedure LoadMap(Buffer: TBufEC; LoadPolygons: Boolean); // @addr $65B15C
+    procedure LoadMapResource(Path: WideString; LoadPolygons: Boolean); // @addr $65B26C
+    procedure LoadMapFile(Path: WideString; LoadPolygons: Boolean); // @addr $65B3EC
+    procedure ClearGrid; // @addr $65B514
+    procedure BuildGrid; // @addr $65B55C
+    procedure ABSpaceBuild(GridSize: Integer; Angle: Single); // @addr 0x0065B7EC
+    procedure ResetBattleControls; // @addr $65C94C
+    procedure BeginMapTransition; // @addr $65CA10
+    procedure EnterMapView; // @addr $65CA6C
+    procedure EnterCurrentSpace; // @addr $65CDE4
+    procedure AdvanceMapColors; // @addr $65D9EC
+    procedure TimerTakt(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0065DA80
+    procedure ScrollMapTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $65F9C4
+    procedure FinishCampaignTransition; // @addr $65FC34
+    procedure InvalidateFrame; // @addr $65FE10
+    procedure DrawShipHealthBars; // @addr $65FE84
+    procedure ClearEnemyStatus(Index: Integer); // @addr $660230
+    procedure ClearTrackedShipStatus(Index: Integer); // @addr $6602A0
+    procedure UpdateShipStatusIcons; // @addr $6602DC
+    procedure WorldImageCycleComplete(Sender: TObjectGI); // @addr $6613B8
+    procedure AppendShipPathArc(Destination: TPointF); // @addr $6613D4
+    procedure AppendShipPathLine(Destination: TPointF); // @addr $6616BC
+    procedure AppendShipPath(Destination: TPointF); // @addr $66196C
+    procedure BuildSpaceRoute(Route: TList; Origin: TabSpace; Destination: TabSpace); // @addr $6619E0
+    procedure RebuildShipPath; // @addr $661BBC
+    procedure BuildShipPathImages; // @addr $661C10
+    procedure UpdateShipPathImages; // @addr $661EE8
+    procedure ClearShipPath; // @addr $66200C
+    procedure BeginKellerDialogTransition; // @addr $662080
+    procedure BeginBattleExit; // @addr $662094
+    procedure ShowSpaceInfo(Space: TabSpace); // @addr $662220
+    procedure HideObjectInfo; // @addr $663038
+    procedure ShowItemInfo(Item: TabItem); // @addr $6630AC
+    procedure CancelCargoPickup; // @addr $663D84
+    procedure OpenShipEquipment(Sender: TObjectGI); // @addr $663DEC
+    procedure SyncWeaponInventory; // @addr $663F88
+    procedure PickUpItem(Item: TabItem); // @addr $6640EC
+    function RandomRange(BoundA: Integer; BoundB: Integer): Integer; // @addr $66433C
+    function RandomFloat(BoundA: Double; BoundB: Double): Double; // @addr $664390
+    procedure UpdateHelp(Sender: TObjectGI; Show: Boolean); // @addr $664414
+    procedure ControlMouseEnter(Sender: TObjectGI); // @addr $664440
+    procedure ControlMouseLeave(Sender: TObjectGI); // @addr $664448
+    procedure HideHelp; // @addr $664450
+    procedure ShowVictory; // @addr $664460
+    procedure CloseVictory(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $6648F8
   end;
 
 var
-  ActiveArcadeRequestShips: TObjectList = nil; // @addr $80F7C8 Borrowed ActiveArcadeRequest.Ships.
-  ActiveArcadeRequest: PScriptABRequest = nil; // @addr $80F7CC Borrowed head of QueuedArcadeBattles.
+  ActiveArcadeRequestShips: TObjectList = nil; // @addr $80F798 Borrowed ActiveArcadeRequest.Ships.
+  ActiveArcadeRequest: PScriptABRequest = nil; // @addr $80F79C Borrowed head of QueuedArcadeBattles.
 
 implementation
 
-uses EC_CacheBitmap, aKling, Windows, SysUtils, Math, GI_Tail, ab_Global, GlobalsV, GR_Main, GR_Music, GI_Main, ab_WorldImage, ab_Ship, aConst, aItem, aPlayer, aGalaxy,
-  EC_CacheBuf, GR_DX, GR_Rect, GI_MultiImage, ab_Polygon, ab_StopLine, ab_WorldLine, ab_Object, ab_ShipAI, ab_W, aSaveLoad, GI_MessageBox, EC_BlockPar, SE_Process, SE_Ship2, SE_Ruins, ab_Hit, aShip, abWall, Globals, fShip2, fTalk, fStarMap, ThreadCalc, aCalc, aGalaxyEvent, aTranclucator, EC_Str, GI_RotateImage5, GI_GraphBuf, aPlanet, aRuins, SE_Star, SE_Planet;
+uses EC_Thread, GI_GI, EC_CacheBitmap, aKling, Windows, SysUtils, Math, GI_Tail, ab_Global, GlobalsV, GR_Main, GR_Music, GI_Main, ab_WorldImage, ab_Ship, aConst, aPlayer, aGalaxy, EC_CacheBuf, GR_DX, GR_Rect, GI_MultiImage, ab_Polygon, ab_StopLine, ab_WorldLine, ab_Object, ab_ShipAI, ab_W, aSaveLoad, GI_MessageBox, EC_BlockPar, SE_Process, SE_Ship2, SE_Ruins, ab_Hit, aShip, abWall, Globals, fShip2, fTalk, fStarMap, ThreadCalc, aCalc, aGalaxyEvent, aTranclucator, EC_Str, GI_RotateImage5, GI_GraphBuf, aPlanet, aRuins, SE_Star, SE_Planet;
 
 
-{ @routine $665584 TfAB_Create }
+{ @routine $655D70 TfAB_Create }
 constructor TfAB.Create;
 begin
   inherited Create;
   ListedObjects := TList.Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $665584 }
+{ @end $655D70 }
 
-{ @routine $6655E0 TfAB_Destroy }
+{ @routine $655DCC TfAB_Destroy }
 destructor TfAB.Destroy;
 begin
   if ListedObjects <> nil then
@@ -215,9 +216,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $6655E0 }
+{ @end $655DCC }
 
-{ @routine $665634 TfAB_InitializeLayout }
+{ @routine $655E20 TfAB_InitializeLayout }
 procedure TfAB.InitializeLayout;
 var
   Index: Integer;
@@ -336,9 +337,9 @@ begin
   PauseButton.UpCallback := TogglePause;
   SelectedMapName := '';
 end;
-{ @end $665634 }
+{ @end $655E20 }
 
-{ @routine $6663AC TfAB_OnOpen }
+{ @routine $656B98 TfAB_OnOpen }
 procedure TfAB.OnOpen;
 var
   Ship, ShipX0, ShipX1: TabShip;
@@ -590,9 +591,9 @@ begin
   TimerTakt(0, 0);
   HideHelp;
 end;
-{ @end $6663AC }
+{ @end $656B98 }
 
-{ @routine $6672F0 TfAB_OnClose }
+{ @routine $657ADC TfAB_OnClose }
 procedure TfAB.OnClose;
 var
   Index: Integer;
@@ -648,9 +649,9 @@ begin
   for Index := Low(TrackedShipIcons) to High(TrackedShipIcons) do ClearTrackedShipStatus(Index);
   CloseVictory(nil, 0);
 end;
-{ @end $6672F0 }
+{ @end $657ADC }
 
-{ @routine $66743C TfAB_RequestExit }
+{ @routine $657C28 TfAB_RequestExit }
 procedure TfAB.RequestExit(Sender: TObjectGI);
 var
   Standalone: Boolean;
@@ -685,9 +686,9 @@ begin
     BreakUiMessage;
   end;
 end;
-{ @end $66743C }
+{ @end $657C28 }
 
-{ @routine $6675D4 TfAB_BattleKeyDown }
+{ @routine $657DC0 TfAB_BattleKeyDown }
 procedure TfAB.BattleKeyDown(Sender: TObjectGI; VirtualKey: Cardinal);
 var
   Index: Integer;
@@ -856,9 +857,9 @@ begin
   else if (VirtualKey = Ord('S')) and not IsVirtualKeyDown(VK_SHIFT) and not IsVirtualKeyDown(VK_CONTROL) then OpenShipEquipment(nil)
   else if (VirtualKey = Ord('P')) or (VirtualKey = VK_PAUSE) then SimulationPaused := not SimulationPaused;
 end;
-{ @end $6675D4 }
+{ @end $657DC0 }
 
-{ @routine $667F24 TfAB_BattleKeyUp }
+{ @routine $658710 TfAB_BattleKeyUp }
 procedure TfAB.BattleKeyUp(Sender: TObjectGI; VirtualKey: Cardinal);
 begin
   CancelCargoPickup;
@@ -905,9 +906,9 @@ begin
     UpdateAutopilotButtons;
   end;
 end;
-{ @end $667F24 }
+{ @end $658710 }
 
-{ @routine $6680CC TfAB_BattleMouseDown }
+{ @routine $6588B8 TfAB_BattleMouseDown }
 procedure TfAB.BattleMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Origin: TabSpace;
@@ -963,15 +964,15 @@ begin
     CancelCargoPickup;
   end;
 end;
-{ @end $6680CC }
+{ @end $6588B8 }
 
-{ @routine $6683CC TfAB_BattleMouseUp }
+{ @routine $658BB8 TfAB_BattleMouseUp }
 procedure TfAB.BattleMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
 end;
-{ @end $6683CC }
+{ @end $658BB8 }
 
-{ @routine $6683E4 TfAB_BattleRightMouseDown }
+{ @routine $658BD0 TfAB_BattleRightMouseDown }
 procedure TfAB.BattleRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if (ArcadeViewMode <> 2) or (NextArcadeSpace <> nil) or ContentPanel.IsOccludedAtPoint(Point) then Exit;
@@ -979,18 +980,18 @@ begin
   MapDrag.Position := Point;
   if IsCursorImageSelected('Main') then SetCursorByName('Scroll');
 end;
-{ @end $6683E4 }
+{ @end $658BD0 }
 
-{ @routine $66847C TfAB_BattleRightMouseUp }
+{ @routine $658C68 TfAB_BattleRightMouseUp }
 procedure TfAB.BattleRightMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if (ArcadeViewMode <> 2) or not MapDrag.Active then Exit;
   MapDrag.Active := False;
   if IsCursorImageSelected('Scroll') then SetCursorByName('Main');
 end;
-{ @end $66847C }
+{ @end $658C68 }
 
-{ @routine $6684F4 TfAB_BattleMouseMove }
+{ @routine $658CE0 TfAB_BattleMouseMove }
 procedure TfAB.BattleMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Distance, NearestDistance, ItemDistance: Double;
@@ -1070,9 +1071,9 @@ begin
     if IsCursorImageSelected('Scroll') then SetCursorByName('Main');
   end;
 end;
-{ @end $6684F4 }
+{ @end $658CE0 }
 
-{ @routine $668890 TfAB_ClearOverlaySegments }
+{ @routine $65907C TfAB_ClearOverlaySegments }
 procedure TfAB.ClearOverlaySegments;
 var
   Index: Integer;
@@ -1084,9 +1085,9 @@ begin
       OverlaySegments[Index] := nil;
     end;
 end;
-{ @end $668890 }
+{ @end $65907C }
 
-{ @routine $6688C0 TfAB_ScreenPointToSphere }
+{ @routine $6590AC TfAB_ScreenPointToSphere }
 function TfAB.ScreenPointToSphere(Point: TPoint; var Longitude, PolarAngle: Double): Boolean;
 var
   Source, RayOrigin, RayDirection: TVector3D;
@@ -1108,9 +1109,9 @@ begin
     MakeVector3D(0, 0, 0), SphereRadius, RayOrigin);
   if Result then VectorToSphericalAngles(RayOrigin, Longitude, PolarAngle);
 end;
-{ @end $6688C0 }
+{ @end $6590AC }
 
-{ @routine $668A64 TfAB_UpdateWeaponPanel }
+{ @routine $659250 TfAB_UpdateWeaponPanel }
 procedure TfAB.UpdateWeaponPanel;
 var
   Value, Index, SlotIndex, Group: Integer;
@@ -1226,9 +1227,9 @@ begin
   end;
   UpdateWeaponHighlights(True);
 end;
-{ @end $668A64 }
+{ @end $659250 }
 
-{ @routine $669738 TfAB_WeaponStateChanged }
+{ @routine $659F24 TfAB_WeaponStateChanged }
 procedure TfAB.WeaponStateChanged(Sender: TObjectGI);
 var
   Button: TGraphButtonGI;
@@ -1270,9 +1271,9 @@ begin
     Button.ImageDown.ObjectSize := Classes.Point(Button.ImageDown.ClientSize.X, Round(Button.ClientSize.Y * Charge));
   end;
 end;
-{ @end $669738 }
+{ @end $659F24 }
 
-{ @routine $669B18 TfAB_ClearWeaponPanel }
+{ @routine $65A304 TfAB_ClearWeaponPanel }
 procedure TfAB.ClearWeaponPanel;
 var
   Index: Integer;
@@ -1316,9 +1317,9 @@ begin
       end;
   end;
 end;
-{ @end $669B18 }
+{ @end $65A304 }
 
-{ @routine $669C60 TfAB_UpdateWeaponHighlights }
+{ @routine $65A44C TfAB_UpdateWeaponHighlights }
 procedure TfAB.UpdateWeaponHighlights(Force: Boolean);
 var
   Index, Top, Height, Slot: Integer;
@@ -1408,9 +1409,9 @@ begin
       Dec(Top, Height);
     end;
 end;
-{ @end $669C60 }
+{ @end $65A44C }
 
-{ @routine $66A484 TfAB_WeaponSelect }
+{ @routine $65AC70 TfAB_WeaponSelect }
 procedure TfAB.WeaponSelect(Sender: TObjectGI);
 var
   Index: Integer;
@@ -1421,9 +1422,9 @@ begin
   PlayerArcadeShip.SelectWeapon(Index);
   UpdateWeaponHighlights(True);
 end;
-{ @end $66A484 }
+{ @end $65AC70 }
 
-{ @routine $66A4C4 TfAB_ToggleWeaponGroup }
+{ @routine $65ACB0 TfAB_ToggleWeaponGroup }
 procedure TfAB.ToggleWeaponGroup(Sender: TObjectGI);
 var
   Index: Integer;
@@ -1441,16 +1442,16 @@ begin
   if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum1(641);
   UpdateHelp(Sender, True);
 end;
-{ @end $66A4C4 }
+{ @end $65ACB0 }
 
-{ @routine $66A59C TfAB_WeaponButtonClick }
+{ @routine $65AD88 TfAB_WeaponButtonClick }
 procedure TfAB.WeaponButtonClick(Sender: TObjectGI);
 begin
   ToggleWeaponGroup(Sender);
 end;
-{ @end $66A59C }
+{ @end $65AD88 }
 
-{ @routine $66A5A4 TfAB_NormalizeWeaponSelection }
+{ @routine $65AD90 TfAB_NormalizeWeaponSelection }
 procedure TfAB.NormalizeWeaponSelection;
 var
   Index: Integer;
@@ -1476,26 +1477,26 @@ begin
         Break;
       end;
 end;
-{ @end $66A5A4 }
+{ @end $65AD90 }
 
-{ @routine $66A67C TfAB_UpdateAutopilotButtons }
+{ @routine $65AE68 TfAB_UpdateAutopilotButtons }
 procedure TfAB.UpdateAutopilotButtons;
 begin
   AutoButton.IsActive := ArcadeAutopilotEnabled;
   ManualButton.IsActive := not ArcadeAutopilotEnabled;
 end;
-{ @end $66A67C }
+{ @end $65AE68 }
 
-{ @routine $66A6AC TfAB_ToggleAutopilot }
+{ @routine $65AE98 TfAB_ToggleAutopilot }
 procedure TfAB.ToggleAutopilot(Sender: TObjectGI);
 begin
   ArcadeLastInputTick := ArcadeTickCount;
   ArcadeAutopilotEnabled := not ArcadeAutopilotEnabled;
   UpdateAutopilotButtons;
 end;
-{ @end $66A6AC }
+{ @end $65AE98 }
 
-{ @routine $66A6D8 TfAB_TogglePause }
+{ @routine $65AEC4 TfAB_TogglePause }
 procedure TfAB.TogglePause(Sender: TObjectGI);
 begin
   HideObjectInfo;
@@ -1507,9 +1508,9 @@ begin
   else UpdateHelp(PauseButton, True);
   BreakUiMessage;
 end;
-{ @end $66A6D8 }
+{ @end $65AEC4 }
 
-{ @routine $66A760 TfAB_ReportSurvivingShips }
+{ @routine $65AF4C TfAB_ReportSurvivingShips }
 procedure TfAB.ReportSurvivingShips;
 var
   Index: Integer;
@@ -1536,9 +1537,9 @@ begin
     Event.AddData(Ship.MaxHealth);
   end;
 end;
-{ @end $66A760 }
+{ @end $65AF4C }
 
-{ @routine $66A8C8 TfAB_ClearBattle }
+{ @routine $65B0B4 TfAB_ClearBattle }
 procedure TfAB.ClearBattle;
 begin
   PlayerArcadeShip := nil;
@@ -1556,9 +1557,9 @@ begin
   if WorldLines <> nil then WorldLines.ClearSegments;
   MapState2C8 := 0;
 end;
-{ @end $66A8C8 }
+{ @end $65B0B4 }
 
-{ @routine $66A928 TfAB_ClearMap }
+{ @routine $65B114 TfAB_ClearMap }
 procedure TfAB.ClearMap;
 begin
   ClearGrid;
@@ -1573,9 +1574,9 @@ begin
   ab_Space_ClearImages;
   WorldLines.ClearSegments;
 end;
-{ @end $66A928 }
+{ @end $65B114 }
 
-{ @routine $66A970 TfAB_LoadMap }
+{ @routine $65B15C TfAB_LoadMap }
 procedure TfAB.LoadMap(Buffer: TBufEC; LoadPolygons: Boolean);
 begin
   ClearMap;
@@ -1595,9 +1596,9 @@ begin
     if LoadPolygons then ab_Polygon_Load(Buffer);
   end;
 end;
-{ @end $66A970 }
+{ @end $65B15C }
 
-{ @routine $66AA80 TfAB_LoadMapResource }
+{ @routine $65B26C TfAB_LoadMapResource }
 procedure TfAB.LoadMapResource(Path: WideString; LoadPolygons: Boolean);
 var
   Control: TCBufControlEC;
@@ -1637,9 +1638,9 @@ begin
   end;
   ab_StopPoint_ClearIndex;
 end;
-{ @end $66AA80 }
+{ @end $65B26C }
 
-{ @routine $66AC00 TfAB_LoadMapFile }
+{ @routine $65B3EC TfAB_LoadMapFile }
 procedure TfAB.LoadMapFile(Path: WideString; LoadPolygons: Boolean);
 var
   Buffer: TBufEC;
@@ -1660,9 +1661,9 @@ begin
   end;
   ab_StopPoint_ClearIndex;
 end;
-{ @end $66AC00 }
+{ @end $65B3EC }
 
-{ @routine $66AD28 TfAB_ClearGrid }
+{ @routine $65B514 TfAB_ClearGrid }
 procedure TfAB.ClearGrid;
 var
   Index: Integer;
@@ -1673,9 +1674,9 @@ begin
   GridLines.Free;
   GridLines := nil;
 end;
-{ @end $66AD28 }
+{ @end $65B514 }
 
-{ @routine $66AD70 TfAB_BuildGrid }
+{ @routine $65B55C TfAB_BuildGrid }
 procedure TfAB.BuildGrid;
 var
   PolarAngle, Longitude, LongitudeStep, PolarStep: Double;
@@ -1718,9 +1719,9 @@ begin
     PolarAngle := PolarAngle + PolarStep;
   end;
 end;
-{ @end $66AD70 }
+{ @end $65B55C }
 
-{ @routine $66B000 TfAB_ABSpaceBuild }
+{ @routine $65B7EC TfAB_ABSpaceBuild }
 procedure TfAB.ABSpaceBuild(GridSize: Integer; Angle: Single);
 var
   Index, Attempt, OtherIndex, Choice: Integer;
@@ -2000,9 +2001,9 @@ begin
     Space := Space.Next;
   end;
 end;
-{ @end $66B000 }
+{ @end $65B7EC }
 
-{ @routine $66C160 TfAB_ResetBattleControls }
+{ @routine $65C94C TfAB_ResetBattleControls }
 procedure TfAB.ResetBattleControls;
 begin
   CloseVictory(nil, 0);
@@ -2024,9 +2025,9 @@ begin
   ArcadeViewMode := 0;
   SetSystemCursorPosition(Classes.Point(GameScreenWidth - 2, GameScreenHeight - 2));
 end;
-{ @end $66C160 }
+{ @end $65C94C }
 
-{ @routine $66C224 TfAB_BeginMapTransition }
+{ @routine $65CA10 TfAB_BeginMapTransition }
 procedure TfAB.BeginMapTransition;
 var
   NextObject, Obj: TabObject;
@@ -2043,9 +2044,9 @@ begin
   end;
   TransitionSpeed := 10;
 end;
-{ @end $66C224 }
+{ @end $65CA10 }
 
-{ @routine $66C280 TfAB_EnterMapView }
+{ @routine $65CA6C TfAB_EnterMapView }
 procedure TfAB.EnterMapView;
 var
   Obj: TabObject;
@@ -2115,9 +2116,9 @@ begin
   if (GetPlayer <> nil) and CampaignTransitionStarted and CampaignLoadStarted and not CampaignLoadFinished then CacheLoader.ClearPauseRequest;
   GetByName('PRight').IsActive := True;
 end;
-{ @end $66C280 }
+{ @end $65CA6C }
 
-{ @routine $66C5F8 TfAB_EnterCurrentSpace }
+{ @routine $65CDE4 TfAB_EnterCurrentSpace }
 procedure TfAB.EnterCurrentSpace;
 label
   NextBarrierLink, NextPermanentLink;
@@ -2395,9 +2396,9 @@ begin
   PendingLoads.Free;
   RefreshTimerTick;
 end;
-{ @end $66C5F8 }
+{ @end $65CDE4 }
 
-{ @routine $66D200 TfAB_AdvanceMapColors }
+{ @routine $65D9EC TfAB_AdvanceMapColors }
 procedure TfAB.AdvanceMapColors;
 var
   Remaining, BlockBytes, Selection, FrameIndex, FrameCount: Integer;
@@ -2428,9 +2429,9 @@ begin
     Dec(Remaining, BlockBytes);
   end;
 end;
-{ @end $66D200 }
+{ @end $65D9EC }
 
-{ @routine $66D294 TfAB_TimerTakt }
+{ @routine $65DA80 TfAB_TimerTakt }
 procedure TfAB.TimerTakt(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Obj, NextObject: TabObject;
@@ -2921,9 +2922,9 @@ begin
     end;
   end;
 end;
-{ @end $66D294 }
+{ @end $65DA80 }
 
-{ @routine $66F1D8 TfAB_ScrollMapTimer }
+{ @routine $65F9C4 TfAB_ScrollMapTimer }
 procedure TfAB.ScrollMapTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Position, PreviousPosition: TPoint;
@@ -2964,9 +2965,9 @@ begin
     end;
   end;
 end;
-{ @end $66F1D8 }
+{ @end $65F9C4 }
 
-{ @routine $66F448 TfAB_FinishCampaignTransition }
+{ @routine $65FC34 TfAB_FinishCampaignTransition }
 procedure TfAB.FinishCampaignTransition;
 var
   SavedStar: TStar;
@@ -3016,9 +3017,9 @@ begin
     end;
   end;
 end;
-{ @end $66F448 }
+{ @end $65FC34 }
 
-{ @routine $66F624 TfAB_InvalidateFrame }
+{ @routine $65FE10 TfAB_InvalidateFrame }
 procedure TfAB.InvalidateFrame;
 begin
   UpdateRectsEnabled := True;
@@ -3029,9 +3030,9 @@ begin
   CursorControl.Invalidate;
   UpdateRectsEnabled := False;
 end;
-{ @end $66F624 }
+{ @end $65FE10 }
 
-{ @routine $66F698 TfAB_DrawShipHealthBars }
+{ @routine $65FE84 TfAB_DrawShipHealthBars }
 procedure TfAB.DrawShipHealthBars;
 var
   Obj: TabObject;
@@ -3122,9 +3123,9 @@ begin
     end;
   end;
 end;
-{ @end $66F698 }
+{ @end $65FE84 }
 
-{ @routine $66FA44 TfAB_ClearEnemyStatus }
+{ @routine $660230 TfAB_ClearEnemyStatus }
 procedure TfAB.ClearEnemyStatus(Index: Integer);
 begin
   if EnemyIcons[Index] <> nil then
@@ -3148,9 +3149,9 @@ begin
     EnemyRewardBackdrops[Index] := nil;
   end;
 end;
-{ @end $66FA44 }
+{ @end $660230 }
 
-{ @routine $66FAB4 TfAB_ClearTrackedShipStatus }
+{ @routine $6602A0 TfAB_ClearTrackedShipStatus }
 procedure TfAB.ClearTrackedShipStatus(Index: Integer);
 begin
   if TrackedShipIcons[Index] <> nil then
@@ -3164,9 +3165,9 @@ begin
     TrackedShipHealthRings[Index] := nil;
   end;
 end;
-{ @end $66FAB4 }
+{ @end $6602A0 }
 
-{ @routine $66FAF0 TfAB_UpdateShipStatusIcons }
+{ @routine $6602DC TfAB_UpdateShipStatusIcons }
 procedure TfAB.UpdateShipStatusIcons;
 var
   PosX, PosY, RingWidth, RingHeight, Index, OffsetX, OffsetY, IconWidth, IconHeight: Integer;
@@ -3411,9 +3412,9 @@ begin
     end;
   end;
 end;
-{ @end $66FAF0 }
+{ @end $6602DC }
 
-{ @routine $6709A8 TfAB_DrawFrame }
+{ @routine $661194 TfAB_DrawFrame }
 procedure TfAB.DrawFrame;
 var
   Rect: TRectGR;
@@ -3488,9 +3489,9 @@ begin
     SkipSavedPixelRestore := False;
   end;
 end;
-{ @end $6709A8 }
+{ @end $661194 }
 
-{ @routine $670BCC TfAB_WorldImageCycleComplete }
+{ @routine $6613B8 TfAB_WorldImageCycleComplete }
 procedure TfAB.WorldImageCycleComplete(Sender: TObjectGI);
 var
   Entry: PabWorldImage;
@@ -3499,9 +3500,9 @@ begin
   Entry.Finished := True;
   if Entry.Image <> nil then Entry.Image.IsActive := False;
 end;
-{ @end $670BCC }
+{ @end $6613B8 }
 
-{ @routine $670BE8 TfAB_AppendShipPathArc }
+{ @routine $6613D4 TfAB_AppendShipPathArc }
 procedure TfAB.AppendShipPathArc(Destination: TPointF);
 var
   Node: PSPathNode;
@@ -3551,9 +3552,9 @@ begin
     Node.Heading := FromHeading;
   end;
 end;
-{ @end $670BE8 }
+{ @end $6613D4 }
 
-{ @routine $670ED0 TfAB_AppendShipPathLine }
+{ @routine $6616BC TfAB_AppendShipPathLine }
 procedure TfAB.AppendShipPathLine(Destination: TPointF);
 var
   Vertical: Boolean;
@@ -3613,9 +3614,9 @@ begin
       Travelled := Travelled + Step;
     end;
 end;
-{ @end $670ED0 }
+{ @end $6616BC }
 
-{ @routine $671180 TfAB_AppendShipPath }
+{ @routine $66196C TfAB_AppendShipPath }
 procedure TfAB.AppendShipPath(Destination: TPointF);
 var
   Step: Single;
@@ -3627,9 +3628,9 @@ begin
     (Step * Step > PointDistanceSquared(ShipPath.ActiveTail.Position, Destination)) then
     ShipPath.ActiveTail.Position := Destination;
 end;
-{ @end $671180 }
+{ @end $66196C }
 
-{ @routine $6711F4 TfAB_BuildSpaceRoute }
+{ @routine $6619E0 TfAB_BuildSpaceRoute }
 procedure TfAB.BuildSpaceRoute(Route: TList; Origin, Destination: TabSpace);
 var
   Space, BestSpace: TabSpace;
@@ -3696,9 +3697,9 @@ begin
     Route.Add(Space);
   end;
 end;
-{ @end $6711F4 }
+{ @end $6619E0 }
 
-{ @routine $6713D0 TfAB_RebuildShipPath }
+{ @routine $661BBC TfAB_RebuildShipPath }
 procedure TfAB.RebuildShipPath;
 var
   Index: Integer;
@@ -3711,9 +3712,9 @@ begin
     AppendShipPath(PointToPointF(Space.MapPosition));
   end;
 end;
-{ @end $6713D0 }
+{ @end $661BBC }
 
-{ @routine $671424 TfAB_BuildShipPathImages }
+{ @routine $661C10 TfAB_BuildShipPathImages }
 procedure TfAB.BuildShipPathImages;
 var
   PreviousPosition: TPointF;
@@ -3768,9 +3769,9 @@ begin
     RestartPlayback;
   end;
 end;
-{ @end $671424 }
+{ @end $661C10 }
 
-{ @routine $6716FC TfAB_UpdateShipPathImages }
+{ @routine $661EE8 TfAB_UpdateShipPathImages }
 procedure TfAB.UpdateShipPathImages;
 var
   Node: PSPathNode;
@@ -3795,25 +3796,25 @@ begin
     RestartPlayback;
   end;
 end;
-{ @end $6716FC }
+{ @end $661EE8 }
 
-{ @routine $671820 TfAB_ClearShipPath }
+{ @routine $66200C TfAB_ClearShipPath }
 procedure TfAB.ClearShipPath;
 begin
   (GetByName('ShipPath') as TMultiImageGI).ClearUnits;
   (GetByName('ShipPathEnd') as TgaiGI).IsActive := False;
 end;
-{ @end $671820 }
+{ @end $66200C }
 
-{ @routine $671894 TfAB_BeginKellerDialogTransition }
+{ @routine $662080 TfAB_BeginKellerDialogTransition }
 procedure TfAB.BeginKellerDialogTransition;
 begin
   CloseVictory(nil, 0);
   ArcadeViewMode := 4;
 end;
-{ @end $671894 }
+{ @end $662080 }
 
-{ @routine $6718A8 TfAB_BeginBattleExit }
+{ @routine $662094 TfAB_BeginBattleExit }
 procedure TfAB.BeginBattleExit;
 begin
   StarMapWeaponPanelOpen := False;
@@ -3855,9 +3856,9 @@ begin
   LoadPanel.Show;
   CampaignLoadProgress := 0;
 end;
-{ @end $6718A8 }
+{ @end $662094 }
 
-{ @routine $671A34 TfAB_ShowSpaceInfo }
+{ @routine $662220 TfAB_ShowSpaceInfo }
 procedure TfAB.ShowSpaceInfo(Space: TabSpace);
 var
   Distance: Single;
@@ -4012,9 +4013,9 @@ begin
     BattleHelpLabel.Text := LocalizedColorText('Help.ABSphere');
   end;
 end;
-{ @end $671A34 }
+{ @end $662220 }
 
-{ @routine $67284C TfAB_HideObjectInfo }
+{ @routine $663038 TfAB_HideObjectInfo }
 procedure TfAB.HideObjectInfo;
 begin
   if InfoSpace <> nil then
@@ -4025,9 +4026,9 @@ begin
   end;
   InfoSpace := nil;
 end;
-{ @end $67284C }
+{ @end $663038 }
 
-{ @routine $6728C0 TfAB_ShowItemInfo }
+{ @routine $6630AC TfAB_ShowItemInfo }
 procedure TfAB.ShowItemInfo(Item: TabItem);
 var
   Instance: TItem;
@@ -4152,9 +4153,9 @@ begin
   ab_Zone_UpdatePosition(CargoPickupZone);
   ab_Zone_UpdateImages(CargoPickupZone);
 end;
-{ @end $6728C0 }
+{ @end $6630AC }
 
-{ @routine $673598 TfAB_CancelCargoPickup }
+{ @routine $663D84 TfAB_CancelCargoPickup }
 procedure TfAB.CancelCargoPickup;
 begin
   if CargoPickupItem = nil then Exit;
@@ -4167,9 +4168,9 @@ begin
     CargoPickupZone := nil;
   end;
 end;
-{ @end $673598 }
+{ @end $663D84 }
 
-{ @routine $673600 TfAB_OpenShipEquipment }
+{ @routine $663DEC TfAB_OpenShipEquipment }
 procedure TfAB.OpenShipEquipment(Sender: TObjectGI);
 begin
   if (ArcadeViewMode = 5) or (GetPlayer = nil) or (PlayerArcadeShip = nil) or (PlayerArcadeShip.Health <= 0) then Exit;
@@ -4194,9 +4195,9 @@ begin
   UpdateWeaponPanel;
   Present;
 end;
-{ @end $673600 }
+{ @end $663DEC }
 
-{ @routine $67379C TfAB_SyncWeaponInventory }
+{ @routine $663F88 TfAB_SyncWeaponInventory }
 procedure TfAB.SyncWeaponInventory;
 var
   SavedWeapons: array[0..4] of TWeapon;
@@ -4204,8 +4205,8 @@ var
   SlotIndex, SlotCount: Integer;
   Item: TWeapon;
 
-  // @nested $673710 SaveWeaponInventory
-  procedure SaveWeaponInventory; // @addr $673710 @calls "0x006737B8"
+  // @nested $663EFC SaveWeaponInventory
+  procedure SaveWeaponInventory; // @addr $663EFC @calls "0x00663FA4"
   var
     Index: Integer;
   begin
@@ -4217,8 +4218,8 @@ var
     end;
   end;
 
-  // @nested $673764 FindSavedWeaponAmmo
-  function FindSavedWeaponAmmo(Weapon: TWeapon): Integer; // @addr $673764 @calls "0x00673893"
+  // @nested $663F50 FindSavedWeaponAmmo
+  function FindSavedWeaponAmmo(Weapon: TWeapon): Integer; // @addr $663F50 @calls "0x0066407F"
   var
     Index: Integer;
   begin
@@ -4257,9 +4258,9 @@ begin
   for SlotIndex := PlayerArcadeShip.WeaponCount to 4 do CampaignWeapons[SlotIndex] := nil;
   NormalizeWeaponSelection;
 end;
-{ @end $67379C }
+{ @end $663F88 }
 
-{ @routine $673900 TfAB_PickUpItem }
+{ @routine $6640EC TfAB_PickUpItem }
 procedure TfAB.PickUpItem(Item: TabItem);
 var
   Instance: TItem;
@@ -4313,55 +4314,55 @@ begin
   GetPlayer.RefreshDerivedStats(True);
   if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum1(616);
 end;
-{ @end $673900 }
+{ @end $6640EC }
 
-{ @routine $673B50 TfAB_RandomRange }
+{ @routine $66433C TfAB_RandomRange }
 function TfAB.RandomRange(BoundA, BoundB: Integer): Integer;
 begin
   RandomSeed := RandomSeed div 7981 + (RandomSeed * 7981 + 567);
   if BoundA < BoundB then Result := RandomSeed mod Cardinal(BoundB - BoundA + 1) + BoundA
   else Result := RandomSeed mod Cardinal(BoundA - BoundB + 1) + BoundB;
 end;
-{ @end $673B50 }
+{ @end $66433C }
 
-{ @routine $673BA4 TfAB_RandomFloat }
+{ @routine $664390 TfAB_RandomFloat }
 function TfAB.RandomFloat(BoundA, BoundB: Double): Double;
 begin
   RandomSeed := RandomSeed div 7931 + (RandomSeed * 7981 + 567);
   Result := SeededRandomIntRange(Trunc(BoundA * RandomFloatResolution + 1), Trunc(BoundB * RandomFloatResolution + 1), RandomSeed) / RandomFloatResolution;
 end;
-{ @end $673BA4 }
+{ @end $664390 }
 
-{ @routine $673C28 TfAB_UpdateHelp }
+{ @routine $664414 TfAB_UpdateHelp }
 procedure TfAB.UpdateHelp(Sender: TObjectGI; Show: Boolean);
 begin
   BattleHelpLabel.IsActive := Show;
   if Show then BattleHelpLabel.Text := Sender.HelpText;
 end;
-{ @end $673C28 }
+{ @end $664414 }
 
-{ @routine $673C54 TfAB_ControlMouseEnter }
+{ @routine $664440 TfAB_ControlMouseEnter }
 procedure TfAB.ControlMouseEnter(Sender: TObjectGI);
 begin
   UpdateHelp(Sender, True);
 end;
-{ @end $673C54 }
+{ @end $664440 }
 
-{ @routine $673C5C TfAB_ControlMouseLeave }
+{ @routine $664448 TfAB_ControlMouseLeave }
 procedure TfAB.ControlMouseLeave(Sender: TObjectGI);
 begin
   HideHelp;
 end;
-{ @end $673C5C }
+{ @end $664448 }
 
-{ @routine $673C64 TfAB_HideHelp }
+{ @routine $664450 TfAB_HideHelp }
 procedure TfAB.HideHelp;
 begin
   BattleHelpLabel.IsActive := False;
 end;
-{ @end $673C64 }
+{ @end $664450 }
 
-{ @routine $673C74 TfAB_ShowVictory }
+{ @routine $664460 TfAB_ShowVictory }
 procedure TfAB.ShowVictory;
 var
   ItemsPanel: TPanelGI;
@@ -4421,9 +4422,9 @@ begin
     Galaxy.PrimeIntegrityChecksum1(631);
   end;
 end;
-{ @end $673C74 }
+{ @end $664460 }
 
-{ @routine $67410C TfAB_CloseVictory }
+{ @routine $6648F8 TfAB_CloseVictory }
 procedure TfAB.CloseVictory(Sender: TObjectGI; VirtualKey: Cardinal);
 begin
   VictoryPanel.IsActive := False;
@@ -4435,15 +4436,15 @@ begin
     VictoryTimer := 0;
   end;
 end;
-{ @end $67410C }
+{ @end $6648F8 }
 
-{ @routine $67416C TfAB_SelectMusic }
+{ @routine $664958 TfAB_SelectMusic }
 procedure TfAB.SelectMusic;
 begin
   // Native arcade playback follows the hyper-space music setting.
   if MusicInHyperEnabled then MusicManager.PlayCategory('ArcadeBattle')
   else MusicManager.RequestFadeOut;
 end;
-{ @end $67416C }
+{ @end $664958 }
 
 end.

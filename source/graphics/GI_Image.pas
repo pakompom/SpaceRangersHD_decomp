@@ -5,7 +5,7 @@ interface
 uses EC_BlockPar, GI_GAI, GI_MessageLoop, GI_Main, GI_AImage, GI_AlphaImage, GI_GI, GI_TransImage, GI_SimpleImage, GI_GraphBuf, Classes, Types;
 
 type
-  TImageGI = class(TObjectGI) // @size 0x144 @methodorder source
+  TImageGI = class(TObjectGI) // @size 0x144
   public
     SimpleImageControl: TSimpleImageGI; // @offset 0x120
     TransImageControl: TTransImageGI; // @offset 0x124
@@ -17,34 +17,34 @@ type
     ImagePath: WideString; // @offset 0x13C
     AutoUpdateFlags: Cardinal; // @offset 0x140
 
-    constructor Create(Owner: TObjectGI); // @addr 0x00498FAC
-    destructor Destroy; override; // @addr 0x00498FE4
-    procedure Clear; override; // @addr 0x0049900C
-    procedure SetImagePath(Path: WideString); // @addr 0x00499014 @note "Empty paths remove the child; unknown modes raise."
+    constructor Create(Owner: TObjectGI); // @addr 0x0048963C
+    destructor Destroy; override; // @addr 0x00489674
+    procedure Clear; override; // @addr 0x0048969C
+    procedure SetImagePath(Path: WideString); // @addr 0x004896A4 @note "Empty paths remove the child; unknown modes raise."
     property ImageSourcePath: WideString write SetImagePath;
-    function GetImagePath: WideString; // @addr 0x0049959C
-    function GetContentSize: TPoint; // @addr 0x004995B4
-    function GetContentOrigin: TPoint; // @addr 0x00499678 @note "Only GI children supply an origin; other kinds return (0,0)."
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x004996A4
+    function GetImagePath: WideString; // @addr 0x00489C2C
+    function GetContentSize: TPoint; // @addr 0x00489C44
+    function GetContentOrigin: TPoint; // @addr 0x00489D08 @note "Only GI children supply an origin; other kinds return (0,0)."
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x00489D34
     property KindX: TImageKindXGI write SetImageKindX;
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x00499728
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x00489DB8
     property KindY: TImageKindYGI write SetImageKindY;
-    procedure SetHalfAlpha(Value: Boolean); // @addr 0x004997AC @note "Only affects Simple, Trans and Anim children."
+    procedure SetHalfAlpha(Value: Boolean); // @addr 0x00489E3C @note "Only affects Simple, Trans and Anim children."
     property HalfAlpha: Boolean write SetHalfAlpha;
-    function GetAlpha: Byte; // @addr 0x004997E4 @note "Returns GI/GAI alpha, or 255 for other kinds."
-    procedure SetAlpha(Value: Byte); // @addr 0x0049980C @note "Only affects GI/GAI children."
-    procedure SetSize(Size: TPoint); override; // @addr 0x00499830
-    procedure SetOrigin(Origin: TPoint); override; // @addr 0x004998E0
-    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x004999A4 @note "Returns false for kinds other than Alpha, Anim, GI and GAI."
-    function GetVisualCenter: TPoint; // @addr 0x00499A0C @note "Only GI and GraphBuf write the result; other kinds leave it untouched."
-    procedure RestartPlayback; // @addr 0x00499A40
-    procedure StopPlayback; // @addr 0x00499A54
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00499A68
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00499A94
-    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x00499AB0
-    procedure UpdateAutoGeometry; override; // @addr 0x00499C34 @note "Auto-geometry bit 0 uses content origin; bit 1 uses content size."
-    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $499CFC Delegates to the GAI or GI child.
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00499C9C @note "GI and GraphBuf children are skipped."
+    function GetAlpha: Byte; // @addr 0x00489E74 @note "Returns GI/GAI alpha, or 255 for other kinds."
+    procedure SetAlpha(Value: Byte); // @addr 0x00489E9C @note "Only affects GI/GAI children."
+    procedure SetSize(Size: TPoint); override; // @addr 0x00489EC0
+    procedure SetOrigin(Origin: TPoint); override; // @addr 0x00489F70
+    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x0048A034 @note "Returns false for kinds other than Alpha, Anim, GI and GAI."
+    function GetVisualCenter: TPoint; // @addr 0x0048A09C @note "Only GI and GraphBuf write the result; other kinds leave it untouched."
+    procedure RestartPlayback; // @addr 0x0048A0D0
+    procedure StopPlayback; // @addr 0x0048A0E4
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0048A0F8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0048A124
+    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x0048A140
+    procedure UpdateAutoGeometry; override; // @addr 0x0048A2C4 @note "Auto-geometry bit 0 uses content origin; bit 1 uses content size."
+    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $48A38C Delegates to the GAI or GI child.
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x0048A32C @note "GI and GraphBuf children are skipped."
   end;
 
 implementation
@@ -52,28 +52,28 @@ implementation
 uses SysUtils, GlobalsV, EC_Str, GR_Main;
 
 
-{ @routine $498FAC TImageGI_Create }
+{ @routine $48963C TImageGI_Create }
 constructor TImageGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
 end;
-{ @end $498FAC }
+{ @end $48963C }
 
-{ @routine $498FE4 TImageGI_Destroy }
+{ @routine $489674 TImageGI_Destroy }
 destructor TImageGI.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $498FE4 }
+{ @end $489674 }
 
-{ @routine $49900C TImageGI_Clear }
+{ @routine $48969C TImageGI_Clear }
 procedure TImageGI.Clear;
 begin
   inherited Clear;
 end;
-{ @end $49900C }
+{ @end $48969C }
 
-{ @routine $499014 TImageGI_SetImagePath }
+{ @routine $4896A4 TImageGI_SetImagePath }
 procedure TImageGI.SetImagePath(Path: WideString);
 var Mode: WideString;
 begin
@@ -188,16 +188,16 @@ begin
     end;
   end;
 end;
-{ @end $499014 }
+{ @end $4896A4 }
 
-{ @routine $49959C TImageGI_GetImagePath }
+{ @routine $489C2C TImageGI_GetImagePath }
 function TImageGI.GetImagePath: WideString;
 begin
   Result := ImagePath;
 end;
-{ @end $49959C }
+{ @end $489C2C }
 
-{ @routine $4995B4 TImageGI_GetContentSize }
+{ @routine $489C44 TImageGI_GetContentSize }
 function TImageGI.GetContentSize: TPoint;
 begin
   if SimpleImageControl <> nil then Result := SimpleImageControl.GetContentSize
@@ -209,17 +209,17 @@ begin
   else if GraphBufControl <> nil then Result := Classes.Point(GraphBufControl.GraphBuf.Width, GraphBufControl.GraphBuf.Height)
   else Result := Classes.Point(0, 0);
 end;
-{ @end $4995B4 }
+{ @end $489C44 }
 
-{ @routine $499678 TImageGI_GetContentOrigin }
+{ @routine $489D08 TImageGI_GetContentOrigin }
 function TImageGI.GetContentOrigin: TPoint;
 begin
   if GiImageControl <> nil then Result := GiImageControl.GetContentOrigin
   else Result := Classes.Point(0, 0);
 end;
-{ @end $499678 }
+{ @end $489D08 }
 
-{ @routine $4996A4 TImageGI_SetImageKindX }
+{ @routine $489D34 TImageGI_SetImageKindX }
 procedure TImageGI.SetImageKindX(Value: TImageKindXGI);
 begin
   if SimpleImageControl <> nil then SimpleImageControl.SetImageKindX(Value)
@@ -230,9 +230,9 @@ begin
   else if GaiImageControl <> nil then GaiImageControl.SetImageKindX(Value)
   else if GraphBufControl <> nil then GraphBufControl.SetImageKindX(Value);
 end;
-{ @end $4996A4 }
+{ @end $489D34 }
 
-{ @routine $499728 TImageGI_SetImageKindY }
+{ @routine $489DB8 TImageGI_SetImageKindY }
 procedure TImageGI.SetImageKindY(Value: TImageKindYGI);
 begin
   if SimpleImageControl <> nil then SimpleImageControl.SetImageKindY(Value)
@@ -243,35 +243,35 @@ begin
   else if GaiImageControl <> nil then GaiImageControl.SetImageKindY(Value)
   else if GraphBufControl <> nil then GraphBufControl.SetImageKindY(Value);
 end;
-{ @end $499728 }
+{ @end $489DB8 }
 
-{ @routine $4997AC TImageGI_SetHalfAlpha }
+{ @routine $489E3C TImageGI_SetHalfAlpha }
 procedure TImageGI.SetHalfAlpha(Value: Boolean);
 begin
   if SimpleImageControl <> nil then SimpleImageControl.SetHalfAlpha(Value)
   else if TransImageControl <> nil then TransImageControl.SetHalfAlpha(Value)
   else if AnimImageControl <> nil then AnimImageControl.SetHalfAlpha(Value);
 end;
-{ @end $4997AC }
+{ @end $489E3C }
 
-{ @routine $4997E4 TImageGI_GetAlpha }
+{ @routine $489E74 TImageGI_GetAlpha }
 function TImageGI.GetAlpha: Byte;
 begin
   if GiImageControl <> nil then Result := GiImageControl.Alpha
   else if GaiImageControl <> nil then Result := GaiImageControl.Alpha
   else Result := 255;
 end;
-{ @end $4997E4 }
+{ @end $489E74 }
 
-{ @routine $49980C TImageGI_SetAlpha }
+{ @routine $489E9C TImageGI_SetAlpha }
 procedure TImageGI.SetAlpha(Value: Byte);
 begin
   if GiImageControl <> nil then GiImageControl.SetAlpha(Value)
   else if GaiImageControl <> nil then GaiImageControl.SetAlpha(Value);
 end;
-{ @end $49980C }
+{ @end $489E9C }
 
-{ @routine $499830 TImageGI_SetSize }
+{ @routine $489EC0 TImageGI_SetSize }
 procedure TImageGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
@@ -283,9 +283,9 @@ begin
   else if GaiImageControl <> nil then GaiImageControl.ObjectSize := Size
   else if GraphBufControl <> nil then GraphBufControl.SetSize(Size);
 end;
-{ @end $499830 }
+{ @end $489EC0 }
 
-{ @routine $4998E0 TImageGI_SetOrigin }
+{ @routine $489F70 TImageGI_SetOrigin }
 procedure TImageGI.SetOrigin(Origin: TPoint);
 var Position: TPoint;
 begin
@@ -300,9 +300,9 @@ begin
   else if GaiImageControl <> nil then GaiImageControl.SetPosition(Position)
   else if GraphBufControl <> nil then GraphBufControl.SetPosition(Position);
 end;
-{ @end $4998E0 }
+{ @end $489F70 }
 
-{ @routine $4999A4 TImageGI_HitTestPixel }
+{ @routine $48A034 TImageGI_HitTestPixel }
 function TImageGI.HitTestPixel(Point: TPoint): Boolean;
 begin
   if AlphaImageControl <> nil then Result := AlphaImageControl.HitTestPixel(Point)
@@ -311,47 +311,47 @@ begin
   else if GaiImageControl <> nil then Result := GaiImageControl.HitTestPixel(Point)
   else Result := False;
 end;
-{ @end $4999A4 }
+{ @end $48A034 }
 
-{ @routine $499A0C TImageGI_GetVisualCenter }
+{ @routine $48A09C TImageGI_GetVisualCenter }
 function TImageGI.GetVisualCenter: TPoint;
 begin
   if GiImageControl <> nil then Result := GiImageControl.GetVisualCenter
   else if GraphBufControl <> nil then Result := GraphBufControl.GetVisualCenter;
 end;
-{ @end $499A0C }
+{ @end $48A09C }
 
-{ @routine $499A40 TImageGI_RestartPlayback }
+{ @routine $48A0D0 TImageGI_RestartPlayback }
 procedure TImageGI.RestartPlayback;
 begin
   if GaiImageControl <> nil then GaiImageControl.RestartPlayback;
 end;
-{ @end $499A40 }
+{ @end $48A0D0 }
 
-{ @routine $499A54 TImageGI_StopPlayback }
+{ @routine $48A0E4 TImageGI_StopPlayback }
 procedure TImageGI.StopPlayback;
 begin
   if GaiImageControl <> nil then GaiImageControl.StopAutoPlayback;
 end;
-{ @end $499A54 }
+{ @end $48A0E4 }
 
-{ @routine $499A68 TImageGI_LoadFromConfigPath }
+{ @routine $48A0F8 TImageGI_LoadFromConfigPath }
 procedure TImageGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadImageProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $499A68 }
+{ @end $48A0F8 }
 
-{ @routine $499A94 TImageGI_LoadFromBlock }
+{ @routine $48A124 TImageGI_LoadFromBlock }
 procedure TImageGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadImageProperties(Block);
 end;
-{ @end $499A94 }
+{ @end $48A124 }
 
-{ @routine $499AB0 TImageGI_LoadImageProperties }
+{ @routine $48A140 TImageGI_LoadImageProperties }
 procedure TImageGI.LoadImageProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('Image') > 0 then ImageSourcePath := Block.GetParam('Image');
@@ -360,18 +360,18 @@ begin
   if Block.CountParams('HalfAlpha') > 0 then HalfAlpha := ParseEnabledNameGI(Block.GetParam('HalfAlpha'));
   if Block.CountParams('Auto') > 0 then AutoUpdateFlags := ParseAutoGeometryFlagsGI(Block.GetParam('Auto'));
 end;
-{ @end $499AB0 }
+{ @end $48A140 }
 
-{ @routine $499C34 TImageGI_UpdateAutoGeometry }
+{ @routine $48A2C4 TImageGI_UpdateAutoGeometry }
 procedure TImageGI.UpdateAutoGeometry;
 begin
   inherited UpdateAutoGeometry;
   if (AutoUpdateFlags and auto_position) = auto_position then SetPosition(Parent.ToLocalPoint(GetContentOrigin));
   if (AutoUpdateFlags and auto_size) = auto_size then SetSize(GetContentSize);
 end;
-{ @end $499C34 }
+{ @end $48A2C4 }
 
-{ @routine $499C9C TImageGI_QueueImageLoad }
+{ @routine $48A32C TImageGI_QueueImageLoad }
 procedure TImageGI.QueueImageLoad(PendingLoads: TList);
 begin
   if SimpleImageControl <> nil then SimpleImageControl.QueueImageLoad(PendingLoads)
@@ -380,13 +380,13 @@ begin
   else if AnimImageControl <> nil then AnimImageControl.QueueImageLoad(PendingLoads)
   else if GaiImageControl <> nil then GaiImageControl.QueueImageLoad(PendingLoads);
 end;
-{ @end $499C9C }
+{ @end $48A32C }
 
-{ @routine $499CFC TImageGI_SetHardwareMirrorHorizontal }
+{ @routine $48A38C TImageGI_SetHardwareMirrorHorizontal }
 procedure TImageGI.SetHardwareMirrorHorizontal(Value: Boolean);
 begin
   if GaiImageControl <> nil then GaiImageControl.SetHardwareMirrorHorizontal(Value)
   else if GiImageControl <> nil then GiImageControl.SetHardwareMirrorHorizontal(Value);
 end;
-{ @end $499CFC }
+{ @end $48A38C }
 end.

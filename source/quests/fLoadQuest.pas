@@ -29,44 +29,43 @@ type
     Category: Integer; // @offset 0xE4
     AccessLevel: Integer; // @offset 0xE8
     KeyHistory: WideString; // @offset 0xEC
-
-    constructor Create; // @addr 0x005E066C
-    destructor Destroy; override; // @addr 0x005E06C8
-    procedure InitializeLayout; override; // @addr 0x005E0704
-    procedure OnOpen; override; // @addr 0x005E0AB0
-    procedure OnClose; override; // @addr 0x005E0BF4
-    procedure ReturnToMenu(Sender: TObjectGI); // @addr 0x005E0C34
-    procedure QuestListKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr 0x005E0C48
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005E10B4
-    procedure RebuildQuestList; // @addr 0x005E1274
-    procedure InitializeQuestRow(Row: TObjectGI); // @addr 0x005E196C
-    procedure SelectQuest(Index: Integer); // @addr 0x005E2100 @note "Index is zero-based; locked entries clear the selection."
-    procedure UpdateQuestRow(Index: Integer); // @addr 0x005E2200
-    procedure QuestRowMouseEnter(Sender: TObjectGI); // @addr 0x005E2400
-    procedure QuestRowMouseLeave(Sender: TObjectGI); // @addr 0x005E2434
-    procedure QuestRowMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005E2464
-    procedure QuestRowDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005E24D0
-    procedure SelectCategory(Sender: TObjectGI); // @addr 0x005E24F0
-    procedure StartSelectedQuest(Sender: TObjectGI); // @addr 0x005E2630
-    procedure ShowSelectedQuestDetails; // @addr 0x005E269C @note "Loads the quest with HeaderOnly enabled."
-    procedure LoadCompletionData; // @addr 0x005E2FD0 @note "QuestComplate.dat: CRC32, Int32 count, then Int32 entries."
-    procedure SaveCompletionData; // @addr 0x005E3160
-    procedure RecordCompletion(QuestId, Value, Status: Integer); // @addr 0x005E328C @note "QuestId must be 0..9999. Higher status wins; equal status minimizes an existing nonzero Value."
-    function CalculateAccessLevel: Integer; // @addr 0x005E3394 @note "Advances past a group when all but one quest is completed."
-    function GetCompletionCounts: TPoint; // @addr 0x005E34AC @note "X is completed, Y is total; includes only numeric quests with positive Access."
-    function GetCompletionSummary: WideString; // @addr 0x005E3628 @note "The displayed total includes groups below 3."
-    procedure SelectMusic; override; // @addr 0x005E3778 @note "Empty implementation."
-    function InsertEntryByAccess(RequiredAccess: Integer): Integer; // @addr 0x005E11C8 @note "Returns a zero-based index; inserts after entries with equal access."
+    procedure OnOpen; override; // @addr 0x005D1158
+    procedure OnClose; override; // @addr 0x005D129C
+    procedure SelectMusic; override; // @addr 0x005D3E20 @note "Empty implementation."
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005D175C
+    procedure InitializeLayout; override; // @addr 0x005D0DAC
+    constructor Create; // @addr 0x005D0D14
+    destructor Destroy; override; // @addr 0x005D0D70
+    procedure ReturnToMenu(Sender: TObjectGI); // @addr 0x005D12DC
+    procedure QuestListKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr 0x005D12F0
+    function InsertEntryByAccess(RequiredAccess: Integer): Integer; // @addr 0x005D1870 @note "Returns a zero-based index; inserts after entries with equal access."
+    procedure RebuildQuestList; // @addr 0x005D191C
+    procedure InitializeQuestRow(Row: TObjectGI); // @addr 0x005D2014
+    procedure SelectQuest(Index: Integer); // @addr 0x005D27A8 @note "Index is zero-based; locked entries clear the selection."
+    procedure UpdateQuestRow(Index: Integer); // @addr 0x005D28A8
+    procedure QuestRowMouseEnter(Sender: TObjectGI); // @addr 0x005D2AA8
+    procedure QuestRowMouseLeave(Sender: TObjectGI); // @addr 0x005D2ADC
+    procedure QuestRowMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005D2B0C
+    procedure QuestRowDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005D2B78
+    procedure SelectCategory(Sender: TObjectGI); // @addr 0x005D2B98
+    procedure StartSelectedQuest(Sender: TObjectGI); // @addr 0x005D2CD8
+    procedure ShowSelectedQuestDetails; // @addr 0x005D2D44 @note "Loads the quest with HeaderOnly enabled."
+    procedure LoadCompletionData; // @addr 0x005D3678 @note "QuestComplate.dat: CRC32, Int32 count, then Int32 entries."
+    procedure SaveCompletionData; // @addr 0x005D3808
+    procedure RecordCompletion(QuestId: Integer; Value: Integer; Status: Integer); // @addr 0x005D3934 @note "QuestId must be 0..9999. Higher status wins; equal status minimizes an existing nonzero Value."
+    function CalculateAccessLevel: Integer; // @addr 0x005D3A3C @note "Advances past a group when all but one quest is completed."
+    function GetCompletionCounts: TPoint; // @addr 0x005D3B54 @note "X is completed, Y is total; includes only numeric quests with positive Access."
+    function GetCompletionSummary: WideString; // @addr 0x005D3CD0 @note "The displayed total includes groups below 3."
   end;
 
 var
-  QuestNameColor: Cardinal; // @addr $81B804
+  QuestNameColor: Cardinal; // @addr $81B7B4
 
 implementation
 
 uses EC_CacheBitmap, Classes, EC_BlockPar, EC_Buf, EC_Cache, EC_CacheBuf, EC_File, EC_Str, GI_GraphBuf, GI_GraphButton, GI_Label, GI_Main, GI_Panel, GI_PanelScrollBar, GI_ScrollBar, GR_GraphBuf, GR_Main, Globals, GlobalsV, Math, SysUtils, TextQuest, Windows, aConst, aGalaxy, aMyFunction, aGalaxyStruct;
 
-{ @routine $5E066C TfLoadQuest_Create }
+{ @routine $5D0D14 TfLoadQuest_Create }
 constructor TfLoadQuest.Create;
 begin
   inherited Create;
@@ -74,9 +73,9 @@ begin
   Category := 0;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $5E066C }
+{ @end $5D0D14 }
 
-{ @routine $5E06C8 TfLoadQuest_Destroy }
+{ @routine $5D0D70 TfLoadQuest_Destroy }
 destructor TfLoadQuest.Destroy;
 begin
   if LoadPanel <> nil then
@@ -86,9 +85,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $5E06C8 }
+{ @end $5D0D70 }
 
-{ @routine $5E0704 TfLoadQuest_InitializeLayout }
+{ @routine $5D0DAC TfLoadQuest_InitializeLayout }
 procedure TfLoadQuest.InitializeLayout;
 var
   Root, Panel: TObjectGI;
@@ -126,9 +125,9 @@ begin
   end;
   QuestNameColor := GetStyleColorGI('LoadQuest.QuestsNameColor', 165, 183, 143);
 end;
-{ @end $5E0704 }
+{ @end $5D0DAC }
 
-{ @routine $5E0AB0 TfLoadQuest_OnOpen }
+{ @routine $5D1158 TfLoadQuest_OnOpen }
 procedure TfLoadQuest.OnOpen;
 begin
   inherited OnOpen;
@@ -143,9 +142,9 @@ begin
   RebuildQuestList;
   SelectQuest(0);
 end;
-{ @end $5E0AB0 }
+{ @end $5D1158 }
 
-{ @routine $5E0BF4 TfLoadQuest_OnClose }
+{ @routine $5D129C TfLoadQuest_OnClose }
 procedure TfLoadQuest.OnClose;
 begin
   Entries := nil;
@@ -153,17 +152,17 @@ begin
   LoadPanel.OnClose;
   inherited OnClose;
 end;
-{ @end $5E0BF4 }
+{ @end $5D129C }
 
-{ @routine $5E0C34 TfLoadQuest_ReturnToMenu }
+{ @routine $5D12DC TfLoadQuest_ReturnToMenu }
 procedure TfLoadQuest.ReturnToMenu(Sender: TObjectGI);
 begin
   RequestedScreenId := screen_main_menu;
   RequestClose(1);
 end;
-{ @end $5E0C34 }
+{ @end $5D12DC }
 
-{ @routine $5E0C48 TfLoadQuest_QuestListKeyDown }
+{ @routine $5D12F0 TfLoadQuest_QuestListKeyDown }
 procedure TfLoadQuest.QuestListKeyDown(Sender: TObjectGI; VirtualKey: Cardinal);
 var
   CaptureKey: Boolean;
@@ -256,9 +255,9 @@ begin
     else if Category = 2 then SelectCategory(GetByName('ButGroup0'));
   end;
 end;
-{ @end $5E0C48 }
+{ @end $5D12F0 }
 
-{ @routine $5E10B4 TfLoadQuest_ProcessMouseWheel }
+{ @routine $5D175C TfLoadQuest_ProcessMouseWheel }
 procedure TfLoadQuest.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 var
   Panel: TPanelScrollBarGI;
@@ -282,9 +281,9 @@ begin
     PostMouseMoveMessage;
   end;
 end;
-{ @end $5E10B4 }
+{ @end $5D175C }
 
-{ @routine $5E11C8 TfLoadQuest_InsertEntryByAccess }
+{ @routine $5D1870 TfLoadQuest_InsertEntryByAccess }
 function TfLoadQuest.InsertEntryByAccess(RequiredAccess: Integer): Integer;
 var
   Index, I: Integer;
@@ -296,9 +295,9 @@ begin
   Entries[Index].RequiredAccess := RequiredAccess;
   Result := Index;
 end;
-{ @end $5E11C8 }
+{ @end $5D1870 }
 
-{ @routine $5E1274 TfLoadQuest_RebuildQuestList }
+{ @routine $5D191C TfLoadQuest_RebuildQuestList }
 procedure TfLoadQuest.RebuildQuestList;
 var
   I, Index, QuestIdAndTop, Count: Integer;
@@ -396,9 +395,9 @@ begin
   SelectQuest(SelectedIndex);
   Panel.Invalidate;
 end;
-{ @end $5E1274 }
+{ @end $5D191C }
 
-{ @routine $5E196C TfLoadQuest_InitializeQuestRow }
+{ @routine $5D2014 TfLoadQuest_InitializeQuestRow }
 procedure TfLoadQuest.InitializeQuestRow(Row: TObjectGI);
 var
   Index, Status, TitleRight, CompletionIndex, GenreRight: Integer;
@@ -493,9 +492,9 @@ begin
   if Entries[Index].RequiredAccess <= AccessLevel then GenreLabel.SetTextColor(QuestNameColor)
   else GenreLabel.SetTextColor(CurrentPixelFormat.PackRgbBytes(112, 112, 112));
 end;
-{ @end $5E196C }
+{ @end $5D2014 }
 
-{ @routine $5E2100 TfLoadQuest_SelectQuest }
+{ @routine $5D27A8 TfLoadQuest_SelectQuest }
 procedure TfLoadQuest.SelectQuest(Index: Integer);
 var
   Previous: Integer;
@@ -518,9 +517,9 @@ begin
           ScrollRectIntoView(GetLocalBounds);
   ShowSelectedQuestDetails;
 end;
-{ @end $5E2100 }
+{ @end $5D27A8 }
 
-{ @routine $5E2200 TfLoadQuest_UpdateQuestRow }
+{ @routine $5D28A8 TfLoadQuest_UpdateQuestRow }
 procedure TfLoadQuest.UpdateQuestRow(Index: Integer);
 var
   Image: TImageGI;
@@ -533,9 +532,9 @@ begin
   else if not Entries[Index].AlternateGroup then Image.ImageSourcePath := 'GI,Bm.FormLoadQuest.' + GiResourceSuffix + 'SlotNormal'
   else Image.ImageSourcePath := 'GI,Bm.FormLoadQuest.' + GiResourceSuffix + 'SlotNormal2';
 end;
-{ @end $5E2200 }
+{ @end $5D28A8 }
 
-{ @routine $5E2400 TfLoadQuest_QuestRowMouseEnter }
+{ @routine $5D2AA8 TfLoadQuest_QuestRowMouseEnter }
 procedure TfLoadQuest.QuestRowMouseEnter(Sender: TObjectGI);
 var
   Previous: Integer;
@@ -546,9 +545,9 @@ begin
   UpdateQuestRow(Previous);
   UpdateQuestRow(HoveredIndex);
 end;
-{ @end $5E2400 }
+{ @end $5D2AA8 }
 
-{ @routine $5E2434 TfLoadQuest_QuestRowMouseLeave }
+{ @routine $5D2ADC TfLoadQuest_QuestRowMouseLeave }
 procedure TfLoadQuest.QuestRowMouseLeave(Sender: TObjectGI);
 var
   Previous: Integer;
@@ -559,25 +558,25 @@ begin
   UpdateQuestRow(Previous);
   UpdateQuestRow(HoveredIndex);
 end;
-{ @end $5E2434 }
+{ @end $5D2ADC }
 
-{ @routine $5E2464 TfLoadQuest_QuestRowMouseDown }
+{ @routine $5D2B0C TfLoadQuest_QuestRowMouseDown }
 procedure TfLoadQuest.QuestRowMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   SoundManager.PlaySound('Sound.ButtonClick');
   SelectQuest(Sender.UserValue);
   BreakUiMessage;
 end;
-{ @end $5E2464 }
+{ @end $5D2B0C }
 
-{ @routine $5E24D0 TfLoadQuest_QuestRowDoubleClick }
+{ @routine $5D2B78 TfLoadQuest_QuestRowDoubleClick }
 procedure TfLoadQuest.QuestRowDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   StartSelectedQuest(nil);
 end;
-{ @end $5E24D0 }
+{ @end $5D2B78 }
 
-{ @routine $5E24F0 TfLoadQuest_SelectCategory }
+{ @routine $5D2B98 TfLoadQuest_SelectCategory }
 procedure TfLoadQuest.SelectCategory(Sender: TObjectGI);
 var
   NewCategory: Integer;
@@ -595,9 +594,9 @@ begin
     SelectQuest(0);
   end;
 end;
-{ @end $5E24F0 }
+{ @end $5D2B98 }
 
-{ @routine $5E2630 TfLoadQuest_StartSelectedQuest }
+{ @routine $5D2CD8 TfLoadQuest_StartSelectedQuest }
 procedure TfLoadQuest.StartSelectedQuest(Sender: TObjectGI);
 var
   Selected: Integer;
@@ -612,9 +611,9 @@ begin
   RequestClose(1);
   BreakUiMessage;
 end;
-{ @end $5E2630 }
+{ @end $5D2CD8 }
 
-{ @routine $5E269C TfLoadQuest_ShowSelectedQuestDetails }
+{ @routine $5D2D44 TfLoadQuest_ShowSelectedQuestDetails }
 procedure TfLoadQuest.ShowSelectedQuestDetails;
 var
   Quest: TTextQuest;
@@ -720,9 +719,9 @@ begin
     VerticalScrollBar.SetPageSize(ClientSize.Y);
   end;
 end;
-{ @end $5E269C }
+{ @end $5D2D44 }
 
-{ @routine $5E2FD0 TfLoadQuest_LoadCompletionData }
+{ @routine $5D3678 TfLoadQuest_LoadCompletionData }
 procedure TfLoadQuest.LoadCompletionData;
 var
   Buffer: TBufEC;
@@ -744,9 +743,9 @@ begin
     end;
   end;
 end;
-{ @end $5E2FD0 }
+{ @end $5D3678 }
 
-{ @routine $5E3160 TfLoadQuest_SaveCompletionData }
+{ @routine $5D3808 TfLoadQuest_SaveCompletionData }
 procedure TfLoadQuest.SaveCompletionData;
 var
   Buffer: TBufEC;
@@ -765,9 +764,9 @@ begin
   FileHandle.Free;
   Buffer.Free;
 end;
-{ @end $5E3160 }
+{ @end $5D3808 }
 
-{ @routine $5E328C TfLoadQuest_RecordCompletion }
+{ @routine $5D3934 TfLoadQuest_RecordCompletion }
 procedure TfLoadQuest.RecordCompletion(QuestId, Value, Status: Integer);
 var
   Count, I: Integer;
@@ -785,9 +784,9 @@ begin
   else CompletionData[QuestId * 2] := Min(CompletionData[QuestId * 2], Value);
   CompletionData[QuestId * 2 + 1] := Status;
 end;
-{ @end $5E328C }
+{ @end $5D3934 }
 
-{ @routine $5E3394 TfLoadQuest_CalculateAccessLevel }
+{ @routine $5D3A3C TfLoadQuest_CalculateAccessLevel }
 function TfLoadQuest.CalculateAccessLevel: Integer;
 var
   I, QuestId, Access, GroupCount, CompletedCount, CompletionIndex: Integer;
@@ -820,9 +819,9 @@ begin
   end;
   if Result = 0 then Result := 1;
 end;
-{ @end $5E3394 }
+{ @end $5D3A3C }
 
-{ @routine $5E34AC TfLoadQuest_GetCompletionCounts }
+{ @routine $5D3B54 TfLoadQuest_GetCompletionCounts }
 function TfLoadQuest.GetCompletionCounts: TPoint;
 var
   I, CompletionIndex, Count, QuestId: Integer;
@@ -850,9 +849,9 @@ begin
     end;
   end;
 end;
-{ @end $5E34AC }
+{ @end $5D3B54 }
 
-{ @routine $5E3628 TfLoadQuest_GetCompletionSummary }
+{ @routine $5D3CD0 TfLoadQuest_GetCompletionSummary }
 function TfLoadQuest.GetCompletionSummary: WideString;
 var
   Counts: TPoint;
@@ -871,12 +870,12 @@ begin
   Counts := GetCompletionCounts;
   Result := IntToStr(Counts.X) + '/' + IntToStr(Total);
 end;
-{ @end $5E3628 }
+{ @end $5D3CD0 }
 
-{ @routine $5E3778 TfLoadQuest_SelectMusic }
+{ @routine $5D3E20 TfLoadQuest_SelectMusic }
 procedure TfLoadQuest.SelectMusic;
 begin
 end;
-{ @end $5E3778 }
+{ @end $5D3E20 }
 
 end.

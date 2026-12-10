@@ -46,6 +46,8 @@ const
   DSBPAN_RIGHT = 10000;
 
 type
+  IDirectSoundBuffer = interface;
+  PDSPositionNotify = ^TDSPositionNotify;
   // The engine copies 20 bytes, including the aligned wave-format tail.
   TSoundWaveFormat = record // @size 0x14
     FormatTag: Word; // @offset 0
@@ -65,13 +67,10 @@ type
     WaveFormat: Pointer; // @offset 16
     Algorithm: TGUID; // @offset 20
   end;
-  PDSPositionNotify = ^TDSPositionNotify;
   TDSPositionNotify = record // @size 8
     Offset: Cardinal; // @offset 0
     EventHandle: Cardinal; // @offset 4
   end;
-
-  IDirectSoundBuffer = interface;
   IDirectSound = interface(IInterface)
     ['{279AFA83-4981-11CE-A521-0020AF0BE560}']
     function CreateSoundBuffer(const Desc: TDSBufferDesc; out Buffer: IDirectSoundBuffer; Outer: IInterface): LongInt; stdcall; // @ida "int __stdcall $name(IDirectSound *Self, const TDSBufferDesc *Desc, IDirectSoundBuffer **Buffer, IInterface *Outer);"
@@ -110,19 +109,17 @@ type
     ['{B0210783-89CD-11D0-AF08-00A0C925CD16}']
     function SetNotificationPositions(Count: Cardinal; Positions: PDSPositionNotify): LongInt; stdcall;
   end;
-
-type
   TDirectSoundCreate = function(Guid: Pointer; out DirectSound: IDirectSound; Outer: IInterface): LongInt; stdcall;
-  TDSEnumCallback = function(Guid: Pointer; Description, Module: PAnsiChar; Context: Pointer): LongBool; stdcall;
-
+  TDSEnumCallback = function (Guid: Pointer; Description: PAnsiChar; Module: PAnsiChar; Context: Pointer): LongBool; stdcall;
 function DirectSoundEnumerateA(Callback: TDSEnumCallback; Context: Pointer): LongInt; stdcall;
-  external 'dsound.dll' name 'DirectSoundEnumerateA'; // @addr $4822DC
+  external 'dsound.dll' name 'DirectSoundEnumerateA'; // @addr $47296C
 
 type
   TDirectSoundEnumerate = function(Callback: TDSEnumCallback; Context: Pointer): LongInt; stdcall;
+
 var
-  DirectSoundCreate: TDirectSoundCreate; // @addr $819E60
-  DirectSoundEnumerate: TDirectSoundEnumerate; // @addr $819E64
+  DirectSoundCreate: TDirectSoundCreate; // @addr $819E10
+  DirectSoundEnumerate: TDirectSoundEnumerate; // @addr $819E14
 
 implementation
 end.

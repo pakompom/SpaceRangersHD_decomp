@@ -11,32 +11,32 @@ type
     MinimapImagePath: WideString; // @offset $50
     Animation: TgaiGI; // @offset $54
     MinimapImage: TAlphaImageGI; // @offset $58
-    procedure CopyTo(Destination: TObjectSE); override; // @addr $6F41DC
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $6F4224
-    procedure DetachFromSpace; override; // @addr $6F43C8
-    procedure SetPosition(APosition: TPointF); override; // @addr $6F4404
-    procedure SetDepth(Value: Single); override; // @addr $6F4488
-    function GetDepth: Single; override; // @addr $6F44A4
-    function HitTestCursor: Boolean; override; // @addr $6F44B4
-    procedure DrawMap; override; // @addr $6F44D0
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $6F4540
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $6F4600
+    procedure CopyTo(Destination: TObjectSE); override; // @addr $6E49DC
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $6E4A24
+    procedure DetachFromSpace; override; // @addr $6E4BC8
+    procedure SetPosition(APosition: TPointF); override; // @addr $6E4C04
+    procedure SetDepth(Value: Single); override; // @addr $6E4C88
+    function GetDepth: Single; override; // @addr $6E4CA4
+    function HitTestCursor: Boolean; override; // @addr $6E4CB4
+    procedure DrawMap; override; // @addr $6E4CD0
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $6E4D40
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $6E4E00
   end;
 
 implementation
 
 uses aMyFunction, Globals, GR_Main, SE_Process;
 
-{ @routine $6F41DC TContainerSE_CopyTo }
+{ @routine $6E49DC TContainerSE_CopyTo }
 procedure TContainerSE.CopyTo(Destination: TObjectSE);
 begin
   inherited CopyTo(Destination);
   (Destination as TContainerSE).ImagePath := ImagePath;
   (Destination as TContainerSE).MinimapImagePath := MinimapImagePath;
 end;
-{ @end $6F41DC }
+{ @end $6E49DC }
 
-{ @routine $6F4224 TContainerSE_AttachToSpace }
+{ @routine $6E4A24 TContainerSE_AttachToSpace }
 procedure TContainerSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if not IsAttachedToSpace then
@@ -64,9 +64,9 @@ begin
     MinimapImage.Sme := HalfPoint(MinimapImage.ClientSize);
   end;
 end;
-{ @end $6F4224 }
+{ @end $6E4A24 }
 
-{ @routine $6F43C8 TContainerSE_DetachFromSpace }
+{ @routine $6E4BC8 TContainerSE_DetachFromSpace }
 procedure TContainerSE.DetachFromSpace;
 begin
   if IsAttachedToSpace then
@@ -84,9 +84,9 @@ begin
     inherited DetachFromSpace;
   end;
 end;
-{ @end $6F43C8 }
+{ @end $6E4BC8 }
 
-{ @routine $6F4404 TContainerSE_SetPosition }
+{ @routine $6E4C04 TContainerSE_SetPosition }
 procedure TContainerSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
@@ -96,31 +96,31 @@ begin
     MinimapImage.Pos := TruncatePointF(MakePointF(APosition.X * Space.MinimapScale, APosition.Y * Space.MinimapScale));
   end;
 end;
-{ @end $6F4404 }
+{ @end $6E4C04 }
 
-{ @routine $6F4488 TContainerSE_SetDepth }
+{ @routine $6E4C88 TContainerSE_SetDepth }
 procedure TContainerSE.SetDepth(Value: Single);
 begin
   Animation.SetDepth(Value);
 end;
-{ @end $6F4488 }
+{ @end $6E4C88 }
 
-{ @routine $6F44A4 TContainerSE_GetDepth }
+{ @routine $6E4CA4 TContainerSE_GetDepth }
 function TContainerSE.GetDepth: Single;
 begin
   Result := Animation.Depth;
 end;
-{ @end $6F44A4 }
+{ @end $6E4CA4 }
 
-{ @routine $6F44B4 TContainerSE_HitTestCursor }
+{ @routine $6E4CB4 TContainerSE_HitTestCursor }
 function TContainerSE.HitTestCursor: Boolean;
 begin
   if not IsAttachedToSpace then Result := False
   else Result := Animation.HitTestCursor;
 end;
-{ @end $6F44B4 }
+{ @end $6E4CB4 }
 
-{ @routine $6F44D0 TContainerSE_DrawMap }
+{ @routine $6E4CD0 TContainerSE_DrawMap }
 procedure TContainerSE.DrawMap;
 var
   CurrentProcess: TProcessSE;
@@ -129,18 +129,18 @@ begin
   if PointDistanceSquared(Position, CurrentProcess.RadarCenter) < Sqr(CurrentProcess.RadarRange) then
     MinimapImage.Draw(Classes.Rect(0, 0, RenderScratchBuffer.Width, RenderScratchBuffer.Height));
 end;
-{ @end $6F44D0 }
+{ @end $6E4CD0 }
 
-{ @routine $6F4540 TContainerSE_LoadTemplate }
+{ @routine $6E4D40 TContainerSE_LoadTemplate }
 procedure TContainerSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
   ImagePath := Block.GetParam(GiResourceSuffix + 'Image');
   MinimapImagePath := Block.GetParam('ImageMap');
 end;
-{ @end $6F4540 }
+{ @end $6E4D40 }
 
-{ @routine $6F4600 TContainerSE_QueueImageLoad }
+{ @routine $6E4E00 TContainerSE_QueueImageLoad }
 procedure TContainerSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 var
   Image: TgaiGI;
@@ -155,6 +155,6 @@ begin
   MapImage.QueueImageLoad(PendingLoads);
   MapImage.Free;
 end;
-{ @end $6F4600 }
+{ @end $6E4E00 }
 
 end.

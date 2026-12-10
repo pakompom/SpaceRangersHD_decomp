@@ -6,673 +6,668 @@ uses EC_BlockPar, EC_Expression, aItem, aShip;
 
 // av[0] holds the script result.
 
-procedure SF_GRun(av: array of TVarEC; code: TCodeEC); // @addr 0x00605B50
-procedure SF_GCntRun(av: array of TVarEC; code: TCodeEC); // @addr 0x00605B78
-procedure SF_GLastTurnRun(av: array of TVarEC; code: TCodeEC); // @addr 0x00605C74
-procedure SF_GAllCntRun(av: array of TVarEC; code: TCodeEC); // @addr 0x00605DA8
-procedure SF_IsScriptActive(av: array of TVarEC; code: TCodeEC); // @addr 0x00605E48
-procedure SF_GetValueFromScript(av: array of TVarEC; code: TCodeEC); // @addr 0x00605F1C
-procedure SF_RunFunctionFromScript(av: array of TVarEC; code: TCodeEC); // @addr 0x00606318
-procedure SF_GetVariableName(av: array of TVarEC; code: TCodeEC); // @addr 0x006067AC
-procedure SF_GetVariableType(av: array of TVarEC; code: TCodeEC); // @addr 0x0060681C
-procedure SF_StatusPlayer(av: array of TVarEC; code: TCodeEC); // @addr 0x006078D4
-procedure SF_AddPlanetNews(av: array of TVarEC; code: TCodeEC); // @addr 0x00606894
-procedure SF_AddJournalRecord(av: array of TVarEC; code: TCodeEC); // @addr 0x00606970
-procedure SF_AutoBattle(av: array of TVarEC; code: TCodeEC); // @addr 0x00606B0C
-procedure SF_GetOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x00606B78
-procedure SF_GiveReward(av: array of TVarEC; code: TCodeEC); // @addr 0x00606BEC
-procedure SF_GiveRewardByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x00606D04
-procedure SF_CountReward(av: array of TVarEC; code: TCodeEC); // @addr 0x00606D84
-procedure SF_CountRewardByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x00606FC0
-procedure SF_DeleteRewardByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x006070A0
-procedure SF_Rnd(av: array of TVarEC; code: TCodeEC); // @addr 0x00607734
-procedure SF_GameDateTxtByTurn(av: array of TVarEC; code: TCodeEC); // @addr 0x00607828
-procedure SF_Id(av: array of TVarEC; code: TCodeEC); // @addr 0x00607930
-procedure SF_SetName(av: array of TVarEC; code: TCodeEC); // @addr 0x00607BFC
-procedure SF_UseTranclucator(av: array of TVarEC; code: TCodeEC); // @addr 0x00607D3C
-procedure SF_HullDamage(av: array of TVarEC; code: TCodeEC); // @addr 0x00607F98
-procedure SF_Hitpoints(av: array of TVarEC; code: TCodeEC); // @addr 0x00608054
-procedure SF_Hit(av: array of TVarEC; code: TCodeEC); // @addr 0x006080F8
-procedure SF_ChangeGlobalRelationsShips(av: array of TVarEC; code: TCodeEC); // @addr 0x006081C0
-procedure SF_ChangeGlobalRelationsPlanets(av: array of TVarEC; code: TCodeEC); // @addr 0x00608324
-procedure SF_GlobalRelationsShips(av: array of TVarEC; code: TCodeEC); // @addr 0x0060846C
-procedure SF_GlobalRelationsPlanets(av: array of TVarEC; code: TCodeEC); // @addr 0x00608584
-procedure SF_SetRelationGroup(av: array of TVarEC; code: TCodeEC); // @addr 0x00608688
-procedure SF_SetRelationPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x00608714
-procedure SF_GetRelationPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x006087A0
-procedure SF_CurTurn(av: array of TVarEC; code: TCodeEC); // @addr 0x00608828
-procedure SF_ShipType(av: array of TVarEC; code: TCodeEC); // @addr 0x00608874
-procedure SF_ConName(av: array of TVarEC; code: TCodeEC); // @addr 0x00608A74
-procedure SF_StarName(av: array of TVarEC; code: TCodeEC); // @addr 0x00608B54
-procedure SF_StarMapLabel(av: array of TVarEC; code: TCodeEC); // @addr 0x00608BC4
-procedure SF_PlanetName(av: array of TVarEC; code: TCodeEC); // @addr 0x00608C8C
-procedure SF_IdToPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x00608CFC
-procedure SF_IdToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00608D78
-procedure SF_IdToItem(av: array of TVarEC; code: TCodeEC); // @addr 0x00608E10
-procedure SF_PlanetSetGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x00608E8C
-procedure SF_ShipName(av: array of TVarEC; code: TCodeEC); // @addr 0x00608F18
-procedure SF_ShipRank(av: array of TVarEC; code: TCodeEC); // @addr 0x00608FC0
-procedure SF_ShipRankPoints(av: array of TVarEC; code: TCodeEC); // @addr 0x0060903C
-procedure SF_ShipNextRankPoints(av: array of TVarEC; code: TCodeEC); // @addr 0x006090D8
-procedure SF_ShipRaiseRank(av: array of TVarEC; code: TCodeEC); // @addr 0x00609168
-procedure SF_ShipStar(av: array of TVarEC; code: TCodeEC); // @addr 0x00609208
-procedure SF_StarToCon(av: array of TVarEC; code: TCodeEC); // @addr 0x00609278
-procedure SF_ConNear(av: array of TVarEC; code: TCodeEC); // @addr 0x006092E8
-procedure SF_ConStars(av: array of TVarEC; code: TCodeEC); // @addr 0x006093C4
-procedure SF_ConStar(av: array of TVarEC; code: TCodeEC); // @addr 0x00609434
-procedure SF_GalaxyStars(av: array of TVarEC; code: TCodeEC); // @addr 0x006094D4
-procedure SF_GalaxyStar(av: array of TVarEC; code: TCodeEC); // @addr 0x00609508
-procedure SF_StarAngleBetween(av: array of TVarEC; code: TCodeEC); // @addr 0x006095A8
-procedure SF_FindPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x006096AC
-procedure SF_IsPlayer(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B238
-procedure SF_GroupCount(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B2B4
-procedure SF_GroupIn(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B36C
-procedure SF_CountIn(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B6C8
-procedure SF_ChangeState(av: array of TVarEC; code: TCodeEC); // @addr 0x0060BBB0
-procedure SF_NearestGroup(av: array of TVarEC; code: TCodeEC); // @addr 0x0060BA64
-procedure SF_StarAngle(av: array of TVarEC; code: TCodeEC); // @addr 0x0060BD94
-procedure SF_NewsAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x0060BE20
-procedure SF_MsgAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x0060BECC
-procedure SF_Ether(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C018
-procedure SF_CustomEther(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C36C
-procedure SF_EtherDelete(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C6D8
-procedure SF_EtherIdAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C778
-procedure SF_EtherIdDelete(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C820
-procedure SF_EtherState(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C8E4
-procedure SF_ConChangeRelationToRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C99C
-procedure SF_GetData(av: array of TVarEC; code: TCodeEC); // @addr 0x0060CA94
-procedure SF_SetData(av: array of TVarEC; code: TCodeEC); // @addr 0x0060CB30
-procedure SF_ShipData(av: array of TVarEC; code: TCodeEC); // @addr 0x0060CC0C
-procedure SF_Format(av: array of TVarEC; code: TCodeEC); // @addr 0x0060CC7C
-procedure SF_DeleteTags(av: array of TVarEC; code: TCodeEC); // @addr 0x0060CF40
-procedure SF_Dialog(av: array of TVarEC; code: TCodeEC); // @addr 0x0060CFF0
-procedure SF_DText(av: array of TVarEC; code: TCodeEC); // @addr 0x0060D39C
-procedure SF_DAddText(av: array of TVarEC; code: TCodeEC); // @addr 0x0060D5A4
-procedure SF_DAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x0060D7C0
-procedure SF_DChange(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F890
-procedure SF_DAnswer(av: array of TVarEC; code: TCodeEC); // @addr 0x0060D830
-procedure SF_Player(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F8FC
-procedure SF_ItemExist(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F92C
-procedure SF_ItemIn(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F9AC
-procedure SF_ItemCost(av: array of TVarEC; code: TCodeEC); // @addr 0x00617974
-procedure SF_ItemCount(av: array of TVarEC; code: TCodeEC); // @addr 0x0060FC38
-procedure SF_ShipPicksItem(av: array of TVarEC; code: TCodeEC); // @addr 0x006071A4
-procedure SF_DropItem(av: array of TVarEC; code: TCodeEC); // @addr 0x00607300
-procedure SF_DropScriptItem(av: array of TVarEC; code: TCodeEC); // @addr 0x0060759C
-procedure SF_DeleteEquipment(av: array of TVarEC; code: TCodeEC); // @addr 0x00607668
-procedure SF_DecayGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x0060FD28
-procedure SF_UpsurgeGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x0060FDD4
-procedure SF_GoodsAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x0060FE60
-procedure SF_GoodsCount(av: array of TVarEC; code: TCodeEC); // @addr 0x0060FF68
-procedure SF_GoodsCost(av: array of TVarEC; code: TCodeEC); // @addr 0x0060FFE8
-procedure SF_GoodsRuinsForBuy(av: array of TVarEC; code: TCodeEC); // @addr 0x00610068
-procedure SF_ShipGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x006100FC
-procedure SF_ShipGoodsIllegalOnPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x00610218
-procedure SF_GoodsDrop(av: array of TVarEC; code: TCodeEC); // @addr 0x00610318
-procedure SF_UselessItemCreate(av: array of TVarEC; code: TCodeEC); // @addr 0x0061054C
-procedure SF_GoodsSellPrice(av: array of TVarEC; code: TCodeEC); // @addr 0x00610740
-procedure SF_GoodsBuyPrice(av: array of TVarEC; code: TCodeEC); // @addr 0x00610838
-procedure SF_CountTurn(av: array of TVarEC; code: TCodeEC); // @addr 0x00610930
-procedure SF_ShipSetBad(av: array of TVarEC; code: TCodeEC); // @addr 0x00610D0C
-procedure SF_GroupSetBad(av: array of TVarEC; code: TCodeEC); // @addr 0x00610D90
-procedure SF_ShipSetPartner(av: array of TVarEC; code: TCodeEC); // @addr 0x00610E50
-procedure SF_ShipJoin(av: array of TVarEC; code: TCodeEC); // @addr 0x00610F30
-procedure SF_ShipOut(av: array of TVarEC; code: TCodeEC); // @addr 0x00611334
-procedure SF_AllShipOut(av: array of TVarEC; code: TCodeEC); // @addr 0x006113A0
-procedure SF_ShipInScript(av: array of TVarEC; code: TCodeEC); // @addr 0x006113CC
-procedure SF_ShipInGameEvent(av: array of TVarEC; code: TCodeEC); // @addr 0x00611478
-procedure SF_ShipInCurScript(av: array of TVarEC; code: TCodeEC); // @addr 0x00611554
-procedure SF_ShipInNormalSpace(av: array of TVarEC; code: TCodeEC); // @addr 0x00611604
-procedure SF_ShipInHole(av: array of TVarEC; code: TCodeEC); // @addr 0x0061169C
-procedure SF_ShipIsTakeoff(av: array of TVarEC; code: TCodeEC); // @addr 0x0061174C
-procedure SF_ShipCntWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x006117D4
-procedure SF_ShipWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x0061184C
-procedure SF_ShipEqInSlot(av: array of TVarEC; code: TCodeEC); // @addr 0x006118E4
-procedure SF_ArtefactTypeInUse(av: array of TVarEC; code: TCodeEC); // @addr 0x006119AC
-procedure SF_ArtefactTypeBoosted(av: array of TVarEC; code: TCodeEC); // @addr 0x00611B60
-procedure SF_ShipSpeed(av: array of TVarEC; code: TCodeEC); // @addr 0x00611CB4
-procedure SF_EnginePower(av: array of TVarEC; code: TCodeEC); // @addr 0x00611D24
-procedure SF_ShipJump(av: array of TVarEC; code: TCodeEC); // @addr 0x00611E48
-procedure SF_ShipArmor(av: array of TVarEC; code: TCodeEC); // @addr 0x00611EBC
-procedure SF_ShipProtectability(av: array of TVarEC; code: TCodeEC); // @addr 0x00611F30
-procedure SF_ShipDroidRepair(av: array of TVarEC; code: TCodeEC); // @addr 0x00611FC4
-procedure SF_ShipRadarRange(av: array of TVarEC; code: TCodeEC); // @addr 0x00612070
-procedure SF_ShipScanerPower(av: array of TVarEC; code: TCodeEC); // @addr 0x006120E8
-procedure SF_ShipHookPower(av: array of TVarEC; code: TCodeEC); // @addr 0x00612164
-procedure SF_ShipHookRange(av: array of TVarEC; code: TCodeEC); // @addr 0x0061220C
-procedure SF_ShipAverageDamage(av: array of TVarEC; code: TCodeEC); // @addr 0x006122A8
-procedure SF_ShipHealthFactor(av: array of TVarEC; code: TCodeEC); // @addr 0x00612484
-procedure SF_ShipHealthFactorStatus(av: array of TVarEC; code: TCodeEC); // @addr 0x006126D8
-procedure SF_PlayerImmunity(av: array of TVarEC; code: TCodeEC); // @addr 0x006127D8
-procedure SF_ShipStatusEffect(av: array of TVarEC; code: TCodeEC); // @addr 0x00612828
-procedure SF_ShipGroup(av: array of TVarEC; code: TCodeEC); // @addr 0x00611C28
-procedure SF_ShipCanJump(av: array of TVarEC; code: TCodeEC); // @addr 0x00609A34
-procedure SF_ShipInStar(av: array of TVarEC; code: TCodeEC); // @addr 0x00609B80
-procedure SF_ShipInPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x00609C18
-procedure SF_ShipStatistic(av: array of TVarEC; code: TCodeEC); // @addr 0x00609CA8
-procedure SF_PlayerDominatorStatistic(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A0F8
-procedure SF_ShipMoney(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A1B4
-procedure SF_ShipFuel(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A248
-procedure SF_ShipFuelLow(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A31C
-procedure SF_ShipStrengthInBestRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A3D4
-procedure SF_ShipStrengthInAverageRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A45C
-procedure SF_ChanceToWin(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A4E4
-procedure SF_ShipFind(av: array of TVarEC; code: TCodeEC); // @addr 0x0060AAA4
-procedure SF_RangerStatus(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A5A0
-procedure SF_RangerPlaceInRating(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A874
-procedure SF_RangerExcludedFromRating(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A954
-procedure SF_GalaxyMoney(av: array of TVarEC; code: TCodeEC); // @addr 0x00607ABC
-procedure SF_ShipDestroy(av: array of TVarEC; code: TCodeEC); // @addr 0x0060AB64 @note "Queues destruction without removing the ship immediately; returns the previous flag. An omitted second argument queues destruction, a negative one only queries."
-procedure SF_ShipDestroyType(av: array of TVarEC; code: TCodeEC); // @addr 0x0060AC30
-procedure SF_ItemDestroy(av: array of TVarEC; code: TCodeEC); // @addr 0x0060AD34
-procedure SF_RangersCapital(av: array of TVarEC; code: TCodeEC); // @addr 0x0060ADF0
-procedure SF_GroupToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0060AE20
-procedure SF_OrderLanding(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B128
-procedure SF_OrderJump(av: array of TVarEC; code: TCodeEC); // @addr 0x0060AEF4
-procedure SF_GroupIs(av: array of TVarEC; code: TCodeEC); // @addr 0x00612958
-procedure SF_StateIs(av: array of TVarEC; code: TCodeEC); // @addr 0x00612A2C
-procedure SF_Dist(av: array of TVarEC; code: TCodeEC); // @addr 0x00612B44
-procedure SF_Angle(av: array of TVarEC; code: TCodeEC); // @addr 0x00612FB0
-procedure SF_Dist2Star(av: array of TVarEC; code: TCodeEC); // @addr 0x0061341C
-procedure SF_BuyPirate(av: array of TVarEC; code: TCodeEC); // @addr 0x006134A4
-procedure SF_BuyTransport(av: array of TVarEC; code: TCodeEC); // @addr 0x00613554
-procedure SF_Name(av: array of TVarEC; code: TCodeEC); // @addr 0x00613620
-procedure SF_ShortName(av: array of TVarEC; code: TCodeEC); // @addr 0x006137E8
-procedure SF_FirstGiveMoney(av: array of TVarEC; code: TCodeEC); // @addr 0x00613974
-procedure SF_HaveProgramm(av: array of TVarEC; code: TCodeEC); // @addr 0x006139CC
-procedure SF_GetProgramm(av: array of TVarEC; code: TCodeEC); // @addr 0x00613A4C
-procedure SF_SetProgramm(av: array of TVarEC; code: TCodeEC); // @addr 0x00613ACC
-procedure SF_DomikProgramm(av: array of TVarEC; code: TCodeEC); // @addr 0x00613B70
-procedure SF_DomikProgrammDate(av: array of TVarEC; code: TCodeEC); // @addr 0x00613C5C
-procedure SF_HoleMamaCreate(av: array of TVarEC; code: TCodeEC); // @addr 0x00613CF0
-procedure SF_HoleCreate(av: array of TVarEC; code: TCodeEC); // @addr 0x00614064
-procedure SF_TerronWeaponLock(av: array of TVarEC; code: TCodeEC); // @addr 0x00614384
-procedure SF_TerronGrowLock(av: array of TVarEC; code: TCodeEC); // @addr 0x006143BC
-procedure SF_TerronLandingLock(av: array of TVarEC; code: TCodeEC); // @addr 0x006143F4
-procedure SF_TerronToStar(av: array of TVarEC; code: TCodeEC); // @addr 0x0061442C
-procedure SF_KellerLeave(av: array of TVarEC; code: TCodeEC); // @addr 0x00614464
-procedure SF_KellerNewResearch(av: array of TVarEC; code: TCodeEC); // @addr 0x0061449C
-procedure SF_KellerKill(av: array of TVarEC; code: TCodeEC); // @addr 0x006144D4
-procedure SF_BlazerLanding(av: array of TVarEC; code: TCodeEC); // @addr 0x006144FC
-procedure SF_BlazerSelfDestruction(av: array of TVarEC; code: TCodeEC); // @addr 0x006145CC
-procedure SF_GalaxyShipId(av: array of TVarEC; code: TCodeEC); // @addr 0x00614604
-procedure SF_NearCivilPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x00614634
-procedure SF_SkipGreeting(av: array of TVarEC; code: TCodeEC); // @addr 0x00614728
-procedure SF_Sound(av: array of TVarEC; code: TCodeEC); // @addr 0x00614754
-procedure SF_Tips(av: array of TVarEC; code: TCodeEC); // @addr 0x006147F4
-procedure SF_TipsState(av: array of TVarEC; code: TCodeEC); // @addr 0x00614858
-procedure SF_CT(av: array of TVarEC; code: TCodeEC); // @addr 0x00614A24
-procedure SF_BlockExist(av: array of TVarEC; code: TCodeEC); // @addr 0x00614D1C
-procedure SF_GetMainData(av: array of TVarEC; code: TCodeEC); // @addr 0x00615110
-procedure SF_GetGameOptions(av: array of TVarEC; code: TCodeEC); // @addr 0x00615328
-procedure SF_ResourceExist(av: array of TVarEC; code: TCodeEC); // @addr 0x006154C0
-procedure SF_SFT(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C520
-procedure SF_CurrentMods(av: array of TVarEC; code: TCodeEC); // @addr 0x00615570
-procedure SF_RobotSupport(av: array of TVarEC; code: TCodeEC); // @addr 0x00615698
-procedure SF_StarShips(av: array of TVarEC; code: TCodeEC); // @addr 0x006156E0
-procedure SF_StarPlanets(av: array of TVarEC; code: TCodeEC); // @addr 0x00615798
-procedure SF_StarMissiles(av: array of TVarEC; code: TCodeEC); // @addr 0x00615854
-procedure SF_StarAsteroids(av: array of TVarEC; code: TCodeEC); // @addr 0x00615910
-procedure SF_GroupShip(av: array of TVarEC; code: TCodeEC); // @addr 0x006159CC
-procedure SF_ShipItems(av: array of TVarEC; code: TCodeEC); // @addr 0x00615AA4
-procedure SF_ShipArts(av: array of TVarEC; code: TCodeEC); // @addr 0x00615B68
-procedure SF_PlayerTranclucators(av: array of TVarEC; code: TCodeEC); // @addr 0x00615C2C
-procedure SF_ArtTranclucatorToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00615D30
-procedure SF_TranclucatorData(av: array of TVarEC; code: TCodeEC); // @addr 0x00615E00
-procedure SF_LinkItemToScript(av: array of TVarEC; code: TCodeEC); // @addr 0x00616768
-procedure SF_ReleaseItemFromScript(av: array of TVarEC; code: TCodeEC); // @addr 0x00616910
-procedure SF_ScriptItemData(av: array of TVarEC; code: TCodeEC); // @addr 0x006169BC
-procedure SF_ScriptItemTextData(av: array of TVarEC; code: TCodeEC); // @addr 0x00616B10
-procedure SF_ScriptItemToItem(av: array of TVarEC; code: TCodeEC); // @addr 0x00616CC4
-procedure SF_GetShipPirateRank(av: array of TVarEC; code: TCodeEC); // @addr 0x00616D7C
-procedure SF_ShipPirateRankPoints(av: array of TVarEC; code: TCodeEC); // @addr 0x00616DF8
-procedure SF_ShipNextPirateRankPoints(av: array of TVarEC; code: TCodeEC); // @addr 0x00616E9C
-procedure SF_ShipInPirateClan(av: array of TVarEC; code: TCodeEC); // @addr 0x00616F34
-procedure SF_ShipOnSidePirateClan(av: array of TVarEC; code: TCodeEC); // @addr 0x00616FD0
-procedure SF_RaisePirateRank(av: array of TVarEC; code: TCodeEC); // @addr 0x00617050
-procedure SF_ItemType(av: array of TVarEC; code: TCodeEC); // @addr 0x00617104
-procedure SF_CustomWeaponType(av: array of TVarEC; code: TCodeEC); // @addr 0x006171B4
-procedure SF_ItemName(av: array of TVarEC; code: TCodeEC); // @addr 0x00617288
-procedure SF_ItemFullName(av: array of TVarEC; code: TCodeEC); // @addr 0x00617374
-procedure SF_ItemSize(av: array of TVarEC; code: TCodeEC); // @addr 0x00617464
-procedure SF_ItemOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x006177D0
-procedure SF_ItemSubrace(av: array of TVarEC; code: TCodeEC); // @addr 0x00617898
-procedure SF_ItemIsInUse(av: array of TVarEC; code: TCodeEC); // @addr 0x00617A3C
-procedure SF_ItemIsInSet(av: array of TVarEC; code: TCodeEC); // @addr 0x00617C70
-procedure SF_PlayerEqSet(av: array of TVarEC; code: TCodeEC); // @addr 0x00617DDC
-procedure SF_ItemIsBroken(av: array of TVarEC; code: TCodeEC); // @addr 0x00617EBC
-procedure SF_ShipCanUseEq(av: array of TVarEC; code: TCodeEC); // @addr 0x00617FC4
-procedure SF_ShipCanRepairEq(av: array of TVarEC; code: TCodeEC); // @addr 0x00618098
-procedure SF_ShipTechLevelKnowledge(av: array of TVarEC; code: TCodeEC); // @addr 0x00618170
-procedure SF_WeaponTarget(av: array of TVarEC; code: TCodeEC); // @addr 0x00618208
-procedure SF_GetEquipmentStats(av: array of TVarEC; code: TCodeEC); // @addr 0x00618310
-procedure SF_SetEquipmentStats(av: array of TVarEC; code: TCodeEC); // @addr 0x006189C4
-procedure SF_CreateHull(av: array of TVarEC; code: TCodeEC); // @addr 0x00618DB0
-procedure SF_CreateEquipment(av: array of TVarEC; code: TCodeEC); // @addr 0x00618EA0
-procedure SF_CreateArt(av: array of TVarEC; code: TCodeEC); // @addr 0x00618F7C
-procedure SF_CreateCustomWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x00619000
-procedure SF_CreateCustomArt(av: array of TVarEC; code: TCodeEC); // @addr 0x006190EC
-procedure SF_CustomArtData(av: array of TVarEC; code: TCodeEC); // @addr 0x006191FC
-procedure SF_CustomArtTextData(av: array of TVarEC; code: TCodeEC); // @addr 0x006193B8
-procedure SF_CreateMM(av: array of TVarEC; code: TCodeEC); // @addr 0x006195E0
-procedure SF_CreateNodes(av: array of TVarEC; code: TCodeEC); // @addr 0x0061966C
-procedure SF_CreateCustomCountableItem(av: array of TVarEC; code: TCodeEC); // @addr 0x00619734
-procedure SF_CreateZond(av: array of TVarEC; code: TCodeEC); // @addr 0x0061983C
-procedure SF_ExistingZonds(av: array of TVarEC; code: TCodeEC); // @addr 0x0061991C
-procedure SF_FreeItem(av: array of TVarEC; code: TCodeEC); // @addr 0x006199D0
-procedure SF_ShipJoinsClan(av: array of TVarEC; code: TCodeEC); // @addr 0x00619A84
-procedure SF_AddItemToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00619B28
-procedure SF_GetItemFromShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00619D2C
-procedure SF_GetArtFromShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A08C
-procedure SF_ArrangeItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A190
-procedure SF_AddItemToPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A218
-procedure SF_GetItemFromPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A2C4
-procedure SF_AddItemToShop(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A3A4
-procedure SF_GetItemFromShop(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A53C
-procedure SF_AddItemToStorage(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A6DC
-procedure SF_GetItemFromStorage(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A8C0
-procedure SF_FindItemInStorage(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A994
-procedure SF_PutItemInVault(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AA58
-procedure SF_GetItemFromVault(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AB48
-procedure SF_DropItemInSystem(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AC18
-procedure SF_StopMovingItem(av: array of TVarEC; code: TCodeEC); // @addr 0x0061ADCC
-procedure SF_StarItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AF30
-procedure SF_GetItemFromStar(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AFF4
-procedure SF_PlanetItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B140
-procedure SF_StorageItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B21C
-procedure SF_StorageItemLocation(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B2A0
-procedure SF_ShopItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B34C
-procedure SF_AddDialogOverride(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B5DC
-procedure SF_AddDialogInject(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B7AC
-procedure SF_InjectAnswer(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BA04
-procedure SF_AddDialogBlock(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BE50
-procedure SF_GotoGov(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BFD8
-procedure SF_GetShipPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C028
-procedure SF_GetShipHomePlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C0BC
-procedure SF_GetShipRuins(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C134
-procedure SF_GetTalkShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C1C8
-procedure SF_GetTalkType(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C238
-procedure SF_TalkByAI(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C1F8
-procedure SF_ScriptRun(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C268
-procedure SF_CreateABShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C740
-procedure SF_ConvertToABShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C920
-procedure SF_ABShipModifiers(av: array of TVarEC; code: TCodeEC); // @addr 0x0061CC28
-procedure SF_StartAB(av: array of TVarEC; code: TCodeEC); // @addr 0x0061CEC0
-procedure SF_StartTextQuest(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C5E8 @note "No arguments returns queue length; otherwise queues name and optional success/failure captions, setting GQuestStatus to 1."
-procedure SF_StartRobots(av: array of TVarEC; code: TCodeEC); // @addr 0x0061D078
-procedure SF_MarkRobotsMapAsUsed(av: array of TVarEC; code: TCodeEC); // @addr 0x0061D254
-procedure SF_ShipOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x0061D4B0
-procedure SF_ShipPilotRace(av: array of TVarEC; code: TCodeEC); // @addr 0x0061D5B0
-procedure SF_ShipSkill(av: array of TVarEC; code: TCodeEC); // @addr 0x0061D650
-procedure SF_ShipFace(av: array of TVarEC; code: TCodeEC); // @addr 0x0061DB5C
-procedure SF_ShipFreeExp(av: array of TVarEC; code: TCodeEC); // @addr 0x0061DDD4
-procedure SF_GetShipExpByType(av: array of TVarEC; code: TCodeEC); // @addr 0x0061DE68
-procedure SF_CoordX(av: array of TVarEC; code: TCodeEC); // @addr 0x0061DFD8 @note "Moving a star updates its drawn StarLinks, but not distance caches, sector boundaries or adjacency."
-procedure SF_CoordY(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E508 @note "Moving a star updates its drawn StarLinks, but not distance caches, sector boundaries or adjacency."
-procedure SF_ShipSetCoords(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EA38
-procedure SF_ShipAngle(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EAD8
-procedure SF_ObjectType(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EB8C
-procedure SF_ShipInHyperSpace(av: array of TVarEC; code: TCodeEC); // @addr 0x0061ED00
-procedure SF_ShipStatus(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EDAC
-procedure SF_BuyRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EEA8
-procedure SF_BuyWarrior(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EF3C
-procedure SF_BuyBigWarrior(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EFD0
-procedure SF_BuyDomik(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F068
-procedure SF_BuyDomikExtremal(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F0E0
-procedure SF_BuyTranclucator(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F1BC
-procedure SF_TransferShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F258
-procedure SF_OrderForsage(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F550
-procedure SF_OrderNone(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F690
-procedure SF_OrderMove(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F770
-procedure SF_OrderTeleport(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F968
-procedure SF_OrderTakeOff(av: array of TVarEC; code: TCodeEC); // @addr 0x0061FAE4
-procedure SF_OrderFollowShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061FB6C
-procedure SF_OrderJumpHole(av: array of TVarEC; code: TCodeEC); // @addr 0x0061FCAC
-procedure SF_RelationToRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x0061FDD0
-procedure SF_RelationToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061FFC8
-procedure SF_StarOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x00620098
-procedure SF_StarBattle(av: array of TVarEC; code: TCodeEC); // @addr 0x0062012C
-procedure SF_StarSeries(av: array of TVarEC; code: TCodeEC); // @addr 0x006201B0
-procedure SF_StarHoles(av: array of TVarEC; code: TCodeEC); // @addr 0x00620244
-procedure SF_StarNearbyStars(av: array of TVarEC; code: TCodeEC); // @addr 0x00620348
-procedure SF_StarNearbyStarsDist(av: array of TVarEC; code: TCodeEC); // @addr 0x006203F0
-procedure SF_StarSetGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x0062049C
-procedure SF_CreatePlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x006205CC
-procedure SF_PlanetSetGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x006206F0
-procedure SF_PlanetGetGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x006208A4
-procedure SF_PlanetPopulation(av: array of TVarEC; code: TCodeEC); // @addr 0x0062091C
-procedure SF_PlanetOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x006209B0 @note "Updates planet ownership flags, not the containing star's faction or its other planets."
-procedure SF_PlanetRace(av: array of TVarEC; code: TCodeEC); // @addr 0x00620A48
-procedure SF_PlanetGov(av: array of TVarEC; code: TCodeEC); // @addr 0x00620AD4
-procedure SF_PlanetEco(av: array of TVarEC; code: TCodeEC); // @addr 0x00620B60
-procedure SF_PlanetTerrain(av: array of TVarEC; code: TCodeEC); // @addr 0x00620BEC
-procedure SF_PlanetTerrainExplored(av: array of TVarEC; code: TCodeEC); // @addr 0x00620D68
-procedure SF_PlanetOrbitRadius(av: array of TVarEC; code: TCodeEC); // @addr 0x00620EB8
-procedure SF_PlanetOrbitalVelocity(av: array of TVarEC; code: TCodeEC); // @addr 0x00620F54
-procedure SF_PlanetSize(av: array of TVarEC; code: TCodeEC); // @addr 0x00621014
-procedure SF_PlanetCurInvention(av: array of TVarEC; code: TCodeEC); // @addr 0x0062109C
-procedure SF_PlanetCurInventionPoints(av: array of TVarEC; code: TCodeEC); // @addr 0x0062112C
-procedure SF_PlanetInventionLevel(av: array of TVarEC; code: TCodeEC); // @addr 0x006211CC
-procedure SF_PlanetBoostInventions(av: array of TVarEC; code: TCodeEC); // @addr 0x00621274
-procedure SF_PlanetWarriors(av: array of TVarEC; code: TCodeEC); // @addr 0x00621310
-procedure SF_GalaxySectors(av: array of TVarEC; code: TCodeEC); // @addr 0x006213D0
-procedure SF_GalaxyTechLevel(av: array of TVarEC; code: TCodeEC); // @addr 0x00621458
-procedure SF_GalaxyDominatorResearchPercent(av: array of TVarEC; code: TCodeEC); // @addr 0x0062148C
-procedure SF_GalaxyDominatorResearchMaterial(av: array of TVarEC; code: TCodeEC); // @addr 0x00621550
-procedure SF_GalaxyDiffLevels(av: array of TVarEC; code: TCodeEC); // @addr 0x00621618
-procedure SF_SectorVisible(av: array of TVarEC; code: TCodeEC); // @addr 0x006216A0
-procedure SF_HullHP(av: array of TVarEC; code: TCodeEC); // @addr 0x00621794
-procedure SF_HullDamageSuspectibility(av: array of TVarEC; code: TCodeEC); // @addr 0x00621B5C
-procedure SF_HullType(av: array of TVarEC; code: TCodeEC); // @addr 0x00621CA0
-procedure SF_HullSpecial(av: array of TVarEC; code: TCodeEC); // @addr 0x00621DAC
-procedure SF_HullSeries(av: array of TVarEC; code: TCodeEC); // @addr 0x00621EBC
-procedure SF_GalaxyHoles(av: array of TVarEC; code: TCodeEC); // @addr 0x00621FC4
-procedure SF_HoleCreate2(av: array of TVarEC; code: TCodeEC); // @addr 0x00622040
-procedure SF_HoleStar1(av: array of TVarEC; code: TCodeEC); // @addr 0x00622304
-procedure SF_HoleStar2(av: array of TVarEC; code: TCodeEC); // @addr 0x00622390
-procedure SF_HoleX1(av: array of TVarEC; code: TCodeEC); // @addr 0x0062241C
-procedure SF_HoleY1(av: array of TVarEC; code: TCodeEC); // @addr 0x006224B0
-procedure SF_HoleX2(av: array of TVarEC; code: TCodeEC); // @addr 0x00622544
-procedure SF_HoleY2(av: array of TVarEC; code: TCodeEC); // @addr 0x006225D8
-procedure SF_HoleTurnCreate(av: array of TVarEC; code: TCodeEC); // @addr 0x0062266C
-procedure SF_HoleMap(av: array of TVarEC; code: TCodeEC); // @addr 0x00622704
-procedure SF_HoleGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x006227D0
-procedure SF_StarRuins(av: array of TVarEC; code: TCodeEC); // @addr 0x006228F8
-procedure SF_CreateQuestItem(av: array of TVarEC; code: TCodeEC); // @addr 0x00622B20
-procedure SF_ShipOrder(av: array of TVarEC; code: TCodeEC); // @addr 0x00622C90
-procedure SF_ShipTurnBeforeEndOrder(av: array of TVarEC; code: TCodeEC); // @addr 0x00622C0C
-procedure SF_ShipOrderData1(av: array of TVarEC; code: TCodeEC); // @addr 0x00622ED4
-procedure SF_ShipOrderData2(av: array of TVarEC; code: TCodeEC); // @addr 0x00622F88
-procedure SF_ShipOrderObj(av: array of TVarEC; code: TCodeEC); // @addr 0x0062303C
-procedure SF_ShipDestination(av: array of TVarEC; code: TCodeEC); // @addr 0x00623118
-procedure SF_BuildRuins(av: array of TVarEC; code: TCodeEC); // @addr 0x006232B0
-procedure SF_BuildCustomRuins(av: array of TVarEC; code: TCodeEC); // @addr 0x0062335C
-procedure SF_RuinsChangeType(av: array of TVarEC; code: TCodeEC); // @addr 0x00623458
-procedure SF_ShipStanding(av: array of TVarEC; code: TCodeEC); // @addr 0x00623568
-procedure SF_ShipSlots(av: array of TVarEC; code: TCodeEC); // @addr 0x006235FC
-procedure SF_MissileStar(av: array of TVarEC; code: TCodeEC); // @addr 0x00623758
-procedure SF_MissileType(av: array of TVarEC; code: TCodeEC); // @addr 0x006237CC
-procedure SF_CustomMissileType(av: array of TVarEC; code: TCodeEC); // @addr 0x00623840
-procedure SF_MissileOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x006238BC
-procedure SF_MissileWeaponID(av: array of TVarEC; code: TCodeEC); // @addr 0x00623950
-procedure SF_MissileTarget(av: array of TVarEC; code: TCodeEC); // @addr 0x006239C8
-procedure SF_MissileMaxDamage(av: array of TVarEC; code: TCodeEC); // @addr 0x00623A70
-procedure SF_MissileMinDamage(av: array of TVarEC; code: TCodeEC); // @addr 0x00623B08
-procedure SF_MissileLive(av: array of TVarEC; code: TCodeEC); // @addr 0x00623BA0
-procedure SF_MissileSpeed(av: array of TVarEC; code: TCodeEC); // @addr 0x00623C34
-procedure SF_MissileAngle(av: array of TVarEC; code: TCodeEC); // @addr 0x00623CD8
-procedure SF_AsteroidMinerals(av: array of TVarEC; code: TCodeEC); // @addr 0x00623D7C
-procedure SF_AsteroidGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x00623E14
-procedure SF_AsteroidRespawn(av: array of TVarEC; code: TCodeEC); // @addr 0x00623F34
-procedure SF_ArrayAdd(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00623FA8
-procedure SF_ArrayDelete(Args: array of TVarEC; Code: TCodeEC); // @addr 0x006240F8
-procedure SF_ArrayClear(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00624244
-procedure SF_ArrayDim(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00624318
-procedure SF_ArraySort(Args: array of TVarEC; Code: TCodeEC); // @addr 0x006243D4
-procedure SF_ArraySortPartial(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00624638
-procedure SF_ArrayRandomize(Args: array of TVarEC; Code: TCodeEC); // @addr 0x006248A0
-procedure SF_ArrayFind(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00624B6C
-procedure SF_ArrayFindInSorted(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00624DD0
-procedure SF_DistToNearestEnemySystem(av: array of TVarEC; code: TCodeEC); // @addr 0x0062509C
-procedure SF_StarEnemyThreatLevel(av: array of TVarEC; code: TCodeEC); // @addr 0x00625188
-procedure SF_BuildListOfQuestPossibleLocations(av: array of TVarEC; code: TCodeEC); // @addr 0x00625460
-procedure SF_FindItemInShip(av: array of TVarEC; code: TCodeEC); // @addr 0x006258AC
-procedure SF_GalaxyRangers(av: array of TVarEC; code: TCodeEC); // @addr 0x0062599C
-procedure SF_MakeShipEnterStar(av: array of TVarEC; code: TCodeEC); // @addr 0x00625A18
-procedure SF_ShipGetBad(av: array of TVarEC; code: TCodeEC); // @addr 0x00625B9C
-procedure SF_ShipAddDropItem(av: array of TVarEC; code: TCodeEC); // @addr 0x00625C1C
-procedure SF_OrderLock(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F4C0
-procedure SF_BonusCount(av: array of TVarEC; code: TCodeEC); // @addr 0x00625CB8
-procedure SF_SeriesCount(av: array of TVarEC; code: TCodeEC); // @addr 0x00625CE8
-procedure SF_BonusPriority(av: array of TVarEC; code: TCodeEC); // @addr 0x00625D18
-procedure SF_BonusIsSpecial(av: array of TVarEC; code: TCodeEC); // @addr 0x00625E0C
-procedure SF_BonusName(av: array of TVarEC; code: TCodeEC); // @addr 0x00625EFC
-procedure SF_BonusNumInCfg(av: array of TVarEC; code: TCodeEC); // @addr 0x00625FE4
-procedure SF_SeriesNumInCfg(av: array of TVarEC; code: TCodeEC); // @addr 0x006260EC
-procedure SF_BonusValue(av: array of TVarEC; code: TCodeEC); // @addr 0x006261F4
-procedure SF_FindBonusByName(av: array of TVarEC; code: TCodeEC); // @addr 0x006262EC
-procedure SF_FindSeriesByName(av: array of TVarEC; code: TCodeEC); // @addr 0x006263D4
-procedure SF_FindBonusByCustomTag(av: array of TVarEC; code: TCodeEC); // @addr 0x006264BC
-procedure SF_FindBonusByNameInCfg(av: array of TVarEC; code: TCodeEC); // @addr 0x006265D0
-procedure SF_BonusCustomTag(av: array of TVarEC; code: TCodeEC); // @addr 0x006266C0
-procedure SF_CreateEquipmentWithSpecial(av: array of TVarEC; code: TCodeEC); // @addr 0x006267F8
-procedure SF_SpecialToEquipment(av: array of TVarEC; code: TCodeEC); // @addr 0x00626978
-procedure SF_ModuleToEquipment(av: array of TVarEC; code: TCodeEC); // @addr 0x00626D18
-procedure SF_EqSpecial(av: array of TVarEC; code: TCodeEC); // @addr 0x00626FB8
-procedure SF_EqModule(av: array of TVarEC; code: TCodeEC); // @addr 0x006270E0
-procedure SF_MayAddBonusToEq(av: array of TVarEC; code: TCodeEC); // @addr 0x00627208
-procedure SF_BuildListOfMMByPriority(av: array of TVarEC; code: TCodeEC); // @addr 0x00627370
-procedure SF_BuildListOfNewShips(av: array of TVarEC; code: TCodeEC); // @addr 0x006277A4
-procedure SF_PlanetToStar(av: array of TVarEC; code: TCodeEC); // @addr 0x00627E80
-procedure SF_Chameleon(av: array of TVarEC; code: TCodeEC); // @addr 0x00627EF4
-procedure SF_IsChameleon(av: array of TVarEC; code: TCodeEC); // @addr 0x00628150
-procedure SF_PlayerChameleonCharges(av: array of TVarEC; code: TCodeEC); // @addr 0x006281E0
-procedure SF_PlayerChameleonCurType(av: array of TVarEC; code: TCodeEC); // @addr 0x00628290
-procedure SF_PlayerChameleonDetected(av: array of TVarEC; code: TCodeEC); // @addr 0x00628320
-procedure SF_PlayerLogicChameleon(av: array of TVarEC; code: TCodeEC); // @addr 0x006283D8
-procedure SF_SwitchToMirrorImage(av: array of TVarEC; code: TCodeEC); // @addr 0x00628488
-procedure SF_EquipmentImageName(av: array of TVarEC; code: TCodeEC); // @addr 0x006286E8
-procedure SF_StarFonImage(av: array of TVarEC; code: TCodeEC); // @addr 0x0062899C
-procedure SF_ExtremalTakeOff(av: array of TVarEC; code: TCodeEC); // @addr 0x00628A28
-procedure SF_ForceNextDay(av: array of TVarEC; code: TCodeEC); // @addr 0x00628A50
-procedure SF_ScriptActionsRun(av: array of TVarEC; code: TCodeEC); // @addr 0x00628A78
-procedure SF_StarListToPlanetList(av: array of TVarEC; code: TCodeEC); // @addr 0x00628AA4
-procedure SF_EndGame(av: array of TVarEC; code: TCodeEC); // @addr 0x00628FC4
-procedure SF_CustomWin(av: array of TVarEC; code: TCodeEC); // @addr 0x00629064
-procedure SF_CustomLose(av: array of TVarEC; code: TCodeEC); // @addr 0x00629188
-procedure SF_PirateWin(av: array of TVarEC; code: TCodeEC); // @addr 0x006292B0 @note "Returns the previous ending; accepts only 1..5 when setting. Does not remove clan objects. Calling at turn zero leaves the ending timestamp zero."
-procedure SF_StartVideo(av: array of TVarEC; code: TCodeEC); // @addr 0x00629330
-procedure SF_StartMusic(av: array of TVarEC; code: TCodeEC); // @addr 0x00629654
-procedure SF_NoComeKlingToStar(av: array of TVarEC; code: TCodeEC); // @addr 0x006299E8
-procedure SF_NoDropToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00629A98
-procedure SF_NoTargetToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00629B44
-procedure SF_NoTalkToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00629BD8
-procedure SF_NoScanToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00629CB4
-procedure SF_NoJump(av: array of TVarEC; code: TCodeEC); // @addr 0x00629D90
-procedure SF_NoLanding(av: array of TVarEC; code: TCodeEC); // @addr 0x00629DF8
-procedure SF_NoShopUpdate(av: array of TVarEC; code: TCodeEC); // @addr 0x00629F24
-procedure SF_PlanetExtraFlags(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A03C
-procedure SF_NoDropItem(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A108
-procedure SF_CanSellItem(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A1C8
-procedure SF_TruceBetweenShips(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A298
-procedure SF_ShipInPrison(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A3AC
-procedure SF_ShipPartners(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A4E4
-procedure SF_PlayerPirates(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A5E4
-procedure SF_ShipIsPartner(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A674
-procedure SF_ShipFreeSpace(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A714
-procedure SF_ShipWealth(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A790
-procedure SF_DomiksDefeated(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A808
-procedure SF_CoalitionDefeated(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A9DC
-procedure SF_ShipRefuel(av: array of TVarEC; code: TCodeEC); // @addr 0x0062AA60
-procedure SF_ShipRepairEq(av: array of TVarEC; code: TCodeEC); // @addr 0x0062AAEC
-procedure SF_ItemInScript(av: array of TVarEC; code: TCodeEC); // @addr 0x0062ABB4
-procedure SF_FindPlanetByAdvancement(av: array of TVarEC; code: TCodeEC); // @addr 0x0062ACBC
-procedure SF_StarListToTransitPlanetList(av: array of TVarEC; code: TCodeEC); // @addr 0x0062AF14
-procedure SF_GalaxyEvents(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B49C
-procedure SF_GalaxyEventDate(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B4D4
-procedure SF_GalaxyEventType(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B580
-procedure SF_GalaxyEventData(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B62C
-procedure SF_GalaxyEventsTextData(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B714
-procedure SF_PlanetNews(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B834
-procedure SF_PlanetNewsDate(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B86C
-procedure SF_PlanetNewsType(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B914
-procedure SF_PlanetNewsText(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B9BC
-procedure SF_ControlledSystems(av: array of TVarEC; code: TCodeEC); // @addr 0x0062BAC8
-procedure SF_DeltaWin(av: array of TVarEC; code: TCodeEC); // @addr 0x0062BB98
-procedure SF_ShipInFear(av: array of TVarEC; code: TCodeEC); // @addr 0x0062BC3C
-procedure SF_CreateGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x0062BCC4
-procedure SF_GetNodesFromShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0062BD70
-procedure SF_GetNodesFromStorage(av: array of TVarEC; code: TCodeEC); // @addr 0x0062BEF0
-procedure SF_RangerBaseNodes(av: array of TVarEC; code: TCodeEC); // @addr 0x0062C060
-procedure SF_RuinsAllowModernization(av: array of TVarEC; code: TCodeEC); // @addr 0x0062C0FC
-procedure SF_RuinsMicromoduleChain(av: array of TVarEC; code: TCodeEC); // @addr 0x0062C1B8
-procedure SF_DomikKilledInCurSystem(av: array of TVarEC; code: TCodeEC); // @addr 0x0062C324
-procedure SF_ShipTypeN(av: array of TVarEC; code: TCodeEC); // @addr 0x0062C374
-procedure SF_ShipSubType(av: array of TVarEC; code: TCodeEC); // @addr 0x0062C3E4
-procedure SF_ShipChangeStar(av: array of TVarEC; code: TCodeEC); // @addr 0x0062C5B4
-procedure SF_IsFilm(av: array of TVarEC; code: TCodeEC); // @addr 0x0062C680
-procedure SF_FilmFlags(av: array of TVarEC; code: TCodeEC); // @addr 0x0062C6D0
-procedure SF_ShowEffect(av: array of TVarEC; code: TCodeEC); // @addr 0x0062C830
-procedure SF_ShowStaticEffect(av: array of TVarEC; code: TCodeEC); // @addr 0x0062D004
-procedure SF_ShipConnect(av: array of TVarEC; code: TCodeEC); // @addr 0x0062D2B4
-procedure SF_FilmSound(av: array of TVarEC; code: TCodeEC); // @addr 0x0062D44C
-procedure SF_FireWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x0062D640
-procedure SF_WeaponHit(av: array of TVarEC; code: TCodeEC); // @addr 0x0062D758
-procedure SF_DealDamageToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0062D8C4
-procedure SF_LaunchMissile(av: array of TVarEC; code: TCodeEC); // @addr 0x0062D9E0
-procedure SF_SpawnMissile(av: array of TVarEC; code: TCodeEC); // @addr 0x0062DB48
-procedure SF_BonusText(av: array of TVarEC; code: TCodeEC); // @addr 0x0062DD44
-procedure SF_PlanetPirateClan(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E0D4
-procedure SF_Blazer(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E104
-procedure SF_Keller(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E134
-procedure SF_Terron(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E164
-procedure SF_PirateType(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E194
-procedure SF_PlayerQuestInProgress(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E224
-procedure SF_PlayerQuestsCompleted(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E2C8
-procedure SF_QuestsStatusByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E36C
-procedure SF_PlayerPlanetaryBattlesCompleted(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E4EC
-procedure SF_PlayerMayTakeSubCrack(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E520
-procedure SF_SubCrackCost(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E568
-procedure SF_ShipCalcParam(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E59C
-procedure SF_ShipRefit(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E60C
-procedure SF_ShipImproveItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E70C
-procedure SF_ItemImprovement(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E818
-procedure SF_ShipFreeFlight(av: array of TVarEC; code: TCodeEC); // @addr 0x0062E94C
-procedure SF_ShipKillFactionInCurSystem(av: array of TVarEC; code: TCodeEC); // @addr 0x0062EA50
-procedure SF_CapitalShipStats(av: array of TVarEC; code: TCodeEC); // @addr 0x0062EBA4
-procedure SF_PlayerBridge(av: array of TVarEC; code: TCodeEC); // @addr 0x0062ECF0
-procedure SF_PlayerDebt(av: array of TVarEC; code: TCodeEC); // @addr 0x0062EDB8
-procedure SF_PlayerDebtDate(av: array of TVarEC; code: TCodeEC); // @addr 0x0062EE08
-procedure SF_PlayerDebtCnt(av: array of TVarEC; code: TCodeEC); // @addr 0x0062EE58
-procedure SF_PlayerDeposit(av: array of TVarEC; code: TCodeEC); // @addr 0x0062EEA8
-procedure SF_PlayerDepositDate(av: array of TVarEC; code: TCodeEC); // @addr 0x0062EEF8
-procedure SF_PlayerDepositDay(av: array of TVarEC; code: TCodeEC); // @addr 0x0062EF48
-procedure SF_PlayerDepositPercent(av: array of TVarEC; code: TCodeEC); // @addr 0x0062EF98
-procedure SF_PlayerMedPolicy(av: array of TVarEC; code: TCodeEC); // @addr 0x0062F014
-procedure SF_ShipCustomShipInfosCount(av: array of TVarEC; code: TCodeEC); // @addr 0x0062F064
-procedure SF_ShipAddCustomShipInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x0062F124
-procedure SF_ShipDeleteCustomShipInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x0062F39C
-procedure SF_ShipFindCustomShipInfoByType(av: array of TVarEC; code: TCodeEC); // @addr 0x0062F56C
-procedure SF_ShipCustomShipInfoDescription(av: array of TVarEC; code: TCodeEC); // @addr 0x0062F68C
-procedure SF_ShipCustomShipInfoData(av: array of TVarEC; code: TCodeEC); // @addr 0x0062F990
-procedure SF_ShipCustomShipInfoTextData(av: array of TVarEC; code: TCodeEC); // @addr 0x0062FC3C
-procedure SF_StarCustomStarInfosCount(av: array of TVarEC; code: TCodeEC); // @addr 0x0062FF14
-procedure SF_StarAddCustomStarInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x0062FF98
-procedure SF_StarDeleteCustomStarInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x006300F8
-procedure SF_StarFindCustomStarInfoByType(av: array of TVarEC; code: TCodeEC); // @addr 0x00630258
-procedure SF_StarCustomStarInfoData(av: array of TVarEC; code: TCodeEC); // @addr 0x00630364
-procedure SF_ItemCanBeBroken(av: array of TVarEC; code: TCodeEC); // @addr 0x006305E8
-procedure SF_ItemFragility(av: array of TVarEC; code: TCodeEC); // @addr 0x006306CC
-procedure SF_ItemDurability(av: array of TVarEC; code: TCodeEC); // @addr 0x006307AC
-procedure SF_ItemLevel(av: array of TVarEC; code: TCodeEC); // @addr 0x006308D4
-procedure SF_ContainerFuel(av: array of TVarEC; code: TCodeEC); // @addr 0x00630C4C
-procedure SF_ItemCharge(av: array of TVarEC; code: TCodeEC); // @addr 0x00630D20
-procedure SF_MissilesToRearm(av: array of TVarEC; code: TCodeEC); // @addr 0x00630DC4
-procedure SF_WeaponAmmunition(av: array of TVarEC; code: TCodeEC); // @addr 0x00630F1C
-procedure SF_WeaponMaxAmmunition(av: array of TVarEC; code: TCodeEC); // @addr 0x00631008
-procedure SF_ShipSpecialBonuses(av: array of TVarEC; code: TCodeEC); // @addr 0x006310F4
-procedure SF_ItemExtraSpecials(av: array of TVarEC; code: TCodeEC); // @addr 0x00631228
-procedure SF_ItemExtraSpecialsCountByType(av: array of TVarEC; code: TCodeEC); // @addr 0x00631318
-procedure SF_ItemExtraSpecialsAddByType(av: array of TVarEC; code: TCodeEC); // @addr 0x00631414
-procedure SF_ItemExtraSpecialsDeleteByType(av: array of TVarEC; code: TCodeEC); // @addr 0x006315EC
-procedure SF_ExecuteCodeFromString(av: array of TVarEC; code: TCodeEC); // @addr 0x00631724
-procedure SF_GenerateCodeStringFromBlock(av: array of TVarEC; code: TCodeEC); // @addr 0x00631AC0
-procedure SF_ItemOnUseCode(av: array of TVarEC; code: TCodeEC); // @addr 0x00631E20
-procedure SF_ItemOnActCode(av: array of TVarEC; code: TCodeEC); // @addr 0x00631F24
-procedure SF_CreateActCodeEvent(av: array of TVarEC; code: TCodeEC); // @addr 0x006320EC
-procedure SF_CurItem(av: array of TVarEC; code: TCodeEC); // @addr 0x006324A0
-procedure SF_CurInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x00632500
-procedure SF_ScriptItemActShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00632558
-procedure SF_ScriptItemActObject1(av: array of TVarEC; code: TCodeEC); // @addr 0x006325B0
-procedure SF_ScriptItemActObject2(av: array of TVarEC; code: TCodeEC); // @addr 0x00632608
-procedure SF_ScriptItemActParam(av: array of TVarEC; code: TCodeEC); // @addr 0x00632720
-procedure SF_ScriptItemActionType(av: array of TVarEC; code: TCodeEC); // @addr 0x00632660
-procedure SF_OnUseCodeTranclucator(av: array of TVarEC; code: TCodeEC); // @addr 0x006327A4
-procedure SF_OnUseCodeTransmitter(av: array of TVarEC; code: TCodeEC); // @addr 0x00632CBC
-procedure SF_OnUseCodeBlackHole(av: array of TVarEC; code: TCodeEC); // @addr 0x00633040
-procedure SF_OnUseCodeMissileDef(av: array of TVarEC; code: TCodeEC); // @addr 0x00633598
-procedure SF_MessageBox(av: array of TVarEC; code: TCodeEC); // @addr 0x00633734
-procedure SF_MessageBoxYesNo(av: array of TVarEC; code: TCodeEC); // @addr 0x0063382C
-procedure SF_CountBox(av: array of TVarEC; code: TCodeEC); // @addr 0x0063394C
-procedure SF_NumberBox(av: array of TVarEC; code: TCodeEC); // @addr 0x00633B34
-procedure SF_TextBox(av: array of TVarEC; code: TCodeEC); // @addr 0x00633DF4
-procedure SF_ListBox(av: array of TVarEC; code: TCodeEC); // @addr 0x00633F1C
-procedure SF_FormCurShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00634140
-procedure SF_UselessItemText(av: array of TVarEC; code: TCodeEC); // @addr 0x006341D4
-procedure SF_UselessItemData(av: array of TVarEC; code: TCodeEC); // @addr 0x00634318
-procedure SF_GetAchievementSHU(av: array of TVarEC; code: TCodeEC); // @addr 0x00634434
-procedure SF_GetAchievementGIRLSHIRE(av: array of TVarEC; code: TCodeEC); // @addr 0x00634468
-procedure SF_GetAchievementGIRLSQUEST(av: array of TVarEC; code: TCodeEC); // @addr 0x006344A8
-procedure SF_GetAchievementPIRATEWIN(av: array of TVarEC; code: TCodeEC); // @addr 0x006344EC
-procedure SF_GetAchievementCOALLITION(av: array of TVarEC; code: TCodeEC); // @addr 0x0063452C
-procedure SF_GetAchievementHULL(av: array of TVarEC; code: TCodeEC); // @addr 0x00634570
-procedure SF_UICheckElement(av: array of TVarEC; code: TCodeEC); // @addr 0x006345A8
-procedure SF_InterfaceState(av: array of TVarEC; code: TCodeEC); // @addr 0x00635174
-procedure SF_InterfaceText(av: array of TVarEC; code: TCodeEC); // @addr 0x006354C0
-procedure SF_InterfaceImage(av: array of TVarEC; code: TCodeEC); // @addr 0x00635864
-procedure SF_InterfacePos(av: array of TVarEC; code: TCodeEC); // @addr 0x00635E6C
-procedure SF_InterfaceSize(av: array of TVarEC; code: TCodeEC); // @addr 0x00636140
-procedure SF_ButtonClick(av: array of TVarEC; code: TCodeEC); // @addr 0x006363E4
-procedure SF_SetFocus(av: array of TVarEC; code: TCodeEC); // @addr 0x006366CC
-procedure SF_CurrentForm(av: array of TVarEC; code: TCodeEC); // @addr 0x00636FA4
-procedure SF_FormShipCurItem(av: array of TVarEC; code: TCodeEC); // @addr 0x0063683C
-procedure SF_UpdateFormShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00636F3C
-procedure SF_FormChange(av: array of TVarEC; code: TCodeEC); // @addr 0x00636FD4
-procedure SF_RunChildForm(av: array of TVarEC; code: TCodeEC); // @addr 0x00637240
-procedure SF_OpenCustomForm(av: array of TVarEC; code: TCodeEC); // @addr 0x00637540
-procedure SF_CloseCustomForm(av: array of TVarEC; code: TCodeEC); // @addr 0x006375F0
-procedure SF_CustomInterfaceState(av: array of TVarEC; code: TCodeEC); // @addr 0x00637688
-procedure SF_CustomInterfaceText(av: array of TVarEC; code: TCodeEC); // @addr 0x00637860
-procedure SF_CustomInterfaceImage(av: array of TVarEC; code: TCodeEC); // @addr 0x00637BB8
-procedure SF_CustomInterfacePos(av: array of TVarEC; code: TCodeEC); // @addr 0x006380E4
-procedure SF_CustomInterfacePosZ(av: array of TVarEC; code: TCodeEC); // @addr 0x0063826C
-procedure SF_CustomInterfaceSize(av: array of TVarEC; code: TCodeEC); // @addr 0x006383F0
-procedure SF_StarMapCenterView(av: array of TVarEC; code: TCodeEC); // @addr 0x00638578
-procedure SF_StarMapCurPosX(av: array of TVarEC; code: TCodeEC); // @addr 0x006386F8
-procedure SF_StarMapCurPosY(av: array of TVarEC; code: TCodeEC); // @addr 0x00638734
-procedure SF_StarMapCustomSelectionMode(av: array of TVarEC; code: TCodeEC); // @addr 0x00638770
-procedure SF_StarMapBlinkingMessage(av: array of TVarEC; code: TCodeEC); // @addr 0x00638948
-procedure SF_CustomWeaponTypes(av: array of TVarEC; code: TCodeEC); // @addr 0x00638BD8
-procedure SF_InventNewCustomWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x00638C60
-procedure SF_GetCustomWeaponInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x00638ECC
-procedure SF_GetCustomWeaponData(av: array of TVarEC; code: TCodeEC); // @addr 0x00638F84
-procedure SF_GetCustomWeaponPrimaryDamageType(av: array of TVarEC; code: TCodeEC); // @addr 0x006397E8
-procedure SF_SetCustomWeaponAvailability(av: array of TVarEC; code: TCodeEC); // @addr 0x006398E8
-procedure SF_SetCustomWeaponSE(av: array of TVarEC; code: TCodeEC); // @addr 0x0063A314
-procedure SF_SetCustomWeaponPrimaryData(av: array of TVarEC; code: TCodeEC); // @addr 0x00639BC4
-procedure SF_SetCustomWeaponSizeAndCost(av: array of TVarEC; code: TCodeEC); // @addr 0x00639CE4
-procedure SF_SetCustomWeaponDamageData(av: array of TVarEC; code: TCodeEC); // @addr 0x00639D7C
-procedure SF_SetCustomWeaponShotData(av: array of TVarEC; code: TCodeEC); // @addr 0x00639FC8
-procedure SF_SetCustomMissileWeaponStats(av: array of TVarEC; code: TCodeEC); // @addr 0x0063A264
-procedure SF_StarCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x0063A410
-procedure SF_ShipCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x0063A4FC
-procedure SF_EqCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x0063A6A0
-procedure SF_PlanetCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x0063A768
-procedure SF_ImportedFunction(av: array of TVarEC; code: TCodeEC); // @addr 0x0063A838
-procedure SF_ImportAll(av: array of TVarEC; code: TCodeEC); // @addr 0x0063A948
-procedure SF_GalaxyPtr(av: array of TVarEC; code: TCodeEC); // @addr 0x0063AA20
-
-procedure SF_MusicControls(av: array of TVarEC; code: TCodeEC); // @addr 0x006297AC
-procedure SF_BlinkingWarning(av: array of TVarEC; code: TCodeEC); // @addr 0x006389F8
-procedure InitializeScriptBuiltinsAndConstants(Scope: TVarArrayEC); // @addr 0x0063AB6C
+procedure SF_GRun(av: array of TVarEC; code: TCodeEC); // @addr 0x005F61F8
+procedure SF_GCntRun(av: array of TVarEC; code: TCodeEC); // @addr 0x005F6220
+procedure SF_GLastTurnRun(av: array of TVarEC; code: TCodeEC); // @addr 0x005F631C
+procedure SF_GAllCntRun(av: array of TVarEC; code: TCodeEC); // @addr 0x005F6450
+procedure SF_IsScriptActive(av: array of TVarEC; code: TCodeEC); // @addr 0x005F64F0
+procedure SF_GetValueFromScript(av: array of TVarEC; code: TCodeEC); // @addr 0x005F65C4
+procedure SF_RunFunctionFromScript(av: array of TVarEC; code: TCodeEC); // @addr 0x005F69C0
+procedure SF_GetVariableName(av: array of TVarEC; code: TCodeEC); // @addr 0x005F6E54
+procedure SF_GetVariableType(av: array of TVarEC; code: TCodeEC); // @addr 0x005F6EC4
+procedure SF_AddPlanetNews(av: array of TVarEC; code: TCodeEC); // @addr 0x005F6F3C
+procedure SF_AddJournalRecord(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7018
+procedure SF_AutoBattle(av: array of TVarEC; code: TCodeEC); // @addr 0x005F71B4
+procedure SF_GetOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7220
+procedure SF_GiveReward(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7294
+procedure SF_GiveRewardByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x005F73AC
+procedure SF_CountReward(av: array of TVarEC; code: TCodeEC); // @addr 0x005F742C
+procedure SF_CountRewardByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7668
+procedure SF_DeleteRewardByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7748
+procedure SF_ShipPicksItem(av: array of TVarEC; code: TCodeEC); // @addr 0x005F784C
+procedure SF_DropItem(av: array of TVarEC; code: TCodeEC); // @addr 0x005F79A8
+procedure SF_DropScriptItem(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7C44
+procedure SF_DeleteEquipment(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7D10
+procedure SF_Rnd(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7DDC
+procedure SF_GameDateTxtByTurn(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7ED0
+procedure SF_StatusPlayer(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7F7C
+procedure SF_Id(av: array of TVarEC; code: TCodeEC); // @addr 0x005F7FD8
+procedure SF_GalaxyMoney(av: array of TVarEC; code: TCodeEC); // @addr 0x005F8164
+procedure SF_SetName(av: array of TVarEC; code: TCodeEC); // @addr 0x005F82A4
+procedure SF_UseTranclucator(av: array of TVarEC; code: TCodeEC); // @addr 0x005F83E4
+procedure SF_HullDamage(av: array of TVarEC; code: TCodeEC); // @addr 0x005F8640
+procedure SF_Hitpoints(av: array of TVarEC; code: TCodeEC); // @addr 0x005F86FC
+procedure SF_Hit(av: array of TVarEC; code: TCodeEC); // @addr 0x005F87A0
+procedure SF_ChangeGlobalRelationsShips(av: array of TVarEC; code: TCodeEC); // @addr 0x005F8868
+procedure SF_ChangeGlobalRelationsPlanets(av: array of TVarEC; code: TCodeEC); // @addr 0x005F89D0
+procedure SF_GlobalRelationsShips(av: array of TVarEC; code: TCodeEC); // @addr 0x005F8B18
+procedure SF_GlobalRelationsPlanets(av: array of TVarEC; code: TCodeEC); // @addr 0x005F8C30
+procedure SF_SetRelationGroup(av: array of TVarEC; code: TCodeEC); // @addr 0x005F8D34
+procedure SF_SetRelationPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x005F8DC0
+procedure SF_GetRelationPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x005F8E4C
+procedure SF_CurTurn(av: array of TVarEC; code: TCodeEC); // @addr 0x005F8ED4
+procedure SF_ShipType(av: array of TVarEC; code: TCodeEC); // @addr 0x005F8F20
+procedure SF_ConName(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9120
+procedure SF_StarName(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9200
+procedure SF_StarMapLabel(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9270
+procedure SF_PlanetName(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9338
+procedure SF_IdToPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x005F93A8
+procedure SF_IdToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9424
+procedure SF_IdToItem(av: array of TVarEC; code: TCodeEC); // @addr 0x005F94BC
+procedure SF_PlanetSetGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9538
+procedure SF_ShipName(av: array of TVarEC; code: TCodeEC); // @addr 0x005F95C4
+procedure SF_ShipRank(av: array of TVarEC; code: TCodeEC); // @addr 0x005F966C
+procedure SF_ShipRankPoints(av: array of TVarEC; code: TCodeEC); // @addr 0x005F96E8
+procedure SF_ShipNextRankPoints(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9784
+procedure SF_ShipRaiseRank(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9814
+procedure SF_ShipStar(av: array of TVarEC; code: TCodeEC); // @addr 0x005F98B4
+procedure SF_StarToCon(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9924
+procedure SF_ConNear(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9994
+procedure SF_ConStars(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9A70
+procedure SF_ConStar(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9AE0
+procedure SF_GalaxyStars(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9B80
+procedure SF_GalaxyStar(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9BB4
+procedure SF_StarAngleBetween(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9C54
+procedure SF_FindPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x005F9D58
+procedure SF_ShipCanJump(av: array of TVarEC; code: TCodeEC); // @addr 0x005FA0E0
+procedure SF_ShipInStar(av: array of TVarEC; code: TCodeEC); // @addr 0x005FA22C
+procedure SF_ShipInPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x005FA2C4
+procedure SF_ShipStatistic(av: array of TVarEC; code: TCodeEC); // @addr 0x005FA354
+procedure SF_PlayerDominatorStatistic(av: array of TVarEC; code: TCodeEC); // @addr 0x005FA7A4
+procedure SF_ShipMoney(av: array of TVarEC; code: TCodeEC); // @addr 0x005FA860
+procedure SF_ShipFuel(av: array of TVarEC; code: TCodeEC); // @addr 0x005FA8F4
+procedure SF_ShipFuelLow(av: array of TVarEC; code: TCodeEC); // @addr 0x005FA9C8
+procedure SF_ShipStrengthInBestRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x005FAA80
+procedure SF_ShipStrengthInAverageRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x005FAB08
+procedure SF_ChanceToWin(av: array of TVarEC; code: TCodeEC); // @addr 0x005FAB90
+procedure SF_RangerStatus(av: array of TVarEC; code: TCodeEC); // @addr 0x005FAC4C
+procedure SF_RangerPlaceInRating(av: array of TVarEC; code: TCodeEC); // @addr 0x005FAF20
+procedure SF_RangerExcludedFromRating(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB000
+procedure SF_ShipFind(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB150
+procedure SF_ShipDestroy(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB210 @note "Queues destruction without removing the ship immediately; returns the previous flag. An omitted second argument queues destruction, a negative one only queries."
+procedure SF_ShipDestroyType(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB2DC
+procedure SF_ItemDestroy(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB3E0
+procedure SF_RangersCapital(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB49C
+procedure SF_GroupToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB4CC
+procedure SF_OrderJump(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB5A0
+procedure SF_OrderLanding(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB7D4
+procedure SF_IsPlayer(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB8E4
+procedure SF_GroupCount(av: array of TVarEC; code: TCodeEC); // @addr 0x005FB960
+procedure SF_GroupIn(av: array of TVarEC; code: TCodeEC); // @addr 0x005FBA18
+procedure SF_CountIn(av: array of TVarEC; code: TCodeEC); // @addr 0x005FBD74
+procedure SF_NearestGroup(av: array of TVarEC; code: TCodeEC); // @addr 0x005FC110
+procedure SF_ChangeState(av: array of TVarEC; code: TCodeEC); // @addr 0x005FC25C
+procedure SF_StarAngle(av: array of TVarEC; code: TCodeEC); // @addr 0x005FC440
+procedure SF_NewsAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x005FC4CC
+procedure SF_MsgAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x005FC578
+procedure SF_Ether(av: array of TVarEC; code: TCodeEC); // @addr 0x005FC6C4
+procedure SF_CustomEther(av: array of TVarEC; code: TCodeEC); // @addr 0x005FCA18
+procedure SF_EtherDelete(av: array of TVarEC; code: TCodeEC); // @addr 0x005FCD84
+procedure SF_EtherIdAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x005FCE24
+procedure SF_EtherIdDelete(av: array of TVarEC; code: TCodeEC); // @addr 0x005FCECC
+procedure SF_EtherState(av: array of TVarEC; code: TCodeEC); // @addr 0x005FCF90
+procedure SF_ConChangeRelationToRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x005FD048
+procedure SF_GetData(av: array of TVarEC; code: TCodeEC); // @addr 0x005FD140
+procedure SF_SetData(av: array of TVarEC; code: TCodeEC); // @addr 0x005FD1DC
+procedure SF_ShipData(av: array of TVarEC; code: TCodeEC); // @addr 0x005FD2B8
+procedure SF_Format(av: array of TVarEC; code: TCodeEC); // @addr 0x005FD328
+procedure SF_DeleteTags(av: array of TVarEC; code: TCodeEC); // @addr 0x005FD5EC
+procedure SF_Dialog(av: array of TVarEC; code: TCodeEC); // @addr 0x005FD69C
+procedure SF_DText(av: array of TVarEC; code: TCodeEC); // @addr 0x005FDA48
+procedure SF_DAddText(av: array of TVarEC; code: TCodeEC); // @addr 0x005FDC50
+procedure SF_DAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x005FDE6C
+procedure SF_DAnswer(av: array of TVarEC; code: TCodeEC); // @addr 0x005FDEDC
+procedure SF_DChange(av: array of TVarEC; code: TCodeEC); // @addr 0x005FFF3C
+procedure SF_Player(av: array of TVarEC; code: TCodeEC); // @addr 0x005FFFA8
+procedure SF_ItemExist(av: array of TVarEC; code: TCodeEC); // @addr 0x005FFFD8
+procedure SF_ItemIn(av: array of TVarEC; code: TCodeEC); // @addr 0x00600058
+procedure SF_ItemCount(av: array of TVarEC; code: TCodeEC); // @addr 0x006002E4
+procedure SF_DecayGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x006003D4
+procedure SF_UpsurgeGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x00600480
+procedure SF_GoodsAdd(av: array of TVarEC; code: TCodeEC); // @addr 0x0060050C
+procedure SF_GoodsCount(av: array of TVarEC; code: TCodeEC); // @addr 0x00600614
+procedure SF_GoodsCost(av: array of TVarEC; code: TCodeEC); // @addr 0x00600694
+procedure SF_GoodsRuinsForBuy(av: array of TVarEC; code: TCodeEC); // @addr 0x00600714
+procedure SF_ShipGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x006007A8
+procedure SF_ShipGoodsIllegalOnPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x006008C4
+procedure SF_GoodsDrop(av: array of TVarEC; code: TCodeEC); // @addr 0x006009C4
+procedure SF_UselessItemCreate(av: array of TVarEC; code: TCodeEC); // @addr 0x00600BF8
+procedure SF_GoodsSellPrice(av: array of TVarEC; code: TCodeEC); // @addr 0x00600DEC
+procedure SF_GoodsBuyPrice(av: array of TVarEC; code: TCodeEC); // @addr 0x00600EE4
+procedure SF_CountTurn(av: array of TVarEC; code: TCodeEC); // @addr 0x00600FDC
+procedure SF_ShipSetBad(av: array of TVarEC; code: TCodeEC); // @addr 0x006013B8
+procedure SF_GroupSetBad(av: array of TVarEC; code: TCodeEC); // @addr 0x0060143C
+procedure SF_ShipSetPartner(av: array of TVarEC; code: TCodeEC); // @addr 0x006014FC
+procedure SF_ShipJoin(av: array of TVarEC; code: TCodeEC); // @addr 0x006015DC
+procedure SF_ShipOut(av: array of TVarEC; code: TCodeEC); // @addr 0x006019E0
+procedure SF_AllShipOut(av: array of TVarEC; code: TCodeEC); // @addr 0x00601A4C
+procedure SF_ShipInScript(av: array of TVarEC; code: TCodeEC); // @addr 0x00601A78
+procedure SF_ShipInGameEvent(av: array of TVarEC; code: TCodeEC); // @addr 0x00601B24
+procedure SF_ShipInCurScript(av: array of TVarEC; code: TCodeEC); // @addr 0x00601C00
+procedure SF_ShipInNormalSpace(av: array of TVarEC; code: TCodeEC); // @addr 0x00601CB0
+procedure SF_ShipInHole(av: array of TVarEC; code: TCodeEC); // @addr 0x00601D48
+procedure SF_ShipIsTakeoff(av: array of TVarEC; code: TCodeEC); // @addr 0x00601DF8
+procedure SF_ShipCntWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x00601E80
+procedure SF_ShipWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x00601EF8
+procedure SF_ShipEqInSlot(av: array of TVarEC; code: TCodeEC); // @addr 0x00601F90
+procedure SF_ArtefactTypeInUse(av: array of TVarEC; code: TCodeEC); // @addr 0x00602058
+procedure SF_ArtefactTypeBoosted(av: array of TVarEC; code: TCodeEC); // @addr 0x0060220C
+procedure SF_ShipGroup(av: array of TVarEC; code: TCodeEC); // @addr 0x006022D4
+procedure SF_ShipSpeed(av: array of TVarEC; code: TCodeEC); // @addr 0x00602360
+procedure SF_EnginePower(av: array of TVarEC; code: TCodeEC); // @addr 0x006023D0
+procedure SF_ShipJump(av: array of TVarEC; code: TCodeEC); // @addr 0x006024F4
+procedure SF_ShipArmor(av: array of TVarEC; code: TCodeEC); // @addr 0x00602568
+procedure SF_ShipProtectability(av: array of TVarEC; code: TCodeEC); // @addr 0x006025DC
+procedure SF_ShipDroidRepair(av: array of TVarEC; code: TCodeEC); // @addr 0x00602670
+procedure SF_ShipRadarRange(av: array of TVarEC; code: TCodeEC); // @addr 0x0060271C
+procedure SF_ShipScanerPower(av: array of TVarEC; code: TCodeEC); // @addr 0x00602794
+procedure SF_ShipHookPower(av: array of TVarEC; code: TCodeEC); // @addr 0x00602810
+procedure SF_ShipHookRange(av: array of TVarEC; code: TCodeEC); // @addr 0x006028B8
+procedure SF_ShipAverageDamage(av: array of TVarEC; code: TCodeEC); // @addr 0x00602954
+procedure SF_ShipHealthFactor(av: array of TVarEC; code: TCodeEC); // @addr 0x00602B30
+procedure SF_ShipHealthFactorStatus(av: array of TVarEC; code: TCodeEC); // @addr 0x00602D84
+procedure SF_PlayerImmunity(av: array of TVarEC; code: TCodeEC); // @addr 0x00602E84
+procedure SF_ShipStatusEffect(av: array of TVarEC; code: TCodeEC); // @addr 0x00602ED4
+procedure SF_GroupIs(av: array of TVarEC; code: TCodeEC); // @addr 0x00603004
+procedure SF_StateIs(av: array of TVarEC; code: TCodeEC); // @addr 0x006030D8
+procedure SF_Dist(av: array of TVarEC; code: TCodeEC); // @addr 0x006031F0
+procedure SF_Angle(av: array of TVarEC; code: TCodeEC); // @addr 0x0060365C
+procedure SF_Dist2Star(av: array of TVarEC; code: TCodeEC); // @addr 0x00603AC8
+procedure SF_BuyPirate(av: array of TVarEC; code: TCodeEC); // @addr 0x00603B50
+procedure SF_BuyTransport(av: array of TVarEC; code: TCodeEC); // @addr 0x00603C00
+procedure SF_Name(av: array of TVarEC; code: TCodeEC); // @addr 0x00603CCC
+procedure SF_ShortName(av: array of TVarEC; code: TCodeEC); // @addr 0x00603E94
+procedure SF_FirstGiveMoney(av: array of TVarEC; code: TCodeEC); // @addr 0x00604020
+procedure SF_HaveProgramm(av: array of TVarEC; code: TCodeEC); // @addr 0x00604078
+procedure SF_GetProgramm(av: array of TVarEC; code: TCodeEC); // @addr 0x006040F8
+procedure SF_SetProgramm(av: array of TVarEC; code: TCodeEC); // @addr 0x00604178
+procedure SF_DomikProgramm(av: array of TVarEC; code: TCodeEC); // @addr 0x0060421C
+procedure SF_DomikProgrammDate(av: array of TVarEC; code: TCodeEC); // @addr 0x00604308
+procedure SF_HoleMamaCreate(av: array of TVarEC; code: TCodeEC); // @addr 0x0060439C
+procedure SF_HoleCreate(av: array of TVarEC; code: TCodeEC); // @addr 0x00604710
+procedure SF_TerronWeaponLock(av: array of TVarEC; code: TCodeEC); // @addr 0x00604A30
+procedure SF_TerronGrowLock(av: array of TVarEC; code: TCodeEC); // @addr 0x00604A68
+procedure SF_TerronLandingLock(av: array of TVarEC; code: TCodeEC); // @addr 0x00604AA0
+procedure SF_TerronToStar(av: array of TVarEC; code: TCodeEC); // @addr 0x00604AD8
+procedure SF_KellerLeave(av: array of TVarEC; code: TCodeEC); // @addr 0x00604B10
+procedure SF_KellerNewResearch(av: array of TVarEC; code: TCodeEC); // @addr 0x00604B48
+procedure SF_KellerKill(av: array of TVarEC; code: TCodeEC); // @addr 0x00604B80
+procedure SF_BlazerLanding(av: array of TVarEC; code: TCodeEC); // @addr 0x00604BA8
+procedure SF_BlazerSelfDestruction(av: array of TVarEC; code: TCodeEC); // @addr 0x00604C78
+procedure SF_GalaxyShipId(av: array of TVarEC; code: TCodeEC); // @addr 0x00604CB0
+procedure SF_NearCivilPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x00604CE0
+procedure SF_SkipGreeting(av: array of TVarEC; code: TCodeEC); // @addr 0x00604DD4
+procedure SF_Sound(av: array of TVarEC; code: TCodeEC); // @addr 0x00604E00
+procedure SF_Tips(av: array of TVarEC; code: TCodeEC); // @addr 0x00604EA0
+procedure SF_TipsState(av: array of TVarEC; code: TCodeEC); // @addr 0x00604F04
+procedure SF_CT(av: array of TVarEC; code: TCodeEC); // @addr 0x006050D0
+procedure SF_BlockExist(av: array of TVarEC; code: TCodeEC); // @addr 0x006053C8
+procedure SF_GetMainData(av: array of TVarEC; code: TCodeEC); // @addr 0x006057BC
+procedure SF_GetGameOptions(av: array of TVarEC; code: TCodeEC); // @addr 0x006059D4
+procedure SF_ResourceExist(av: array of TVarEC; code: TCodeEC); // @addr 0x00605B6C
+procedure SF_CurrentMods(av: array of TVarEC; code: TCodeEC); // @addr 0x00605C1C
+procedure SF_RobotSupport(av: array of TVarEC; code: TCodeEC); // @addr 0x00605D44
+procedure SF_StarShips(av: array of TVarEC; code: TCodeEC); // @addr 0x00605D8C
+procedure SF_StarPlanets(av: array of TVarEC; code: TCodeEC); // @addr 0x00605E44
+procedure SF_StarMissiles(av: array of TVarEC; code: TCodeEC); // @addr 0x00605F00
+procedure SF_StarAsteroids(av: array of TVarEC; code: TCodeEC); // @addr 0x00605FBC
+procedure SF_GroupShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00606078
+procedure SF_ShipItems(av: array of TVarEC; code: TCodeEC); // @addr 0x00606150
+procedure SF_ShipArts(av: array of TVarEC; code: TCodeEC); // @addr 0x00606214
+procedure SF_PlayerTranclucators(av: array of TVarEC; code: TCodeEC); // @addr 0x006062D8
+procedure SF_ArtTranclucatorToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x006063DC
+procedure SF_TranclucatorData(av: array of TVarEC; code: TCodeEC); // @addr 0x006064AC
+procedure SF_LinkItemToScript(av: array of TVarEC; code: TCodeEC); // @addr 0x00606E14
+procedure SF_ReleaseItemFromScript(av: array of TVarEC; code: TCodeEC); // @addr 0x00606FBC
+procedure SF_ScriptItemData(av: array of TVarEC; code: TCodeEC); // @addr 0x00607068
+procedure SF_ScriptItemTextData(av: array of TVarEC; code: TCodeEC); // @addr 0x006071BC
+procedure SF_ScriptItemToItem(av: array of TVarEC; code: TCodeEC); // @addr 0x00607370
+procedure SF_GetShipPirateRank(av: array of TVarEC; code: TCodeEC); // @addr 0x00607428
+procedure SF_ShipPirateRankPoints(av: array of TVarEC; code: TCodeEC); // @addr 0x006074A4
+procedure SF_ShipNextPirateRankPoints(av: array of TVarEC; code: TCodeEC); // @addr 0x00607548
+procedure SF_ShipInPirateClan(av: array of TVarEC; code: TCodeEC); // @addr 0x006075E0
+procedure SF_ShipOnSidePirateClan(av: array of TVarEC; code: TCodeEC); // @addr 0x0060767C
+procedure SF_RaisePirateRank(av: array of TVarEC; code: TCodeEC); // @addr 0x006076FC
+procedure SF_ItemType(av: array of TVarEC; code: TCodeEC); // @addr 0x006077B0
+procedure SF_CustomWeaponType(av: array of TVarEC; code: TCodeEC); // @addr 0x00607860
+procedure SF_ItemName(av: array of TVarEC; code: TCodeEC); // @addr 0x00607934
+procedure SF_ItemFullName(av: array of TVarEC; code: TCodeEC); // @addr 0x00607A20
+procedure SF_ItemSize(av: array of TVarEC; code: TCodeEC); // @addr 0x00607B10
+procedure SF_ItemOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x00607E7C
+procedure SF_ItemSubrace(av: array of TVarEC; code: TCodeEC); // @addr 0x00607F44
+procedure SF_ItemCost(av: array of TVarEC; code: TCodeEC); // @addr 0x00608020
+procedure SF_ItemIsInUse(av: array of TVarEC; code: TCodeEC); // @addr 0x006080E8
+procedure SF_ItemIsInSet(av: array of TVarEC; code: TCodeEC); // @addr 0x0060831C
+procedure SF_PlayerEqSet(av: array of TVarEC; code: TCodeEC); // @addr 0x00608488
+procedure SF_ItemIsBroken(av: array of TVarEC; code: TCodeEC); // @addr 0x00608568
+procedure SF_ShipCanUseEq(av: array of TVarEC; code: TCodeEC); // @addr 0x00608670
+procedure SF_ShipCanRepairEq(av: array of TVarEC; code: TCodeEC); // @addr 0x00608744
+procedure SF_ShipTechLevelKnowledge(av: array of TVarEC; code: TCodeEC); // @addr 0x0060881C
+procedure SF_WeaponTarget(av: array of TVarEC; code: TCodeEC); // @addr 0x006088B4
+procedure SF_GetEquipmentStats(av: array of TVarEC; code: TCodeEC); // @addr 0x006089BC
+procedure SF_SetEquipmentStats(av: array of TVarEC; code: TCodeEC); // @addr 0x00609070
+procedure SF_CreateHull(av: array of TVarEC; code: TCodeEC); // @addr 0x0060945C
+procedure SF_CreateEquipment(av: array of TVarEC; code: TCodeEC); // @addr 0x0060954C
+procedure SF_CreateArt(av: array of TVarEC; code: TCodeEC); // @addr 0x00609628
+procedure SF_CreateCustomWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x006096AC
+procedure SF_CreateCustomArt(av: array of TVarEC; code: TCodeEC); // @addr 0x00609798
+procedure SF_CustomArtData(av: array of TVarEC; code: TCodeEC); // @addr 0x006098A8
+procedure SF_CustomArtTextData(av: array of TVarEC; code: TCodeEC); // @addr 0x00609A64
+procedure SF_CreateMM(av: array of TVarEC; code: TCodeEC); // @addr 0x00609C8C
+procedure SF_CreateNodes(av: array of TVarEC; code: TCodeEC); // @addr 0x00609D18
+procedure SF_CreateCustomCountableItem(av: array of TVarEC; code: TCodeEC); // @addr 0x00609DE0
+procedure SF_CreateZond(av: array of TVarEC; code: TCodeEC); // @addr 0x00609EE8
+procedure SF_ExistingZonds(av: array of TVarEC; code: TCodeEC); // @addr 0x00609FC8
+procedure SF_FreeItem(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A07C
+procedure SF_ShipJoinsClan(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A130
+procedure SF_AddItemToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A1D4
+procedure SF_GetItemFromShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A3D8
+procedure SF_GetArtFromShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A738
+procedure SF_ArrangeItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A83C
+procedure SF_AddItemToPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A8C4
+procedure SF_GetItemFromPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x0060A970
+procedure SF_AddItemToShop(av: array of TVarEC; code: TCodeEC); // @addr 0x0060AA50
+procedure SF_GetItemFromShop(av: array of TVarEC; code: TCodeEC); // @addr 0x0060ABE8
+procedure SF_AddItemToStorage(av: array of TVarEC; code: TCodeEC); // @addr 0x0060AD88
+procedure SF_GetItemFromStorage(av: array of TVarEC; code: TCodeEC); // @addr 0x0060AF6C
+procedure SF_FindItemInStorage(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B040
+procedure SF_PutItemInVault(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B104
+procedure SF_GetItemFromVault(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B1F4
+procedure SF_DropItemInSystem(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B2C4
+procedure SF_StopMovingItem(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B478
+procedure SF_StarItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B5DC
+procedure SF_GetItemFromStar(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B6A0
+procedure SF_PlanetItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B7EC
+procedure SF_StorageItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B8C8
+procedure SF_StorageItemLocation(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B94C
+procedure SF_ShopItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0060B9F8
+procedure SF_AddDialogOverride(av: array of TVarEC; code: TCodeEC); // @addr 0x0060BC88
+procedure SF_AddDialogInject(av: array of TVarEC; code: TCodeEC); // @addr 0x0060BE58
+procedure SF_InjectAnswer(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C0B0
+procedure SF_AddDialogBlock(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C4FC
+procedure SF_GotoGov(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C684
+procedure SF_GetShipPlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C6D4
+procedure SF_GetShipHomePlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C768
+procedure SF_GetShipRuins(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C7E0
+procedure SF_GetTalkShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C874
+procedure SF_TalkByAI(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C8A4
+procedure SF_GetTalkType(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C8E4
+procedure SF_ScriptRun(av: array of TVarEC; code: TCodeEC); // @addr 0x0060C914
+procedure SF_SFT(av: array of TVarEC; code: TCodeEC); // @addr 0x0060CBCC
+procedure SF_StartTextQuest(av: array of TVarEC; code: TCodeEC); // @addr 0x0060CC94 @note "No arguments returns queue length; otherwise queues name and optional success/failure captions, setting GQuestStatus to 1."
+procedure SF_CreateABShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0060CDEC
+procedure SF_ConvertToABShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0060CFCC
+procedure SF_ABShipModifiers(av: array of TVarEC; code: TCodeEC); // @addr 0x0060D2D4
+procedure SF_StartAB(av: array of TVarEC; code: TCodeEC); // @addr 0x0060D56C
+procedure SF_StartRobots(av: array of TVarEC; code: TCodeEC); // @addr 0x0060D724
+procedure SF_MarkRobotsMapAsUsed(av: array of TVarEC; code: TCodeEC); // @addr 0x0060D900
+procedure SF_ShipOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x0060DB5C
+procedure SF_ShipPilotRace(av: array of TVarEC; code: TCodeEC); // @addr 0x0060DC5C
+procedure SF_ShipSkill(av: array of TVarEC; code: TCodeEC); // @addr 0x0060DCFC
+procedure SF_ShipFace(av: array of TVarEC; code: TCodeEC); // @addr 0x0060E208
+procedure SF_ShipFreeExp(av: array of TVarEC; code: TCodeEC); // @addr 0x0060E480
+procedure SF_GetShipExpByType(av: array of TVarEC; code: TCodeEC); // @addr 0x0060E514
+procedure SF_CoordX(av: array of TVarEC; code: TCodeEC); // @addr 0x0060E684 @note "Moving a star updates its drawn StarLinks, but not distance caches, sector boundaries or adjacency."
+procedure SF_CoordY(av: array of TVarEC; code: TCodeEC); // @addr 0x0060EBB4 @note "Moving a star updates its drawn StarLinks, but not distance caches, sector boundaries or adjacency."
+procedure SF_ShipSetCoords(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F0E4
+procedure SF_ShipAngle(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F184
+procedure SF_ObjectType(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F238
+procedure SF_ShipInHyperSpace(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F3AC
+procedure SF_ShipStatus(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F458
+procedure SF_BuyRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F554
+procedure SF_BuyWarrior(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F5E8
+procedure SF_BuyBigWarrior(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F67C
+procedure SF_BuyDomik(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F714
+procedure SF_BuyDomikExtremal(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F78C
+procedure SF_BuyTranclucator(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F868
+procedure SF_TransferShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0060F904
+procedure SF_OrderLock(av: array of TVarEC; code: TCodeEC); // @addr 0x0060FB6C
+procedure SF_OrderForsage(av: array of TVarEC; code: TCodeEC); // @addr 0x0060FBFC
+procedure SF_OrderNone(av: array of TVarEC; code: TCodeEC); // @addr 0x0060FD3C
+procedure SF_OrderMove(av: array of TVarEC; code: TCodeEC); // @addr 0x0060FE1C
+procedure SF_OrderTeleport(av: array of TVarEC; code: TCodeEC); // @addr 0x00610014
+procedure SF_OrderTakeOff(av: array of TVarEC; code: TCodeEC); // @addr 0x00610190
+procedure SF_OrderFollowShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00610218
+procedure SF_OrderJumpHole(av: array of TVarEC; code: TCodeEC); // @addr 0x00610358
+procedure SF_RelationToRanger(av: array of TVarEC; code: TCodeEC); // @addr 0x0061047C
+procedure SF_RelationToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00610674
+procedure SF_StarOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x00610744
+procedure SF_StarBattle(av: array of TVarEC; code: TCodeEC); // @addr 0x006107D8
+procedure SF_StarSeries(av: array of TVarEC; code: TCodeEC); // @addr 0x0061085C
+procedure SF_StarHoles(av: array of TVarEC; code: TCodeEC); // @addr 0x006108F0
+procedure SF_StarNearbyStars(av: array of TVarEC; code: TCodeEC); // @addr 0x006109F4
+procedure SF_StarNearbyStarsDist(av: array of TVarEC; code: TCodeEC); // @addr 0x00610A9C
+procedure SF_StarSetGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x00610B48
+procedure SF_CreatePlanet(av: array of TVarEC; code: TCodeEC); // @addr 0x00610C78
+procedure SF_PlanetSetGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x00610D9C
+procedure SF_PlanetGetGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x00610F50
+procedure SF_PlanetPopulation(av: array of TVarEC; code: TCodeEC); // @addr 0x00610FC8
+procedure SF_PlanetOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x0061105C @note "Updates planet ownership flags, not the containing star's faction or its other planets."
+procedure SF_PlanetRace(av: array of TVarEC; code: TCodeEC); // @addr 0x006110F4
+procedure SF_PlanetGov(av: array of TVarEC; code: TCodeEC); // @addr 0x00611180
+procedure SF_PlanetEco(av: array of TVarEC; code: TCodeEC); // @addr 0x0061120C
+procedure SF_PlanetTerrain(av: array of TVarEC; code: TCodeEC); // @addr 0x00611298
+procedure SF_PlanetTerrainExplored(av: array of TVarEC; code: TCodeEC); // @addr 0x00611414
+procedure SF_PlanetOrbitRadius(av: array of TVarEC; code: TCodeEC); // @addr 0x00611564
+procedure SF_PlanetOrbitalVelocity(av: array of TVarEC; code: TCodeEC); // @addr 0x00611600
+procedure SF_PlanetSize(av: array of TVarEC; code: TCodeEC); // @addr 0x006116C0
+procedure SF_PlanetCurInvention(av: array of TVarEC; code: TCodeEC); // @addr 0x00611748
+procedure SF_PlanetCurInventionPoints(av: array of TVarEC; code: TCodeEC); // @addr 0x006117D8
+procedure SF_PlanetInventionLevel(av: array of TVarEC; code: TCodeEC); // @addr 0x00611878
+procedure SF_PlanetBoostInventions(av: array of TVarEC; code: TCodeEC); // @addr 0x00611920
+procedure SF_PlanetWarriors(av: array of TVarEC; code: TCodeEC); // @addr 0x006119BC
+procedure SF_GalaxySectors(av: array of TVarEC; code: TCodeEC); // @addr 0x00611A7C
+procedure SF_GalaxyTechLevel(av: array of TVarEC; code: TCodeEC); // @addr 0x00611B04
+procedure SF_GalaxyDominatorResearchPercent(av: array of TVarEC; code: TCodeEC); // @addr 0x00611B38
+procedure SF_GalaxyDominatorResearchMaterial(av: array of TVarEC; code: TCodeEC); // @addr 0x00611BFC
+procedure SF_GalaxyDiffLevels(av: array of TVarEC; code: TCodeEC); // @addr 0x00611CC4
+procedure SF_SectorVisible(av: array of TVarEC; code: TCodeEC); // @addr 0x00611D4C
+procedure SF_HullHP(av: array of TVarEC; code: TCodeEC); // @addr 0x00611E40
+procedure SF_HullDamageSuspectibility(av: array of TVarEC; code: TCodeEC); // @addr 0x00612208
+procedure SF_HullType(av: array of TVarEC; code: TCodeEC); // @addr 0x0061234C
+procedure SF_HullSpecial(av: array of TVarEC; code: TCodeEC); // @addr 0x00612458
+procedure SF_HullSeries(av: array of TVarEC; code: TCodeEC); // @addr 0x00612568
+procedure SF_GalaxyHoles(av: array of TVarEC; code: TCodeEC); // @addr 0x00612670
+procedure SF_HoleCreate2(av: array of TVarEC; code: TCodeEC); // @addr 0x006126EC
+procedure SF_HoleStar1(av: array of TVarEC; code: TCodeEC); // @addr 0x006129B0
+procedure SF_HoleStar2(av: array of TVarEC; code: TCodeEC); // @addr 0x00612A3C
+procedure SF_HoleX1(av: array of TVarEC; code: TCodeEC); // @addr 0x00612AC8
+procedure SF_HoleY1(av: array of TVarEC; code: TCodeEC); // @addr 0x00612B5C
+procedure SF_HoleX2(av: array of TVarEC; code: TCodeEC); // @addr 0x00612BF0
+procedure SF_HoleY2(av: array of TVarEC; code: TCodeEC); // @addr 0x00612C84
+procedure SF_HoleTurnCreate(av: array of TVarEC; code: TCodeEC); // @addr 0x00612D18
+procedure SF_HoleMap(av: array of TVarEC; code: TCodeEC); // @addr 0x00612DB0
+procedure SF_HoleGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x00612E7C
+procedure SF_StarRuins(av: array of TVarEC; code: TCodeEC); // @addr 0x00612FA4
+procedure SF_CreateQuestItem(av: array of TVarEC; code: TCodeEC); // @addr 0x006131CC
+procedure SF_ShipTurnBeforeEndOrder(av: array of TVarEC; code: TCodeEC); // @addr 0x006132B8
+procedure SF_ShipOrder(av: array of TVarEC; code: TCodeEC); // @addr 0x0061333C
+procedure SF_ShipOrderData1(av: array of TVarEC; code: TCodeEC); // @addr 0x00613580
+procedure SF_ShipOrderData2(av: array of TVarEC; code: TCodeEC); // @addr 0x00613634
+procedure SF_ShipOrderObj(av: array of TVarEC; code: TCodeEC); // @addr 0x006136E8
+procedure SF_ShipDestination(av: array of TVarEC; code: TCodeEC); // @addr 0x006137C4
+procedure SF_BuildRuins(av: array of TVarEC; code: TCodeEC); // @addr 0x0061395C
+procedure SF_BuildCustomRuins(av: array of TVarEC; code: TCodeEC); // @addr 0x00613A08
+procedure SF_RuinsChangeType(av: array of TVarEC; code: TCodeEC); // @addr 0x00613B04
+procedure SF_ShipStanding(av: array of TVarEC; code: TCodeEC); // @addr 0x00613C14
+procedure SF_ShipSlots(av: array of TVarEC; code: TCodeEC); // @addr 0x00613CA8
+procedure SF_MissileStar(av: array of TVarEC; code: TCodeEC); // @addr 0x00613E04
+procedure SF_MissileType(av: array of TVarEC; code: TCodeEC); // @addr 0x00613E78
+procedure SF_CustomMissileType(av: array of TVarEC; code: TCodeEC); // @addr 0x00613EEC
+procedure SF_MissileOwner(av: array of TVarEC; code: TCodeEC); // @addr 0x00613F68
+procedure SF_MissileWeaponID(av: array of TVarEC; code: TCodeEC); // @addr 0x00613FFC
+procedure SF_MissileTarget(av: array of TVarEC; code: TCodeEC); // @addr 0x00614074
+procedure SF_MissileMaxDamage(av: array of TVarEC; code: TCodeEC); // @addr 0x0061411C
+procedure SF_MissileMinDamage(av: array of TVarEC; code: TCodeEC); // @addr 0x006141B4
+procedure SF_MissileLive(av: array of TVarEC; code: TCodeEC); // @addr 0x0061424C
+procedure SF_MissileSpeed(av: array of TVarEC; code: TCodeEC); // @addr 0x006142E0
+procedure SF_MissileAngle(av: array of TVarEC; code: TCodeEC); // @addr 0x00614384
+procedure SF_AsteroidMinerals(av: array of TVarEC; code: TCodeEC); // @addr 0x00614428
+procedure SF_AsteroidGraph(av: array of TVarEC; code: TCodeEC); // @addr 0x006144C0
+procedure SF_AsteroidRespawn(av: array of TVarEC; code: TCodeEC); // @addr 0x006145E0
+procedure SF_ArrayAdd(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00614654
+procedure SF_ArrayDelete(Args: array of TVarEC; Code: TCodeEC); // @addr 0x006147A4
+procedure SF_ArrayClear(Args: array of TVarEC; Code: TCodeEC); // @addr 0x006148F0
+procedure SF_ArrayDim(Args: array of TVarEC; Code: TCodeEC); // @addr 0x006149C4
+procedure SF_ArraySort(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00614A80
+procedure SF_ArraySortPartial(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00614CE4
+procedure SF_ArrayRandomize(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00614F4C
+procedure SF_ArrayFind(Args: array of TVarEC; Code: TCodeEC); // @addr 0x00615218
+procedure SF_ArrayFindInSorted(Args: array of TVarEC; Code: TCodeEC); // @addr 0x0061547C
+procedure SF_DistToNearestEnemySystem(av: array of TVarEC; code: TCodeEC); // @addr 0x00615748
+procedure SF_StarEnemyThreatLevel(av: array of TVarEC; code: TCodeEC); // @addr 0x00615834
+procedure SF_BuildListOfQuestPossibleLocations(av: array of TVarEC; code: TCodeEC); // @addr 0x00615B0C
+procedure SF_FindItemInShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00615F58
+procedure SF_GalaxyRangers(av: array of TVarEC; code: TCodeEC); // @addr 0x00616048
+procedure SF_MakeShipEnterStar(av: array of TVarEC; code: TCodeEC); // @addr 0x006160C4
+procedure SF_ShipGetBad(av: array of TVarEC; code: TCodeEC); // @addr 0x00616248
+procedure SF_ShipAddDropItem(av: array of TVarEC; code: TCodeEC); // @addr 0x006162C8
+procedure SF_BonusCount(av: array of TVarEC; code: TCodeEC); // @addr 0x00616364
+procedure SF_SeriesCount(av: array of TVarEC; code: TCodeEC); // @addr 0x00616394
+procedure SF_BonusPriority(av: array of TVarEC; code: TCodeEC); // @addr 0x006163C4
+procedure SF_BonusIsSpecial(av: array of TVarEC; code: TCodeEC); // @addr 0x006164B8
+procedure SF_BonusName(av: array of TVarEC; code: TCodeEC); // @addr 0x006165A8
+procedure SF_BonusNumInCfg(av: array of TVarEC; code: TCodeEC); // @addr 0x00616690
+procedure SF_SeriesNumInCfg(av: array of TVarEC; code: TCodeEC); // @addr 0x00616798
+procedure SF_BonusValue(av: array of TVarEC; code: TCodeEC); // @addr 0x006168A0
+procedure SF_FindBonusByName(av: array of TVarEC; code: TCodeEC); // @addr 0x00616998
+procedure SF_FindSeriesByName(av: array of TVarEC; code: TCodeEC); // @addr 0x00616A80
+procedure SF_FindBonusByCustomTag(av: array of TVarEC; code: TCodeEC); // @addr 0x00616B68
+procedure SF_FindBonusByNameInCfg(av: array of TVarEC; code: TCodeEC); // @addr 0x00616C7C
+procedure SF_BonusCustomTag(av: array of TVarEC; code: TCodeEC); // @addr 0x00616D6C
+procedure SF_CreateEquipmentWithSpecial(av: array of TVarEC; code: TCodeEC); // @addr 0x00616EA4
+procedure SF_SpecialToEquipment(av: array of TVarEC; code: TCodeEC); // @addr 0x00617024
+procedure SF_ModuleToEquipment(av: array of TVarEC; code: TCodeEC); // @addr 0x006173C4
+procedure SF_EqSpecial(av: array of TVarEC; code: TCodeEC); // @addr 0x00617664
+procedure SF_EqModule(av: array of TVarEC; code: TCodeEC); // @addr 0x0061778C
+procedure SF_MayAddBonusToEq(av: array of TVarEC; code: TCodeEC); // @addr 0x006178B4
+procedure SF_BuildListOfMMByPriority(av: array of TVarEC; code: TCodeEC); // @addr 0x00617A1C
+procedure SF_BuildListOfNewShips(av: array of TVarEC; code: TCodeEC); // @addr 0x00617E50
+procedure SF_PlanetToStar(av: array of TVarEC; code: TCodeEC); // @addr 0x0061852C
+procedure SF_Chameleon(av: array of TVarEC; code: TCodeEC); // @addr 0x006185A0
+procedure SF_IsChameleon(av: array of TVarEC; code: TCodeEC); // @addr 0x006187FC
+procedure SF_PlayerChameleonCharges(av: array of TVarEC; code: TCodeEC); // @addr 0x0061888C
+procedure SF_PlayerChameleonCurType(av: array of TVarEC; code: TCodeEC); // @addr 0x0061893C
+procedure SF_PlayerChameleonDetected(av: array of TVarEC; code: TCodeEC); // @addr 0x006189CC
+procedure SF_PlayerLogicChameleon(av: array of TVarEC; code: TCodeEC); // @addr 0x00618A84
+procedure SF_SwitchToMirrorImage(av: array of TVarEC; code: TCodeEC); // @addr 0x00618B34
+procedure SF_EquipmentImageName(av: array of TVarEC; code: TCodeEC); // @addr 0x00618D94
+procedure SF_StarFonImage(av: array of TVarEC; code: TCodeEC); // @addr 0x00619048
+procedure SF_ExtremalTakeOff(av: array of TVarEC; code: TCodeEC); // @addr 0x006190D4
+procedure SF_ForceNextDay(av: array of TVarEC; code: TCodeEC); // @addr 0x006190FC
+procedure SF_ScriptActionsRun(av: array of TVarEC; code: TCodeEC); // @addr 0x00619124
+procedure SF_StarListToPlanetList(av: array of TVarEC; code: TCodeEC); // @addr 0x00619150
+procedure SF_EndGame(av: array of TVarEC; code: TCodeEC); // @addr 0x00619670
+procedure SF_CustomWin(av: array of TVarEC; code: TCodeEC); // @addr 0x00619710
+procedure SF_CustomLose(av: array of TVarEC; code: TCodeEC); // @addr 0x00619834
+procedure SF_PirateWin(av: array of TVarEC; code: TCodeEC); // @addr 0x0061995C @note "Returns the previous ending; accepts only 1..5 when setting. Does not remove clan objects. Calling at turn zero leaves the ending timestamp zero."
+procedure SF_StartVideo(av: array of TVarEC; code: TCodeEC); // @addr 0x006199DC
+procedure SF_StartMusic(av: array of TVarEC; code: TCodeEC); // @addr 0x00619D00
+procedure SF_MusicControls(av: array of TVarEC; code: TCodeEC); // @addr 0x00619E58
+procedure SF_NoComeKlingToStar(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A094
+procedure SF_NoDropToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A144
+procedure SF_NoTargetToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A1F0
+procedure SF_NoTalkToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A284
+procedure SF_NoScanToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A360
+procedure SF_NoJump(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A43C
+procedure SF_NoLanding(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A4A4
+procedure SF_NoShopUpdate(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A5D0
+procedure SF_PlanetExtraFlags(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A6E8
+procedure SF_NoDropItem(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A7B4
+procedure SF_CanSellItem(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A874
+procedure SF_TruceBetweenShips(av: array of TVarEC; code: TCodeEC); // @addr 0x0061A944
+procedure SF_ShipInPrison(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AA58
+procedure SF_ShipPartners(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AB90
+procedure SF_PlayerPirates(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AC90
+procedure SF_ShipIsPartner(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AD20
+procedure SF_ShipFreeSpace(av: array of TVarEC; code: TCodeEC); // @addr 0x0061ADC0
+procedure SF_ShipWealth(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AE3C
+procedure SF_DomiksDefeated(av: array of TVarEC; code: TCodeEC); // @addr 0x0061AEB4
+procedure SF_CoalitionDefeated(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B088
+procedure SF_ShipRefuel(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B10C
+procedure SF_ShipRepairEq(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B198
+procedure SF_ItemInScript(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B260
+procedure SF_FindPlanetByAdvancement(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B368
+procedure SF_StarListToTransitPlanetList(av: array of TVarEC; code: TCodeEC); // @addr 0x0061B5C0
+procedure SF_GalaxyEvents(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BB48
+procedure SF_GalaxyEventDate(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BB80
+procedure SF_GalaxyEventType(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BC2C
+procedure SF_GalaxyEventData(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BCD8
+procedure SF_GalaxyEventsTextData(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BDC0
+procedure SF_PlanetNews(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BEE0
+procedure SF_PlanetNewsDate(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BF18
+procedure SF_PlanetNewsType(av: array of TVarEC; code: TCodeEC); // @addr 0x0061BFC0
+procedure SF_PlanetNewsText(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C068
+procedure SF_ControlledSystems(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C174
+procedure SF_DeltaWin(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C244
+procedure SF_ShipInFear(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C2E8
+procedure SF_CreateGoods(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C370
+procedure SF_GetNodesFromShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C41C
+procedure SF_GetNodesFromStorage(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C59C
+procedure SF_RangerBaseNodes(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C70C
+procedure SF_RuinsAllowModernization(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C7A8
+procedure SF_RuinsMicromoduleChain(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C864
+procedure SF_DomikKilledInCurSystem(av: array of TVarEC; code: TCodeEC); // @addr 0x0061C9D0
+procedure SF_ShipTypeN(av: array of TVarEC; code: TCodeEC); // @addr 0x0061CA20
+procedure SF_ShipSubType(av: array of TVarEC; code: TCodeEC); // @addr 0x0061CA90
+procedure SF_ShipChangeStar(av: array of TVarEC; code: TCodeEC); // @addr 0x0061CC60
+procedure SF_IsFilm(av: array of TVarEC; code: TCodeEC); // @addr 0x0061CD2C
+procedure SF_FilmFlags(av: array of TVarEC; code: TCodeEC); // @addr 0x0061CD7C
+procedure SF_ShowEffect(av: array of TVarEC; code: TCodeEC); // @addr 0x0061CEDC
+procedure SF_ShowStaticEffect(av: array of TVarEC; code: TCodeEC); // @addr 0x0061D6B0
+procedure SF_ShipConnect(av: array of TVarEC; code: TCodeEC); // @addr 0x0061D960
+procedure SF_FilmSound(av: array of TVarEC; code: TCodeEC); // @addr 0x0061DAF8
+procedure SF_FireWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x0061DCEC
+procedure SF_WeaponHit(av: array of TVarEC; code: TCodeEC); // @addr 0x0061DE04
+procedure SF_DealDamageToShip(av: array of TVarEC; code: TCodeEC); // @addr 0x0061DF70
+procedure SF_LaunchMissile(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E08C
+procedure SF_SpawnMissile(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E1F4
+procedure SF_BonusText(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E3F0
+procedure SF_PlanetPirateClan(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E780
+procedure SF_Blazer(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E7B0
+procedure SF_Keller(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E7E0
+procedure SF_Terron(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E810
+procedure SF_PirateType(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E840
+procedure SF_PlayerQuestInProgress(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E8D0
+procedure SF_PlayerQuestsCompleted(av: array of TVarEC; code: TCodeEC); // @addr 0x0061E974
+procedure SF_QuestsStatusByNom(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EA18
+procedure SF_PlayerPlanetaryBattlesCompleted(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EB98
+procedure SF_PlayerMayTakeSubCrack(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EBCC
+procedure SF_SubCrackCost(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EC14
+procedure SF_ShipCalcParam(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EC48
+procedure SF_ShipRefit(av: array of TVarEC; code: TCodeEC); // @addr 0x0061ECB8
+procedure SF_ShipImproveItems(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EDB8
+procedure SF_ItemImprovement(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EEC4
+procedure SF_ShipFreeFlight(av: array of TVarEC; code: TCodeEC); // @addr 0x0061EFF8
+procedure SF_ShipKillFactionInCurSystem(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F0FC
+procedure SF_CapitalShipStats(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F250
+procedure SF_PlayerBridge(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F39C
+procedure SF_PlayerDebt(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F464
+procedure SF_PlayerDebtDate(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F4B4
+procedure SF_PlayerDebtCnt(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F504
+procedure SF_PlayerDeposit(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F554
+procedure SF_PlayerDepositDate(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F5A4
+procedure SF_PlayerDepositDay(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F5F4
+procedure SF_PlayerDepositPercent(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F644
+procedure SF_PlayerMedPolicy(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F6C0
+procedure SF_ShipCustomShipInfosCount(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F710
+procedure SF_ShipAddCustomShipInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x0061F7D0
+procedure SF_ShipDeleteCustomShipInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x0061FA48
+procedure SF_ShipFindCustomShipInfoByType(av: array of TVarEC; code: TCodeEC); // @addr 0x0061FC18
+procedure SF_ShipCustomShipInfoDescription(av: array of TVarEC; code: TCodeEC); // @addr 0x0061FD38
+procedure SF_ShipCustomShipInfoData(av: array of TVarEC; code: TCodeEC); // @addr 0x0062003C
+procedure SF_ShipCustomShipInfoTextData(av: array of TVarEC; code: TCodeEC); // @addr 0x006202E8
+procedure SF_StarCustomStarInfosCount(av: array of TVarEC; code: TCodeEC); // @addr 0x006205C0
+procedure SF_StarAddCustomStarInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x00620644
+procedure SF_StarDeleteCustomStarInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x006207A4
+procedure SF_StarFindCustomStarInfoByType(av: array of TVarEC; code: TCodeEC); // @addr 0x00620904
+procedure SF_StarCustomStarInfoData(av: array of TVarEC; code: TCodeEC); // @addr 0x00620A10
+procedure SF_ItemCanBeBroken(av: array of TVarEC; code: TCodeEC); // @addr 0x00620C94
+procedure SF_ItemFragility(av: array of TVarEC; code: TCodeEC); // @addr 0x00620D78
+procedure SF_ItemDurability(av: array of TVarEC; code: TCodeEC); // @addr 0x00620E58
+procedure SF_ItemLevel(av: array of TVarEC; code: TCodeEC); // @addr 0x00620F80
+procedure SF_ContainerFuel(av: array of TVarEC; code: TCodeEC); // @addr 0x006212F8
+procedure SF_ItemCharge(av: array of TVarEC; code: TCodeEC); // @addr 0x006213CC
+procedure SF_MissilesToRearm(av: array of TVarEC; code: TCodeEC); // @addr 0x00621470
+procedure SF_WeaponAmmunition(av: array of TVarEC; code: TCodeEC); // @addr 0x006215C8
+procedure SF_WeaponMaxAmmunition(av: array of TVarEC; code: TCodeEC); // @addr 0x006216B4
+procedure SF_ShipSpecialBonuses(av: array of TVarEC; code: TCodeEC); // @addr 0x006217A0
+procedure SF_ItemExtraSpecials(av: array of TVarEC; code: TCodeEC); // @addr 0x006218D4
+procedure SF_ItemExtraSpecialsCountByType(av: array of TVarEC; code: TCodeEC); // @addr 0x006219C4
+procedure SF_ItemExtraSpecialsAddByType(av: array of TVarEC; code: TCodeEC); // @addr 0x00621AC0
+procedure SF_ItemExtraSpecialsDeleteByType(av: array of TVarEC; code: TCodeEC); // @addr 0x00621C98
+procedure SF_ExecuteCodeFromString(av: array of TVarEC; code: TCodeEC); // @addr 0x00621DD0
+procedure SF_GenerateCodeStringFromBlock(av: array of TVarEC; code: TCodeEC); // @addr 0x0062216C
+procedure SF_ItemOnUseCode(av: array of TVarEC; code: TCodeEC); // @addr 0x006224CC
+procedure SF_ItemOnActCode(av: array of TVarEC; code: TCodeEC); // @addr 0x006225D0
+procedure SF_CreateActCodeEvent(av: array of TVarEC; code: TCodeEC); // @addr 0x00622798
+procedure SF_CurItem(av: array of TVarEC; code: TCodeEC); // @addr 0x00622B4C
+procedure SF_CurInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x00622BAC
+procedure SF_ScriptItemActShip(av: array of TVarEC; code: TCodeEC); // @addr 0x00622C04
+procedure SF_ScriptItemActObject1(av: array of TVarEC; code: TCodeEC); // @addr 0x00622C5C
+procedure SF_ScriptItemActObject2(av: array of TVarEC; code: TCodeEC); // @addr 0x00622CB4
+procedure SF_ScriptItemActionType(av: array of TVarEC; code: TCodeEC); // @addr 0x00622D0C
+procedure SF_ScriptItemActParam(av: array of TVarEC; code: TCodeEC); // @addr 0x00622DCC
+procedure SF_OnUseCodeTranclucator(av: array of TVarEC; code: TCodeEC); // @addr 0x00622E50
+procedure SF_OnUseCodeTransmitter(av: array of TVarEC; code: TCodeEC); // @addr 0x00623368
+procedure SF_OnUseCodeBlackHole(av: array of TVarEC; code: TCodeEC); // @addr 0x006236EC
+procedure SF_OnUseCodeMissileDef(av: array of TVarEC; code: TCodeEC); // @addr 0x00623C44
+procedure SF_MessageBox(av: array of TVarEC; code: TCodeEC); // @addr 0x00623DE0
+procedure SF_MessageBoxYesNo(av: array of TVarEC; code: TCodeEC); // @addr 0x00623ED8
+procedure SF_CountBox(av: array of TVarEC; code: TCodeEC); // @addr 0x00623FF8
+procedure SF_NumberBox(av: array of TVarEC; code: TCodeEC); // @addr 0x006241E0
+procedure SF_TextBox(av: array of TVarEC; code: TCodeEC); // @addr 0x006244A0
+procedure SF_ListBox(av: array of TVarEC; code: TCodeEC); // @addr 0x006245C8
+procedure SF_FormCurShip(av: array of TVarEC; code: TCodeEC); // @addr 0x006247EC
+procedure SF_UselessItemText(av: array of TVarEC; code: TCodeEC); // @addr 0x00624880
+procedure SF_UselessItemData(av: array of TVarEC; code: TCodeEC); // @addr 0x006249C4
+procedure SF_GetAchievementSHU(av: array of TVarEC; code: TCodeEC); // @addr 0x00624AE0
+procedure SF_GetAchievementGIRLSHIRE(av: array of TVarEC; code: TCodeEC); // @addr 0x00624B14
+procedure SF_GetAchievementGIRLSQUEST(av: array of TVarEC; code: TCodeEC); // @addr 0x00624B54
+procedure SF_GetAchievementPIRATEWIN(av: array of TVarEC; code: TCodeEC); // @addr 0x00624B98
+procedure SF_GetAchievementCOALLITION(av: array of TVarEC; code: TCodeEC); // @addr 0x00624BD8
+procedure SF_GetAchievementHULL(av: array of TVarEC; code: TCodeEC); // @addr 0x00624C1C
+procedure SF_UICheckElement(av: array of TVarEC; code: TCodeEC); // @addr 0x00624C54
+procedure SF_InterfaceState(av: array of TVarEC; code: TCodeEC); // @addr 0x00625820
+procedure SF_InterfaceText(av: array of TVarEC; code: TCodeEC); // @addr 0x00625B6C
+procedure SF_InterfaceImage(av: array of TVarEC; code: TCodeEC); // @addr 0x00625F10
+procedure SF_InterfacePos(av: array of TVarEC; code: TCodeEC); // @addr 0x00626518
+procedure SF_InterfaceSize(av: array of TVarEC; code: TCodeEC); // @addr 0x006267EC
+procedure SF_ButtonClick(av: array of TVarEC; code: TCodeEC); // @addr 0x00626A90
+procedure SF_SetFocus(av: array of TVarEC; code: TCodeEC); // @addr 0x00626D78
+procedure SF_FormShipCurItem(av: array of TVarEC; code: TCodeEC); // @addr 0x00626EE8
+procedure SF_UpdateFormShip(av: array of TVarEC; code: TCodeEC); // @addr 0x006275E8
+procedure SF_CurrentForm(av: array of TVarEC; code: TCodeEC); // @addr 0x00627650
+procedure SF_FormChange(av: array of TVarEC; code: TCodeEC); // @addr 0x00627680
+procedure SF_RunChildForm(av: array of TVarEC; code: TCodeEC); // @addr 0x006278EC
+procedure SF_OpenCustomForm(av: array of TVarEC; code: TCodeEC); // @addr 0x00627BEC
+procedure SF_CloseCustomForm(av: array of TVarEC; code: TCodeEC); // @addr 0x00627C9C
+procedure SF_CustomInterfaceState(av: array of TVarEC; code: TCodeEC); // @addr 0x00627D34
+procedure SF_CustomInterfaceText(av: array of TVarEC; code: TCodeEC); // @addr 0x00627F0C
+procedure SF_CustomInterfaceImage(av: array of TVarEC; code: TCodeEC); // @addr 0x00628264
+procedure SF_CustomInterfacePos(av: array of TVarEC; code: TCodeEC); // @addr 0x00628790
+procedure SF_CustomInterfacePosZ(av: array of TVarEC; code: TCodeEC); // @addr 0x00628918
+procedure SF_CustomInterfaceSize(av: array of TVarEC; code: TCodeEC); // @addr 0x00628A9C
+procedure SF_StarMapCenterView(av: array of TVarEC; code: TCodeEC); // @addr 0x00628C24
+procedure SF_StarMapCurPosX(av: array of TVarEC; code: TCodeEC); // @addr 0x00628DA4
+procedure SF_StarMapCurPosY(av: array of TVarEC; code: TCodeEC); // @addr 0x00628DE0
+procedure SF_StarMapCustomSelectionMode(av: array of TVarEC; code: TCodeEC); // @addr 0x00628E1C
+procedure SF_StarMapBlinkingMessage(av: array of TVarEC; code: TCodeEC); // @addr 0x00628FF4
+procedure SF_BlinkingWarning(av: array of TVarEC; code: TCodeEC); // @addr 0x006290A4
+procedure SF_CustomWeaponTypes(av: array of TVarEC; code: TCodeEC); // @addr 0x00629284
+procedure SF_InventNewCustomWeapon(av: array of TVarEC; code: TCodeEC); // @addr 0x0062930C
+procedure SF_GetCustomWeaponInfo(av: array of TVarEC; code: TCodeEC); // @addr 0x00629578
+procedure SF_GetCustomWeaponData(av: array of TVarEC; code: TCodeEC); // @addr 0x00629630
+procedure SF_GetCustomWeaponPrimaryDamageType(av: array of TVarEC; code: TCodeEC); // @addr 0x00629E94
+procedure SF_SetCustomWeaponAvailability(av: array of TVarEC; code: TCodeEC); // @addr 0x00629F94
+procedure SF_SetCustomWeaponPrimaryData(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A270
+procedure SF_SetCustomWeaponSizeAndCost(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A390
+procedure SF_SetCustomWeaponDamageData(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A428
+procedure SF_SetCustomWeaponShotData(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A674
+procedure SF_SetCustomMissileWeaponStats(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A910
+procedure SF_SetCustomWeaponSE(av: array of TVarEC; code: TCodeEC); // @addr 0x0062A9C0
+procedure SF_StarCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x0062AABC
+procedure SF_StarHostileFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x0062AC2C
+procedure SF_ShipCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x0062ACA4
+procedure SF_EqCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x0062AE48
+procedure SF_PlanetCustomFaction(av: array of TVarEC; code: TCodeEC); // @addr 0x0062AF10
+procedure SF_ImportedFunction(av: array of TVarEC; code: TCodeEC); // @addr 0x0062AFE0
+procedure SF_ImportAll(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B0F0
+procedure SF_GalaxyPtr(av: array of TVarEC; code: TCodeEC); // @addr 0x0062B1C8
+procedure InitializeScriptBuiltinsAndConstants(Scope: TVarArrayEC); // @addr 0x0062B314
 
 implementation
 
-uses Classes, SysUtils, aMyFunction, aConst, aScript, aGalaxy, Globals,
-  GlobalsV, GI_MessageLoop, aPlanet, aPlayer, aNormalShip, aGalaxyStruct,
-  aMissile, aAsteroid, aWarrior, aRuins, EC_Str, GR_Main, ThreadCalc,
-  fTalk, fGov, fRuinsTalk, aRanger, fShip2, GI_XviD,
-  GR_Music, Windows, MMSystem, Math, aKling, SE_Space, SE_Planet, EC_Struct, SE_Hole, aEFilm, fStarMap, fEquipmentShop, GR_Sound, aTranclucator, aPirate, aGalaxyEvent, aTransport, Robot, EC_Mem, GI_MessageBox, Achievements, fHangar, fScaner,
-  aEFilmEnd, SE_Weapon, SE_GAIEffect, SE_Process, ab_Ship, ab_ShipAI, ab_W, SE_Ruins, GI_GraphButton, GI_Label, GI_Edit, GI_GAI, GI_GI, GI_Image, fTextBox, fListBox, fCount1, fCount2, fCustom, SE_Ship2, fScore, fAbout, fPanelMain, fGoodsShop2, fGalaxy2, GI_GraphBuf;
+uses BreakMessageGIException, EC_Thread, aCalc, ab_Hit, Classes, SysUtils, aMyFunction, aConst, aScript, aGalaxy, Globals, GlobalsV, GI_MessageLoop, aPlanet, aPlayer, aNormalShip, aGalaxyStruct, aMissile, aAsteroid, aWarrior, aRuins, EC_Str, GR_Main, ThreadCalc, fTalk, fGov, fRuinsTalk, aRanger, fShip2, GI_XviD, GR_Music, Windows, MMSystem, Math, aKling, SE_Space, SE_Planet, EC_Struct, SE_Hole, aEFilm, fStarMap, fEquipmentShop, GR_Sound, aTranclucator, aPirate, aGalaxyEvent, aTransport, Robot, EC_Mem, GI_MessageBox, Achievements, fHangar, fScaner, aEFilmEnd, SE_Weapon, SE_GAIEffect, SE_Process, ab_Ship, ab_ShipAI, ab_W, SE_Ruins, GI_GraphButton, GI_Label, GI_Edit, GI_GAI, GI_GI, GI_Image, fTextBox, fListBox, fCount1, fCount2, fCustom, SE_Ship2, fScore, fAbout, fPanelMain, fGoodsShop2, fGalaxy2, GI_GraphBuf;
 
-{ @routine $605B50 SF_GRun }
+{ @routine $5F61F8 SF_GRun }
 procedure SF_GRun(av: array of TVarEC; code: TCodeEC);
 begin
   ScriptTemplateStartRequested := True;
 end;
-{ @end $605B50 }
+{ @end $5F61F8 }
 
-{ @routine $605B78 SF_GCntRun }
+{ @routine $5F6220 SF_GCntRun }
 procedure SF_GCntRun(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -682,9 +677,9 @@ begin
   if Index < 0 then raise Exception.Create('Error.Script.NotFound SF_GCntRun');
   av[0].AsInteger := TScriptTemplUnit(ScriptTemplates[Index]).UseCount;
 end;
-{ @end $605B78 }
+{ @end $5F6220 }
 
-{ @routine $605C74 SF_GLastTurnRun }
+{ @routine $5F631C SF_GLastTurnRun }
 procedure SF_GLastTurnRun(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -697,9 +692,9 @@ begin
   else
     av[0].AsInteger := TScriptTemplUnit(ScriptTemplates[Index]).LastTurn;
 end;
-{ @end $605C74 }
+{ @end $5F631C }
 
-{ @routine $605DA8 SF_GAllCntRun }
+{ @routine $5F6450 SF_GAllCntRun }
 procedure SF_GAllCntRun(av: array of TVarEC; code: TCodeEC);
 var
   Count, ClassId, I: Integer;
@@ -714,9 +709,9 @@ begin
   end
   else av[0].AsInteger := Galaxy.Scripts.Count;
 end;
-{ @end $605DA8 }
+{ @end $5F6450 }
 
-{ @routine $605E48 SF_IsScriptActive }
+{ @routine $5F64F0 SF_IsScriptActive }
 procedure SF_IsScriptActive(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -727,9 +722,9 @@ begin
   if Index >= 0 then
     av[0].AsInteger := Ord(TScriptTemplUnit(ScriptTemplates[Index]).ActiveScriptIndex >= 0);
 end;
-{ @end $605E48 }
+{ @end $5F64F0 }
 
-{ @routine $605F1C SF_GetValueFromScript }
+{ @routine $5F65C4 SF_GetValueFromScript }
 procedure SF_GetValueFromScript(av: array of TVarEC; code: TCodeEC);
 var
   Index, LastArg: Integer;
@@ -775,9 +770,9 @@ begin
     value_array: av[0].AsInteger := Value.AsArray.Count;
   end;
 end;
-{ @end $605F1C }
+{ @end $5F65C4 }
 
-{ @routine $606318 SF_RunFunctionFromScript }
+{ @routine $5F69C0 SF_RunFunctionFromScript }
 procedure SF_RunFunctionFromScript(av: array of TVarEC; code: TCodeEC);
 var
   Index, LastArg, I: Integer;
@@ -825,34 +820,34 @@ begin
   CurrentScript := SavedScript;
   CallCode.Free;
 end;
-{ @end $606318 }
+{ @end $5F69C0 }
 
-{ @routine $6067AC SF_GetVariableName }
+{ @routine $5F6E54 SF_GetVariableName }
 procedure SF_GetVariableName(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script GetVariableName');
   av[0].AsString := av[1].Name;
 end;
-{ @end $6067AC }
+{ @end $5F6E54 }
 
-{ @routine $60681C SF_GetVariableType }
+{ @routine $5F6EC4 SF_GetVariableType }
 procedure SF_GetVariableType(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script GetVariableType');
   av[0].AsInteger := Ord(av[1].ValueKind);
 end;
-{ @end $60681C }
+{ @end $5F6EC4 }
 
-{ @routine $606894 SF_AddPlanetNews }
+{ @routine $5F6F3C SF_AddPlanetNews }
 procedure SF_AddPlanetNews(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script AddPlanetNews');
   if High(av) > 1 then Galaxy.AddPlanetNews(TGalaxyNewsKind(av[2].AsInteger), av[1].AsString)
   else Galaxy.AddPlanetNews(news_script, av[1].AsString);
 end;
-{ @end $606894 }
+{ @end $5F6F3C }
 
-{ @routine $606970 SF_AddJournalRecord }
+{ @routine $5F7018 SF_AddJournalRecord }
 procedure SF_AddJournalRecord(av: array of TVarEC; code: TCodeEC);
 var
   Entry: TJournalRecord;
@@ -881,17 +876,17 @@ begin
     GetPlayer.JournalRecords.Insert(0, Entry);
   end;
 end;
-{ @end $606970 }
+{ @end $5F7018 }
 
-{ @routine $606B0C SF_AutoBattle }
+{ @routine $5F71B4 SF_AutoBattle }
 procedure SF_AutoBattle(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script AutoBattle');
   PendingPlayerFollowTarget := TShip(av[1].AsDword);
 end;
-{ @end $606B0C }
+{ @end $5F71B4 }
 
-{ @routine $606B78 SF_GetOwner }
+{ @routine $5F7220 SF_GetOwner }
 procedure SF_GetOwner(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -902,9 +897,9 @@ begin
   Owner := Ord(Ship.OwnerId);
   av[0].AsInteger := Owner;
 end;
-{ @end $606B78 }
+{ @end $5F7220 }
 
-{ @routine $606BEC SF_GiveReward }
+{ @routine $5F7294 SF_GiveReward }
 procedure SF_GiveReward(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -920,9 +915,9 @@ begin
   Ship.AddAward(Award);
   av[0].AsInteger := Award;
 end;
-{ @end $606BEC }
+{ @end $5F7294 }
 
-{ @routine $606D04 SF_GiveRewardByNom }
+{ @routine $5F73AC SF_GiveRewardByNom }
 procedure SF_GiveRewardByNom(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -931,9 +926,9 @@ begin
   Ship := TShip(av[1].AsDword);
   Ship.AddAward(av[2].AsInteger);
 end;
-{ @end $606D04 }
+{ @end $5F73AC }
 
-{ @routine $606D84 SF_CountReward }
+{ @routine $5F742C SF_CountReward }
 procedure SF_CountReward(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -967,9 +962,9 @@ begin
     av[0].AsInteger := Count;
   end;
 end;
-{ @end $606D84 }
+{ @end $5F742C }
 
-{ @routine $606FC0 SF_CountRewardByNom }
+{ @routine $5F7668 SF_CountRewardByNom }
 procedure SF_CountRewardByNom(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -988,9 +983,9 @@ begin
     if Integer(Ship.AwardIds[Index]) = Award then Inc(Count);
   av[0].AsInteger := Count;
 end;
-{ @end $606FC0 }
+{ @end $5F7668 }
 
-{ @routine $6070A0 SF_DeleteRewardByNom }
+{ @routine $5F7748 SF_DeleteRewardByNom }
 procedure SF_DeleteRewardByNom(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -1010,9 +1005,9 @@ begin
         if av[0].AsInteger >= Count then Break;
       end;
 end;
-{ @end $6070A0 }
+{ @end $5F7748 }
 
-{ @routine $6071A4 SF_ShipPicksItem }
+{ @routine $5F784C SF_ShipPicksItem }
 procedure SF_ShipPicksItem(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -1043,9 +1038,9 @@ begin
   Ship.RemovePickupTarget(Item);
   if Ship.IsRecentlyDroppedItem(Item) then Ship.RecentlyDroppedItemIds.Delete(Ship.RecentlyDroppedItemIds.IndexOf(Item));
 end;
-{ @end $6071A4 }
+{ @end $5F784C }
 
-{ @routine $607300 SF_DropItem }
+{ @routine $5F79A8 SF_DropItem }
 procedure SF_DropItem(av: array of TVarEC; code: TCodeEC);
 label Done;
 var
@@ -1123,9 +1118,9 @@ begin
   Done:
   if not Found then raise Exception.Create('Error.Script SF_DropItem - item not found');
 end;
-{ @end $607300 }
+{ @end $5F79A8 }
 
-{ @routine $60759C SF_DropScriptItem }
+{ @routine $5F7C44 SF_DropScriptItem }
 procedure SF_DropScriptItem(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -1141,9 +1136,9 @@ begin
   Ship.DropItemIntoStar(Binding.Item);
   if Binding.Item <> nil then Binding.Item.NoDropFlag := SavedNoDrop;
 end;
-{ @end $60759C }
+{ @end $5F7C44 }
 
-{ @routine $607668 SF_DeleteEquipment }
+{ @routine $5F7D10 SF_DeleteEquipment }
 procedure SF_DeleteEquipment(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -1167,9 +1162,9 @@ begin
   end;
   Ship.RefreshDerivedStats(True);
 end;
-{ @end $607668 }
+{ @end $5F7D10 }
 
-{ @routine $607734 SF_Rnd }
+{ @routine $5F7DDC SF_Rnd }
 procedure SF_Rnd(av: array of TVarEC; code: TCodeEC);
 var
   LowValue, HighValue: Integer;
@@ -1190,17 +1185,17 @@ begin
     av[0].AsInteger := LowValue + Random(HighValue - LowValue + 1);
   end;
 end;
-{ @end $607734 }
+{ @end $5F7DDC }
 
-{ @routine $607828 SF_GameDateTxtByTurn }
+{ @routine $5F7ED0 SF_GameDateTxtByTurn }
 procedure SF_GameDateTxtByTurn(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script GameDateTxtByTurn');
   av[0].AsString := FormatGameTurnDate(av[1].AsInteger);
 end;
-{ @end $607828 }
+{ @end $5F7ED0 }
 
-{ @routine $6078D4 SF_StatusPlayer }
+{ @routine $5F7F7C SF_StatusPlayer }
 procedure SF_StatusPlayer(av: array of TVarEC; code: TCodeEC);
 begin
   case GetPlayer.GetDominantCareer of
@@ -1209,9 +1204,9 @@ begin
     career_pirate: av[0].AsInteger := -1;
   end;
 end;
-{ @end $6078D4 }
+{ @end $5F7F7C }
 
-{ @routine $607930 SF_Id }
+{ @routine $5F7FD8 SF_Id }
 procedure SF_Id(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -1228,9 +1223,9 @@ begin
   else if Obj is TAsteroid then av[0].AsDword := TAsteroid(Obj).Id
   else raise Exception.Create('Error.Script SF_Id 2');
 end;
-{ @end $607930 }
+{ @end $5F7FD8 }
 
-{ @routine $607ABC SF_GalaxyMoney }
+{ @routine $5F8164 SF_GalaxyMoney }
 procedure SF_GalaxyMoney(av: array of TVarEC; code: TCodeEC);
 var
   Owner: TOwnerId;
@@ -1247,9 +1242,9 @@ begin
   else raise Exception.Create('Error.Script SF_GalaxyMoney');
   end;
 end;
-{ @end $607ABC }
+{ @end $5F8164 }
 
-{ @routine $607BFC SF_SetName }
+{ @routine $5F82A4 SF_SetName }
 procedure SF_SetName(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -1261,9 +1256,9 @@ begin
   else if Obj is TStar then TStar(Obj).Name := av[2].AsString
   else if Obj is TItem then TItem(Obj).NameOverride := av[2].AsString;
 end;
-{ @end $607BFC }
+{ @end $5F82A4 }
 
-{ @routine $607D3C SF_UseTranclucator }
+{ @routine $5F83E4 SF_UseTranclucator }
 procedure SF_UseTranclucator(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -1314,9 +1309,9 @@ begin
     end;
   end;
 end;
-{ @end $607D3C }
+{ @end $5F83E4 }
 
-{ @routine $607F98 SF_HullDamage }
+{ @routine $5F8640 SF_HullDamage }
 procedure SF_HullDamage(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -1329,9 +1324,9 @@ begin
   else Hull := THull(Obj);
   av[0].AsInteger := 100 - Round(Hull.HullPoints / Hull.Weight * 100);
 end;
-{ @end $607F98 }
+{ @end $5F8640 }
 
-{ @routine $608054 SF_Hitpoints }
+{ @routine $5F86FC SF_Hitpoints }
 procedure SF_Hitpoints(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -1344,9 +1339,9 @@ begin
   else Hull := THull(Obj);
   av[0].AsInteger := Hull.HullPoints;
 end;
-{ @end $608054 }
+{ @end $5F86FC }
 
-{ @routine $6080F8 SF_Hit }
+{ @routine $5F87A0 SF_Hit }
 procedure SF_Hit(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -1367,9 +1362,9 @@ begin
     if High(av) > 2 then Binding.Hit := av[3].AsInteger <> 0;
   end;
 end;
-{ @end $6080F8 }
+{ @end $5F87A0 }
 
-{ @routine $6081C0 SF_ChangeGlobalRelationsShips }
+{ @routine $5F8868 SF_ChangeGlobalRelationsShips }
 procedure SF_ChangeGlobalRelationsShips(av: array of TVarEC; code: TCodeEC);
 var
   Ranger: TObject;
@@ -1397,9 +1392,9 @@ begin
   Owners := TOwnerMask(Byte(av[6].AsDword));
   TRanger(Ranger).ChangeShipRelations(Scope, Mode, av[4].AsInteger, ShipTypes, Owners);
 end;
-{ @end $6081C0 }
+{ @end $5F8868 }
 
-{ @routine $608324 SF_ChangeGlobalRelationsPlanets }
+{ @routine $5F89D0 SF_ChangeGlobalRelationsPlanets }
 procedure SF_ChangeGlobalRelationsPlanets(av: array of TVarEC; code: TCodeEC);
 var
   Ranger: TObject;
@@ -1424,9 +1419,9 @@ begin
   Owners := TOwnerMask(Byte(av[5].AsDword));
   TRanger(Ranger).ChangePlanetRelations(Scope, Mode, av[4].AsInteger, Owners);
 end;
-{ @end $608324 }
+{ @end $5F89D0 }
 
-{ @routine $60846C SF_GlobalRelationsShips }
+{ @routine $5F8B18 SF_GlobalRelationsShips }
 procedure SF_GlobalRelationsShips(av: array of TVarEC; code: TCodeEC);
 var
   Ranger: TObject;
@@ -1445,9 +1440,9 @@ begin
   Owners := TOwnerMask(Byte(av[4].AsDword));
   av[0].AsInteger := TRanger(Ranger).GlobalRelationsShips(Scope, ShipTypes, Owners);
 end;
-{ @end $60846C }
+{ @end $5F8B18 }
 
-{ @routine $608584 SF_GlobalRelationsPlanets }
+{ @routine $5F8C30 SF_GlobalRelationsPlanets }
 procedure SF_GlobalRelationsPlanets(av: array of TVarEC; code: TCodeEC);
 var
   Ranger: TObject;
@@ -1464,25 +1459,25 @@ begin
   Owners := TOwnerMask(Byte(av[3].AsDword));
   av[0].AsInteger := TRanger(Ranger).GlobalRelationsPlanets(Scope, Owners);
 end;
-{ @end $608584 }
+{ @end $5F8C30 }
 
-{ @routine $608688 SF_SetRelationGroup }
+{ @routine $5F8D34 SF_SetRelationGroup }
 procedure SF_SetRelationGroup(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 3 then raise Exception.Create('Error.Script SetRelationGroup');
   CurrentScript.SetGroupRelation(av[1].AsInteger, av[2].AsInteger, TRelationLevel(av[3].AsInteger));
 end;
-{ @end $608688 }
+{ @end $5F8D34 }
 
-{ @routine $608714 SF_SetRelationPlanet }
+{ @routine $5F8DC0 SF_SetRelationPlanet }
 procedure SF_SetRelationPlanet(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 3 then raise Exception.Create('Error.Script SetRelationPlanet');
   CurrentScript.SetPlanetRelation(av[2].AsInteger, TPlanet(av[1].AsDword), TRelationLevel(av[3].AsInteger));
 end;
-{ @end $608714 }
+{ @end $5F8DC0 }
 
-{ @routine $6087A0 SF_GetRelationPlanet }
+{ @routine $5F8E4C SF_GetRelationPlanet }
 procedure SF_GetRelationPlanet(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -1491,17 +1486,17 @@ begin
   Planet := TPlanet(av[1].AsDword);
   av[0].AsDword := Planet.RelationToShip(TShip(av[2].AsDword));
 end;
-{ @end $6087A0 }
+{ @end $5F8E4C }
 
-{ @routine $608828 SF_CurTurn }
+{ @routine $5F8ED4 SF_CurTurn }
 procedure SF_CurTurn(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Galaxy.CurrentTurn;
   if High(av) > 0 then Galaxy.CurrentTurn := av[1].AsInteger;
 end;
-{ @end $608828 }
+{ @end $5F8ED4 }
 
-{ @routine $608874 SF_ShipType }
+{ @routine $5F8F20 SF_ShipType }
 procedure SF_ShipType(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -1520,9 +1515,9 @@ begin
     else Ship.TypeNameOverrideKey := av[2].AsString;
   end;
 end;
-{ @end $608874 }
+{ @end $5F8F20 }
 
-{ @routine $608A74 SF_ConName }
+{ @routine $5F9120 SF_ConName }
 procedure SF_ConName(av: array of TVarEC; code: TCodeEC);
 var
   Constellation: TConstellation;
@@ -1533,9 +1528,9 @@ begin
   else Constellation := TConstellation(av[1].AsDword);
   av[0].AsString := Constellation.GetName;
 end;
-{ @end $608A74 }
+{ @end $5F9120 }
 
-{ @routine $608B54 SF_StarName }
+{ @routine $5F9200 SF_StarName }
 procedure SF_StarName(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TStar;
@@ -1544,9 +1539,9 @@ begin
   Obj := TStar(av[1].AsDword);
   av[0].AsString := Obj.Name;
 end;
-{ @end $608B54 }
+{ @end $5F9200 }
 
-{ @routine $608BC4 SF_StarMapLabel }
+{ @routine $5F9270 SF_StarMapLabel }
 procedure SF_StarMapLabel(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -1556,9 +1551,9 @@ begin
   av[0].AsString := Star.MapLabel;
   if High(av) > 1 then Star.MapLabel := av[2].AsString;
 end;
-{ @end $608BC4 }
+{ @end $5F9270 }
 
-{ @routine $608C8C SF_PlanetName }
+{ @routine $5F9338 SF_PlanetName }
 procedure SF_PlanetName(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TPlanet;
@@ -1567,33 +1562,33 @@ begin
   Obj := TPlanet(av[1].AsDword);
   av[0].AsString := Obj.Name;
 end;
-{ @end $608C8C }
+{ @end $5F9338 }
 
-{ @routine $608CFC SF_IdToPlanet }
+{ @routine $5F93A8 SF_IdToPlanet }
 procedure SF_IdToPlanet(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script IdToPlanet');
   av[0].AsDword := Cardinal(Galaxy.IdToPlanet(av[1].AsDword));
 end;
-{ @end $608CFC }
+{ @end $5F93A8 }
 
-{ @routine $608D78 SF_IdToShip }
+{ @routine $5F9424 SF_IdToShip }
 procedure SF_IdToShip(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script IdToShip');
   av[0].AsDword := Cardinal(Galaxy.IdToShip(av[1].AsDword, (High(av) > 1) and (av[2].AsInteger <> 0)));
 end;
-{ @end $608D78 }
+{ @end $5F9424 }
 
-{ @routine $608E10 SF_IdToItem }
+{ @routine $5F94BC SF_IdToItem }
 procedure SF_IdToItem(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script IdToItem');
   av[0].AsDword := Cardinal(Galaxy.IdToItem(av[1].AsDword, False));
 end;
-{ @end $608E10 }
+{ @end $5F94BC }
 
-{ @routine $608E8C SF_PlanetSetGoods }
+{ @routine $5F9538 SF_PlanetSetGoods }
 procedure SF_PlanetSetGoods(av: array of TVarEC; code: TCodeEC);
 var
   GoodsIndex: TGoodsIndex;
@@ -1602,9 +1597,9 @@ begin
   GoodsIndex := av[2].AsInteger;
   TPlanet(av[1].AsDword).Goods[GoodsIndex].Count := av[3].AsInteger;
 end;
-{ @end $608E8C }
+{ @end $5F9538 }
 
-{ @routine $608F18 SF_ShipName }
+{ @routine $5F95C4 SF_ShipName }
 procedure SF_ShipName(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TShip;
@@ -1613,9 +1608,9 @@ begin
   Obj := TShip(av[1].AsDword);
   av[0].AsString := Obj.GetName;
 end;
-{ @end $608F18 }
+{ @end $5F95C4 }
 
-{ @routine $608FC0 SF_ShipRank }
+{ @routine $5F966C SF_ShipRank }
 procedure SF_ShipRank(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TNormalShip;
@@ -1624,9 +1619,9 @@ begin
   Ship := TObject(av[1].AsDword) as TNormalShip;
   av[0].AsInteger := Ship.Rank;
 end;
-{ @end $608FC0 }
+{ @end $5F966C }
 
-{ @routine $60903C SF_ShipRankPoints }
+{ @routine $5F96E8 SF_ShipRankPoints }
 procedure SF_ShipRankPoints(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TNormalShip;
@@ -1636,9 +1631,9 @@ begin
   av[0].AsInteger := Ship.RankPoints;
   if High(av) > 1 then Ship.RankPoints := av[2].AsInteger;
 end;
-{ @end $60903C }
+{ @end $5F96E8 }
 
-{ @routine $6090D8 SF_ShipNextRankPoints }
+{ @routine $5F9784 SF_ShipNextRankPoints }
 procedure SF_ShipNextRankPoints(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TNormalShip;
@@ -1647,9 +1642,9 @@ begin
   Ship := TObject(av[1].AsDword) as TNormalShip;
   av[0].AsInteger := CoalitionRankPointThresholds[Ship.Rank];
 end;
-{ @end $6090D8 }
+{ @end $5F9784 }
 
-{ @routine $609168 SF_ShipRaiseRank }
+{ @routine $5F9814 SF_ShipRaiseRank }
 procedure SF_ShipRaiseRank(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TNormalShip;
@@ -1663,9 +1658,9 @@ begin
   end
   else Ship.TryPromoteRank;
 end;
-{ @end $609168 }
+{ @end $5F9814 }
 
-{ @routine $609208 SF_ShipStar }
+{ @routine $5F98B4 SF_ShipStar }
 procedure SF_ShipStar(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -1674,17 +1669,17 @@ begin
   Ship := TShip(av[1].AsDword);
   av[0].AsDword := Cardinal(Ship.CurrentStar);
 end;
-{ @end $609208 }
+{ @end $5F98B4 }
 
-{ @routine $609278 SF_StarToCon }
+{ @routine $5F9924 SF_StarToCon }
 procedure SF_StarToCon(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script StarToCon');
   av[0].AsDword := Cardinal(TStar(av[1].AsDword).Constellation);
 end;
-{ @end $609278 }
+{ @end $5F9924 }
 
-{ @routine $6092E8 SF_ConNear }
+{ @routine $5F9994 SF_ConNear }
 procedure SF_ConNear(av: array of TVarEC; code: TCodeEC);
 var
   I, Count, J, ArgCount: Integer;
@@ -1709,9 +1704,9 @@ begin
   end;
   av[0].AsInteger := 0;
 end;
-{ @end $6092E8 }
+{ @end $5F9994 }
 
-{ @routine $6093C4 SF_ConStars }
+{ @routine $5F9A70 SF_ConStars }
 procedure SF_ConStars(av: array of TVarEC; code: TCodeEC);
 var
   Constellation: TConstellation;
@@ -1720,9 +1715,9 @@ begin
   Constellation := TConstellation(av[1].AsDword);
   av[0].AsInteger := Constellation.Stars.Count;
 end;
-{ @end $6093C4 }
+{ @end $5F9A70 }
 
-{ @routine $609434 SF_ConStar }
+{ @routine $5F9AE0 SF_ConStar }
 procedure SF_ConStar(av: array of TVarEC; code: TCodeEC);
 var
   Constellation: TConstellation;
@@ -1734,16 +1729,16 @@ begin
   if (Index < 0) or (Index >= Constellation.Stars.Count) then av[0].AsDword := 0
   else av[0].AsDword := Cardinal(Constellation.Stars[Index]);
 end;
-{ @end $609434 }
+{ @end $5F9AE0 }
 
-{ @routine $6094D4 SF_GalaxyStars }
+{ @routine $5F9B80 SF_GalaxyStars }
 procedure SF_GalaxyStars(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Galaxy.Stars.Count;
 end;
-{ @end $6094D4 }
+{ @end $5F9B80 }
 
-{ @routine $609508 SF_GalaxyStar }
+{ @routine $5F9BB4 SF_GalaxyStar }
 procedure SF_GalaxyStar(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -1753,9 +1748,9 @@ begin
   if (Index < 0) or (Index >= Galaxy.Stars.Count) then av[0].AsDword := 0
   else av[0].AsDword := Cardinal(Galaxy.Stars[Index]);
 end;
-{ @end $609508 }
+{ @end $5F9BB4 }
 
-{ @routine $6095A8 SF_StarAngleBetween }
+{ @routine $5F9C54 SF_StarAngleBetween }
 procedure SF_StarAngleBetween(av: array of TVarEC; code: TCodeEC);
 var
   Star1, CenterStar, Star2: TStar;
@@ -1772,9 +1767,9 @@ begin
   if (Angle >= MinAngle) and (Angle <= MaxAngle) then av[0].AsInteger := 1
   else av[0].AsInteger := 0;
 end;
-{ @end $6095A8 }
+{ @end $5F9C54 }
 
-{ @routine $6096AC SF_FindPlanet }
+{ @routine $5F9D58 SF_FindPlanet }
 procedure SF_FindPlanet(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -1822,9 +1817,9 @@ begin
   av[0].AsDword := Cardinal(Planets[I]);
   Planets.Free;
 end;
-{ @end $6096AC }
+{ @end $5F9D58 }
 
-{ @routine $609A34 SF_ShipCanJump }
+{ @routine $5FA0E0 SF_ShipCanJump }
 procedure SF_ShipCanJump(av: array of TVarEC; code: TCodeEC);
 var
   FromStar, ToStar: TStar;
@@ -1860,27 +1855,27 @@ begin
   end;
   av[0].AsInteger := 1;
 end;
-{ @end $609A34 }
+{ @end $5FA0E0 }
 
-{ @routine $609B80 SF_ShipInStar }
+{ @routine $5FA22C SF_ShipInStar }
 procedure SF_ShipInStar(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 2 then raise Exception.Create('Error.Script ShipInStar');
   if (av[1].AsDword <> 0) and (TShip(av[1].AsDword).CurrentStar = TStar(av[2].AsDword)) then av[0].AsInteger := 1
   else av[0].AsInteger := 0;
 end;
-{ @end $609B80 }
+{ @end $5FA22C }
 
-{ @routine $609C18 SF_ShipInPlanet }
+{ @routine $5FA2C4 SF_ShipInPlanet }
 procedure SF_ShipInPlanet(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 2 then raise Exception.Create('Error.Script ShipInPlanet');
   if TShip(av[1].AsDword).CurrentPlanet = TPlanet(av[2].AsDword) then av[0].AsInteger := 1
   else av[0].AsInteger := 0;
 end;
-{ @end $609C18 }
+{ @end $5FA2C4 }
 
-{ @routine $609CA8 SF_ShipStatistic }
+{ @routine $5FA354 SF_ShipStatistic }
 procedure SF_ShipStatistic(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -1989,18 +1984,18 @@ begin
   else raise Exception.Create('Error.Script ShipStatistic');
   end;
 end;
-{ @end $609CA8 }
+{ @end $5FA354 }
 
-{ @routine $60A0F8 SF_PlayerDominatorStatistic }
+{ @routine $5FA7A4 SF_PlayerDominatorStatistic }
 procedure SF_PlayerDominatorStatistic(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script PlayerDominatorStatistic');
   av[0].AsInteger := GetPlayer.DominatorKillsByType[TDominatorKind(av[1].AsInteger)];
   if High(av) > 1 then GetPlayer.DominatorKillsByType[TDominatorKind(av[1].AsInteger)] := av[2].AsInteger;
 end;
-{ @end $60A0F8 }
+{ @end $5FA7A4 }
 
-{ @routine $60A1B4 SF_ShipMoney }
+{ @routine $5FA860 SF_ShipMoney }
 procedure SF_ShipMoney(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -2010,9 +2005,9 @@ begin
   av[0].AsInteger := Ship.Money;
   if High(av) >= 2 then Ship.SetMoney(Max(0, av[2].AsInteger));
 end;
-{ @end $60A1B4 }
+{ @end $5FA860 }
 
-{ @routine $60A248 SF_ShipFuel }
+{ @routine $5FA8F4 SF_ShipFuel }
 procedure SF_ShipFuel(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -2027,9 +2022,9 @@ begin
     if Ship.GetFuelTanks.Fuel < 0 then Ship.GetFuelTanks.Fuel := 0;
   end;
 end;
-{ @end $60A248 }
+{ @end $5FA8F4 }
 
-{ @routine $60A31C SF_ShipFuelLow }
+{ @routine $5FA9C8 SF_ShipFuelLow }
 procedure SF_ShipFuelLow(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -2040,9 +2035,9 @@ begin
   else if Ship.GetFuelTanks.Fuel < Ship.GetFuelTanks.Capacity then av[0].AsInteger := 1
   else av[0].AsInteger := 0;
 end;
-{ @end $60A31C }
+{ @end $5FA9C8 }
 
-{ @routine $60A3D4 SF_ShipStrengthInBestRanger }
+{ @routine $5FAA80 SF_ShipStrengthInBestRanger }
 procedure SF_ShipStrengthInBestRanger(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -2051,9 +2046,9 @@ begin
   Ship := TShip(av[1].AsDword);
   av[0].AsFloat := Ship.StrengthInBestRanger;
 end;
-{ @end $60A3D4 }
+{ @end $5FAA80 }
 
-{ @routine $60A45C SF_ShipStrengthInAverageRanger }
+{ @routine $5FAB08 SF_ShipStrengthInAverageRanger }
 procedure SF_ShipStrengthInAverageRanger(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -2062,9 +2057,9 @@ begin
   Ship := TShip(av[1].AsDword);
   av[0].AsFloat := Ship.Strength / Galaxy.AverageRangerStrength;
 end;
-{ @end $60A45C }
+{ @end $5FAB08 }
 
-{ @routine $60A4E4 SF_ChanceToWin }
+{ @routine $5FAB90 SF_ChanceToWin }
 procedure SF_ChanceToWin(av: array of TVarEC; code: TCodeEC);
 var
   Ship, Target: TShip;
@@ -2075,9 +2070,9 @@ begin
   if (High(av) > 2) and (av[3].AsInteger <> 0) then av[0].AsFloat := Ship.ChanceToWin(Target)
   else av[0].AsInteger := Ship.GetWinChancePercent(Target);
 end;
-{ @end $60A4E4 }
+{ @end $5FAB90 }
 
-{ @routine $60A5A0 SF_RangerStatus }
+{ @routine $5FAC4C SF_RangerStatus }
 procedure SF_RangerStatus(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -2095,9 +2090,9 @@ begin
   if not (Obj is TRanger) then raise Exception.Create('Error.Script RangerStatus 2');
   av[0].AsInteger := Ord((Obj as TRanger).GetDominantCareer);
 end;
-{ @end $60A5A0 }
+{ @end $5FAC4C }
 
-{ @routine $60A874 SF_RangerPlaceInRating }
+{ @routine $5FAF20 SF_RangerPlaceInRating }
 procedure SF_RangerPlaceInRating(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -2107,9 +2102,9 @@ begin
   if not (Obj is TRanger) then raise Exception.Create('Error.Script RangerPlaceInRating 2');
   av[0].AsInteger := (Obj as TRanger).PlaceInRating;
 end;
-{ @end $60A874 }
+{ @end $5FAF20 }
 
-{ @routine $60A954 SF_RangerExcludedFromRating }
+{ @routine $5FB000 SF_RangerExcludedFromRating }
 procedure SF_RangerExcludedFromRating(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -2129,9 +2124,9 @@ begin
     if Galaxy.EminentCareerShips[career_warrior] = Ranger then Galaxy.EminentCareerShips[career_warrior] := nil;
   end;
 end;
-{ @end $60A954 }
+{ @end $5FB000 }
 
-{ @routine $60AAA4 SF_ShipFind }
+{ @routine $5FB150 SF_ShipFind }
 procedure SF_ShipFind(av: array of TVarEC; code: TCodeEC);
 var
   Kind: TShipType;
@@ -2154,9 +2149,9 @@ begin
     end;
   end;
 end;
-{ @end $60AAA4 }
+{ @end $5FB150 }
 
-{ @routine $60AB64 SF_ShipDestroy }
+{ @routine $5FB210 SF_ShipDestroy }
 procedure SF_ShipDestroy(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script ShipDestroy');
@@ -2170,9 +2165,9 @@ begin
   if High(av) <= 1 then TShip(av[1].AsDword).DestroyQueued := True
   else if av[2].AsInteger >= 0 then TShip(av[1].AsDword).DestroyQueued := Boolean(av[2].AsInteger);
 end;
-{ @end $60AB64 }
+{ @end $5FB210 }
 
-{ @routine $60AC30 SF_ShipDestroyType }
+{ @routine $5FB2DC SF_ShipDestroyType }
 procedure SF_ShipDestroyType(av: array of TVarEC; code: TCodeEC);
 var
   I, J: Integer;
@@ -2193,9 +2188,9 @@ begin
     end;
   end;
 end;
-{ @end $60AC30 }
+{ @end $5FB2DC }
 
-{ @routine $60AD34 SF_ItemDestroy }
+{ @routine $5FB3E0 SF_ItemDestroy }
 procedure SF_ItemDestroy(av: array of TVarEC; code: TCodeEC);
 var
   Item: TItem;
@@ -2212,16 +2207,16 @@ begin
     if High(av) > 1 then Item.DestroyFlag := av[2].AsInteger;
   end;
 end;
-{ @end $60AD34 }
+{ @end $5FB3E0 }
 
-{ @routine $60ADF0 SF_RangersCapital }
+{ @routine $5FB49C SF_RangersCapital }
 procedure SF_RangersCapital(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Galaxy.AverageRangerCapital;
 end;
-{ @end $60ADF0 }
+{ @end $5FB49C }
 
-{ @routine $60AE20 SF_GroupToShip }
+{ @routine $5FB4CC SF_GroupToShip }
 procedure SF_GroupToShip(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
@@ -2248,9 +2243,9 @@ begin
   end;
   av[0].AsDword := Cardinal(Ship);
 end;
-{ @end $60AE20 }
+{ @end $5FB4CC }
 
-{ @routine $60AEF4 SF_OrderJump }
+{ @routine $5FB5A0 SF_OrderJump }
 procedure SF_OrderJump(av: array of TVarEC; code: TCodeEC);
 var
   Absolute: Boolean;
@@ -2274,9 +2269,9 @@ begin
     StarMapScreen.BuildShipPathOverlay(Ship, False, '');
   end;
 end;
-{ @end $60AEF4 }
+{ @end $5FB5A0 }
 
-{ @routine $60B128 SF_OrderLanding }
+{ @routine $5FB7D4 SF_OrderLanding }
 procedure SF_OrderLanding(av: array of TVarEC; code: TCodeEC);
 var
   Absolute: Boolean;
@@ -2299,9 +2294,9 @@ begin
     StarMapScreen.BuildShipPathOverlay(Ship, False, '');
   end;
 end;
-{ @end $60B128 }
+{ @end $5FB7D4 }
 
-{ @routine $60B238 SF_IsPlayer }
+{ @routine $5FB8E4 SF_IsPlayer }
 procedure SF_IsPlayer(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -2310,9 +2305,9 @@ begin
   Ship := TShip(av[1].AsDword);
   av[0].AsInteger := Ord(GetPlayer = Ship);
 end;
-{ @end $60B238 }
+{ @end $5FB8E4 }
 
-{ @routine $60B2B4 SF_GroupCount }
+{ @routine $5FB960 SF_GroupCount }
 procedure SF_GroupCount(av: array of TVarEC; code: TCodeEC);
 var
   Binding: TScriptShip;
@@ -2329,9 +2324,9 @@ begin
   end;
   av[0].AsInteger := Count;
 end;
-{ @end $60B2B4 }
+{ @end $5FB960 }
 
-{ @routine $60B36C SF_GroupIn }
+{ @routine $5FBA18 SF_GroupIn }
 procedure SF_GroupIn(av: array of TVarEC; code: TCodeEC);
 var
   GroupIndex: Integer;
@@ -2443,9 +2438,9 @@ begin
   end;
   av[0].AsInteger := Ord(Found);
 end;
-{ @end $60B36C }
+{ @end $5FBA18 }
 
-{ @routine $60B6C8 SF_CountIn }
+{ @routine $5FBD74 SF_CountIn }
 procedure SF_CountIn(av: array of TVarEC; code: TCodeEC);
 var
   GroupIndex: Integer;
@@ -2528,9 +2523,9 @@ begin
   end;
   av[0].AsInteger := FoundCount;
 end;
-{ @end $60B6C8 }
+{ @end $5FBD74 }
 
-{ @routine $60BA64 SF_NearestGroup }
+{ @routine $5FC110 SF_NearestGroup }
 procedure SF_NearestGroup(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -2562,9 +2557,9 @@ begin
   end;
   av[0].AsInteger := GroupIndex;
 end;
-{ @end $60BA64 }
+{ @end $5FC110 }
 
-{ @routine $60BBB0 SF_ChangeState }
+{ @routine $5FC25C SF_ChangeState }
 procedure SF_ChangeState(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -2586,9 +2581,9 @@ begin
   CurrentScript.ChangeState(GetScriptShipBindingForContext(Ship, CurrentScript), Index);
   ScriptUnSnap(Snapshot);
 end;
-{ @end $60BBB0 }
+{ @end $5FC25C }
 
-{ @routine $60BD94 SF_StarAngle }
+{ @routine $5FC440 SF_StarAngle }
 procedure SF_StarAngle(av: array of TVarEC; code: TCodeEC);
 var
   First, Second: TStar;
@@ -2598,17 +2593,17 @@ begin
   Second := TStar(av[2].AsDword);
   av[0].AsFloat := PointBearingDegrees(First.Position, Second.Position);
 end;
-{ @end $60BD94 }
+{ @end $5FC440 }
 
-{ @routine $60BE20 SF_NewsAdd }
+{ @routine $5FC4CC SF_NewsAdd }
 procedure SF_NewsAdd(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script NewsAdd');
   AddOrUpdatePlayerBubble(message_galaxy_news, Galaxy.CurrentTurn, av[1].AsString, '');
 end;
-{ @end $60BE20 }
+{ @end $5FC4CC }
 
-{ @routine $60BECC SF_MsgAdd }
+{ @routine $5FC578 SF_MsgAdd }
 procedure SF_MsgAdd(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -2637,9 +2632,9 @@ begin
     av[0].AsInteger := 1;
   end;
 end;
-{ @end $60BECC }
+{ @end $5FC578 }
 
-{ @routine $60C018 SF_Ether }
+{ @routine $5FC6C4 SF_Ether }
 procedure SF_Ether(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -2695,9 +2690,9 @@ begin
     av[0].AsInteger := 1;
   end;
 end;
-{ @end $60C018 }
+{ @end $5FC6C4 }
 
-{ @routine $60C36C SF_CustomEther }
+{ @routine $5FCA18 SF_CustomEther }
 procedure SF_CustomEther(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -2754,25 +2749,25 @@ begin
     av[0].AsInteger := 1;
   end;
 end;
-{ @end $60C36C }
+{ @end $5FCA18 }
 
-{ @routine $60C6D8 SF_EtherDelete }
+{ @routine $5FCD84 SF_EtherDelete }
 procedure SF_EtherDelete(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script EtherDelete');
   RemovePlayerBubbleByKey(av[1].AsString);
 end;
-{ @end $60C6D8 }
+{ @end $5FCD84 }
 
-{ @routine $60C778 SF_EtherIdAdd }
+{ @routine $5FCE24 SF_EtherIdAdd }
 procedure SF_EtherIdAdd(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script EtherIdAdd');
   CurrentScript.EtherIds.Add(av[1].AsString);
 end;
-{ @end $60C778 }
+{ @end $5FCE24 }
 
-{ @routine $60C820 SF_EtherIdDelete }
+{ @routine $5FCECC SF_EtherIdDelete }
 procedure SF_EtherIdDelete(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -2785,9 +2780,9 @@ begin
     CurrentScript.EtherIds.Delete(Index);
   end;
 end;
-{ @end $60C820 }
+{ @end $5FCECC }
 
-{ @routine $60C8E4 SF_EtherState }
+{ @routine $5FCF90 SF_EtherState }
 procedure SF_EtherState(av: array of TVarEC; code: TCodeEC);
 var
   MessageEntry: TMessagePlayer;
@@ -2796,9 +2791,9 @@ begin
   MessageEntry := FindPlayerBubbleByKey(av[1].AsString, False);
   if MessageEntry = nil then av[0].AsInteger := -1 else av[0].AsInteger := Ord(MessageEntry.Kind);
 end;
-{ @end $60C8E4 }
+{ @end $5FCF90 }
 
-{ @routine $60C99C SF_ConChangeRelationToRanger }
+{ @routine $5FD048 SF_ConChangeRelationToRanger }
 procedure SF_ConChangeRelationToRanger(av: array of TVarEC; code: TCodeEC);
 var
   Ranger: TRanger;
@@ -2824,9 +2819,9 @@ begin
     end;
   end;
 end;
-{ @end $60C99C }
+{ @end $5FD048 }
 
-{ @routine $60CA94 SF_GetData }
+{ @routine $5FD140 SF_GetData }
 procedure SF_GetData(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -2844,9 +2839,9 @@ begin
     av[0].AsDword := GetScriptShipBindingForContext(Ship, CurrentScript).Data[Index]
   else av[0].AsDword := TScriptShip(Ship.ScriptShip).Data[Index];
 end;
-{ @end $60CA94 }
+{ @end $5FD140 }
 
-{ @routine $60CB30 SF_SetData }
+{ @routine $5FD1DC SF_SetData }
 procedure SF_SetData(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -2865,18 +2860,18 @@ begin
     GetScriptShipBindingForContext(Ship, CurrentScript).Data[Index] := av[1].AsDword
   else TScriptShip(Ship.ScriptShip).Data[Index] := av[1].AsDword;
 end;
-{ @end $60CB30 }
+{ @end $5FD1DC }
 
-{ @routine $60CC0C SF_ShipData }
+{ @routine $5FD2B8 SF_ShipData }
 procedure SF_ShipData(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsDword := GetScriptShipBindingForContext(CurrentScript.CurrentShip, CurrentScript).Data[0];
   if High(av) >= 1 then
     GetScriptShipBindingForContext(CurrentScript.CurrentShip, CurrentScript).Data[0] := av[1].AsDword;
 end;
-{ @end $60CC0C }
+{ @end $5FD2B8 }
 
-{ @routine $60CC7C SF_Format }
+{ @routine $5FD328 SF_Format }
 procedure SF_Format(av: array of TVarEC; code: TCodeEC);
 var
   Text, Color: WideString;
@@ -2904,17 +2899,17 @@ begin
     Text := ReplaceAllWideString(Text, av[2 + I * 2].AsString, WrapTextInColor(av[2 + I * 2 + 1].AsString, Color));
   av[0].AsString := Text;
 end;
-{ @end $60CC7C }
+{ @end $5FD328 }
 
-{ @routine $60CF40 SF_DeleteTags }
+{ @routine $5FD5EC SF_DeleteTags }
 procedure SF_DeleteTags(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script DeleteTags');
   av[0].AsString := RemoveTextTagsW(av[1].AsString);
 end;
-{ @end $60CF40 }
+{ @end $5FD5EC }
 
-{ @routine $60CFF0 SF_Dialog }
+{ @routine $5FD69C SF_Dialog }
 procedure SF_Dialog(av: array of TVarEC; code: TCodeEC);
 var
   I, Count, J, ShipCount: Integer;
@@ -3012,9 +3007,9 @@ begin
     end;
   end;
 end;
-{ @end $60CFF0 }
+{ @end $5FD69C }
 
-{ @routine $60D39C SF_DText }
+{ @routine $5FDA48 SF_DText }
 procedure SF_DText(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script DText');
@@ -3025,9 +3020,9 @@ begin
   else
     GovernmentScreen.DialogText := ReplaceAllWideString(ReplaceAllWideString(av[1].AsString, '<clr>', TextHighlightColorTag), '<clrEnd>', EndColorTag);
 end;
-{ @end $60D39C }
+{ @end $5FDA48 }
 
-{ @routine $60D5A4 SF_DAddText }
+{ @routine $5FDC50 SF_DAddText }
 procedure SF_DAddText(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script DAddText');
@@ -3038,17 +3033,17 @@ begin
   else
     GovernmentScreen.DialogText := GovernmentScreen.DialogText + ReplaceAllWideString(ReplaceAllWideString(av[1].AsString, '<clr>', TextHighlightColorTag), '<clrEnd>', EndColorTag);
 end;
-{ @end $60D5A4 }
+{ @end $5FDC50 }
 
-{ @routine $60D7C0 SF_DAdd }
+{ @routine $5FDE6C SF_DAdd }
 procedure SF_DAdd(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script DAdd');
   CurrentScript.BuildDialogAnswer(av[1].AsInteger);
 end;
-{ @end $60D7C0 }
+{ @end $5FDE6C }
 
-{ @routine $60D830 SF_DAnswer }
+{ @routine $5FDEDC SF_DAnswer }
 procedure SF_DAnswer(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
@@ -3281,24 +3276,24 @@ begin
       GovernmentScreen.AddChoice('- ' + av[1].AsString, CurrentScript.CurrentAnswer, GovernmentScreen.RunScriptAnswer);
   end;
 end;
-{ @end $60D830 }
+{ @end $5FDEDC }
 
-{ @routine $60F890 SF_DChange }
+{ @routine $5FFF3C SF_DChange }
 procedure SF_DChange(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script DChange');
   ScriptDialogIndex := av[1].AsInteger;
 end;
-{ @end $60F890 }
+{ @end $5FFF3C }
 
-{ @routine $60F8FC SF_Player }
+{ @routine $5FFFA8 SF_Player }
 procedure SF_Player(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsDword := Cardinal(GetPlayer);
 end;
-{ @end $60F8FC }
+{ @end $5FFFA8 }
 
-{ @routine $60F92C SF_ItemExist }
+{ @routine $5FFFD8 SF_ItemExist }
 procedure SF_ItemExist(av: array of TVarEC; code: TCodeEC);
 var
   Item: TScriptItem;
@@ -3307,9 +3302,9 @@ begin
   Item := TScriptItem(av[1].AsDword);
   if Item.Item = nil then av[0].AsInteger := 0 else av[0].AsInteger := 1;
 end;
-{ @end $60F92C }
+{ @end $5FFFD8 }
 
-{ @routine $60F9AC SF_ItemIn }
+{ @routine $600058 SF_ItemIn }
 procedure SF_ItemIn(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -3366,9 +3361,9 @@ begin
     else if Planet.EquipmentShop.IndexOf(Item) < 0 then av[0].AsInteger := 0 else av[0].AsInteger := 1;
   end;
 end;
-{ @end $60F9AC }
+{ @end $600058 }
 
-{ @routine $60FC38 SF_ItemCount }
+{ @routine $6002E4 SF_ItemCount }
 procedure SF_ItemCount(av: array of TVarEC; code: TCodeEC);
 var
   Kind: TItemType;
@@ -3385,9 +3380,9 @@ begin
     if TItem(Ship.Artefacts[I]).ItemType = Kind then Inc(Count);
   av[0].AsInteger := Count;
 end;
-{ @end $60FC38 }
+{ @end $6002E4 }
 
-{ @routine $60FD28 SF_DecayGoods }
+{ @routine $6003D4 SF_DecayGoods }
 procedure SF_DecayGoods(av: array of TVarEC; code: TCodeEC);
 var
   Kind: TGoodsIndex;
@@ -3398,9 +3393,9 @@ begin
   Obj := TObject(av[1].AsDword);
   if Obj is TPlanet then (Obj as TPlanet).ForceGoodsScarcity(True, [Kind]);
 end;
-{ @end $60FD28 }
+{ @end $6003D4 }
 
-{ @routine $60FDD4 SF_UpsurgeGoods }
+{ @routine $600480 SF_UpsurgeGoods }
 procedure SF_UpsurgeGoods(av: array of TVarEC; code: TCodeEC);
 var
   Kind: TGoodsIndex;
@@ -3409,9 +3404,9 @@ begin
   Kind := av[2].AsInteger;
   TPlanet(av[1].AsDword).ForceGoodsSurplus(True, [Kind]);
 end;
-{ @end $60FDD4 }
+{ @end $600480 }
 
-{ @routine $60FE60 SF_GoodsAdd }
+{ @routine $60050C SF_GoodsAdd }
 procedure SF_GoodsAdd(av: array of TVarEC; code: TCodeEC);
 var
   Kind: TGoodsIndex;
@@ -3439,9 +3434,9 @@ begin
       av[0].AsInteger := Count;
     end;
 end;
-{ @end $60FE60 }
+{ @end $60050C }
 
-{ @routine $60FF68 SF_GoodsCount }
+{ @routine $600614 SF_GoodsCount }
 procedure SF_GoodsCount(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3452,9 +3447,9 @@ begin
   Kind := av[2].AsInteger;
   av[0].AsInteger := Ship.CargoGoods[Kind].Count;
 end;
-{ @end $60FF68 }
+{ @end $600614 }
 
-{ @routine $60FFE8 SF_GoodsCost }
+{ @routine $600694 SF_GoodsCost }
 procedure SF_GoodsCost(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3465,9 +3460,9 @@ begin
   Kind := av[2].AsInteger;
   av[0].AsInteger := Ship.CargoGoods[Kind].TotalCost;
 end;
-{ @end $60FFE8 }
+{ @end $600694 }
 
-{ @routine $610068 SF_GoodsRuinsForBuy }
+{ @routine $600714 SF_GoodsRuinsForBuy }
 procedure SF_GoodsRuinsForBuy(av: array of TVarEC; code: TCodeEC);
 var
   Kind: TGoodsIndex;
@@ -3476,9 +3471,9 @@ begin
   Kind := av[2].AsInteger;
   TRuins(av[1].AsDword).ForceGoodsForSale([Kind]);
 end;
-{ @end $610068 }
+{ @end $600714 }
 
-{ @routine $6100FC SF_ShipGoods }
+{ @routine $6007A8 SF_ShipGoods }
 procedure SF_ShipGoods(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3496,9 +3491,9 @@ begin
   Inc(Ship.CargoGoods[Kind].Count, Quantity);
   Inc(Ship.CargoGoods[Kind].TotalCost, Cost);
 end;
-{ @end $6100FC }
+{ @end $6007A8 }
 
-{ @routine $610218 SF_ShipGoodsIllegalOnPlanet }
+{ @routine $6008C4 SF_ShipGoodsIllegalOnPlanet }
 procedure SF_ShipGoodsIllegalOnPlanet(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3516,9 +3511,9 @@ begin
     else if (Kind in [Ord(item_food), Ord(item_medicine)]) and Ship.IsHealthEffectActive(disease_new_molizone) then av[0].AsInteger := 1;
   end;
 end;
-{ @end $610218 }
+{ @end $6008C4 }
 
-{ @routine $610318 SF_GoodsDrop }
+{ @routine $6009C4 SF_GoodsDrop }
 procedure SF_GoodsDrop(av: array of TVarEC; code: TCodeEC);
 var
   Kind: TGoodsIndex;
@@ -3568,9 +3563,9 @@ begin
   end;
   av[0].AsInteger := 1;
 end;
-{ @end $610318 }
+{ @end $6009C4 }
 
-{ @routine $61054C SF_UselessItemCreate }
+{ @routine $600BF8 SF_UselessItemCreate }
 procedure SF_UselessItemCreate(av: array of TVarEC; code: TCodeEC);
 var
   Item: TItem;
@@ -3593,9 +3588,9 @@ begin
   Item.Position.X := Item.Position.X + Sin(Angle) * Place.Radius;
   Item.Position.Y := Item.Position.Y - Cos(Angle) * Place.Radius;
 end;
-{ @end $61054C }
+{ @end $600BF8 }
 
-{ @routine $610740 SF_GoodsSellPrice }
+{ @routine $600DEC SF_GoodsSellPrice }
 procedure SF_GoodsSellPrice(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -3612,9 +3607,9 @@ begin
     else TPlanet(Obj).Goods[Kind].BaseSalePrice := av[3].AsInteger;
   end;
 end;
-{ @end $610740 }
+{ @end $600DEC }
 
-{ @routine $610838 SF_GoodsBuyPrice }
+{ @routine $600EE4 SF_GoodsBuyPrice }
 procedure SF_GoodsBuyPrice(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -3631,9 +3626,9 @@ begin
     else TPlanet(Obj).Goods[Kind].PurchasePrice := av[3].AsInteger;
   end;
 end;
-{ @end $610838 }
+{ @end $600EE4 }
 
-{ @routine $610930 SF_CountTurn }
+{ @routine $600FDC SF_CountTurn }
 procedure SF_CountTurn(av: array of TVarEC; code: TCodeEC);
 var
   Ship, OtherShip: TShip;
@@ -3719,17 +3714,17 @@ begin
   end;
   av[0].AsInteger := Turns;
 end;
-{ @end $610930 }
+{ @end $600FDC }
 
-{ @routine $610D0C SF_ShipSetBad }
+{ @routine $6013B8 SF_ShipSetBad }
 procedure SF_ShipSetBad(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 2 then raise Exception.Create('Error.Script ShipSetBad');
   if av[1].AsDword <> 0 then TShip(av[1].AsDword).EnemyShip := TShip(av[2].AsDword);
 end;
-{ @end $610D0C }
+{ @end $6013B8 }
 
-{ @routine $610D90 SF_GroupSetBad }
+{ @routine $60143C SF_GroupSetBad }
 procedure SF_GroupSetBad(av: array of TVarEC; code: TCodeEC);
 var
   GroupIndex, I, Count: Integer;
@@ -3744,9 +3739,9 @@ begin
     if Binding.GroupIndex = GroupIndex then Binding.Ship.EnemyShip := TShip(av[2].AsDword);
   end;
 end;
-{ @end $610D90 }
+{ @end $60143C }
 
-{ @routine $610E50 SF_ShipSetPartner }
+{ @routine $6014FC SF_ShipSetPartner }
 procedure SF_ShipSetPartner(av: array of TVarEC; code: TCodeEC);
 var
   Ship, Partner: TShip;
@@ -3762,9 +3757,9 @@ begin
   Ship.PartnerShip := Partner;
   Ship.PartnershipDaysRemaining := av[3].AsInteger;
 end;
-{ @end $610E50 }
+{ @end $6014FC }
 
-{ @routine $610F30 SF_ShipJoin }
+{ @routine $6015DC SF_ShipJoin }
 procedure SF_ShipJoin(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3812,9 +3807,9 @@ begin
   if StateIndex >= 0 then CurrentScript.ChangeState(Binding, StateIndex);
   ScriptUnSnap(Snapshot);
 end;
-{ @end $610F30 }
+{ @end $6015DC }
 
-{ @routine $611334 SF_ShipOut }
+{ @routine $6019E0 SF_ShipOut }
 procedure SF_ShipOut(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3825,16 +3820,16 @@ begin
   if Ship = GetPlayer then CurrentScript.UnbindShip(Ship)
   else if Ship.ScriptShip <> nil then TScriptShip(Ship.ScriptShip).Script.UnbindShip(Ship);
 end;
-{ @end $611334 }
+{ @end $6019E0 }
 
-{ @routine $6113A0 SF_AllShipOut }
+{ @routine $601A4C SF_AllShipOut }
 procedure SF_AllShipOut(av: array of TVarEC; code: TCodeEC);
 begin
   CurrentScript.ClearShipBindings;
 end;
-{ @end $6113A0 }
+{ @end $601A4C }
 
-{ @routine $6113CC SF_ShipInScript }
+{ @routine $601A78 SF_ShipInScript }
 procedure SF_ShipInScript(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script ShipInScript');
@@ -3843,9 +3838,9 @@ begin
     av[0].AsInteger := 1
   else av[0].AsInteger := 0;
 end;
-{ @end $6113CC }
+{ @end $601A78 }
 
-{ @routine $611478 SF_ShipInGameEvent }
+{ @routine $601B24 SF_ShipInGameEvent }
 procedure SF_ShipInGameEvent(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3856,9 +3851,9 @@ begin
   if (Ship is TWarrior) and ((Ship as TWarrior).LiberationGroup <> nil) then av[0].AsInteger := 1;
   if (Ship is TRuins) and ((Ship as TRuins).FlyToStar <> nil) then av[0].AsInteger := 1;
 end;
-{ @end $611478 }
+{ @end $601B24 }
 
-{ @routine $611554 SF_ShipInCurScript }
+{ @routine $601C00 SF_ShipInCurScript }
 procedure SF_ShipInCurScript(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script ShipInCurScript');
@@ -3867,18 +3862,18 @@ begin
     av[0].AsInteger := 1
   else av[0].AsInteger := 0;
 end;
-{ @end $611554 }
+{ @end $601C00 }
 
-{ @routine $611604 SF_ShipInNormalSpace }
+{ @routine $601CB0 SF_ShipInNormalSpace }
 procedure SF_ShipInNormalSpace(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script ShipInNormalSpace');
   if (av[1].AsDword <> 0) and TShip(av[1].AsDword).InNormalSpace then av[0].AsInteger := 1
   else av[0].AsInteger := 0;
 end;
-{ @end $611604 }
+{ @end $601CB0 }
 
-{ @routine $61169C SF_ShipInHole }
+{ @routine $601D48 SF_ShipInHole }
 procedure SF_ShipInHole(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3890,9 +3885,9 @@ begin
   if Ship.InHyperspace and (Ship.Order = order_black_hole) then av[0].AsInteger := 1
   else av[0].AsInteger := 0;
 end;
-{ @end $61169C }
+{ @end $601D48 }
 
-{ @routine $61174C SF_ShipIsTakeoff }
+{ @routine $601DF8 SF_ShipIsTakeoff }
 procedure SF_ShipIsTakeoff(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3901,17 +3896,17 @@ begin
   Ship := TShip(av[1].AsDword);
   if Ship.Order = order_takeoff then av[0].AsInteger := 1 else av[0].AsInteger := 0;
 end;
-{ @end $61174C }
+{ @end $601DF8 }
 
-{ @routine $6117D4 SF_ShipCntWeapon }
+{ @routine $601E80 SF_ShipCntWeapon }
 procedure SF_ShipCntWeapon(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script ShipCntWeapon');
   av[0].AsInteger := TShip(av[1].AsDword).WeaponCount;
 end;
-{ @end $6117D4 }
+{ @end $601E80 }
 
-{ @routine $61184C SF_ShipWeapon }
+{ @routine $601EF8 SF_ShipWeapon }
 procedure SF_ShipWeapon(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3923,9 +3918,9 @@ begin
   if (I <= 0) or (Ship.WeaponCount < I) then av[0].AsDword := 0
   else av[0].AsDword := Cardinal(Ship.Weapons[I]);
 end;
-{ @end $61184C }
+{ @end $601EF8 }
 
-{ @routine $6118E4 SF_ShipEqInSlot }
+{ @routine $601F90 SF_ShipEqInSlot }
 procedure SF_ShipEqInSlot(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3943,9 +3938,9 @@ begin
     av[0].AsDword := Cardinal(Ship.FindEquippedItemInSlot(ItemType, SlotIndex));
   end;
 end;
-{ @end $6118E4 }
+{ @end $601F90 }
 
-{ @routine $6119AC SF_ArtefactTypeInUse }
+{ @routine $602058 SF_ArtefactTypeInUse }
 procedure SF_ArtefactTypeInUse(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3979,9 +3974,9 @@ begin
     av[0].AsInteger := Ship.CountActiveArtefacts(ItemType);
   end;
 end;
-{ @end $6119AC }
+{ @end $602058 }
 
-{ @routine $611B60 SF_ArtefactTypeBoosted }
+{ @routine $60220C SF_ArtefactTypeBoosted }
 procedure SF_ArtefactTypeBoosted(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -3994,9 +3989,9 @@ begin
   else ItemType := TItemType(av[2].AsInteger);
   av[0].AsInteger := Ord(Ship.CanBoostArtefact(ItemType, nil, False));
 end;
-{ @end $611B60 }
+{ @end $60220C }
 
-{ @routine $611C28 SF_ShipGroup }
+{ @routine $6022D4 SF_ShipGroup }
 procedure SF_ShipGroup(av: array of TVarEC; code: TCodeEC);
 var
   Binding: TScriptShip;
@@ -4006,17 +4001,17 @@ begin
   if Binding <> nil then av[0].AsInteger := Binding.GroupIndex
   else av[0].AsInteger := -1;
 end;
-{ @end $611C28 }
+{ @end $6022D4 }
 
-{ @routine $611CB4 SF_ShipSpeed }
+{ @routine $602360 SF_ShipSpeed }
 procedure SF_ShipSpeed(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script ShipSpeed');
   av[0].AsInteger := TShip(av[1].AsDword).Speed;
 end;
-{ @end $611CB4 }
+{ @end $602360 }
 
-{ @routine $611D24 SF_EnginePower }
+{ @routine $6023D0 SF_EnginePower }
 procedure SF_EnginePower(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -4036,33 +4031,33 @@ begin
   end
   else av[0].AsInteger := 0;
 end;
-{ @end $611D24 }
+{ @end $6023D0 }
 
-{ @routine $611E48 SF_ShipJump }
+{ @routine $6024F4 SF_ShipJump }
 procedure SF_ShipJump(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script ShipJump');
   av[0].AsInteger := TShip(av[1].AsDword).GetJumpRange;
 end;
-{ @end $611E48 }
+{ @end $6024F4 }
 
-{ @routine $611EBC SF_ShipArmor }
+{ @routine $602568 SF_ShipArmor }
 procedure SF_ShipArmor(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script ShipArmor');
   av[0].AsInteger := TShip(av[1].AsDword).GetArmor;
 end;
-{ @end $611EBC }
+{ @end $602568 }
 
-{ @routine $611F30 SF_ShipProtectability }
+{ @routine $6025DC SF_ShipProtectability }
 procedure SF_ShipProtectability(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script ShipProtectability');
   av[0].AsInteger := Round((1 - TShip(av[1].AsDword).GetDefenseDamageFactor) * 100);
 end;
-{ @end $611F30 }
+{ @end $6025DC }
 
-{ @routine $611FC4 SF_ShipDroidRepair }
+{ @routine $602670 SF_ShipDroidRepair }
 procedure SF_ShipDroidRepair(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -4072,25 +4067,25 @@ begin
   Ship := TShip(av[1].AsDword);
   if Ship.IsEquipmentUsable(Ship.GetRepairRobot) then av[0].AsInteger := Ship.CalculateRepairPoints(Ship.GetRepairRobot);
 end;
-{ @end $611FC4 }
+{ @end $602670 }
 
-{ @routine $612070 SF_ShipRadarRange }
+{ @routine $60271C SF_ShipRadarRange }
 procedure SF_ShipRadarRange(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script ShipRadarRange');
   av[0].AsInteger := TShip(av[1].AsDword).GetRadarRange;
 end;
-{ @end $612070 }
+{ @end $60271C }
 
-{ @routine $6120E8 SF_ShipScanerPower }
+{ @routine $602794 SF_ShipScanerPower }
 procedure SF_ShipScanerPower(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script ShipScanerPower');
   av[0].AsInteger := TShip(av[1].AsDword).GetScannerPower;
 end;
-{ @end $6120E8 }
+{ @end $602794 }
 
-{ @routine $612164 SF_ShipHookPower }
+{ @routine $602810 SF_ShipHookPower }
 procedure SF_ShipHookPower(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -4100,9 +4095,9 @@ begin
   Ship := TShip(av[1].AsDword);
   if Ship.IsEquipmentUsable(Ship.GetCargoHook) then av[0].AsInteger := Ship.CalculateCargoHookPower(Ship.GetCargoHook);
 end;
-{ @end $612164 }
+{ @end $602810 }
 
-{ @routine $61220C SF_ShipHookRange }
+{ @routine $6028B8 SF_ShipHookRange }
 procedure SF_ShipHookRange(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -4112,9 +4107,9 @@ begin
   Ship := TShip(av[1].AsDword);
   if Ship.IsEquipmentUsable(Ship.GetCargoHook) then av[0].AsInteger := Ship.GetCargoHookRange;
 end;
-{ @end $61220C }
+{ @end $6028B8 }
 
-{ @routine $6122A8 SF_ShipAverageDamage }
+{ @routine $602954 SF_ShipAverageDamage }
 procedure SF_ShipAverageDamage(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -4148,9 +4143,9 @@ begin
   end
   else av[0].AsInteger := Round((MinDamage + MaxDamage) * 0.5);
 end;
-{ @end $6122A8 }
+{ @end $602954 }
 
-{ @routine $612484 SF_ShipHealthFactor }
+{ @routine $602B30 SF_ShipHealthFactor }
 procedure SF_ShipHealthFactor(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -4208,9 +4203,9 @@ begin
   end;
   av[0].AsInteger := Remaining;
 end;
-{ @end $612484 }
+{ @end $602B30 }
 
-{ @routine $6126D8 SF_ShipHealthFactorStatus }
+{ @routine $602D84 SF_ShipHealthFactorStatus }
 procedure SF_ShipHealthFactorStatus(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -4231,17 +4226,17 @@ begin
   end
   else av[0].AsInteger := 0;
 end;
-{ @end $6126D8 }
+{ @end $602D84 }
 
-{ @routine $6127D8 SF_PlayerImmunity }
+{ @routine $602E84 SF_PlayerImmunity }
 procedure SF_PlayerImmunity(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.DiseaseImmunity;
   if High(av) >= 1 then GetPlayer.DiseaseImmunity := av[1].AsInteger;
 end;
-{ @end $6127D8 }
+{ @end $602E84 }
 
-{ @routine $612828 SF_ShipStatusEffect }
+{ @routine $602ED4 SF_ShipStatusEffect }
 procedure SF_ShipStatusEffect(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -4262,9 +4257,9 @@ begin
   if Strength > 0 then Ship.AddCombatStatusStrength(EffectType, Strength, Source)
   else if Strength < 0 then Ship.ReduceCombatStatusStrength(EffectType, -Strength);
 end;
-{ @end $612828 }
+{ @end $602ED4 }
 
-{ @routine $612958 SF_GroupIs }
+{ @routine $603004 SF_GroupIs }
 procedure SF_GroupIs(av: array of TVarEC; code: TCodeEC);
 var
   I, Count, GroupIndex: Integer;
@@ -4287,9 +4282,9 @@ begin
     end;
   av[0].AsInteger := 0;
 end;
-{ @end $612958 }
+{ @end $603004 }
 
-{ @routine $612A2C SF_StateIs }
+{ @routine $6030D8 SF_StateIs }
 procedure SF_StateIs(av: array of TVarEC; code: TCodeEC);
 var
   I, Count: Integer;
@@ -4318,9 +4313,9 @@ begin
     end;
   av[0].AsInteger := 0;
 end;
-{ @end $612A2C }
+{ @end $6030D8 }
 
-{ @routine $612B44 SF_Dist }
+{ @routine $6031F0 SF_Dist }
 procedure SF_Dist(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -4362,9 +4357,9 @@ begin
     av[0].AsInteger := Round(PointDistance(Point1, Point2));
   end;
 end;
-{ @end $612B44 }
+{ @end $6031F0 }
 
-{ @routine $612FB0 SF_Angle }
+{ @routine $60365C SF_Angle }
 procedure SF_Angle(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -4406,17 +4401,17 @@ begin
     av[0].AsInteger := Round(PointBearingDegrees(Point2, Point1));
   end;
 end;
-{ @end $612FB0 }
+{ @end $60365C }
 
-{ @routine $61341C SF_Dist2Star }
+{ @routine $603AC8 SF_Dist2Star }
 procedure SF_Dist2Star(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 2 then raise Exception.Create('Error.Script DistStar');
   av[0].AsFloat := PointDistanceSquared(TStar(av[1].AsDword).Position, TStar(av[2].AsDword).Position);
 end;
-{ @end $61341C }
+{ @end $603AC8 }
 
-{ @routine $6134A4 SF_BuyPirate }
+{ @routine $603B50 SF_BuyPirate }
 procedure SF_BuyPirate(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -4435,9 +4430,9 @@ begin
   Planet.IsMainPiratePlanet := WasMainPiratePlanet;
   av[0].AsDword := Cardinal(Ship);
 end;
-{ @end $6134A4 }
+{ @end $603B50 }
 
-{ @routine $613554 SF_BuyTransport }
+{ @routine $603C00 SF_BuyTransport }
 procedure SF_BuyTransport(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -4463,9 +4458,9 @@ begin
     av[0].AsDword := Cardinal(Ship);
   end;
 end;
-{ @end $613554 }
+{ @end $603C00 }
 
-{ @routine $613620 SF_Name }
+{ @routine $603CCC SF_Name }
 procedure SF_Name(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -4484,9 +4479,9 @@ begin
   else if Obj is TItem then av[0].AsString := TItem(Obj).GetDisplayName
   else av[0].AsString := 'NameError';
 end;
-{ @end $613620 }
+{ @end $603CCC }
 
-{ @routine $6137E8 SF_ShortName }
+{ @routine $603E94 SF_ShortName }
 procedure SF_ShortName(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -4504,41 +4499,41 @@ begin
   else if Obj is TItem then av[0].AsString := TItem(Obj).GetShortName
   else av[0].AsString := 'NameError';
 end;
-{ @end $6137E8 }
+{ @end $603E94 }
 
-{ @routine $613974 SF_FirstGiveMoney }
+{ @routine $604020 SF_FirstGiveMoney }
 procedure SF_FirstGiveMoney(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Round(300 * GalaxyDifficultyTuning[Galaxy.DifficultyLevels[1]].ArcadeRewardScale);
 end;
-{ @end $613974 }
+{ @end $604020 }
 
-{ @routine $6139CC SF_HaveProgramm }
+{ @routine $604078 SF_HaveProgramm }
 procedure SF_HaveProgramm(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script HaveProgramm');
   av[0].AsInteger := Ord(GetPlayer.HasProgram(TProgramIndex(av[1].AsDword)));
 end;
-{ @end $6139CC }
+{ @end $604078 }
 
-{ @routine $613A4C SF_GetProgramm }
+{ @routine $6040F8 SF_GetProgramm }
 procedure SF_GetProgramm(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script GetProgramm');
   av[0].AsInteger := GetPlayer.ProgramCounts[TProgramIndex(av[1].AsDword)];
 end;
-{ @end $613A4C }
+{ @end $6040F8 }
 
-{ @routine $613ACC SF_SetProgramm }
+{ @routine $604178 SF_SetProgramm }
 procedure SF_SetProgramm(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 2 then raise Exception.Create('Error.Script SetProgramm');
   av[0].AsInteger := Ord(GetPlayer.HasProgram(TProgramIndex(av[1].AsDword)));
   GetPlayer.ProgramCounts[TProgramIndex(av[1].AsDword)] := av[2].AsInteger;
 end;
-{ @end $613ACC }
+{ @end $604178 }
 
-{ @routine $613B70 SF_DomikProgramm }
+{ @routine $60421C SF_DomikProgramm }
 procedure SF_DomikProgramm(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TKling;
@@ -4563,9 +4558,9 @@ begin
     end;
   end;
 end;
-{ @end $613B70 }
+{ @end $60421C }
 
-{ @routine $613C5C SF_DomikProgrammDate }
+{ @routine $604308 SF_DomikProgrammDate }
 procedure SF_DomikProgrammDate(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TKling;
@@ -4575,9 +4570,9 @@ begin
   av[0].AsInteger := Ship.ActiveProgramAppliedTurn;
   if High(av) > 1 then Ship.ActiveProgramAppliedTurn := av[2].AsInteger;
 end;
-{ @end $613C5C }
+{ @end $604308 }
 
-{ @routine $613CF0 SF_HoleMamaCreate }
+{ @routine $60439C SF_HoleMamaCreate }
 procedure SF_HoleMamaCreate(av: array of TVarEC; code: TCodeEC);
 var
   Angle, Scale: Single;
@@ -4631,9 +4626,9 @@ begin
   PrimaryFilm.SetHoleState(0, Film, 1);
   PrimaryFilm.AttachObject(0, Film);
 end;
-{ @end $613CF0 }
+{ @end $60439C }
 
-{ @routine $614064 SF_HoleCreate }
+{ @routine $604710 SF_HoleCreate }
 procedure SF_HoleCreate(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -4672,58 +4667,58 @@ begin
   else if GetPlayer.InNormalSpace and ((GetPlayer.CurrentStar = Hole.Star1) or (GetPlayer.CurrentStar = Hole.Star2)) then
     StarMapScreen.PendingHoleRefresh := Hole;
 end;
-{ @end $614064 }
+{ @end $604710 }
 
-{ @routine $614384 SF_TerronWeaponLock }
+{ @routine $604A30 SF_TerronWeaponLock }
 procedure SF_TerronWeaponLock(av: array of TVarEC; code: TCodeEC);
 begin
   Galaxy.TerronWeaponLockTurn := Galaxy.CurrentTurn;
 end;
-{ @end $614384 }
+{ @end $604A30 }
 
-{ @routine $6143BC SF_TerronGrowLock }
+{ @routine $604A68 SF_TerronGrowLock }
 procedure SF_TerronGrowLock(av: array of TVarEC; code: TCodeEC);
 begin
   Galaxy.TerronGrowLockTurn := Galaxy.CurrentTurn;
 end;
-{ @end $6143BC }
+{ @end $604A68 }
 
-{ @routine $6143F4 SF_TerronLandingLock }
+{ @routine $604AA0 SF_TerronLandingLock }
 procedure SF_TerronLandingLock(av: array of TVarEC; code: TCodeEC);
 begin
   Galaxy.TerronLandingLockTurn := Galaxy.CurrentTurn;
 end;
-{ @end $6143F4 }
+{ @end $604AA0 }
 
-{ @routine $61442C SF_TerronToStar }
+{ @routine $604AD8 SF_TerronToStar }
 procedure SF_TerronToStar(av: array of TVarEC; code: TCodeEC);
 begin
   Galaxy.TerronToStarTurn := Galaxy.CurrentTurn;
 end;
-{ @end $61442C }
+{ @end $604AD8 }
 
-{ @routine $614464 SF_KellerLeave }
+{ @routine $604B10 SF_KellerLeave }
 procedure SF_KellerLeave(av: array of TVarEC; code: TCodeEC);
 begin
   Galaxy.KellerLeaveTurn := Galaxy.CurrentTurn;
 end;
-{ @end $614464 }
+{ @end $604B10 }
 
-{ @routine $61449C SF_KellerNewResearch }
+{ @routine $604B48 SF_KellerNewResearch }
 procedure SF_KellerNewResearch(av: array of TVarEC; code: TCodeEC);
 begin
   Galaxy.KellerResearchTargetStarId := av[1].AsDword;
 end;
-{ @end $61449C }
+{ @end $604B48 }
 
-{ @routine $6144D4 SF_KellerKill }
+{ @routine $604B80 SF_KellerKill }
 procedure SF_KellerKill(av: array of TVarEC; code: TCodeEC);
 begin
   KellerFinishRequested := True;
 end;
-{ @end $6144D4 }
+{ @end $604B80 }
 
-{ @routine $6144FC SF_BlazerLanding }
+{ @routine $604BA8 SF_BlazerLanding }
 procedure SF_BlazerLanding(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -4742,23 +4737,23 @@ begin
     end;
   end;
 end;
-{ @end $6144FC }
+{ @end $604BA8 }
 
-{ @routine $6145CC SF_BlazerSelfDestruction }
+{ @routine $604C78 SF_BlazerSelfDestruction }
 procedure SF_BlazerSelfDestruction(av: array of TVarEC; code: TCodeEC);
 begin
   Galaxy.BlazerSelfDestructTurn := Galaxy.CurrentTurn;
 end;
-{ @end $6145CC }
+{ @end $604C78 }
 
-{ @routine $614604 SF_GalaxyShipId }
+{ @routine $604CB0 SF_GalaxyShipId }
 procedure SF_GalaxyShipId(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Galaxy.NextShipId;
 end;
-{ @end $614604 }
+{ @end $604CB0 }
 
-{ @routine $614634 SF_NearCivilPlanet }
+{ @routine $604CE0 SF_NearCivilPlanet }
 procedure SF_NearCivilPlanet(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -4782,46 +4777,46 @@ begin
     end;
   end;
 end;
-{ @end $614634 }
+{ @end $604CE0 }
 
-{ @routine $614728 SF_SkipGreeting }
+{ @routine $604DD4 SF_SkipGreeting }
 procedure SF_SkipGreeting(av: array of TVarEC; code: TCodeEC);
 begin
   CurrentScript.SkipGreeting := True;
 end;
-{ @end $614728 }
+{ @end $604DD4 }
 
-{ @routine $614754 SF_Sound }
+{ @routine $604E00 SF_Sound }
 procedure SF_Sound(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script Sound');
   SoundManager.PlaySound(av[1].AsString);
 end;
-{ @end $614754 }
+{ @end $604E00 }
 
-{ @routine $6147F4 SF_Tips }
+{ @routine $604EA0 SF_Tips }
 procedure SF_Tips(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script Tips');
   ShowPlayerTipOnce(av[1].AsInteger);
 end;
-{ @end $6147F4 }
+{ @end $604EA0 }
 
-{ @routine $614858 SF_TipsState }
+{ @routine $604F04 SF_TipsState }
 procedure SF_TipsState(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script TipsState');
   av[0].AsInteger := Ord(HasShownPlayerTip(av[1].AsInteger));
 end;
-{ @end $614858 }
+{ @end $604F04 }
 
-{ @routine $614A24 SF_CT }
+{ @routine $6050D0 SF_CT }
 procedure SF_CT(av: array of TVarEC; code: TCodeEC);
 var
   Text: WideString;
   Block: TBlockParEC;
-  // @nested $6148CC AddConfigBlock
-  procedure AddConfigBlock(Block: TBlockParEC; Dest: TVarEC); // @addr 0x006148CC @note "Nested in SF_CT. Appends to Dest's existing array; empty child blocks contain one value_empty placeholder."
+  // @nested $604F78 AddConfigBlock
+  procedure AddConfigBlock(Block: TBlockParEC; Dest: TVarEC); // @addr 0x00604F78 @note "Nested in SF_CT. Appends to Dest's existing array; empty child blocks contain one value_empty placeholder."
   var
     I: Integer;
     Value: TVarEC;
@@ -4871,9 +4866,9 @@ begin
     av[0].AsString := ReplaceAllWideString(Text, #13#10' ', #13#10);
   end;
 end;
-{ @end $614A24 }
+{ @end $6050D0 }
 
-{ @routine $614D1C SF_BlockExist }
+{ @routine $6053C8 SF_BlockExist }
 procedure SF_BlockExist(av: array of TVarEC; code: TCodeEC);
 var
   Path: WideString;
@@ -4896,14 +4891,14 @@ begin
   end;
   av[0].AsInteger := 1;
 end;
-{ @end $614D1C }
+{ @end $6053C8 }
 
-{ @routine $615110 SF_GetMainData }
+{ @routine $6057BC SF_GetMainData }
 procedure SF_GetMainData(av: array of TVarEC; code: TCodeEC);
 var
   Block: TBlockParEC;
-  // @nested $614FB8 AddMainDataBlock
-  procedure AddMainDataBlock(Block: TBlockParEC; Dest: TVarEC); // @addr 0x00614FB8 @note "Nested in SF_GetMainData. Appends to Dest's existing array; empty child blocks contain one value_empty placeholder."
+  // @nested $605664 AddMainDataBlock
+  procedure AddMainDataBlock(Block: TBlockParEC; Dest: TVarEC); // @addr 0x00605664 @note "Nested in SF_GetMainData. Appends to Dest's existing array; empty child blocks contain one value_empty placeholder."
   var
     I: Integer;
     Value: TVarEC;
@@ -4946,9 +4941,9 @@ begin
     if MainDataConfig.CountParamsByPath(av[1].AsString) > 0 then av[0].AsString := MainDataConfig.GetParamByPath(av[1].AsString)
     else av[0].AsString := '';
 end;
-{ @end $615110 }
+{ @end $6057BC }
 
-{ @routine $615328 SF_GetGameOptions }
+{ @routine $6059D4 SF_GetGameOptions }
 procedure SF_GetGameOptions(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script GetGameOptions');
@@ -4961,17 +4956,17 @@ begin
       av[0].AsString := '';
     end;
 end;
-{ @end $615328 }
+{ @end $6059D4 }
 
-{ @routine $6154C0 SF_ResourceExist }
+{ @routine $605B6C SF_ResourceExist }
 procedure SF_ResourceExist(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script ResourceExist');
   av[0].AsInteger := Ord(CacheDataRoot.FileExistsByPath(av[1].AsString));
 end;
-{ @end $6154C0 }
+{ @end $605B6C }
 
-{ @routine $615570 SF_CurrentMods }
+{ @routine $605C1C SF_CurrentMods }
 procedure SF_CurrentMods(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then av[0].AsInteger := CountDelimitedPartsW(SelectedMods, ',')
@@ -4980,16 +4975,16 @@ begin
   else if av[1].AsInteger = -1 then av[0].AsString := SelectedMods
   else av[0].AsString := ExtractDelimitedPartW(SelectedMods, av[1].AsInteger, ',');
 end;
-{ @end $615570 }
+{ @end $605C1C }
 
-{ @routine $615698 SF_RobotSupport }
+{ @routine $605D44 SF_RobotSupport }
 procedure SF_RobotSupport(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Ord((RobotInterface <> nil) and (RobotInterface.Support() = 0));
 end;
-{ @end $615698 }
+{ @end $605D44 }
 
-{ @routine $6156E0 SF_StarShips }
+{ @routine $605D8C SF_StarShips }
 procedure SF_StarShips(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -5006,9 +5001,9 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $6156E0 }
+{ @end $605D8C }
 
-{ @routine $615798 SF_StarPlanets }
+{ @routine $605E44 SF_StarPlanets }
 procedure SF_StarPlanets(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -5025,9 +5020,9 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $615798 }
+{ @end $605E44 }
 
-{ @routine $615854 SF_StarMissiles }
+{ @routine $605F00 SF_StarMissiles }
 procedure SF_StarMissiles(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -5044,9 +5039,9 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $615854 }
+{ @end $605F00 }
 
-{ @routine $615910 SF_StarAsteroids }
+{ @routine $605FBC SF_StarAsteroids }
 procedure SF_StarAsteroids(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -5063,9 +5058,9 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $615910 }
+{ @end $605FBC }
 
-{ @routine $6159CC SF_GroupShip }
+{ @routine $606078 SF_GroupShip }
 procedure SF_GroupShip(av: array of TVarEC; code: TCodeEC);
 var
   Binding: TScriptShip;
@@ -5087,9 +5082,9 @@ begin
     end;
   end;
 end;
-{ @end $6159CC }
+{ @end $606078 }
 
-{ @routine $615AA4 SF_ShipItems }
+{ @routine $606150 SF_ShipItems }
 procedure SF_ShipItems(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -5106,9 +5101,9 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $615AA4 }
+{ @end $606150 }
 
-{ @routine $615B68 SF_ShipArts }
+{ @routine $606214 SF_ShipArts }
 procedure SF_ShipArts(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -5125,9 +5120,9 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $615B68 }
+{ @end $606214 }
 
-{ @routine $615C2C SF_PlayerTranclucators }
+{ @routine $6062D8 SF_PlayerTranclucators }
 procedure SF_PlayerTranclucators(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -5155,9 +5150,9 @@ begin
   end;
   av[0].AsInteger := Count + 1;
 end;
-{ @end $615C2C }
+{ @end $6062D8 }
 
-{ @routine $615D30 SF_ArtTranclucatorToShip }
+{ @routine $6063DC SF_ArtTranclucatorToShip }
 procedure SF_ArtTranclucatorToShip(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5172,9 +5167,9 @@ begin
   if not (Item is TArtefactTranclucator) then Exit;
   av[0].AsDword := Cardinal((Item as TArtefactTranclucator).Ship);
 end;
-{ @end $615D30 }
+{ @end $6063DC }
 
-{ @routine $615E00 SF_TranclucatorData }
+{ @routine $6064AC SF_TranclucatorData }
 procedure SF_TranclucatorData(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TTranclucator;
@@ -5273,9 +5268,9 @@ begin
   else raise Exception.Create('Error.Script SF_TranclucatorData - unknown property ' + IntToWideString(Kind));
   end;
 end;
-{ @end $615E00 }
+{ @end $6064AC }
 
-{ @routine $616768 SF_LinkItemToScript }
+{ @routine $606E14 SF_LinkItemToScript }
 procedure SF_LinkItemToScript(av: array of TVarEC; code: TCodeEC);
 var
   Binding: TScriptItem;
@@ -5312,9 +5307,9 @@ begin
   Binding.Item := Item;
   Item.ScriptItem := Binding;
 end;
-{ @end $616768 }
+{ @end $606E14 }
 
-{ @routine $616910 SF_ReleaseItemFromScript }
+{ @routine $606FBC SF_ReleaseItemFromScript }
 procedure SF_ReleaseItemFromScript(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5328,9 +5323,9 @@ begin
   if Binding.Item <> nil then Binding.Item.ScriptItem := nil;
   Binding.Item := nil;
 end;
-{ @end $616910 }
+{ @end $606FBC }
 
-{ @routine $6169BC SF_ScriptItemData }
+{ @routine $607068 SF_ScriptItemData }
 procedure SF_ScriptItemData(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5357,9 +5352,9 @@ begin
       3: Binding.Data[3] := av[3].AsInteger;
     end;
 end;
-{ @end $6169BC }
+{ @end $607068 }
 
-{ @routine $616B10 SF_ScriptItemTextData }
+{ @routine $6071BC SF_ScriptItemTextData }
 procedure SF_ScriptItemTextData(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5386,9 +5381,9 @@ begin
       3: Binding.TextData3 := av[3].AsString;
     end;
 end;
-{ @end $616B10 }
+{ @end $6071BC }
 
-{ @routine $616CC4 SF_ScriptItemToItem }
+{ @routine $607370 SF_ScriptItemToItem }
 procedure SF_ScriptItemToItem(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5400,9 +5395,9 @@ begin
   if Obj is TItem then av[0].AsDword := Cardinal(Obj)
   else if Obj is TScriptItem then av[0].AsDword := Cardinal(TScriptItem(Obj).Item);
 end;
-{ @end $616CC4 }
+{ @end $607370 }
 
-{ @routine $616D7C SF_GetShipPirateRank }
+{ @routine $607428 SF_GetShipPirateRank }
 procedure SF_GetShipPirateRank(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TNormalShip;
@@ -5411,9 +5406,9 @@ begin
   Ship := TNormalShip(av[1].AsDword);
   av[0].AsDword := Ship.PirateRank;
 end;
-{ @end $616D7C }
+{ @end $607428 }
 
-{ @routine $616DF8 SF_ShipPirateRankPoints }
+{ @routine $6074A4 SF_ShipPirateRankPoints }
 procedure SF_ShipPirateRankPoints(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TNormalShip;
@@ -5423,9 +5418,9 @@ begin
   av[0].AsDword := Ship.PirateRankPoints;
   if High(av) > 1 then Ship.PirateRankPoints := av[2].AsDword;
 end;
-{ @end $616DF8 }
+{ @end $6074A4 }
 
-{ @routine $616E9C SF_ShipNextPirateRankPoints }
+{ @routine $607548 SF_ShipNextPirateRankPoints }
 procedure SF_ShipNextPirateRankPoints(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TNormalShip;
@@ -5434,9 +5429,9 @@ begin
   Ship := TObject(av[1].AsDword) as TNormalShip;
   av[0].AsInteger := PirateRankPointThresholds[Ship.PirateRank];
 end;
-{ @end $616E9C }
+{ @end $607548 }
 
-{ @routine $616F34 SF_ShipInPirateClan }
+{ @routine $6075E0 SF_ShipInPirateClan }
 procedure SF_ShipInPirateClan(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -5446,9 +5441,9 @@ begin
   if GetPlayer = Ship then av[0].AsDword := Ord(GetPlayer.PirateClanReal)
   else av[0].AsDword := Ord(Ship.OwnerId = owner_pirate);
 end;
-{ @end $616F34 }
+{ @end $6075E0 }
 
-{ @routine $616FD0 SF_ShipOnSidePirateClan }
+{ @routine $60767C SF_ShipOnSidePirateClan }
 procedure SF_ShipOnSidePirateClan(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -5457,9 +5452,9 @@ begin
   Ship := TShip(av[1].AsDword);
   av[0].AsDword := Ord(Ship.OwnerId = owner_pirate);
 end;
-{ @end $616FD0 }
+{ @end $60767C }
 
-{ @routine $617050 SF_RaisePirateRank }
+{ @routine $6076FC SF_RaisePirateRank }
 procedure SF_RaisePirateRank(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TNormalShip;
@@ -5475,9 +5470,9 @@ begin
   end;
   if GetPlayer = Ship then GetPlayer.AchievementStats.CheckBaronAchievement;
 end;
-{ @end $617050 }
+{ @end $6076FC }
 
-{ @routine $617104 SF_ItemType }
+{ @routine $6077B0 SF_ItemType }
 procedure SF_ItemType(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5496,9 +5491,9 @@ begin
   end;
   av[0].AsDword := Value;
 end;
-{ @end $617104 }
+{ @end $6077B0 }
 
-{ @routine $6171B4 SF_CustomWeaponType }
+{ @routine $607860 SF_CustomWeaponType }
 procedure SF_CustomWeaponType(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5514,9 +5509,9 @@ begin
   if not (Item is TCustomWeapon) then Exit;
   av[0].AsString := (Item as TCustomWeapon).GetWeaponInfo.ConfigName;
 end;
-{ @end $6171B4 }
+{ @end $607860 }
 
-{ @routine $617288 SF_ItemName }
+{ @routine $607934 SF_ItemName }
 procedure SF_ItemName(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5532,9 +5527,9 @@ begin
   if Item <> nil then Text := Item.GetShortName;
   av[0].AsString := Text;
 end;
-{ @end $617288 }
+{ @end $607934 }
 
-{ @routine $617374 SF_ItemFullName }
+{ @routine $607A20 SF_ItemFullName }
 procedure SF_ItemFullName(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5550,9 +5545,9 @@ begin
   if Item <> nil then Text := Item.GetDisplayName;
   av[0].AsString := Text;
 end;
-{ @end $617374 }
+{ @end $607A20 }
 
-{ @routine $617464 SF_ItemSize }
+{ @routine $607B10 SF_ItemSize }
 procedure SF_ItemSize(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5612,9 +5607,9 @@ begin
     if High(av) > 1 then TTranclucator(Obj).ArtefactSize := av[2].AsInteger;
   end;
 end;
-{ @end $617464 }
+{ @end $607B10 }
 
-{ @routine $6177D0 SF_ItemOwner }
+{ @routine $607E7C SF_ItemOwner }
 procedure SF_ItemOwner(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5634,9 +5629,9 @@ begin
   end;
   av[0].AsDword := Value;
 end;
-{ @end $6177D0 }
+{ @end $607E7C }
 
-{ @routine $617898 SF_ItemSubrace }
+{ @routine $607F44 SF_ItemSubrace }
 procedure SF_ItemSubrace(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5656,9 +5651,9 @@ begin
   end;
   av[0].AsDword := Value;
 end;
-{ @end $617898 }
+{ @end $607F44 }
 
-{ @routine $617974 SF_ItemCost }
+{ @routine $608020 SF_ItemCost }
 procedure SF_ItemCost(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5678,9 +5673,9 @@ begin
   end;
   av[0].AsDword := Value;
 end;
-{ @end $617974 }
+{ @end $608020 }
 
-{ @routine $617A3C SF_ItemIsInUse }
+{ @routine $6080E8 SF_ItemIsInUse }
 procedure SF_ItemIsInUse(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5735,9 +5730,9 @@ begin
     Ship.ScriptItemsAct(event_nonstandard_equipment_change, nil, nil, 0);
   end;
 end;
-{ @end $617A3C }
+{ @end $6080E8 }
 
-{ @routine $617C70 SF_ItemIsInSet }
+{ @routine $60831C SF_ItemIsInSet }
 procedure SF_ItemIsInSet(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5783,9 +5778,9 @@ begin
         end;
     end;
 end;
-{ @end $617C70 }
+{ @end $60831C }
 
-{ @routine $617DDC SF_PlayerEqSet }
+{ @routine $608488 SF_PlayerEqSet }
 procedure SF_PlayerEqSet(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -5812,9 +5807,9 @@ begin
     end;
   end;
 end;
-{ @end $617DDC }
+{ @end $608488 }
 
-{ @routine $617EBC SF_ItemIsBroken }
+{ @routine $608568 SF_ItemIsBroken }
 procedure SF_ItemIsBroken(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5834,9 +5829,9 @@ begin
   end;
   if Broken <> 0 then av[0].AsInteger := 1 else av[0].AsInteger := 0;
 end;
-{ @end $617EBC }
+{ @end $608568 }
 
-{ @routine $617FC4 SF_ShipCanUseEq }
+{ @routine $608670 SF_ShipCanUseEq }
 procedure SF_ShipCanUseEq(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5853,9 +5848,9 @@ begin
   if Item <> nil then
     if Item is TEquipment then av[0].AsInteger := Ord(Ship.CanUseEquipmentTech(TEquipment(Item)));
 end;
-{ @end $617FC4 }
+{ @end $608670 }
 
-{ @routine $618098 SF_ShipCanRepairEq }
+{ @routine $608744 SF_ShipCanRepairEq }
 procedure SF_ShipCanRepairEq(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5872,9 +5867,9 @@ begin
   if Item <> nil then
     if Item is TEquipment then av[0].AsInteger := Ord(Ship.CanRepairEquipmentTech(TEquipment(Item)));
 end;
-{ @end $618098 }
+{ @end $608744 }
 
-{ @routine $618170 SF_ShipTechLevelKnowledge }
+{ @routine $60881C SF_ShipTechLevelKnowledge }
 procedure SF_ShipTechLevelKnowledge(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -5884,9 +5879,9 @@ begin
   av[0].AsInteger := Ship.TechKnowledge;
   if High(av) > 1 then Ship.TechKnowledge := av[2].AsInteger;
 end;
-{ @end $618170 }
+{ @end $60881C }
 
-{ @routine $618208 SF_WeaponTarget }
+{ @routine $6088B4 SF_WeaponTarget }
 procedure SF_WeaponTarget(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5905,9 +5900,9 @@ begin
     if High(av) > 1 then (Item as TWeapon).Target := TObject(av[2].AsDword);
   end;
 end;
-{ @end $618208 }
+{ @end $6088B4 }
 
-{ @routine $618310 SF_GetEquipmentStats }
+{ @routine $6089BC SF_GetEquipmentStats }
 procedure SF_GetEquipmentStats(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -5990,9 +5985,9 @@ begin
   end;
   if av[0].ValueKind = value_empty then av[0].AsInteger := 0;
 end;
-{ @end $618310 }
+{ @end $6089BC }
 
-{ @routine $6189C4 SF_SetEquipmentStats }
+{ @routine $609070 SF_SetEquipmentStats }
 procedure SF_SetEquipmentStats(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -6047,9 +6042,9 @@ begin
     end;
   end;
 end;
-{ @end $6189C4 }
+{ @end $609070 }
 
-{ @routine $618DB0 SF_CreateHull }
+{ @routine $60945C SF_CreateHull }
 procedure SF_CreateHull(av: array of TVarEC; code: TCodeEC);
 var
   Hull: THull;
@@ -6070,9 +6065,9 @@ begin
   Hull.Init(Capacity, Level, Owner, HullType, Series, PirateBuilt);
   av[0].AsDword := Cardinal(Hull);
 end;
-{ @end $618DB0 }
+{ @end $60945C }
 
-{ @routine $618EA0 SF_CreateEquipment }
+{ @routine $60954C SF_CreateEquipment }
 procedure SF_CreateEquipment(av: array of TVarEC; code: TCodeEC);
 var
   Item: TEquipment;
@@ -6093,9 +6088,9 @@ begin
   else Item := CreateGeneratedEquipment(Kind, Weight, Byte(Level), Owner);
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $618EA0 }
+{ @end $60954C }
 
-{ @routine $618F7C SF_CreateArt }
+{ @routine $609628 SF_CreateArt }
 procedure SF_CreateArt(av: array of TVarEC; code: TCodeEC);
 var
   Item: TArtefact;
@@ -6108,9 +6103,9 @@ begin
   Item := CreateConfiguredArtefactByItemType(Kind, Owner);
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $618F7C }
+{ @end $609628 }
 
-{ @routine $619000 SF_CreateCustomWeapon }
+{ @routine $6096AC SF_CreateCustomWeapon }
 procedure SF_CreateCustomWeapon(av: array of TVarEC; code: TCodeEC);
 var
   Item: TWeapon;
@@ -6126,9 +6121,9 @@ begin
   Item := CreateGeneratedWeapon(Info, Weight, TTechLevel(Level), Owner);
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $619000 }
+{ @end $6096AC }
 
-{ @routine $6190EC SF_CreateCustomArt }
+{ @routine $609798 SF_CreateCustomArt }
 procedure SF_CreateCustomArt(av: array of TVarEC; code: TCodeEC);
 var
   Item: TArtefactCustom;
@@ -6152,9 +6147,9 @@ begin
   Item.OwnerId := Owner;
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $6190EC }
+{ @end $609798 }
 
-{ @routine $6191FC SF_CustomArtData }
+{ @routine $6098A8 SF_CustomArtData }
 procedure SF_CustomArtData(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -6182,9 +6177,9 @@ begin
       3: (Item as TArtefactCustom).Data[3] := av[3].AsInteger;
     end;
 end;
-{ @end $6191FC }
+{ @end $6098A8 }
 
-{ @routine $6193B8 SF_CustomArtTextData }
+{ @routine $609A64 SF_CustomArtTextData }
 procedure SF_CustomArtTextData(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -6212,9 +6207,9 @@ begin
       3: (Item as TArtefactCustom).TextData3 := av[3].AsString;
     end;
 end;
-{ @end $6193B8 }
+{ @end $609A64 }
 
-{ @routine $6195E0 SF_CreateMM }
+{ @routine $609C8C SF_CreateMM }
 procedure SF_CreateMM(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -6226,9 +6221,9 @@ begin
   Item.Init(Index);
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $6195E0 }
+{ @end $609C8C }
 
-{ @routine $61966C SF_CreateNodes }
+{ @routine $609D18 SF_CreateNodes }
 procedure SF_CreateNodes(av: array of TVarEC; code: TCodeEC);
 var
   Item: TProtoplasm;
@@ -6247,9 +6242,9 @@ begin
   Item.DominatorSeries := Series;
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $61966C }
+{ @end $609D18 }
 
-{ @routine $619734 SF_CreateCustomCountableItem }
+{ @routine $609DE0 SF_CreateCustomCountableItem }
 procedure SF_CreateCustomCountableItem(av: array of TVarEC; code: TCodeEC);
 var
   ConfigName: WideString;
@@ -6265,9 +6260,9 @@ begin
   Item.Init(ConfigName, Count, Ord(DropFlag));
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $619734 }
+{ @end $609DE0 }
 
-{ @routine $61983C SF_CreateZond }
+{ @routine $609EE8 SF_CreateZond }
 procedure SF_CreateZond(av: array of TVarEC; code: TCodeEC);
 var
   Item: TSatellite;
@@ -6286,9 +6281,9 @@ begin
   end;
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $61983C }
+{ @end $609EE8 }
 
-{ @routine $61991C SF_ExistingZonds }
+{ @routine $609FC8 SF_ExistingZonds }
 procedure SF_ExistingZonds(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -6306,9 +6301,9 @@ begin
   end
   else av[0].AsDword := 0;
 end;
-{ @end $61991C }
+{ @end $609FC8 }
 
-{ @routine $6199D0 SF_FreeItem }
+{ @routine $60A07C SF_FreeItem }
 procedure SF_FreeItem(av: array of TVarEC; code: TCodeEC);
 var
   Item: TItem;
@@ -6323,9 +6318,9 @@ begin
   if Item.ScriptItem <> nil then (Item.ScriptItem as TScriptItem).Item := nil;
   Item.Free;
 end;
-{ @end $6199D0 }
+{ @end $60A07C }
 
-{ @routine $619A84 SF_ShipJoinsClan }
+{ @routine $60A130 SF_ShipJoinsClan }
 procedure SF_ShipJoinsClan(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -6340,9 +6335,9 @@ begin
   Ship.OwnerId := owner_pirate;
   if GetPlayer = Ship then GetPlayer.PirateClanReal := True;
 end;
-{ @end $619A84 }
+{ @end $60A130 }
 
-{ @routine $619B28 SF_AddItemToShip }
+{ @routine $60A1D4 SF_AddItemToShip }
 procedure SF_AddItemToShip(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -6385,9 +6380,9 @@ begin
   else if Item is TArtefact then Ship.Artefacts.Add(Item)
   else if Item is TEquipment then Ship.Inventory.Add(Item);
 end;
-{ @end $619B28 }
+{ @end $60A1D4 }
 
-{ @routine $619D2C SF_GetItemFromShip }
+{ @routine $60A3D8 SF_GetItemFromShip }
 procedure SF_GetItemFromShip(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -6431,9 +6426,9 @@ begin
   end;
   Ship.Inventory.Delete(Index);
 end;
-{ @end $619D2C }
+{ @end $60A3D8 }
 
-{ @routine $61A08C SF_GetArtFromShip }
+{ @routine $60A738 SF_GetArtFromShip }
 procedure SF_GetArtFromShip(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -6460,9 +6455,9 @@ begin
   av[0].AsDword := Cardinal(Item);
   Ship.Artefacts.Delete(Index);
 end;
-{ @end $61A08C }
+{ @end $60A738 }
 
-{ @routine $61A190 SF_ArrangeItems }
+{ @routine $60A83C SF_ArrangeItems }
 procedure SF_ArrangeItems(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -6474,9 +6469,9 @@ begin
   Ship.DropCargoUntilNotOverloaded;
   Ship.RefreshAssignedItemSlots;
 end;
-{ @end $61A190 }
+{ @end $60A83C }
 
-{ @routine $61A218 SF_AddItemToPlanet }
+{ @routine $60A8C4 SF_AddItemToPlanet }
 procedure SF_AddItemToPlanet(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -6492,9 +6487,9 @@ begin
     av[0].AsInteger := 1;
   end;
 end;
-{ @end $61A218 }
+{ @end $60A8C4 }
 
-{ @routine $61A2C4 SF_GetItemFromPlanet }
+{ @routine $60A970 SF_GetItemFromPlanet }
 procedure SF_GetItemFromPlanet(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -6515,9 +6510,9 @@ begin
       Dispose(Entry);
     end;
 end;
-{ @end $61A2C4 }
+{ @end $60A970 }
 
-{ @routine $61A3A4 SF_AddItemToShop }
+{ @routine $60AA50 SF_AddItemToShop }
 procedure SF_AddItemToShop(av: array of TVarEC; code: TCodeEC);
 var
   Shop: TObject;
@@ -6557,9 +6552,9 @@ begin
     end;
   end;
 end;
-{ @end $61A3A4 }
+{ @end $60AA50 }
 
-{ @routine $61A53C SF_GetItemFromShop }
+{ @routine $60ABE8 SF_GetItemFromShop }
 procedure SF_GetItemFromShop(av: array of TVarEC; code: TCodeEC);
 var
   Shop: TObject;
@@ -6600,9 +6595,9 @@ begin
   EquipmentShopScreen.BuildGoodsControls;
   EquipmentShopScreen.UpdateScrollButtons;
 end;
-{ @end $61A53C }
+{ @end $60ABE8 }
 
-{ @routine $61A6DC SF_AddItemToStorage }
+{ @routine $60AD88 SF_AddItemToStorage }
 procedure SF_AddItemToStorage(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -6653,9 +6648,9 @@ begin
     GetPlayer.RefreshStorageBubbles;
   end;
 end;
-{ @end $61A6DC }
+{ @end $60AD88 }
 
-{ @routine $61A8C0 SF_GetItemFromStorage }
+{ @routine $60AF6C SF_GetItemFromStorage }
 procedure SF_GetItemFromStorage(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -6671,9 +6666,9 @@ begin
   av[0].AsDword := Cardinal(Entry.Item);
   Dispose(Entry);
 end;
-{ @end $61A8C0 }
+{ @end $60AF6C }
 
-{ @routine $61A994 SF_FindItemInStorage }
+{ @routine $60B040 SF_FindItemInStorage }
 procedure SF_FindItemInStorage(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -6691,9 +6686,9 @@ begin
     Break;
   end;
 end;
-{ @end $61A994 }
+{ @end $60B040 }
 
-{ @routine $61AA58 SF_PutItemInVault }
+{ @routine $60B104 SF_PutItemInVault }
 procedure SF_PutItemInVault(av: array of TVarEC; code: TCodeEC);
 var
   Item: TObject;
@@ -6706,17 +6701,17 @@ begin
   end
   else Galaxy.StoreItem(av[1].AsString, TObject(av[2].AsDword));
 end;
-{ @end $61AA58 }
+{ @end $60B104 }
 
-{ @routine $61AB48 SF_GetItemFromVault }
+{ @routine $60B1F4 SF_GetItemFromVault }
 procedure SF_GetItemFromVault(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script GetItemFromVault');
   av[0].AsDword := Cardinal(Galaxy.GetStoredItem(av[1].AsString, (High(av) < 2) or (av[2].AsInteger <> 0)));
 end;
-{ @end $61AB48 }
+{ @end $60B1F4 }
 
-{ @routine $61AC18 SF_DropItemInSystem }
+{ @routine $60B2C4 SF_DropItemInSystem }
 procedure SF_DropItemInSystem(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -6762,9 +6757,9 @@ begin
     end;
   end;
 end;
-{ @end $61AC18 }
+{ @end $60B2C4 }
 
-{ @routine $61ADCC SF_StopMovingItem }
+{ @routine $60B478 SF_StopMovingItem }
 procedure SF_StopMovingItem(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -6797,9 +6792,9 @@ begin
     Break;
   end;
 end;
-{ @end $61ADCC }
+{ @end $60B478 }
 
-{ @routine $61AF30 SF_StarItems }
+{ @routine $60B5DC SF_StarItems }
 procedure SF_StarItems(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -6819,9 +6814,9 @@ begin
   end
   else av[0].AsInteger := 0;
 end;
-{ @end $61AF30 }
+{ @end $60B5DC }
 
-{ @routine $61AFF4 SF_GetItemFromStar }
+{ @routine $60B6A0 SF_GetItemFromStar }
 procedure SF_GetItemFromStar(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -6858,9 +6853,9 @@ begin
   Star.ClearItemReferences(Item);
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $61AFF4 }
+{ @end $60B6A0 }
 
-{ @routine $61B140 SF_PlanetItems }
+{ @routine $60B7EC SF_PlanetItems }
 procedure SF_PlanetItems(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -6881,9 +6876,9 @@ begin
   end
   else av[0].AsDword := 0;
 end;
-{ @end $61B140 }
+{ @end $60B7EC }
 
-{ @routine $61B21C SF_StorageItems }
+{ @routine $60B8C8 SF_StorageItems }
 procedure SF_StorageItems(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -6896,9 +6891,9 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $61B21C }
+{ @end $60B8C8 }
 
-{ @routine $61B2A0 SF_StorageItemLocation }
+{ @routine $60B94C SF_StorageItemLocation }
 procedure SF_StorageItemLocation(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -6908,9 +6903,9 @@ begin
   av[0].AsDword := 0;
   if (Index >= 0) and (Index < GetPlayer.StorageEntries.Count) then av[0].AsDword := Cardinal(PStorageEntry(GetPlayer.StorageEntries[Index]).LocationOwner);
 end;
-{ @end $61B2A0 }
+{ @end $60B94C }
 
-{ @routine $61B34C SF_ShopItems }
+{ @routine $60B9F8 SF_ShopItems }
 procedure SF_ShopItems(av: array of TVarEC; code: TCodeEC);
 var
   Shop: TObject;
@@ -6957,9 +6952,9 @@ begin
     else if (Wanted >= 0) and (Wanted < Items.Count) then av[0].AsDword := Cardinal(Items[Wanted]);
   end;
 end;
-{ @end $61B34C }
+{ @end $60B9F8 }
 
-{ @routine $61B5DC SF_AddDialogOverride }
+{ @routine $60BC88 SF_AddDialogOverride }
 procedure SF_AddDialogOverride(av: array of TVarEC; code: TCodeEC);
 var
   Entry: PScriptDialogOverride;
@@ -6989,9 +6984,9 @@ begin
   if ScriptDialogOverrides = nil then ScriptDialogOverrides := TObjectList.Create;
   ScriptDialogOverrides.Add(Entry);
 end;
-{ @end $61B5DC }
+{ @end $60BC88 }
 
-{ @routine $61B7AC SF_AddDialogInject }
+{ @routine $60BE58 SF_AddDialogInject }
 procedure SF_AddDialogInject(av: array of TVarEC; code: TCodeEC);
 var
   Entry: PScriptDialogInjection;
@@ -7034,9 +7029,9 @@ begin
   if ScriptDialogInjections = nil then ScriptDialogInjections := TObjectList.Create;
   ScriptDialogInjections.Add(Entry);
 end;
-{ @end $61B7AC }
+{ @end $60BE58 }
 
-{ @routine $61BA04 SF_InjectAnswer }
+{ @routine $60C0B0 SF_InjectAnswer }
 procedure SF_InjectAnswer(av: array of TVarEC; code: TCodeEC);
 var
   Text, Mode: WideString;
@@ -7102,9 +7097,9 @@ begin
   else if Mode = 'snap' then TalkScreen.AddChoice(Text, Integer(Entry), TalkScreen.RunInjectedAnswerKeepingScroll, 0)
   else TalkScreen.AddChoice(Entry.Answer, Integer(Entry), TalkScreen.RunInjectedAnswer, 0);
 end;
-{ @end $61BA04 }
+{ @end $60C0B0 }
 
-{ @routine $61BE50 SF_AddDialogBlock }
+{ @routine $60C4FC SF_AddDialogBlock }
 procedure SF_AddDialogBlock(av: array of TVarEC; code: TCodeEC);
 var
   Entry: PScriptDialogBlock;
@@ -7127,17 +7122,17 @@ begin
   if High(av) > 1 then Entry.Mode := av[2].AsInteger else Entry.Mode := 2;
   ScriptDialogBlocks.Add(Entry);
 end;
-{ @end $61BE50 }
+{ @end $60C4FC }
 
-{ @routine $61BFD8 SF_GotoGov }
+{ @routine $60C684 SF_GotoGov }
 procedure SF_GotoGov(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.PendingDockDialogue;
   if High(av) >= 1 then GetPlayer.PendingDockDialogue := av[1].AsInteger;
 end;
-{ @end $61BFD8 }
+{ @end $60C684 }
 
-{ @routine $61C028 SF_GetShipPlanet }
+{ @routine $60C6D4 SF_GetShipPlanet }
 procedure SF_GetShipPlanet(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7147,9 +7142,9 @@ begin
   if GetPlayer.RuinsProxy = Ship then av[0].AsDword := Cardinal(GetPlayer.RuinsSavedPlanet)
   else av[0].AsDword := Cardinal(Ship.CurrentPlanet);
 end;
-{ @end $61C028 }
+{ @end $60C6D4 }
 
-{ @routine $61C0BC SF_GetShipHomePlanet }
+{ @routine $60C768 SF_GetShipHomePlanet }
 procedure SF_GetShipHomePlanet(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7158,9 +7153,9 @@ begin
   Ship := TShip(av[1].AsDword);
   av[0].AsDword := Cardinal(Ship.HomePlanet);
 end;
-{ @end $61C0BC }
+{ @end $60C768 }
 
-{ @routine $61C134 SF_GetShipRuins }
+{ @routine $60C7E0 SF_GetShipRuins }
 procedure SF_GetShipRuins(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7170,30 +7165,30 @@ begin
   if GetPlayer.RuinsProxy = Ship then av[0].AsDword := Cardinal(GetPlayer.RuinsSavedDockedTo)
   else av[0].AsDword := Cardinal(Ship.DockedTo);
 end;
-{ @end $61C134 }
+{ @end $60C7E0 }
 
-{ @routine $61C1C8 SF_GetTalkShip }
+{ @routine $60C874 SF_GetTalkShip }
 procedure SF_GetTalkShip(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsDword := Cardinal(TalkShip);
 end;
-{ @end $61C1C8 }
+{ @end $60C874 }
 
-{ @routine $61C1F8 SF_TalkByAI }
+{ @routine $60C8A4 SF_TalkByAI }
 procedure SF_TalkByAI(av: array of TVarEC; code: TCodeEC);
 begin
   if TalkScripted then av[0].AsInteger := 1 else av[0].AsInteger := 0;
 end;
-{ @end $61C1F8 }
+{ @end $60C8A4 }
 
-{ @routine $61C238 SF_GetTalkType }
+{ @routine $60C8E4 SF_GetTalkType }
 procedure SF_GetTalkType(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Ord(TalkType);
 end;
-{ @end $61C238 }
+{ @end $60C8E4 }
 
-{ @routine $61C268 SF_ScriptRun }
+{ @routine $60C914 SF_ScriptRun }
 procedure SF_ScriptRun(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -7219,14 +7214,14 @@ begin
   end;
   if TryStartScriptByName(Star, Planet, Name) then av[0].AsInteger := 1;
 end;
-{ @end $61C268 }
+{ @end $60C914 }
 
-{ @routine $61C520 SF_SFT }
+{ @routine $60CBCC SF_SFT }
 procedure SF_SFT(av: array of TVarEC; code: TCodeEC);
 var
   I: Integer;
-  // @nested $61C3BC LogArray
-  procedure LogArray(Prefix: WideString; Value: TVarEC); // @addr 0x0061C3BC @note "Nested in SF_SFT; Value must resolve to an array."
+  // @nested $60CA68 LogArray
+  procedure LogArray(Prefix: WideString; Value: TVarEC); // @addr 0x0060CA68 @note "Nested in SF_SFT; Value must resolve to an array."
   var
     I: Integer;
     Item: TVarEC;
@@ -7247,9 +7242,9 @@ begin
     if av[I].ValueKind = value_array then LogArray(av[I].Name + '[', av[I])
     else AppendLogLineThreadSafe(AnsiString(av[I].AsString));
 end;
-{ @end $61C520 }
+{ @end $60CBCC }
 
-{ @routine $61C5E8 SF_StartTextQuest }
+{ @routine $60CC94 SF_StartTextQuest }
 procedure SF_StartTextQuest(av: array of TVarEC; code: TCodeEC);
 var
   Request: PQueuedTextQuest;
@@ -7269,9 +7264,9 @@ begin
   if CurrentScript <> nil then CurrentScript.InitCode.LocalVar.NamedItems['GQuestStatus'].AsInteger := Ord(quest_status_queued);
   av[0].AsInteger := 1;
 end;
-{ @end $61C5E8 }
+{ @end $60CC94 }
 
-{ @routine $61C740 SF_CreateABShip }
+{ @routine $60CDEC SF_CreateABShip }
 procedure SF_CreateABShip(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TabShipAI;
@@ -7298,9 +7293,9 @@ begin
   StagedArcadeShips.Add(Ship);
   av[0].AsDword := Cardinal(Ship);
 end;
-{ @end $61C740 }
+{ @end $60CDEC }
 
-{ @routine $61C920 SF_ConvertToABShip }
+{ @routine $60CFCC SF_ConvertToABShip }
 procedure SF_ConvertToABShip(av: array of TVarEC; code: TCodeEC);
 var
   I: Integer;
@@ -7349,9 +7344,9 @@ begin
   StagedArcadeShips.Add(Ship);
   av[0].AsDword := Cardinal(Ship);
 end;
-{ @end $61C920 }
+{ @end $60CFCC }
 
-{ @routine $61CC28 SF_ABShipModifiers }
+{ @routine $60D2D4 SF_ABShipModifiers }
 procedure SF_ABShipModifiers(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TabShip;
@@ -7378,9 +7373,9 @@ begin
   av[0].AsInteger := Round(100 * Value^);
   if High(av) > 2 then Value^ := av[3].AsInteger * 0.01;
 end;
-{ @end $61CC28 }
+{ @end $60D2D4 }
 
-{ @routine $61CEC0 SF_StartAB }
+{ @routine $60D56C SF_StartAB }
 procedure SF_StartAB(av: array of TVarEC; code: TCodeEC);
 var
   Request: PScriptABRequest;
@@ -7413,9 +7408,9 @@ begin
   if CurrentScript <> nil then CurrentScript.InitCode.LocalVar.NamedItems['GABStatus'].AsInteger := 1;
   av[0].AsInteger := 1;
 end;
-{ @end $61CEC0 }
+{ @end $60D56C }
 
-{ @routine $61D078 SF_StartRobots }
+{ @routine $60D724 SF_StartRobots }
 procedure SF_StartRobots(av: array of TVarEC; code: TCodeEC);
 var
   Request: PScriptPBRequest;
@@ -7439,9 +7434,9 @@ begin
   QueuedPlanetaryBattles.Add(Request);
   if CurrentScript <> nil then CurrentScript.InitCode.LocalVar.NamedItems['GRobotStatus'].AsInteger := 1;
 end;
-{ @end $61D078 }
+{ @end $60D724 }
 
-{ @routine $61D254 SF_MarkRobotsMapAsUsed }
+{ @routine $60D900 SF_MarkRobotsMapAsUsed }
 procedure SF_MarkRobotsMapAsUsed(av: array of TVarEC; code: TCodeEC);
 var
   I: Integer;
@@ -7472,9 +7467,9 @@ begin
   // Falls through after matches; the error is unconditional.
   raise Exception.Create(AnsiString('Error.Script MarkRobotsMapAsUsed map not found ' + Name));
 end;
-{ @end $61D254 }
+{ @end $60D900 }
 
-{ @routine $61D4B0 SF_ShipOwner }
+{ @routine $60DB5C SF_ShipOwner }
 procedure SF_ShipOwner(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7504,9 +7499,9 @@ begin
   end
   else av[0].AsInteger := -1;
 end;
-{ @end $61D4B0 }
+{ @end $60DB5C }
 
-{ @routine $61D5B0 SF_ShipPilotRace }
+{ @routine $60DC5C SF_ShipPilotRace }
 procedure SF_ShipPilotRace(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7520,9 +7515,9 @@ begin
   end
   else av[0].AsInteger := -1;
 end;
-{ @end $61D5B0 }
+{ @end $60DC5C }
 
-{ @routine $61D650 SF_ShipSkill }
+{ @routine $60DCFC SF_ShipSkill }
 procedure SF_ShipSkill(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7562,9 +7557,9 @@ begin
     Ship.BaseSkills[TPilotSkill(Skill)] := Max(0, Min(6, Value));
   end;
 end;
-{ @end $61D650 }
+{ @end $60DCFC }
 
-{ @routine $61DB5C SF_ShipFace }
+{ @routine $60E208 SF_ShipFace }
 procedure SF_ShipFace(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7598,9 +7593,9 @@ begin
   end
   else av[0].AsInteger := Ship.PortraitFaceId;
 end;
-{ @end $61DB5C }
+{ @end $60E208 }
 
-{ @routine $61DDD4 SF_ShipFreeExp }
+{ @routine $60E480 SF_ShipFreeExp }
 procedure SF_ShipFreeExp(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7611,9 +7606,9 @@ begin
   av[0].AsInteger := Ship.FreeExperience;
   if High(av) > 1 then Ship.FreeExperience := av[2].AsInteger;
 end;
-{ @end $61DDD4 }
+{ @end $60E480 }
 
-{ @routine $61DE68 SF_GetShipExpByType }
+{ @routine $60E514 SF_GetShipExpByType }
 procedure SF_GetShipExpByType(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7632,9 +7627,9 @@ begin
     else av[0].AsInteger := Ship.TotalExperience;
     end;
 end;
-{ @end $61DE68 }
+{ @end $60E514 }
 
-{ @routine $61DFD8 SF_CoordX }
+{ @routine $60E684 SF_CoordX }
 procedure SF_CoordX(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -7700,9 +7695,9 @@ begin
   else if Obj is TAsteroid then (Obj as TAsteroid).Position := Position
   else if Obj is TMissile then (Obj as TMissile).Position := Position;
 end;
-{ @end $61DFD8 }
+{ @end $60E684 }
 
-{ @routine $61E508 SF_CoordY }
+{ @routine $60EBB4 SF_CoordY }
 procedure SF_CoordY(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -7768,9 +7763,9 @@ begin
   else if Obj is TAsteroid then (Obj as TAsteroid).Position := Position
   else if Obj is TMissile then (Obj as TMissile).Position := Position;
 end;
-{ @end $61E508 }
+{ @end $60EBB4 }
 
-{ @routine $61EA38 SF_ShipSetCoords }
+{ @routine $60F0E4 SF_ShipSetCoords }
 procedure SF_ShipSetCoords(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7782,9 +7777,9 @@ begin
   Ship.Position.Y := av[3].AsInteger;
   Ship.Graphic.SetPosition(Ship.Position);
 end;
-{ @end $61EA38 }
+{ @end $60F0E4 }
 
-{ @routine $61EAD8 SF_ShipAngle }
+{ @routine $60F184 SF_ShipAngle }
 procedure SF_ShipAngle(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7799,9 +7794,9 @@ begin
     Ship.Graphic.SetAngle(HeadingDegreesToByte(Ship.MovementDirection));
   end;
 end;
-{ @end $61EAD8 }
+{ @end $60F184 }
 
-{ @routine $61EB8C SF_ObjectType }
+{ @routine $60F238 SF_ObjectType }
 procedure SF_ObjectType(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -7818,9 +7813,9 @@ begin
   else if Obj is TMissile then av[0].AsInteger := 7
   else if Obj is TAsteroid then av[0].AsInteger := 8;
 end;
-{ @end $61EB8C }
+{ @end $60F238 }
 
-{ @routine $61ED00 SF_ShipInHyperSpace }
+{ @routine $60F3AC SF_ShipInHyperSpace }
 procedure SF_ShipInHyperSpace(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -7833,9 +7828,9 @@ begin
     while Ship.DockedTo <> nil do Ship := Ship.DockedTo;
   av[0].AsInteger := Ord(Ship.InHyperspace);
 end;
-{ @end $61ED00 }
+{ @end $60F3AC }
 
-{ @routine $61EDAC SF_ShipStatus }
+{ @routine $60F458 SF_ShipStatus }
 procedure SF_ShipStatus(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -7850,9 +7845,9 @@ begin
   av[0].AsInteger := Ranger.CareerStatus[Career];
   if High(av) > 2 then Ranger.CareerStatus[Career] := av[3].AsInteger;
 end;
-{ @end $61EDAC }
+{ @end $60F458 }
 
-{ @routine $61EEA8 SF_BuyRanger }
+{ @routine $60F554 SF_BuyRanger }
 procedure SF_BuyRanger(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -7867,9 +7862,9 @@ begin
   Ship := TShip(Planet.BuyRanger(MoneyPercent));
   av[0].AsDword := Cardinal(Ship);
 end;
-{ @end $61EEA8 }
+{ @end $60F554 }
 
-{ @routine $61EF3C SF_BuyWarrior }
+{ @routine $60F5E8 SF_BuyWarrior }
 procedure SF_BuyWarrior(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -7884,9 +7879,9 @@ begin
   Ship := TShip(Planet.BuyWarrior(MoneyPercent));
   av[0].AsDword := Cardinal(Ship);
 end;
-{ @end $61EF3C }
+{ @end $60F5E8 }
 
-{ @routine $61EFD0 SF_BuyBigWarrior }
+{ @routine $60F67C SF_BuyBigWarrior }
 procedure SF_BuyBigWarrior(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -7901,9 +7896,9 @@ begin
   Ship := TShip(Planet.BuyFlagship(MoneyPercent));
   av[0].AsDword := Cardinal(Ship);
 end;
-{ @end $61EFD0 }
+{ @end $60F67C }
 
-{ @routine $61F068 SF_BuyDomik }
+{ @routine $60F714 SF_BuyDomik }
 procedure SF_BuyDomik(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -7915,9 +7910,9 @@ begin
   Ship := TShip(Planet.SpawnWeightedDominatorShip);
   av[0].AsDword := Cardinal(Ship);
 end;
-{ @end $61F068 }
+{ @end $60F714 }
 
-{ @routine $61F0E0 SF_BuyDomikExtremal }
+{ @routine $60F78C SF_BuyDomikExtremal }
 procedure SF_BuyDomikExtremal(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -7938,9 +7933,9 @@ begin
   end;
   av[0].AsDword := Cardinal(Ship);
 end;
-{ @end $61F0E0 }
+{ @end $60F78C }
 
-{ @routine $61F1BC SF_BuyTranclucator }
+{ @routine $60F868 SF_BuyTranclucator }
 procedure SF_BuyTranclucator(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -7957,9 +7952,9 @@ begin
     av[0].AsDword := Cardinal(Ship);
   end;
 end;
-{ @end $61F1BC }
+{ @end $60F868 }
 
-{ @routine $61F258 SF_TransferShip }
+{ @routine $60F904 SF_TransferShip }
 procedure SF_TransferShip(av: array of TVarEC; code: TCodeEC);
 var
   Destination: TObject;
@@ -8021,9 +8016,9 @@ begin
     end;
   end;
 end;
-{ @end $61F258 }
+{ @end $60F904 }
 
-{ @routine $61F4C0 SF_OrderLock }
+{ @routine $60FB6C SF_OrderLock }
 procedure SF_OrderLock(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -8034,9 +8029,9 @@ begin
   av[0].AsInteger := Ship.AbsoluteScriptOrder;
   if High(av) > 1 then Ship.AbsoluteScriptOrder := av[2].AsInteger;
 end;
-{ @end $61F4C0 }
+{ @end $60FB6C }
 
-{ @routine $61F550 SF_OrderForsage }
+{ @routine $60FBFC SF_OrderForsage }
 procedure SF_OrderForsage(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -8057,9 +8052,9 @@ begin
     StarMapScreen.BuildShipPathOverlay(Ship, False, '');
   end;
 end;
-{ @end $61F550 }
+{ @end $60FBFC }
 
-{ @routine $61F690 SF_OrderNone }
+{ @routine $60FD3C SF_OrderNone }
 procedure SF_OrderNone(av: array of TVarEC; code: TCodeEC);
 var
   SavedOrderLock: Byte;
@@ -8079,9 +8074,9 @@ begin
     StarMapScreen.BuildShipPathOverlay(Ship, False, '');
   end;
 end;
-{ @end $61F690 }
+{ @end $60FD3C }
 
-{ @routine $61F770 SF_OrderMove }
+{ @routine $60FE1C SF_OrderMove }
 procedure SF_OrderMove(av: array of TVarEC; code: TCodeEC);
 var
   Absolute: Boolean;
@@ -8120,9 +8115,9 @@ begin
     StarMapScreen.BuildShipPathOverlay(Ship, False, '');
   end;
 end;
-{ @end $61F770 }
+{ @end $60FE1C }
 
-{ @routine $61F968 SF_OrderTeleport }
+{ @routine $610014 SF_OrderTeleport }
 procedure SF_OrderTeleport(av: array of TVarEC; code: TCodeEC);
 var
   Absolute: Boolean;
@@ -8157,9 +8152,9 @@ begin
       end;
     end;
 end;
-{ @end $61F968 }
+{ @end $610014 }
 
-{ @routine $61FAE4 SF_OrderTakeOff }
+{ @routine $610190 SF_OrderTakeOff }
 procedure SF_OrderTakeOff(av: array of TVarEC; code: TCodeEC);
 var
   SavedOrderLock: Byte;
@@ -8173,9 +8168,9 @@ begin
   Ship.OrderTakeoff;
   Ship.AbsoluteScriptOrder := SavedOrderLock;
 end;
-{ @end $61FAE4 }
+{ @end $610190 }
 
-{ @routine $61FB6C SF_OrderFollowShip }
+{ @routine $610218 SF_OrderFollowShip }
 procedure SF_OrderFollowShip(av: array of TVarEC; code: TCodeEC);
 var
   Absolute: Boolean;
@@ -8205,9 +8200,9 @@ begin
       end;
     end;
 end;
-{ @end $61FB6C }
+{ @end $610218 }
 
-{ @routine $61FCAC SF_OrderJumpHole }
+{ @routine $610358 SF_OrderJumpHole }
 procedure SF_OrderJumpHole(av: array of TVarEC; code: TCodeEC);
 var
   Absolute: Boolean;
@@ -8234,9 +8229,9 @@ begin
     end;
   end;
 end;
-{ @end $61FCAC }
+{ @end $610358 }
 
-{ @routine $61FDD0 SF_RelationToRanger }
+{ @routine $61047C SF_RelationToRanger }
 procedure SF_RelationToRanger(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -8275,9 +8270,9 @@ begin
     end;
   end;
 end;
-{ @end $61FDD0 }
+{ @end $61047C }
 
-{ @routine $61FFC8 SF_RelationToShip }
+{ @routine $610674 SF_RelationToShip }
 procedure SF_RelationToShip(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -8293,9 +8288,9 @@ begin
     else if Obj is TShip then av[0].AsInteger := TShip(Obj).RelationToShip(Ship);
   end;
 end;
-{ @end $61FFC8 }
+{ @end $610674 }
 
-{ @routine $620098 SF_StarOwner }
+{ @routine $610744 SF_StarOwner }
 procedure SF_StarOwner(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -8307,9 +8302,9 @@ begin
   av[0].AsInteger := Ord(Star.ControlFaction);
   if High(av) > 1 then Star.ControlFaction := TStarFaction(av[2].AsInteger);
 end;
-{ @end $620098 }
+{ @end $610744 }
 
-{ @routine $62012C SF_StarBattle }
+{ @routine $6107D8 SF_StarBattle }
 procedure SF_StarBattle(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -8320,9 +8315,9 @@ begin
   if Star = nil then Exit;
   av[0].AsInteger := Star.Battle;
 end;
-{ @end $62012C }
+{ @end $6107D8 }
 
-{ @routine $6201B0 SF_StarSeries }
+{ @routine $61085C SF_StarSeries }
 procedure SF_StarSeries(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -8334,9 +8329,9 @@ begin
   av[0].AsInteger := Ord(Star.DominatorSeries);
   if High(av) > 1 then Star.DominatorSeries := TDominatorSeries(av[2].AsInteger);
 end;
-{ @end $6201B0 }
+{ @end $61085C }
 
-{ @routine $620244 SF_StarHoles }
+{ @routine $6108F0 SF_StarHoles }
 procedure SF_StarHoles(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -8364,9 +8359,9 @@ begin
   end;
   if High(av) = 1 then av[0].AsInteger := Found + 1;
 end;
-{ @end $620244 }
+{ @end $6108F0 }
 
-{ @routine $620348 SF_StarNearbyStars }
+{ @routine $6109F4 SF_StarNearbyStars }
 procedure SF_StarNearbyStars(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -8379,9 +8374,9 @@ begin
   Index := av[2].AsInteger;
   if (Index >= 0) and (Index < Galaxy.Stars.Count) then av[0].AsDword := Cardinal(Star.StarDistances[Index].Star);
 end;
-{ @end $620348 }
+{ @end $6109F4 }
 
-{ @routine $6203F0 SF_StarNearbyStarsDist }
+{ @routine $610A9C SF_StarNearbyStarsDist }
 procedure SF_StarNearbyStarsDist(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -8394,9 +8389,9 @@ begin
   Index := av[2].AsInteger;
   if (Index >= 0) and (Index < Galaxy.Stars.Count) then av[0].AsInteger := Star.StarDistances[Index].Distance;
 end;
-{ @end $6203F0 }
+{ @end $610A9C }
 
-{ @routine $62049C SF_StarSetGraph }
+{ @routine $610B48 SF_StarSetGraph }
 procedure SF_StarSetGraph(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -8408,9 +8403,9 @@ begin
   Star.SystemProcessName := 'Process.Normal';
   Star.Graphic.SetPosition(MakePointF(0, 0));
 end;
-{ @end $62049C }
+{ @end $610B48 }
 
-{ @routine $6205CC SF_CreatePlanet }
+{ @routine $610C78 SF_CreatePlanet }
 procedure SF_CreatePlanet(av: array of TVarEC; code: TCodeEC);
 var
   I: Integer;
@@ -8437,9 +8432,9 @@ begin
         end;
   end;
 end;
-{ @end $6205CC }
+{ @end $610C78 }
 
-{ @routine $6206F0 SF_PlanetSetGraph }
+{ @routine $610D9C SF_PlanetSetGraph }
 procedure SF_PlanetSetGraph(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8466,9 +8461,9 @@ begin
   Planet.Graphic.SetPosition(PolarToPoint(Planet.Orbit));
   Planet.GraphicRadius := Planet.Graphic.Radius;
 end;
-{ @end $6206F0 }
+{ @end $610D9C }
 
-{ @routine $6208A4 SF_PlanetGetGraph }
+{ @routine $610F50 SF_PlanetGetGraph }
 procedure SF_PlanetGetGraph(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8477,9 +8472,9 @@ begin
   Planet := TPlanet(av[1].AsDword);
   av[0].AsString := Planet.GraphName;
 end;
-{ @end $6208A4 }
+{ @end $610F50 }
 
-{ @routine $62091C SF_PlanetPopulation }
+{ @routine $610FC8 SF_PlanetPopulation }
 procedure SF_PlanetPopulation(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8490,9 +8485,9 @@ begin
   av[0].AsInteger := Planet.Population;
   if High(av) > 1 then Planet.Population := av[2].AsInteger;
 end;
-{ @end $62091C }
+{ @end $610FC8 }
 
-{ @routine $6209B0 SF_PlanetOwner }
+{ @routine $61105C SF_PlanetOwner }
 procedure SF_PlanetOwner(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8507,9 +8502,9 @@ begin
     Planet.UpdateOwnerFlags;
   end;
 end;
-{ @end $6209B0 }
+{ @end $61105C }
 
-{ @routine $620A48 SF_PlanetRace }
+{ @routine $6110F4 SF_PlanetRace }
 procedure SF_PlanetRace(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8520,9 +8515,9 @@ begin
   av[0].AsInteger := Ord(Planet.RaceId);
   if High(av) > 1 then Planet.RaceId := TOwnerId(av[2].AsInteger);
 end;
-{ @end $620A48 }
+{ @end $6110F4 }
 
-{ @routine $620AD4 SF_PlanetGov }
+{ @routine $611180 SF_PlanetGov }
 procedure SF_PlanetGov(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8533,9 +8528,9 @@ begin
   av[0].AsInteger := Ord(Planet.Government);
   if High(av) > 1 then Planet.Government := TPlanetGovernment(av[2].AsInteger);
 end;
-{ @end $620AD4 }
+{ @end $611180 }
 
-{ @routine $620B60 SF_PlanetEco }
+{ @routine $61120C SF_PlanetEco }
 procedure SF_PlanetEco(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8546,9 +8541,9 @@ begin
   av[0].AsInteger := Ord(Planet.Economy);
   if High(av) > 1 then Planet.Economy := TPlanetEconomy(av[2].AsInteger);
 end;
-{ @end $620B60 }
+{ @end $61120C }
 
-{ @routine $620BEC SF_PlanetTerrain }
+{ @routine $611298 SF_PlanetTerrain }
 procedure SF_PlanetTerrain(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8579,9 +8574,9 @@ begin
       if Entry.TerrainKind = Terrain then Entry.SurfaceTileIndex := Min(Entry.SurfaceTileIndex, Value);
     end;
 end;
-{ @end $620BEC }
+{ @end $611298 }
 
-{ @routine $620D68 SF_PlanetTerrainExplored }
+{ @routine $611414 SF_PlanetTerrainExplored }
 procedure SF_PlanetTerrainExplored(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8603,9 +8598,9 @@ begin
     terrain_hills: Planet.HillExplored := av[3].AsInteger;
   end;
 end;
-{ @end $620D68 }
+{ @end $611414 }
 
-{ @routine $620EB8 SF_PlanetOrbitRadius }
+{ @routine $611564 SF_PlanetOrbitRadius }
 procedure SF_PlanetOrbitRadius(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8615,9 +8610,9 @@ begin
   av[0].AsInteger := Round(Planet.Orbit.Radius);
   if High(av) > 1 then Planet.Orbit.Radius := av[2].AsInteger;
 end;
-{ @end $620EB8 }
+{ @end $611564 }
 
-{ @routine $620F54 SF_PlanetOrbitalVelocity }
+{ @routine $611600 SF_PlanetOrbitalVelocity }
 procedure SF_PlanetOrbitalVelocity(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8627,9 +8622,9 @@ begin
   av[0].AsInteger := Round(10 * Planet.OrbitalVelocity);
   if High(av) > 1 then Planet.OrbitalVelocity := av[2].AsInteger * 0.1;
 end;
-{ @end $620F54 }
+{ @end $611600 }
 
-{ @routine $621014 SF_PlanetSize }
+{ @routine $6116C0 SF_PlanetSize }
 procedure SF_PlanetSize(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8639,9 +8634,9 @@ begin
   av[0].AsInteger := Planet.Radius;
   if High(av) > 1 then Planet.Radius := av[2].AsInteger;
 end;
-{ @end $621014 }
+{ @end $6116C0 }
 
-{ @routine $62109C SF_PlanetCurInvention }
+{ @routine $611748 SF_PlanetCurInvention }
 procedure SF_PlanetCurInvention(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8651,9 +8646,9 @@ begin
   av[0].AsInteger := Ord(Planet.CurrentInvention);
   if High(av) > 1 then Planet.CurrentInvention := TResearchTrack(av[2].AsInteger);
 end;
-{ @end $62109C }
+{ @end $611748 }
 
-{ @routine $62112C SF_PlanetCurInventionPoints }
+{ @routine $6117D8 SF_PlanetCurInventionPoints }
 procedure SF_PlanetCurInventionPoints(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8663,9 +8658,9 @@ begin
   av[0].AsFloat := Planet.CurrentInventionPoints;
   if High(av) > 1 then Planet.CurrentInventionPoints := av[2].AsFloat;
 end;
-{ @end $62112C }
+{ @end $6117D8 }
 
-{ @routine $6211CC SF_PlanetInventionLevel }
+{ @routine $611878 SF_PlanetInventionLevel }
 procedure SF_PlanetInventionLevel(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8677,9 +8672,9 @@ begin
   av[0].AsInteger := Planet.InventionLevels[Index];
   if High(av) > 2 then Planet.InventionLevels[Index] := av[3].AsInteger;
 end;
-{ @end $6211CC }
+{ @end $611878 }
 
-{ @routine $621274 SF_PlanetBoostInventions }
+{ @routine $611920 SF_PlanetBoostInventions }
 procedure SF_PlanetBoostInventions(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8690,9 +8685,9 @@ begin
   if High(av) > 1 then Count := av[2].AsInteger else Count := 1;
   for I := 1 to Count do Planet.AdvanceInventionProgress;
 end;
-{ @end $621274 }
+{ @end $611920 }
 
-{ @routine $621310 SF_PlanetWarriors }
+{ @routine $6119BC SF_PlanetWarriors }
 procedure SF_PlanetWarriors(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -8708,9 +8703,9 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $621310 }
+{ @end $6119BC }
 
-{ @routine $6213D0 SF_GalaxySectors }
+{ @routine $611A7C SF_GalaxySectors }
 procedure SF_GalaxySectors(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -8723,16 +8718,16 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $6213D0 }
+{ @end $611A7C }
 
-{ @routine $621458 SF_GalaxyTechLevel }
+{ @routine $611B04 SF_GalaxyTechLevel }
 procedure SF_GalaxyTechLevel(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Galaxy.TechLevel;
 end;
-{ @end $621458 }
+{ @end $611B04 }
 
-{ @routine $62148C SF_GalaxyDominatorResearchPercent }
+{ @routine $611B38 SF_GalaxyDominatorResearchPercent }
 procedure SF_GalaxyDominatorResearchPercent(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then
@@ -8743,18 +8738,18 @@ begin
     if High(av) > 1 then Galaxy.DominatorResearch[TDominatorSeries(av[1].AsInteger)].Progress := av[2].AsFloat;
   end;
 end;
-{ @end $62148C }
+{ @end $611B38 }
 
-{ @routine $621550 SF_GalaxyDominatorResearchMaterial }
+{ @routine $611BFC SF_GalaxyDominatorResearchMaterial }
 procedure SF_GalaxyDominatorResearchMaterial(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script GalaxyDominatorResearchMaterial');
   av[0].AsInteger := Galaxy.DominatorResearch[TDominatorSeries(av[1].AsInteger)].Material;
   if High(av) > 1 then Galaxy.DominatorResearch[TDominatorSeries(av[1].AsInteger)].Material := av[2].AsInteger;
 end;
-{ @end $621550 }
+{ @end $611BFC }
 
-{ @routine $621618 SF_GalaxyDiffLevels }
+{ @routine $611CC4 SF_GalaxyDiffLevels }
 procedure SF_GalaxyDiffLevels(av: array of TVarEC; code: TCodeEC);
 var
   I, Total: Integer;
@@ -8767,9 +8762,9 @@ begin
     av[0].AsInteger := Round(Total * 0.125);
   end;
 end;
-{ @end $621618 }
+{ @end $611CC4 }
 
-{ @routine $6216A0 SF_SectorVisible }
+{ @routine $611D4C SF_SectorVisible }
 procedure SF_SectorVisible(av: array of TVarEC; code: TCodeEC);
 var
   Sector: TConstellation;
@@ -8786,9 +8781,9 @@ begin
     (MainPiratePlanet.CurrentStar.Constellation = Sector) then
     for I := 0 to Galaxy.Constellations.Count - 1 do TConstellation(Galaxy.Constellations[I]).RestoreHiddenForm;
 end;
-{ @end $6216A0 }
+{ @end $611D4C }
 
-{ @routine $621794 SF_HullHP }
+{ @routine $611E40 SF_HullHP }
 procedure SF_HullHP(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -8825,9 +8820,9 @@ begin
     end;
   end;
 end;
-{ @end $621794 }
+{ @end $611E40 }
 
-{ @routine $621B5C SF_HullDamageSuspectibility }
+{ @routine $612208 SF_HullDamageSuspectibility }
 procedure SF_HullDamageSuspectibility(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -8842,9 +8837,9 @@ begin
   else Exit;
   av[0].AsInteger := Round(Hull.GetFragilityFactor([TDamageFlag(av[2].AsDword)]) * 100);
 end;
-{ @end $621B5C }
+{ @end $612208 }
 
-{ @routine $621CA0 SF_HullType }
+{ @routine $61234C SF_HullType }
 procedure SF_HullType(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -8860,9 +8855,9 @@ begin
   av[0].AsInteger := Ord(Hull.HullType);
   if High(av) > 1 then Hull.HullType := THullType(av[2].AsInteger);
 end;
-{ @end $621CA0 }
+{ @end $61234C }
 
-{ @routine $621DAC SF_HullSpecial }
+{ @routine $612458 SF_HullSpecial }
 procedure SF_HullSpecial(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -8878,9 +8873,9 @@ begin
   av[0].AsInteger := Hull.SpecialModuleIndex - 1;
   if High(av) > 1 then Hull.SpecialModuleIndex := av[2].AsInteger + 1;
 end;
-{ @end $621DAC }
+{ @end $612458 }
 
-{ @routine $621EBC SF_HullSeries }
+{ @routine $612568 SF_HullSeries }
 procedure SF_HullSeries(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -8896,9 +8891,9 @@ begin
   av[0].AsInteger := Hull.HullSeries;
   if High(av) > 1 then Hull.HullSeries := av[2].AsInteger;
 end;
-{ @end $621EBC }
+{ @end $612568 }
 
-{ @routine $621FC4 SF_GalaxyHoles }
+{ @routine $612670 SF_GalaxyHoles }
 procedure SF_GalaxyHoles(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -8911,9 +8906,9 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $621FC4 }
+{ @end $612670 }
 
-{ @routine $622040 SF_HoleCreate2 }
+{ @routine $6126EC SF_HoleCreate2 }
 procedure SF_HoleCreate2(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -8952,9 +8947,9 @@ begin
   else if GetPlayer.InNormalSpace and ((GetPlayer.CurrentStar = Hole.Star1) or (GetPlayer.CurrentStar = Hole.Star2)) then
     StarMapScreen.PendingHoleRefresh := Hole;
 end;
-{ @end $622040 }
+{ @end $6126EC }
 
-{ @routine $622304 SF_HoleStar1 }
+{ @routine $6129B0 SF_HoleStar1 }
 procedure SF_HoleStar1(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -8965,9 +8960,9 @@ begin
   av[0].AsDword := Cardinal(Hole.Star1);
   if High(av) > 1 then Hole.Star1 := TStar(av[2].AsDword);
 end;
-{ @end $622304 }
+{ @end $6129B0 }
 
-{ @routine $622390 SF_HoleStar2 }
+{ @routine $612A3C SF_HoleStar2 }
 procedure SF_HoleStar2(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -8978,9 +8973,9 @@ begin
   av[0].AsDword := Cardinal(Hole.Star2);
   if High(av) > 1 then Hole.Star2 := TStar(av[2].AsDword);
 end;
-{ @end $622390 }
+{ @end $612A3C }
 
-{ @routine $62241C SF_HoleX1 }
+{ @routine $612AC8 SF_HoleX1 }
 procedure SF_HoleX1(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -8991,9 +8986,9 @@ begin
   av[0].AsInteger := Round(Hole.Position1.X);
   if High(av) > 1 then Hole.Position1.X := av[2].AsInteger;
 end;
-{ @end $62241C }
+{ @end $612AC8 }
 
-{ @routine $6224B0 SF_HoleY1 }
+{ @routine $612B5C SF_HoleY1 }
 procedure SF_HoleY1(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -9004,9 +8999,9 @@ begin
   av[0].AsInteger := Round(Hole.Position1.Y);
   if High(av) > 1 then Hole.Position1.Y := av[2].AsInteger;
 end;
-{ @end $6224B0 }
+{ @end $612B5C }
 
-{ @routine $622544 SF_HoleX2 }
+{ @routine $612BF0 SF_HoleX2 }
 procedure SF_HoleX2(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -9017,9 +9012,9 @@ begin
   av[0].AsInteger := Round(Hole.Position2.X);
   if High(av) > 1 then Hole.Position2.X := av[2].AsInteger;
 end;
-{ @end $622544 }
+{ @end $612BF0 }
 
-{ @routine $6225D8 SF_HoleY2 }
+{ @routine $612C84 SF_HoleY2 }
 procedure SF_HoleY2(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -9030,9 +9025,9 @@ begin
   av[0].AsInteger := Round(Hole.Position2.Y);
   if High(av) > 1 then Hole.Position2.Y := av[2].AsInteger;
 end;
-{ @end $6225D8 }
+{ @end $612C84 }
 
-{ @routine $62266C SF_HoleTurnCreate }
+{ @routine $612D18 SF_HoleTurnCreate }
 procedure SF_HoleTurnCreate(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -9044,9 +9039,9 @@ begin
   av[0].AsInteger := Hole.CreatedTurn;
   if High(av) > 1 then Hole.CreatedTurn := av[2].AsInteger;
 end;
-{ @end $62266C }
+{ @end $612D18 }
 
-{ @routine $622704 SF_HoleMap }
+{ @routine $612DB0 SF_HoleMap }
 procedure SF_HoleMap(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -9060,9 +9055,9 @@ begin
   end
   else av[0].AsString := '';
 end;
-{ @end $622704 }
+{ @end $612DB0 }
 
-{ @routine $6227D0 SF_HoleGraph }
+{ @routine $612E7C SF_HoleGraph }
 procedure SF_HoleGraph(av: array of TVarEC; code: TCodeEC);
 var
   Hole: THole;
@@ -9081,9 +9076,9 @@ begin
   end
   else av[0].AsString := '';
 end;
-{ @end $6227D0 }
+{ @end $612E7C }
 
-{ @routine $6228F8 SF_StarRuins }
+{ @routine $612FA4 SF_StarRuins }
 procedure SF_StarRuins(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -9132,9 +9127,9 @@ begin
     end;
   av[0].AsDword := 0;
 end;
-{ @end $6228F8 }
+{ @end $612FA4 }
 
-{ @routine $622B20 SF_CreateQuestItem }
+{ @routine $6131CC SF_CreateQuestItem }
 procedure SF_CreateQuestItem(av: array of TVarEC; code: TCodeEC);
 var
   Item: TUselessItem;
@@ -9146,9 +9141,9 @@ begin
   else if av[2].AsInteger >= 0 then Item.OwnerId := TOwnerId(av[2].AsInteger);
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $622B20 }
+{ @end $6131CC }
 
-{ @routine $622C0C SF_ShipTurnBeforeEndOrder }
+{ @routine $6132B8 SF_ShipTurnBeforeEndOrder }
 procedure SF_ShipTurnBeforeEndOrder(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -9157,9 +9152,9 @@ begin
   Ship := TShip(av[1].AsDword);
   av[0].AsInteger := Ship.EstimateOrderTravelTurns;
 end;
-{ @end $622C0C }
+{ @end $6132B8 }
 
-{ @routine $622C90 SF_ShipOrder }
+{ @routine $61333C SF_ShipOrder }
 procedure SF_ShipOrder(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -9185,9 +9180,9 @@ begin
   else av[0].AsInteger := Ord(Ship.Order);
   if High(av) > 1 then Ship.Order := TShipOrder(av[2].AsDword);
 end;
-{ @end $622C90 }
+{ @end $61333C }
 
-{ @routine $622ED4 SF_ShipOrderData1 }
+{ @routine $613580 SF_ShipOrderData1 }
 procedure SF_ShipOrderData1(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -9200,9 +9195,9 @@ begin
   av[0].AsInteger := LowWord;
   if High(av) > 1 then Ship.OrderStateData := (Integer(HighWord) shl 16) + (av[2].AsInteger and $FFFF);
 end;
-{ @end $622ED4 }
+{ @end $613580 }
 
-{ @routine $622F88 SF_ShipOrderData2 }
+{ @routine $613634 SF_ShipOrderData2 }
 procedure SF_ShipOrderData2(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -9215,9 +9210,9 @@ begin
   av[0].AsInteger := HighWord;
   if High(av) > 1 then Ship.OrderStateData := Integer(LowWord) + ((av[2].AsInteger and $FFFF) shl 16);
 end;
-{ @end $622F88 }
+{ @end $613634 }
 
-{ @routine $62303C SF_ShipOrderObj }
+{ @routine $6136E8 SF_ShipOrderObj }
 procedure SF_ShipOrderObj(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -9233,9 +9228,9 @@ begin
     else Ship.OrderTarget := TObject(av[2].AsDword);
   end;
 end;
-{ @end $62303C }
+{ @end $6136E8 }
 
-{ @routine $623118 SF_ShipDestination }
+{ @routine $6137C4 SF_ShipDestination }
 procedure SF_ShipDestination(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -9265,9 +9260,9 @@ begin
   end
   else av[0].AsDword := 0;
 end;
-{ @end $623118 }
+{ @end $6137C4 }
 
-{ @routine $6232B0 SF_BuildRuins }
+{ @routine $61395C SF_BuildRuins }
 procedure SF_BuildRuins(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -9288,9 +9283,9 @@ begin
     av[0].AsDword := Cardinal(Station);
   end;
 end;
-{ @end $6232B0 }
+{ @end $61395C }
 
-{ @routine $62335C SF_BuildCustomRuins }
+{ @routine $613A08 SF_BuildCustomRuins }
 procedure SF_BuildCustomRuins(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -9307,9 +9302,9 @@ begin
     else Station.CurrentStanding := standing_unaligned;
   end;
 end;
-{ @end $62335C }
+{ @end $613A08 }
 
-{ @routine $623458 SF_RuinsChangeType }
+{ @routine $613B04 SF_RuinsChangeType }
 procedure SF_RuinsChangeType(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -9330,9 +9325,9 @@ begin
   Index := TShipType(av[2].AsInteger);
   if Index in [station_ranger_center..station_custom] then Station.TypeId := Index;
 end;
-{ @end $623458 }
+{ @end $613B04 }
 
-{ @routine $623568 SF_ShipStanding }
+{ @routine $613C14 SF_ShipStanding }
 procedure SF_ShipStanding(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -9343,9 +9338,9 @@ begin
   av[0].AsInteger := Ord(Ship.CurrentStanding);
   if High(av) > 1 then Ship.CurrentStanding := TShipStanding(av[2].AsInteger);
 end;
-{ @end $623568 }
+{ @end $613C14 }
 
-{ @routine $6235FC SF_ShipSlots }
+{ @routine $613CA8 SF_ShipSlots }
 procedure SF_ShipSlots(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -9365,50 +9360,50 @@ begin
       8: av[0].AsInteger := Ship.GetSlotCount(slot_afterburner);
     end;
 end;
-{ @end $6235FC }
+{ @end $613CA8 }
 
-{ @routine $623758 SF_MissileStar }
+{ @routine $613E04 SF_MissileStar }
 procedure SF_MissileStar(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script MissileStar');
   av[0].AsDword := Cardinal(TMissile(av[1].AsDword).CurrentStar);
 end;
-{ @end $623758 }
+{ @end $613E04 }
 
-{ @routine $6237CC SF_MissileType }
+{ @routine $613E78 SF_MissileType }
 procedure SF_MissileType(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script MissileType');
   av[0].AsInteger := Ord(TMissile(av[1].AsDword).ItemType);
 end;
-{ @end $6237CC }
+{ @end $613E78 }
 
-{ @routine $623840 SF_CustomMissileType }
+{ @routine $613EEC SF_CustomMissileType }
 procedure SF_CustomMissileType(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script CustomMissileType');
   av[0].AsString := TMissile(av[1].AsDword).GetWeaponInfo.ConfigName;
 end;
-{ @end $623840 }
+{ @end $613EEC }
 
-{ @routine $6238BC SF_MissileOwner }
+{ @routine $613F68 SF_MissileOwner }
 procedure SF_MissileOwner(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script MissileOwner');
   av[0].AsDword := Cardinal(TMissile(av[1].AsDword).OwnerShip);
   if High(av) > 1 then TMissile(av[1].AsDword).OwnerShip := TShip(av[2].AsDword);
 end;
-{ @end $6238BC }
+{ @end $613F68 }
 
-{ @routine $623950 SF_MissileWeaponID }
+{ @routine $613FFC SF_MissileWeaponID }
 procedure SF_MissileWeaponID(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script MissileWeaponID');
   av[0].AsDword := Cardinal(TMissile(av[1].AsDword).WeaponId);
 end;
-{ @end $623950 }
+{ @end $613FFC }
 
-{ @routine $6239C8 SF_MissileTarget }
+{ @routine $614074 SF_MissileTarget }
 procedure SF_MissileTarget(av: array of TVarEC; code: TCodeEC);
 var
   Missile: TMissile;
@@ -9419,63 +9414,63 @@ begin
   else av[0].AsDword := Cardinal(Missile.PreviousTarget);
   if High(av) > 1 then TMissile(av[1].AsDword).Target := TObject(av[2].AsDword);
 end;
-{ @end $6239C8 }
+{ @end $614074 }
 
-{ @routine $623A70 SF_MissileMaxDamage }
+{ @routine $61411C SF_MissileMaxDamage }
 procedure SF_MissileMaxDamage(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script MissileMaxDamage');
   av[0].AsInteger := TMissile(av[1].AsDword).MaxDamage;
   if High(av) > 1 then TMissile(av[1].AsDword).MaxDamage := av[2].AsInteger;
 end;
-{ @end $623A70 }
+{ @end $61411C }
 
-{ @routine $623B08 SF_MissileMinDamage }
+{ @routine $6141B4 SF_MissileMinDamage }
 procedure SF_MissileMinDamage(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script MissileMinDamage');
   av[0].AsInteger := TMissile(av[1].AsDword).MinDamage;
   if High(av) > 1 then TMissile(av[1].AsDword).MinDamage := av[2].AsInteger;
 end;
-{ @end $623B08 }
+{ @end $6141B4 }
 
-{ @routine $623BA0 SF_MissileLive }
+{ @routine $61424C SF_MissileLive }
 procedure SF_MissileLive(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script MissileLive');
   av[0].AsInteger := TMissile(av[1].AsDword).FlightTicks;
   if High(av) > 1 then TMissile(av[1].AsDword).FlightTicks := av[2].AsInteger;
 end;
-{ @end $623BA0 }
+{ @end $61424C }
 
-{ @routine $623C34 SF_MissileSpeed }
+{ @routine $6142E0 SF_MissileSpeed }
 procedure SF_MissileSpeed(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script MissileSpeed');
   av[0].AsInteger := Round(TMissile(av[1].AsDword).Speed);
   if High(av) > 1 then TMissile(av[1].AsDword).Speed := av[2].AsInteger;
 end;
-{ @end $623C34 }
+{ @end $6142E0 }
 
-{ @routine $623CD8 SF_MissileAngle }
+{ @routine $614384 SF_MissileAngle }
 procedure SF_MissileAngle(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script MissileAngle');
   av[0].AsInteger := Round(TMissile(av[1].AsDword).Direction);
   if High(av) > 1 then TMissile(av[1].AsDword).Direction := av[2].AsInteger;
 end;
-{ @end $623CD8 }
+{ @end $614384 }
 
-{ @routine $623D7C SF_AsteroidMinerals }
+{ @routine $614428 SF_AsteroidMinerals }
 procedure SF_AsteroidMinerals(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script AsteroidMinerals');
   av[0].AsInteger := TAsteroid(av[1].AsDword).MineralCount;
   if High(av) > 1 then TAsteroid(av[1].AsDword).MineralCount := av[2].AsInteger;
 end;
-{ @end $623D7C }
+{ @end $614428 }
 
-{ @routine $623E14 SF_AsteroidGraph }
+{ @routine $6144C0 SF_AsteroidGraph }
 procedure SF_AsteroidGraph(av: array of TVarEC; code: TCodeEC);
 var
   Asteroid: TAsteroid;
@@ -9489,9 +9484,9 @@ begin
     RetainSpaceObject(Asteroid.GraphObject, CreateSpaceObjectByName(ExtractDelimitedPartW(av[2].AsString, 0, '.'), av[2].AsString, Point(0, 0)));
   end;
 end;
-{ @end $623E14 }
+{ @end $6144C0 }
 
-{ @routine $623F34 SF_AsteroidRespawn }
+{ @routine $6145E0 SF_AsteroidRespawn }
 procedure SF_AsteroidRespawn(av: array of TVarEC; code: TCodeEC);
 var
   Asteroid: TAsteroid;
@@ -9500,9 +9495,9 @@ begin
   Asteroid := TAsteroid(av[1].AsDword);
   if Asteroid <> nil then Asteroid.Respawn;
 end;
-{ @end $623F34 }
+{ @end $6145E0 }
 
-{ @routine $623FA8 SF_ArrayAdd }
+{ @routine $614654 SF_ArrayAdd }
 procedure SF_ArrayAdd(Args: array of TVarEC; Code: TCodeEC);
 var
   NewValue, SourceValue: TVarEC;
@@ -9517,9 +9512,9 @@ begin
   Args[1].AsArray.AddItem(NewValue);
   Args[0].AsInteger := Args[1].AsArray.Count;
 end;
-{ @end $623FA8 }
+{ @end $614654 }
 
-{ @routine $6240F8 SF_ArrayDelete }
+{ @routine $6147A4 SF_ArrayDelete }
 procedure SF_ArrayDelete(Args: array of TVarEC; Code: TCodeEC);
 var
   ElementIndex: Integer;
@@ -9535,9 +9530,9 @@ begin
   end;
   Args[0].AsInteger := Args[1].AsArray.Count;
 end;
-{ @end $6240F8 }
+{ @end $6147A4 }
 
-{ @routine $624244 SF_ArrayClear }
+{ @routine $6148F0 SF_ArrayClear }
 procedure SF_ArrayClear(Args: array of TVarEC; Code: TCodeEC);
 begin
   if High(Args) < 1 then raise Exception.Create('Error.Script ArrayClear');
@@ -9547,9 +9542,9 @@ begin
   { Native arrays retain one empty placeholder after this operation. }
   Args[1].AsArray.AddItem(TVarEC.Create(value_empty));
 end;
-{ @end $624244 }
+{ @end $6148F0 }
 
-{ @routine $624318 SF_ArrayDim }
+{ @routine $6149C4 SF_ArrayDim }
 procedure SF_ArrayDim(Args: array of TVarEC; Code: TCodeEC);
 begin
   if High(Args) < 1 then raise Exception.Create('Error.Script ArrayDim');
@@ -9557,9 +9552,9 @@ begin
     raise Exception.Create('Error.Script ArrayDim - not array');
   Args[0].AsInteger := Args[1].AsArray.Count;
 end;
-{ @end $624318 }
+{ @end $6149C4 }
 
-{ @routine $6243D4 SF_ArraySort }
+{ @routine $614A80 SF_ArraySort }
 procedure SF_ArraySort(Args: array of TVarEC; Code: TCodeEC);
 var
   ArrayCount, ElementCount, I, ElementIndex, ArrayIndex: Integer;
@@ -9589,9 +9584,9 @@ begin
           Args[ArrayIndex].AsArray[ElementIndex - 1] := SwapValue;
         end;
 end;
-{ @end $6243D4 }
+{ @end $614A80 }
 
-{ @routine $624638 SF_ArraySortPartial }
+{ @routine $614CE4 SF_ArraySortPartial }
 procedure SF_ArraySortPartial(Args: array of TVarEC; Code: TCodeEC);
 var
   ArrayCount, ElementCount, I, ElementIndex, ArrayIndex, MinIndex: Integer;
@@ -9623,9 +9618,9 @@ begin
         Args[ArrayIndex + 1].AsArray[ElementIndex - 1] := SwapValue;
       end;
 end;
-{ @end $624638 }
+{ @end $614CE4 }
 
-{ @routine $6248A0 SF_ArrayRandomize }
+{ @routine $614F4C SF_ArrayRandomize }
 procedure SF_ArrayRandomize(Args: array of TVarEC; Code: TCodeEC);
 var
   LastArgIndex, ElementCount, I, SwapIndex1, SwapIndex2, ArrayArgIndex, SwapCount: Integer;
@@ -9680,9 +9675,9 @@ begin
       end;
   end;
 end;
-{ @end $6248A0 }
+{ @end $614F4C }
 
-{ @routine $624B6C SF_ArrayFind }
+{ @routine $615218 SF_ArrayFind }
 procedure SF_ArrayFind(Args: array of TVarEC; Code: TCodeEC);
 var
   ElementIndex: Integer;
@@ -9728,9 +9723,9 @@ begin
       end;
   end;
 end;
-{ @end $624B6C }
+{ @end $615218 }
 
-{ @routine $624DD0 SF_ArrayFindInSorted }
+{ @routine $61547C SF_ArrayFindInSorted }
 procedure SF_ArrayFindInSorted(Args: array of TVarEC; Code: TCodeEC);
 var
   ElementCount, TargetValue, HighValue, LowValue, HighIndex, LowIndex: Integer;
@@ -9811,9 +9806,9 @@ begin
   if ProbeValue = TargetValue then Args[0].AsInteger := ProbeIndex
   else Args[0].AsInteger := -1;
 end;
-{ @end $624DD0 }
+{ @end $61547C }
 
-{ @routine $62509C SF_DistToNearestEnemySystem }
+{ @routine $615748 SF_DistToNearestEnemySystem }
 procedure SF_DistToNearestEnemySystem(av: array of TVarEC; code: TCodeEC);
 var
   I: Integer;
@@ -9825,15 +9820,15 @@ begin
   while I < Galaxy.Stars.Count do
   begin
     Other := Star.StarDistances[I].Star as TStar;
-    if (Other.ControlFaction = faction_dominators) or (Other.Status.CustomFaction <> '') then Break;
+    if (Other.ControlFaction = faction_dominators) or (Other.Status.HostileFaction <> '') then Break;
     Inc(I);
   end;
   if I = Galaxy.Stars.Count then av[0].AsInteger := -1
   else av[0].AsInteger := Star.StarDistances[I].Distance;
 end;
-{ @end $62509C }
+{ @end $615748 }
 
-{ @routine $625188 SF_StarEnemyThreatLevel }
+{ @routine $615834 SF_StarEnemyThreatLevel }
 procedure SF_StarEnemyThreatLevel(av: array of TVarEC; code: TCodeEC);
 var
   Star, Other: TStar;
@@ -9846,7 +9841,7 @@ begin
   Star := TStar(av[1].AsDword);
   IncludePirates := (High(av) > 1) and (av[2].AsInteger = 1);
   if Star = nil then raise Exception.Create('Error.Script StarEnemyThreatLevel');
-  if (Star.ControlFaction = faction_dominators) or (Star.Status.CustomFaction <> '') or (IncludePirates and (Star.ControlFaction = faction_pirates)) then
+  if (Star.ControlFaction = faction_dominators) or (Star.Status.HostileFaction <> '') or (IncludePirates and (Star.ControlFaction = faction_pirates)) then
   begin
     av[0].AsInteger := 3;
     Exit;
@@ -9876,7 +9871,7 @@ begin
   begin
     Other := TStar(Star.StarDistances[I].Star);
     // Native code tests the original star's custom/pirate fields here.
-    if (Other.ControlFaction = faction_dominators) or (Star.Status.CustomFaction <> '') or (IncludePirates and (Star.ControlFaction = faction_pirates)) then
+    if (Other.ControlFaction = faction_dominators) or (Star.Status.HostileFaction <> '') or (IncludePirates and (Star.ControlFaction = faction_pirates)) then
       for J := 0 to Other.Ships.Count - 1 do
       begin
         Ship := Other.Ships[J];
@@ -9894,9 +9889,9 @@ begin
   end;
   av[0].AsInteger := 0;
 end;
-{ @end $625188 }
+{ @end $615834 }
 
-{ @routine $625460 SF_BuildListOfQuestPossibleLocations }
+{ @routine $615B0C SF_BuildListOfQuestPossibleLocations }
 procedure SF_BuildListOfQuestPossibleLocations(av: array of TVarEC; code: TCodeEC);
 var
   I, J, K, MinDistance, MaxDistance, Count: Integer;
@@ -9920,7 +9915,7 @@ begin
   begin
     Candidate := TStar(Star.StarDistances[I].Star);
     if (Star.StarDistances[I].Distance >= MinDistance) and
-      (Candidate.ControlFaction = faction_coalition) and (Candidate.Status.CustomFaction = '') and
+      (Candidate.ControlFaction = faction_coalition) and (Candidate.Status.HostileFaction = '') and
       (Candidate.Battle = 0) and (Galaxy.KellerTargetStar <> Candidate) and Candidate.IsConstellationVisible then
     begin
       Allowed := True;
@@ -9973,9 +9968,9 @@ begin
   av[0].AsInteger := Count;
   if Count = 0 then av[1].AsArray.AddItem(TVarEC.Create(value_empty));
 end;
-{ @end $625460 }
+{ @end $615B0C }
 
-{ @routine $6258AC SF_FindItemInShip }
+{ @routine $615F58 SF_FindItemInShip }
 procedure SF_FindItemInShip(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -9995,9 +9990,9 @@ begin
     if av[0].AsInteger < 0 then av[0].AsInteger := Ship.Artefacts.IndexOf(Item);
   end;
 end;
-{ @end $6258AC }
+{ @end $615F58 }
 
-{ @routine $62599C SF_GalaxyRangers }
+{ @routine $616048 SF_GalaxyRangers }
 procedure SF_GalaxyRangers(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -10010,9 +10005,9 @@ begin
     else av[0].AsDword := 0;
   end;
 end;
-{ @end $62599C }
+{ @end $616048 }
 
-{ @routine $625A18 SF_MakeShipEnterStar }
+{ @routine $6160C4 SF_MakeShipEnterStar }
 procedure SF_MakeShipEnterStar(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -10047,17 +10042,17 @@ begin
   Ship.CurrentPlanet := nil;
   Ship.DockedTo := nil;
 end;
-{ @end $625A18 }
+{ @end $6160C4 }
 
-{ @routine $625B9C SF_ShipGetBad }
+{ @routine $616248 SF_ShipGetBad }
 procedure SF_ShipGetBad(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script ShipGetBad');
   if av[1].AsDword <> 0 then av[0].AsDword := Cardinal(TShip(av[1].AsDword).EnemyShip);
 end;
-{ @end $625B9C }
+{ @end $616248 }
 
-{ @routine $625C1C SF_ShipAddDropItem }
+{ @routine $6162C8 SF_ShipAddDropItem }
 procedure SF_ShipAddDropItem(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -10068,50 +10063,50 @@ begin
   Item := TItem(av[2].AsDword);
   if (Ship <> nil) and (Item <> nil) then av[0].AsInteger := Ship.GuaranteedDeathDropItems.Add(Item);
 end;
-{ @end $625C1C }
+{ @end $6162C8 }
 
-{ @routine $625CB8 SF_BonusCount }
+{ @routine $616364 SF_BonusCount }
 procedure SF_BonusCount(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := MicroModuleTemplateCount;
 end;
-{ @end $625CB8 }
+{ @end $616364 }
 
-{ @routine $625CE8 SF_SeriesCount }
+{ @routine $616394 SF_SeriesCount }
 procedure SF_SeriesCount(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := HullSeriesCount;
 end;
-{ @end $625CE8 }
+{ @end $616394 }
 
-{ @routine $625D18 SF_BonusPriority }
+{ @routine $6163C4 SF_BonusPriority }
 procedure SF_BonusPriority(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script BonusPriority');
   if (av[1].AsInteger < 0) or (av[1].AsInteger >= MicroModuleTemplateCount) then raise Exception.Create('Error.Script BonusPriority - number out of range');
   av[0].AsInteger := MicroModuleTemplates[av[1].AsInteger].Priority;
 end;
-{ @end $625D18 }
+{ @end $6163C4 }
 
-{ @routine $625E0C SF_BonusIsSpecial }
+{ @routine $6164B8 SF_BonusIsSpecial }
 procedure SF_BonusIsSpecial(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script BonusIsSpecial');
   if (av[1].AsInteger < 0) or (av[1].AsInteger >= MicroModuleTemplateCount) then raise Exception.Create('Error.Script BonusIsSpecial - number out of range');
   av[0].AsInteger := Ord(MicroModuleTemplates[av[1].AsInteger].SpecialOnly);
 end;
-{ @end $625E0C }
+{ @end $6164B8 }
 
-{ @routine $625EFC SF_BonusName }
+{ @routine $6165A8 SF_BonusName }
 procedure SF_BonusName(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script BonusName');
   if (av[1].AsInteger < 0) or (av[1].AsInteger >= MicroModuleTemplateCount) then raise Exception.Create('Error.Script BonusName - number out of range');
   av[0].AsString := MicroModuleTemplates[av[1].AsInteger].Name;
 end;
-{ @end $625EFC }
+{ @end $6165A8 }
 
-{ @routine $625FE4 SF_BonusNumInCfg }
+{ @routine $616690 SF_BonusNumInCfg }
 procedure SF_BonusNumInCfg(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script BonusNumInCfg');
@@ -10122,9 +10117,9 @@ begin
     av[0].AsString := MicroModuleTemplates[av[1].AsInteger].ConfigName;
   end;
 end;
-{ @end $625FE4 }
+{ @end $616690 }
 
-{ @routine $6260EC SF_SeriesNumInCfg }
+{ @routine $616798 SF_SeriesNumInCfg }
 procedure SF_SeriesNumInCfg(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script SeriesNumInCfg');
@@ -10135,18 +10130,18 @@ begin
     av[0].AsString := HullSeriesDefinitions[av[1].AsInteger].SystemName;
   end;
 end;
-{ @end $6260EC }
+{ @end $616798 }
 
-{ @routine $6261F4 SF_BonusValue }
+{ @routine $6168A0 SF_BonusValue }
 procedure SF_BonusValue(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 2 then raise Exception.Create('Error.Script BonusValue');
   if (av[1].AsInteger < 0) or (av[1].AsInteger >= MicroModuleTemplateCount) then raise Exception.Create('Error.Script BonusValue - number out of range');
   av[0].AsInteger := MicroModuleTemplates[av[1].AsInteger].StatBonuses[TEquipmentBonusKind(av[2].AsInteger)];
 end;
-{ @end $6261F4 }
+{ @end $6168A0 }
 
-{ @routine $6262EC SF_FindBonusByName }
+{ @routine $616998 SF_FindBonusByName }
 procedure SF_FindBonusByName(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -10160,9 +10155,9 @@ begin
       Break;
     end;
 end;
-{ @end $6262EC }
+{ @end $616998 }
 
-{ @routine $6263D4 SF_FindSeriesByName }
+{ @routine $616A80 SF_FindSeriesByName }
 procedure SF_FindSeriesByName(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -10176,9 +10171,9 @@ begin
       Break;
     end;
 end;
-{ @end $6263D4 }
+{ @end $616A80 }
 
-{ @routine $6264BC SF_FindBonusByCustomTag }
+{ @routine $616B68 SF_FindBonusByCustomTag }
 procedure SF_FindBonusByCustomTag(av: array of TVarEC; code: TCodeEC);
 var
   Index, Occurrence: Integer;
@@ -10198,9 +10193,9 @@ begin
       Dec(Occurrence);
     end;
 end;
-{ @end $6264BC }
+{ @end $616B68 }
 
-{ @routine $6265D0 SF_FindBonusByNameInCfg }
+{ @routine $616C7C SF_FindBonusByNameInCfg }
 procedure SF_FindBonusByNameInCfg(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -10214,9 +10209,9 @@ begin
       Break;
     end;
 end;
-{ @end $6265D0 }
+{ @end $616C7C }
 
-{ @routine $6266C0 SF_BonusCustomTag }
+{ @routine $616D6C SF_BonusCustomTag }
 procedure SF_BonusCustomTag(av: array of TVarEC; code: TCodeEC);
 var
   Block: TBlockParEC;
@@ -10226,27 +10221,27 @@ begin
   if Block.CountParams('CustomTag') <= 0 then av[0].AsString := ''
   else av[0].AsString := Block.GetParamByPath('CustomTag');
 end;
-{ @end $6266C0 }
+{ @end $616D6C }
 
-{ @routine $6267F8 SF_CreateEquipmentWithSpecial }
+{ @routine $616EA4 SF_CreateEquipmentWithSpecial }
 procedure SF_CreateEquipmentWithSpecial(av: array of TVarEC; code: TCodeEC);
 var
   Item: TEquipment;
   Kind: TItemType;
-  Mask: TItemTypeSelection;
+  Mask: TItemTypeMask;
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script CreateEquipmentWithSpecial');
   if not MicroModuleTemplates[av[1].AsInteger].SpecialOnly then raise Exception.Create('Error.Script CreateEquipmentWithSpecial - not special');
-  Mask := MicroModuleTemplates[av[1].AsInteger].AllowedItemTypes;
-  Kind := TItemType(PickRandomItemTypeFromSeed(Mask, Galaxy.RandomState));
+  Mask := TItemTypeMask(MicroModuleTemplates[av[1].AsInteger].AllowedItemTypes);
+  Kind := TItemType(PickRandomItemTypeFromSeed(TItemTypeSelection(Mask), Galaxy.RandomState));
   if High(av) > 3 then Item := CreateGeneratedEquipment(Kind, av[2].AsInteger, av[3].AsInteger, TOwnerId(av[4].AsInteger))
   else Item := TEquipment(CreateDefaultItemByType(Kind));
   ApplySpecialMicroModule(av[1].AsInteger, Item);
   av[0].AsDword := Cardinal(Item);
 end;
-{ @end $6267F8 }
+{ @end $616EA4 }
 
-{ @routine $626978 SF_SpecialToEquipment }
+{ @routine $617024 SF_SpecialToEquipment }
 procedure SF_SpecialToEquipment(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -10312,9 +10307,9 @@ begin
   end
   else RemoveSpecialMicroModule(Item);
 end;
-{ @end $626978 }
+{ @end $617024 }
 
-{ @routine $626D18 SF_ModuleToEquipment }
+{ @routine $6173C4 SF_ModuleToEquipment }
 procedure SF_ModuleToEquipment(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -10359,9 +10354,9 @@ begin
   end
   else RemoveMicroModule(Item);
 end;
-{ @end $626D18 }
+{ @end $6173C4 }
 
-{ @routine $626FB8 SF_EqSpecial }
+{ @routine $617664 SF_EqSpecial }
 procedure SF_EqSpecial(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -10383,9 +10378,9 @@ begin
   av[0].AsInteger := Item.SpecialModuleIndex - 1;
   if High(av) > 1 then Item.SpecialModuleIndex := av[2].AsInteger + 1;
 end;
-{ @end $626FB8 }
+{ @end $617664 }
 
-{ @routine $6270E0 SF_EqModule }
+{ @routine $61778C SF_EqModule }
 procedure SF_EqModule(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -10407,9 +10402,9 @@ begin
   av[0].AsInteger := Item.MicroModuleIndex - 1;
   if High(av) > 1 then Item.MicroModuleIndex := av[2].AsInteger + 1;
 end;
-{ @end $6270E0 }
+{ @end $61778C }
 
-{ @routine $627208 SF_MayAddBonusToEq }
+{ @routine $6178B4 SF_MayAddBonusToEq }
 procedure SF_MayAddBonusToEq(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -10428,9 +10423,9 @@ begin
   else if Item is THull then av[0].AsInteger := Ord(IsBonusCompatibleWithHull(Index, THull(Item)))
   else av[0].AsInteger := Ord(IsBonusCompatibleWithEquipment(Index, Item));
 end;
-{ @end $627208 }
+{ @end $6178B4 }
 
-{ @routine $627370 SF_BuildListOfMMByPriority }
+{ @routine $617A1C SF_BuildListOfMMByPriority }
 procedure SF_BuildListOfMMByPriority(av: array of TVarEC; code: TCodeEC);
 var
   I, LowPriority, HighPriority, Count: Integer;
@@ -10470,9 +10465,9 @@ begin
   av[0].AsInteger := Count;
   if Count = 0 then av[1].AsArray.AddItem(TVarEC.Create(value_empty));
 end;
-{ @end $627370 }
+{ @end $617A1C }
 
-{ @routine $6277A4 SF_BuildListOfNewShips }
+{ @routine $617E50 SF_BuildListOfNewShips }
 procedure SF_BuildListOfNewShips(av: array of TVarEC; code: TCodeEC);
 var
   MinimumId: Cardinal;
@@ -10490,8 +10485,8 @@ var
   Ship: TShip;
   OwnerMask: TOwnerMask;
 
-  // @nested $6275E0 CheckShip
-  procedure CheckShip(Ship: TShip); // @addr 0x006275E0 @note "Requires SF_BuildListOfNewShips' live frame. The custom-type filter is applied only when the faction filter is enabled."
+  // @nested $617C8C CheckShip
+  procedure CheckShip(Ship: TShip); // @addr 0x00617C8C @note "Requires SF_BuildListOfNewShips' live frame. The custom-type filter is applied only when the faction filter is enabled."
   var
     Found: Boolean;
     I: Integer;
@@ -10523,8 +10518,8 @@ var
     av[1].AsArray.AddItem(Value);
   end;
 
-  // @nested $62776C CheckItem
-  procedure CheckItem(Item: TItem); // @addr 0x0062776C @note "Requires SF_BuildListOfNewShips' live frame. Ignores nil and non-Tranclucator artefacts."
+  // @nested $617E18 CheckItem
+  procedure CheckItem(Item: TItem); // @addr 0x00617E18 @note "Requires SF_BuildListOfNewShips' live frame. Ignores nil and non-Tranclucator artefacts."
   begin
     if Item = nil then Exit;
     if not (Item is TArtefactTranclucator) then Exit;
@@ -10624,17 +10619,17 @@ begin
   av[0].AsInteger := Count;
   if Count = 0 then av[1].AsArray.AddItem(TVarEC.Create(value_empty));
 end;
-{ @end $6277A4 }
+{ @end $617E50 }
 
-{ @routine $627E80 SF_PlanetToStar }
+{ @routine $61852C SF_PlanetToStar }
 procedure SF_PlanetToStar(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script PlanetToStar');
   av[0].AsDword := Cardinal(TPlanet(av[1].AsDword).CurrentStar);
 end;
-{ @end $627E80 }
+{ @end $61852C }
 
-{ @routine $627EF4 SF_Chameleon }
+{ @routine $6185A0 SF_Chameleon }
 procedure SF_Chameleon(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -10672,9 +10667,9 @@ begin
     TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
   end;
 end;
-{ @end $627EF4 }
+{ @end $6185A0 }
 
-{ @routine $628150 SF_IsChameleon }
+{ @routine $6187FC SF_IsChameleon }
 procedure SF_IsChameleon(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -10684,9 +10679,9 @@ begin
   if Ship = nil then Ship := GetPlayer;
   if Ship.ScriptChameleon then av[0].AsInteger := 1 else av[0].AsInteger := 0;
 end;
-{ @end $628150 }
+{ @end $6187FC }
 
-{ @routine $6281E0 SF_PlayerChameleonCharges }
+{ @routine $61888C SF_PlayerChameleonCharges }
 procedure SF_PlayerChameleonCharges(av: array of TVarEC; code: TCodeEC);
 var
   Index: TDominatorSeries;
@@ -10696,9 +10691,9 @@ begin
   av[0].AsInteger := GetPlayer.ChameleonCharges[Index];
   if High(av) > 1 then GetPlayer.ChameleonCharges[Index] := av[2].AsInteger;
 end;
-{ @end $6281E0 }
+{ @end $61888C }
 
-{ @routine $628290 SF_PlayerChameleonCurType }
+{ @routine $61893C SF_PlayerChameleonCurType }
 procedure SF_PlayerChameleonCurType(av: array of TVarEC; code: TCodeEC);
 begin
   if not GetPlayer.ChameleonActive then av[0].AsInteger := -1
@@ -10711,9 +10706,9 @@ begin
       GetPlayer.ChameleonSeries := TDominatorSeries(av[1].AsInteger);
     end;
 end;
-{ @end $628290 }
+{ @end $61893C }
 
-{ @routine $628320 SF_PlayerChameleonDetected }
+{ @routine $6189CC SF_PlayerChameleonDetected }
 procedure SF_PlayerChameleonDetected(av: array of TVarEC; code: TCodeEC);
 var
   Index: TDominatorSeries;
@@ -10723,9 +10718,9 @@ begin
   av[0].AsInteger := Ord(GetPlayer.ChameleonDetected[Index]);
   if High(av) > 1 then GetPlayer.ChameleonDetected[Index] := av[2].AsInteger <> 0;
 end;
-{ @end $628320 }
+{ @end $6189CC }
 
-{ @routine $6283D8 SF_PlayerLogicChameleon }
+{ @routine $618A84 SF_PlayerLogicChameleon }
 procedure SF_PlayerLogicChameleon(av: array of TVarEC; code: TCodeEC);
 var
   Index: TDominatorSeries;
@@ -10735,9 +10730,9 @@ begin
   av[0].AsInteger := GetPlayer.ChameleonLogic[Index];
   if High(av) > 1 then GetPlayer.ChameleonLogic[Index] := av[2].AsInteger;
 end;
-{ @end $6283D8 }
+{ @end $618A84 }
 
-{ @routine $628488 SF_SwitchToMirrorImage }
+{ @routine $618B34 SF_SwitchToMirrorImage }
 procedure SF_SwitchToMirrorImage(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -10764,9 +10759,9 @@ begin
   Mirror.Free;
   Ship.GraphName := Ship.Graphic.GraphKey;
 end;
-{ @end $628488 }
+{ @end $618B34 }
 
-{ @routine $6286E8 SF_EquipmentImageName }
+{ @routine $618D94 SF_EquipmentImageName }
 procedure SF_EquipmentImageName(av: array of TVarEC; code: TCodeEC);
 var
   TypeOrItem: Cardinal;
@@ -10813,9 +10808,9 @@ begin
     if High(av) > 1 then (Obj as TTranclucator).ArtefactSystemName := av[2].AsString;
   end;
 end;
-{ @end $6286E8 }
+{ @end $618D94 }
 
-{ @routine $62899C SF_StarFonImage }
+{ @routine $619048 SF_StarFonImage }
 procedure SF_StarFonImage(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -10825,30 +10820,30 @@ begin
   av[0].AsInteger := Star.BackgroundImage;
   if High(av) > 1 then Star.BackgroundImage := av[2].AsInteger;
 end;
-{ @end $62899C }
+{ @end $619048 }
 
-{ @routine $628A28 SF_ExtremalTakeOff }
+{ @routine $6190D4 SF_ExtremalTakeOff }
 procedure SF_ExtremalTakeOff(av: array of TVarEC; code: TCodeEC);
 begin
   ScriptTakeoffRequested := True;
 end;
-{ @end $628A28 }
+{ @end $6190D4 }
 
-{ @routine $628A50 SF_ForceNextDay }
+{ @routine $6190FC SF_ForceNextDay }
 procedure SF_ForceNextDay(av: array of TVarEC; code: TCodeEC);
 begin
   ScriptEndTurnRequested := True;
 end;
-{ @end $628A50 }
+{ @end $6190FC }
 
-{ @routine $628A78 SF_ScriptActionsRun }
+{ @routine $619124 SF_ScriptActionsRun }
 procedure SF_ScriptActionsRun(av: array of TVarEC; code: TCodeEC);
 begin
   ScriptRequestThread.Execute;
 end;
-{ @end $628A78 }
+{ @end $619124 }
 
-{ @routine $628AA4 SF_StarListToPlanetList }
+{ @routine $619150 SF_StarListToPlanetList }
 procedure SF_StarListToPlanetList(av: array of TVarEC; code: TCodeEC);
 var
   I, J, Priority, Count, EnemyDistance: Integer;
@@ -10900,7 +10895,7 @@ begin
       J := 0;
       while (J < Galaxy.Stars.Count) and
         ((Star.StarDistances[J].Star as TStar).ControlFaction <> faction_dominators) and
-        ((Star.StarDistances[J].Star as TStar).Status.CustomFaction = '') do Inc(J);
+        ((Star.StarDistances[J].Star as TStar).Status.HostileFaction = '') do Inc(J);
       if J = Galaxy.Stars.Count then EnemyDistance := 1 else EnemyDistance := Star.StarDistances[J].Distance;
       Score := EnemyDistance * Weights[Planet.OwnerId];
       if High(av) > 6 then
@@ -10928,9 +10923,9 @@ begin
   av[0].AsInteger := Count;
   if Count = 0 then av[1].AsArray.AddItem(TVarEC.Create(value_empty));
 end;
-{ @end $628AA4 }
+{ @end $619150 }
 
-{ @routine $628FC4 SF_EndGame }
+{ @routine $619670 SF_EndGame }
 procedure SF_EndGame(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) > 0 then
@@ -10947,9 +10942,9 @@ begin
     TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
   end;
 end;
-{ @end $628FC4 }
+{ @end $619670 }
 
-{ @routine $629064 SF_CustomWin }
+{ @routine $619710 SF_CustomWin }
 procedure SF_CustomWin(av: array of TVarEC; code: TCodeEC);
 var
   Event: TGalaxyEvent;
@@ -10963,9 +10958,9 @@ begin
   RequestedScreenId := screen_game_end;
   TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
 end;
-{ @end $629064 }
+{ @end $619710 }
 
-{ @routine $629188 SF_CustomLose }
+{ @routine $619834 SF_CustomLose }
 procedure SF_CustomLose(av: array of TVarEC; code: TCodeEC);
 var
   Event: TGalaxyEvent;
@@ -10979,9 +10974,9 @@ begin
   RequestedScreenId := screen_game_end;
   TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
 end;
-{ @end $629188 }
+{ @end $619834 }
 
-{ @routine $6292B0 SF_PirateWin }
+{ @routine $61995C SF_PirateWin }
 procedure SF_PirateWin(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Galaxy.PirateWinType;
@@ -10993,9 +10988,9 @@ begin
     Galaxy.PirateWinType := av[1].AsInteger;
   end;
 end;
-{ @end $6292B0 }
+{ @end $61995C }
 
-{ @routine $629330 SF_StartVideo }
+{ @routine $6199DC SF_StartVideo }
 procedure SF_StartVideo(av: array of TVarEC; code: TCodeEC);
 var
   Request: PScriptVDRequest;
@@ -11053,9 +11048,9 @@ begin
     TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
   end;
 end;
-{ @end $629330 }
+{ @end $6199DC }
 
-{ @routine $629654 SF_StartMusic }
+{ @routine $619D00 SF_StartMusic }
 procedure SF_StartMusic(av: array of TVarEC; code: TCodeEC);
 var
   SavedCategory: WideString;
@@ -11074,9 +11069,9 @@ begin
     MusicManager.CategoryOverride := SavedCategory;
   end;
 end;
-{ @end $629654 }
+{ @end $619D00 }
 
-{ @routine $6297AC SF_MusicControls }
+{ @routine $619E58 SF_MusicControls }
 procedure SF_MusicControls(av: array of TVarEC; code: TCodeEC);
 var
   Command: WideString;
@@ -11093,9 +11088,9 @@ begin
   else if Command = 'GetCurFile' then av[0].AsString := MusicManager.Current.GetFileName
   else if Command = 'StopCurFile' then MusicManager.RequestFadeOut;
 end;
-{ @end $6297AC }
+{ @end $619E58 }
 
-{ @routine $6299E8 SF_NoComeKlingToStar }
+{ @routine $61A094 SF_NoComeKlingToStar }
 procedure SF_NoComeKlingToStar(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -11106,9 +11101,9 @@ begin
   if Star.NoComeKling then av[0].AsInteger := 1 else av[0].AsInteger := 0;
   if High(av) > 1 then Star.NoComeKling := av[2].AsInteger <> 0;
 end;
-{ @end $6299E8 }
+{ @end $61A094 }
 
-{ @routine $629A98 SF_NoDropToShip }
+{ @routine $61A144 SF_NoDropToShip }
 procedure SF_NoDropToShip(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11119,9 +11114,9 @@ begin
   if Ship.NoDrop then av[0].AsInteger := 1 else av[0].AsInteger := 0;
   if High(av) > 1 then Ship.NoDrop := av[2].AsInteger <> 0;
 end;
-{ @end $629A98 }
+{ @end $61A144 }
 
-{ @routine $629B44 SF_NoTargetToShip }
+{ @routine $61A1F0 SF_NoTargetToShip }
 procedure SF_NoTargetToShip(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11132,9 +11127,9 @@ begin
   av[0].AsInteger := Ship.TargetingRestriction;
   if High(av) > 1 then Ship.TargetingRestriction := av[2].AsInteger;
 end;
-{ @end $629B44 }
+{ @end $61A1F0 }
 
-{ @routine $629BD8 SF_NoTalkToShip }
+{ @routine $61A284 SF_NoTalkToShip }
 procedure SF_NoTalkToShip(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11155,9 +11150,9 @@ begin
   if Ship.NoTalk then av[0].AsInteger := 1 else av[0].AsInteger := 0;
   if High(av) > 1 then Ship.NoTalk := av[2].AsInteger <> 0;
 end;
-{ @end $629BD8 }
+{ @end $61A284 }
 
-{ @routine $629CB4 SF_NoScanToShip }
+{ @routine $61A360 SF_NoScanToShip }
 procedure SF_NoScanToShip(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11178,17 +11173,17 @@ begin
   if Ship.NoScan then av[0].AsInteger := 1 else av[0].AsInteger := 0;
   if High(av) > 1 then Ship.NoScan := av[2].AsInteger <> 0;
 end;
-{ @end $629CB4 }
+{ @end $61A360 }
 
-{ @routine $629D90 SF_NoJump }
+{ @routine $61A43C SF_NoJump }
 procedure SF_NoJump(av: array of TVarEC; code: TCodeEC);
 begin
   if GetPlayer.NoJump then av[0].AsInteger := 1 else av[0].AsInteger := 0;
   if High(av) > 0 then GetPlayer.NoJump := av[1].AsInteger <> 0;
 end;
-{ @end $629D90 }
+{ @end $61A43C }
 
-{ @routine $629DF8 SF_NoLanding }
+{ @routine $61A4A4 SF_NoLanding }
 procedure SF_NoLanding(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -11207,9 +11202,9 @@ begin
     if High(av) > 1 then (Obj as TRuins).NoLanding := av[2].AsInteger <> 0;
   end;
 end;
-{ @end $629DF8 }
+{ @end $61A4A4 }
 
-{ @routine $629F24 SF_NoShopUpdate }
+{ @routine $61A5D0 SF_NoShopUpdate }
 procedure SF_NoShopUpdate(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -11228,9 +11223,9 @@ begin
     if High(av) > 1 then (Obj as TRuins).ShopUpdateMode := TShopUpdateMode(av[2].AsInteger);
   end;
 end;
-{ @end $629F24 }
+{ @end $61A5D0 }
 
-{ @routine $62A03C SF_PlanetExtraFlags }
+{ @routine $61A6E8 SF_PlanetExtraFlags }
 procedure SF_PlanetExtraFlags(av: array of TVarEC; code: TCodeEC);
 var
   Planet: TPlanet;
@@ -11245,9 +11240,9 @@ begin
     Planet.NoRandomEvents := av[2].AsInteger and 2 > 0;
   end;
 end;
-{ @end $62A03C }
+{ @end $61A6E8 }
 
-{ @routine $62A108 SF_NoDropItem }
+{ @routine $61A7B4 SF_NoDropItem }
 procedure SF_NoDropItem(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -11265,9 +11260,9 @@ begin
     if High(av) > 1 then Item.NoDropFlag := av[2].AsInteger;
   end;
 end;
-{ @end $62A108 }
+{ @end $61A7B4 }
 
-{ @routine $62A1C8 SF_CanSellItem }
+{ @routine $61A874 SF_CanSellItem }
 procedure SF_CanSellItem(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -11285,9 +11280,9 @@ begin
     if High(av) > 1 then Binding.CanSell := av[2].AsInteger <> 0;
   end;
 end;
-{ @end $62A1C8 }
+{ @end $61A874 }
 
-{ @routine $62A298 SF_TruceBetweenShips }
+{ @routine $61A944 SF_TruceBetweenShips }
 procedure SF_TruceBetweenShips(av: array of TVarEC; code: TCodeEC);
 var
   Ship1, Ship2, Partner1, Partner2: TShip;
@@ -11306,9 +11301,9 @@ begin
     Ship1.TruceWithShip(Ship2);
   end;
 end;
-{ @end $62A298 }
+{ @end $61A944 }
 
-{ @routine $62A3AC SF_ShipInPrison }
+{ @routine $61AA58 SF_ShipInPrison }
 procedure SF_ShipInPrison(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11337,9 +11332,9 @@ begin
       end;
   end;
 end;
-{ @end $62A3AC }
+{ @end $61AA58 }
 
-{ @routine $62A4E4 SF_ShipPartners }
+{ @routine $61AB90 SF_ShipPartners }
 procedure SF_ShipPartners(av: array of TVarEC; code: TCodeEC);
 var
   Ship, Partner: TShip;
@@ -11366,9 +11361,9 @@ begin
   end;
   if High(av) = 1 then av[0].AsInteger := Found + 1;
 end;
-{ @end $62A4E4 }
+{ @end $61AB90 }
 
-{ @routine $62A5E4 SF_PlayerPirates }
+{ @routine $61AC90 SF_PlayerPirates }
 procedure SF_PlayerPirates(av: array of TVarEC; code: TCodeEC);
 var
   Index, Count: Integer;
@@ -11383,9 +11378,9 @@ begin
     if (Index < 0) or (Index >= Count) then av[0].AsDword := 0
     else av[0].AsDword := Cardinal(GetPlayer.PiratePartners[Index]);
 end;
-{ @end $62A5E4 }
+{ @end $61AC90 }
 
-{ @routine $62A674 SF_ShipIsPartner }
+{ @routine $61AD20 SF_ShipIsPartner }
 procedure SF_ShipIsPartner(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11398,9 +11393,9 @@ begin
     else av[0].AsDword := Cardinal(Ship.PartnerShip);
   end;
 end;
-{ @end $62A674 }
+{ @end $61AD20 }
 
-{ @routine $62A714 SF_ShipFreeSpace }
+{ @routine $61ADC0 SF_ShipFreeSpace }
 procedure SF_ShipFreeSpace(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11409,9 +11404,9 @@ begin
   Ship := TShip(av[1].AsDword);
   if Ship <> nil then av[0].AsInteger := Ship.CargoFreeSpace;
 end;
-{ @end $62A714 }
+{ @end $61ADC0 }
 
-{ @routine $62A790 SF_ShipWealth }
+{ @routine $61AE3C SF_ShipWealth }
 procedure SF_ShipWealth(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11420,9 +11415,9 @@ begin
   Ship := TShip(av[1].AsDword);
   if Ship <> nil then av[0].AsInteger := Ship.Wealth;
 end;
-{ @end $62A790 }
+{ @end $61AE3C }
 
-{ @routine $62A808 SF_DomiksDefeated }
+{ @routine $61AEB4 SF_DomiksDefeated }
 procedure SF_DomiksDefeated(av: array of TVarEC; code: TCodeEC);
 var
   Series: TDominatorSeries;
@@ -11455,9 +11450,9 @@ begin
     end;
   end;
 end;
-{ @end $62A808 }
+{ @end $61AEB4 }
 
-{ @routine $62A9DC SF_CoalitionDefeated }
+{ @routine $61B088 SF_CoalitionDefeated }
 procedure SF_CoalitionDefeated(av: array of TVarEC; code: TCodeEC);
 begin
   if Galaxy.CoalitionDefeatedTurn <> 0 then av[0].AsInteger := 1 else av[0].AsInteger := 0;
@@ -11467,9 +11462,9 @@ begin
     else Galaxy.CoalitionDefeatedTurn := 0;
   end;
 end;
-{ @end $62A9DC }
+{ @end $61B088 }
 
-{ @routine $62AA60 SF_ShipRefuel }
+{ @routine $61B10C SF_ShipRefuel }
 procedure SF_ShipRefuel(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11479,9 +11474,9 @@ begin
   if Ship <> nil then
     if Ship.GetFuelTanks <> nil then Ship.GetFuelTanks.Fuel := Ship.GetFuelTanks.Capacity;
 end;
-{ @end $62AA60 }
+{ @end $61B10C }
 
-{ @routine $62AAEC SF_ShipRepairEq }
+{ @routine $61B198 SF_ShipRepairEq }
 procedure SF_ShipRepairEq(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -11502,9 +11497,9 @@ begin
     if Artefact.EquippedFlag <> 0 then Artefact.Repair;
   end;
 end;
-{ @end $62AAEC }
+{ @end $61B198 }
 
-{ @routine $62ABB4 SF_ItemInScript }
+{ @routine $61B260 SF_ItemInScript }
 procedure SF_ItemInScript(av: array of TVarEC; code: TCodeEC);
 var
   Item: TItem;
@@ -11515,9 +11510,9 @@ begin
     av[0].AsInteger := Ord(TScriptItem(Item.ScriptItem).Name = '') + 1
   else av[0].AsInteger := 0;
 end;
-{ @end $62ABB4 }
+{ @end $61B260 }
 
-{ @routine $62ACBC SF_FindPlanetByAdvancement }
+{ @routine $61B368 SF_FindPlanetByAdvancement }
 procedure SF_FindPlanetByAdvancement(av: array of TVarEC; code: TCodeEC);
 var
   Score: Integer;
@@ -11525,8 +11520,8 @@ var
   MaxScore, MinScore, TargetScore, BestDistance, Percent, I, J, Faction: Integer;
   Star: TStar;
   BestPlanet: TPlanet;
-  // @nested $62AC50 CalcValue
-  procedure CalcValue; // @addr 0x0062AC50 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested in SF_FindPlanetByAdvancement; reads its selected planet and writes its local score."
+  // @nested $61B2FC CalcValue
+  procedure CalcValue; // @addr 0x0061B2FC @ida "void __cdecl $name(void *ParentFrame);" @note "Nested in SF_FindPlanetByAdvancement; reads its selected planet and writes its local score."
   var
     I: TResearchTrack;
   begin
@@ -11545,7 +11540,7 @@ begin
   for I := 0 to Galaxy.Stars.Count - 1 do
   begin
     Star := Galaxy.Stars[I];
-    if (Faction < 0) or ((TStarFaction(Faction) = Star.ControlFaction) and (Star.Status.CustomFaction = '')) then
+    if (Faction < 0) or ((TStarFaction(Faction) = Star.ControlFaction) and (Star.Status.HostileFaction = '')) then
       for J := 0 to Star.Planets.Count - 1 do
       begin
         Planet := Star.Planets[J];
@@ -11561,7 +11556,7 @@ begin
   for I := 0 to Galaxy.Stars.Count - 1 do
   begin
     Star := Galaxy.Stars[I];
-    if (Faction < 0) or ((TStarFaction(Faction) = Star.ControlFaction) and (Star.Status.CustomFaction = '')) then
+    if (Faction < 0) or ((TStarFaction(Faction) = Star.ControlFaction) and (Star.Status.HostileFaction = '')) then
       for J := 0 to Star.Planets.Count - 1 do
       begin
         Planet := Star.Planets[J];
@@ -11576,9 +11571,9 @@ begin
   end;
   av[0].AsDword := Cardinal(BestPlanet);
 end;
-{ @end $62ACBC }
+{ @end $61B368 }
 
-{ @routine $62AF14 SF_StarListToTransitPlanetList }
+{ @routine $61B5C0 SF_StarListToTransitPlanetList }
 procedure SF_StarListToTransitPlanetList(av: array of TVarEC; code: TCodeEC);
 var
   I, J, K, Unused, Count, DirectDistance, Detour, Limit, BaseDistance: Integer;
@@ -11664,16 +11659,16 @@ begin
   av[0].AsInteger := Count;
   if Count = 0 then av[1].AsArray.AddItem(TVarEC.Create(value_empty));
 end;
-{ @end $62AF14 }
+{ @end $61B5C0 }
 
-{ @routine $62B49C SF_GalaxyEvents }
+{ @routine $61BB48 SF_GalaxyEvents }
 procedure SF_GalaxyEvents(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Galaxy.GalaxyEvents.Count;
 end;
-{ @end $62B49C }
+{ @end $61BB48 }
 
-{ @routine $62B4D4 SF_GalaxyEventDate }
+{ @routine $61BB80 SF_GalaxyEventDate }
 procedure SF_GalaxyEventDate(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -11684,9 +11679,9 @@ begin
   if (Index >= 0) and (Index < Galaxy.GalaxyEvents.Count) then
     av[0].AsInteger := TGalaxyEvent(Galaxy.GalaxyEvents[Index]).Turn;
 end;
-{ @end $62B4D4 }
+{ @end $61BB80 }
 
-{ @routine $62B580 SF_GalaxyEventType }
+{ @routine $61BC2C SF_GalaxyEventType }
 procedure SF_GalaxyEventType(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -11697,9 +11692,9 @@ begin
   if (Index >= 0) and (Index < Galaxy.GalaxyEvents.Count) then
     av[0].AsString := TGalaxyEvent(Galaxy.GalaxyEvents[Index]).EventType;
 end;
-{ @end $62B580 }
+{ @end $61BC2C }
 
-{ @routine $62B62C SF_GalaxyEventData }
+{ @routine $61BCD8 SF_GalaxyEventData }
 procedure SF_GalaxyEventData(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -11713,9 +11708,9 @@ begin
     else av[0].AsInteger := TGalaxyEvent(Galaxy.GalaxyEvents[Index]).Data.Count;
   end;
 end;
-{ @end $62B62C }
+{ @end $61BCD8 }
 
-{ @routine $62B714 SF_GalaxyEventsTextData }
+{ @routine $61BDC0 SF_GalaxyEventsTextData }
 procedure SF_GalaxyEventsTextData(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -11729,16 +11724,16 @@ begin
   end
   else av[0].AsInteger := 0;
 end;
-{ @end $62B714 }
+{ @end $61BDC0 }
 
-{ @routine $62B834 SF_PlanetNews }
+{ @routine $61BEE0 SF_PlanetNews }
 procedure SF_PlanetNews(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Galaxy.PlanetNews.Count;
 end;
-{ @end $62B834 }
+{ @end $61BEE0 }
 
-{ @routine $62B86C SF_PlanetNewsDate }
+{ @routine $61BF18 SF_PlanetNewsDate }
 procedure SF_PlanetNewsDate(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -11749,9 +11744,9 @@ begin
   if (Index >= 0) and (Index < Galaxy.PlanetNews.Count) then
     av[0].AsInteger := PPlanetNewsEntry(Galaxy.PlanetNews[Index]).Turn;
 end;
-{ @end $62B86C }
+{ @end $61BF18 }
 
-{ @routine $62B914 SF_PlanetNewsType }
+{ @routine $61BFC0 SF_PlanetNewsType }
 procedure SF_PlanetNewsType(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -11762,9 +11757,9 @@ begin
   if (Index >= 0) and (Index < Galaxy.PlanetNews.Count) then
     av[0].AsInteger := Ord(PPlanetNewsEntry(Galaxy.PlanetNews[Index]).NewsType);
 end;
-{ @end $62B914 }
+{ @end $61BFC0 }
 
-{ @routine $62B9BC SF_PlanetNewsText }
+{ @routine $61C068 SF_PlanetNewsText }
 procedure SF_PlanetNewsText(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -11778,9 +11773,9 @@ begin
     if High(av) > 1 then PPlanetNewsEntry(Galaxy.PlanetNews[Index]).Text := av[2].AsString;
   end;
 end;
-{ @end $62B9BC }
+{ @end $61C068 }
 
-{ @routine $62BAC8 SF_ControlledSystems }
+{ @routine $61C174 SF_ControlledSystems }
 procedure SF_ControlledSystems(av: array of TVarEC; code: TCodeEC);
 var
   Index, Count: Integer;
@@ -11793,13 +11788,13 @@ begin
   for Index := 0 to Galaxy.Stars.Count - 1 do
   begin
     Star := Galaxy.Stars[Index];
-    if (Star.Status.CustomFaction = '') and (Star.ControlFaction = Faction) then Inc(Count);
+    if (Star.Status.HostileFaction = '') and (Star.ControlFaction = Faction) then Inc(Count);
   end;
   av[0].AsInteger := Count;
 end;
-{ @end $62BAC8 }
+{ @end $61C174 }
 
-{ @routine $62BB98 SF_DeltaWin }
+{ @routine $61C244 SF_DeltaWin }
 procedure SF_DeltaWin(av: array of TVarEC; code: TCodeEC);
 var
   Faction: TStarFaction;
@@ -11809,9 +11804,9 @@ begin
   av[0].AsInteger := Galaxy.WarDeltaWin[Faction];
   if High(av) > 1 then Galaxy.WarDeltaWin[Faction] := av[2].AsInteger;
 end;
-{ @end $62BB98 }
+{ @end $61C244 }
 
-{ @routine $62BC3C SF_ShipInFear }
+{ @routine $61C2E8 SF_ShipInFear }
 procedure SF_ShipInFear(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11820,9 +11815,9 @@ begin
   Ship := TShip(av[1].AsDword);
   if (Ship <> nil) and Ship.InFear then av[0].AsInteger := 1 else av[0].AsInteger := 0;
 end;
-{ @end $62BC3C }
+{ @end $61C2E8 }
 
-{ @routine $62BCC4 SF_CreateGoods }
+{ @routine $61C370 SF_CreateGoods }
 procedure SF_CreateGoods(av: array of TVarEC; code: TCodeEC);
 var
   Item: TGoods;
@@ -11833,9 +11828,9 @@ begin
   av[0].AsDword := Cardinal(Item);
   if High(av) > 2 then Item.NaturalFlag := av[3].AsInteger <> 0;
 end;
-{ @end $62BCC4 }
+{ @end $61C370 }
 
-{ @routine $62BD70 SF_GetNodesFromShip }
+{ @routine $61C41C SF_GetNodesFromShip }
 procedure SF_GetNodesFromShip(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11874,9 +11869,9 @@ begin
   end;
   if (High(av) > 1) and (av[2].AsInteger > 0) then av[0].AsInteger := Remaining else av[0].AsInteger := Total;
 end;
-{ @end $62BD70 }
+{ @end $61C41C }
 
-{ @routine $62BEF0 SF_GetNodesFromStorage }
+{ @routine $61C59C SF_GetNodesFromStorage }
 procedure SF_GetNodesFromStorage(av: array of TVarEC; code: TCodeEC);
 var
   Index, Remaining, NewCount: Integer;
@@ -11923,27 +11918,27 @@ begin
     else Inc(Index);
   end;
 end;
-{ @end $62BEF0 }
+{ @end $61C59C }
 
-{ @routine $62C060 SF_RangerBaseNodes }
+{ @routine $61C70C SF_RangerBaseNodes }
 procedure SF_RangerBaseNodes(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script RangerBaseNodes');
   av[0].AsInteger := TRanger(av[1].AsDword).BaseNodes;
   if High(av) > 1 then TRanger(av[1].AsDword).BaseNodes := av[2].AsInteger;
 end;
-{ @end $62C060 }
+{ @end $61C70C }
 
-{ @routine $62C0FC SF_RuinsAllowModernization }
+{ @routine $61C7A8 SF_RuinsAllowModernization }
 procedure SF_RuinsAllowModernization(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script RuinsAllowModernization');
   if TRuins(av[1].AsDword).ModernizationSponsor then av[0].AsInteger := 1 else av[0].AsInteger := 0;
   if High(av) > 1 then TRuins(av[1].AsDword).ModernizationSponsor := av[2].AsInteger <> 0;
 end;
-{ @end $62C0FC }
+{ @end $61C7A8 }
 
-{ @routine $62C1B8 SF_RuinsMicromoduleChain }
+{ @routine $61C864 SF_RuinsMicromoduleChain }
 procedure SF_RuinsMicromoduleChain(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -11971,17 +11966,17 @@ begin
     av[0].AsInteger := Station.SelectServiceMicroModule(Kind, Index, InvertRarity);
   end;
 end;
-{ @end $62C1B8 }
+{ @end $61C864 }
 
-{ @routine $62C324 SF_DomikKilledInCurSystem }
+{ @routine $61C9D0 SF_DomikKilledInCurSystem }
 procedure SF_DomikKilledInCurSystem(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then av[0].AsInteger := GetPlayer.CurrentSystemKills.Dominator
   else av[0].AsInteger := TNormalShip(av[1].AsDword).CurrentSystemKills.Dominator;
 end;
-{ @end $62C324 }
+{ @end $61C9D0 }
 
-{ @routine $62C374 SF_ShipTypeN }
+{ @routine $61CA20 SF_ShipTypeN }
 procedure SF_ShipTypeN(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -11990,9 +11985,9 @@ begin
   Ship := TShip(av[1].AsDword);
   av[0].AsInteger := Ord(Ship.TypeId);
 end;
-{ @end $62C374 }
+{ @end $61CA20 }
 
-{ @routine $62C3E4 SF_ShipSubType }
+{ @routine $61CA90 SF_ShipSubType }
 procedure SF_ShipSubType(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -12012,9 +12007,9 @@ begin
   else if Ship is TPirate then TPirate(Ship).PirateType := av[2].AsInteger
   else if Ship is TRanger then TRanger(Ship).PreferredCareer := TRangerCareer(av[2].AsInteger);
 end;
-{ @end $62C3E4 }
+{ @end $61CA90 }
 
-{ @routine $62C5B4 SF_ShipChangeStar }
+{ @routine $61CC60 SF_ShipChangeStar }
 procedure SF_ShipChangeStar(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 2 then raise Exception.Create('Error.Script ShipChangeStar');
@@ -12026,17 +12021,17 @@ begin
     PlayerStar.RefreshMovementStepParameters;
   end;
 end;
-{ @end $62C5B4 }
+{ @end $61CC60 }
 
-{ @routine $62C680 SF_IsFilm }
+{ @routine $61CD2C SF_IsFilm }
 procedure SF_IsFilm(av: array of TVarEC; code: TCodeEC);
 begin
   if StarMapScreen.Mode = map_mode_playback then av[0].AsInteger := 1 else av[0].AsInteger := 0;
   SysUtils.Sleep(1);
 end;
-{ @end $62C680 }
+{ @end $61CD2C }
 
-{ @routine $62C6D0 SF_FilmFlags }
+{ @routine $61CD7C SF_FilmFlags }
 procedure SF_FilmFlags(av: array of TVarEC; code: TCodeEC);
 var
   Kind: Cardinal;
@@ -12073,9 +12068,9 @@ begin
     end;
   end;
 end;
-{ @end $62C6D0 }
+{ @end $61CD7C }
 
-{ @routine $62C830 SF_ShowEffect }
+{ @routine $61CEDC SF_ShowEffect }
 procedure SF_ShowEffect(av: array of TVarEC; code: TCodeEC);
 var
   Effect: TWeaponSE;
@@ -12211,9 +12206,9 @@ begin
     end;
   end;
 end;
-{ @end $62C830 }
+{ @end $61CEDC }
 
-{ @routine $62D004 SF_ShowStaticEffect }
+{ @routine $61D6B0 SF_ShowStaticEffect }
 procedure SF_ShowStaticEffect(av: array of TVarEC; code: TCodeEC);
 var
   X, Y: Integer;
@@ -12257,9 +12252,9 @@ begin
       else StarMapScreen.PendingSceneObjects.Add(Effect);
   end;
 end;
-{ @end $62D004 }
+{ @end $61D6B0 }
 
-{ @routine $62D2B4 SF_ShipConnect }
+{ @routine $61D960 SF_ShipConnect }
 procedure SF_ShipConnect(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -12281,9 +12276,9 @@ begin
   if Ship.MovementPath.ActiveHead <> nil then Ship.ClearMovementPath;
   Ship.BuildOrderMovementPath(Star.MovementStepCount);
 end;
-{ @end $62D2B4 }
+{ @end $61D960 }
 
-{ @routine $62D44C SF_FilmSound }
+{ @routine $61DAF8 SF_FilmSound }
 procedure SF_FilmSound(av: array of TVarEC; code: TCodeEC);
 var
   FilmObject: TEFilmObj;
@@ -12313,9 +12308,9 @@ begin
   Step := PlayerStar.CurrentStepIndex;
   PrimaryFilm.PlayObjectSound(Step, FilmObject, Text);
 end;
-{ @end $62D44C }
+{ @end $61DAF8 }
 
-{ @routine $62D640 SF_FireWeapon }
+{ @routine $61DCEC SF_FireWeapon }
 procedure SF_FireWeapon(av: array of TVarEC; code: TCodeEC);
 var
   Target: TObject;
@@ -12333,9 +12328,9 @@ begin
   else if Target is TItem then Ship.FireWeaponAtItem(Weapon, TItem(Target), RecordFilm)
   else if Target is TAsteroid then Ship.FireWeaponAtAsteroid(Weapon, Target, RecordFilm);
 end;
-{ @end $62D640 }
+{ @end $61DCEC }
 
-{ @routine $62D758 SF_WeaponHit }
+{ @routine $61DE04 SF_WeaponHit }
 procedure SF_WeaponHit(av: array of TVarEC; code: TCodeEC);
 var
   Target: TObject;
@@ -12374,9 +12369,9 @@ begin
     av[0].AsInteger := Ord(Hit);
   end;
 end;
-{ @end $62D758 }
+{ @end $61DE04 }
 
-{ @routine $62D8C4 SF_DealDamageToShip }
+{ @routine $61DF70 SF_DealDamageToShip }
 procedure SF_DealDamageToShip(av: array of TVarEC; code: TCodeEC);
 var
   Source: TObject;
@@ -12398,9 +12393,9 @@ begin
     av[0].AsInteger := Ship.ApplyDamage(Source, Damage, Range, Color, Flags);
   end;
 end;
-{ @end $62D8C4 }
+{ @end $61DF70 }
 
-{ @routine $62D9E0 SF_LaunchMissile }
+{ @routine $61E08C SF_LaunchMissile }
 procedure SF_LaunchMissile(av: array of TVarEC; code: TCodeEC);
 var
   Target, Obj: TObject;
@@ -12434,9 +12429,9 @@ begin
   Missile.PrepareTurnMovement(Step, True, True);
   PrimaryFilm.DetachObject(0, Missile.FilmObject);
 end;
-{ @end $62D9E0 }
+{ @end $61E08C }
 
-{ @routine $62DB48 SF_SpawnMissile }
+{ @routine $61E1F4 SF_SpawnMissile }
 procedure SF_SpawnMissile(av: array of TVarEC; code: TCodeEC);
 var
   Star: TStar;
@@ -12486,9 +12481,9 @@ begin
   Missile.PrepareTurnMovement(Step, True, True);
   PrimaryFilm.DetachObject(0, Missile.FilmObject);
 end;
-{ @end $62DB48 }
+{ @end $61E1F4 }
 
-{ @routine $62DD44 SF_BonusText }
+{ @routine $61E3F0 SF_BonusText }
 procedure SF_BonusText(av: array of TVarEC; code: TCodeEC);
 var
   Index, Count: Integer;
@@ -12524,37 +12519,37 @@ begin
   av[0].AsString := WrapTextInColor(Text, GetMicroModuleTextColorTag(Index));
   end;
 end;
-{ @end $62DD44 }
+{ @end $61E3F0 }
 
-{ @routine $62E0D4 SF_PlanetPirateClan }
+{ @routine $61E780 SF_PlanetPirateClan }
 procedure SF_PlanetPirateClan(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsDword := Cardinal(MainPiratePlanet);
 end;
-{ @end $62E0D4 }
+{ @end $61E780 }
 
-{ @routine $62E104 SF_Blazer }
+{ @routine $61E7B0 SF_Blazer }
 procedure SF_Blazer(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsDword := Cardinal(BlazerShip);
 end;
-{ @end $62E104 }
+{ @end $61E7B0 }
 
-{ @routine $62E134 SF_Keller }
+{ @routine $61E7E0 SF_Keller }
 procedure SF_Keller(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsDword := Cardinal(KellerShip);
 end;
-{ @end $62E134 }
+{ @end $61E7E0 }
 
-{ @routine $62E164 SF_Terron }
+{ @routine $61E810 SF_Terron }
 procedure SF_Terron(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsDword := Cardinal(TerronShip);
 end;
-{ @end $62E164 }
+{ @end $61E810 }
 
-{ @routine $62E194 SF_PirateType }
+{ @routine $61E840 SF_PirateType }
 procedure SF_PirateType(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -12563,9 +12558,9 @@ begin
   Ship := TShip(av[1].AsDword);
   if Ship is TPirate then av[0].AsInteger := TPirate(Ship).PirateType else av[0].AsInteger := 0;
 end;
-{ @end $62E194 }
+{ @end $61E840 }
 
-{ @routine $62E224 SF_PlayerQuestInProgress }
+{ @routine $61E8D0 SF_PlayerQuestInProgress }
 procedure SF_PlayerQuestInProgress(av: array of TVarEC; code: TCodeEC);
 var
   Quest: PQuest;
@@ -12587,9 +12582,9 @@ begin
   end;
   av[0].AsInteger := 0;
 end;
-{ @end $62E224 }
+{ @end $61E8D0 }
 
-{ @routine $62E2C8 SF_PlayerQuestsCompleted }
+{ @routine $61E974 SF_PlayerQuestsCompleted }
 procedure SF_PlayerQuestsCompleted(av: array of TVarEC; code: TCodeEC);
 var
   Quest: PPlayerOldQuest;
@@ -12603,9 +12598,9 @@ begin
       if ((High(av) < 1) or (TQuestKind(av[1].AsInteger) = Quest.QuestType)) and (Quest.Successful) then av[0].AsInteger := av[0].AsInteger + 1;
     end;
 end;
-{ @end $62E2C8 }
+{ @end $61E974 }
 
-{ @routine $62E36C SF_QuestsStatusByNom }
+{ @routine $61EA18 SF_QuestsStatusByNom }
 procedure SF_QuestsStatusByNom(av: array of TVarEC; code: TCodeEC);
 var
   Kind: TQuestKind;
@@ -12638,38 +12633,38 @@ begin
     end;
   av[0].AsInteger := 0;
 end;
-{ @end $62E36C }
+{ @end $61EA18 }
 
-{ @routine $62E4EC SF_PlayerPlanetaryBattlesCompleted }
+{ @routine $61EB98 SF_PlayerPlanetaryBattlesCompleted }
 procedure SF_PlayerPlanetaryBattlesCompleted(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.PlanetBattles;
 end;
-{ @end $62E4EC }
+{ @end $61EB98 }
 
-{ @routine $62E520 SF_PlayerMayTakeSubCrack }
+{ @routine $61EBCC SF_PlayerMayTakeSubCrack }
 procedure SF_PlayerMayTakeSubCrack(av: array of TVarEC; code: TCodeEC);
 begin
   if GetPlayer.MayTakeSubCrack then av[0].AsInteger := 1 else av[0].AsInteger := 0;
 end;
-{ @end $62E520 }
+{ @end $61EBCC }
 
-{ @routine $62E568 SF_SubCrackCost }
+{ @routine $61EC14 SF_SubCrackCost }
 procedure SF_SubCrackCost(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.GetSubCrackCost;
 end;
-{ @end $62E568 }
+{ @end $61EC14 }
 
-{ @routine $62E59C SF_ShipCalcParam }
+{ @routine $61EC48 SF_ShipCalcParam }
 procedure SF_ShipCalcParam(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script ShipCalcParam');
   TShip(av[1].AsDword).RefreshDerivedStats(True);
 end;
-{ @end $62E59C }
+{ @end $61EC48 }
 
-{ @routine $62E60C SF_ShipRefit }
+{ @routine $61ECB8 SF_ShipRefit }
 procedure SF_ShipRefit(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -12689,9 +12684,9 @@ begin
   Ship.RefreshDerivedStats(True);
   av[0].AsInteger := 1;
 end;
-{ @end $62E60C }
+{ @end $61ECB8 }
 
-{ @routine $62E70C SF_ShipImproveItems }
+{ @routine $61EDB8 SF_ShipImproveItems }
 procedure SF_ShipImproveItems(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -12712,9 +12707,9 @@ begin
   end;
   Ship.RefreshDerivedStats(True);
 end;
-{ @end $62E70C }
+{ @end $61EDB8 }
 
-{ @routine $62E818 SF_ItemImprovement }
+{ @routine $61EEC4 SF_ItemImprovement }
 procedure SF_ItemImprovement(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -12749,9 +12744,9 @@ begin
     end;
   end;
 end;
-{ @end $62E818 }
+{ @end $61EEC4 }
 
-{ @routine $62E94C SF_ShipFreeFlight }
+{ @routine $61EFF8 SF_ShipFreeFlight }
 procedure SF_ShipFreeFlight(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -12772,9 +12767,9 @@ begin
     end;
   ScriptUnSnap(Snapshot);
 end;
-{ @end $62E94C }
+{ @end $61EFF8 }
 
-{ @routine $62EA50 SF_ShipKillFactionInCurSystem }
+{ @routine $61F0FC SF_ShipKillFactionInCurSystem }
 procedure SF_ShipKillFactionInCurSystem(av: array of TVarEC; code: TCodeEC);
 type
   TKillFactionIndex = 0..3;
@@ -12805,9 +12800,9 @@ begin
     end;
   end;
 end;
-{ @end $62EA50 }
+{ @end $61F0FC }
 
-{ @routine $62EBA4 SF_CapitalShipStats }
+{ @routine $61F250 SF_CapitalShipStats }
 procedure SF_CapitalShipStats(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -12841,9 +12836,9 @@ begin
     Hull.Energy := 0;
   end;
 end;
-{ @end $62EBA4 }
+{ @end $61F250 }
 
-{ @routine $62ECF0 SF_PlayerBridge }
+{ @routine $61F39C SF_PlayerBridge }
 procedure SF_PlayerBridge(av: array of TVarEC; code: TCodeEC);
 var
   Mode: Integer;
@@ -12856,73 +12851,73 @@ begin
     if Mode > 0 then GetPlayer.EnterRuinsMode(Mode) else GetPlayer.CloseRuinsModeScreen;
   end;
 end;
-{ @end $62ECF0 }
+{ @end $61F39C }
 
-{ @routine $62EDB8 SF_PlayerDebt }
+{ @routine $61F464 SF_PlayerDebt }
 procedure SF_PlayerDebt(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.DebtAmount;
   if High(av) > 0 then GetPlayer.DebtAmount := av[1].AsInteger;
 end;
-{ @end $62EDB8 }
+{ @end $61F464 }
 
-{ @routine $62EE08 SF_PlayerDebtDate }
+{ @routine $61F4B4 SF_PlayerDebtDate }
 procedure SF_PlayerDebtDate(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.DebtDueTurn;
   if High(av) > 0 then GetPlayer.DebtDueTurn := av[1].AsInteger;
 end;
-{ @end $62EE08 }
+{ @end $61F4B4 }
 
-{ @routine $62EE58 SF_PlayerDebtCnt }
+{ @routine $61F504 SF_PlayerDebtCnt }
 procedure SF_PlayerDebtCnt(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.DebtDefaultCount;
   if High(av) > 0 then GetPlayer.DebtDefaultCount := av[1].AsInteger;
 end;
-{ @end $62EE58 }
+{ @end $61F504 }
 
-{ @routine $62EEA8 SF_PlayerDeposit }
+{ @routine $61F554 SF_PlayerDeposit }
 procedure SF_PlayerDeposit(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.DepositAmount;
   if High(av) > 0 then GetPlayer.DepositAmount := av[1].AsInteger;
 end;
-{ @end $62EEA8 }
+{ @end $61F554 }
 
-{ @routine $62EEF8 SF_PlayerDepositDate }
+{ @routine $61F5A4 SF_PlayerDepositDate }
 procedure SF_PlayerDepositDate(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.DepositStartTurn;
   if High(av) > 0 then GetPlayer.DepositStartTurn := av[1].AsInteger;
 end;
-{ @end $62EEF8 }
+{ @end $61F5A4 }
 
-{ @routine $62EF48 SF_PlayerDepositDay }
+{ @routine $61F5F4 SF_PlayerDepositDay }
 procedure SF_PlayerDepositDay(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.DepositDayCount;
   if High(av) > 0 then GetPlayer.DepositDayCount := av[1].AsInteger;
 end;
-{ @end $62EF48 }
+{ @end $61F5F4 }
 
-{ @routine $62EF98 SF_PlayerDepositPercent }
+{ @routine $61F644 SF_PlayerDepositPercent }
 procedure SF_PlayerDepositPercent(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := Round(GetPlayer.DepositInterestRate * 100);
   if High(av) > 0 then GetPlayer.DepositInterestRate := av[1].AsInteger * 0.01;
 end;
-{ @end $62EF98 }
+{ @end $61F644 }
 
-{ @routine $62F014 SF_PlayerMedPolicy }
+{ @routine $61F6C0 SF_PlayerMedPolicy }
 procedure SF_PlayerMedPolicy(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := GetPlayer.MedicalPolicyTicks;
   if High(av) > 0 then GetPlayer.MedicalPolicyTicks := av[1].AsInteger;
 end;
-{ @end $62F014 }
+{ @end $61F6C0 }
 
-{ @routine $62F064 SF_ShipCustomShipInfosCount }
+{ @routine $61F710 SF_ShipCustomShipInfosCount }
 procedure SF_ShipCustomShipInfosCount(av: array of TVarEC; code: TCodeEC);
 var
   I, Count: Integer;
@@ -12939,9 +12934,9 @@ begin
   end;
   av[0].AsInteger := Count;
 end;
-{ @end $62F064 }
+{ @end $61F710 }
 
-{ @routine $62F124 SF_ShipAddCustomShipInfo }
+{ @routine $61F7D0 SF_ShipAddCustomShipInfo }
 procedure SF_ShipAddCustomShipInfo(av: array of TVarEC; code: TCodeEC);
 var
   Info: PCustomShipInfo;
@@ -12963,9 +12958,9 @@ begin
   Info.StatusEffect := LanguageDataConfig.GetBlock('ShipInfo').GetBlock('AddInfo').GetBlock('CustomInfos').GetBlock(Info.TypeName).CountParams('StatusEffect') > 0;
   av[0].AsDword := Cardinal(Info);
 end;
-{ @end $62F124 }
+{ @end $61F7D0 }
 
-{ @routine $62F39C SF_ShipDeleteCustomShipInfo }
+{ @routine $61FA48 SF_ShipDeleteCustomShipInfo }
 procedure SF_ShipDeleteCustomShipInfo(av: array of TVarEC; code: TCodeEC);
 var
   Index, I: Integer;
@@ -13002,9 +12997,9 @@ begin
   end;
   if (Index < 0) and (Info <> nil) then Info.DeleteQueued := True;
 end;
-{ @end $62F39C }
+{ @end $61FA48 }
 
-{ @routine $62F56C SF_ShipFindCustomShipInfoByType }
+{ @routine $61FC18 SF_ShipFindCustomShipInfoByType }
 procedure SF_ShipFindCustomShipInfoByType(av: array of TVarEC; code: TCodeEC);
 var
   I, Index: Integer;
@@ -13027,9 +13022,9 @@ begin
   end;
   av[0].AsInteger := -1;
 end;
-{ @end $62F56C }
+{ @end $61FC18 }
 
-{ @routine $62F68C SF_ShipCustomShipInfoDescription }
+{ @routine $61FD38 SF_ShipCustomShipInfoDescription }
 procedure SF_ShipCustomShipInfoDescription(av: array of TVarEC; code: TCodeEC);
 var
   I, Index: Integer;
@@ -13078,9 +13073,9 @@ begin
   end;
   if High(av) > 2 then Info.Description := av[3].AsString;
 end;
-{ @end $62F68C }
+{ @end $61FD38 }
 
-{ @routine $62F990 SF_ShipCustomShipInfoData }
+{ @routine $62003C SF_ShipCustomShipInfoData }
 procedure SF_ShipCustomShipInfoData(av: array of TVarEC; code: TCodeEC);
 var
   I, Index, DataIndex: Integer;
@@ -13133,9 +13128,9 @@ begin
       3: Info.Data[3] := av[4].AsInteger;
     end;
 end;
-{ @end $62F990 }
+{ @end $62003C }
 
-{ @routine $62FC3C SF_ShipCustomShipInfoTextData }
+{ @routine $6202E8 SF_ShipCustomShipInfoTextData }
 procedure SF_ShipCustomShipInfoTextData(av: array of TVarEC; code: TCodeEC);
 var
   I, Index, DataIndex: Integer;
@@ -13188,17 +13183,17 @@ begin
       3: Info.TextData3 := av[4].AsString;
     end;
 end;
-{ @end $62FC3C }
+{ @end $6202E8 }
 
-{ @routine $62FF14 SF_StarCustomStarInfosCount }
+{ @routine $6205C0 SF_StarCustomStarInfosCount }
 procedure SF_StarCustomStarInfosCount(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script StarCustomStarInfosCount');
   av[0].AsInteger := TStar(av[1].AsDword).CustomSystemInfos.Count;
 end;
-{ @end $62FF14 }
+{ @end $6205C0 }
 
-{ @routine $62FF98 SF_StarAddCustomStarInfo }
+{ @routine $620644 SF_StarAddCustomStarInfo }
 procedure SF_StarAddCustomStarInfo(av: array of TVarEC; code: TCodeEC);
 var
   Info: TCustomSystemInfo;
@@ -13214,9 +13209,9 @@ begin
   if High(av) > 4 then Info.Icon := av[5].AsString else Info.Icon := '';
   if High(av) > 5 then Info.Info := av[6].AsString else Info.Info := '';
 end;
-{ @end $62FF98 }
+{ @end $620644 }
 
-{ @routine $6300F8 SF_StarDeleteCustomStarInfo }
+{ @routine $6207A4 SF_StarDeleteCustomStarInfo }
 procedure SF_StarDeleteCustomStarInfo(av: array of TVarEC; code: TCodeEC);
 var
   I: Integer;
@@ -13243,9 +13238,9 @@ begin
   Star.CustomSystemInfos.Delete(I);
   Info.Free;
 end;
-{ @end $6300F8 }
+{ @end $6207A4 }
 
-{ @routine $630258 SF_StarFindCustomStarInfoByType }
+{ @routine $620904 SF_StarFindCustomStarInfoByType }
 procedure SF_StarFindCustomStarInfoByType(av: array of TVarEC; code: TCodeEC);
 var
   I: Integer;
@@ -13263,9 +13258,9 @@ begin
   end;
   av[0].AsInteger := -1;
 end;
-{ @end $630258 }
+{ @end $620904 }
 
-{ @routine $630364 SF_StarCustomStarInfoData }
+{ @routine $620A10 SF_StarCustomStarInfoData }
 procedure SF_StarCustomStarInfoData(av: array of TVarEC; code: TCodeEC);
 var
   I: Integer;
@@ -13300,9 +13295,9 @@ begin
   end
   else raise Exception.Create('Error.Script StarCustomStarInfoData 2');
 end;
-{ @end $630364 }
+{ @end $620A10 }
 
-{ @routine $6305E8 SF_ItemCanBeBroken }
+{ @routine $620C94 SF_ItemCanBeBroken }
 procedure SF_ItemCanBeBroken(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13318,9 +13313,9 @@ begin
   if Item <> nil then CanBreak := (Item.ItemType in [item_fuel_tanks..item_custom_weapon, item_satellite]) or (Item.ItemType in [item_custom_artefact, artefact_hull..artefact_antigravity, artefact_defense_to_energy..artefact_hyperjump, artefact_health_protection..artefact_extra_missiles]);
   av[0].AsDword := Ord(CanBreak);
 end;
-{ @end $6305E8 }
+{ @end $620C94 }
 
-{ @routine $6306CC SF_ItemFragility }
+{ @routine $620D78 SF_ItemFragility }
 procedure SF_ItemFragility(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13335,9 +13330,9 @@ begin
   if (Item = nil) or not (Item is TEquipment) then Exit;
   av[0].AsFloat := TEquipment(Item).GetFragilityFactor([]);
 end;
-{ @end $6306CC }
+{ @end $620D78 }
 
-{ @routine $6307AC SF_ItemDurability }
+{ @routine $620E58 SF_ItemDurability }
 procedure SF_ItemDurability(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13363,9 +13358,9 @@ begin
     end;
   av[0].AsInteger := OldValue;
 end;
-{ @end $6307AC }
+{ @end $620E58 }
 
-{ @routine $6308D4 SF_ItemLevel }
+{ @routine $620F80 SF_ItemLevel }
 procedure SF_ItemLevel(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13451,9 +13446,9 @@ begin
     end;
   av[0].AsInteger := OldLevel;
 end;
-{ @end $6308D4 }
+{ @end $620F80 }
 
-{ @routine $630C4C SF_ContainerFuel }
+{ @routine $6212F8 SF_ContainerFuel }
 procedure SF_ContainerFuel(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13472,9 +13467,9 @@ begin
   end
   else av[0].AsInteger := 0;
 end;
-{ @end $630C4C }
+{ @end $6212F8 }
 
-{ @routine $630D20 SF_ItemCharge }
+{ @routine $6213CC SF_ItemCharge }
 procedure SF_ItemCharge(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13488,9 +13483,9 @@ begin
   end
   else av[0].AsInteger := 0;
 end;
-{ @end $630D20 }
+{ @end $6213CC }
 
-{ @routine $630DC4 SF_MissilesToRearm }
+{ @routine $621470 SF_MissilesToRearm }
 procedure SF_MissilesToRearm(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13516,9 +13511,9 @@ begin
     end;
   av[0].AsInteger := Needed;
 end;
-{ @end $630DC4 }
+{ @end $621470 }
 
-{ @routine $630F1C SF_WeaponAmmunition }
+{ @routine $6215C8 SF_WeaponAmmunition }
 procedure SF_WeaponAmmunition(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13539,9 +13534,9 @@ begin
   av[0].AsInteger := Weapon.Ammo;
   if High(av) > 1 then Weapon.Ammo := av[2].AsInteger;
 end;
-{ @end $630F1C }
+{ @end $6215C8 }
 
-{ @routine $631008 SF_WeaponMaxAmmunition }
+{ @routine $6216B4 SF_WeaponMaxAmmunition }
 procedure SF_WeaponMaxAmmunition(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13563,9 +13558,9 @@ begin
   av[0].AsInteger := Weapon.AmmoCapacity;
   if High(av) > 1 then Weapon.AmmoCapacity := av[2].AsInteger;
 end;
-{ @end $631008 }
+{ @end $6216B4 }
 
-{ @routine $6310F4 SF_ShipSpecialBonuses }
+{ @routine $6217A0 SF_ShipSpecialBonuses }
 procedure SF_ShipSpecialBonuses(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -13582,9 +13577,9 @@ begin
     if High(av) > 2 then Ship.SetStatBonus(Kind, av[3].AsInteger);
   end;
 end;
-{ @end $6310F4 }
+{ @end $6217A0 }
 
-{ @routine $631228 SF_ItemExtraSpecials }
+{ @routine $6218D4 SF_ItemExtraSpecials }
 procedure SF_ItemExtraSpecials(av: array of TVarEC; code: TCodeEC);
 var
   Item: TEquipment;
@@ -13607,9 +13602,9 @@ begin
     else av[0].AsInteger := PExtraSpecial(Item.ExtraSpecials[Index]).ModuleIndexPlusOne - 1;
   end;
 end;
-{ @end $631228 }
+{ @end $6218D4 }
 
-{ @routine $631318 SF_ItemExtraSpecialsCountByType }
+{ @routine $6219C4 SF_ItemExtraSpecialsCountByType }
 procedure SF_ItemExtraSpecialsCountByType(av: array of TVarEC; code: TCodeEC);
 var
   Item: TEquipment;
@@ -13637,9 +13632,9 @@ begin
       end;
     end;
 end;
-{ @end $631318 }
+{ @end $6219C4 }
 
-{ @routine $631414 SF_ItemExtraSpecialsAddByType }
+{ @routine $621AC0 SF_ItemExtraSpecialsAddByType }
 procedure SF_ItemExtraSpecialsAddByType(av: array of TVarEC; code: TCodeEC);
 var
   Item: TEquipment;
@@ -13687,9 +13682,9 @@ begin
     Entry.Count := Count;
   end;
 end;
-{ @end $631414 }
+{ @end $621AC0 }
 
-{ @routine $6315EC SF_ItemExtraSpecialsDeleteByType }
+{ @routine $621C98 SF_ItemExtraSpecialsDeleteByType }
 procedure SF_ItemExtraSpecialsDeleteByType(av: array of TVarEC; code: TCodeEC);
 var
   Item: TEquipment;
@@ -13725,9 +13720,9 @@ begin
     end;
   end;
 end;
-{ @end $6315EC }
+{ @end $621C98 }
 
-{ @routine $631724 SF_ExecuteCodeFromString }
+{ @routine $621DD0 SF_ExecuteCodeFromString }
 procedure SF_ExecuteCodeFromString(av: array of TVarEC; code: TCodeEC);
 var
   SourceText: WideString;
@@ -13773,9 +13768,9 @@ begin
     RunCode.Free;
   end;
 end;
-{ @end $631724 }
+{ @end $621DD0 }
 
-{ @routine $631AC0 SF_GenerateCodeStringFromBlock }
+{ @routine $62216C SF_GenerateCodeStringFromBlock }
 procedure SF_GenerateCodeStringFromBlock(av: array of TVarEC; code: TCodeEC);
 var
   Path: WideString;
@@ -13802,9 +13797,9 @@ begin
   if av[0].AsString = '' then
     AppendLogLineThreadSafe(AnsiString('Warning.Script SF_GenerateCodeStringFromBlock - no code at ' + av[1].AsString));
 end;
-{ @end $631AC0 }
+{ @end $62216C }
 
-{ @routine $631E20 SF_ItemOnUseCode }
+{ @routine $6224CC SF_ItemOnUseCode }
 procedure SF_ItemOnUseCode(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13822,9 +13817,9 @@ begin
   end
   else av[0].AsString := '';
 end;
-{ @end $631E20 }
+{ @end $6224CC }
 
-{ @routine $631F24 SF_ItemOnActCode }
+{ @routine $6225D0 SF_ItemOnActCode }
 procedure SF_ItemOnActCode(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -13850,9 +13845,9 @@ begin
   end
   else av[0].AsString := '';
 end;
-{ @end $631F24 }
+{ @end $6225D0 }
 
-{ @routine $6320EC SF_CreateActCodeEvent }
+{ @routine $622798 SF_CreateActCodeEvent }
 procedure SF_CreateActCodeEvent(av: array of TVarEC; code: TCodeEC);
 var
   ActionType: TScriptEventKind;
@@ -13904,49 +13899,49 @@ begin
       av[0].AsInteger := RunItemConfigActionCode(TItem(Obj), ActionType, Ship, Object1, Object2, Param);
   end;
 end;
-{ @end $6320EC }
+{ @end $622798 }
 
-{ @routine $6324A0 SF_CurItem }
+{ @routine $622B4C SF_CurItem }
 procedure SF_CurItem(av: array of TVarEC; code: TCodeEC);
 begin
   if ScriptItemContextStack.Count < 1 then av[0].AsDword := Cardinal(ScriptUseItem)
   else av[0].AsDword := Cardinal(ScriptItemContextStack[ScriptItemContextStack.Count - 1]);
 end;
-{ @end $6324A0 }
+{ @end $622B4C }
 
-{ @routine $632500 SF_CurInfo }
+{ @routine $622BAC SF_CurInfo }
 procedure SF_CurInfo(av: array of TVarEC; code: TCodeEC);
 begin
   if ScriptItemInfoContextStack.Count < 1 then av[0].AsDword := 0
   else av[0].AsDword := Cardinal(ScriptItemInfoContextStack[ScriptItemInfoContextStack.Count - 1]);
 end;
-{ @end $632500 }
+{ @end $622BAC }
 
-{ @routine $632558 SF_ScriptItemActShip }
+{ @routine $622C04 SF_ScriptItemActShip }
 procedure SF_ScriptItemActShip(av: array of TVarEC; code: TCodeEC);
 begin
   if ScriptActionShipStack.Count < 1 then av[0].AsDword := 0
   else av[0].AsDword := Cardinal(ScriptActionShipStack[ScriptActionShipStack.Count - 1]);
 end;
-{ @end $632558 }
+{ @end $622C04 }
 
-{ @routine $6325B0 SF_ScriptItemActObject1 }
+{ @routine $622C5C SF_ScriptItemActObject1 }
 procedure SF_ScriptItemActObject1(av: array of TVarEC; code: TCodeEC);
 begin
   if ScriptActionObject1Stack.Count < 1 then av[0].AsDword := 0
   else av[0].AsDword := Cardinal(ScriptActionObject1Stack[ScriptActionObject1Stack.Count - 1]);
 end;
-{ @end $6325B0 }
+{ @end $622C5C }
 
-{ @routine $632608 SF_ScriptItemActObject2 }
+{ @routine $622CB4 SF_ScriptItemActObject2 }
 procedure SF_ScriptItemActObject2(av: array of TVarEC; code: TCodeEC);
 begin
   if ScriptActionObject2Stack.Count < 1 then av[0].AsDword := 0
   else av[0].AsDword := Cardinal(ScriptActionObject2Stack[ScriptActionObject2Stack.Count - 1]);
 end;
-{ @end $632608 }
+{ @end $622CB4 }
 
-{ @routine $632660 SF_ScriptItemActionType }
+{ @routine $622D0C SF_ScriptItemActionType }
 procedure SF_ScriptItemActionType(av: array of TVarEC; code: TCodeEC);
 var
   Matches: Boolean;
@@ -13962,9 +13957,9 @@ begin
     av[0].AsDword := Ord(Matches);
   end;
 end;
-{ @end $632660 }
+{ @end $622D0C }
 
-{ @routine $632720 SF_ScriptItemActParam }
+{ @routine $622DCC SF_ScriptItemActParam }
 procedure SF_ScriptItemActParam(av: array of TVarEC; code: TCodeEC);
 begin
   if ScriptActionParamStack.Count < 1 then av[0].AsInteger := 0
@@ -13974,9 +13969,9 @@ begin
     if High(av) > 0 then ScriptActionParamStack[ScriptActionParamStack.Count - 1] := Pointer(av[1].AsInteger);
   end;
 end;
-{ @end $632720 }
+{ @end $622DCC }
 
-{ @routine $6327A4 SF_OnUseCodeTranclucator }
+{ @routine $622E50 SF_OnUseCodeTranclucator }
 procedure SF_OnUseCodeTranclucator(av: array of TVarEC; code: TCodeEC);
 var
   Item: TArtefactTranclucator;
@@ -14053,9 +14048,9 @@ begin
     ShowMessageBoxGI(ShipScreen, LocalizedColorText('FormShip.NotUseTranclucator'), messagebox_cancel or messagebox_info);
   end;
 end;
-{ @end $6327A4 }
+{ @end $622E50 }
 
-{ @routine $632CBC SF_OnUseCodeTransmitter }
+{ @routine $623368 SF_OnUseCodeTransmitter }
 procedure SF_OnUseCodeTransmitter(av: array of TVarEC; code: TCodeEC);
 var
   Artefact: TArtefactTransmitter;
@@ -14089,9 +14084,9 @@ begin
     ShowMessageBoxGI(ShipScreen, FormatText1(LocalizedColorText('FormShip.NotUseTransmitter'), TextHighlightColorTag, '<Count>', WideString(IntToStr(MinTransmitterPower - (ScriptUseItem as TArtefactTransmitter).Power))), messagebox_cancel or messagebox_info);
   end;
 end;
-{ @end $632CBC }
+{ @end $623368 }
 
-{ @routine $633040 SF_OnUseCodeBlackHole }
+{ @routine $6236EC SF_OnUseCodeBlackHole }
 procedure SF_OnUseCodeBlackHole(av: array of TVarEC; code: TCodeEC);
 var
   Item: TArtefact;
@@ -14158,9 +14153,9 @@ begin
     ShipScreen.CloseClicked(nil);
   end;
 end;
-{ @end $633040 }
+{ @end $6236EC }
 
-{ @routine $633598 SF_OnUseCodeMissileDef }
+{ @routine $623C44 SF_OnUseCodeMissileDef }
 procedure SF_OnUseCodeMissileDef(av: array of TVarEC; code: TCodeEC);
 var
   I: Integer;
@@ -14179,9 +14174,9 @@ begin
     ShowMessageBoxGI(ShipScreen, LocalizedColorText('FormShip.UseMissileDef'), messagebox_cancel or messagebox_info);
   end;
 end;
-{ @end $633598 }
+{ @end $623C44 }
 
-{ @routine $633734 SF_MessageBox }
+{ @routine $623DE0 SF_MessageBox }
 procedure SF_MessageBox(av: array of TVarEC; code: TCodeEC);
 var
   Options: Cardinal;
@@ -14193,9 +14188,9 @@ begin
   if High(av) < 4 then OffsetY := 0 else OffsetY := av[4].AsInteger;
   ShowMessageBoxGI(GetInnermostScreenLoop, av[1].AsString, Options, 0, OffsetX, OffsetY);
 end;
-{ @end $633734 }
+{ @end $623DE0 }
 
-{ @routine $63382C SF_MessageBoxYesNo }
+{ @routine $623ED8 SF_MessageBoxYesNo }
 procedure SF_MessageBoxYesNo(av: array of TVarEC; code: TCodeEC);
 var
   Options: Cardinal;
@@ -14208,9 +14203,9 @@ begin
   av[0].AsInteger := 0;
   if ShowMessageBoxGI(GetInnermostScreenLoop, av[1].AsString, Options, 0, OffsetX, OffsetY) = messagebox_result_ok then av[0].AsInteger := 1;
 end;
-{ @end $63382C }
+{ @end $623ED8 }
 
-{ @routine $63394C SF_CountBox }
+{ @routine $623FF8 SF_CountBox }
 procedure SF_CountBox(av: array of TVarEC; code: TCodeEC);
 var
   Value: Integer;
@@ -14231,9 +14226,9 @@ begin
   if ShowCountDialog(GetInnermostScreenLoop, 'GI,' + av[1].AsString, av[2].AsString, Minimum, Maximum, Limit, UnitValue, Available, TotalLimit, Value) = 1 then av[0].AsInteger := Value
   else av[0].AsString := 'Cancel';
 end;
-{ @end $63394C }
+{ @end $623FF8 }
 
-{ @routine $633B34 SF_NumberBox }
+{ @routine $6241E0 SF_NumberBox }
 procedure SF_NumberBox(av: array of TVarEC; code: TCodeEC);
 var
   Value, Index: Integer;
@@ -14281,9 +14276,9 @@ begin
   end;
   Choices.Free;
 end;
-{ @end $633B34 }
+{ @end $6241E0 }
 
-{ @routine $633DF4 SF_TextBox }
+{ @routine $6244A0 SF_TextBox }
 procedure SF_TextBox(av: array of TVarEC; code: TCodeEC);
 var
   Caption, Value: WideString;
@@ -14300,9 +14295,9 @@ begin
   av[0].AsString := Value;
   if ShowTextInputDialog(GetInnermostScreenLoop, Caption, Value, MaximumLength, OffsetX, OffsetY) = 1 then av[0].AsString := Value;
 end;
-{ @end $633DF4 }
+{ @end $6244A0 }
 
-{ @routine $633F1C SF_ListBox }
+{ @routine $6245C8 SF_ListBox }
 procedure SF_ListBox(av: array of TVarEC; code: TCodeEC);
 var
   Caption: WideString;
@@ -14341,9 +14336,9 @@ begin
   end;
   Choices.Free;
 end;
-{ @end $633F1C }
+{ @end $6245C8 }
 
-{ @routine $634140 SF_FormCurShip }
+{ @routine $6247EC SF_FormCurShip }
 procedure SF_FormCurShip(av: array of TVarEC; code: TCodeEC);
 begin
   if GetInnermostScreenLoop = HangarScreen then av[0].AsDword := Cardinal(HangarScreen.SelectedShip)
@@ -14351,9 +14346,9 @@ begin
   else if GetInnermostScreenLoop = ShipScreen then av[0].AsDword := Cardinal(PlayerHoldShip)
   else av[0].AsDword := 0;
 end;
-{ @end $634140 }
+{ @end $6247EC }
 
-{ @routine $6341D4 SF_UselessItemText }
+{ @routine $624880 SF_UselessItemText }
 procedure SF_UselessItemText(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -14373,9 +14368,9 @@ begin
   end;
   av[0].AsString := Text;
 end;
-{ @end $6341D4 }
+{ @end $624880 }
 
-{ @routine $634318 SF_UselessItemData }
+{ @routine $6249C4 SF_UselessItemData }
 procedure SF_UselessItemData(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -14396,51 +14391,51 @@ begin
   end;
   av[0].AsInteger := Value;
 end;
-{ @end $634318 }
+{ @end $6249C4 }
 
-{ @routine $634434 SF_GetAchievementSHU }
+{ @routine $624AE0 SF_GetAchievementSHU }
 procedure SF_GetAchievementSHU(av: array of TVarEC; code: TCodeEC);
 begin
   TryUnlockAchievement('SHU');
 end;
-{ @end $634434 }
+{ @end $624AE0 }
 
-{ @routine $634468 SF_GetAchievementGIRLSHIRE }
+{ @routine $624B14 SF_GetAchievementGIRLSHIRE }
 procedure SF_GetAchievementGIRLSHIRE(av: array of TVarEC; code: TCodeEC);
 begin
   TryUnlockAchievement('GIRLSHIRE');
 end;
-{ @end $634468 }
+{ @end $624B14 }
 
-{ @routine $6344A8 SF_GetAchievementGIRLSQUEST }
+{ @routine $624B54 SF_GetAchievementGIRLSQUEST }
 procedure SF_GetAchievementGIRLSQUEST(av: array of TVarEC; code: TCodeEC);
 begin
   TryUnlockAchievement('GIRLSQUEST');
 end;
-{ @end $6344A8 }
+{ @end $624B54 }
 
-{ @routine $6344EC SF_GetAchievementPIRATEWIN }
+{ @routine $624B98 SF_GetAchievementPIRATEWIN }
 procedure SF_GetAchievementPIRATEWIN(av: array of TVarEC; code: TCodeEC);
 begin
   TryUnlockAchievement('PIRATEWIN');
 end;
-{ @end $6344EC }
+{ @end $624B98 }
 
-{ @routine $63452C SF_GetAchievementCOALLITION }
+{ @routine $624BD8 SF_GetAchievementCOALLITION }
 procedure SF_GetAchievementCOALLITION(av: array of TVarEC; code: TCodeEC);
 begin
   TryUnlockAchievement('COALLITION');
 end;
-{ @end $63452C }
+{ @end $624BD8 }
 
-{ @routine $634570 SF_GetAchievementHULL }
+{ @routine $624C1C SF_GetAchievementHULL }
 procedure SF_GetAchievementHULL(av: array of TVarEC; code: TCodeEC);
 begin
   TryUnlockAchievement('HULL');
 end;
-{ @end $634570 }
+{ @end $624C1C }
 
-{ @routine $6345A8 SF_UICheckElement }
+{ @routine $624C54 SF_UICheckElement }
 procedure SF_UICheckElement(av: array of TVarEC; code: TCodeEC);
 var
   FormName, Path, Query: WideString;
@@ -14561,9 +14556,9 @@ begin
   end;
   raise Exception.Create('Error.Script UICheckElement - query not recognized - ' + Query);
 end;
-{ @end $6345A8 }
+{ @end $624C54 }
 
-{ @routine $635174 SF_InterfaceState }
+{ @routine $625820 SF_InterfaceState }
 procedure SF_InterfaceState(av: array of TVarEC; code: TCodeEC);
 var
   FormName, Path: WideString;
@@ -14615,9 +14610,9 @@ begin
   Galaxy.InterfaceStateOverrides.Add(Entry);
   Entry.Initialize(FormName, Path, av[3].AsInteger);
 end;
-{ @end $635174 }
+{ @end $625820 }
 
-{ @routine $6354C0 SF_InterfaceText }
+{ @routine $625B6C SF_InterfaceText }
 procedure SF_InterfaceText(av: array of TVarEC; code: TCodeEC);
 var
   FormName, Path: WideString;
@@ -14665,9 +14660,9 @@ begin
   Galaxy.InterfaceTextOverrides.Add(Entry);
   Entry.Initialize(FormName, Path, av[3].AsString);
 end;
-{ @end $6354C0 }
+{ @end $625B6C }
 
-{ @routine $635864 SF_InterfaceImage }
+{ @routine $625F10 SF_InterfaceImage }
 procedure SF_InterfaceImage(av: array of TVarEC; code: TCodeEC);
 var
   FormName, Path: WideString;
@@ -14743,9 +14738,9 @@ begin
   Galaxy.InterfaceImageOverrides.Add(Entry);
   Entry.Initialize(FormName, Path, av[3].AsString);
 end;
-{ @end $635864 }
+{ @end $625F10 }
 
-{ @routine $635E6C SF_InterfacePos }
+{ @routine $626518 SF_InterfacePos }
 procedure SF_InterfacePos(av: array of TVarEC; code: TCodeEC);
 var
   FormName, Path: WideString;
@@ -14791,9 +14786,9 @@ begin
   Galaxy.InterfacePositionOverrides.Add(Entry);
   Entry.Initialize(FormName, Path, X, Y, Z);
 end;
-{ @end $635E6C }
+{ @end $626518 }
 
-{ @routine $636140 SF_InterfaceSize }
+{ @routine $6267EC SF_InterfaceSize }
 procedure SF_InterfaceSize(av: array of TVarEC; code: TCodeEC);
 var
   FormName, Path: WideString;
@@ -14837,9 +14832,9 @@ begin
   Galaxy.InterfaceSizeOverrides.Add(Entry);
   Entry.Initialize(FormName, Path, X, Y);
 end;
-{ @end $636140 }
+{ @end $6267EC }
 
-{ @routine $6363E4 SF_ButtonClick }
+{ @routine $626A90 SF_ButtonClick }
 procedure SF_ButtonClick(av: array of TVarEC; code: TCodeEC);
 var
   FormName, Path: WideString;
@@ -14868,9 +14863,9 @@ begin
       Form.RefreshMouseDispatch;
     end;
 end;
-{ @end $6363E4 }
+{ @end $626A90 }
 
-{ @routine $6366CC SF_SetFocus }
+{ @routine $626D78 SF_SetFocus }
 procedure SF_SetFocus(av: array of TVarEC; code: TCodeEC);
 var
   FormName, Path: WideString;
@@ -14886,9 +14881,9 @@ begin
   if Control = nil then raise Exception.Create('Error.Script SetFocus - Object not found');
   Form.SetFocusedControl(Control);
 end;
-{ @end $6366CC }
+{ @end $626D78 }
 
-{ @routine $63683C SF_FormShipCurItem }
+{ @routine $626EE8 SF_FormShipCurItem }
 procedure SF_FormShipCurItem(av: array of TVarEC; code: TCodeEC);
 var
   Query: Integer;
@@ -14955,9 +14950,9 @@ begin
     Exception.Create('Error.Script FormShipCurItem - query not recognized: ' + IntToWideString(Query));
   end;
 end;
-{ @end $63683C }
+{ @end $626EE8 }
 
-{ @routine $636F3C SF_UpdateFormShip }
+{ @routine $6275E8 SF_UpdateFormShip }
 procedure SF_UpdateFormShip(av: array of TVarEC; code: TCodeEC);
 begin
   if GetInnermostScreenLoop <> ShipScreen then Exit;
@@ -14966,16 +14961,16 @@ begin
   ShipScreen.PlayTransitionSounds := False;
   ShipScreen.CloseClicked(nil);
 end;
-{ @end $636F3C }
+{ @end $6275E8 }
 
-{ @routine $636FA4 SF_CurrentForm }
+{ @routine $627650 SF_CurrentForm }
 procedure SF_CurrentForm(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsString := GetInnermostScreenLoop.RegisteredLoopName;
 end;
-{ @end $636FA4 }
+{ @end $627650 }
 
-{ @routine $636FD4 SF_FormChange }
+{ @routine $627680 SF_FormChange }
 procedure SF_FormChange(av: array of TVarEC; code: TCodeEC);
 var
   Id: TGameScreenId;
@@ -15019,9 +15014,9 @@ begin
     end;
   raise Exception.Create('Error.Script FormChange - ML not found');
 end;
-{ @end $636FD4 }
+{ @end $627680 }
 
-{ @routine $637240 SF_RunChildForm }
+{ @routine $6278EC SF_RunChildForm }
 procedure SF_RunChildForm(av: array of TVarEC; code: TCodeEC);
 var
   Id: TGameScreenId;
@@ -15085,17 +15080,17 @@ begin
   end;
   raise Exception.Create('Error.Script RunChildForm - ML not found');
 end;
-{ @end $637240 }
+{ @end $6278EC }
 
-{ @routine $637540 SF_OpenCustomForm }
+{ @routine $627BEC SF_OpenCustomForm }
 procedure SF_OpenCustomForm(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script OpenCustomForm');
   av[0].AsInteger := ShowCustomDialog(GetInnermostScreenLoop, av[1].AsString);
 end;
-{ @end $637540 }
+{ @end $627BEC }
 
-{ @routine $6375F0 SF_CloseCustomForm }
+{ @routine $627C9C SF_CloseCustomForm }
 procedure SF_CloseCustomForm(av: array of TVarEC; code: TCodeEC);
 var
   ResultCode: Integer;
@@ -15104,9 +15099,9 @@ begin
   if High(av) > 0 then ResultCode := av[1].AsInteger else ResultCode := 1;
   CurrentCustomDialog.RequestClose(ResultCode);
 end;
-{ @end $6375F0 }
+{ @end $627C9C }
 
-{ @routine $637688 SF_CustomInterfaceState }
+{ @routine $627D34 SF_CustomInterfaceState }
 procedure SF_CustomInterfaceState(av: array of TVarEC; code: TCodeEC);
 var
   Control: TObjectGI;
@@ -15125,9 +15120,9 @@ begin
     if High(av) > 1 then TGraphButtonGI(Control).SetDisabled(av[2].AsInteger = 2);
   end;
 end;
-{ @end $637688 }
+{ @end $627D34 }
 
-{ @routine $637860 SF_CustomInterfaceText }
+{ @routine $627F0C SF_CustomInterfaceText }
 procedure SF_CustomInterfaceText(av: array of TVarEC; code: TCodeEC);
 var
   Control: TObjectGI;
@@ -15147,9 +15142,9 @@ begin
     else if Control is TEditGI then TEditGI(Control).SetText(av[2].AsString);
   end;
 end;
-{ @end $637860 }
+{ @end $627F0C }
 
-{ @routine $637BB8 SF_CustomInterfaceImage }
+{ @routine $628264 SF_CustomInterfaceImage }
 procedure SF_CustomInterfaceImage(av: array of TVarEC; code: TCodeEC);
 var
   Control: TObjectGI;
@@ -15190,9 +15185,9 @@ begin
       else if Control is TImageGI then TImageGI(Control).SetImagePath(av[2].AsString)
       else raise Exception.Create('Error.Script CustomInterfaceImage - object is not a image: ' + av[1].AsString);
 end;
-{ @end $637BB8 }
+{ @end $628264 }
 
-{ @routine $6380E4 SF_CustomInterfacePos }
+{ @routine $628790 SF_CustomInterfacePos }
 procedure SF_CustomInterfacePos(av: array of TVarEC; code: TCodeEC);
 var
   Control: TObjectGI;
@@ -15205,9 +15200,9 @@ begin
   if Control = nil then raise Exception.Create('Error.Script CustomInterfacePos - object not found');
   Control.SetPosition(Point(av[2].AsInteger, av[3].AsInteger));
 end;
-{ @end $6380E4 }
+{ @end $628790 }
 
-{ @routine $63826C SF_CustomInterfacePosZ }
+{ @routine $628918 SF_CustomInterfacePosZ }
 procedure SF_CustomInterfacePosZ(av: array of TVarEC; code: TCodeEC);
 var
   Control: TObjectGI;
@@ -15220,9 +15215,9 @@ begin
   if Control = nil then raise Exception.Create('Error.Script CustomInterfacePosZ - object not found');
   Control.SetDepth(av[2].AsInteger);
 end;
-{ @end $63826C }
+{ @end $628918 }
 
-{ @routine $6383F0 SF_CustomInterfaceSize }
+{ @routine $628A9C SF_CustomInterfaceSize }
 procedure SF_CustomInterfaceSize(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TObject;
@@ -15234,9 +15229,9 @@ begin
   if Obj = nil then raise Exception.Create('Error.Script CustomInterfacePos - object not found');
   TObjectGI(Obj).SetSize(Point(av[2].AsInteger, av[3].AsInteger));
 end;
-{ @end $6383F0 }
+{ @end $628A9C }
 
-{ @routine $638578 SF_StarMapCenterView }
+{ @routine $628C24 SF_StarMapCenterView }
 procedure SF_StarMapCenterView(av: array of TVarEC; code: TCodeEC);
 var
   Position: TPointF;
@@ -15252,23 +15247,23 @@ begin
   for Index := 0 to Count - 1 do
     StarMapScreen.AddMapAnimation(Position, 'Bm.SI.' + GiResourceSuffix + 'Ring', 200 * Index);
 end;
-{ @end $638578 }
+{ @end $628C24 }
 
-{ @routine $6386F8 SF_StarMapCurPosX }
+{ @routine $628DA4 SF_StarMapCurPosX }
 procedure SF_StarMapCurPosX(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := StarMapScreen.GetMapCenter.X;
 end;
-{ @end $6386F8 }
+{ @end $628DA4 }
 
-{ @routine $638734 SF_StarMapCurPosY }
+{ @routine $628DE0 SF_StarMapCurPosY }
 procedure SF_StarMapCurPosY(av: array of TVarEC; code: TCodeEC);
 begin
   av[0].AsInteger := StarMapScreen.GetMapCenter.Y;
 end;
-{ @end $638734 }
+{ @end $628DE0 }
 
-{ @routine $638770 SF_StarMapCustomSelectionMode }
+{ @routine $628E1C SF_StarMapCustomSelectionMode }
 procedure SF_StarMapCustomSelectionMode(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 10 then raise Exception.Create('Error.Script StarMapCustomSelectionMode');
@@ -15292,17 +15287,17 @@ begin
   StarMapScreen.CustomSelectionColor := CurrentPixelFormat.PackRgb(av[8].AsInteger, av[9].AsInteger, av[10].AsInteger);
   StarMapScreen.BeginCustomSelection;
 end;
-{ @end $638770 }
+{ @end $628E1C }
 
-{ @routine $638948 SF_StarMapBlinkingMessage }
+{ @routine $628FF4 SF_StarMapBlinkingMessage }
 procedure SF_StarMapBlinkingMessage(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script StarMapBlinkingMessage');
   StarMapScreen.ShowLargeHelp(av[1].AsString);
 end;
-{ @end $638948 }
+{ @end $628FF4 }
 
-{ @routine $6389F8 SF_BlinkingWarning }
+{ @routine $6290A4 SF_BlinkingWarning }
 procedure SF_BlinkingWarning(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then raise Exception.Create('Error.Script BlinkingWarning');
@@ -15321,9 +15316,9 @@ begin
       TMessageLoopGIWithMainPanel(RegisteredScreens[CurrentScreenId]).MainPanel.FlashCargoWarning;
   end;
 end;
-{ @end $6389F8 }
+{ @end $6290A4 }
 
-{ @routine $638BD8 SF_CustomWeaponTypes }
+{ @routine $629284 SF_CustomWeaponTypes }
 procedure SF_CustomWeaponTypes(av: array of TVarEC; code: TCodeEC);
 var
   Index: Integer;
@@ -15337,9 +15332,9 @@ begin
     else av[0].AsString := '';
   end;
 end;
-{ @end $638BD8 }
+{ @end $629284 }
 
-{ @routine $638C60 SF_InventNewCustomWeapon }
+{ @routine $62930C SF_InventNewCustomWeapon }
 procedure SF_InventNewCustomWeapon(av: array of TVarEC; code: TCodeEC);
 var
   Info, Base: PWeaponInfo;
@@ -15378,17 +15373,17 @@ begin
   Info.ArcadeWeaponType := Base.ArcadeWeaponType;
   for I := Low(Info.DamageScaleByLevel) to High(Info.DamageScaleByLevel) do Info.DamageScaleByLevel[I] := Base.DamageScaleByLevel[I];
 end;
-{ @end $638C60 }
+{ @end $62930C }
 
-{ @routine $638ECC SF_GetCustomWeaponInfo }
+{ @routine $629578 SF_GetCustomWeaponInfo }
 procedure SF_GetCustomWeaponInfo(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script GetCustomWeaponInfo');
   av[0].AsDword := Cardinal(Galaxy.RequireCustomWeaponInfo(av[1].AsString));
 end;
-{ @end $638ECC }
+{ @end $629578 }
 
-{ @routine $638F84 SF_GetCustomWeaponData }
+{ @routine $629630 SF_GetCustomWeaponData }
 procedure SF_GetCustomWeaponData(av: array of TVarEC; code: TCodeEC);
 var
   Info: PWeaponInfo;
@@ -15437,9 +15432,9 @@ begin
     end
   else raise Exception.Create(AnsiString('Error.Script GetCustomWeaponStats - unknown stat ' + Key));
 end;
-{ @end $638F84 }
+{ @end $629630 }
 
-{ @routine $6397E8 SF_GetCustomWeaponPrimaryDamageType }
+{ @routine $629E94 SF_GetCustomWeaponPrimaryDamageType }
 procedure SF_GetCustomWeaponPrimaryDamageType(av: array of TVarEC; code: TCodeEC);
 var
   Info: PWeaponInfo;
@@ -15449,9 +15444,9 @@ begin
   else Info := @WeaponInfos[TItemType(av[1].AsInteger)];
   av[0].AsInteger := Ord(ClassifyWeaponDamageFlags(Info.DamageFlags));
 end;
-{ @end $6397E8 }
+{ @end $629E94 }
 
-{ @routine $6398E8 SF_SetCustomWeaponAvailability }
+{ @routine $629F94 SF_SetCustomWeaponAvailability }
 procedure SF_SetCustomWeaponAvailability(av: array of TVarEC; code: TCodeEC);
 var
   Info: PWeaponInfo;
@@ -15474,9 +15469,9 @@ begin
   else if Text = 'SystemOnly' then Info.Availability := availability_system_only
   else Info.Availability := availability_unrestricted;
 end;
-{ @end $6398E8 }
+{ @end $629F94 }
 
-{ @routine $639BC4 SF_SetCustomWeaponPrimaryData }
+{ @routine $62A270 SF_SetCustomWeaponPrimaryData }
 procedure SF_SetCustomWeaponPrimaryData(av: array of TVarEC; code: TCodeEC);
 var
   Info: PWeaponInfo;
@@ -15490,9 +15485,9 @@ begin
   Info.InventionIndex := WeaponInfos[TItemType(av[3].AsInteger)].InventionIndex;
   Info.ArcadeWeaponType := av[4].AsInteger;
 end;
-{ @end $639BC4 }
+{ @end $62A270 }
 
-{ @routine $639CE4 SF_SetCustomWeaponSizeAndCost }
+{ @routine $62A390 SF_SetCustomWeaponSizeAndCost }
 procedure SF_SetCustomWeaponSizeAndCost(av: array of TVarEC; code: TCodeEC);
 var
   Info: PWeaponInfo;
@@ -15504,9 +15499,9 @@ begin
   Info.AverageSize := av[3].AsInteger;
 
 end;
-{ @end $639CE4 }
+{ @end $62A390 }
 
-{ @routine $639D7C SF_SetCustomWeaponDamageData }
+{ @routine $62A428 SF_SetCustomWeaponDamageData }
 procedure SF_SetCustomWeaponDamageData(av: array of TVarEC; code: TCodeEC);
 const EmptyFlags = [];
 var
@@ -15550,9 +15545,9 @@ begin
     if not (av[4 + I].ValueKind in [value_int32, value_uint32]) or (av[4 + I].AsInteger <> 0) then
       Info.DamageScaleByLevel[I] := av[4 + I].AsFloat;
 end;
-{ @end $639D7C }
+{ @end $62A428 }
 
-{ @routine $639FC8 SF_SetCustomWeaponShotData }
+{ @routine $62A674 SF_SetCustomWeaponShotData }
 procedure SF_SetCustomWeaponShotData(av: array of TVarEC; code: TCodeEC);
 var
   Info: PWeaponInfo;
@@ -15582,9 +15577,9 @@ begin
   if High(av) > 6 then Info.AttackCount := av[7].AsInteger;
 
 end;
-{ @end $639FC8 }
+{ @end $62A674 }
 
-{ @routine $63A264 SF_SetCustomMissileWeaponStats }
+{ @routine $62A910 SF_SetCustomMissileWeaponStats }
 procedure SF_SetCustomMissileWeaponStats(av: array of TVarEC; code: TCodeEC);
 var
   Info: PWeaponInfo;
@@ -15598,9 +15593,9 @@ begin
   Info.MissileChanceToBeHit := av[5].AsInteger;
 
 end;
-{ @end $63A264 }
+{ @end $62A910 }
 
-{ @routine $63A314 SF_SetCustomWeaponSE }
+{ @routine $62A9C0 SF_SetCustomWeaponSE }
 procedure SF_SetCustomWeaponSE(av: array of TVarEC; code: TCodeEC);
 var
   Info: PWeaponInfo;
@@ -15614,25 +15609,38 @@ begin
   Info.DefaultPalette := av[5].AsInteger;
 
 end;
-{ @end $63A314 }
+{ @end $62A9C0 }
 
-{ @routine $63A410 SF_StarCustomFaction }
+{ @routine $62AABC SF_StarCustomFaction }
 procedure SF_StarCustomFaction(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TStar;
+  ResetFaction: Boolean;
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script StarCustomFaction');
   Obj := TStar(av[1].AsDword);
-  av[0].AsString := Obj.Status.CustomFaction;
+  av[0].AsString := Obj.CustomFaction;
   if High(av) > 1 then
   begin
-    Obj.Status.CustomFaction := av[2].AsString;
-    if av[2].AsString = '' then Obj.ResetControlFaction;
+    Obj.CustomFaction := av[2].AsString;
+    ResetFaction := (av[2].AsString = '') and (Obj.Status.HostileFaction <> '');
+    if FindTextOffsetW(av[2].AsString, 'SubFaction') <> 0 then
+      Obj.Status.HostileFaction := av[2].AsString
+    else Obj.Status.HostileFaction := '';
+    if ResetFaction then Obj.ResetControlFaction;
   end;
 end;
-{ @end $63A410 }
+{ @end $62AABC }
 
-{ @routine $63A4FC SF_ShipCustomFaction }
+{ @routine $62AC2C SF_StarHostileFaction }
+procedure SF_StarHostileFaction(av: array of TVarEC; code: TCodeEC);
+begin
+  if High(av) <> 1 then raise Exception.Create('Error.Script StarHostileFaction');
+  av[0].AsString := TStar(av[1].AsDword).Status.HostileFaction;
+end;
+{ @end $62AC2C }
+
+{ @routine $62ACA4 SF_ShipCustomFaction }
 procedure SF_ShipCustomFaction(av: array of TVarEC; code: TCodeEC);
 var
   Ship: TShip;
@@ -15658,9 +15666,9 @@ begin
       Ship.RefreshCurrentStanding;
     end;
 end;
-{ @end $63A4FC }
+{ @end $62ACA4 }
 
-{ @routine $63A6A0 SF_EqCustomFaction }
+{ @routine $62AE48 SF_EqCustomFaction }
 procedure SF_EqCustomFaction(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TEquipment;
@@ -15673,9 +15681,9 @@ begin
     Obj.CustomFaction := av[2].AsString;
   end;
 end;
-{ @end $63A6A0 }
+{ @end $62AE48 }
 
-{ @routine $63A768 SF_PlanetCustomFaction }
+{ @routine $62AF10 SF_PlanetCustomFaction }
 procedure SF_PlanetCustomFaction(av: array of TVarEC; code: TCodeEC);
 var
   Obj: TPlanet;
@@ -15688,9 +15696,9 @@ begin
     Obj.CustomFaction := av[2].AsString;
   end;
 end;
-{ @end $63A768 }
+{ @end $62AF10 }
 
-{ @routine $63A838 SF_ImportedFunction }
+{ @routine $62AFE0 SF_ImportedFunction }
 procedure SF_ImportedFunction(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 2 then raise Exception.Create('Error.Script ImportedFunction');
@@ -15699,9 +15707,9 @@ begin
   if ScriptLibraryCache = nil then ScriptLibraryCache := TLibraryCache.Create;
   ScriptLibraryCache.InitFunction(av[0]);
 end;
-{ @end $63A838 }
+{ @end $62AFE0 }
 
-{ @routine $63A948 SF_ImportAll }
+{ @routine $62B0F0 SF_ImportAll }
 procedure SF_ImportAll(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then raise Exception.Create('Error.Script ImportAll');
@@ -15709,18 +15717,18 @@ begin
   ScriptLibraryCache.GetLib(av[1].AsString).InitAllFunctions(code.LocalVar);
   code.LinkAll(code.LocalVar, False);
 end;
-{ @end $63A948 }
+{ @end $62B0F0 }
 
-{ @routine $63AA20 SF_GalaxyPtr }
+{ @routine $62B1C8 SF_GalaxyPtr }
 procedure SF_GalaxyPtr(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) < 1 then av[0].AsDword := Cardinal(Galaxy)
   else if av[1].AsString = 'StarCnt' then av[0].AsDword := Cardinal(@GalaxyStarCount)
   else raise Exception.Create('Error.Script GalaxyPtr, unknown value ' + av[1].AsString);
 end;
-{ @end $63AA20 }
+{ @end $62B1C8 }
 
-{ @routine $63AB6C InitializeScriptBuiltinsAndConstants }
+{ @routine $62B314 InitializeScriptBuiltinsAndConstants }
 procedure InitializeScriptBuiltinsAndConstants(Scope: TVarArrayEC);
 var
   WeaponIndex: Integer;
@@ -16451,6 +16459,7 @@ begin
   Scope.Add('SetCustomWeaponShotData', value_host_function).AsExternFun := @SF_SetCustomWeaponShotData;
   Scope.Add('SetCustomMissileWeaponStats', value_host_function).AsExternFun := @SF_SetCustomMissileWeaponStats;
   Scope.Add('StarCustomFaction', value_host_function).AsExternFun := @SF_StarCustomFaction;
+  Scope.Add('StarHostileFaction', value_host_function).AsExternFun := @SF_StarHostileFaction;
   Scope.Add('ShipCustomFaction', value_host_function).AsExternFun := @SF_ShipCustomFaction;
   Scope.Add('EqCustomFaction', value_host_function).AsExternFun := @SF_EqCustomFaction;
   Scope.Add('PlanetCustomFaction', value_host_function).AsExternFun := @SF_PlanetCustomFaction;
@@ -16503,6 +16512,6 @@ begin
   QueuedVideos := TList.Create;
   StagedArcadeShips := TObjectList.Create;
 end;
-{ @end $63AB6C }
+{ @end $62B314 }
 
 end.

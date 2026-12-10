@@ -12,25 +12,24 @@ type
     Charges: array[TDominatorSeries] of Integer; // @offset $D4
     Choice: Integer; // @offset $E0 One-based: disable, Blazer, Keller, Terron.
     ChoiceImages: array[1..4] of TImageGI; // @offset $E4 Disabled choices have nil entries.
-    procedure OnOpen; override; // @addr $4FE090
-    procedure ProcessCallbackTimers; override; // @addr $4FF2D0
-    procedure AddChoice(Index, X: Integer; Y: Integer; Text: WideString; Selected, Disabled: Boolean); // @addr $4FEA08
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $4FED68
-    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $4FEF5C
-    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $4FF090
-    procedure MoveChoice(Delta: Integer); // @addr $4FF200
-    procedure AcceptClicked(Sender: TObjectGI); // @addr $4FF260
-    procedure CancelClicked(Sender: TObjectGI); // @addr $4FF278
-    procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $4FF290
+    procedure OnOpen; override; // @addr $4EE720
+    procedure ProcessCallbackTimers; override; // @addr $4EF960
+    procedure AddChoice(Index: Integer; X: Integer; Y: Integer; Text: WideString; Selected: Boolean; Disabled: Boolean); // @addr $4EF098
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $4EF3F8
+    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $4EF5EC
+    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $4EF720
+    procedure MoveChoice(Delta: Integer); // @addr $4EF890
+    procedure AcceptClicked(Sender: TObjectGI); // @addr $4EF8F0
+    procedure CancelClicked(Sender: TObjectGI); // @addr $4EF908
+    procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $4EF920
   end;
-
-function ShowChameleonDialog(Parent: TMessageLoopGI; BlazerCharges, KellerCharges: Integer; TerronCharges: Integer; VisualType: TDominatorKind; Active: Boolean; var Choice: Integer): Cardinal; // @addr $4FF2F8
+function ShowChameleonDialog(Parent: TMessageLoopGI; BlazerCharges: Integer; KellerCharges: Integer; TerronCharges: Integer; VisualType: TDominatorKind; Active: Boolean; var Choice: Integer): Cardinal; // @addr $4EF988
 
 implementation
 
 uses aMyFunction, Windows, SysUtils, EC_Str, EC_Struct, GI_Window, GI_Label, GI_GraphButton, GI_Main, GR_Main, GR_Sound, Globals, GlobalsV, aConst;
 
-{ @routine $4FE090 TfChameleon_OnOpen }
+{ @routine $4EE720 TfChameleon_OnOpen }
 procedure TfChameleon.OnOpen;
 var
   Y, Index: Integer;
@@ -43,20 +42,20 @@ var
   Disabled, NeedSelection, HasSelection: Boolean;
   WorkRect: TRect;
 
-  // @nested $4FDEB0 ChameleonChargeUnavailable
-  function ChameleonChargeUnavailable(Count: Integer): Boolean; // @addr $4FDEB0 @calls "0x004FE5D6" Nested OnOpen helper; does not access its parent frame.
+  // @nested $4EE540 ChameleonChargeUnavailable
+  function ChameleonChargeUnavailable(Count: Integer): Boolean; // @addr $4EE540 @calls "0x004EEC66" Nested OnOpen helper; does not access its parent frame.
   begin
     if Count > 0 then Result := False else Result := True;
   end;
 
-  // @nested $4FDEBC FormatChameleonChargeCount
-  function FormatChameleonChargeCount(Count: Integer): WideString; // @addr $4FDEBC @calls "0x004FE621"
+  // @nested $4EE54C FormatChameleonChargeCount
+  function FormatChameleonChargeCount(Count: Integer): WideString; // @addr $4EE54C @calls "0x004EECB1"
   begin
     Result := ' (' + FormatText1(LocalizedText('ShipInfo.AddInfo.Chameleon.Count'),'','<Count>',IntToStr(Count)) + ')';
   end;
 
-  // @nested $4FDFD4 ChameleonSeriesColor
-  function ChameleonSeriesColor(Series: TDominatorSeries): WideString; // @addr $4FDFD4 @calls "0x004FE5F2"
+  // @nested $4EE664 ChameleonSeriesColor
+  function ChameleonSeriesColor(Series: TDominatorSeries): WideString; // @addr $4EE664 @calls "0x004EEC82"
   begin
     Result := '';
     case Series of
@@ -145,9 +144,9 @@ begin
   ContentPanel.UpdateAbsolutePosition;
   ContentPanel.UpdateSubtreeHitBounds;
 end;
-{ @end $4FE090 }
+{ @end $4EE720 }
 
-{ @routine $4FEA08 TfChameleon_AddChoice }
+{ @routine $4EF098 TfChameleon_AddChoice }
 procedure TfChameleon.AddChoice(Index, X: Integer; Y: Integer; Text: WideString; Selected, Disabled: Boolean);
 var
   Image: TImageGI;
@@ -194,9 +193,9 @@ begin
   end;
   Caption.UserValue := Integer(Image);
 end;
-{ @end $4FEA08 }
+{ @end $4EF098 }
 
-{ @routine $4FED68 TfChameleon_ChoiceMouseDown }
+{ @routine $4EF3F8 TfChameleon_ChoiceMouseDown }
 procedure TfChameleon.ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Child: TObjectGI;
@@ -219,32 +218,32 @@ begin
   end;
   if (Point.X <> -1000) or (Point.Y <> -1000) then SoundManager.PlaySound('Sound.ButtonClick');
 end;
-{ @end $4FED68 }
+{ @end $4EF3F8 }
 
-{ @routine $4FEF5C TfChameleon_ChoiceMouseEnter }
+{ @routine $4EF5EC TfChameleon_ChoiceMouseEnter }
 procedure TfChameleon.ChoiceMouseEnter(Sender: TObjectGI);
 begin
   if not (Sender is TImageGI) then Sender := TObjectGI(Sender.UserValue);
   if (Sender as TImageGI).GetImagePath = 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN' then
     (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA';
 end;
-{ @end $4FEF5C }
+{ @end $4EF5EC }
 
-{ @routine $4FF090 TfChameleon_ChoiceMouseLeave }
+{ @routine $4EF720 TfChameleon_ChoiceMouseLeave }
 procedure TfChameleon.ChoiceMouseLeave(Sender: TObjectGI);
 begin
   if not (Sender is TImageGI) then Sender := TObjectGI(Sender.UserValue);
   if (Sender as TImageGI).GetImagePath = 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA' then
     (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN';
 end;
-{ @end $4FF090 }
+{ @end $4EF720 }
 
-{ @routine $4FF200 TfChameleon_MoveChoice }
+{ @routine $4EF890 TfChameleon_MoveChoice }
 procedure TfChameleon.MoveChoice(Delta: Integer);
 var
   Index: Integer;
-  // @nested $4FF1C4 Advance
-  procedure Advance; // @addr $4FF1C4 @calls "0x004FF216,0x004FF21F"
+  // @nested $4EF854 Advance
+  procedure Advance; // @addr $4EF854 @calls "0x004EF8A6,0x004EF8AF"
   begin
     Index := Index + Delta;
     if Index < 1 then Index := 4
@@ -256,23 +255,23 @@ begin
   while (ChoiceImages[Index] = nil) and (Index <> Choice) do Advance;
   if ChoiceImages[Index] <> nil then ChoiceMouseDown(ChoiceImages[Index],0,ChoiceImages[Index].LocalPosition);
 end;
-{ @end $4FF200 }
+{ @end $4EF890 }
 
-{ @routine $4FF260 TfChameleon_AcceptClicked }
+{ @routine $4EF8F0 TfChameleon_AcceptClicked }
 procedure TfChameleon.AcceptClicked(Sender: TObjectGI);
 begin
   if ExitCode = 0 then RequestClose(1) else RequestClose(ExitCode);
 end;
-{ @end $4FF260 }
+{ @end $4EF8F0 }
 
-{ @routine $4FF278 TfChameleon_CancelClicked }
+{ @routine $4EF908 TfChameleon_CancelClicked }
 procedure TfChameleon.CancelClicked(Sender: TObjectGI);
 begin
   if ExitCode = 0 then RequestClose(2) else RequestClose(ExitCode);
 end;
-{ @end $4FF278 }
+{ @end $4EF908 }
 
-{ @routine $4FF290 TfChameleon_MainKeyDown }
+{ @routine $4EF920 TfChameleon_MainKeyDown }
 procedure TfChameleon.MainKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if (Key = VK_ESCAPE) or (Key = Ord('N')) then CancelClicked(Sender)
@@ -280,17 +279,17 @@ begin
   else if Key = VK_UP then MoveChoice(-1)
   else if Key = VK_DOWN then MoveChoice(1);
 end;
-{ @end $4FF290 }
+{ @end $4EF920 }
 
-{ @routine $4FF2D0 TfChameleon_ProcessCallbackTimers }
+{ @routine $4EF960 TfChameleon_ProcessCallbackTimers }
 procedure TfChameleon.ProcessCallbackTimers;
 begin
   inherited ProcessCallbackTimers;
   if (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(255);
 end;
-{ @end $4FF2D0 }
+{ @end $4EF960 }
 
-{ @routine $4FF2F8 ShowChameleonDialog }
+{ @routine $4EF988 ShowChameleonDialog }
 function ShowChameleonDialog(Parent: TMessageLoopGI; BlazerCharges, KellerCharges: Integer; TerronCharges: Integer; VisualType: TDominatorKind; Active: Boolean; var Choice: Integer): Cardinal;
 var
   Dialog: TfChameleon;
@@ -322,6 +321,6 @@ begin
   Parent.RootUiObject.OnModalResume;
   if Result = 254 then BreakUiMessage;
 end;
-{ @end $4FF2F8 }
+{ @end $4EF988 }
 
 end.

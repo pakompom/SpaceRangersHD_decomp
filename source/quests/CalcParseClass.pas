@@ -19,65 +19,60 @@ type
     InvalidRangeLiteral: Boolean; // @offset 0x19
     EvaluationError: Boolean; // @offset 0x1A
     HasError: Boolean; // @offset 0x1B  Also set for empty parentheses.
-
-    constructor Create; // @addr 0x004E0B64
-    procedure Reset; // @addr 0x004E0B98
-
+    // Operators borrow operands; OutValue must be an existing, distinct object.
+    // Power/add/subtract/multiply promote floats; integer results saturate at +/-2000000000.
+    procedure ApplyPower(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CCF44 @note "Negative bases stay negative even for even exponents; integer results round."
+    procedure ApplyAdd(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CD120
+    procedure ApplySubtract(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CD24C
+    procedure ApplyMultiply(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CD378
+    procedure ApplyPercentChange(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CD4A8 @note "Returns float Left * (1 + Right * 0.01)."
+    procedure ApplyDivide(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CD50C @note "Exact integer quotients stay integer. Zero divisor: +/-2000000000 for integers; float operands incorrectly leave integer zero."
+    procedure ApplyIntDivide(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CD694 @note "Truncates toward zero; zero-divisor behavior matches ApplyDivide."
+    procedure ApplyModulo(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CD7B4 @note "Float operands produce a float remainder after truncation. Zero-divisor behavior matches ApplyDivide."
+    procedure ApplyRange(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CD9A0 @note "Uses operand extrema, rounds floats and swaps reversed bounds. Range operands must be nonempty."
+    procedure ApplyMembership(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CDA7C @note "Two ranges sample Left once; scalar/range membership rounds the scalar."
+    // Comparisons return integer 0 or 1 and sample each range operand once.
+    procedure ApplyLessThan(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CDBB4
+    procedure ApplyGreaterThan(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CDC0C
+    procedure ApplyLessOrEqual(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CDC64
+    procedure ApplyGreaterOrEqual(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CDCBC
+    procedure ApplyEqual(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CDD14
+    procedure ApplyNotEqual(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CDD6C
+    procedure ApplyAnd(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CDDC4 @note "Range operands concatenate rather than intersect; duplicates remain."
+    procedure ApplyOr(var Left: TCPVariant; var Right: TCPVariant; var OutValue: TCPVariant); // @addr 0x004CDF18 @note "Range operands concatenate; duplicates remain."
     // External spellings -> internal tokens: pct %, div f, mod g, in #,
     // to $, or |, and &, <> e, >= c, <= b, .. h, and decimal dot -> comma.
-    function NormalizeTokens(var Text: WideString): WideString; // @addr 0x004DD9D4 @note "Text is read-only despite var. Uses ANSI lowercase and boundary-free substitutions; always wraps the result in parentheses."
-    function FormatTokens(var Text: WideString): WideString; // @addr 0x004DDF84 @note "Text is read-only despite var. Removes at most one enclosing parenthesis pair; leaves outer whitespace."
+    function NormalizeTokens(var Text: WideString): WideString; // @addr 0x004CE064 @note "Text is read-only despite var. Uses ANSI lowercase and boundary-free substitutions; always wraps the result in parentheses."
+    function FormatTokens(var Text: WideString): WideString; // @addr 0x004CE614 @note "Text is read-only despite var. Removes at most one enclosing parenthesis pair; leaves outer whitespace."
     // Lower ranks bind tighter; -1 means not an operator.
     // 1: ^ / f g; 2: * %; 3: -; 4: +; 5: $; 6: #;
     // 7: < > = b c e; 8: &; 9: |.
-    function GetOperatorRank(Token: WideChar): Integer; // @addr 0x004DE380
-    function CollapseOperatorRun(const Text: WideString): WideString; // @addr 0x004DE4B4 @note "Requires a nonempty operator run. Minus parity controls the sign; ties choose the leftmost weakest operator."
-    function NormalizeParameterReference(Text: WideString): WideString; // @addr 0x004DF7D0 @note "Uses only the first three digits; zero/missing digits produce [err]. Does not check parameter-list bounds."
-    function FindTopLevelOperator(const Text: WideString; TextLength: Integer): Integer; // @addr 0x004E02B0 @note "One-based; zero when absent. Rightmost ties give left associativity. Delimiter balance is unchecked."
-    function HasBalancedParenthesesInSlice(const Text: WideString; FirstIndex, LastIndex: Integer): Boolean; // @addr 0x004E0BD8 @note "One-based inclusive bounds, unchecked. Empty slices pass; square brackets are ignored."
-    function HasBalancedParentheses(const Text: WideString): Boolean; // @addr 0x004E0DA8 @note "Empty text passes."
-
-    procedure Prepare(Text: WideString; DefaultParameterIndex: Integer); // @addr 0x004E094C @note "Resets state; stores Expression even on error. Empty input becomes (), not the default parameter."
-    function NormalizeFragments(const Text: WideString): WideString; // @addr 0x004DE608 @note "Square brackets do not nest. An unmatched opening bracket silently discards the remaining suffix."
-    function NormalizeScalarFragment(Text: WideString): WideString; // @addr 0x004DE794 @note "Silently discards unsupported characters, including decimal dots; call NormalizeTokens first."
-    function NormalizeBracketFragment(Text: WideString): WideString; // @addr 0x004DF73C @note "Any lowercase p selects parameter parsing, even outside the [pN] form."
-    function NormalizeRangeLiteral(Text: WideString): WideString; // @addr 0x004DF91C @note "Requires internal h notation, not '..'. Empty or rejected input yields [err]; existing errors remain set."
-    function InsertImplicitMultiplication(Text: WideString): WideString; // @addr 0x004DFC20
-    function ClampNumericLiterals(Text: WideString): WideString; // @addr 0x004E0DC8 @note "Nonzero limits: 0.0001..999999999. The lower clamp emits a dot-decimal literal that evaluation rejects. Drops trailing numbers; conversion errors set flags and leave the caller's result storage unchanged."
-
+    function GetOperatorRank(Token: WideChar): Integer; // @addr 0x004CEA10
+    function CollapseOperatorRun(const Text: WideString): WideString; // @addr 0x004CEB44 @note "Requires a nonempty operator run. Minus parity controls the sign; ties choose the leftmost weakest operator."
+    function NormalizeFragments(const Text: WideString): WideString; // @addr 0x004CEC98 @note "Square brackets do not nest. An unmatched opening bracket silently discards the remaining suffix."
+    function NormalizeScalarFragment(Text: WideString): WideString; // @addr 0x004CEE24 @note "Silently discards unsupported characters, including decimal dots; call NormalizeTokens first."
+    function NormalizeBracketFragment(Text: WideString): WideString; // @addr 0x004CFDCC @note "Any lowercase p selects parameter parsing, even outside the [pN] form."
+    function NormalizeParameterReference(Text: WideString): WideString; // @addr 0x004CFE60 @note "Uses only the first three digits; zero/missing digits produce [err]. Does not check parameter-list bounds."
+    function NormalizeRangeLiteral(Text: WideString): WideString; // @addr 0x004CFFAC @note "Requires internal h notation, not '..'. Empty or rejected input yields [err]; existing errors remain set."
+    function InsertImplicitMultiplication(Text: WideString): WideString; // @addr 0x004D02B0
+    function FindTopLevelOperator(const Text: WideString; TextLength: Integer): Integer; // @addr 0x004D0940 @note "One-based; zero when absent. Rightmost ties give left associativity. Delimiter balance is unchecked."
+    function EvaluateExpression(Text: WideString): TCPVariant; // @addr 0x004D09D0 @note "Caller owns the result. Evaluates right before left without short-circuiting. EvaluationError blocks evaluation; HasError alone does not. Native recursive intermediates leak."
+    procedure Evaluate(Parameters: TList); // @addr 0x004D0EC8 @note "Existing HasError preserves ResultValue; flags are not reset. Native scratch and returned variants leak."
+    procedure Prepare(Text: WideString; DefaultParameterIndex: Integer); // @addr 0x004D0FDC @note "Resets state; stores Expression even on error. Empty input becomes (), not the default parameter."
+    constructor Create; // @addr 0x004D11F4
+    procedure Reset; // @addr 0x004D1228
+    function HasBalancedParenthesesInSlice(const Text: WideString; FirstIndex: Integer; LastIndex: Integer): Boolean; // @addr 0x004D1268 @note "One-based inclusive bounds, unchecked. Empty slices pass; square brackets are ignored."
     // Parameters: borrowed, non-nil TList of TParameter; [pN] is one-based.
-    function SubstituteParameters(Parameters: TList): WideString; // @addr 0x004E0C24 @note "Unmatched references remain unchanged; negative values are parenthesized."
-    function EvaluateExpression(Text: WideString): TCPVariant; // @addr 0x004E0340 @note "Caller owns the result. Evaluates right before left without short-circuiting. EvaluationError blocks evaluation; HasError alone does not. Native recursive intermediates leak."
-    procedure Evaluate(Parameters: TList); // @addr 0x004E0838 @note "Existing HasError preserves ResultValue; flags are not reset. Native scratch and returned variants leak."
-
-    // Operators borrow operands; OutValue must be an existing, distinct object.
-    // Power/add/subtract/multiply promote floats; integer results saturate at +/-2000000000.
-    procedure ApplyPower(var Left, Right, OutValue: TCPVariant); // @addr 0x004DC8B4 @note "Negative bases stay negative even for even exponents; integer results round."
-    procedure ApplyAdd(var Left, Right, OutValue: TCPVariant); // @addr 0x004DCA90
-    procedure ApplySubtract(var Left, Right, OutValue: TCPVariant); // @addr 0x004DCBBC
-    procedure ApplyMultiply(var Left, Right, OutValue: TCPVariant); // @addr 0x004DCCE8
-    procedure ApplyPercentChange(var Left, Right, OutValue: TCPVariant); // @addr 0x004DCE18 @note "Returns float Left * (1 + Right * 0.01)."
-    procedure ApplyDivide(var Left, Right, OutValue: TCPVariant); // @addr 0x004DCE7C @note "Exact integer quotients stay integer. Zero divisor: +/-2000000000 for integers; float operands incorrectly leave integer zero."
-    procedure ApplyIntDivide(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD004 @note "Truncates toward zero; zero-divisor behavior matches ApplyDivide."
-    procedure ApplyModulo(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD124 @note "Float operands produce a float remainder after truncation. Zero-divisor behavior matches ApplyDivide."
-    procedure ApplyRange(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD310 @note "Uses operand extrema, rounds floats and swaps reversed bounds. Range operands must be nonempty."
-    procedure ApplyMembership(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD3EC @note "Two ranges sample Left once; scalar/range membership rounds the scalar."
-    // Comparisons return integer 0 or 1 and sample each range operand once.
-    procedure ApplyLessThan(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD524
-    procedure ApplyGreaterThan(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD57C
-    procedure ApplyLessOrEqual(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD5D4
-    procedure ApplyGreaterOrEqual(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD62C
-    procedure ApplyEqual(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD684
-    procedure ApplyNotEqual(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD6DC
-    procedure ApplyAnd(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD734 @note "Range operands concatenate rather than intersect; duplicates remain."
-    procedure ApplyOr(var Left, Right, OutValue: TCPVariant); // @addr 0x004DD888 @note "Range operands concatenate; duplicates remain."
+    function SubstituteParameters(Parameters: TList): WideString; // @addr 0x004D12B4 @note "Unmatched references remain unchanged; negative values are parenthesized."
+    function HasBalancedParentheses(const Text: WideString): Boolean; // @addr 0x004D1438 @note "Empty text passes."
+    function ClampNumericLiterals(Text: WideString): WideString; // @addr 0x004D1458 @note "Nonzero limits: 0.0001..999999999. The lower clamp emits a dot-decimal literal that evaluation rejects. Drops trailing numbers; conversion errors set flags and leave the caller's result storage unchanged."
   end;
 
 implementation
 
 uses CPDiapClass, EC_Str, Math, ParameterClass, SysUtils;
 
-{ @routine $4DC8B4 TCalcParse_ApplyPower }
+{ @routine $4CCF44 TCalcParse_ApplyPower }
 procedure TCalcParse.ApplyPower(var Left, Right, OutValue: TCPVariant);
 var
   A, B: Integer;
@@ -107,9 +102,9 @@ begin
     else OutValue.IntValue := Integer(System.Round(Math.IntPower(Abs(A), B))) * Math.Sign(A);
   end;
 end;
-{ @end $4DC8B4 }
+{ @end $4CCF44 }
 
-{ @routine $4DCA90 TCalcParse_ApplyAdd }
+{ @routine $4CD120 TCalcParse_ApplyAdd }
 procedure TCalcParse.ApplyAdd(var Left, Right, OutValue: TCPVariant);
 var
   A, B: Integer;
@@ -135,9 +130,9 @@ begin
     else OutValue.IntValue := A + B;
   end;
 end;
-{ @end $4DCA90 }
+{ @end $4CD120 }
 
-{ @routine $4DCBBC TCalcParse_ApplySubtract }
+{ @routine $4CD24C TCalcParse_ApplySubtract }
 procedure TCalcParse.ApplySubtract(var Left, Right, OutValue: TCPVariant);
 var
   A, B: Integer;
@@ -163,9 +158,9 @@ begin
     else OutValue.IntValue := A - B;
   end;
 end;
-{ @end $4DCBBC }
+{ @end $4CD24C }
 
-{ @routine $4DCCE8 TCalcParse_ApplyMultiply }
+{ @routine $4CD378 TCalcParse_ApplyMultiply }
 procedure TCalcParse.ApplyMultiply(var Left, Right, OutValue: TCPVariant);
 var
   A, B: Integer;
@@ -191,18 +186,18 @@ begin
     else OutValue.IntValue := A * B;
   end;
 end;
-{ @end $4DCCE8 }
+{ @end $4CD378 }
 
-{ @routine $4DCE18 TCalcParse_ApplyPercentChange }
+{ @routine $4CD4A8 TCalcParse_ApplyPercentChange }
 procedure TCalcParse.ApplyPercentChange(var Left, Right, OutValue: TCPVariant);
 begin
   OutValue.Reset;
   OutValue.ValueKind := number_float;
   OutValue.FloatValue := Left.AsExtended * (1 + Right.AsExtended * 0.01);
 end;
-{ @end $4DCE18 }
+{ @end $4CD4A8 }
 
-{ @routine $4DCE7C TCalcParse_ApplyDivide }
+{ @routine $4CD50C TCalcParse_ApplyDivide }
 procedure TCalcParse.ApplyDivide(var Left, Right, OutValue: TCPVariant);
 var
   A, B: Integer;
@@ -250,9 +245,9 @@ begin
       end;
   end;
 end;
-{ @end $4DCE7C }
+{ @end $4CD50C }
 
-{ @routine $4DD004 TCalcParse_ApplyIntDivide }
+{ @routine $4CD694 TCalcParse_ApplyIntDivide }
 procedure TCalcParse.ApplyIntDivide(var Left, Right, OutValue: TCPVariant);
 var
   A, B: Integer;
@@ -288,9 +283,9 @@ begin
       end;
   end;
 end;
-{ @end $4DD004 }
+{ @end $4CD694 }
 
-{ @routine $4DD124 TCalcParse_ApplyModulo }
+{ @routine $4CD7B4 TCalcParse_ApplyModulo }
 procedure TCalcParse.ApplyModulo(var Left, Right, OutValue: TCPVariant);
 var
   X, Y: Extended;
@@ -341,9 +336,9 @@ begin
       end;
   end;
 end;
-{ @end $4DD124 }
+{ @end $4CD7B4 }
 
-{ @routine $4DD310 TCalcParse_ApplyRange }
+{ @routine $4CD9A0 TCalcParse_ApplyRange }
 procedure TCalcParse.ApplyRange(var Left, Right, OutValue: TCPVariant);
 var
   Minimum, Maximum: Int64;
@@ -360,9 +355,9 @@ begin
   OutValue.ValueKind := number_ranges;
   OutValue.Range.AddRange(Minimum, Maximum);
 end;
-{ @end $4DD310 }
+{ @end $4CD9A0 }
 
-{ @routine $4DD3EC TCalcParse_ApplyMembership }
+{ @routine $4CDA7C TCalcParse_ApplyMembership }
 procedure TCalcParse.ApplyMembership(var Left, Right, OutValue: TCPVariant);
 begin
   OutValue.Reset;
@@ -392,9 +387,9 @@ begin
     Exit;
   end;
 end;
-{ @end $4DD3EC }
+{ @end $4CDA7C }
 
-{ @routine $4DD524 TCalcParse_ApplyLessThan }
+{ @routine $4CDBB4 TCalcParse_ApplyLessThan }
 procedure TCalcParse.ApplyLessThan(var Left, Right, OutValue: TCPVariant);
 begin
   OutValue.Reset;
@@ -404,9 +399,9 @@ begin
   else
     OutValue.IntValue := 0;
 end;
-{ @end $4DD524 }
+{ @end $4CDBB4 }
 
-{ @routine $4DD57C TCalcParse_ApplyGreaterThan }
+{ @routine $4CDC0C TCalcParse_ApplyGreaterThan }
 procedure TCalcParse.ApplyGreaterThan(var Left, Right, OutValue: TCPVariant);
 begin
   OutValue.Reset;
@@ -416,9 +411,9 @@ begin
   else
     OutValue.IntValue := 0;
 end;
-{ @end $4DD57C }
+{ @end $4CDC0C }
 
-{ @routine $4DD5D4 TCalcParse_ApplyLessOrEqual }
+{ @routine $4CDC64 TCalcParse_ApplyLessOrEqual }
 procedure TCalcParse.ApplyLessOrEqual(var Left, Right, OutValue: TCPVariant);
 begin
   OutValue.Reset;
@@ -428,9 +423,9 @@ begin
   else
     OutValue.IntValue := 0;
 end;
-{ @end $4DD5D4 }
+{ @end $4CDC64 }
 
-{ @routine $4DD62C TCalcParse_ApplyGreaterOrEqual }
+{ @routine $4CDCBC TCalcParse_ApplyGreaterOrEqual }
 procedure TCalcParse.ApplyGreaterOrEqual(var Left, Right, OutValue: TCPVariant);
 begin
   OutValue.Reset;
@@ -440,9 +435,9 @@ begin
   else
     OutValue.IntValue := 0;
 end;
-{ @end $4DD62C }
+{ @end $4CDCBC }
 
-{ @routine $4DD684 TCalcParse_ApplyEqual }
+{ @routine $4CDD14 TCalcParse_ApplyEqual }
 procedure TCalcParse.ApplyEqual(var Left, Right, OutValue: TCPVariant);
 begin
   OutValue.Reset;
@@ -452,9 +447,9 @@ begin
   else
     OutValue.IntValue := 0;
 end;
-{ @end $4DD684 }
+{ @end $4CDD14 }
 
-{ @routine $4DD6DC TCalcParse_ApplyNotEqual }
+{ @routine $4CDD6C TCalcParse_ApplyNotEqual }
 procedure TCalcParse.ApplyNotEqual(var Left, Right, OutValue: TCPVariant);
 begin
   OutValue.Reset;
@@ -464,9 +459,9 @@ begin
   else
     OutValue.IntValue := 0;
 end;
-{ @end $4DD6DC }
+{ @end $4CDD6C }
 
-{ @routine $4DD734 TCalcParse_ApplyAnd }
+{ @routine $4CDDC4 TCalcParse_ApplyAnd }
 procedure TCalcParse.ApplyAnd(var Left, Right, OutValue: TCPVariant);
 begin
   OutValue.Reset;
@@ -494,9 +489,9 @@ begin
     else OutValue.Range.AddValue(Right.FloatValue);
   end;
 end;
-{ @end $4DD734 }
+{ @end $4CDDC4 }
 
-{ @routine $4DD888 TCalcParse_ApplyOr }
+{ @routine $4CDF18 TCalcParse_ApplyOr }
 procedure TCalcParse.ApplyOr(var Left, Right, OutValue: TCPVariant);
 begin
   if (Left.ValueKind <> number_ranges) and (Right.ValueKind > number_ranges) then
@@ -523,9 +518,9 @@ begin
     else OutValue.Range.AddValue(Right.FloatValue);
   end;
 end;
-{ @end $4DD888 }
+{ @end $4CDF18 }
 
-{ @routine $4DD9D4 TCalcParse_NormalizeTokens }
+{ @routine $4CE064 TCalcParse_NormalizeTokens }
 function TCalcParse.NormalizeTokens(var Text: WideString): WideString;
 var
   Previous, Current: WideString;
@@ -573,9 +568,9 @@ begin
   until Current = Previous;
   Result := '(' + Previous + ')';
 end;
-{ @end $4DD9D4 }
+{ @end $4CE064 }
 
-{ @routine $4DDF84 TCalcParse_FormatTokens }
+{ @routine $4CE614 TCalcParse_FormatTokens }
 function TCalcParse.FormatTokens(var Text: WideString): WideString;
 var
   Previous, Current, Inner: WideString;
@@ -607,9 +602,9 @@ begin
   end;
   Result := Previous;
 end;
-{ @end $4DDF84 }
+{ @end $4CE614 }
 
-{ @routine $4DE380 TCalcParse_GetOperatorRank }
+{ @routine $4CEA10 TCalcParse_GetOperatorRank }
 function TCalcParse.GetOperatorRank(Token: WideChar): Integer;
 begin
   Result := -1;
@@ -634,9 +629,9 @@ begin
     '|': Result := 9;
   end;
 end;
-{ @end $4DE380 }
+{ @end $4CEA10 }
 
-{ @routine $4DE4B4 TCalcParse_CollapseOperatorRun }
+{ @routine $4CEB44 TCalcParse_CollapseOperatorRun }
 function TCalcParse.CollapseOperatorRun(const Text: WideString): WideString;
 var
   i, MinusCount, PlusCount, Count: Integer;
@@ -665,9 +660,9 @@ begin
     end;
   Result := Operators[PlusCount];
 end;
-{ @end $4DE4B4 }
+{ @end $4CEB44 }
 
-{ @routine $4DE608 TCalcParse_NormalizeFragments }
+{ @routine $4CEC98 TCalcParse_NormalizeFragments }
 function TCalcParse.NormalizeFragments(const Text: WideString): WideString;
 var
   Index, Count: Integer;
@@ -713,9 +708,9 @@ begin
   end;
   Result := Output;
 end;
-{ @end $4DE608 }
+{ @end $4CEC98 }
 
-{ @routine $4DE794 TCalcParse_NormalizeScalarFragment }
+{ @routine $4CEE24 TCalcParse_NormalizeScalarFragment }
 function TCalcParse.NormalizeScalarFragment(Text: WideString): WideString;
 var
   Previous, Working, Output: WideString;
@@ -855,18 +850,18 @@ begin
   until Previous = Text;
   Result := Text;
 end;
-{ @end $4DE794 }
+{ @end $4CEE24 }
 
-{ @routine $4DF73C TCalcParse_NormalizeBracketFragment }
+{ @routine $4CFDCC TCalcParse_NormalizeBracketFragment }
 function TCalcParse.NormalizeBracketFragment(Text: WideString): WideString;
 begin
   if ReplaceAllWideString(Text, 'p', '') <> Text then
     Result := NormalizeParameterReference(Text)
   else Result := NormalizeRangeLiteral(Text);
 end;
-{ @end $4DF73C }
+{ @end $4CFDCC }
 
-{ @routine $4DF7D0 TCalcParse_NormalizeParameterReference }
+{ @routine $4CFE60 TCalcParse_NormalizeParameterReference }
 function TCalcParse.NormalizeParameterReference(Text: WideString): WideString;
 var
   Count, i: Integer;
@@ -888,9 +883,9 @@ begin
     HasError := True;
   end;
 end;
-{ @end $4DF7D0 }
+{ @end $4CFE60 }
 
-{ @routine $4DF91C TCalcParse_NormalizeRangeLiteral }
+{ @routine $4CFFAC TCalcParse_NormalizeRangeLiteral }
 function TCalcParse.NormalizeRangeLiteral(Text: WideString): WideString;
 var
   i, Count: Integer;
@@ -941,9 +936,9 @@ begin
     HasError := True;
   end;
 end;
-{ @end $4DF91C }
+{ @end $4CFFAC }
 
-{ @routine $4DFC20 TCalcParse_InsertImplicitMultiplication }
+{ @routine $4D02B0 TCalcParse_InsertImplicitMultiplication }
 function TCalcParse.InsertImplicitMultiplication(Text: WideString): WideString;
 var
   Current: WideString;
@@ -981,9 +976,9 @@ begin
   until Text = Current;
   Result := Text;
 end;
-{ @end $4DFC20 }
+{ @end $4D02B0 }
 
-{ @routine $4E02B0 TCalcParse_FindTopLevelOperator }
+{ @routine $4D0940 TCalcParse_FindTopLevelOperator }
 function TCalcParse.FindTopLevelOperator(const Text: WideString; TextLength: Integer): Integer;
 var
   Rank, BestRank, BestIndex, i, BracketDepth, ParenthesisDepth: Integer;
@@ -1010,9 +1005,9 @@ begin
   end;
   Result := BestIndex;
 end;
-{ @end $4E02B0 }
+{ @end $4D0940 }
 
-{ @routine $4E0340 TCalcParse_EvaluateExpression }
+{ @routine $4D09D0 TCalcParse_EvaluateExpression }
 function TCalcParse.EvaluateExpression(Text: WideString): TCPVariant;
 var
   Count: Integer;
@@ -1102,9 +1097,9 @@ begin
   Right.Destroy;
   Left.Destroy;
 end;
-{ @end $4E0340 }
+{ @end $4D09D0 }
 
-{ @routine $4E0838 TCalcParse_Evaluate }
+{ @routine $4D0EC8 TCalcParse_Evaluate }
 procedure TCalcParse.Evaluate(Parameters: TList);
 var
   Value: TCPVariant;
@@ -1124,9 +1119,9 @@ begin
   end;
   if EvaluationError then HasError := True;
 end;
-{ @end $4E0838 }
+{ @end $4D0EC8 }
 
-{ @routine $4E094C TCalcParse_Prepare }
+{ @routine $4D0FDC TCalcParse_Prepare }
 procedure TCalcParse.Prepare(Text: WideString; DefaultParameterIndex: Integer);
 var
   Count, i: Integer;
@@ -1159,16 +1154,16 @@ begin
   end;
   Expression := Text;
 end;
-{ @end $4E094C }
+{ @end $4D0FDC }
 
-{ @routine $4E0B64 TCalcParse_Create }
+{ @routine $4D11F4 TCalcParse_Create }
 constructor TCalcParse.Create;
 begin
   Reset;
 end;
-{ @end $4E0B64 }
+{ @end $4D11F4 }
 
-{ @routine $4E0B98 TCalcParse_Reset }
+{ @routine $4D1228 TCalcParse_Reset }
 procedure TCalcParse.Reset;
 begin
   SourceText := '';
@@ -1184,9 +1179,9 @@ begin
   UsesDefaultParameter := False;
   HasError := False;
 end;
-{ @end $4E0B98 }
+{ @end $4D1228 }
 
-{ @routine $4E0BD8 TCalcParse_HasBalancedParenthesesInSlice }
+{ @routine $4D1268 TCalcParse_HasBalancedParenthesesInSlice }
 function TCalcParse.HasBalancedParenthesesInSlice(const Text: WideString; FirstIndex, LastIndex: Integer): Boolean;
 var
   Depth, i: Integer;
@@ -1207,9 +1202,9 @@ begin
   if Depth <> 0 then Balanced := False;
   Result := Balanced;
 end;
-{ @end $4E0BD8 }
+{ @end $4D1268 }
 
-{ @routine $4E0C24 TCalcParse_SubstituteParameters }
+{ @routine $4D12B4 TCalcParse_SubstituteParameters }
 function TCalcParse.SubstituteParameters(Parameters: TList): WideString;
 var
   i: Integer;
@@ -1226,9 +1221,9 @@ begin
   end;
   Result := Text;
 end;
-{ @end $4E0C24 }
+{ @end $4D12B4 }
 
-{ @routine $4E0DA8 TCalcParse_HasBalancedParentheses }
+{ @routine $4D1438 TCalcParse_HasBalancedParentheses }
 function TCalcParse.HasBalancedParentheses(const Text: WideString): Boolean;
 var
   Balanced: Boolean;
@@ -1236,9 +1231,9 @@ begin
   Balanced := HasBalancedParenthesesInSlice(Text, 1, Length(Text));
   Result := Balanced;
 end;
-{ @end $4E0DA8 }
+{ @end $4D1438 }
 
-{ @routine $4E0DC8 TCalcParse_ClampNumericLiterals }
+{ @routine $4D1458 TCalcParse_ClampNumericLiterals }
 function TCalcParse.ClampNumericLiterals(Text: WideString): WideString;
 var
   Index, Count: Integer;
@@ -1283,6 +1278,6 @@ begin
   end;
   Result := Output;
 end;
-{ @end $4E0DC8 }
+{ @end $4D1458 }
 
 end.

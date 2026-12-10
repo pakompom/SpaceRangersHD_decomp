@@ -9,15 +9,6 @@ interface
 type
   TCrc32Table = array[0..255] of Cardinal; // @size $400
 
-function ComputeCrc32(BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr 0x0045EF5C
-function InitCrc32: Cardinal; // @addr $45EFA0
-function UpdateCrc32(State: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45EFA4
-function FinishCrc32(State: Cardinal): Cardinal; // @addr $45EFE8
-function InvertCrc32(State: Cardinal): Cardinal; // @addr $45EFEC
-function UpdateCrc32Bytes(State: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45EFF0 @note "Assembly loop requires nonnegative ByteCount; consumes bytes with LODSB."
-function ExtendCrc32(Crc: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45F010
-procedure WriteCrc32Correction(CurrentCrc, TargetCrc: Cardinal; Dest: Pointer); // @addr $45F078 @note "Writes four bytes whose appended CRC transforms CurrentCrc into TargetCrc."
-
 const
   // Reflected CRC-32 polynomial $EDB88320.
   Crc32Table: TCrc32Table = (
@@ -54,6 +45,14 @@ const
     $BDBDF21C, $CABAC28A, $53B39330, $24B4A3A6, $BAD03605, $CDD70693, $54DE5729, $23D967BF,
     $B3667A2E, $C4614AB8, $5D681B02, $2A6F2B94, $B40BBE37, $C30C8EA1, $5A05DF1B, $2D02EF8D
   ); // @addr $80A9C0
+function ComputeCrc32(BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr 0x0045EF5C
+function InitCrc32: Cardinal; // @addr $45EFA0
+function UpdateCrc32(State: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45EFA4
+function FinishCrc32(State: Cardinal): Cardinal; // @addr $45EFE8
+function InvertCrc32(State: Cardinal): Cardinal; // @addr $45EFEC
+function UpdateCrc32Bytes(State: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45EFF0 @note "Assembly loop requires nonnegative ByteCount; consumes bytes with LODSB."
+function ExtendCrc32(Crc: Cardinal; BufferPtr: Pointer; ByteCount: Integer): Cardinal; // @addr $45F010
+procedure WriteCrc32Correction(CurrentCrc: Cardinal; TargetCrc: Cardinal; Dest: Pointer); // @addr $45F078 @note "Writes four bytes whose appended CRC transforms CurrentCrc into TargetCrc."
 
 implementation
 
@@ -69,7 +68,7 @@ begin
     ADD ECX, ByteCount
 @@Next:
     CMP EBX, ECX
-    JGE @@Done
+    JAE @@Done
     XOR EDX, EDX
     MOV DL, [EBX]
     XOR DL, AL
@@ -105,7 +104,7 @@ begin
     ADD ECX, ByteCount
 @@Next:
     CMP EBX, ECX
-    JGE @@Done
+    JAE @@Done
     XOR EDX, EDX
     MOV DL, [EBX]
     XOR DL, AL

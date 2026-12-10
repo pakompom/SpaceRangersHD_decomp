@@ -10,7 +10,7 @@ type
   TGAIFileThreadGI = class(TThreadEC) // @size $30
   public
     Owner: TGAIFileGI; // @offset $2C
-    procedure Execute; override; // @addr $4B5868
+    procedure Execute; override; // @addr $4A5EF8
   end;
 
   TGAIFileGI = class(TObjectGI) // @size $1A8
@@ -37,29 +37,29 @@ type
     CycleCompleteCallback: TObjectNotifyEventGI; // @offset $198
     Stopped: Boolean; // @offset $1A0
     AutoUpdateFlags: Cardinal; // @offset $1A4
-    constructor Create(Owner: TObjectGI); // @addr $4B5A78
-    destructor Destroy; override; // @addr $4B5B34
-    procedure Clear; override; // @addr $4B5C20
-    procedure OpenImage; // @addr $4B5C34
-    procedure CloseImage; // @addr $4B5CC0
-    function GetFrameData(FrameIndex: Integer): Pointer; // @addr $4B5D78
-    procedure TrimFrameCache; // @addr $4B5EC8
-    function GetFrameCount: Integer; // @addr $4B5FC0
-    function GetContentSize: TPoint; // @addr $4B6030
-    function GetContentOrigin: TPoint; // @addr $4B60B8
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr $4B6140
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr $4B6160
-    procedure SetSize(Size: TPoint); override; // @addr $4B6180
-    procedure SetFrameSequence(Sequence: WideString); // @addr $4B6198
-    function GetSequenceFrame(Index: Integer): Integer; // @addr $4B641C
-    function GetFrameDelay(Index: Integer): Integer; // @addr $4B6444
-    procedure OnDeactivate; override; // @addr $4B646C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4B6498
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4B64C4
-    procedure LoadImageProperties(Block: TBlockParEC); // @addr $4B64E0
-    procedure UpdateAutoGeometry; override; // @addr $4B67AC
-    procedure AdvanceFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $4B680C
-    procedure Draw(ClipRect: TRect); override; // @addr $4B68C4
+    procedure Clear; override; // @addr $4A62B0
+    procedure SetSize(Size: TPoint); override; // @addr $4A6810
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4A6B28
+    procedure OnDeactivate; override; // @addr $4A6AFC
+    procedure Draw(ClipRect: TRect); override; // @addr $4A6F54
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4A6B54
+    procedure UpdateAutoGeometry; override; // @addr $4A6E3C
+    constructor Create(Owner: TObjectGI); // @addr $4A6108
+    destructor Destroy; override; // @addr $4A61C4
+    procedure OpenImage; // @addr $4A62C4
+    procedure CloseImage; // @addr $4A6350
+    function GetFrameData(FrameIndex: Integer): Pointer; // @addr $4A6408
+    procedure TrimFrameCache; // @addr $4A6558
+    function GetFrameCount: Integer; // @addr $4A6650
+    function GetContentSize: TPoint; // @addr $4A66C0
+    function GetContentOrigin: TPoint; // @addr $4A6748
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr $4A67D0
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr $4A67F0
+    procedure SetFrameSequence(Sequence: WideString); // @addr $4A6828
+    function GetSequenceFrame(Index: Integer): Integer; // @addr $4A6AAC
+    function GetFrameDelay(Index: Integer): Integer; // @addr $4A6AD4
+    procedure LoadImageProperties(Block: TBlockParEC); // @addr $4A6B70
+    procedure AdvanceFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $4A6E9C
   end;
 
 implementation
@@ -73,7 +73,7 @@ begin
     Index * SizeOf(TGaiFrameEntry) + SizeOf(Cardinal)));
 end;
 
-{ @routine $4B5868 TGAIFileThreadGI_Execute }
+{ @routine $4A5EF8 TGAIFileThreadGI_Execute }
 procedure TGAIFileThreadGI.Execute;
 var Index, Count, SourceFrame: Integer; Data: Pointer;
 begin
@@ -111,9 +111,9 @@ begin
     Owner.FrameLock.Leave;
   end;
 end;
-{ @end $4B5868 }
+{ @end $4A5EF8 }
 
-{ @routine $4B5A78 TGAIFileGI_Create }
+{ @routine $4A6108 TGAIFileGI_Create }
 constructor TGAIFileGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -129,9 +129,9 @@ begin
   PreloadCount := 10;
   TransparentColor := 0;
 end;
-{ @end $4B5A78 }
+{ @end $4A6108 }
 
-{ @routine $4B5B34 TGAIFileGI_Destroy }
+{ @routine $4A61C4 TGAIFileGI_Destroy }
 destructor TGAIFileGI.Destroy;
 begin
   CloseImage;
@@ -177,17 +177,17 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4B5B34 }
+{ @end $4A61C4 }
 
-{ @routine $4B5C20 TGAIFileGI_Clear }
+{ @routine $4A62B0 TGAIFileGI_Clear }
 procedure TGAIFileGI.Clear;
 begin
   CloseImage;
   inherited Clear;
 end;
-{ @end $4B5C20 }
+{ @end $4A62B0 }
 
-{ @routine $4B5C34 TGAIFileGI_OpenImage }
+{ @routine $4A62C4 TGAIFileGI_OpenImage }
 procedure TGAIFileGI.OpenImage;
 begin
   CloseImage;
@@ -198,9 +198,9 @@ begin
   FrameBuffers := AllocClearEC(Header.FrameCount * SizeOf(Pointer));
   LoaderThread.Start;
 end;
-{ @end $4B5C34 }
+{ @end $4A62C4 }
 
-{ @routine $4B5CC0 TGAIFileGI_CloseImage }
+{ @routine $4A6350 TGAIFileGI_CloseImage }
 procedure TGAIFileGI.CloseImage;
 var Data: Pointer; I: Integer;
 begin
@@ -224,9 +224,9 @@ begin
   FreeEC(FrameBuffers);
   FrameBuffers := nil;
 end;
-{ @end $4B5CC0 }
+{ @end $4A6350 }
 
-{ @routine $4B5D78 TGAIFileGI_GetFrameData }
+{ @routine $4A6408 TGAIFileGI_GetFrameData }
 function TGAIFileGI.GetFrameData(FrameIndex: Integer): Pointer;
 var Data: Pointer;
 begin
@@ -259,9 +259,9 @@ begin
   end;
   Result := Data;
 end;
-{ @end $4B5D78 }
+{ @end $4A6408 }
 
-{ @routine $4B5EC8 TGAIFileGI_TrimFrameCache }
+{ @routine $4A6558 TGAIFileGI_TrimFrameCache }
 procedure TGAIFileGI.TrimFrameCache;
 var I, J, Index: Integer; Data: Pointer;
 begin
@@ -296,9 +296,9 @@ begin
     LoaderThread.Start;
   end;
 end;
-{ @end $4B5EC8 }
+{ @end $4A6558 }
 
-{ @routine $4B5FC0 TGAIFileGI_GetFrameCount }
+{ @routine $4A6650 TGAIFileGI_GetFrameCount }
 function TGAIFileGI.GetFrameCount: Integer;
 begin
   if ImageFile.GetFileName = '' then Result := 0
@@ -308,9 +308,9 @@ begin
     Result := Header.FrameCount;
   end;
 end;
-{ @end $4B5FC0 }
+{ @end $4A6650 }
 
-{ @routine $4B6030 TGAIFileGI_GetContentSize }
+{ @routine $4A66C0 TGAIFileGI_GetContentSize }
 function TGAIFileGI.GetContentSize: TPoint;
 begin
   if ImageFile.GetFileName = '' then Result := Classes.Point(0, 0)
@@ -320,9 +320,9 @@ begin
     Result := SubtractPoints(Header.Bounds.BottomRight, Header.Bounds.TopLeft);
   end;
 end;
-{ @end $4B6030 }
+{ @end $4A66C0 }
 
-{ @routine $4B60B8 TGAIFileGI_GetContentOrigin }
+{ @routine $4A6748 TGAIFileGI_GetContentOrigin }
 function TGAIFileGI.GetContentOrigin: TPoint;
 begin
   if ImageFile.GetFileName = '' then Result := Classes.Point(0, 0)
@@ -332,34 +332,34 @@ begin
     Result := Header.Bounds.TopLeft;
   end;
 end;
-{ @end $4B60B8 }
+{ @end $4A6748 }
 
-{ @routine $4B6140 TGAIFileGI_SetImageKindX }
+{ @routine $4A67D0 TGAIFileGI_SetImageKindX }
 procedure TGAIFileGI.SetImageKindX(Value: TImageKindXGI);
 begin
   if ImageKindX = Value then Exit;
   ImageKindX := Value;
   Invalidate;
 end;
-{ @end $4B6140 }
+{ @end $4A67D0 }
 
-{ @routine $4B6160 TGAIFileGI_SetImageKindY }
+{ @routine $4A67F0 TGAIFileGI_SetImageKindY }
 procedure TGAIFileGI.SetImageKindY(Value: TImageKindYGI);
 begin
   if ImageKindY = Value then Exit;
   ImageKindY := Value;
   Invalidate;
 end;
-{ @end $4B6160 }
+{ @end $4A67F0 }
 
-{ @routine $4B6180 TGAIFileGI_SetSize }
+{ @routine $4A6810 TGAIFileGI_SetSize }
 procedure TGAIFileGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
 end;
-{ @end $4B6180 }
+{ @end $4A6810 }
 
-{ @routine $4B6198 TGAIFileGI_SetFrameSequence }
+{ @routine $4A6828 TGAIFileGI_SetFrameSequence }
 procedure TGAIFileGI.SetFrameSequence(Sequence: WideString);
 var Text: WideString; I, Count, J, FrameCount, Delay, First, Last: Integer;
 begin
@@ -400,23 +400,23 @@ begin
   end;
   if not Stopped then FrameTimer := MessageLoop.ScheduleCallbackTimer(GetFrameDelay(CurrentFrame), $FFFFFF, AdvanceFrame);
 end;
-{ @end $4B6198 }
+{ @end $4A6828 }
 
-{ @routine $4B641C TGAIFileGI_GetSequenceFrame }
+{ @routine $4A6AAC TGAIFileGI_GetSequenceFrame }
 function TGAIFileGI.GetSequenceFrame(Index: Integer): Integer;
 begin
   Result := ReadIntegerEC(AddPointerOffset(SequenceFrames, Index * SizeOf(Integer)));
 end;
-{ @end $4B641C }
+{ @end $4A6AAC }
 
-{ @routine $4B6444 TGAIFileGI_GetFrameDelay }
+{ @routine $4A6AD4 TGAIFileGI_GetFrameDelay }
 function TGAIFileGI.GetFrameDelay(Index: Integer): Integer;
 begin
   Result := ReadIntegerEC(AddPointerOffset(FrameDelays, Index * SizeOf(Integer)));
 end;
-{ @end $4B6444 }
+{ @end $4A6AD4 }
 
-{ @routine $4B646C TGAIFileGI_OnDeactivate }
+{ @routine $4A6AFC TGAIFileGI_OnDeactivate }
 procedure TGAIFileGI.OnDeactivate;
 begin
   inherited OnDeactivate;
@@ -425,25 +425,25 @@ begin
   PlaybackBuffer.Free;
   PlaybackBuffer := nil;
 end;
-{ @end $4B646C }
+{ @end $4A6AFC }
 
-{ @routine $4B6498 TGAIFileGI_LoadFromConfigPath }
+{ @routine $4A6B28 TGAIFileGI_LoadFromConfigPath }
 procedure TGAIFileGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadImageProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4B6498 }
+{ @end $4A6B28 }
 
-{ @routine $4B64C4 TGAIFileGI_LoadFromBlock }
+{ @routine $4A6B54 TGAIFileGI_LoadFromBlock }
 procedure TGAIFileGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadImageProperties(Block);
 end;
-{ @end $4B64C4 }
+{ @end $4A6B54 }
 
-{ @routine $4B64E0 TGAIFileGI_LoadImageProperties }
+{ @routine $4A6B70 TGAIFileGI_LoadImageProperties }
 procedure TGAIFileGI.LoadImageProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('Image') > 0 then ImageFile.SetFileName(Block.GetParam('Image'));
@@ -457,17 +457,17 @@ begin
   if Block.CountParams('Auto') > 0 then AutoUpdateFlags := ParseAutoGeometryFlagsGI(Block.GetParam('Auto'));
   if Block.CountParams('TransColor') > 0 then TransparentColor := GetColorGI(Block.GetParam('TransColor'));
 end;
-{ @end $4B64E0 }
+{ @end $4A6B70 }
 
-{ @routine $4B67AC TGAIFileGI_UpdateAutoGeometry }
+{ @routine $4A6E3C TGAIFileGI_UpdateAutoGeometry }
 procedure TGAIFileGI.UpdateAutoGeometry;
 begin
   if AutoUpdateFlags and auto_position = auto_position then SetPosition(Parent.ToLocalPoint(GetContentOrigin));
   if AutoUpdateFlags and auto_size = auto_size then SetSize(GetContentSize);
 end;
-{ @end $4B67AC }
+{ @end $4A6E3C }
 
-{ @routine $4B680C TGAIFileGI_AdvanceFrame }
+{ @routine $4A6E9C TGAIFileGI_AdvanceFrame }
 procedure TGAIFileGI.AdvanceFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   FrameLock.Enter;
@@ -486,9 +486,9 @@ begin
   if not Stopped then FrameTimer := MessageLoop.ScheduleCallbackTimer(GetFrameDelay(CurrentFrame), $FFFFFF, AdvanceFrame);
   Invalidate;
 end;
-{ @end $4B680C }
+{ @end $4A6E9C }
 
-{ @routine $4B68C4 TGAIFileGI_Draw }
+{ @routine $4A6F54 TGAIFileGI_Draw }
 procedure TGAIFileGI.Draw(ClipRect: TRect);
 var Data: Pointer; Width, Height, StartX, EndX, X, StartY, EndY, Y, Frame, SourceFrame: Integer; Bounds: TRect;
 begin
@@ -608,6 +608,6 @@ begin
     end;
   end;
 end;
-{ @end $4B68C4 }
+{ @end $4A6F54 }
 
 end.

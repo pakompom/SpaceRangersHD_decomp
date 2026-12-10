@@ -9,42 +9,41 @@ type
   public
     Screen: TMessageLoopGI; // @offset 0x4
 
-    constructor Create; // @addr 0x0058ADB8
-    destructor Destroy; override; // @addr 0x0058ADF0
-    procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x0058AE18
-    procedure OnOpen; // @addr $58AFE8 Native no-op lifecycle hook.
-    procedure OnClose; // @addr $58AFEC Native no-op lifecycle hook.
-    procedure ProcessKeyDown(Key: Integer); // @addr $58B9F0
-    procedure Show; // @addr 0x0058AFF0
-    procedure Hide; // @addr 0x0058B028
-    procedure HangarClicked(Sender: TObjectGI); // @addr 0x0058B060
-    procedure EquipmentShopClicked(Sender: TObjectGI); // @addr 0x0058B0E8
-    procedure GoodsShopClicked(Sender: TObjectGI); // @addr 0x0058B390
-    procedure GovernmentClicked(Sender: TObjectGI); // @addr 0x0058B638
-    procedure InformationClicked(Sender: TObjectGI); // @addr 0x0058B6C0
-    procedure PlanetClicked(Sender: TObjectGI); // @addr 0x0058B968
+    constructor Create; // @addr 0x0057B448
+    destructor Destroy; override; // @addr 0x0057B480
+    procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x0057B4A8
+    procedure OnOpen; // @addr $57B678 Native no-op lifecycle hook.
+    procedure OnClose; // @addr $57B67C Native no-op lifecycle hook.
+    procedure Show; // @addr 0x0057B680
+    procedure Hide; // @addr 0x0057B6B8
+    procedure HangarClicked(Sender: TObjectGI); // @addr 0x0057B6F0
+    procedure EquipmentShopClicked(Sender: TObjectGI); // @addr 0x0057B778
+    procedure GoodsShopClicked(Sender: TObjectGI); // @addr 0x0057BA20
+    procedure GovernmentClicked(Sender: TObjectGI); // @addr 0x0057BCC8
+    procedure InformationClicked(Sender: TObjectGI); // @addr 0x0057BD50
+    procedure PlanetClicked(Sender: TObjectGI); // @addr 0x0057BFF8
+    procedure ProcessKeyDown(Key: Integer); // @addr $57C080
   end;
 
 implementation
 
-uses Classes, Windows, GR_Main, Globals, GI_GraphButton, GI_MessageBox,
-  aConst, aGalaxyStruct, aMyFunction, aPlanet, aPlayer, aScript, fGov, fPanelLoad;
+uses GlobalsV, Classes, Windows, GR_Main, Globals, GI_GraphButton, GI_MessageBox, aConst, aGalaxyStruct, aMyFunction, aPlanet, aPlayer, aScript, fGov, fPanelLoad;
 
-{ @routine $58ADB8 TfPanelPlanet_Create }
+{ @routine $57B448 TfPanelPlanet_Create }
 constructor TfPanelPlanet.Create;
 begin
   inherited Create;
 end;
-{ @end $58ADB8 }
+{ @end $57B448 }
 
-{ @routine $58ADF0 TfPanelPlanet_Destroy }
+{ @routine $57B480 TfPanelPlanet_Destroy }
 destructor TfPanelPlanet.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $58ADF0 }
+{ @end $57B480 }
 
-{ @routine $58AE18 TfPanelPlanet_InitializeLayout }
+{ @routine $57B4A8 TfPanelPlanet_InitializeLayout }
 procedure TfPanelPlanet.InitializeLayout(Screen: TMessageLoopGI);
 var
   Panel: TObjectGI;
@@ -61,36 +60,36 @@ begin
   (Self.Screen.GetByName('PP_Gov') as TGraphButtonGI).UpCallback := GovernmentClicked;
   (Self.Screen.GetByName('PP_Info') as TGraphButtonGI).UpCallback := InformationClicked;
 end;
-{ @end $58AE18 }
+{ @end $57B4A8 }
 
-{ @routine $58AFE8 TfPanelPlanet_OnOpen }
+{ @routine $57B678 TfPanelPlanet_OnOpen }
 procedure TfPanelPlanet.OnOpen;
 begin
 end;
-{ @end $58AFE8 }
+{ @end $57B678 }
 
-{ @routine $58AFEC TfPanelPlanet_OnClose }
+{ @routine $57B67C TfPanelPlanet_OnClose }
 procedure TfPanelPlanet.OnClose;
 begin
 end;
-{ @end $58AFEC }
+{ @end $57B67C }
 
-{ @routine $58AFF0 TfPanelPlanet_Show }
+{ @routine $57B680 TfPanelPlanet_Show }
 procedure TfPanelPlanet.Show;
 begin
   Screen.GetByName('PanelPlanet').SetActive(True);
 end;
-{ @end $58AFF0 }
+{ @end $57B680 }
 
-{ @routine $58B028 TfPanelPlanet_Hide }
+{ @routine $57B6B8 TfPanelPlanet_Hide }
 procedure TfPanelPlanet.Hide;
 begin
   Screen.GetByName('PanelPlanet').SetActive(False);
 end;
-{ @end $58B028 }
+{ @end $57B6B8 }
 
 
-{ @routine $58B060 TfPanelPlanet_HangarClicked }
+{ @routine $57B6F0 TfPanelPlanet_HangarClicked }
 procedure TfPanelPlanet.HangarClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
@@ -102,9 +101,9 @@ begin
   RequestedScreenId := screen_hangar;
   Screen.RequestClose(1);
 end;
-{ @end $58B060 }
+{ @end $57B6F0 }
 
-{ @routine $58B0E8 TfPanelPlanet_EquipmentShopClicked }
+{ @routine $57B778 TfPanelPlanet_EquipmentShopClicked }
 procedure TfPanelPlanet.EquipmentShopClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
@@ -131,9 +130,9 @@ begin
     Screen.RequestClose(1);
   end;
 end;
-{ @end $58B0E8 }
+{ @end $57B778 }
 
-{ @routine $58B390 TfPanelPlanet_GoodsShopClicked }
+{ @routine $57BA20 TfPanelPlanet_GoodsShopClicked }
 procedure TfPanelPlanet.GoodsShopClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
@@ -160,9 +159,9 @@ begin
     Screen.RequestClose(1);
   end;
 end;
-{ @end $58B390 }
+{ @end $57BA20 }
 
-{ @routine $58B638 TfPanelPlanet_GovernmentClicked }
+{ @routine $57BCC8 TfPanelPlanet_GovernmentClicked }
 procedure TfPanelPlanet.GovernmentClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
@@ -174,9 +173,9 @@ begin
   RequestedScreenId := screen_government;
   Screen.RequestClose(1);
 end;
-{ @end $58B638 }
+{ @end $57BCC8 }
 
-{ @routine $58B6C0 TfPanelPlanet_InformationClicked }
+{ @routine $57BD50 TfPanelPlanet_InformationClicked }
 procedure TfPanelPlanet.InformationClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
@@ -203,9 +202,9 @@ begin
     Screen.RequestClose(1);
   end;
 end;
-{ @end $58B6C0 }
+{ @end $57BD50 }
 
-{ @routine $58B968 TfPanelPlanet_PlanetClicked }
+{ @routine $57BFF8 TfPanelPlanet_PlanetClicked }
 procedure TfPanelPlanet.PlanetClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
@@ -217,9 +216,9 @@ begin
   RequestedScreenId := screen_planet;
   Screen.RequestClose(1);
 end;
-{ @end $58B968 }
+{ @end $57BFF8 }
 
-{ @routine $58B9F0 TfPanelPlanet_ProcessKeyDown }
+{ @routine $57C080 TfPanelPlanet_ProcessKeyDown }
 procedure TfPanelPlanet.ProcessKeyDown(Key: Integer);
 begin
   if Screen.ExitCode <> 0 then Exit;
@@ -234,6 +233,6 @@ begin
   else if Key = Ord('I') then InformationClicked(nil)
   else if Key = Ord('P') then PlanetClicked(nil);
 end;
-{ @end $58B9F0 }
+{ @end $57C080 }
 
 end.

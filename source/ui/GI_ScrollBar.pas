@@ -20,7 +20,8 @@ const
   scroll_image_pressed = 2;
 
 type
-  TScrollBarRegion = type Cardinal;
+  TScrollBarRegion = Cardinal;
+  {$Z4}
   TScrollBarOrientation = (scroll_axis_horizontal = 1, scroll_axis_vertical); // @size $04
 
   TScrollBarGI = class(TPanelGI) // @size 0x1D8
@@ -49,53 +50,52 @@ type
     MaximumLabel: TLabelGI; // @offset 0x1C8
     PositionLabel: TLabelGI; // @offset 0x1CC
     PositionChangedCallback: TObjectNotifyEventGI; // @offset $1D0
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004A1470
-    destructor Destroy; override; // @addr 0x004A17DC
-    procedure Clear; override; // @addr 0x004A18E8 @note "Resets the range to 0..99 and clears callbacks; does not call inherited Clear."
-    function GetHitRegion(Point: TPoint): TScrollBarRegion; // @addr 0x004A1BB4 @note "Returns 0 outside, 1/2 arrows, 3/4 page regions, or 5 thumb; only tests the scrolling axis."
-    procedure SetRange(MinValue, MaxValue: Integer); // @addr 0x004A1CC8
-    procedure SetPositionInternal(NewPosition: Integer); // @addr 0x004A1E08 @note "Does not invoke PositionChangedCallback."
-    procedure SetPosition(NewPosition: Integer); reintroduce; // @addr 0x004A1F54 @note "Notifies only while Active and only when the clamped position changes."
-    procedure SetSmallChange(Value: Integer); // @addr 0x004A20B8
-    procedure SetLargeChange(Value: Integer); // @addr 0x004A20E4 @note "A value equal to SmallChange is ignored even if LargeChange differs."
-    procedure SetPageSize(Value: Integer); // @addr 0x004A2110 @note "Caps at Maximum-Minimum+1; no lower bound check."
-    procedure SetOrientation(Value: TScrollBarOrientation); // @addr 0x004A2154 @note "Any value other than scroll_axis_horizontal uses vertical layout."
-    procedure SetKindCalcMode(Value: Integer); // @addr 0x004A2180
-    procedure SetConfigPath(const Path: WideString); override; // @addr 0x004A21AC
-    procedure SetSize(Size: TPoint); override; // @addr 0x004A21D0
-    procedure UpdateLayout; // @addr 0x004A221C
-    procedure UpdateSizeForOrientation; // @addr 0x004A3140 @note "Uses the up-arrow image for scrollbar thickness."
-    procedure StartAutoRepeat(DelayMs, RepeatMs: Integer); // @addr 0x004A37B0
-    procedure StopAutoRepeat; // @addr 0x004A37E0
-    procedure AutoRepeat(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004A3804
-    procedure SetUpPosition(Point: TPoint); // @addr $4A195C
-    procedure SetBeforeThumbBarPosition(Point: TPoint); // @addr $4A1998
-    procedure SetThumbTopPosition(Point: TPoint); // @addr $4A19D4
-    procedure SetThumbCenterPosition(Point: TPoint); // @addr $4A1A10
-    procedure SetThumbBottomPosition(Point: TPoint); // @addr $4A1A4C
-    procedure SetAfterThumbBarPosition(Point: TPoint); // @addr $4A1A88
-    procedure SetDownPosition(Point: TPoint); // @addr $4A1AC4
-    procedure SetBeforeThumbBarSize(Size: TPoint); // @addr $4A1B00
-    procedure SetThumbCenterSize(Size: TPoint); // @addr $4A1B3C
-    procedure SetAfterThumbBarSize(Size: TPoint); // @addr $4A1B78
-    procedure SetActive(Enabled: Boolean); override; // @addr $4A21FC
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4A3190
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A3438
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4A3754
-    procedure ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint); override; // @addr $4A37AC
-    procedure OnMouseEnter; override; // @addr $4A33FC
-    procedure OnMouseLeave; override; // @addr $4A3404
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004A3868
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004A3894
-    procedure LoadScrollBarProperties(Block: TBlockParEC); // @addr 0x004A38B0
+    procedure Clear; override; // @addr 0x00491F78 @note "Resets the range to 0..99 and clears callbacks; does not call inherited Clear."
+    procedure SetSize(Size: TPoint); override; // @addr 0x00492860
+    procedure SetConfigPath(const Path: WideString); override; // @addr 0x0049283C
+    procedure SetActive(Enabled: Boolean); override; // @addr $49288C
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00493EF8
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $493820
+    procedure OnMouseEnter; override; // @addr $493A8C
+    procedure OnMouseLeave; override; // @addr $493A94
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $493AC8
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $493DE4
+    procedure ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint); override; // @addr $493E3C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00493F24
+    constructor Create(Owner: TObjectGI); // @addr 0x00491B00
+    destructor Destroy; override; // @addr 0x00491E6C
+    procedure SetUpPosition(Point: TPoint); // @addr $491FEC
+    procedure SetBeforeThumbBarPosition(Point: TPoint); // @addr $492028
+    procedure SetThumbTopPosition(Point: TPoint); // @addr $492064
+    procedure SetThumbCenterPosition(Point: TPoint); // @addr $4920A0
+    procedure SetThumbBottomPosition(Point: TPoint); // @addr $4920DC
+    procedure SetAfterThumbBarPosition(Point: TPoint); // @addr $492118
+    procedure SetDownPosition(Point: TPoint); // @addr $492154
+    procedure SetBeforeThumbBarSize(Size: TPoint); // @addr $492190
+    procedure SetThumbCenterSize(Size: TPoint); // @addr $4921CC
+    procedure SetAfterThumbBarSize(Size: TPoint); // @addr $492208
+    function GetHitRegion(Point: TPoint): TScrollBarRegion; // @addr 0x00492244 @note "Returns 0 outside, 1/2 arrows, 3/4 page regions, or 5 thumb; only tests the scrolling axis."
+    procedure SetRange(MinValue: Integer; MaxValue: Integer); // @addr 0x00492358
+    procedure SetPositionInternal(NewPosition: Integer); // @addr 0x00492498 @note "Does not invoke PositionChangedCallback."
+    procedure SetPosition(NewPosition: Integer); // @addr 0x004925E4 @note "Notifies only while Active and only when the clamped position changes."
+    procedure SetSmallChange(Value: Integer); // @addr 0x00492748
+    procedure SetLargeChange(Value: Integer); // @addr 0x00492774 @note "A value equal to SmallChange is ignored even if LargeChange differs."
+    procedure SetPageSize(Value: Integer); // @addr 0x004927A0 @note "Caps at Maximum-Minimum+1; no lower bound check."
+    procedure SetOrientation(Value: TScrollBarOrientation); // @addr 0x004927E4 @note "Any value other than scroll_axis_horizontal uses vertical layout."
+    procedure SetKindCalcMode(Value: Integer); // @addr 0x00492810
+    procedure UpdateLayout; // @addr 0x004928AC
+    procedure UpdateSizeForOrientation; // @addr 0x004937D0 @note "Uses the up-arrow image for scrollbar thickness."
+    procedure StartAutoRepeat(DelayMs: Integer; RepeatMs: Integer); // @addr 0x00493E40
+    procedure StopAutoRepeat; // @addr 0x00493E70
+    procedure AutoRepeat(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00493E94
+    procedure LoadScrollBarProperties(Block: TBlockParEC); // @addr 0x00493F40
   end;
 
 implementation
 
 uses Classes, GI_Main, GR_Main, SysUtils;
 
-{ @routine $4A1470 TScrollBarGI_Create }
+{ @routine $491B00 TScrollBarGI_Create }
 constructor TScrollBarGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -151,9 +151,9 @@ begin
   Orientation := scroll_axis_vertical;
   CalculationMode := scroll_calc_value;
 end;
-{ @end $4A1470 }
+{ @end $491B00 }
 
-{ @routine $4A17DC TScrollBarGI_Destroy }
+{ @routine $491E6C TScrollBarGI_Destroy }
 destructor TScrollBarGI.Destroy;
 begin
   UpImages[scroll_image_normal].Free;
@@ -179,9 +179,9 @@ begin
   DownImages[scroll_image_pressed].Free;
   inherited Destroy;
 end;
-{ @end $4A17DC }
+{ @end $491E6C }
 
-{ @routine $4A18E8 TScrollBarGI_Clear }
+{ @routine $491F78 TScrollBarGI_Clear }
 procedure TScrollBarGI.Clear;
 begin
   Minimum := 0;
@@ -197,99 +197,99 @@ begin
   StopAutoRepeat;
   PositionChangedCallback := nil;
 end;
-{ @end $4A18E8 }
+{ @end $491F78 }
 
-{ @routine $4A195C TScrollBarGI_SetUpPosition }
+{ @routine $491FEC TScrollBarGI_SetUpPosition }
 procedure TScrollBarGI.SetUpPosition(Point: TPoint);
 begin
   UpImages[scroll_image_normal].Pos := Point;
   UpImages[scroll_image_hover].Pos := Point;
   UpImages[scroll_image_pressed].Pos := Point;
 end;
-{ @end $4A195C }
+{ @end $491FEC }
 
-{ @routine $4A1998 TScrollBarGI_SetBeforeThumbBarPosition }
+{ @routine $492028 TScrollBarGI_SetBeforeThumbBarPosition }
 procedure TScrollBarGI.SetBeforeThumbBarPosition(Point: TPoint);
 begin
   BeforeThumbBarImages[scroll_image_normal].Pos := Point;
   BeforeThumbBarImages[scroll_image_hover].Pos := Point;
   BeforeThumbBarImages[scroll_image_pressed].Pos := Point;
 end;
-{ @end $4A1998 }
+{ @end $492028 }
 
-{ @routine $4A19D4 TScrollBarGI_SetThumbTopPosition }
+{ @routine $492064 TScrollBarGI_SetThumbTopPosition }
 procedure TScrollBarGI.SetThumbTopPosition(Point: TPoint);
 begin
   ThumbTopImages[scroll_image_normal].Pos := Point;
   ThumbTopImages[scroll_image_hover].Pos := Point;
   ThumbTopImages[scroll_image_pressed].Pos := Point;
 end;
-{ @end $4A19D4 }
+{ @end $492064 }
 
-{ @routine $4A1A10 TScrollBarGI_SetThumbCenterPosition }
+{ @routine $4920A0 TScrollBarGI_SetThumbCenterPosition }
 procedure TScrollBarGI.SetThumbCenterPosition(Point: TPoint);
 begin
   ThumbCenterImages[scroll_image_normal].Pos := Point;
   ThumbCenterImages[scroll_image_hover].Pos := Point;
   ThumbCenterImages[scroll_image_pressed].Pos := Point;
 end;
-{ @end $4A1A10 }
+{ @end $4920A0 }
 
-{ @routine $4A1A4C TScrollBarGI_SetThumbBottomPosition }
+{ @routine $4920DC TScrollBarGI_SetThumbBottomPosition }
 procedure TScrollBarGI.SetThumbBottomPosition(Point: TPoint);
 begin
   ThumbBottomImages[scroll_image_normal].Pos := Point;
   ThumbBottomImages[scroll_image_hover].Pos := Point;
   ThumbBottomImages[scroll_image_pressed].Pos := Point;
 end;
-{ @end $4A1A4C }
+{ @end $4920DC }
 
-{ @routine $4A1A88 TScrollBarGI_SetAfterThumbBarPosition }
+{ @routine $492118 TScrollBarGI_SetAfterThumbBarPosition }
 procedure TScrollBarGI.SetAfterThumbBarPosition(Point: TPoint);
 begin
   AfterThumbBarImages[scroll_image_normal].Pos := Point;
   AfterThumbBarImages[scroll_image_hover].Pos := Point;
   AfterThumbBarImages[scroll_image_pressed].Pos := Point;
 end;
-{ @end $4A1A88 }
+{ @end $492118 }
 
-{ @routine $4A1AC4 TScrollBarGI_SetDownPosition }
+{ @routine $492154 TScrollBarGI_SetDownPosition }
 procedure TScrollBarGI.SetDownPosition(Point: TPoint);
 begin
   DownImages[scroll_image_normal].Pos := Point;
   DownImages[scroll_image_hover].Pos := Point;
   DownImages[scroll_image_pressed].Pos := Point;
 end;
-{ @end $4A1AC4 }
+{ @end $492154 }
 
-{ @routine $4A1B00 TScrollBarGI_SetBeforeThumbBarSize }
+{ @routine $492190 TScrollBarGI_SetBeforeThumbBarSize }
 procedure TScrollBarGI.SetBeforeThumbBarSize(Size: TPoint);
 begin
   BeforeThumbBarImages[scroll_image_normal].ObjectSize := Size;
   BeforeThumbBarImages[scroll_image_hover].ObjectSize := Size;
   BeforeThumbBarImages[scroll_image_pressed].ObjectSize := Size;
 end;
-{ @end $4A1B00 }
+{ @end $492190 }
 
-{ @routine $4A1B3C TScrollBarGI_SetThumbCenterSize }
+{ @routine $4921CC TScrollBarGI_SetThumbCenterSize }
 procedure TScrollBarGI.SetThumbCenterSize(Size: TPoint);
 begin
   ThumbCenterImages[scroll_image_normal].ObjectSize := Size;
   ThumbCenterImages[scroll_image_hover].ObjectSize := Size;
   ThumbCenterImages[scroll_image_pressed].ObjectSize := Size;
 end;
-{ @end $4A1B3C }
+{ @end $4921CC }
 
-{ @routine $4A1B78 TScrollBarGI_SetAfterThumbBarSize }
+{ @routine $492208 TScrollBarGI_SetAfterThumbBarSize }
 procedure TScrollBarGI.SetAfterThumbBarSize(Size: TPoint);
 begin
   AfterThumbBarImages[scroll_image_normal].ObjectSize := Size;
   AfterThumbBarImages[scroll_image_hover].ObjectSize := Size;
   AfterThumbBarImages[scroll_image_pressed].ObjectSize := Size;
 end;
-{ @end $4A1B78 }
+{ @end $492208 }
 
-{ @routine $4A1BB4 TScrollBarGI_GetHitRegion }
+{ @routine $492244 TScrollBarGI_GetHitRegion }
 function TScrollBarGI.GetHitRegion(Point: TPoint): TScrollBarRegion;
 var
   UpEnd, ThumbStart, ThumbEnd, DownStart: Integer;
@@ -323,9 +323,9 @@ begin
     else Result := scroll_hit_none;
   end;
 end;
-{ @end $4A1BB4 }
+{ @end $492244 }
 
-{ @routine $4A1CC8 TScrollBarGI_SetRange }
+{ @routine $492358 TScrollBarGI_SetRange }
 procedure TScrollBarGI.SetRange(MinValue, MaxValue: Integer);
 begin
   if MinimumLabel <> nil then MinimumLabel.Text := IntToStr(MinValue);
@@ -345,9 +345,9 @@ begin
     end;
   end;
 end;
-{ @end $4A1CC8 }
+{ @end $492358 }
 
-{ @routine $4A1E08 TScrollBarGI_SetPositionInternal }
+{ @routine $492498 TScrollBarGI_SetPositionInternal }
 procedure TScrollBarGI.SetPositionInternal(NewPosition: Integer);
 var
   OldPosition: Integer;
@@ -374,9 +374,9 @@ begin
       Invalidate;
     end;
 end;
-{ @end $4A1E08 }
+{ @end $492498 }
 
-{ @routine $4A1F54 TScrollBarGI_SetPosition }
+{ @routine $4925E4 TScrollBarGI_SetPosition }
 procedure TScrollBarGI.SetPosition(NewPosition: Integer);
 var
   OldPosition: Integer;
@@ -404,9 +404,9 @@ begin
       if Assigned(PositionChangedCallback) then PositionChangedCallback(Self);
     end;
 end;
-{ @end $4A1F54 }
+{ @end $4925E4 }
 
-{ @routine $4A20B8 TScrollBarGI_SetSmallChange }
+{ @routine $492748 TScrollBarGI_SetSmallChange }
 procedure TScrollBarGI.SetSmallChange(Value: Integer);
 begin
   if SmallChange = Value then Exit;
@@ -417,9 +417,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4A20B8 }
+{ @end $492748 }
 
-{ @routine $4A20E4 TScrollBarGI_SetLargeChange }
+{ @routine $492774 TScrollBarGI_SetLargeChange }
 procedure TScrollBarGI.SetLargeChange(Value: Integer);
 begin
   if SmallChange = Value then Exit;
@@ -430,9 +430,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4A20E4 }
+{ @end $492774 }
 
-{ @routine $4A2110 TScrollBarGI_SetPageSize }
+{ @routine $4927A0 TScrollBarGI_SetPageSize }
 procedure TScrollBarGI.SetPageSize(Value: Integer);
 begin
   if PageSize = Value then Exit;
@@ -444,9 +444,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4A2110 }
+{ @end $4927A0 }
 
-{ @routine $4A2154 TScrollBarGI_SetOrientation }
+{ @routine $4927E4 TScrollBarGI_SetOrientation }
 procedure TScrollBarGI.SetOrientation(Value: TScrollBarOrientation);
 begin
   if Orientation = Value then Exit;
@@ -457,9 +457,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4A2154 }
+{ @end $4927E4 }
 
-{ @routine $4A2180 TScrollBarGI_SetKindCalcMode }
+{ @routine $492810 TScrollBarGI_SetKindCalcMode }
 procedure TScrollBarGI.SetKindCalcMode(Value: Integer);
 begin
   if CalculationMode = Value then Exit;
@@ -470,9 +470,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4A2180 }
+{ @end $492810 }
 
-{ @routine $4A21AC TScrollBarGI_SetConfigPath }
+{ @routine $49283C TScrollBarGI_SetConfigPath }
 procedure TScrollBarGI.SetConfigPath(const Path: WideString);
 begin
   inherited SetConfigPath(Path);
@@ -482,25 +482,25 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4A21AC }
+{ @end $49283C }
 
-{ @routine $4A21D0 TScrollBarGI_SetSize }
+{ @routine $492860 TScrollBarGI_SetSize }
 procedure TScrollBarGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
   if Active = True then UpdateLayout;
 end;
-{ @end $4A21D0 }
+{ @end $492860 }
 
-{ @routine $4A21FC TScrollBarGI_SetActive }
+{ @routine $49288C TScrollBarGI_SetActive }
 procedure TScrollBarGI.SetActive(Enabled: Boolean);
 begin
   inherited SetActive(Enabled);
   if Enabled = True then UpdateLayout;
 end;
-{ @end $4A21FC }
+{ @end $49288C }
 
-{ @routine $4A221C TScrollBarGI_UpdateLayout }
+{ @routine $4928AC TScrollBarGI_UpdateLayout }
 procedure TScrollBarGI.UpdateLayout;
 var
   X, Y, TrackLength, BeforeLength, ThumbLength, AfterLength, MinimumThumbLength: Integer;
@@ -741,9 +741,9 @@ begin
   DownImages[scroll_image_hover].IsActive := (PressedRegion = scroll_hit_none) and (HoveredRegion = scroll_hit_arrow_inc);
   DownImages[scroll_image_pressed].IsActive := PressedRegion = scroll_hit_arrow_inc;
 end;
-{ @end $4A221C }
+{ @end $4928AC }
 
-{ @routine $4A3140 TScrollBarGI_UpdateSizeForOrientation }
+{ @routine $4937D0 TScrollBarGI_UpdateSizeForOrientation }
 procedure TScrollBarGI.UpdateSizeForOrientation;
 begin
   if Orientation = scroll_axis_horizontal then
@@ -751,9 +751,9 @@ begin
   else
     ObjectSize := Classes.Point(UpImages[scroll_image_normal].ClientSize.X, ClientSize.Y);
 end;
-{ @end $4A3140 }
+{ @end $4937D0 }
 
-{ @routine $4A3190 TScrollBarGI_ProcessMouseMove }
+{ @routine $493820 TScrollBarGI_ProcessMouseMove }
 procedure TScrollBarGI.ProcessMouseMove(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessMouseMove(KeyState, Point);
@@ -802,16 +802,16 @@ begin
   UpdateLayout;
   Invalidate;
 end;
-{ @end $4A3190 }
+{ @end $493820 }
 
-{ @routine $4A33FC TScrollBarGI_OnMouseEnter }
+{ @routine $493A8C TScrollBarGI_OnMouseEnter }
 procedure TScrollBarGI.OnMouseEnter;
 begin
   inherited OnMouseEnter;
 end;
-{ @end $4A33FC }
+{ @end $493A8C }
 
-{ @routine $4A3404 TScrollBarGI_OnMouseLeave }
+{ @routine $493A94 TScrollBarGI_OnMouseLeave }
 procedure TScrollBarGI.OnMouseLeave;
 begin
   inherited OnMouseLeave;
@@ -822,9 +822,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4A3404 }
+{ @end $493A94 }
 
-{ @routine $4A3438 TScrollBarGI_ProcessLeftButtonDown }
+{ @routine $493AC8 TScrollBarGI_ProcessLeftButtonDown }
 procedure TScrollBarGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonDown(KeyState, Point);
@@ -895,9 +895,9 @@ begin
   UpdateLayout;
   Invalidate;
 end;
-{ @end $4A3438 }
+{ @end $493AC8 }
 
-{ @routine $4A3754 TScrollBarGI_ProcessLeftButtonUp }
+{ @routine $493DE4 TScrollBarGI_ProcessLeftButtonUp }
 procedure TScrollBarGI.ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonUp(KeyState, Point);
@@ -907,32 +907,32 @@ begin
   UpdateLayout;
   StopAutoRepeat;
 end;
-{ @end $4A3754 }
+{ @end $493DE4 }
 
-{ @routine $4A37AC TScrollBarGI_ProcessLeftButtonDoubleClick }
+{ @routine $493E3C TScrollBarGI_ProcessLeftButtonDoubleClick }
 procedure TScrollBarGI.ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint);
 begin
 
 end;
-{ @end $4A37AC }
+{ @end $493E3C }
 
-{ @routine $4A37B0 TScrollBarGI_StartAutoRepeat }
+{ @routine $493E40 TScrollBarGI_StartAutoRepeat }
 procedure TScrollBarGI.StartAutoRepeat(DelayMs, RepeatMs: Integer);
 begin
   StopAutoRepeat;
   RepeatTimer := MessageLoop.ScheduleCallbackTimer(DelayMs, RepeatMs, AutoRepeat);
 end;
-{ @end $4A37B0 }
+{ @end $493E40 }
 
-{ @routine $4A37E0 TScrollBarGI_StopAutoRepeat }
+{ @routine $493E70 TScrollBarGI_StopAutoRepeat }
 procedure TScrollBarGI.StopAutoRepeat;
 begin
   if RepeatTimer <> 0 then MessageLoop.CancelCallbackTimer(RepeatTimer);
   RepeatTimer := 0;
 end;
-{ @end $4A37E0 }
+{ @end $493E70 }
 
-{ @routine $4A3804 TScrollBarGI_AutoRepeat }
+{ @routine $493E94 TScrollBarGI_AutoRepeat }
 procedure TScrollBarGI.AutoRepeat(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if PressedRegion = scroll_hit_arrow_dec then SetPosition(Position - SmallChange)
@@ -940,25 +940,25 @@ begin
   else if PressedRegion = scroll_hit_page_before then SetPosition(Position - LargeChange)
   else if PressedRegion = scroll_hit_page_after then SetPosition(Position + LargeChange);
 end;
-{ @end $4A3804 }
+{ @end $493E94 }
 
-{ @routine $4A3868 TScrollBarGI_LoadFromConfigPath }
+{ @routine $493EF8 TScrollBarGI_LoadFromConfigPath }
 procedure TScrollBarGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadScrollBarProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4A3868 }
+{ @end $493EF8 }
 
-{ @routine $4A3894 TScrollBarGI_LoadFromBlock }
+{ @routine $493F24 TScrollBarGI_LoadFromBlock }
 procedure TScrollBarGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadScrollBarProperties(Block);
 end;
-{ @end $4A3894 }
+{ @end $493F24 }
 
-{ @routine $4A38B0 TScrollBarGI_LoadScrollBarProperties }
+{ @routine $493F40 TScrollBarGI_LoadScrollBarProperties }
 procedure TScrollBarGI.LoadScrollBarProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('Min') > 0 then Minimum := StrToInt(Block.GetParam('Min'));
@@ -1059,6 +1059,6 @@ begin
   DownImages[scroll_image_pressed].KindY := image_y_center;
   UpdateLayout;
 end;
-{ @end $4A38B0 }
+{ @end $493F40 }
 
 end.

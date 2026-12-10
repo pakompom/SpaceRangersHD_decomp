@@ -26,95 +26,94 @@ type
     UseClassicPortrait: Boolean; // @offset $131
     PortraitPanel: TObjectGI; // @offset $134
     SavedChoiceScroll: Integer; // @offset $138
-
-    constructor Create; // @addr 0x0051C26C
-    destructor Destroy; override; // @addr 0x0051C2D8
-    procedure InitializeLayout; override; // @addr $51C744
-    procedure OnOpen; override; // @addr 0x0051CD1C @note "Native diagnostic name: TfGov.BeforeRun."
-    procedure AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI); // @addr $51EE88
-    procedure ClearDialogChoices; // @addr 0x0051EE30
-    procedure BuildGovernmentChoices(SkipScriptResponseText: Boolean); // @addr 0x00520580 @note "DL flag: true suppresses selecting/appending response text from the script-choice list; script execution and choice construction still run. Callers pass 0 or 1."
-    procedure BuildQuestOfferChoices; // @addr 0x005211B8
-    procedure RequestQuest(Action: Cardinal); // @addr 0x0052209C
-    procedure MakeQuestEasier(Action: Cardinal); // @addr 0x00522760
-    procedure MakeQuestHarder(Action: Cardinal); // @addr 0x00522A18
-    procedure AcceptQuest(Action: Cardinal); // @addr 0x00522CD0
-    procedure RejectQuest(Action: Cardinal); // @addr 0x00522F24
-    procedure PermanentlyDeclineQuest(Action: Cardinal); // @addr 0x00523004
-    procedure AddScriptTakeoffChoice(Caption: WideString); // @addr $520F90
-    procedure AddScriptPlanetChoice(Caption: WideString); // @addr $520FEC
-    procedure AddScriptGoodsChoice(Caption: WideString); // @addr $521048
-    procedure AddScriptShopChoice(Caption: WideString); // @addr $5210A4
-    procedure AddScriptHangarChoice(Caption: WideString); // @addr $521100
-    procedure AddScriptRestartChoice(Caption: WideString); // @addr $524CC4
-    procedure AddScriptNewsExitChoice(Caption: WideString); // @addr $52115C
-    procedure ContinueScriptDialog; // @addr $520E8C
-    procedure RunScriptAnswerKeepingScroll(Answer: Cardinal); // @addr $521478
-    procedure RunScriptAnswer(Answer: Cardinal); // @addr $521414
-    procedure OnClose; override; // @addr $51EA28
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr $51EAA4
-    procedure ShipClicked(Sender: TObjectGI); // @addr $51EB44
-    procedure RequestAnimationRestart; // @addr $51EBA4
-    procedure PortraitAnimationComplete(Sender: TObjectGI); // @addr $51EBAC
-    procedure UpdatePortraitAnimation(Talking: Boolean); // @addr $51EBD8
-    procedure RememberChoiceScroll; // @addr $51EDEC
-    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $51F3E0
-    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $51F3EC
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $51F3F8
-    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $51F458
-    procedure RestartTextPresentation(RestartAnimation: Boolean); // @addr $51F548
-    procedure AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $51F5CC
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $51F9B4
-    function CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $51FA7C
-    procedure AddMessageClicked(Sender: TObjectGI); // @addr $51FD0C
-    procedure StartScriptMessage(Action: Cardinal); // @addr $5213EC
-    procedure RunInjectedAnswerKeepingScroll(Answer: Cardinal); // @addr $524C7C
-    procedure RunScriptTakeoffAnswer(Answer: Cardinal); // @addr $521494
-    procedure RunScriptPlanetAnswer(Answer: Cardinal); // @addr $521544
-    procedure RunScriptGoodsAnswer(Answer: Cardinal); // @addr $52156C
-    procedure RunScriptShopAnswer(Answer: Cardinal); // @addr $521594
-    procedure RunScriptHangarAnswer(Answer: Cardinal); // @addr $5215BC
-    procedure RunScriptNewsExitAnswer(Answer: Cardinal); // @addr $5215E4
-    procedure RunScriptRestartAnswer(Answer: Cardinal); // @addr $524C98
-    procedure ReturnToPlanet(Action: Cardinal); // @addr $524AC0
-    procedure ExitGovernment(Action: Cardinal); // @addr $524AD4
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $524D48
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $51FB4C
-    procedure SelectMusic; override; // @addr $51FE70
-    procedure DeclinePlanetBattle(Action: Cardinal); // @addr $523124
-    procedure ConfirmDeclineAllPlanetBattles(Action: Cardinal); // @addr $523284
-    procedure DeclineAllPlanetBattles(Action: Cardinal); // @addr $523430
-    procedure CancelDeclineAllPlanetBattles(Action: Cardinal); // @addr $5234FC
-    procedure CancelPrisonBail(Action: Cardinal); // @addr $524A18
-    procedure ShowPlanetBattleSupport(Action: Cardinal); // @addr $5235B8
-    procedure StartPlanetBattleWithoutSupport(Action: Cardinal); // @addr $523900
-    procedure StartPlanetBattleWithReinforcements(Action: Cardinal); // @addr $5239C8
-    procedure StartPlanetBattleWithBombardment(Action: Cardinal); // @addr $523A90
-    procedure DeclineBattleAndLeave(Action: Cardinal); // @addr $523B58
-    procedure ChoosePrisonInsteadOfBattle(Action: Cardinal); // @addr $523C78
-    procedure EnterPrison(Action: Cardinal); // @addr $52160C
-    procedure ShowMapOffer(Action: Cardinal); // @addr $523F74
-    procedure BuyMap(Action: Cardinal); // @addr $5241F0
-    procedure DeclineMapOffer(Action: Cardinal); // @addr $524370
-    procedure ShowPrisonBail(Action: Cardinal); // @addr $52442C
-    procedure PayPrisonBail(Action: Cardinal); // @addr $524898
-    procedure ContinueAfterPrison(Action: Cardinal); // @addr $521804
-    procedure ShowBribeOffer(Action: Cardinal); // @addr $521938
-    procedure PayBribe(Action: Cardinal); // @addr $521CFC
-    procedure DeclineBribe(Action: Cardinal); // @addr $521FDC
-    procedure AddBuiltinGovernmentChoices; // @addr $520BF4
-    procedure RefreshGovernmentDialog; // @addr $51FFF0
-    procedure RunInjectedAnswer(Answer: Cardinal); // @addr $524AE8
+    procedure OnOpen; override; // @addr 0x0050D3AC @note "Native diagnostic name: TfGov.BeforeRun."
+    procedure OnClose; override; // @addr $50F0B8
+    procedure SelectMusic; override; // @addr $510500
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $510044
+    procedure InitializeLayout; override; // @addr $50CDD4
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $5153D8
+    constructor Create; // @addr 0x0050C8FC
+    destructor Destroy; override; // @addr 0x0050C968
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr $50F134
+    procedure ShipClicked(Sender: TObjectGI); // @addr $50F1D4
+    procedure RequestAnimationRestart; // @addr $50F234
+    procedure PortraitAnimationComplete(Sender: TObjectGI); // @addr $50F23C
+    procedure UpdatePortraitAnimation(Talking: Boolean); // @addr $50F268
+    procedure RememberChoiceScroll; // @addr $50F47C
+    procedure ClearDialogChoices; // @addr 0x0050F4C0
+    procedure AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI); // @addr $50F518
+    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $50FA70
+    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $50FA7C
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $50FA88
+    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $50FAE8
+    procedure RestartTextPresentation(RestartAnimation: Boolean); // @addr $50FBD8
+    procedure AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $50FC5C
+    function CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $51010C
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5101DC
+    procedure AddMessageClicked(Sender: TObjectGI); // @addr $51039C
+    procedure RefreshGovernmentDialog; // @addr $510680
+    procedure BuildGovernmentChoices(SkipScriptResponseText: Boolean); // @addr 0x00510C10 @note "DL flag: true suppresses selecting/appending response text from the script-choice list; script execution and choice construction still run. Callers pass 0 or 1."
+    procedure AddBuiltinGovernmentChoices; // @addr $511284
+    procedure ContinueScriptDialog; // @addr $51151C
+    procedure AddScriptTakeoffChoice(Caption: WideString); // @addr $511620
+    procedure AddScriptPlanetChoice(Caption: WideString); // @addr $51167C
+    procedure AddScriptGoodsChoice(Caption: WideString); // @addr $5116D8
+    procedure AddScriptShopChoice(Caption: WideString); // @addr $511734
+    procedure AddScriptHangarChoice(Caption: WideString); // @addr $511790
+    procedure AddScriptNewsExitChoice(Caption: WideString); // @addr $5117EC
+    procedure BuildQuestOfferChoices; // @addr 0x00511848
+    procedure StartScriptMessage(Action: Cardinal); // @addr $511A7C
+    procedure RunScriptAnswer(Answer: Cardinal); // @addr $511AA4
+    procedure RunScriptAnswerKeepingScroll(Answer: Cardinal); // @addr $511B08
+    procedure RunScriptTakeoffAnswer(Answer: Cardinal); // @addr $511B24
+    procedure RunScriptPlanetAnswer(Answer: Cardinal); // @addr $511BD4
+    procedure RunScriptGoodsAnswer(Answer: Cardinal); // @addr $511BFC
+    procedure RunScriptShopAnswer(Answer: Cardinal); // @addr $511C24
+    procedure RunScriptHangarAnswer(Answer: Cardinal); // @addr $511C4C
+    procedure RunScriptNewsExitAnswer(Answer: Cardinal); // @addr $511C74
+    procedure EnterPrison(Action: Cardinal); // @addr $511C9C
+    procedure ContinueAfterPrison(Action: Cardinal); // @addr $511E94
+    procedure ShowBribeOffer(Action: Cardinal); // @addr $511FC8
+    procedure PayBribe(Action: Cardinal); // @addr $51238C
+    procedure DeclineBribe(Action: Cardinal); // @addr $51266C
+    procedure RequestQuest(Action: Cardinal); // @addr 0x0051272C
+    procedure MakeQuestEasier(Action: Cardinal); // @addr 0x00512DF0
+    procedure MakeQuestHarder(Action: Cardinal); // @addr 0x005130A8
+    procedure AcceptQuest(Action: Cardinal); // @addr 0x00513360
+    procedure RejectQuest(Action: Cardinal); // @addr 0x005135B4
+    procedure PermanentlyDeclineQuest(Action: Cardinal); // @addr 0x00513694
+    procedure DeclinePlanetBattle(Action: Cardinal); // @addr $5137B4
+    procedure ConfirmDeclineAllPlanetBattles(Action: Cardinal); // @addr $513914
+    procedure DeclineAllPlanetBattles(Action: Cardinal); // @addr $513AC0
+    procedure CancelDeclineAllPlanetBattles(Action: Cardinal); // @addr $513B8C
+    procedure ShowPlanetBattleSupport(Action: Cardinal); // @addr $513C48
+    procedure StartPlanetBattleWithoutSupport(Action: Cardinal); // @addr $513F90
+    procedure StartPlanetBattleWithReinforcements(Action: Cardinal); // @addr $514058
+    procedure StartPlanetBattleWithBombardment(Action: Cardinal); // @addr $514120
+    procedure DeclineBattleAndLeave(Action: Cardinal); // @addr $5141E8
+    procedure ChoosePrisonInsteadOfBattle(Action: Cardinal); // @addr $514308
+    procedure ShowMapOffer(Action: Cardinal); // @addr $514604
+    procedure BuyMap(Action: Cardinal); // @addr $514880
+    procedure DeclineMapOffer(Action: Cardinal); // @addr $514A00
+    procedure ShowPrisonBail(Action: Cardinal); // @addr $514ABC
+    procedure PayPrisonBail(Action: Cardinal); // @addr $514F28
+    procedure CancelPrisonBail(Action: Cardinal); // @addr $5150A8
+    procedure ReturnToPlanet(Action: Cardinal); // @addr $515150
+    procedure ExitGovernment(Action: Cardinal); // @addr $515164
+    procedure RunInjectedAnswer(Answer: Cardinal); // @addr $515178
+    procedure RunInjectedAnswerKeepingScroll(Answer: Cardinal); // @addr $51530C
+    procedure RunScriptRestartAnswer(Answer: Cardinal); // @addr $515328
+    procedure AddScriptRestartChoice(Caption: WideString); // @addr $515354
   end;
 
 var
-  GovernmentBattleDifficulty: Integer; // @addr $81B634 Native battle launch selector, 1..3.
+  GovernmentBattleDifficulty: Integer; // @addr $81B5E4 Native battle launch selector, 1..3.
 
 implementation
 
-uses Classes, SysUtils, Math, Windows, Globals, GlobalsV, GR_Main, GI_Main, GI_Panel, GI_Image, GI_GAI, GI_PanelScrollBar, GI_ScrollBar, GI_GraphButton, aGalaxy, aGalaxyStruct, aConst, aShip, aPlayer, aPlanet, aScript, aMyFunction, aSaveLoad, fSaveManager, fHangar, fShip2, fTalk, ThreadCalc, aCalc, aItem, Achievements, aPirate, aNormalShip, Robot, fPlanetQuest;
+uses GI_MessageBox, aGalaxyEvent, fEquipmentShop, fGalaxy2, Classes, SysUtils, Math, Windows, Globals, GlobalsV, GR_Main, GI_Main, GI_Panel, GI_Image, GI_GAI, GI_PanelScrollBar, GI_ScrollBar, GI_GraphButton, aGalaxy, aGalaxyStruct, aConst, aShip, aPlayer, aPlanet, aScript, aMyFunction, aSaveLoad, fSaveManager, fHangar, fShip2, fTalk, ThreadCalc, aCalc, aItem, Achievements, aPirate, aNormalShip, Robot, fPlanetQuest;
 
-{ @routine $51C26C TfGov_Create }
+{ @routine $50C8FC TfGov_Create }
 constructor TfGov.Create;
 begin
   inherited Create;
@@ -122,9 +121,9 @@ begin
   ScriptDialogNames := TStringsEC.Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $51C26C }
+{ @end $50C8FC }
 
-{ @routine $51C2D8 TfGov_Destroy }
+{ @routine $50C968 TfGov_Destroy }
 destructor TfGov.Destroy;
 begin
   if LoadPanel <> nil then begin LoadPanel.Free; LoadPanel := nil; end;
@@ -132,13 +131,13 @@ begin
   if ScriptDialogNames <> nil then begin ScriptDialogNames.Free; ScriptDialogNames := nil; end;
   inherited Destroy;
 end;
-{ @end $51C2D8 }
+{ @end $50C968 }
 
-{ @routine $51C744 TfGov_InitializeLayout }
+{ @routine $50CDD4 TfGov_InitializeLayout }
 procedure TfGov.InitializeLayout;
 var HalfWidth, ChoiceGrowth: Integer; Owner: TOwnerId;
-  // @nested $51C344 LayoutPortrait
-  procedure LayoutPortrait(Name: WideString; Screen: TMessageLoopGI); // @addr $51C344 @calls "0x0051C875" @note "Nested in TfGov.InitializeLayout; captures half-width and Self."
+  // @nested $50C9D4 LayoutPortrait
+  procedure LayoutPortrait(Name: WideString; Screen: TMessageLoopGI); // @addr $50C9D4 @calls "0x0050CF05" @note "Nested in TfGov.InitializeLayout; captures half-width and Self."
   var I, PortraitX, PortraitY, TableY, Bottom, DeltaX, DeltaY: Integer; Panel: TObjectGI;
   begin
     Panel := Screen.FindControlByPath(Name);
@@ -245,9 +244,9 @@ begin
   with GetByName('UserMsgAdd') as TGraphButtonGI do UpCallback := AddMessageClicked;
   with GetByName('ButFormClose') as TGraphButtonGI do UpCallback := PlanetPanel.PlanetClicked;
 end;
-{ @end $51C744 }
+{ @end $50CDD4 }
 
-{ @routine $51CD1C TfGov_OnOpen }
+{ @routine $50D3AC TfGov_OnOpen }
 procedure TfGov.OnOpen;
 var
   Owner: TOwnerId;
@@ -564,9 +563,9 @@ begin
     end;
   end;
 end;
-{ @end $51CD1C }
+{ @end $50D3AC }
 
-{ @routine $51EA28 TfGov_OnClose }
+{ @routine $50F0B8 TfGov_OnClose }
 procedure TfGov.OnClose;
 begin
   if Galaxy <> nil then Galaxy.CheckIntegrityChecksum(171);
@@ -578,9 +577,9 @@ begin
   PlanetPanel.OnClose;
   ScriptDialogNames.Clear;
 end;
-{ @end $51EA28 }
+{ @end $50F0B8 }
 
-{ @routine $51EAA4 TfGov_EndTurnClicked }
+{ @routine $50F134 TfGov_EndTurnClicked }
 procedure TfGov.EndTurnClicked(Sender: TObjectGI);
 begin
   if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) <= relation_level_hostile) or (GetPlayer.PendingDockDialogue > 1) then Exit;
@@ -598,9 +597,9 @@ begin
     AnimationRestartRequested := False;
   end;
 end;
-{ @end $51EAA4 }
+{ @end $50F134 }
 
-{ @routine $51EB44 TfGov_ShipClicked }
+{ @routine $50F1D4 TfGov_ShipClicked }
 procedure TfGov.ShipClicked(Sender: TObjectGI);
 begin
   MainPanel.ShipClicked(Sender);
@@ -613,16 +612,16 @@ begin
     MainPanel.RebuildMessageButtons(False);
   end;
 end;
-{ @end $51EB44 }
+{ @end $50F1D4 }
 
-{ @routine $51EBA4 TfGov_RequestAnimationRestart }
+{ @routine $50F234 TfGov_RequestAnimationRestart }
 procedure TfGov.RequestAnimationRestart;
 begin
   AnimationRestartRequested := True;
 end;
-{ @end $51EBA4 }
+{ @end $50F234 }
 
-{ @routine $51EBAC TfGov_PortraitAnimationComplete }
+{ @routine $50F23C TfGov_PortraitAnimationComplete }
 procedure TfGov.PortraitAnimationComplete(Sender: TObjectGI);
 begin
   if AnimationRestartRequested then
@@ -632,9 +631,9 @@ begin
   end
   else UpdatePortraitAnimation(False);
 end;
-{ @end $51EBAC }
+{ @end $50F23C }
 
-{ @routine $51EBD8 TfGov_UpdatePortraitAnimation }
+{ @routine $50F268 TfGov_UpdatePortraitAnimation }
 procedure TfGov.UpdatePortraitAnimation(Talking: Boolean);
 begin
   if AnimGov <> 2 then Talking := False;
@@ -681,16 +680,16 @@ begin
     end;
   end;
 end;
-{ @end $51EBD8 }
+{ @end $50F268 }
 
-{ @routine $51EDEC TfGov_RememberChoiceScroll }
+{ @routine $50F47C TfGov_RememberChoiceScroll }
 procedure TfGov.RememberChoiceScroll;
 begin
   SavedChoiceScroll := (GetByName('TalkPA') as TPanelScrollBarGI).VerticalScrollBar.Position;
 end;
-{ @end $51EDEC }
+{ @end $50F47C }
 
-{ @routine $51EE30 TfGov_ClearDialogChoices }
+{ @routine $50F4C0 TfGov_ClearDialogChoices }
 procedure TfGov.ClearDialogChoices;
 var Child, Panel: TObjectGI;
 begin
@@ -705,9 +704,9 @@ begin
   Panel.FreeOwnedChildren;
   Panel.Invalidate;
 end;
-{ @end $51EE30 }
+{ @end $50F4C0 }
 
-{ @routine $51EE88 TfGov_AddChoice }
+{ @routine $50F518 TfGov_AddChoice }
 procedure TfGov.AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI);
 var Panel: TPanelScrollBarGI; Choice: TfTalkA; I: Integer; Row: TPanelGI;
   Highlight: TImageGI; BlockMode: Byte;
@@ -770,32 +769,32 @@ begin
     Inc(NextChoiceTop, ClientSize.Y);
   end;
 end;
-{ @end $51EE88 }
+{ @end $50F518 }
 
-{ @routine $51F3E0 TfGov_ChoiceMouseEnter }
+{ @routine $50FA70 TfGov_ChoiceMouseEnter }
 procedure TfGov.ChoiceMouseEnter(Sender: TObjectGI);
 begin
   Sender.FirstChild.SetActive(True);
 end;
-{ @end $51F3E0 }
+{ @end $50FA70 }
 
-{ @routine $51F3EC TfGov_ChoiceMouseLeave }
+{ @routine $50FA7C TfGov_ChoiceMouseLeave }
 procedure TfGov.ChoiceMouseLeave(Sender: TObjectGI);
 begin
   Sender.FirstChild.SetActive(False);
 end;
-{ @end $51F3EC }
+{ @end $50FA7C }
 
-{ @routine $51F3F8 TfGov_ChoiceMouseDown }
+{ @routine $50FA88 TfGov_ChoiceMouseDown }
 procedure TfGov.ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if (Sender.FirstChild <> nil) and (Sender.FirstChild.NextSibling <> nil) and
     (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
     Sender.FirstChild.NextSibling.FirstChild.FirstChild.SetPosition(Classes.Point(2, 0));
 end;
-{ @end $51F3F8 }
+{ @end $50FA88 }
 
-{ @routine $51F458 TfGov_ChoiceMouseUp }
+{ @routine $50FAE8 TfGov_ChoiceMouseUp }
 procedure TfGov.ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Choice: TfTalkA;
 begin
@@ -817,9 +816,9 @@ begin
   MainPanel.RebuildMessageButtons(False);
   BreakUiMessage;
 end;
-{ @end $51F458 }
+{ @end $50FAE8 }
 
-{ @routine $51F548 TfGov_RestartTextPresentation }
+{ @routine $50FBD8 TfGov_RestartTextPresentation }
 procedure TfGov.RestartTextPresentation(RestartAnimation: Boolean);
 begin
   if RestartAnimation then RequestAnimationRestart;
@@ -832,9 +831,9 @@ begin
   end;
   DialogRefreshTimer := ScheduleCallbackTimer(10, 10, AdvanceTextPresentation);
 end;
-{ @end $51F548 }
+{ @end $50FBD8 }
 
-{ @routine $51F5CC TfGov_AdvanceTextPresentation }
+{ @routine $50FC5C TfGov_AdvanceTextPresentation }
 procedure TfGov.AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Choices, TextPanel: TPanelScrollBarGI;
 begin
@@ -877,9 +876,9 @@ begin
     (GetByName('UserMsgAdd') as TGraphButtonGI).SetDisabled(False);
   end;
 end;
-{ @end $51F5CC }
+{ @end $50FC5C }
 
-{ @routine $51F9B4 TfGov_ProcessMouseWheel }
+{ @routine $510044 TfGov_ProcessMouseWheel }
 procedure TfGov.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 var
   Panel: TPanelScrollBarGI;
@@ -889,9 +888,9 @@ begin
   if Delta = WHEEL_DELTA then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position - Panel.VerticalScrollBar.SmallChange)
   else if Delta = -WHEEL_DELTA then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position + Panel.VerticalScrollBar.SmallChange);
 end;
-{ @end $51F9B4 }
+{ @end $510044 }
 
-{ @routine $51FA7C TfGov_CreateDialogObject }
+{ @routine $51010C TfGov_CreateDialogObject }
 function TfGov.CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI;
 var Image: TImageGI;
 begin
@@ -900,9 +899,9 @@ begin
   Image.SetImagePath('GI,Bm.FormGov2.' + GiResourceSuffix + 'Answer');
   Image.SetImageKindX(image_x_left);
 end;
-{ @end $51FA7C }
+{ @end $51010C }
 
-{ @routine $51FB4C TfGov_MainPanelKeyDown }
+{ @routine $5101DC TfGov_MainPanelKeyDown }
 procedure TfGov.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 var Panel: TPanelScrollBarGI; Button: TGraphButtonGI;
 begin
@@ -928,9 +927,9 @@ begin
     PlanetPanel.ProcessKeyDown(Key);
   end;
 end;
-{ @end $51FB4C }
+{ @end $5101DC }
 
-{ @routine $51FD0C TfGov_AddMessageClicked }
+{ @routine $51039C TfGov_AddMessageClicked }
 procedure TfGov.AddMessageClicked(Sender: TObjectGI);
 var Text: WideString;
 begin
@@ -942,9 +941,9 @@ begin
   MainPanel.RebuildMessageButtons(False);
   BreakUiMessage;
 end;
-{ @end $51FD0C }
+{ @end $51039C }
 
-{ @routine $51FE70 TfGov_SelectMusic }
+{ @routine $510500 TfGov_SelectMusic }
 procedure TfGov.SelectMusic;
 begin
   if (ActiveLoadPanel <> nil) and (ActiveLoadPanel.GetShutterDirection = -1) then Exit;
@@ -957,9 +956,9 @@ begin
   end
   else MusicManager.PlayCategory('Nation.' + OwnerInfo[GetPlayer.CurrentPlanet.OwnerId].InternalName);
 end;
-{ @end $51FE70 }
+{ @end $510500 }
 
-{ @routine $51FFF0 TfGov_RefreshGovernmentDialog }
+{ @routine $510680 TfGov_RefreshGovernmentDialog }
 procedure TfGov.RefreshGovernmentDialog;
 var I, J: Integer; Planet: TPlanet; Ship: TShip;
 begin
@@ -1008,9 +1007,9 @@ begin
     BuildGovernmentChoices(False);
   end;
 end;
-{ @end $51FFF0 }
+{ @end $510680 }
 
-{ @routine $520580 TfGov_BuildGovernmentChoices }
+{ @routine $510C10 TfGov_BuildGovernmentChoices }
 procedure TfGov.BuildGovernmentChoices(SkipScriptResponseText: Boolean);
 var
   Script: TScript;
@@ -1119,9 +1118,9 @@ begin
     StartScriptMessage(Integer(Script));
   end;
 end;
-{ @end $520580 }
+{ @end $510C10 }
 
-{ @routine $520BF4 TfGov_AddBuiltinGovernmentChoices }
+{ @routine $511284 TfGov_AddBuiltinGovernmentChoices }
 procedure TfGov.AddBuiltinGovernmentChoices;
 begin
   if (GetPlayer.CurrentPlanet.CurrentStar.Constellation.Id <> 20) or
@@ -1137,9 +1136,9 @@ begin
     AddChoice(LocalizedColorText('FormGov.GuarantPrison.PlayerAsk'), 0, ShowPrisonBail);
   AddChoice(LocalizedColorText('FormGov.I_Exit'), 0, ReturnToPlanet);
 end;
-{ @end $520BF4 }
+{ @end $511284 }
 
-{ @routine $520E8C TfGov_ContinueScriptDialog }
+{ @routine $51151C TfGov_ContinueScriptDialog }
 procedure TfGov.ContinueScriptDialog;
 var Script: TScript;
 begin
@@ -1156,51 +1155,51 @@ begin
   if ScriptDialogIndex < 0 then BuildGovernmentChoices(True)
   else AddChoice(LocalizedColorText('FormGov.I_Continue'), Integer(Script), StartScriptMessage);
 end;
-{ @end $520E8C }
+{ @end $51151C }
 
-{ @routine $520F90 TfGov_AddScriptTakeoffChoice }
+{ @routine $511620 TfGov_AddScriptTakeoffChoice }
 procedure TfGov.AddScriptTakeoffChoice(Caption: WideString);
 begin
   AddChoice(Caption, CurrentScript.CurrentAnswer, RunScriptTakeoffAnswer);
 end;
-{ @end $520F90 }
+{ @end $511620 }
 
-{ @routine $520FEC TfGov_AddScriptPlanetChoice }
+{ @routine $51167C TfGov_AddScriptPlanetChoice }
 procedure TfGov.AddScriptPlanetChoice(Caption: WideString);
 begin
   AddChoice(Caption, CurrentScript.CurrentAnswer, RunScriptPlanetAnswer);
 end;
-{ @end $520FEC }
+{ @end $51167C }
 
-{ @routine $521048 TfGov_AddScriptGoodsChoice }
+{ @routine $5116D8 TfGov_AddScriptGoodsChoice }
 procedure TfGov.AddScriptGoodsChoice(Caption: WideString);
 begin
   AddChoice(Caption, CurrentScript.CurrentAnswer, RunScriptGoodsAnswer);
 end;
-{ @end $521048 }
+{ @end $5116D8 }
 
-{ @routine $5210A4 TfGov_AddScriptShopChoice }
+{ @routine $511734 TfGov_AddScriptShopChoice }
 procedure TfGov.AddScriptShopChoice(Caption: WideString);
 begin
   AddChoice(Caption, CurrentScript.CurrentAnswer, RunScriptShopAnswer);
 end;
-{ @end $5210A4 }
+{ @end $511734 }
 
-{ @routine $521100 TfGov_AddScriptHangarChoice }
+{ @routine $511790 TfGov_AddScriptHangarChoice }
 procedure TfGov.AddScriptHangarChoice(Caption: WideString);
 begin
   AddChoice(Caption, CurrentScript.CurrentAnswer, RunScriptHangarAnswer);
 end;
-{ @end $521100 }
+{ @end $511790 }
 
-{ @routine $52115C TfGov_AddScriptNewsExitChoice }
+{ @routine $5117EC TfGov_AddScriptNewsExitChoice }
 procedure TfGov.AddScriptNewsExitChoice(Caption: WideString);
 begin
   AddChoice(Caption, CurrentScript.CurrentAnswer, RunScriptNewsExitAnswer);
 end;
-{ @end $52115C }
+{ @end $5117EC }
 
-{ @routine $5211B8 TfGov_BuildQuestOfferChoices }
+{ @routine $511848 TfGov_BuildQuestOfferChoices }
 procedure TfGov.BuildQuestOfferChoices;
 begin
   ClearDialogChoices;
@@ -1212,18 +1211,18 @@ begin
     AddChoice(LocalizedColorText('FormGov.I_PlanetQuestClose'), 0, PermanentlyDeclineQuest);
   AddChoice(LocalizedColorText('FormGov.I_Exit'), 0, ReturnToPlanet);
 end;
-{ @end $5211B8 }
+{ @end $511848 }
 
-{ @routine $5213EC TfGov_StartScriptMessage }
+{ @routine $511A7C TfGov_StartScriptMessage }
 procedure TfGov.StartScriptMessage(Action: Cardinal);
 begin
   ClearDialogChoices;
   CurrentScript := TScript(Action);
   CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $5213EC }
+{ @end $511A7C }
 
-{ @routine $521414 TfGov_RunScriptAnswer }
+{ @routine $511AA4 TfGov_RunScriptAnswer }
 procedure TfGov.RunScriptAnswer(Answer: Cardinal);
 begin
   ClearDialogChoices;
@@ -1232,17 +1231,17 @@ begin
   if ScriptDialogIndex < 0 then RaiseWideMessage('I_Script');
   CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $521414 }
+{ @end $511AA4 }
 
-{ @routine $521478 TfGov_RunScriptAnswerKeepingScroll }
+{ @routine $511B08 TfGov_RunScriptAnswerKeepingScroll }
 procedure TfGov.RunScriptAnswerKeepingScroll(Answer: Cardinal);
 begin
   RememberChoiceScroll;
   RunScriptAnswer(Answer);
 end;
-{ @end $521478 }
+{ @end $511B08 }
 
-{ @routine $521494 TfGov_RunScriptTakeoffAnswer }
+{ @routine $511B24 TfGov_RunScriptTakeoffAnswer }
 procedure TfGov.RunScriptTakeoffAnswer(Answer: Cardinal);
 begin
   CaptureSavePreview;
@@ -1253,54 +1252,54 @@ begin
   if not HangarScreen.TryTakeOff then RequestedScreenId := screen_hangar;
   RequestClose(1);
 end;
-{ @end $521494 }
+{ @end $511B24 }
 
-{ @routine $521544 TfGov_RunScriptPlanetAnswer }
+{ @routine $511BD4 TfGov_RunScriptPlanetAnswer }
 procedure TfGov.RunScriptPlanetAnswer(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   RequestedScreenId := screen_planet;
   RequestClose(1);
 end;
-{ @end $521544 }
+{ @end $511BD4 }
 
-{ @routine $52156C TfGov_RunScriptGoodsAnswer }
+{ @routine $511BFC TfGov_RunScriptGoodsAnswer }
 procedure TfGov.RunScriptGoodsAnswer(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   RequestedScreenId := screen_goods_shop;
   RequestClose(1);
 end;
-{ @end $52156C }
+{ @end $511BFC }
 
-{ @routine $521594 TfGov_RunScriptShopAnswer }
+{ @routine $511C24 TfGov_RunScriptShopAnswer }
 procedure TfGov.RunScriptShopAnswer(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   RequestedScreenId := screen_equipment_shop;
   RequestClose(1);
 end;
-{ @end $521594 }
+{ @end $511C24 }
 
-{ @routine $5215BC TfGov_RunScriptHangarAnswer }
+{ @routine $511C4C TfGov_RunScriptHangarAnswer }
 procedure TfGov.RunScriptHangarAnswer(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   RequestedScreenId := screen_hangar;
   RequestClose(1);
 end;
-{ @end $5215BC }
+{ @end $511C4C }
 
-{ @routine $5215E4 TfGov_RunScriptNewsExitAnswer }
+{ @routine $511C74 TfGov_RunScriptNewsExitAnswer }
 procedure TfGov.RunScriptNewsExitAnswer(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   RequestedScreenId := screen_info;
   RequestClose(1);
 end;
-{ @end $5215E4 }
+{ @end $511C74 }
 
-{ @routine $52160C TfGov_EnterPrison }
+{ @routine $511C9C TfGov_EnterPrison }
 procedure TfGov.EnterPrison(Action: Cardinal);
 var I: Integer; Ship: TShip;
 begin
@@ -1337,9 +1336,9 @@ begin
   RequestedScreenId := screen_text_quest;
   RequestClose(1);
 end;
-{ @end $52160C }
+{ @end $511C9C }
 
-{ @routine $521804 TfGov_ContinueAfterPrison }
+{ @routine $511E94 TfGov_ContinueAfterPrison }
 procedure TfGov.ContinueAfterPrison(Action: Cardinal);
 begin
   if GetPlayer.CurrentPlanet.OwnerId <> owner_pirate then
@@ -1347,9 +1346,9 @@ begin
   else DialogText := LocalizedColorText('FormGov.PirateClanPrison.GovAfterPrisonNext');
   BuildGovernmentChoices(True);
 end;
-{ @end $521804 }
+{ @end $511E94 }
 
-{ @routine $521938 TfGov_ShowBribeOffer }
+{ @routine $511FC8 TfGov_ShowBribeOffer }
 procedure TfGov.ShowBribeOffer(Action: Cardinal);
 var Cost, RelationDeficit: Integer; Text: WideString;
 begin
@@ -1373,9 +1372,9 @@ begin
     BuildGovernmentChoices(True);
   end;
 end;
-{ @end $521938 }
+{ @end $511FC8 }
 
-{ @routine $521CFC TfGov_PayBribe }
+{ @routine $51238C TfGov_PayBribe }
 procedure TfGov.PayBribe(Action: Cardinal);
 var Cost, RelationDeficit: Integer;
 begin
@@ -1399,17 +1398,17 @@ begin
   ReplaceTextToken(DialogText, '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag);
   BuildGovernmentChoices(True);
 end;
-{ @end $521CFC }
+{ @end $51238C }
 
-{ @routine $521FDC TfGov_DeclineBribe }
+{ @routine $51266C TfGov_DeclineBribe }
 procedure TfGov.DeclineBribe(Action: Cardinal);
 begin
   DialogText := PickLocalizedTextVariant('FormGov.Bribe.QuestionNo', (Galaxy.CurrentTurn div 5) * GetPlayer.CurrentPlanet.GenerationSeed + 92874253);
   BuildGovernmentChoices(True);
 end;
-{ @end $521FDC }
+{ @end $51266C }
 
-{ @routine $52209C TfGov_RequestQuest }
+{ @routine $51272C TfGov_RequestQuest }
 procedure TfGov.RequestQuest(Action: Cardinal);
 var ResponseText: WideString; MapIndex, MapId: Integer;
 begin
@@ -1462,9 +1461,9 @@ begin
     end;
   end;
 end;
-{ @end $52209C }
+{ @end $51272C }
 
-{ @routine $522760 TfGov_MakeQuestEasier }
+{ @routine $512DF0 TfGov_MakeQuestEasier }
 procedure TfGov.MakeQuestEasier(Action: Cardinal);
 begin
   Dec(QuestNegotiationLevel);
@@ -1486,9 +1485,9 @@ begin
   end
   else BuildQuestOfferChoices;
 end;
-{ @end $522760 }
+{ @end $512DF0 }
 
-{ @routine $522A18 TfGov_MakeQuestHarder }
+{ @routine $5130A8 TfGov_MakeQuestHarder }
 procedure TfGov.MakeQuestHarder(Action: Cardinal);
 begin
   Inc(QuestNegotiationLevel);
@@ -1510,9 +1509,9 @@ begin
   end
   else BuildQuestOfferChoices;
 end;
-{ @end $522A18 }
+{ @end $5130A8 }
 
-{ @routine $522CD0 TfGov_AcceptQuest }
+{ @routine $513360 TfGov_AcceptQuest }
 procedure TfGov.AcceptQuest(Action: Cardinal);
 var Quest: PQuest; Item: TUselessItem;
 begin
@@ -1532,18 +1531,18 @@ begin
   ClearDialogChoices;
   AddChoice(LocalizedColorText('FormGov.I_Exit'), 0, ReturnToPlanet);
 end;
-{ @end $522CD0 }
+{ @end $513360 }
 
-{ @routine $522F24 TfGov_RejectQuest }
+{ @routine $5135B4 TfGov_RejectQuest }
 procedure TfGov.RejectQuest(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormGov.PlayerDontTakeQuest');
   ClearDialogChoices;
   AddChoice(LocalizedColorText('FormGov.I_Exit'), 0, ReturnToPlanet);
 end;
-{ @end $522F24 }
+{ @end $5135B4 }
 
-{ @routine $523004 TfGov_PermanentlyDeclineQuest }
+{ @routine $513694 TfGov_PermanentlyDeclineQuest }
 procedure TfGov.PermanentlyDeclineQuest(Action: Cardinal);
 var Quest: PPlayerOldQuest;
 begin
@@ -1558,9 +1557,9 @@ begin
   PlayerOldQuests.Add(Quest);
   BuildGovernmentChoices(True);
 end;
-{ @end $523004 }
+{ @end $513694 }
 
-{ @routine $523124 TfGov_DeclinePlanetBattle }
+{ @routine $5137B4 TfGov_DeclinePlanetBattle }
 procedure TfGov.DeclinePlanetBattle(Action: Cardinal);
 begin
   PlanetBattleMapId := Action;
@@ -1582,9 +1581,9 @@ begin
   GetPlayer.LastPlanetBattleTurn := Galaxy.CurrentTurn;
   BuildGovernmentChoices(True);
 end;
-{ @end $523124 }
+{ @end $5137B4 }
 
-{ @routine $523284 TfGov_ConfirmDeclineAllPlanetBattles }
+{ @routine $513914 TfGov_ConfirmDeclineAllPlanetBattles }
 procedure TfGov.ConfirmDeclineAllPlanetBattles(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormGov.I_PlanetBattleRejectAllConfirm');
@@ -1592,26 +1591,26 @@ begin
   AddChoice(LocalizedColorText('FormGov.I_PlanetBattleRejectAllConfirmYes'), Action, DeclineAllPlanetBattles);
   AddChoice(LocalizedColorText('FormGov.I_PlanetBattleRejectAllConfirmNo'), Action, CancelDeclineAllPlanetBattles);
 end;
-{ @end $523284 }
+{ @end $513914 }
 
-{ @routine $523430 TfGov_DeclineAllPlanetBattles }
+{ @routine $513AC0 TfGov_DeclineAllPlanetBattles }
 procedure TfGov.DeclineAllPlanetBattles(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormGov.I_PlanetBattleRejectAllConfirmAfterYes');
   GetPlayer.DeclinePlanetBattleOffers := True;
   BuildGovernmentChoices(True);
 end;
-{ @end $523430 }
+{ @end $513AC0 }
 
-{ @routine $5234FC TfGov_CancelDeclineAllPlanetBattles }
+{ @routine $513B8C TfGov_CancelDeclineAllPlanetBattles }
 procedure TfGov.CancelDeclineAllPlanetBattles(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormGov.I_PlanetBattleRejectAllConfirmAfterNo');
   BuildGovernmentChoices(True);
 end;
-{ @end $5234FC }
+{ @end $513B8C }
 
-{ @routine $5235B8 TfGov_ShowPlanetBattleSupport }
+{ @routine $513C48 TfGov_ShowPlanetBattleSupport }
 procedure TfGov.ShowPlanetBattleSupport(Action: Cardinal);
 var MapIndex: Integer;
 begin
@@ -1625,9 +1624,9 @@ begin
     AddChoice(LocalizedColorText('FormGov.PlanetBattle.PlayerBeforeBattleHelp'), Action, StartPlanetBattleWithReinforcements);
   AddChoice(LocalizedColorText('FormGov.PlanetBattle.PlayerBeforeBattleDamage'), Action, StartPlanetBattleWithBombardment);
 end;
-{ @end $5235B8 }
+{ @end $513C48 }
 
-{ @routine $523900 TfGov_StartPlanetBattleWithoutSupport }
+{ @routine $513F90 TfGov_StartPlanetBattleWithoutSupport }
 procedure TfGov.StartPlanetBattleWithoutSupport(Action: Cardinal);
 begin
   CaptureSavePreview;
@@ -1642,9 +1641,9 @@ begin
   LoadPanel.RefreshBackgroundImages;
   LoadPanel.StartClosingShutters;
 end;
-{ @end $523900 }
+{ @end $513F90 }
 
-{ @routine $5239C8 TfGov_StartPlanetBattleWithReinforcements }
+{ @routine $514058 TfGov_StartPlanetBattleWithReinforcements }
 procedure TfGov.StartPlanetBattleWithReinforcements(Action: Cardinal);
 begin
   CaptureSavePreview;
@@ -1659,9 +1658,9 @@ begin
   LoadPanel.RefreshBackgroundImages;
   LoadPanel.StartClosingShutters;
 end;
-{ @end $5239C8 }
+{ @end $514058 }
 
-{ @routine $523A90 TfGov_StartPlanetBattleWithBombardment }
+{ @routine $514120 TfGov_StartPlanetBattleWithBombardment }
 procedure TfGov.StartPlanetBattleWithBombardment(Action: Cardinal);
 begin
   CaptureSavePreview;
@@ -1676,18 +1675,18 @@ begin
   LoadPanel.RefreshBackgroundImages;
   LoadPanel.StartClosingShutters;
 end;
-{ @end $523A90 }
+{ @end $514120 }
 
-{ @routine $523B58 TfGov_DeclineBattleAndLeave }
+{ @routine $5141E8 TfGov_DeclineBattleAndLeave }
 procedure TfGov.DeclineBattleAndLeave(Action: Cardinal);
 begin
   DialogText := PickLocalizedTextVariant('FormGov.PlanetBattle.GovBeforeNormal', (Galaxy.CurrentTurn div 10) * GetPlayer.CurrentPlanet.GenerationSeed + 81263);
   ClearDialogChoices;
   AddChoice(LocalizedColorText('FormGov.I_Exit'), 0, ReturnToPlanet);
 end;
-{ @end $523B58 }
+{ @end $5141E8 }
 
-{ @routine $523C78 TfGov_ChoosePrisonInsteadOfBattle }
+{ @routine $514308 TfGov_ChoosePrisonInsteadOfBattle }
 procedure TfGov.ChoosePrisonInsteadOfBattle(Action: Cardinal);
 begin
   GetPlayer.CurrentPlanet.SetRelationLevelToRanger(GetPlayer, relation_level_hostile);
@@ -1704,9 +1703,9 @@ begin
     AddChoice(PickLocalizedTextVariant('FormGov.PlanetBattle.PlayerGoToPrison', (Galaxy.CurrentTurn div 10) * GetPlayer.CurrentPlanet.GenerationSeed + 61253), 0, EnterPrison);
   end;
 end;
-{ @end $523C78 }
+{ @end $514308 }
 
-{ @routine $523F74 TfGov_ShowMapOffer }
+{ @routine $514604 TfGov_ShowMapOffer }
 procedure TfGov.ShowMapOffer(Action: Cardinal);
 var Cost: Integer;
 begin
@@ -1719,9 +1718,9 @@ begin
     AddChoice(LocalizedColorText('FormGov.BuyMap.PlayerOk'), 0, BuyMap);
   AddChoice(LocalizedColorText('FormGov.BuyMap.PlayerNO'), 0, DeclineMapOffer);
 end;
-{ @end $523F74 }
+{ @end $514604 }
 
-{ @routine $5241F0 TfGov_BuyMap }
+{ @routine $514880 TfGov_BuyMap }
 procedure TfGov.BuyMap(Action: Cardinal);
 var Cost: Integer;
 begin
@@ -1733,17 +1732,17 @@ begin
   DialogText := PickLocalizedTextVariant('FormGov.BuyMap.GovAfterOk', (Galaxy.CurrentTurn div 10) * GetPlayer.CurrentPlanet.GenerationSeed + 711);
   BuildGovernmentChoices(True);
 end;
-{ @end $5241F0 }
+{ @end $514880 }
 
-{ @routine $524370 TfGov_DeclineMapOffer }
+{ @routine $514A00 TfGov_DeclineMapOffer }
 procedure TfGov.DeclineMapOffer(Action: Cardinal);
 begin
   DialogText := PickLocalizedTextVariant('FormGov.BuyMap.GovAfterNo', (Galaxy.CurrentTurn div 10) * GetPlayer.CurrentPlanet.GenerationSeed + 112);
   BuildGovernmentChoices(True);
 end;
-{ @end $524370 }
+{ @end $514A00 }
 
-{ @routine $52442C TfGov_ShowPrisonBail }
+{ @routine $514ABC TfGov_ShowPrisonBail }
 procedure TfGov.ShowPrisonBail(Action: Cardinal);
 var Text, RowText: WideString; Ship: TShip; I, Cost: Integer; Ships: TList;
 begin
@@ -1781,9 +1780,9 @@ begin
   AddChoice(LocalizedColorText('FormGov.GuarantPrison.PlayerNo'), 0, CancelPrisonBail);
   Ships.Free;
 end;
-{ @end $52442C }
+{ @end $514ABC }
 
-{ @routine $524898 TfGov_PayPrisonBail }
+{ @routine $514F28 TfGov_PayPrisonBail }
 procedure TfGov.PayPrisonBail(Action: Cardinal);
 var Ship: TShip;
 begin
@@ -1801,33 +1800,33 @@ begin
   DialogText := LocalizedColorText('FormGov.GuarantPrison.PlanetAfterOk');
   BuildGovernmentChoices(True);
 end;
-{ @end $524898 }
+{ @end $514F28 }
 
-{ @routine $524A18 TfGov_CancelPrisonBail }
+{ @routine $5150A8 TfGov_CancelPrisonBail }
 procedure TfGov.CancelPrisonBail(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormGov.GuarantPrison.PlanetAfterNo');
   BuildGovernmentChoices(True);
 end;
-{ @end $524A18 }
+{ @end $5150A8 }
 
-{ @routine $524AC0 TfGov_ReturnToPlanet }
+{ @routine $515150 TfGov_ReturnToPlanet }
 procedure TfGov.ReturnToPlanet(Action: Cardinal);
 begin
   RequestedScreenId := screen_planet;
   RequestClose(1);
 end;
-{ @end $524AC0 }
+{ @end $515150 }
 
-{ @routine $524AD4 TfGov_ExitGovernment }
+{ @routine $515164 TfGov_ExitGovernment }
 procedure TfGov.ExitGovernment(Action: Cardinal);
 begin
   RequestedScreenId := screen_planet;
   RequestClose(1);
 end;
-{ @end $524AD4 }
+{ @end $515164 }
 
-{ @routine $524AE8 TfGov_RunInjectedAnswer }
+{ @routine $515178 TfGov_RunInjectedAnswer }
 procedure TfGov.RunInjectedAnswer(Answer: Cardinal);
 var Injection: PScriptDialogInjection; Text: WideString; PartCount: Integer;
 begin
@@ -1852,33 +1851,33 @@ begin
   if ScriptDialogIndex < 0 then BuildGovernmentChoices(True)
   else CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $524AE8 }
+{ @end $515178 }
 
-{ @routine $524C7C TfGov_RunInjectedAnswerKeepingScroll }
+{ @routine $51530C TfGov_RunInjectedAnswerKeepingScroll }
 procedure TfGov.RunInjectedAnswerKeepingScroll(Answer: Cardinal);
 begin
   RememberChoiceScroll;
   RunInjectedAnswer(Answer);
 end;
-{ @end $524C7C }
+{ @end $51530C }
 
-{ @routine $524C98 TfGov_RunScriptRestartAnswer }
+{ @routine $515328 TfGov_RunScriptRestartAnswer }
 procedure TfGov.RunScriptRestartAnswer(Answer: Cardinal);
 begin
   DialogText := '';
   CurrentScript.ExecuteDialogAnswer(Answer);
   RefreshGovernmentDialog;
 end;
-{ @end $524C98 }
+{ @end $515328 }
 
-{ @routine $524CC4 TfGov_AddScriptRestartChoice }
+{ @routine $515354 TfGov_AddScriptRestartChoice }
 procedure TfGov.AddScriptRestartChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptRestartAnswer);
 end;
-{ @end $524CC4 }
+{ @end $515354 }
 
-{ @routine $524D48 TfGov_ExecuteUiCode }
+{ @routine $5153D8 TfGov_ExecuteUiCode }
 procedure TfGov.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if MainPanel.NavigationLocked then Exit;
@@ -1890,6 +1889,6 @@ begin
     Galaxy.PrimeIntegrityChecksum(20008);
   end;
 end;
-{ @end $524D48 }
+{ @end $5153D8 }
 
 end.

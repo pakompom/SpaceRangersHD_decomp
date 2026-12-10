@@ -5,10 +5,9 @@ interface
 uses GI_MessageLoop, EC_CacheGI, EC_BlockPar, Classes, Types;
 
 type
-  TMultiImageUnitGI = class;
   TMultiImageColGI = class;
   TMultiImageRowGI = class;
-
+  TMultiImageUnitGI = class;
   TMultiImageUnitGI = class(TObject) // @size $28
   public
     Prev: TMultiImageUnitGI; // @offset $04
@@ -44,9 +43,9 @@ type
   public
     ImageCache: TCGiControlEC; // @offset $04
     Bounds: TRect; // @offset $08
-    constructor Create; // @addr $4B4B94
-    destructor Destroy; override; // @addr $4B4BEC
-    procedure SetImage(Path: WideString); // @addr $4B4C20
+    constructor Create; // @addr $4A5224
+    destructor Destroy; override; // @addr $4A527C
+    procedure SetImage(Path: WideString); // @addr $4A52B0
   end;
 
   TMultiImageGI = class(TObjectGI) // @size $138
@@ -57,50 +56,50 @@ type
     LastRow: TMultiImageRowGI; // @offset $12C
     CellSize: Integer; // @offset $130
     Images: TList; // @offset $134
-    constructor Create(Owner: TObjectGI); // @addr $4B4D10
-    destructor Destroy; override; // @addr $4B4D64
-    procedure Clear; override; // @addr $4B4DAC
-    function AddUnit: TMultiImageUnitGI; // @addr $4B4DC8
-    procedure RemoveUnit(Item: TMultiImageUnitGI); // @addr $4B4E0C
-    procedure ClearUnits; // @addr $4B4E64
-    procedure UnlinkUnitFromColumn(Item: TMultiImageUnitGI); // @addr $4B4E88 @note "Prunes empty columns and rows."
-    procedure ClearSpatialIndex; // @addr $4B4F6C @note "Preserves units and clears their spatial links."
-    function GetOrCreateRow(Index: Integer): TMultiImageRowGI; // @addr $4B4FE8
-    function GetOrCreateColumn(Row: TMultiImageRowGI; Index: Integer): TMultiImageColGI; // @addr $4B507C
-    procedure SetUnitPosition(Item: TMultiImageUnitGI; Position: TPoint); // @addr $4B50FC @note "Native early-out compares the control's Position, not the item's old position. CellSize must be nonzero."
-    procedure ClearImages; // @addr $4B5198
-    function AddImage(Path: WideString): Integer; // @addr $4B51D8
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4B5250
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4B527C
-    procedure LoadImageProperties(Block: TBlockParEC); // @addr $4B5298 @note "Empty in native code."
-    procedure Invalidate; override; // @addr $4B529C
-    procedure Draw(ClipRect: TRect); override; // @addr $4B5428
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4B56A8
+    procedure Clear; override; // @addr $4A543C
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4A5D38
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4A58E0
+    procedure Invalidate; override; // @addr $4A592C
+    procedure Draw(ClipRect: TRect); override; // @addr $4A5AB8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4A590C
+    constructor Create(Owner: TObjectGI); // @addr $4A53A0
+    destructor Destroy; override; // @addr $4A53F4
+    function AddUnit: TMultiImageUnitGI; // @addr $4A5458
+    procedure RemoveUnit(Item: TMultiImageUnitGI); // @addr $4A549C
+    procedure ClearUnits; // @addr $4A54F4
+    procedure UnlinkUnitFromColumn(Item: TMultiImageUnitGI); // @addr $4A5518 @note "Prunes empty columns and rows."
+    procedure ClearSpatialIndex; // @addr $4A55FC @note "Preserves units and clears their spatial links."
+    function GetOrCreateRow(Index: Integer): TMultiImageRowGI; // @addr $4A5678
+    function GetOrCreateColumn(Row: TMultiImageRowGI; Index: Integer): TMultiImageColGI; // @addr $4A570C
+    procedure SetUnitPosition(Item: TMultiImageUnitGI; Position: TPoint); // @addr $4A578C @note "Native early-out compares the control's Position, not the item's old position. CellSize must be nonzero."
+    procedure ClearImages; // @addr $4A5828
+    function AddImage(Path: WideString): Integer; // @addr $4A5868
+    procedure LoadImageProperties(Block: TBlockParEC); // @addr $4A5928 @note "Empty in native code."
   end;
 
 implementation
 
-uses EC_Cache, EC_Struct, GR_Main, GR_DX;
+uses GlobalsV, EC_Cache, EC_Struct, GR_Main, GR_DX;
 
-{ @routine $4B4B94 TMultiImageImageGI_Create }
+{ @routine $4A5224 TMultiImageImageGI_Create }
 constructor TMultiImageImageGI.Create;
 begin
   inherited Create;
   ImageCache := TCGiControlEC.Create;
   GlobalCache.ResetControl(ImageCache);
 end;
-{ @end $4B4B94 }
+{ @end $4A5224 }
 
-{ @routine $4B4BEC TMultiImageImageGI_Destroy }
+{ @routine $4A527C TMultiImageImageGI_Destroy }
 destructor TMultiImageImageGI.Destroy;
 begin
   ImageCache.Free;
   ImageCache := nil;
   inherited Destroy;
 end;
-{ @end $4B4BEC }
+{ @end $4A527C }
 
-{ @routine $4B4C20 TMultiImageImageGI_SetImage }
+{ @routine $4A52B0 TMultiImageImageGI_SetImage }
 procedure TMultiImageImageGI.SetImage(Path: WideString);
 var Data: TCGiEC; Size: TPoint;
 begin
@@ -119,18 +118,18 @@ begin
     Bounds.Bottom := Bounds.Top + Size.Y;
   end;
 end;
-{ @end $4B4C20 }
+{ @end $4A52B0 }
 
-{ @routine $4B4D10 TMultiImageGI_Create }
+{ @routine $4A53A0 TMultiImageGI_Create }
 constructor TMultiImageGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
   Images := TList.Create;
   CellSize := 128;
 end;
-{ @end $4B4D10 }
+{ @end $4A53A0 }
 
-{ @routine $4B4D64 TMultiImageGI_Destroy }
+{ @routine $4A53F4 TMultiImageGI_Destroy }
 destructor TMultiImageGI.Destroy;
 begin
   ClearImages;
@@ -139,18 +138,18 @@ begin
   Images := nil;
   inherited Destroy;
 end;
-{ @end $4B4D64 }
+{ @end $4A53F4 }
 
-{ @routine $4B4DAC TMultiImageGI_Clear }
+{ @routine $4A543C TMultiImageGI_Clear }
 procedure TMultiImageGI.Clear;
 begin
   ClearImages;
   ClearUnits;
   inherited Clear;
 end;
-{ @end $4B4DAC }
+{ @end $4A543C }
 
-{ @routine $4B4DC8 TMultiImageGI_AddUnit }
+{ @routine $4A5458 TMultiImageGI_AddUnit }
 function TMultiImageGI.AddUnit: TMultiImageUnitGI;
 var Item: TMultiImageUnitGI;
 begin
@@ -162,9 +161,9 @@ begin
   if FirstUnit = nil then FirstUnit := Item;
   Result := Item;
 end;
-{ @end $4B4DC8 }
+{ @end $4A5458 }
 
-{ @routine $4B4E0C TMultiImageGI_RemoveUnit }
+{ @routine $4A549C TMultiImageGI_RemoveUnit }
 procedure TMultiImageGI.RemoveUnit(Item: TMultiImageUnitGI);
 begin
   UnlinkUnitFromColumn(Item);
@@ -174,17 +173,17 @@ begin
   if FirstUnit = Item then FirstUnit := Item.Next;
   Item.Free;
 end;
-{ @end $4B4E0C }
+{ @end $4A549C }
 
-{ @routine $4B4E64 TMultiImageGI_ClearUnits }
+{ @routine $4A54F4 TMultiImageGI_ClearUnits }
 procedure TMultiImageGI.ClearUnits;
 begin
   ClearSpatialIndex;
   while FirstUnit <> nil do RemoveUnit(LastUnit);
 end;
-{ @end $4B4E64 }
+{ @end $4A54F4 }
 
-{ @routine $4B4E88 TMultiImageGI_UnlinkUnitFromColumn }
+{ @routine $4A5518 TMultiImageGI_UnlinkUnitFromColumn }
 procedure TMultiImageGI.UnlinkUnitFromColumn(Item: TMultiImageUnitGI);
 var Column: TMultiImageColGI; Row: TMultiImageRowGI;
 begin
@@ -222,9 +221,9 @@ begin
     end;
   end;
 end;
-{ @end $4B4E88 }
+{ @end $4A5518 }
 
-{ @routine $4B4F6C TMultiImageGI_ClearSpatialIndex }
+{ @routine $4A55FC TMultiImageGI_ClearSpatialIndex }
 procedure TMultiImageGI.ClearSpatialIndex;
 var Row, OldRow: TMultiImageRowGI; Column, OldColumn: TMultiImageColGI; Item: TMultiImageUnitGI;
 begin
@@ -253,9 +252,9 @@ begin
     Item := Item.Next;
   end;
 end;
-{ @end $4B4F6C }
+{ @end $4A55FC }
 
-{ @routine $4B4FE8 TMultiImageGI_GetOrCreateRow }
+{ @routine $4A5678 TMultiImageGI_GetOrCreateRow }
 function TMultiImageGI.GetOrCreateRow(Index: Integer): TMultiImageRowGI;
 var Row: TMultiImageRowGI;
 begin
@@ -289,9 +288,9 @@ begin
     if FirstRow = Row then FirstRow := Result;
   end;
 end;
-{ @end $4B4FE8 }
+{ @end $4A5678 }
 
-{ @routine $4B507C TMultiImageGI_GetOrCreateColumn }
+{ @routine $4A570C TMultiImageGI_GetOrCreateColumn }
 function TMultiImageGI.GetOrCreateColumn(Row: TMultiImageRowGI; Index: Integer): TMultiImageColGI;
 var Column: TMultiImageColGI;
 begin
@@ -326,9 +325,9 @@ begin
     if Row.First = Column then Row.First := Result;
   end;
 end;
-{ @end $4B507C }
+{ @end $4A570C }
 
-{ @routine $4B50FC TMultiImageGI_SetUnitPosition }
+{ @routine $4A578C TMultiImageGI_SetUnitPosition }
 procedure TMultiImageGI.SetUnitPosition(Item: TMultiImageUnitGI; Position: TPoint);
 var Column: TMultiImageColGI;
 begin
@@ -345,9 +344,9 @@ begin
   Column.Last := Item;
   if Column.First = nil then Column.First := Item;
 end;
-{ @end $4B50FC }
+{ @end $4A578C }
 
-{ @routine $4B5198 TMultiImageGI_ClearImages }
+{ @routine $4A5828 TMultiImageGI_ClearImages }
 procedure TMultiImageGI.ClearImages;
 var Image: TMultiImageImageGI; I: Integer;
 begin
@@ -359,9 +358,9 @@ begin
   end;
   Images.Clear;
 end;
-{ @end $4B5198 }
+{ @end $4A5828 }
 
-{ @routine $4B51D8 TMultiImageGI_AddImage }
+{ @routine $4A5868 TMultiImageGI_AddImage }
 function TMultiImageGI.AddImage(Path: WideString): Integer;
 var Image: TMultiImageImageGI;
 begin
@@ -370,31 +369,31 @@ begin
   Images.Add(Image);
   Result := Images.Count - 1;
 end;
-{ @end $4B51D8 }
+{ @end $4A5868 }
 
-{ @routine $4B5250 TMultiImageGI_LoadFromConfigPath }
+{ @routine $4A58E0 TMultiImageGI_LoadFromConfigPath }
 procedure TMultiImageGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadImageProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4B5250 }
+{ @end $4A58E0 }
 
-{ @routine $4B527C TMultiImageGI_LoadFromBlock }
+{ @routine $4A590C TMultiImageGI_LoadFromBlock }
 procedure TMultiImageGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadImageProperties(Block);
 end;
-{ @end $4B527C }
+{ @end $4A590C }
 
-{ @routine $4B5298 TMultiImageGI_LoadImageProperties }
+{ @routine $4A5928 TMultiImageGI_LoadImageProperties }
 procedure TMultiImageGI.LoadImageProperties(Block: TBlockParEC);
 begin
 end;
-{ @end $4B5298 }
+{ @end $4A5928 }
 
-{ @routine $4B529C TMultiImageGI_Invalidate }
+{ @routine $4A592C TMultiImageGI_Invalidate }
 procedure TMultiImageGI.Invalidate;
 var
   MinColumn, MaxColumn, MinRow, MaxRow: Integer;
@@ -448,9 +447,9 @@ begin
     Row := Row.Next;
   end;
 end;
-{ @end $4B529C }
+{ @end $4A592C }
 
-{ @routine $4B5428 TMultiImageGI_Draw }
+{ @routine $4A5AB8 TMultiImageGI_Draw }
 procedure TMultiImageGI.Draw(ClipRect: TRect);
 var
   Row: TMultiImageRowGI;
@@ -513,9 +512,9 @@ begin
     Row := Row.Next;
   end;
 end;
-{ @end $4B5428 }
+{ @end $4A5AB8 }
 
-{ @routine $4B56A8 TMultiImageGI_QueueImageLoad }
+{ @routine $4A5D38 TMultiImageGI_QueueImageLoad }
 procedure TMultiImageGI.QueueImageLoad(PendingLoads: TList);
 var Image: TMultiImageImageGI; I: Integer;
 begin
@@ -525,6 +524,6 @@ begin
     Image.ImageCache.QueueLoadIfMissing(PendingLoads);
   end;
 end;
-{ @end $4B56A8 }
+{ @end $4A5D38 }
 
 end.

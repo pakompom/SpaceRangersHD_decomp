@@ -18,15 +18,14 @@ type
     TextureImage: TImageGI; // @offset 0x160
     WorkSubRect: TRect; // @offset 0x164
     MinimumSize: TPoint; // @offset 0x174
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004BBFD4
-    destructor Destroy; override; // @addr 0x004BC158
-    function AlignSizeToBorderTiles(Size: TPoint): TPoint; // @addr 0x004BC24C
-    procedure UpdateBorderLayout; // @addr 0x004BC34C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004BC71C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004BC748
-    procedure LoadWindowProperties(Block: TBlockParEC); // @addr 0x004BC764
-    procedure UpdateAutoGeometry; override; // @addr 0x004BCB10
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004ACDAC
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004ACDD8
+    procedure UpdateAutoGeometry; override; // @addr 0x004AD1A0
+    constructor Create(Owner: TObjectGI); // @addr 0x004AC664
+    destructor Destroy; override; // @addr 0x004AC7E8
+    function AlignSizeToBorderTiles(Size: TPoint): TPoint; // @addr 0x004AC8DC
+    procedure UpdateBorderLayout; // @addr 0x004AC9DC
+    procedure LoadWindowProperties(Block: TBlockParEC); // @addr 0x004ACDF4
   end;
 
 implementation
@@ -34,7 +33,7 @@ implementation
 uses Classes, GI_Main, GR_Main, Math;
 
 
-{ @routine $4BBFD4 TWindowGI_Create }
+{ @routine $4AC664 TWindowGI_Create }
 constructor TWindowGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -57,9 +56,9 @@ begin
   TextureImage := TImageGI.Create(Self);
   TextureImage.SetDepth(1000000);
 end;
-{ @end $4BBFD4 }
+{ @end $4AC664 }
 
-{ @routine $4BC158 TWindowGI_Destroy }
+{ @routine $4AC7E8 TWindowGI_Destroy }
 destructor TWindowGI.Destroy;
 begin
   if LeftImage <> nil then
@@ -109,9 +108,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4BC158 }
+{ @end $4AC7E8 }
 
-{ @routine $4BC24C TWindowGI_AlignSizeToBorderTiles }
+{ @routine $4AC8DC TWindowGI_AlignSizeToBorderTiles }
 function TWindowGI.AlignSizeToBorderTiles(Size: TPoint): TPoint;
 var BorderSize: Integer; CornerSize, TileSize: TPoint;
 begin
@@ -135,9 +134,9 @@ begin
     Result.Y := Ceil((Size.Y - BorderSize) / TileSize.Y) * TileSize.Y + BorderSize;
   end;
 end;
-{ @end $4BC24C }
+{ @end $4AC8DC }
 
-{ @routine $4BC34C TWindowGI_UpdateBorderLayout }
+{ @routine $4AC9DC TWindowGI_UpdateBorderLayout }
 procedure TWindowGI.UpdateBorderLayout;
 var First, Last, Width, Height: Integer;
 begin
@@ -203,25 +202,25 @@ begin
     TextureImage.KindY := image_y_tile_top;
   end;
 end;
-{ @end $4BC34C }
+{ @end $4AC9DC }
 
-{ @routine $4BC71C TWindowGI_LoadFromConfigPath }
+{ @routine $4ACDAC TWindowGI_LoadFromConfigPath }
 procedure TWindowGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadWindowProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4BC71C }
+{ @end $4ACDAC }
 
-{ @routine $4BC748 TWindowGI_LoadFromBlock }
+{ @routine $4ACDD8 TWindowGI_LoadFromBlock }
 procedure TWindowGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadWindowProperties(Block);
 end;
-{ @end $4BC748 }
+{ @end $4ACDD8 }
 
-{ @routine $4BC764 TWindowGI_LoadWindowProperties }
+{ @routine $4ACDF4 TWindowGI_LoadWindowProperties }
 procedure TWindowGI.LoadWindowProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('ImageTopLeft') > 0 then
@@ -245,15 +244,15 @@ begin
   if Block.CountParams('WorkSubRect') > 0 then WorkSubRect := GetRectGI(Block.GetParam('WorkSubRect'));
   if Block.CountParams('MinSize') > 0 then MinimumSize := GetPointGI(Block.GetParam('MinSize'));
 end;
-{ @end $4BC764 }
+{ @end $4ACDF4 }
 
-{ @routine $4BCB10 TWindowGI_UpdateAutoGeometry }
+{ @routine $4AD1A0 TWindowGI_UpdateAutoGeometry }
 procedure TWindowGI.UpdateAutoGeometry;
 begin
   inherited UpdateAutoGeometry;
   ObjectSize := AlignSizeToBorderTiles(ClientSize);
   UpdateBorderLayout;
 end;
-{ @end $4BCB10 }
+{ @end $4AD1A0 }
 
 end.

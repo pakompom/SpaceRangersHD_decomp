@@ -6,59 +6,59 @@ uses EC_Buf, EC_Struct, ValueListClass;
 
 type
   TCPDiapazone = class(TObjectEx) // @size 0x10
-  public
     // Owned Delphi dynamic arrays, indexed 0..RangeCount-1; inclusive bounds.
+  public
     RangeStarts: array of Int64; // @offset 0x04
     RangeEnds: array of Int64; // @offset 0x08
     RangeCount: Integer; // @offset 0x0C
 
-    constructor Create; // @addr 0x004DAC94
-    destructor Destroy; override; // @addr 0x004DACD0
-    procedure Clear; // @addr 0x004DACFC
-    procedure LoadFromReader(Reader: TBufEC); // @addr 0x004DAD3C
-    procedure LoadFromText(Text: WideString); // @addr 0x004DB494 @note "Accepts [a..b;c] or [ahb;c]. Endpoints beyond +/-200000000 can expand intervals unexpectedly; '..' normalization can overread."
-    procedure LoadFromValues(var Source: TValuesList); // @addr 0x004DB15C @note "Ignores Source.AcceptListed."
-    procedure Assign(var Source: TCPDiapazone); // @addr 0x004DB1DC
-    procedure Append(var Source: TCPDiapazone); // @addr 0x004DB260 @note "Preserves overlapping and duplicate ranges."
-    procedure AddRange(MinValue, MaxValue: Int64); // @addr 0x004DB308 @note "Swaps reversed bounds; does not merge ranges."
-    procedure AddValue(Value: Extended); // @addr 0x004DB3B0 @note "Truncates to Int64; caught conversion errors preserve existing ranges."
-    function GetMinimum: Int64; // @addr 0x004DAD74 @note "Requires at least one range."
-    function GetMaximum: Int64; // @addr 0x004DADD0 @note "Requires at least one range."
-    function Contains(Value: Extended): Boolean; // @addr 0x004DAFD0 @note "Rounds with System.Round first."
-    function GetRandomValue: Integer; // @addr 0x004DAE50 @note "Zero when empty. Sampling weights overlaps repeatedly; lengths and results are 32-bit."
-    function ToText: WideString; // @addr 0x004DB038 @note "Uses [ahb;c] and signed low 32-bit endpoints; empty output is '['."
+    constructor Create; // @addr 0x004CB324
+    destructor Destroy; override; // @addr 0x004CB360
+    procedure Clear; // @addr 0x004CB38C
+    procedure LoadFromReader(Reader: TBufEC); // @addr 0x004CB3CC
+    function GetMinimum: Int64; // @addr 0x004CB404 @note "Requires at least one range."
+    function GetMaximum: Int64; // @addr 0x004CB460 @note "Requires at least one range."
+    function GetRandomValue: Integer; // @addr 0x004CB4E0 @note "Zero when empty. Sampling weights overlaps repeatedly; lengths and results are 32-bit."
+    function Contains(Value: Extended): Boolean; // @addr 0x004CB660 @note "Rounds with System.Round first."
+    function ToText: WideString; // @addr 0x004CB6C8 @note "Uses [ahb;c] and signed low 32-bit endpoints; empty output is '['."
+    procedure LoadFromValues(var Source: TValuesList); // @addr 0x004CB7EC @note "Ignores Source.AcceptListed."
+    procedure Assign(var Source: TCPDiapazone); // @addr 0x004CB86C
+    procedure Append(var Source: TCPDiapazone); // @addr 0x004CB8F0 @note "Preserves overlapping and duplicate ranges."
+    procedure AddRange(MinValue: Int64; MaxValue: Int64); // @addr 0x004CB998 @note "Swaps reversed bounds; does not merge ranges."
+    procedure AddValue(Value: Extended); // @addr 0x004CBA40 @note "Truncates to Int64; caught conversion errors preserve existing ranges."
+    procedure LoadFromText(Text: WideString); // @addr 0x004CBB24 @note "Accepts [a..b;c] or [ahb;c]. Endpoints beyond +/-200000000 can expand intervals unexpectedly; '..' normalization can overread."
   end;
 
 implementation
 
 uses EC_Str, SysUtils, TextFieldClass;
 
-{ @routine $4DAC94 TCPDiapazone_Create }
+{ @routine $4CB324 TCPDiapazone_Create }
 constructor TCPDiapazone.Create;
 begin
   inherited Create;
   Clear;
 end;
-{ @end $4DAC94 }
+{ @end $4CB324 }
 
-{ @routine $4DACD0 TCPDiapazone_Destroy }
+{ @routine $4CB360 TCPDiapazone_Destroy }
 destructor TCPDiapazone.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $4DACD0 }
+{ @end $4CB360 }
 
-{ @routine $4DACFC TCPDiapazone_Clear }
+{ @routine $4CB38C TCPDiapazone_Clear }
 procedure TCPDiapazone.Clear;
 begin
   RangeCount := 0;
   SetLength(RangeStarts, RangeCount);
   SetLength(RangeEnds, RangeCount);
 end;
-{ @end $4DACFC }
+{ @end $4CB38C }
 
-{ @routine $4DAD3C TCPDiapazone_LoadFromReader }
+{ @routine $4CB3CC TCPDiapazone_LoadFromReader }
 procedure TCPDiapazone.LoadFromReader(Reader: TBufEC);
 var
   Text: TTextField;
@@ -68,9 +68,9 @@ begin
   LoadFromText(Text.Text);
   Text.Destroy;
 end;
-{ @end $4DAD3C }
+{ @end $4CB3CC }
 
-{ @routine $4DAD74 TCPDiapazone_GetMinimum }
+{ @routine $4CB404 TCPDiapazone_GetMinimum }
 function TCPDiapazone.GetMinimum: Int64;
 var
   i: Integer;
@@ -79,9 +79,9 @@ begin
   for i := 0 to RangeCount - 1 do
     if RangeStarts[i] <= Result then Result := RangeStarts[i];
 end;
-{ @end $4DAD74 }
+{ @end $4CB404 }
 
-{ @routine $4DADD0 TCPDiapazone_GetMaximum }
+{ @routine $4CB460 TCPDiapazone_GetMaximum }
 function TCPDiapazone.GetMaximum: Int64;
 var
   i: Integer;
@@ -90,9 +90,9 @@ begin
   for i := 0 to RangeCount - 1 do
     if RangeEnds[i] >= Result then Result := RangeEnds[i];
 end;
-{ @end $4DADD0 }
+{ @end $4CB460 }
 
-{ @routine $4DAE50 TCPDiapazone_GetRandomValue }
+{ @routine $4CB4E0 TCPDiapazone_GetRandomValue }
 function TCPDiapazone.GetRandomValue: Integer;
 var
   i, RandomValue: Integer;
@@ -118,9 +118,9 @@ begin
       Break;
     end;
 end;
-{ @end $4DAE50 }
+{ @end $4CB4E0 }
 
-{ @routine $4DAFD0 TCPDiapazone_Contains }
+{ @routine $4CB660 TCPDiapazone_Contains }
 function TCPDiapazone.Contains(Value: Extended): Boolean;
 var
   i: Integer;
@@ -132,9 +132,9 @@ begin
     if (RangeStarts[i] <= Rounded) and (RangeEnds[i] >= Rounded) then Exit;
   Result := False;
 end;
-{ @end $4DAFD0 }
+{ @end $4CB660 }
 
-{ @routine $4DB038 TCPDiapazone_ToText }
+{ @routine $4CB6C8 TCPDiapazone_ToText }
 function TCPDiapazone.ToText: WideString;
 var
   i: Integer;
@@ -148,9 +148,9 @@ begin
     else Result := Result + ']';
   end;
 end;
-{ @end $4DB038 }
+{ @end $4CB6C8 }
 
-{ @routine $4DB15C TCPDiapazone_LoadFromValues }
+{ @routine $4CB7EC TCPDiapazone_LoadFromValues }
 procedure TCPDiapazone.LoadFromValues(var Source: TValuesList);
 var
   i: Integer;
@@ -164,9 +164,9 @@ begin
     RangeEnds[i] := Source.Values[i + 1];
   end;
 end;
-{ @end $4DB15C }
+{ @end $4CB7EC }
 
-{ @routine $4DB1DC TCPDiapazone_Assign }
+{ @routine $4CB86C TCPDiapazone_Assign }
 procedure TCPDiapazone.Assign(var Source: TCPDiapazone);
 var
   i: Integer;
@@ -180,9 +180,9 @@ begin
     RangeEnds[i] := Source.RangeEnds[i];
   end;
 end;
-{ @end $4DB1DC }
+{ @end $4CB86C }
 
-{ @routine $4DB260 TCPDiapazone_Append }
+{ @routine $4CB8F0 TCPDiapazone_Append }
 procedure TCPDiapazone.Append(var Source: TCPDiapazone);
 var
   i: Integer;
@@ -197,9 +197,9 @@ begin
   end;
   Inc(RangeCount, Source.RangeCount);
 end;
-{ @end $4DB260 }
+{ @end $4CB8F0 }
 
-{ @routine $4DB308 TCPDiapazone_AddRange }
+{ @routine $4CB998 TCPDiapazone_AddRange }
 procedure TCPDiapazone.AddRange(MinValue, MaxValue: Int64);
 var
   Temporary: Int64;
@@ -216,9 +216,9 @@ begin
   RangeStarts[RangeCount - 1] := MinValue;
   RangeEnds[RangeCount - 1] := MaxValue;
 end;
-{ @end $4DB308 }
+{ @end $4CB998 }
 
-{ @routine $4DB3B0 TCPDiapazone_AddValue }
+{ @routine $4CBA40 TCPDiapazone_AddValue }
 procedure TCPDiapazone.AddValue(Value: Extended);
 var
   IntegerValue: Int64;
@@ -238,9 +238,9 @@ begin
   RangeStarts[RangeCount - 1] := IntegerValue;
   RangeEnds[RangeCount - 1] := IntegerValue;
 end;
-{ @end $4DB3B0 }
+{ @end $4CBA40 }
 
-{ @routine $4DB494 TCPDiapazone_LoadFromText }
+{ @routine $4CBB24 TCPDiapazone_LoadFromText }
 procedure TCPDiapazone.LoadFromText(Text: WideString);
 var
   i, Count: Integer;
@@ -293,6 +293,6 @@ begin
     else Inc(i);
   end;
 end;
-{ @end $4DB494 }
+{ @end $4CBB24 }
 
 end.

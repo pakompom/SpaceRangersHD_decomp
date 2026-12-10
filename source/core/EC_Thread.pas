@@ -26,32 +26,30 @@ type
     StartEvent: Cardinal; // @offset 0x20
     RunningEvent: Cardinal; // @offset 0x24
     IdleEvent: Cardinal; // @offset 0x28
-
-    constructor Create; // @addr 0x004D41FC
-    destructor Destroy; override; // @addr 0x004D4374
-    procedure ProcessRequests; // @addr 0x004D4414
-    procedure Execute; virtual; // @addr 0x004D4580 @slot 0x00
-    procedure SetPriority(Value: TThreadPriorityEC); // @addr 0x004D459C
-    procedure RequestPause; // @addr $4D45B8
-    procedure ClearPauseRequest; // @addr $4D45C0
-    procedure RequestStop; // @addr 0x004D45C8
-    function IsStopRequested: Boolean; // @addr 0x004D45EC
-    procedure SetStopRequested(Value: Boolean); // @addr 0x004D460C
-    procedure Start; // @addr 0x004D463C @note "Schedules Execute on the existing OS thread; does nothing while a run is pending or active."
-    function IsRunning: Boolean; // @addr 0x004D46CC
-    function WaitForIdle(TimeoutMs: Cardinal): Boolean; // @addr 0x004D46F8 @note "False only on timeout; a wait failure also returns true."
+    procedure Execute; virtual; // @addr 0x004C4C10 @slot 0x00
+    constructor Create; // @addr 0x004C488C
+    destructor Destroy; override; // @addr 0x004C4A04
+    procedure ProcessRequests; // @addr 0x004C4AA4
+    procedure SetPriority(Value: TThreadPriorityEC); // @addr 0x004C4C2C
+    procedure RequestPause; // @addr $4C4C48
+    procedure ClearPauseRequest; // @addr $4C4C50
+    procedure RequestStop; // @addr 0x004C4C58
+    function IsStopRequested: Boolean; // @addr 0x004C4C7C
+    procedure SetStopRequested(Value: Boolean); // @addr 0x004C4C9C
+    procedure Start; // @addr 0x004C4CCC @note "Schedules Execute on the existing OS thread; does nothing while a run is pending or active."
+    function IsRunning: Boolean; // @addr 0x004C4D5C
+    function WaitForIdle(TimeoutMs: Cardinal): Boolean; // @addr 0x004C4D88 @note "False only on timeout; a wait failure also returns true."
   end;
 
-function ThreadEntryEC(Thread: Pointer): Integer; // @addr 0x004D4194
-
 const
-  ThreadPriorityValues: array[TThreadPriorityEC] of Integer = (-15, -2, -1, 0, 1, 2, 15); // @addr $80E74C
+  ThreadPriorityValues: array[TThreadPriorityEC] of Integer = (-15, -2, -1, 0, 1, 2, 15); // @addr $80E71C
+function ThreadEntryEC(Thread: Pointer): Integer; // @addr 0x004C4824
 
 implementation
 
 uses Windows, SysUtils, GR_Main;
 
-{ @routine $4D4194 ThreadEntryEC }
+{ @routine $4C4824 ThreadEntryEC }
 function ThreadEntryEC(Thread: Pointer): Integer;
 var Worker: TThreadEC absolute Thread;
 begin
@@ -68,9 +66,9 @@ begin
   Worker.ThreadId := 0;
   Result := 0;
 end;
-{ @end $4D4194 }
+{ @end $4C4824 }
 
-{ @routine $4D41FC TThreadEC_Create }
+{ @routine $4C488C TThreadEC_Create }
 constructor TThreadEC.Create;
 begin
   inherited Create;
@@ -89,9 +87,9 @@ begin
   SetThreadPriority(ThreadHandle, THREAD_PRIORITY_NORMAL);
   ResumeThread(ThreadHandle);
 end;
-{ @end $4D41FC }
+{ @end $4C488C }
 
-{ @routine $4D4374 TThreadEC_Destroy }
+{ @routine $4C4A04 TThreadEC_Destroy }
 destructor TThreadEC.Destroy;
 begin
   if ShutdownEvent <> 0 then
@@ -127,9 +125,9 @@ begin
   Lock.Free;
   inherited Destroy;
 end;
-{ @end $4D4374 }
+{ @end $4C4A04 }
 
-{ @routine $4D4414 TThreadEC_ProcessRequests }
+{ @routine $4C4AA4 TThreadEC_ProcessRequests }
 procedure TThreadEC.ProcessRequests;
 const
   ShutdownEventIndex = 0;
@@ -175,38 +173,38 @@ begin
     end;
   end;
 end;
-{ @end $4D4414 }
+{ @end $4C4AA4 }
 
-{ @routine $4D4580 TThreadEC_Execute }
+{ @routine $4C4C10 TThreadEC_Execute }
 procedure TThreadEC.Execute;
 begin
   while not IsStopRequested do SysUtils.Sleep(100);
 end;
-{ @end $4D4580 }
+{ @end $4C4C10 }
 
-{ @routine $4D459C TThreadEC_SetPriority }
+{ @routine $4C4C2C TThreadEC_SetPriority }
 procedure TThreadEC.SetPriority(Value: TThreadPriorityEC);
 begin
   Priority := Value;
   if ThreadHandle <> 0 then SetThreadPriority(ThreadHandle, ThreadPriorityValues[Value]);
 end;
-{ @end $4D459C }
+{ @end $4C4C2C }
 
-{ @routine $4D45B8 TThreadEC_RequestPause }
+{ @routine $4C4C48 TThreadEC_RequestPause }
 procedure TThreadEC.RequestPause;
 begin
   PauseRequested := True;
 end;
-{ @end $4D45B8 }
+{ @end $4C4C48 }
 
-{ @routine $4D45C0 TThreadEC_ClearPauseRequest }
+{ @routine $4C4C50 TThreadEC_ClearPauseRequest }
 procedure TThreadEC.ClearPauseRequest;
 begin
   PauseRequested := False;
 end;
-{ @end $4D45C0 }
+{ @end $4C4C50 }
 
-{ @routine $4D45C8 TThreadEC_RequestStop }
+{ @routine $4C4C58 TThreadEC_RequestStop }
 procedure TThreadEC.RequestStop;
 begin
   Lock.Enter;
@@ -214,18 +212,18 @@ begin
   SetEvent(StopEvent);
   Lock.Leave;
 end;
-{ @end $4D45C8 }
+{ @end $4C4C58 }
 
-{ @routine $4D45EC TThreadEC_IsStopRequested }
+{ @routine $4C4C7C TThreadEC_IsStopRequested }
 function TThreadEC.IsStopRequested: Boolean;
 begin
   Lock.Enter;
   Result := StopRequested;
   Lock.Leave;
 end;
-{ @end $4D45EC }
+{ @end $4C4C7C }
 
-{ @routine $4D460C TThreadEC_SetStopRequested }
+{ @routine $4C4C9C TThreadEC_SetStopRequested }
 procedure TThreadEC.SetStopRequested(Value: Boolean);
 begin
   if Value then
@@ -238,9 +236,9 @@ begin
   ResetEvent(StopEvent);
   Lock.Leave;
 end;
-{ @end $4D460C }
+{ @end $4C4C9C }
 
-{ @routine $4D463C TThreadEC_Start }
+{ @routine $4C4CCC TThreadEC_Start }
 procedure TThreadEC.Start;
 begin
   Lock.Enter;
@@ -255,23 +253,23 @@ begin
     Lock.Leave;
   end;
 end;
-{ @end $4D463C }
+{ @end $4C4CCC }
 
-{ @routine $4D46CC TThreadEC_IsRunning }
+{ @routine $4C4D5C TThreadEC_IsRunning }
 function TThreadEC.IsRunning: Boolean;
 begin
   Lock.Enter;
   Result := WaitForSingleObject(IdleEvent, 0) = WAIT_TIMEOUT;
   Lock.Leave;
 end;
-{ @end $4D46CC }
+{ @end $4C4D5C }
 
-{ @routine $4D46F8 TThreadEC_WaitForIdle }
+{ @routine $4C4D88 TThreadEC_WaitForIdle }
 function TThreadEC.WaitForIdle(TimeoutMs: Cardinal): Boolean;
 begin
   if WaitForSingleObject(IdleEvent, TimeoutMs) = WAIT_TIMEOUT then Result := False
   else Result := True;
 end;
-{ @end $4D46F8 }
+{ @end $4C4D88 }
 
 end.

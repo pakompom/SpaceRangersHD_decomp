@@ -4,8 +4,8 @@ interface
 
 uses Classes, EC_Buf, EC_Struct, aGalaxy;
 
-// Unit attribution is inferred from the native class name and implementation group.
 type
+// Unit attribution is inferred from the native class name and implementation group.
   TGalaxyEvent = class(TObjectEx) // @size 0x14
   public
     EventType: WideString; // @offset 0x04
@@ -13,23 +13,23 @@ type
     Data: TList; // @offset 0x0C  Owned list of Integer payloads stored in pointer slots; may be nil.
     TextData: TList; // @offset 0x10  Owned list of separately allocated PWideString cells; may be nil.
 
-    constructor Create(EventType: WideString); // @addr 0x004D9B48
-    destructor Destroy; override; // @addr 0x004D9BCC
-    procedure AddData(Value: Integer); // @addr 0x004D9BF4
-    procedure AddTextData(Value: WideString); // @addr 0x004D9C1C @note "Copies Value into a separately allocated string cell."
-    function GetData(Index: Integer): Integer; // @addr 0x004D9C9C @note "Zero-based; returns zero for a missing list or an out-of-range index."
-    function GetTextData(Index: Integer): WideString; // @addr 0x004D9CC4 @note "Zero-based; returns a copy, or empty for a missing list or an out-of-range index."
-    procedure ClearData; // @addr 0x004D9D00
-    procedure ClearTextData; // @addr 0x004D9D20 @note "Frees the string cells and list without finalizing the cells' WideStrings, leaking their BSTR storage."
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x004D9D68 @note "Overwrites existing payload lists without freeing them; nonpositive stored counts produce nil lists."
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x004D9E68
+    constructor Create(EventType: WideString); // @addr 0x004CA1D8
+    destructor Destroy; override; // @addr 0x004CA25C
+    procedure AddData(Value: Integer); // @addr 0x004CA284
+    procedure AddTextData(Value: WideString); // @addr 0x004CA2AC @note "Copies Value into a separately allocated string cell."
+    function GetData(Index: Integer): Integer; // @addr 0x004CA32C @note "Zero-based; returns zero for a missing list or an out-of-range index."
+    function GetTextData(Index: Integer): WideString; // @addr 0x004CA354 @note "Zero-based; returns a copy, or empty for a missing list or an out-of-range index."
+    procedure ClearData; // @addr 0x004CA390
+    procedure ClearTextData; // @addr 0x004CA3B0 @note "Frees the string cells and list without finalizing the cells' WideStrings, leaking their BSTR storage."
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x004CA3F8 @note "Overwrites existing payload lists without freeing them; nonpositive stored counts produce nil lists."
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x004CA4F8
   end;
 
-function AddGalaxyEvent(EventType: WideString; Galaxy: TGalaxy = nil): TGalaxyEvent; // @addr 0x004D9F04 @note "Nil Galaxy selects the current galaxy; returns nil if none exists. The galaxy owns the result, dated with its CurrentTurn. Trims the oldest events to retain at most 9999 entries."
+function AddGalaxyEvent(EventType: WideString; Galaxy: TGalaxy = nil): TGalaxyEvent; // @addr 0x004CA594 @note "Nil Galaxy selects the current galaxy; returns nil if none exists. The galaxy owns the result, dated with its CurrentTurn. Trims the oldest events to retain at most 9999 entries."
 
 implementation
 
-{ @routine $4D9B48 TGalaxyEvent_Create }
+{ @routine $4CA1D8 TGalaxyEvent_Create }
 constructor TGalaxyEvent.Create(EventType: WideString);
 begin
   Self.EventType := EventType;
@@ -37,25 +37,25 @@ begin
   Data := nil;
   TextData := nil;
 end;
-{ @end $4D9B48 }
+{ @end $4CA1D8 }
 
-{ @routine $4D9BCC TGalaxyEvent_Destroy }
+{ @routine $4CA25C TGalaxyEvent_Destroy }
 destructor TGalaxyEvent.Destroy;
 begin
   ClearData;
   ClearTextData;
 end;
-{ @end $4D9BCC }
+{ @end $4CA25C }
 
-{ @routine $4D9BF4 TGalaxyEvent_AddData }
+{ @routine $4CA284 TGalaxyEvent_AddData }
 procedure TGalaxyEvent.AddData(Value: Integer);
 begin
   if Data = nil then Data := TList.Create;
   Data.Add(Pointer(Value));
 end;
-{ @end $4D9BF4 }
+{ @end $4CA284 }
 
-{ @routine $4D9C1C TGalaxyEvent_AddTextData }
+{ @routine $4CA2AC TGalaxyEvent_AddTextData }
 procedure TGalaxyEvent.AddTextData(Value: WideString);
 var
   Cell: PWideString;
@@ -65,9 +65,9 @@ begin
   Cell^ := Value;
   TextData.Add(Cell);
 end;
-{ @end $4D9C1C }
+{ @end $4CA2AC }
 
-{ @routine $4D9C9C TGalaxyEvent_GetData }
+{ @routine $4CA32C TGalaxyEvent_GetData }
 function TGalaxyEvent.GetData(Index: Integer): Integer;
 begin
   Result := 0;
@@ -75,9 +75,9 @@ begin
     if (Index >= 0) and (Index < Data.Count) then
       Result := Integer(Data[Index]);
 end;
-{ @end $4D9C9C }
+{ @end $4CA32C }
 
-{ @routine $4D9CC4 TGalaxyEvent_GetTextData }
+{ @routine $4CA354 TGalaxyEvent_GetTextData }
 function TGalaxyEvent.GetTextData(Index: Integer): WideString;
 begin
   Result := '';
@@ -85,9 +85,9 @@ begin
     if (Index >= 0) and (Index < TextData.Count) then
       Result := PWideString(TextData[Index])^;
 end;
-{ @end $4D9CC4 }
+{ @end $4CA354 }
 
-{ @routine $4D9D00 TGalaxyEvent_ClearData }
+{ @routine $4CA390 TGalaxyEvent_ClearData }
 procedure TGalaxyEvent.ClearData;
 begin
   if Data <> nil then
@@ -97,9 +97,9 @@ begin
     Data := nil;
   end;
 end;
-{ @end $4D9D00 }
+{ @end $4CA390 }
 
-{ @routine $4D9D20 TGalaxyEvent_ClearTextData }
+{ @routine $4CA3B0 TGalaxyEvent_ClearTextData }
 procedure TGalaxyEvent.ClearTextData;
 var
   i, Count: Integer;
@@ -114,9 +114,9 @@ begin
     TextData := nil;
   end;
 end;
-{ @end $4D9D20 }
+{ @end $4CA3B0 }
 
-{ @routine $4D9D68 TGalaxyEvent_LoadFromBuffer }
+{ @routine $4CA3F8 TGalaxyEvent_LoadFromBuffer }
 procedure TGalaxyEvent.LoadFromBuffer(Buffer: TBufEC);
 var
   i, Count: Integer;
@@ -145,9 +145,9 @@ begin
     end;
   end;
 end;
-{ @end $4D9D68 }
+{ @end $4CA3F8 }
 
-{ @routine $4D9E68 TGalaxyEvent_SaveToBuffer }
+{ @routine $4CA4F8 TGalaxyEvent_SaveToBuffer }
 procedure TGalaxyEvent.SaveToBuffer(Buffer: TBufEC);
 var
   i, Count: Integer;
@@ -169,9 +169,9 @@ begin
     for i := 0 to Count - 1 do Buffer.AddWideStringZ(PWideString(TextData[i])^);
   end;
 end;
-{ @end $4D9E68 }
+{ @end $4CA4F8 }
 
-{ @routine $4D9F04 AddGalaxyEvent }
+{ @routine $4CA594 AddGalaxyEvent }
 function AddGalaxyEvent(EventType: WideString; Galaxy: TGalaxy): TGalaxyEvent;
 var
   Target: TGalaxy;
@@ -192,6 +192,6 @@ begin
     Target.GalaxyEvents.Delete(0);
   end;
 end;
-{ @end $4D9F04 }
+{ @end $4CA594 }
 
 end.

@@ -13,22 +13,22 @@ type
     TurnSpeed: Single; // @offset $BC
     TurnBias: Single; // @offset $C0
     ExpireTick: Integer; // @offset $C4
-    constructor Create; // @addr $54F314
-    destructor Destroy; override; // @addr $54F3DC
-    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $54F420
-    procedure Explode; // @addr $54F510
-    procedure Advance; override; // @addr $54F5C0
-    procedure UpdateVisuals; override; // @addr $54F83C
+    procedure Advance; override; // @addr $53FC50
+    procedure UpdateVisuals; override; // @addr $53FECC
+    constructor Create; // @addr $53F9A4
+    destructor Destroy; override; // @addr $53FA6C
+    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $53FAB0
+    procedure Explode; // @addr $53FBA0
   end;
 
 var
-  W15ProjectileCount: Integer = 0; // @addr $80E998
+  W15ProjectileCount: Integer = 0; // @addr $80E968
 
 implementation
 
 uses GlobalsV, ab_Ship, aMyFunction;
 
-{ @routine $54F314 TabW15_Create }
+{ @routine $53F9A4 TabW15_Create }
 constructor TabW15.Create;
 var
   Obj: TabObject;
@@ -55,9 +55,9 @@ begin
     end;
   end;
 end;
-{ @end $54F314 }
+{ @end $53F9A4 }
 
-{ @routine $54F3DC TabW15_Destroy }
+{ @routine $53FA6C TabW15_Destroy }
 destructor TabW15.Destroy;
 begin
   if Image <> nil then
@@ -68,9 +68,9 @@ begin
   Dec(W15ProjectileCount);
   inherited Destroy;
 end;
-{ @end $54F3DC }
+{ @end $53FA6C }
 
-{ @routine $54F420 TabW15_Launch }
+{ @routine $53FAB0 TabW15_Launch }
 procedure TabW15.Launch(Owner: TabObject; Amount: Integer; Angle: Single);
 begin
   SourceObject := Owner;
@@ -82,9 +82,9 @@ begin
   Image := ab_WorldImage_Create(MakeVector3D(0, 0, 0), 'GAI,Bm.AB.w15_f', 'GAI,Bm.AB.w15_s', False);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $54F420 }
+{ @end $53FAB0 }
 
-{ @routine $54F510 TabW15_Explode }
+{ @routine $53FBA0 TabW15_Explode }
 procedure TabW15.Explode;
 begin
   Phase := 2;
@@ -92,9 +92,9 @@ begin
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
   ab_WorldImage_SetLooping(Image, False);
 end;
-{ @end $54F510 }
+{ @end $53FBA0 }
 
-{ @routine $54F5C0 TabW15_Advance }
+{ @routine $53FC50 TabW15_Advance }
 procedure TabW15.Advance;
 var
   Collision: TabObject;
@@ -143,13 +143,13 @@ begin
   end
   else if Phase = 2 then DeletionPending := Image.Finished;
 end;
-{ @end $54F5C0 }
+{ @end $53FC50 }
 
-{ @routine $54F83C TabW15_UpdateVisuals }
+{ @routine $53FECC TabW15_UpdateVisuals }
 procedure TabW15.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $54F83C }
+{ @end $53FECC }
 
 end.

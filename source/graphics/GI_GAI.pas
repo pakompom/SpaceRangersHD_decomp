@@ -8,15 +8,15 @@ const
   SingleFrameAnimationSpec = '[50,0-0]'; // Frame zero with a 50 ms delay.
 
 type
-  TgaiGI = class(TObjectGI) // @size 0x17C @methodorder source
+  TgaiGI = class(TObjectGI) // @size 0x17C
   public
-    procedure Clear; override; // @addr 0x0049644C @note "Preserves animation state."
-    procedure SetSize(Size: TPoint); override; // @addr 0x00496928
-    procedure SetActive(Value: Boolean); override; // @addr 0x004971DC
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00497294
-    procedure OnDeactivate; override; // @addr 0x00497254
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004972C0
-    procedure UpdateAutoGeometry; override; // @addr 0x00497764 @note "Also rebuilds frame tables when SequenceIndex is nonnegative."
+    procedure Clear; override; // @addr 0x00486ADC @note "Preserves animation state."
+    procedure SetSize(Size: TPoint); override; // @addr 0x00486FB8
+    procedure SetActive(Value: Boolean); override; // @addr 0x0048786C
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00487924
+    procedure OnDeactivate; override; // @addr 0x004878E4
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00487950
+    procedure UpdateAutoGeometry; override; // @addr 0x00487DF4 @note "Also rebuilds frame tables when SequenceIndex is nonnegative."
   public
     MainImageCache: TCGaiControlEC; // @offset 0x120
     FirstFrameImageCache: TCGiControlEC; // @offset 0x124
@@ -25,18 +25,19 @@ type
     ImageKindY: TImageKindYGI; // @offset 0x12D
     Alpha: Byte; // @offset 0x12E
 
-    constructor Create(Owner: TObjectGI); // @addr 0x004962CC
-    destructor Destroy; override; // @addr 0x004963C0
-    procedure SetImagePath(const ImagePath: WideString); // @addr 0x00496454 @note "Resets sequence position even when the key is unchanged."
-    function GetImagePath: WideString; // @addr 0x004964A8
-    procedure SetFirstFrameImagePath(const ImagePath: WideString); // @addr 0x004964C4
-    function GetFirstFrameImagePath: WideString; // @addr $496544
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00498DC4
+    constructor Create(Owner: TObjectGI); // @addr 0x0048695C
+    destructor Destroy; override; // @addr 0x00486A50
+    procedure SetImagePath(const ImagePath: WideString); // @addr 0x00486AE4 @note "Resets sequence position even when the key is unchanged."
+    function GetImagePath: WideString; // @addr 0x00486B38
+    procedure SetFirstFrameImagePath(const ImagePath: WideString); // @addr 0x00486B54
+    function GetFirstFrameImagePath: WideString; // @addr $486BD4
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00489454
     // Playback position is within the selected sequence, not the source image.
+  public
     SequenceFrame: Integer; // @offset 0x130
     SequenceFrameCount: Integer; // @offset 0x134
-    SequenceFrameIndexTable: ^Integer; // @offset 0x138
-    SequenceFrameDelayTable: ^Integer; // @offset 0x13C
+    SequenceFrameIndexTable: PInteger; // @offset 0x138
+    SequenceFrameDelayTable: PInteger; // @offset 0x13C
     SequenceIndex: Integer; // @offset 0x140
     UsesPlaybackBuffer: Boolean; // @offset 0x144
     CachedPlaybackGraphBuf: TGraphBufGR; // @offset 0x148
@@ -52,43 +53,43 @@ type
     AutoUpdateFlags: Cardinal; // @offset 0x174
     HardwareMirrorHorizontal: Boolean; // @offset $178  Passed to hardware texture drawing only.
 
-    procedure Invalidate; override; // @addr 0x00497B14
-    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $498004
-    procedure Draw(ClipRect: TRect); override; // @addr 0x0049800C
-    procedure SetSequenceFrame(FrameInSequence: Integer); // @addr 0x0049656C @note "Does not validate the index."
-    procedure SetFramePosition(FrameInSequence: Integer; ForwardOnly: Boolean); // @addr 0x00496598 @note "Accepted out-of-range positions become zero."
-    function GetMainImageFrameCount: Integer; // @addr 0x004965DC @note "Returns zero in FirstFrameOnly mode."
-    procedure StopAutoPlayback; // @addr 0x00496648
-    procedure RestartPlayback; // @addr 0x00496670 @note "Does not reset frame position; single-frame sequences remain timer-free."
-    function GetContentSize: TPoint; // @addr 0x004966F8
-    function GetContentOrigin: TPoint; // @addr 0x004967E0
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x004968E0
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x004968F8
-    procedure SetAlpha(Value: Byte); // @addr 0x00496910
-    procedure ClearFrameSequence; // @addr 0x00496940
-    procedure LoadFrameSequenceFromText(const FrameSpec: WideString); // @addr 0x00496994 @note "Accepts ascending and descending ranges; changes the playback timer unless stopped."
-    function GetSequenceCount: Integer; // @addr 0x00496BD0
-    function GetSequenceFrameSourceIndex(FrameInSequence: Integer): Integer; // @addr 0x00496C3C @note "Does not validate the index."
-    procedure SetFrameDelay(FrameInSequence, DelayMs: Integer); // @addr 0x00496C64 @note "Does not validate the index."
-    function GetFrameDelay(FrameInSequence: Integer): Integer; // @addr 0x00496C94 @note "Does not validate the index."
-    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x00496CBC @note "Black pixels do not count as hits; composed playback may require an existing composition buffer."
-    procedure LoadAnimationProperties(Block: TBlockParEC); // @addr 0x004972DC
-    procedure SetOneCycleDuration(DurationMs: Integer); // @addr 0x00497980 @note "Enables StopAfterOneCycle; frame delays are rounded to milliseconds with a minimum of one."
-    procedure AdvanceAutoFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004979F8
-    procedure PrimeImageCaches; // @addr 0x00498D64 @note "Skips the main GAI in FirstFrameOnly mode."
+    procedure Invalidate; override; // @addr 0x004881A4
+    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $488694
+    procedure Draw(ClipRect: TRect); override; // @addr 0x0048869C
+    procedure SetSequenceFrame(FrameInSequence: Integer); // @addr 0x00486BFC @note "Does not validate the index."
+    procedure SetFramePosition(FrameInSequence: Integer; ForwardOnly: Boolean); // @addr 0x00486C28 @note "Accepted out-of-range positions become zero."
+    function GetMainImageFrameCount: Integer; // @addr 0x00486C6C @note "Returns zero in FirstFrameOnly mode."
+    procedure StopAutoPlayback; // @addr 0x00486CD8
+    procedure RestartPlayback; // @addr 0x00486D00 @note "Does not reset frame position; single-frame sequences remain timer-free."
+    function GetContentSize: TPoint; // @addr 0x00486D88
+    function GetContentOrigin: TPoint; // @addr 0x00486E70
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x00486F70
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x00486F88
+    procedure SetAlpha(Value: Byte); // @addr 0x00486FA0
+    procedure ClearFrameSequence; // @addr 0x00486FD0
+    procedure LoadFrameSequenceFromText(const FrameSpec: WideString); // @addr 0x00487024 @note "Accepts ascending and descending ranges; changes the playback timer unless stopped."
+    function GetSequenceCount: Integer; // @addr 0x00487260
+    function GetSequenceFrameSourceIndex(FrameInSequence: Integer): Integer; // @addr 0x004872CC @note "Does not validate the index."
+    procedure SetFrameDelay(FrameInSequence: Integer; DelayMs: Integer); // @addr 0x004872F4 @note "Does not validate the index."
+    function GetFrameDelay(FrameInSequence: Integer): Integer; // @addr 0x00487324 @note "Does not validate the index."
+    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x0048734C @note "Black pixels do not count as hits; composed playback may require an existing composition buffer."
+    procedure LoadAnimationProperties(Block: TBlockParEC); // @addr 0x0048796C
+    procedure SetOneCycleDuration(DurationMs: Integer); // @addr 0x00488010 @note "Enables StopAfterOneCycle; frame delays are rounded to milliseconds with a minimum of one."
+    procedure AdvanceAutoFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00488088
+    procedure PrimeImageCaches; // @addr 0x004893F4 @note "Skips the main GAI in FirstFrameOnly mode."
   end;
 
 var
-  GaiFrameHeap: Cardinal = 0; // @addr 0x0080B704
+  GaiFrameHeap: Cardinal = 0; // @addr 0x0080B6D4
 
-procedure LoadGaiFrameToGraphBuf(const Path: WideString; GraphBuf: TGraphBufGR; Seed: Cardinal); // @addr $498DD0
+procedure LoadGaiFrameToGraphBuf(const Path: WideString; GraphBuf: TGraphBufGR; Seed: Cardinal); // @addr $489460
 
 implementation
 
 uses GR_Sound, EC_Struct, Direct3D9, GR_DX, GR_gi, GR_Main, EC_Cache, EC_Str, EC_Mem, SysUtils, Windows, aMyFunction, GlobalsV;
 
 
-{ @routine $4962CC TgaiGI_Create }
+{ @routine $48695C TgaiGI_Create }
 constructor TgaiGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -108,9 +109,9 @@ begin
   TransparentColor := 0;
   SkipImageUpdateRect := False;
 end;
-{ @end $4962CC }
+{ @end $48695C }
 
-{ @routine $4963C0 TgaiGI_Destroy }
+{ @routine $486A50 TgaiGI_Destroy }
 destructor TgaiGI.Destroy;
 begin
   if CachedPlaybackGraphBuf <> nil then
@@ -133,16 +134,16 @@ begin
   ClearFrameSequence;
   inherited Destroy;
 end;
-{ @end $4963C0 }
+{ @end $486A50 }
 
-{ @routine $49644C TgaiGI_Clear }
+{ @routine $486ADC TgaiGI_Clear }
 procedure TgaiGI.Clear;
 begin
   inherited Clear;
 end;
-{ @end $49644C }
+{ @end $486ADC }
 
-{ @routine $496454 TgaiGI_SetImagePath }
+{ @routine $486AE4 TgaiGI_SetImagePath }
 procedure TgaiGI.SetImagePath(const ImagePath: WideString);
 begin
   SequenceFrame := 0;
@@ -155,16 +156,16 @@ begin
   Invalidate;
   MainImageCache.SetCacheKey(ImagePath);
 end;
-{ @end $496454 }
+{ @end $486AE4 }
 
-{ @routine $4964A8 TgaiGI_GetImagePath }
+{ @routine $486B38 TgaiGI_GetImagePath }
 function TgaiGI.GetImagePath: WideString;
 begin
   Result := MainImageCache.CacheKey;
 end;
-{ @end $4964A8 }
+{ @end $486B38 }
 
-{ @routine $4964C4 TgaiGI_SetFirstFrameImagePath }
+{ @routine $486B54 TgaiGI_SetFirstFrameImagePath }
 procedure TgaiGI.SetFirstFrameImagePath(const ImagePath: WideString);
 begin
   SequenceFrame := 0;
@@ -182,17 +183,17 @@ begin
   Invalidate;
   FirstFrameImageCache.SetCacheKey(ImagePath);
 end;
-{ @end $4964C4 }
+{ @end $486B54 }
 
-{ @routine $496544 TgaiGI_GetFirstFrameImagePath }
+{ @routine $486BD4 TgaiGI_GetFirstFrameImagePath }
 function TgaiGI.GetFirstFrameImagePath: WideString;
 begin
   if FirstFrameImageCache = nil then Result := ''
   else Result := FirstFrameImageCache.CacheKey;
 end;
-{ @end $496544 }
+{ @end $486BD4 }
 
-{ @routine $49656C TgaiGI_SetSequenceFrame }
+{ @routine $486BFC TgaiGI_SetSequenceFrame }
 procedure TgaiGI.SetSequenceFrame(FrameInSequence: Integer);
 begin
   SequenceFrame := FrameInSequence;
@@ -203,9 +204,9 @@ begin
   end;
   Invalidate;
 end;
-{ @end $49656C }
+{ @end $486BFC }
 
-{ @routine $496598 TgaiGI_SetFramePosition }
+{ @routine $486C28 TgaiGI_SetFramePosition }
 procedure TgaiGI.SetFramePosition(FrameInSequence: Integer; ForwardOnly: Boolean);
 begin
   if SequenceFrame = FrameInSequence then Exit;
@@ -215,9 +216,9 @@ begin
     SequenceFrame := 0;
   Invalidate;
 end;
-{ @end $496598 }
+{ @end $486C28 }
 
-{ @routine $4965DC TgaiGI_GetMainImageFrameCount }
+{ @routine $486C6C TgaiGI_GetMainImageFrameCount }
 function TgaiGI.GetMainImageFrameCount: Integer;
 var Image: TCGaiEC;
 begin
@@ -233,9 +234,9 @@ begin
     MainImageCache.Release;
   end;
 end;
-{ @end $4965DC }
+{ @end $486C6C }
 
-{ @routine $496648 TgaiGI_StopAutoPlayback }
+{ @routine $486CD8 TgaiGI_StopAutoPlayback }
 procedure TgaiGI.StopAutoPlayback;
 begin
   StopPlaybackRequested := True;
@@ -243,9 +244,9 @@ begin
   MessageLoop.CancelCallbackTimer(AutoFrameTimer);
   AutoFrameTimer := 0;
 end;
-{ @end $496648 }
+{ @end $486CD8 }
 
-{ @routine $496670 TgaiGI_RestartPlayback }
+{ @routine $486D00 TgaiGI_RestartPlayback }
 procedure TgaiGI.RestartPlayback;
 var Delay: Integer;
 begin
@@ -262,9 +263,9 @@ begin
   end;
   if (StartSoundName <> '') and (SequenceFrame = 0) then SoundManager.PlaySound(StartSoundName);
 end;
-{ @end $496670 }
+{ @end $486D00 }
 
-{ @routine $4966F8 TgaiGI_GetContentSize }
+{ @routine $486D88 TgaiGI_GetContentSize }
 function TgaiGI.GetContentSize: TPoint;
 var Image: TCGaiEC; First: TCGiEC;
 begin
@@ -293,9 +294,9 @@ begin
   end
   else Result := Classes.Point(0, 0);
 end;
-{ @end $4966F8 }
+{ @end $486D88 }
 
-{ @routine $4967E0 TgaiGI_GetContentOrigin }
+{ @routine $486E70 TgaiGI_GetContentOrigin }
 function TgaiGI.GetContentOrigin: TPoint;
 var Image: TCGaiEC; First: TCGiEC;
 begin
@@ -324,43 +325,43 @@ begin
   end
   else Result := Classes.Point(0, 0);
 end;
-{ @end $4967E0 }
+{ @end $486E70 }
 
-{ @routine $4968E0 TgaiGI_SetImageKindX }
+{ @routine $486F70 TgaiGI_SetImageKindX }
 procedure TgaiGI.SetImageKindX(Value: TImageKindXGI);
 begin
   if ImageKindX = Value then Exit;
   ImageKindX := Value;
   Invalidate;
 end;
-{ @end $4968E0 }
+{ @end $486F70 }
 
-{ @routine $4968F8 TgaiGI_SetImageKindY }
+{ @routine $486F88 TgaiGI_SetImageKindY }
 procedure TgaiGI.SetImageKindY(Value: TImageKindYGI);
 begin
   if ImageKindY = Value then Exit;
   ImageKindY := Value;
   Invalidate;
 end;
-{ @end $4968F8 }
+{ @end $486F88 }
 
-{ @routine $496910 TgaiGI_SetAlpha }
+{ @routine $486FA0 TgaiGI_SetAlpha }
 procedure TgaiGI.SetAlpha(Value: Byte);
 begin
   if Alpha = Value then Exit;
   Alpha := Value;
   Invalidate;
 end;
-{ @end $496910 }
+{ @end $486FA0 }
 
-{ @routine $496928 TgaiGI_SetSize }
+{ @routine $486FB8 TgaiGI_SetSize }
 procedure TgaiGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
 end;
-{ @end $496928 }
+{ @end $486FB8 }
 
-{ @routine $496940 TgaiGI_ClearFrameSequence }
+{ @routine $486FD0 TgaiGI_ClearFrameSequence }
 procedure TgaiGI.ClearFrameSequence;
 begin
   if SequenceFrameIndexTable <> nil then
@@ -376,9 +377,9 @@ begin
   SequenceFrame := 0;
   SequenceFrameCount := 0;
 end;
-{ @end $496940 }
+{ @end $486FD0 }
 
-{ @routine $496994 TgaiGI_LoadFrameSequenceFromText }
+{ @routine $487024 TgaiGI_LoadFrameSequenceFromText }
 procedure TgaiGI.LoadFrameSequenceFromText(const FrameSpec: WideString);
 var Part: WideString; Index, Count, Offset, RangeCount, Delay, First, Last, TimerDelay: Integer;
 begin
@@ -412,9 +413,9 @@ begin
     AutoFrameTimer := MessageLoop.ScheduleCallbackTimer(TimerDelay, TimerDelay, AdvanceAutoFrame);
   end;
 end;
-{ @end $496994 }
+{ @end $487024 }
 
-{ @routine $496BD0 TgaiGI_GetSequenceCount }
+{ @routine $487260 TgaiGI_GetSequenceCount }
 function TgaiGI.GetSequenceCount: Integer;
 var Image: TCGaiEC;
 begin
@@ -430,30 +431,30 @@ begin
     MainImageCache.Release;
   end;
 end;
-{ @end $496BD0 }
+{ @end $487260 }
 
-{ @routine $496C3C TgaiGI_GetSequenceFrameSourceIndex }
+{ @routine $4872CC TgaiGI_GetSequenceFrameSourceIndex }
 function TgaiGI.GetSequenceFrameSourceIndex(FrameInSequence: Integer): Integer;
 begin
   Result := ReadIntegerEC(AddPointerOffset(SequenceFrameIndexTable, FrameInSequence * SizeOf(Integer)));
 end;
-{ @end $496C3C }
+{ @end $4872CC }
 
-{ @routine $496C64 TgaiGI_SetFrameDelay }
+{ @routine $4872F4 TgaiGI_SetFrameDelay }
 procedure TgaiGI.SetFrameDelay(FrameInSequence, DelayMs: Integer);
 begin
   WriteInt32EC(AddPointerOffset(SequenceFrameDelayTable, FrameInSequence * SizeOf(Integer)), DelayMs);
 end;
-{ @end $496C64 }
+{ @end $4872F4 }
 
-{ @routine $496C94 TgaiGI_GetFrameDelay }
+{ @routine $487324 TgaiGI_GetFrameDelay }
 function TgaiGI.GetFrameDelay(FrameInSequence: Integer): Integer;
 begin
   Result := ReadIntegerEC(AddPointerOffset(SequenceFrameDelayTable, FrameInSequence * SizeOf(Integer)));
 end;
-{ @end $496C94 }
+{ @end $487324 }
 
-{ @routine $496CBC TgaiGI_HitTestPixel }
+{ @routine $48734C TgaiGI_HitTestPixel }
 function TgaiGI.HitTestPixel(Point: TPoint): Boolean;
 var Image: TCGaiEC; First: TCGiEC; Width, Height, Left, Right, X, Top, Bottom, Y: Integer; Pixel: Cardinal; Pixels: Pointer; Buffer: TGraphBufGR; Frame: TgiGR; Clip, Bounds, FirstBounds: TRect;
 begin
@@ -589,9 +590,9 @@ begin
   end;
   Result := Pixel <> 0;
 end;
-{ @end $496CBC }
+{ @end $48734C }
 
-{ @routine $4971DC TgaiGI_SetActive }
+{ @routine $48786C TgaiGI_SetActive }
 procedure TgaiGI.SetActive(Value: Boolean);
 begin
   if Active = Value then Exit;
@@ -618,9 +619,9 @@ begin
     inherited Invalidate;
   end;
 end;
-{ @end $4971DC }
+{ @end $48786C }
 
-{ @routine $497254 TgaiGI_OnDeactivate }
+{ @routine $4878E4 TgaiGI_OnDeactivate }
 procedure TgaiGI.OnDeactivate;
 begin
   if AutoFrameTimer <> 0 then
@@ -635,25 +636,25 @@ begin
   end;
   inherited OnDeactivate;
 end;
-{ @end $497254 }
+{ @end $4878E4 }
 
-{ @routine $497294 TgaiGI_LoadFromConfigPath }
+{ @routine $487924 TgaiGI_LoadFromConfigPath }
 procedure TgaiGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadAnimationProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $497294 }
+{ @end $487924 }
 
-{ @routine $4972C0 TgaiGI_LoadFromBlock }
+{ @routine $487950 TgaiGI_LoadFromBlock }
 procedure TgaiGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadAnimationProperties(Block);
 end;
-{ @end $4972C0 }
+{ @end $487950 }
 
-{ @routine $4972DC TgaiGI_LoadAnimationProperties }
+{ @routine $48796C TgaiGI_LoadAnimationProperties }
 procedure TgaiGI.LoadAnimationProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('Image') > 0 then MainImageCache.SetCacheKey(Block.GetParam('Image'));
@@ -680,9 +681,9 @@ begin
   end;
   end;
 end;
-{ @end $4972DC }
+{ @end $48796C }
 
-{ @routine $497764 TgaiGI_UpdateAutoGeometry }
+{ @routine $487DF4 TgaiGI_UpdateAutoGeometry }
 procedure TgaiGI.UpdateAutoGeometry;
 var Image: TCGaiEC;
 begin
@@ -712,9 +713,9 @@ begin
     end;
   end;
 end;
-{ @end $497764 }
+{ @end $487DF4 }
 
-{ @routine $497980 TgaiGI_SetOneCycleDuration }
+{ @routine $488010 TgaiGI_SetOneCycleDuration }
 procedure TgaiGI.SetOneCycleDuration(DurationMs: Integer);
 var Index, Delay: Integer;
 begin
@@ -725,9 +726,9 @@ begin
   for Index := 0 to SequenceFrameCount - 1 do
     WriteInt32EC(AddPointerOffset(SequenceFrameDelayTable, Index * SizeOf(Integer)), Delay);
 end;
-{ @end $497980 }
+{ @end $488010 }
 
-{ @routine $4979F8 TgaiGI_AdvanceAutoFrame }
+{ @routine $488088 TgaiGI_AdvanceAutoFrame }
 procedure TgaiGI.AdvanceAutoFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Wrapped: Boolean; Delay: Integer;
 begin
@@ -767,9 +768,9 @@ begin
   end;
   if Assigned(CycleCompleteCallback) then CycleCompleteCallback(Self);
 end;
-{ @end $4979F8 }
+{ @end $488088 }
 
-{ @routine $497B14 TgaiGI_Invalidate }
+{ @routine $4881A4 TgaiGI_Invalidate }
 procedure TgaiGI.Invalidate;
 var Image: TCGaiEC; First: TCGiEC; Width, Height, Left, Right, X, Top, Bottom, Y, FrameIndex, RectIndex, RectCount: Integer; Frame: TgiGR; Bounds, FirstBounds, Rect, Clip, FrameBounds: TRect;
 begin
@@ -892,16 +893,16 @@ begin
   end
   else inherited Invalidate;
 end;
-{ @end $497B14 }
+{ @end $4881A4 }
 
-{ @routine $498004 TgaiGI_SetHardwareMirrorHorizontal }
+{ @routine $488694 TgaiGI_SetHardwareMirrorHorizontal }
 procedure TgaiGI.SetHardwareMirrorHorizontal(Value: Boolean);
 begin
   HardwareMirrorHorizontal := Value;
 end;
-{ @end $498004 }
+{ @end $488694 }
 
-{ @routine $49800C TgaiGI_Draw }
+{ @routine $48869C TgaiGI_Draw }
 procedure TgaiGI.Draw(ClipRect: TRect);
 var Image: TCGaiEC; First: TCGiEC; Width, Height, Left, Right, X, Top, Bottom, Y, FrameIndex, FrameCount: Integer;
   Frame: TgiGR; Texture: IDirect3DTexture9; FrameOrigin: TPoint; Bounds, FirstBounds: TRect;
@@ -1199,9 +1200,9 @@ begin
     if First <> nil then FirstFrameImageCache.Release;
   end;
 end;
-{ @end $49800C }
+{ @end $48869C }
 
-{ @routine $498D64 TgaiGI_PrimeImageCaches }
+{ @routine $4893F4 TgaiGI_PrimeImageCaches }
 procedure TgaiGI.PrimeImageCaches;
 begin
   if (MainImageCache <> nil) and (not FirstFrameOnly) and (MainImageCache.CacheKey <> '') then
@@ -1215,16 +1216,16 @@ begin
     FirstFrameImageCache.Release;
   end;
 end;
-{ @end $498D64 }
+{ @end $4893F4 }
 
-{ @routine $498DC4 TgaiGI_QueueImageLoad }
+{ @routine $489454 TgaiGI_QueueImageLoad }
 procedure TgaiGI.QueueImageLoad(PendingLoads: TList);
 begin
   MainImageCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $498DC4 }
+{ @end $489454 }
 
-{ @routine $498DD0 LoadGaiFrameToGraphBuf }
+{ @routine $489460 LoadGaiFrameToGraphBuf }
 procedure LoadGaiFrameToGraphBuf(const Path: WideString; GraphBuf: TGraphBufGR; Seed: Cardinal);
 var
   Control: TCacheControlEC;
@@ -1244,6 +1245,6 @@ begin
   end;
   Control.Free;
 end;
-{ @end $498DD0 }
+{ @end $489460 }
 
 end.

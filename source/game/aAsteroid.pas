@@ -19,24 +19,24 @@ type
     GraphObject: TAsteroidSE; // @offset 0x34  Retained reference initialized by the Asteroid scene factory.
     FilmObject: TEFilmObj; // @offset 0x38  Borrowed from the film.
 
-    constructor Create; // @addr 0x00727F8C
-    destructor Destroy; override; // @addr 0x00727FE4
-    procedure Init(Star: TStar; const GraphKey: WideString); // @addr 0x00728018 @note "Requires an unassigned GraphObject."
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x0072806C
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x007280C8 @note "Caller sets CurrentStar. Requires an unassigned GraphObject."
-    procedure RespawnIfOutsideSystem; // @addr 0x007281F8
-    procedure PrepareTurnMovement(StartStepIndex: Integer; RecordFilm: Boolean); // @addr 0x00728228
-    procedure AdvanceOrbitStep(StepIndex: Integer; RecordFilm: Boolean); // @addr 0x00728278
-    procedure Respawn; // @addr 0x007282C0 @note "Keeps the ID and visual. May spawn another asteroid under the galaxy's special mode."
-    procedure SpawnSiblingAsteroidInCurrentStar; // @addr 0x0072855C @note "The new asteroid belongs to CurrentStar.Asteroids; it does not copy this asteroid's visual or motion."
-    procedure IntegrateMotion(TimeScale: Single); // @addr 0x00728760
-    procedure WritePredictedPositions(Positions: PPointF; Count: Integer); // @addr 0x00728898 @note "Writes Count future positions at TimeScale=1, excluding the current position, then restores the live motion state. Caller supplies Count * 8 bytes."
-    function GetDisplayName: WideString; // @addr 0x00728944
-    function GetInfoText: WideString; // @addr 0x00728A10
+    constructor Create; // @addr 0x0071878C
+    destructor Destroy; override; // @addr 0x007187E4
+    procedure Init(Star: TStar; const GraphKey: WideString); // @addr 0x00718818 @note "Requires an unassigned GraphObject."
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x0071886C
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x007188C8 @note "Caller sets CurrentStar. Requires an unassigned GraphObject."
+    procedure RespawnIfOutsideSystem; // @addr 0x007189F8
+    procedure PrepareTurnMovement(StartStepIndex: Integer; RecordFilm: Boolean); // @addr 0x00718A28
+    procedure AdvanceOrbitStep(StepIndex: Integer; RecordFilm: Boolean); // @addr 0x00718A78
+    procedure Respawn; // @addr 0x00718AC0 @note "Keeps the ID and visual. May spawn another asteroid under the galaxy's special mode."
+    procedure SpawnSiblingAsteroidInCurrentStar; // @addr 0x00718D5C @note "The new asteroid belongs to CurrentStar.Asteroids; it does not copy this asteroid's visual or motion."
+    procedure IntegrateMotion(TimeScale: Single); // @addr 0x00718F60
+    procedure WritePredictedPositions(Positions: PPointF; Count: Integer); // @addr 0x00719098 @note "Writes Count future positions at TimeScale=1, excluding the current position, then restores the live motion state. Caller supplies Count * 8 bytes."
+    function GetDisplayName: WideString; // @addr 0x00719144
+    function GetInfoText: WideString; // @addr 0x00719210
   end;
 
 const
-  AsteroidGravitationalConstant: Single = 6.672041391597716e-11; // @addr $810054
+  AsteroidGravitationalConstant: Single = 6.672041391597716e-11; // @addr $810024
 
 implementation
 
@@ -48,7 +48,7 @@ const
   AsteroidWorldScale = 5.9999999999999999993e-9;
   AsteroidInverseScaleSquared = 27777777777777777.78;
 
-{ @routine $727F8C TAsteroid_Create }
+{ @routine $71878C TAsteroid_Create }
 constructor TAsteroid.Create;
 begin
   inherited Create;
@@ -58,26 +58,26 @@ begin
     Inc(Galaxy.NextAsteroidId);
   end;
 end;
-{ @end $727F8C }
+{ @end $71878C }
 
-{ @routine $727FE4 TAsteroid_Destroy }
+{ @routine $7187E4 TAsteroid_Destroy }
 destructor TAsteroid.Destroy;
 begin
   if GraphObject <> nil then ReleaseSpaceObject(GraphObject);
   inherited Destroy;
 end;
-{ @end $727FE4 }
+{ @end $7187E4 }
 
-{ @routine $728018 TAsteroid_Init }
+{ @routine $718818 TAsteroid_Init }
 procedure TAsteroid.Init(Star: TStar; const GraphKey: WideString);
 begin
   CurrentStar := Star;
   RetainSpaceObject(GraphObject, CreateSpaceObjectByName('Asteroid', GraphKey, Classes.Point(0, 0)));
   Respawn;
 end;
-{ @end $728018 }
+{ @end $718818 }
 
-{ @routine $72806C TAsteroid_SaveToBuffer }
+{ @routine $71886C TAsteroid_SaveToBuffer }
 procedure TAsteroid.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddDWord(Id);
@@ -89,9 +89,9 @@ begin
   Buffer.AddSingle(Mass);
   Buffer.AddIntegerValue(MineralCount);
 end;
-{ @end $72806C }
+{ @end $71886C }
 
-{ @routine $7280C8 TAsteroid_LoadFromBuffer }
+{ @routine $7188C8 TAsteroid_LoadFromBuffer }
 procedure TAsteroid.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 begin
   Id := Buffer.GetUInt32;
@@ -108,16 +108,16 @@ begin
   Position.X := PhysicsPosition.X * AsteroidWorldScale;
   Position.Y := PhysicsPosition.Y * AsteroidWorldScale;
 end;
-{ @end $7280C8 }
+{ @end $7188C8 }
 
-{ @routine $7281F8 TAsteroid_RespawnIfOutsideSystem }
+{ @routine $7189F8 TAsteroid_RespawnIfOutsideSystem }
 procedure TAsteroid.RespawnIfOutsideSystem;
 begin
   if Position.X * Position.X + Position.Y * Position.Y > Sqr(CurrentStar.MapDiameter) then Respawn;
 end;
-{ @end $7281F8 }
+{ @end $7189F8 }
 
-{ @routine $728228 TAsteroid_PrepareTurnMovement }
+{ @routine $718A28 TAsteroid_PrepareTurnMovement }
 procedure TAsteroid.PrepareTurnMovement(StartStepIndex: Integer; RecordFilm: Boolean);
 begin
   if RecordFilm then
@@ -127,17 +127,17 @@ begin
     PrimaryFilm.AttachObject(StartStepIndex, FilmObject);
   end;
 end;
-{ @end $728228 }
+{ @end $718A28 }
 
-{ @routine $728278 TAsteroid_AdvanceOrbitStep }
+{ @routine $718A78 TAsteroid_AdvanceOrbitStep }
 procedure TAsteroid.AdvanceOrbitStep(StepIndex: Integer; RecordFilm: Boolean);
 begin
   IntegrateMotion(BaseMovementStepsPerTurn / CurrentStar.MovementStepCount);
   if RecordFilm then PrimaryFilm.SetObjectPosition(StepIndex, FilmObject, Position);
 end;
-{ @end $728278 }
+{ @end $718A78 }
 
-{ @routine $7282C0 TAsteroid_Respawn }
+{ @routine $718AC0 TAsteroid_Respawn }
 procedure TAsteroid.Respawn;
 var
   Angle, Radius, Speed, Reserved: Single; // Native reserves one additional scalar slot.
@@ -166,9 +166,9 @@ begin
         if (Galaxy.GodModEnabled = 2) and (NextRandomIntRange(0, 100, CurrentStar.RandomState) > 50) then
           SpawnSiblingAsteroidInCurrentStar;
 end;
-{ @end $7282C0 }
+{ @end $718AC0 }
 
-{ @routine $72855C TAsteroid_SpawnSiblingAsteroidInCurrentStar }
+{ @routine $718D5C TAsteroid_SpawnSiblingAsteroidInCurrentStar }
 procedure TAsteroid.SpawnSiblingAsteroidInCurrentStar;
 var
   Asteroid: TAsteroid;
@@ -186,9 +186,9 @@ begin
   else Asteroid.Init(CurrentStar, 'Asteroid.' + Text + IntToWideString(Variant));
   CurrentStar.Asteroids.Add(Asteroid);
 end;
-{ @end $72855C }
+{ @end $718D5C }
 
-{ @routine $728760 TAsteroid_IntegrateMotion }
+{ @routine $718F60 TAsteroid_IntegrateMotion }
 procedure TAsteroid.IntegrateMotion(TimeScale: Single);
 var
   ForceY, ForceX, DeltaY, DeltaX, AccelY, AccelX, InverseDistance, Force, DistanceSquared: Single;
@@ -210,9 +210,9 @@ begin
   Position.X := PhysicsPosition.X * AsteroidWorldScale;
   Position.Y := PhysicsPosition.Y * AsteroidWorldScale;
 end;
-{ @end $728760 }
+{ @end $718F60 }
 
-{ @routine $728898 TAsteroid_WritePredictedPositions }
+{ @routine $719098 TAsteroid_WritePredictedPositions }
 procedure TAsteroid.WritePredictedPositions(Positions: PPointF; Count: Integer);
 var
   SavedPosition, SavedPhysicsPosition, SavedVelocity: TPointF;
@@ -233,17 +233,17 @@ begin
   PhysicsPosition := SavedPhysicsPosition;
   Velocity := SavedVelocity;
 end;
-{ @end $728898 }
+{ @end $719098 }
 
-{ @routine $728944 TAsteroid_GetDisplayName }
+{ @routine $719144 TAsteroid_GetDisplayName }
 function TAsteroid.GetDisplayName: WideString;
 begin
   Result := LocalizedText('Asteroid.Name');
   ReplaceTextToken(Result, '<Number>', IntToWideString(Id), TextHighlightColorTag);
 end;
-{ @end $728944 }
+{ @end $719144 }
 
-{ @routine $728A10 TAsteroid_GetInfoText }
+{ @routine $719210 TAsteroid_GetInfoText }
 function TAsteroid.GetInfoText: WideString;
 var Speed: Single;
 begin
@@ -254,6 +254,6 @@ begin
   ReplaceTextToken(Result, '<Speed>', IntToWideString(Round(Speed)), TextHighlightColorTag);
   ReplaceTextToken(Result, '<Count>', IntToWideString(MineralCount), TextHighlightColorTag);
 end;
-{ @end $728A10 }
+{ @end $719210 }
 
 end.

@@ -1,5 +1,5 @@
 unit ab_Item;
-// TabItem VMT at $664944; original source-unit boundary unresolved.
+// TabItem VMT at $655130; original source-unit boundary unresolved.
 
 interface
 
@@ -13,28 +13,28 @@ type
     HiddenBonus: Boolean; // @offset $B8  Uses the unknown-bonus image.
     Visual: TContainerSE; // @offset $BC
     SpawnZone: PabZone; // @offset $C0
-    constructor Create; // @addr $6649AC
-    destructor Destroy; override; // @addr $664A30
-    procedure SetItem(Value: TItem); // @addr $664AC8
-    procedure SetBonus(Kind: Integer; Hidden: Boolean; Zone: PabZone); // @addr $664ADC
-    procedure AttachVisual; // @addr $664C18
-    procedure DetachVisual; // @addr $664C60
-    procedure UpdateState; override; // @addr $664C90
-    procedure Advance; override; // @addr $664C98
-    procedure UpdateVisuals; override; // @addr $664CA0
+    procedure UpdateState; override; // @addr $65547C
+    procedure Advance; override; // @addr $655484
+    procedure UpdateVisuals; override; // @addr $65548C
+    constructor Create; // @addr $655198
+    destructor Destroy; override; // @addr $65521C
+    procedure SetItem(Value: TItem); // @addr $6552B4
+    procedure SetBonus(Kind: Integer; Hidden: Boolean; Zone: PabZone); // @addr $6552C8
+    procedure AttachVisual; // @addr $655404
+    procedure DetachVisual; // @addr $65544C
   end;
 
-procedure ab_Item_Update; // @addr $664DC0
-procedure ab_Item_Drop(Origin: TabObject; Item: TItem; MinDistance, MaxDistance: Integer); // @addr $66517C
-function ab_Item_FindNearestBonus(Origin: PabZone): TabItem; // @addr $665274
-function ab_Item_FindBonusRoute(Origin: PabZone; var Zone: PabZone): TabItem; // @addr $66531C
-function ab_Item_FindRepairRoute(Origin: PabZone; var Zone: PabZone): TabItem; // @addr $665404
+procedure ab_Item_Update; // @addr $6555AC
+procedure ab_Item_Drop(Origin: TabObject; Item: TItem; MinDistance: Integer; MaxDistance: Integer); // @addr $655968
+function ab_Item_FindNearestBonus(Origin: PabZone): TabItem; // @addr $655A60
+function ab_Item_FindBonusRoute(Origin: PabZone; var Zone: PabZone): TabItem; // @addr $655B08
+function ab_Item_FindRepairRoute(Origin: PabZone; var Zone: PabZone): TabItem; // @addr $655BF0
 
 implementation
 
 uses Windows, Classes, SysUtils, EC_Struct, GI_Tail, ab_Global, SE_Process, ab_MainForm, ab_ShipAI, aMyFunction, ab_Ship, aShip, aPlayer, GR_Main, GR_Sound, Globals, GlobalsV;
 
-{ @routine $6649AC TabItem_Create }
+{ @routine $655198 TabItem_Create }
 constructor TabItem.Create;
 begin
   inherited Create;
@@ -49,9 +49,9 @@ begin
   CollisionRadius := 0;
   Collidable := False;
 end;
-{ @end $6649AC }
+{ @end $655198 }
 
-{ @routine $664A30 TabItem_Destroy }
+{ @routine $65521C TabItem_Destroy }
 destructor TabItem.Destroy;
 var
   Obj: TabObject;
@@ -75,17 +75,17 @@ begin
   if Visual <> nil then ReleaseSpaceObject(Visual);
   inherited Destroy;
 end;
-{ @end $664A30 }
+{ @end $65521C }
 
-{ @routine $664AC8 TabItem_SetItem }
+{ @routine $6552B4 TabItem_SetItem }
 procedure TabItem.SetItem(Value: TItem);
 begin
   BonusKind := -1;
   Item := Value;
 end;
-{ @end $664AC8 }
+{ @end $6552B4 }
 
-{ @routine $664ADC TabItem_SetBonus }
+{ @routine $6552C8 TabItem_SetBonus }
 procedure TabItem.SetBonus(Kind: Integer; Hidden: Boolean; Zone: PabZone);
 begin
   BonusKind := Kind;
@@ -94,9 +94,9 @@ begin
   if HiddenBonus then RetainSpaceObject(Visual, CreateSpaceObjectByName('Container', 'ItemAB.Unknown', Classes.Point(0, 0)))
   else RetainSpaceObject(Visual, CreateSpaceObjectByName('Container', 'ItemAB.' + IntToStr(Kind), Classes.Point(0, 0)));
 end;
-{ @end $664ADC }
+{ @end $6552C8 }
 
-{ @routine $664C18 TabItem_AttachVisual }
+{ @routine $655404 TabItem_AttachVisual }
 procedure TabItem.AttachVisual;
 begin
   if Item <> nil then
@@ -106,9 +106,9 @@ begin
   end;
   if Visual <> nil then Visual.AttachToSpace(ArcadeSpaceProcess.Space);
 end;
-{ @end $664C18 }
+{ @end $655404 }
 
-{ @routine $664C60 TabItem_DetachVisual }
+{ @routine $65544C TabItem_DetachVisual }
 procedure TabItem.DetachVisual;
 begin
   if Item <> nil then
@@ -118,23 +118,23 @@ begin
   end;
   if Visual <> nil then Visual.DetachFromSpace;
 end;
-{ @end $664C60 }
+{ @end $65544C }
 
-{ @routine $664C90 TabItem_UpdateState }
+{ @routine $65547C TabItem_UpdateState }
 procedure TabItem.UpdateState;
 begin
   inherited UpdateState;
 end;
-{ @end $664C90 }
+{ @end $65547C }
 
-{ @routine $664C98 TabItem_Advance }
+{ @routine $655484 TabItem_Advance }
 procedure TabItem.Advance;
 begin
   inherited Advance;
 end;
-{ @end $664C98 }
+{ @end $655484 }
 
-{ @routine $664CA0 TabItem_UpdateVisuals }
+{ @routine $65548C TabItem_UpdateVisuals }
 procedure TabItem.UpdateVisuals;
 var
   Position: TVector3D;
@@ -163,9 +163,9 @@ begin
     end;
   end;
 end;
-{ @end $664CA0 }
+{ @end $65548C }
 
-{ @routine $664DC0 ab_Item_Update }
+{ @routine $6555AC ab_Item_Update }
 procedure ab_Item_Update;
 var
   Zone: PabZone;
@@ -254,9 +254,9 @@ begin
     end;
   end;
 end;
-{ @end $664DC0 }
+{ @end $6555AC }
 
-{ @routine $66517C ab_Item_Drop }
+{ @routine $655968 ab_Item_Drop }
 procedure ab_Item_Drop(Origin: TabObject; Item: TItem; MinDistance, MaxDistance: Integer);
 var
   Dropped: TabItem;
@@ -285,9 +285,9 @@ begin
   ab_Object_Add(Dropped);
   Dropped.AttachVisual;
 end;
-{ @end $66517C }
+{ @end $655968 }
 
-{ @routine $665274 ab_Item_FindNearestBonus }
+{ @routine $655A60 ab_Item_FindNearestBonus }
 function ab_Item_FindNearestBonus(Origin: PabZone): TabItem;
 var
   Obj: TabItem;
@@ -314,9 +314,9 @@ begin
     Obj := TabItem(Obj.Next);
   end;
 end;
-{ @end $665274 }
+{ @end $655A60 }
 
-{ @routine $66531C ab_Item_FindBonusRoute }
+{ @routine $655B08 ab_Item_FindBonusRoute }
 function ab_Item_FindBonusRoute(Origin: PabZone; var Zone: PabZone): TabItem;
 var
   Obj: TabObject;
@@ -350,9 +350,9 @@ begin
     Obj := Obj.Next;
   end;
 end;
-{ @end $66531C }
+{ @end $655B08 }
 
-{ @routine $665404 ab_Item_FindRepairRoute }
+{ @routine $655BF0 ab_Item_FindRepairRoute }
 function ab_Item_FindRepairRoute(Origin: PabZone; var Zone: PabZone): TabItem;
 var
   Obj: TabObject;
@@ -383,6 +383,6 @@ begin
     Obj := Obj.Next;
   end;
 end;
-{ @end $665404 }
+{ @end $655BF0 }
 
 end.

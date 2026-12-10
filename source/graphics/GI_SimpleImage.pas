@@ -5,7 +5,7 @@ interface
 uses Classes, EC_BlockPar, EC_CacheBitmap, GI_Main, GI_MessageLoop, Types;
 
 type
-  TSimpleImageGI = class(TObjectGI) // @size 0x128 @methodorder source
+  TSimpleImageGI = class(TObjectGI) // @size 0x128
   public
     ImageCache: TCBitmapControlEC; // @offset 0x120
     ImageKindX: TImageKindXGI; // @offset 0x124
@@ -13,22 +13,22 @@ type
     HalfAlphaValue: Boolean; // @offset 0x126
     SourceRGBA: Boolean; // @offset 0x127
 
-    constructor Create(Owner: TObjectGI); // @addr 0x00492578
-    destructor Destroy; override; // @addr 0x004925F0
-    procedure Clear; override; // @addr 0x00492628 @note "Preserves the cache control and its key."
-    procedure SetImagePath(const ImagePath: WideString); // @addr 0x0049264C @note "The RGBA key suffix enables SourceRGBA; keys shorter than four characters preserve the previous flag."
+    constructor Create(Owner: TObjectGI); // @addr 0x00482C08
+    destructor Destroy; override; // @addr 0x00482C80
+    procedure Clear; override; // @addr 0x00482CB8 @note "Preserves the cache control and its key."
+    procedure SetImagePath(const ImagePath: WideString); // @addr 0x00482CDC @note "The RGBA key suffix enables SourceRGBA; keys shorter than four characters preserve the previous flag."
     property Image: WideString write SetImagePath;
-    function GetContentSize: TPoint; // @addr 0x004926F0
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x00492754
+    function GetContentSize: TPoint; // @addr 0x00482D80
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x00482DE4
     property KindX: TImageKindXGI read ImageKindX write SetImageKindX;
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x00492774
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x00482E04
     property KindY: TImageKindYGI read ImageKindY write SetImageKindY;
-    procedure SetHalfAlpha(Value: Boolean); // @addr 0x00492794
+    procedure SetHalfAlpha(Value: Boolean); // @addr 0x00482E24
     property HalfAlpha: Boolean read HalfAlphaValue write SetHalfAlpha;
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004927B4 @note "Image is optional."
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00492A54 @note "Requires Image; does not update SourceRGBA from the key suffix."
-    procedure Draw(ClipRect: TRect); override; // @addr 0x00492CD4 @note "CenterFill is unimplemented on both axes."
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00492FD4
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00482E44 @note "Image is optional."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004830E4 @note "Requires Image; does not update SourceRGBA from the key suffix."
+    procedure Draw(ClipRect: TRect); override; // @addr 0x00483364 @note "CenterFill is unimplemented on both axes."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00483664
   end;
 
 implementation
@@ -36,7 +36,7 @@ implementation
 uses EC_Str, EC_Mem, GlobalsV, GR_Main, GR_DX, SysUtils;
 
 
-{ @routine $492578 TSimpleImageGI_Create }
+{ @routine $482C08 TSimpleImageGI_Create }
 constructor TSimpleImageGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -46,18 +46,18 @@ begin
   ImageKindY := image_y_center;
   HalfAlphaValue := False;
 end;
-{ @end $492578 }
+{ @end $482C08 }
 
-{ @routine $4925F0 TSimpleImageGI_Destroy }
+{ @routine $482C80 TSimpleImageGI_Destroy }
 destructor TSimpleImageGI.Destroy;
 begin
   ImageCache.Free;
   ImageCache := nil;
   inherited Destroy;
 end;
-{ @end $4925F0 }
+{ @end $482C80 }
 
-{ @routine $492628 TSimpleImageGI_Clear }
+{ @routine $482CB8 TSimpleImageGI_Clear }
 procedure TSimpleImageGI.Clear;
 begin
   ImageKindX := image_x_center;
@@ -66,18 +66,18 @@ begin
   SourceRGBA := False;
   inherited Clear;
 end;
-{ @end $492628 }
+{ @end $482CB8 }
 
-{ @routine $49264C TSimpleImageGI_SetImagePath }
+{ @routine $482CDC TSimpleImageGI_SetImagePath }
 procedure TSimpleImageGI.SetImagePath(const ImagePath: WideString);
 begin
   Invalidate;
   ImageCache.SetCacheKey(ImagePath);
   if Length(ImagePath) >= 4 then SourceRGBA := Copy(ImagePath, Length(ImagePath) - 4 + 1, 4) = 'RGBA';
 end;
-{ @end $49264C }
+{ @end $482CDC }
 
-{ @routine $4926F0 TSimpleImageGI_GetContentSize }
+{ @routine $482D80 TSimpleImageGI_GetContentSize }
 function TSimpleImageGI.GetContentSize: TPoint;
 var Bitmap: TCBitmapEC;
 begin
@@ -88,36 +88,36 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $4926F0 }
+{ @end $482D80 }
 
-{ @routine $492754 TSimpleImageGI_SetImageKindX }
+{ @routine $482DE4 TSimpleImageGI_SetImageKindX }
 procedure TSimpleImageGI.SetImageKindX(Value: TImageKindXGI);
 begin
   if ImageKindX = Value then Exit;
   ImageKindX := Value;
   Invalidate;
 end;
-{ @end $492754 }
+{ @end $482DE4 }
 
-{ @routine $492774 TSimpleImageGI_SetImageKindY }
+{ @routine $482E04 TSimpleImageGI_SetImageKindY }
 procedure TSimpleImageGI.SetImageKindY(Value: TImageKindYGI);
 begin
   if ImageKindY = Value then Exit;
   ImageKindY := Value;
   Invalidate;
 end;
-{ @end $492774 }
+{ @end $482E04 }
 
-{ @routine $492794 TSimpleImageGI_SetHalfAlpha }
+{ @routine $482E24 TSimpleImageGI_SetHalfAlpha }
 procedure TSimpleImageGI.SetHalfAlpha(Value: Boolean);
 begin
   if HalfAlphaValue = Value then Exit;
   HalfAlphaValue := Value;
   Invalidate;
 end;
-{ @end $492794 }
+{ @end $482E24 }
 
-{ @routine $4927B4 TSimpleImageGI_LoadFromConfigPath }
+{ @routine $482E44 TSimpleImageGI_LoadFromConfigPath }
 procedure TSimpleImageGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC; Bitmap: TCBitmapEC; Text: WideString;
 begin
@@ -142,9 +142,9 @@ begin
   if Block.CountParams('KindY') > 0 then KindY := ParseImageKindYName(Block.GetParam('KindY'));
   if Block.CountParams('HalfAlpha') > 0 then HalfAlpha := ParseEnabledNameGI(Block.GetParam('HalfAlpha'));
 end;
-{ @end $4927B4 }
+{ @end $482E44 }
 
-{ @routine $492A54 TSimpleImageGI_LoadFromBlock }
+{ @routine $4830E4 TSimpleImageGI_LoadFromBlock }
 procedure TSimpleImageGI.LoadFromBlock(Block: TBlockParEC);
 var Bitmap: TCBitmapEC; Text: WideString;
 begin
@@ -165,9 +165,9 @@ begin
   if Block.CountParams('KindY') > 0 then KindY := ParseImageKindYName(Block.GetParam('KindY'));
   if Block.CountParams('HalfAlpha') > 0 then HalfAlpha := ParseEnabledNameGI(Block.GetParam('HalfAlpha'));
 end;
-{ @end $492A54 }
+{ @end $4830E4 }
 
-{ @routine $492CD4 TSimpleImageGI_Draw }
+{ @routine $483364 TSimpleImageGI_Draw }
 procedure TSimpleImageGI.Draw(ClipRect: TRect);
 var Bitmap: TCBitmapEC; Width, Height, Left, Right, X, Top, Bottom, Y: Integer;
 begin
@@ -275,13 +275,13 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $492CD4 }
+{ @end $483364 }
 
-{ @routine $492FD4 TSimpleImageGI_QueueImageLoad }
+{ @routine $483664 TSimpleImageGI_QueueImageLoad }
 procedure TSimpleImageGI.QueueImageLoad(PendingLoads: TList);
 begin
   ImageCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $492FD4 }
+{ @end $483664 }
 
 end.

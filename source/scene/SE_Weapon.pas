@@ -37,22 +37,21 @@ type
     AnimationCountdown: Integer; // @offset $38
     BeforeEnd: Boolean; // @offset $3C
 
-    constructor Create(AEffectIndex: Integer; AOwner: TObjectGI); // @addr $78A99C
-    destructor Destroy; override; // @addr $78AB1C
-    procedure Clear; // @addr $78AB3C
-    function AddItem: PWeaponEffectItem; // @addr $78AB58
-    procedure RemoveItem(Item: PWeaponEffectItem); // @addr $78ABC4
-    procedure AddTargetEffect(Index: Integer); // @addr $78AC1C
-    procedure AddSourceEffect(Index: Integer); // @addr $78B030
-    procedure Start; // @addr $78B444
-    procedure Advance; // @addr $78B590
-    procedure AnimationComplete(Sender: TObjectGI); // @addr $78B6DC
-    function IsFinished: Boolean; // @addr $78B6E8
-    procedure SetSourcePoint(Point: TPointF); // @addr $78B6F4
-    procedure SetTargetPoint(Point: TPointF); // @addr $78B7A0
+    constructor Create(AEffectIndex: Integer; AOwner: TObjectGI); // @addr $77B23C
+    destructor Destroy; override; // @addr $77B3BC
+    procedure Clear; // @addr $77B3DC
+    function AddItem: PWeaponEffectItem; // @addr $77B3F8
+    procedure RemoveItem(Item: PWeaponEffectItem); // @addr $77B464
+    procedure AddTargetEffect(Index: Integer); // @addr $77B4BC
+    procedure AddSourceEffect(Index: Integer); // @addr $77B8D0
+    procedure Start; // @addr $77BCE4
+    procedure Advance; // @addr $77BE30
+    procedure AnimationComplete(Sender: TObjectGI); // @addr $77BF7C
+    function IsFinished: Boolean; // @addr $77BF88
+    procedure SetSourcePoint(Point: TPointF); // @addr $77BF94
+    procedure SetTargetPoint(Point: TPointF); // @addr $77C040
   end;
-
-  TWeaponSE = class(TObjectSE) // @size 0xD4 @methodorder source
+  TWeaponSE = class(TObjectSE) // @size 0xD4
   public
     ShotSoundPath: WideString; // @offset $4C
     HitSoundPath: WideString; // @offset $50
@@ -79,34 +78,31 @@ type
     DestructionAlpha: Single; // @offset $B8
     DestructionAlphaStep: Single; // @offset $BC
     DamageLabelPoint: TPointF; // @offset $C0
+    GapC8: array[0..0] of Byte; { @offset 200 }
     ProjectileFinished: Boolean; // @offset $C9
     StepIndex: Integer; // @offset $CC
     ShotVisual: Integer; // @offset $D0
-    destructor Destroy; override; // @addr $787FA8
-    function GetTargetPoint: TPointF; // @addr $789F5C
-    function GetSourcePoint: TPointF; // @addr $789FD4
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $78A7C8
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $787FEC
-    procedure DetachFromSpace; override; // @addr $789E50
-    procedure Advance; override; // @addr $78A054
-    procedure SetHit(Color, Damage: Integer; Destroyed, PlaySound: Boolean); // @addr $789F24
-    procedure SetEndpoints(Source, Target: TObjectSE); // @addr $789F40 Retains both scene references.
-    constructor Create(const GraphKey: WideString; UnusedPosition: TPoint; ShotVisual, Variant: Integer); // @addr 0x00787E54 @note "Stores visual/variant and appends them to GraphKey. Position is passed through the base constructor."
+    destructor Destroy; override; // @addr $778848
+    function GetTargetPoint: TPointF; // @addr $77A7FC
+    function GetSourcePoint: TPointF; // @addr $77A874
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $77B068
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $77888C
+    procedure DetachFromSpace; override; // @addr $77A6F0
+    procedure Advance; override; // @addr $77A8F4
+    procedure SetHit(Color: Integer; Damage: Integer; Destroyed: Boolean; PlaySound: Boolean); // @addr $77A7C4
+    procedure SetEndpoints(Source: TObjectSE; Target: TObjectSE); // @addr $77A7E0 Retains both scene references.
+    constructor Create(const GraphKey: WideString; UnusedPosition: TPoint; ShotVisual: Integer; Variant: Integer); // @addr 0x007786F4 @note "Stores visual/variant and appends them to GraphKey. Position is passed through the base constructor."
   end;
 
 // The owner-color helper's original unit ownership is unresolved.
 
-procedure InitializeWeaponVisualResources; // @addr $78B84C
+procedure InitializeWeaponVisualResources; // @addr $77C0EC
 
 implementation
 
-uses Classes, Math, SysUtils, EC_Str, aMyFunction, GI_Main, GR_Main, Globals, GlobalsV, GR_Sound, SE_Ship2, SE_Ruins,
-  GI_PSWeapon01Laser, GI_PSWeapon02FragCannon, GI_PSWeapon03Lezka, GI_PSWeapon05Treton, GI_PSWeapon06Phaser,
-  GI_PSWeapon07Blaster, GI_PSWeapon08ECutter, GI_PSWeapon09MResonator, GI_PSWeapon10AVision, GI_PSWeapon11Desintegrator,
-  GI_PSWeapon12Turbogravir, GI_PSWeapon13IMHO, GI_PSWeapon14Vertix, GI_PSWeapon16Esodafer, GI_PSWeapon17Kafacitor,
-  GI_PSMissileHit, GI_RadialEffect, GI_PDTurretWeapon, GI_PSEyes;
+uses Classes, Math, SysUtils, EC_Str, aMyFunction, GI_Main, GR_Main, Globals, GlobalsV, GR_Sound, SE_Ship2, SE_Ruins, GI_PSWeapon01Laser, GI_PSWeapon02FragCannon, GI_PSWeapon03Lezka, GI_PSWeapon05Treton, GI_PSWeapon06Phaser, GI_PSWeapon07Blaster, GI_PSWeapon08ECutter, GI_PSWeapon09MResonator, GI_PSWeapon10AVision, GI_PSWeapon11Desintegrator, GI_PSWeapon12Turbogravir, GI_PSWeapon13IMHO, GI_PSWeapon14Vertix, GI_PSWeapon16Esodafer, GI_PSWeapon17Kafacitor, GI_PSMissileHit, GI_RadialEffect, GI_PDTurretWeapon, GI_PSEyes;
 
-{ @routine $787E54 TWeaponSE_Create }
+{ @routine $7786F4 TWeaponSE_Create }
 constructor TWeaponSE.Create(const GraphKey: WideString; UnusedPosition: TPoint; ShotVisual, Variant: Integer);
 begin
   Self.ShotVisual := ShotVisual;
@@ -117,18 +113,18 @@ begin
   else if ShotVisual > 0 then
     Self.GraphKey := Self.GraphKey + ',' + IntToStr(ShotVisual);
 end;
-{ @end $787E54 }
+{ @end $7786F4 }
 
-{ @routine $787FA8 TWeaponSE_Destroy }
+{ @routine $778848 TWeaponSE_Destroy }
 destructor TWeaponSE.Destroy;
 begin
   if SourceObject <> nil then ReleaseSpaceObject(SourceObject);
   if TargetObject <> nil then ReleaseSpaceObject(TargetObject);
   inherited Destroy;
 end;
-{ @end $787FA8 }
+{ @end $778848 }
 
-{ @routine $787FEC TWeaponSE_AttachToSpace }
+{ @routine $77888C TWeaponSE_AttachToSpace }
 procedure TWeaponSE.AttachToSpace(ASpace: TSpaceSE);
 var
   Distance, Angle: Single;
@@ -528,9 +524,9 @@ begin
   end;
   StepIndex := 0;
 end;
-{ @end $787FEC }
+{ @end $77888C }
 
-{ @routine $789E50 TWeaponSE_DetachFromSpace }
+{ @routine $77A6F0 TWeaponSE_DetachFromSpace }
 procedure TWeaponSE.DetachFromSpace;
 var
   Index: Integer;
@@ -575,9 +571,9 @@ begin
     end;
   inherited DetachFromSpace;
 end;
-{ @end $789E50 }
+{ @end $77A6F0 }
 
-{ @routine $789F24 TWeaponSE_SetHit }
+{ @routine $77A7C4 TWeaponSE_SetHit }
 procedure TWeaponSE.SetHit(Color, Damage: Integer; Destroyed, PlaySound: Boolean);
 begin
   HitColor := Color;
@@ -585,17 +581,17 @@ begin
   TargetDestroyed := Destroyed;
   PlayShotSound := PlaySound;
 end;
-{ @end $789F24 }
+{ @end $77A7C4 }
 
-{ @routine $789F40 TWeaponSE_SetEndpoints }
+{ @routine $77A7E0 TWeaponSE_SetEndpoints }
 procedure TWeaponSE.SetEndpoints(Source, Target: TObjectSE);
 begin
   RetainSpaceObject(SourceObject, Source);
   RetainSpaceObject(TargetObject, Target);
 end;
-{ @end $789F40 }
+{ @end $77A7E0 }
 
-{ @routine $789F5C TWeaponSE_GetTargetPoint }
+{ @routine $77A7FC TWeaponSE_GetTargetPoint }
 function TWeaponSE.GetTargetPoint: TPointF;
 begin
   if TargetObject = nil then Result := Position
@@ -604,9 +600,9 @@ begin
       (Cardinal(TargetObject) + Cardinal(SourceObject) + Cardinal(Self)) shr 2)
   else Result := TargetObject.Position;
 end;
-{ @end $789F5C }
+{ @end $77A7FC }
 
-{ @routine $789FD4 TWeaponSE_GetSourcePoint }
+{ @routine $77A874 TWeaponSE_GetSourcePoint }
 function TWeaponSE.GetSourcePoint: TPointF;
 begin
   if SourceObject = nil then Result := Position
@@ -618,9 +614,9 @@ begin
       (Cardinal(TargetObject) + Cardinal(SourceObject) + Cardinal(Self)) shr 2)
   else Result := SourceObject.Position;
 end;
-{ @end $789FD4 }
+{ @end $77A874 }
 
-{ @routine $78A054 TWeaponSE_Advance }
+{ @routine $77A8F4 TWeaponSE_Advance }
 procedure TWeaponSE.Advance;
 var
   Index: Integer;
@@ -806,15 +802,15 @@ begin
   end;
   Inc(StepIndex);
 end;
-{ @end $78A054 }
+{ @end $77A8F4 }
 
-{ @routine $78A7C8 TWeaponSE_LoadTemplate }
+{ @routine $77B068 TWeaponSE_LoadTemplate }
 procedure TWeaponSE.LoadTemplate(Block: TBlockParEC);
 var
   PaletteBlock, Palettes: TBlockParEC;
 
-  // @nested $78A72C GetWeaponTemplateParam
-  function GetWeaponTemplateParam(Name: WideString): WideString; // @addr $78A72C @calls "0x0078A871,0x0078A88B"
+  // @nested $77AFCC GetWeaponTemplateParam
+  function GetWeaponTemplateParam(Name: WideString): WideString; // @addr $77AFCC @calls "0x0077B111,0x0077B12B"
   begin
     if (PaletteBlock <> nil) and (PaletteBlock.CountParams(Name) > 0) then
       Result := PaletteBlock.GetParam(Name)
@@ -839,9 +835,9 @@ begin
   else if Block.CountParams('PosZ') > 0 then
     DepthExpression := Block.GetParam('PosZ');
 end;
-{ @end $78A7C8 }
+{ @end $77B068 }
 
-{ @routine $78A99C TWeaponEffect_Create }
+{ @routine $77B23C TWeaponEffect_Create }
 constructor TWeaponEffect.Create(AEffectIndex: Integer; AOwner: TObjectGI);
 var
   Block: TBlockParEC;
@@ -860,23 +856,23 @@ begin
     BeforeEnd := ParseEnabledNameGI(Block.GetParam('BeforeEnd'))
   else BeforeEnd := True;
 end;
-{ @end $78A99C }
+{ @end $77B23C }
 
-{ @routine $78AB1C TWeaponEffect_Destroy }
+{ @routine $77B3BC TWeaponEffect_Destroy }
 destructor TWeaponEffect.Destroy;
 begin
   Clear;
 end;
-{ @end $78AB1C }
+{ @end $77B3BC }
 
-{ @routine $78AB3C TWeaponEffect_Clear }
+{ @routine $77B3DC TWeaponEffect_Clear }
 procedure TWeaponEffect.Clear;
 begin
   while FirstItem <> nil do RemoveItem(FirstItem);
 end;
-{ @end $78AB3C }
+{ @end $77B3DC }
 
-{ @routine $78AB58 TWeaponEffect_AddItem }
+{ @routine $77B3F8 TWeaponEffect_AddItem }
 function TWeaponEffect.AddItem: PWeaponEffectItem;
 var
   Item: PWeaponEffectItem;
@@ -895,9 +891,9 @@ begin
   Item.Acceleration := 0;
   Result := Item;
 end;
-{ @end $78AB58 }
+{ @end $77B3F8 }
 
-{ @routine $78ABC4 TWeaponEffect_RemoveItem }
+{ @routine $77B464 TWeaponEffect_RemoveItem }
 procedure TWeaponEffect.RemoveItem(Item: PWeaponEffectItem);
 begin
   if Item = nil then Exit;
@@ -912,9 +908,9 @@ begin
   if FirstItem = Item then FirstItem := Item.Next;
   Dispose(Item);
 end;
-{ @end $78ABC4 }
+{ @end $77B464 }
 
-{ @routine $78AC1C TWeaponEffect_AddTargetEffect }
+{ @routine $77B4BC TWeaponEffect_AddTargetEffect }
 procedure TWeaponEffect.AddTargetEffect(Index: Integer);
 var
   Block: TBlockParEC;
@@ -955,9 +951,9 @@ begin
   if Item.AutoAnimation and not Item.LoopAnimation then
     Item.Image.CycleCompleteCallback := AnimationComplete;
 end;
-{ @end $78AC1C }
+{ @end $77B4BC }
 
-{ @routine $78B030 TWeaponEffect_AddSourceEffect }
+{ @routine $77B8D0 TWeaponEffect_AddSourceEffect }
 procedure TWeaponEffect.AddSourceEffect(Index: Integer);
 var
   Block: TBlockParEC;
@@ -998,9 +994,9 @@ begin
   if Item.AutoAnimation and not Item.LoopAnimation then
     Item.Image.CycleCompleteCallback := AnimationComplete;
 end;
-{ @end $78B030 }
+{ @end $77B8D0 }
 
-{ @routine $78B444 TWeaponEffect_Start }
+{ @routine $77BCE4 TWeaponEffect_Start }
 procedure TWeaponEffect.Start;
 var
   Index, Count: Integer;
@@ -1016,9 +1012,9 @@ begin
   Count := Block.CountBlocks('S');
   for Index := 0 to Count - 1 do AddSourceEffect(Index);
 end;
-{ @end $78B444 }
+{ @end $77BCE4 }
 
-{ @routine $78B590 TWeaponEffect_Advance }
+{ @routine $77BE30 TWeaponEffect_Advance }
 procedure TWeaponEffect.Advance;
 var
   Item, Previous: PWeaponEffectItem;
@@ -1071,9 +1067,9 @@ begin
     if Previous.Lifetime = 0 then RemoveItem(Previous);
   end;
 end;
-{ @end $78B590 }
+{ @end $77BE30 }
 
-{ @routine $78B6DC TWeaponEffect_AnimationComplete }
+{ @routine $77BF7C TWeaponEffect_AnimationComplete }
 procedure TWeaponEffect.AnimationComplete(Sender: TObjectGI);
 var
   Item: PWeaponEffectItem;
@@ -1081,17 +1077,17 @@ begin
   Item := PWeaponEffectItem(Sender.UserValue);
   RemoveItem(Item);
 end;
-{ @end $78B6DC }
+{ @end $77BF7C }
 
-{ @routine $78B6E8 TWeaponEffect_IsFinished }
+{ @routine $77BF88 TWeaponEffect_IsFinished }
 function TWeaponEffect.IsFinished: Boolean;
 begin
   if FirstItem = nil then Result := True
   else Result := False;
 end;
-{ @end $78B6E8 }
+{ @end $77BF88 }
 
-{ @routine $78B6F4 TWeaponEffect_SetSourcePoint }
+{ @routine $77BF94 TWeaponEffect_SetSourcePoint }
 procedure TWeaponEffect.SetSourcePoint(Point: TPointF);
 var
   X, Y: Single;
@@ -1102,9 +1098,9 @@ begin
   if Abs(X) < 1.0 then Direction := ArcTan2(Y, 1.0) + 2 * Pi
   else Direction := ArcTan2(Y, X) + 2 * Pi;
 end;
-{ @end $78B6F4 }
+{ @end $77BF94 }
 
-{ @routine $78B7A0 TWeaponEffect_SetTargetPoint }
+{ @routine $77C040 TWeaponEffect_SetTargetPoint }
 procedure TWeaponEffect.SetTargetPoint(Point: TPointF);
 var
   X, Y: Single;
@@ -1115,9 +1111,9 @@ begin
   if Abs(X) < 1.0 then Direction := ArcTan2(Y, 1.0) + 2 * Pi
   else Direction := ArcTan2(Y, X) + 2 * Pi;
 end;
-{ @end $78B7A0 }
+{ @end $77C040 }
 
-{ @routine $78B84C InitializeWeaponVisualResources }
+{ @routine $77C0EC InitializeWeaponVisualResources }
 procedure InitializeWeaponVisualResources;
 begin
   LoadBeamLaserPalettes;
@@ -1139,7 +1135,7 @@ begin
   LoadMissileHitAnimationPaths;
   LoadRadiationPalettes;
 end;
-{ @end $78B84C }
+{ @end $77C0EC }
 
 
 end.

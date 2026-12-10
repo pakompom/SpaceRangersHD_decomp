@@ -2,7 +2,7 @@ unit fRuinsTalk;
 
 interface
 
-uses aGalaxy, aPlanet, EC_CacheFont, GI_Label, Types, EC_BlockPar, aItem, aScript, GI_MessageLoop, fPanelMain, fPanelRuins, fPanelLoad;
+uses aConst, aGalaxyStruct, aGalaxy, aPlanet, EC_CacheFont, GI_Label, Types, EC_BlockPar, aItem, aScript, GI_MessageLoop, fPanelMain, fPanelRuins, fPanelLoad;
 
 type
   TDominionTravelQuote = packed record // @size $0C Four seeded draws are merged by destination.
@@ -21,8 +21,6 @@ type
     Cost: Integer; // @offset $04
     Weight: Integer; // @offset $08
   end;
-  TResearchItemVisited = array of Boolean;
-  TResearchItemIndexes = array of Integer;
 
   TfRuinsTalk = class(TMessageLoopGIWithMainPanel) // @size 0x10C
   public
@@ -44,324 +42,323 @@ type
     PortraitTableVisible: Boolean; // @offset $101 Large layout with UseTablesForGov; shows the table and standard portrait animations.
     StationTransientControl: TObjectGI; // @offset $104
     SavedChoiceScroll: Integer; // @offset $108
-
-    function SortResearchItems(Series: TDominatorSeries): Integer; // @addr $559080 Returns inventory count; unused sorted slots are -1.
-    function IsResearchItemQuestLetter(Item: TItem): Boolean; // @addr $5591D4
-    function CountResearchRemains(Series: TDominatorSeries; Count: Integer): Integer; // @addr $559314
-    function CountResearchEquipment(Count: Integer): Integer; // @addr $5593A4
-    procedure BuildResearchItemChoices(Series: TDominatorSeries; var Text: WideString); // @addr $559410
-    procedure ContinueDominatorVictoryDialog(Action: Cardinal); // @addr $55BFD8
-    function ShowDominatorVictoryDialog: Boolean; // @addr $55B818
-    procedure ShowMilitaryBaseRepairQuote(Action: Cardinal); // @addr $56CBB0
-    procedure AcceptMilitaryBaseRepair(Action: Cardinal); // @addr $56CFE4
-    procedure AcceptMilitaryBasePrograms(Action: Cardinal); // @addr $56D554
-    procedure AcceptMilitaryBaseWarOperation(Action: Cardinal); // @addr $56DA68
-    procedure ConfirmMilitaryBaseTravel(Action: Cardinal); // @addr $56E1D8
-    procedure DeclineMilitaryBaseTravel(Action: Cardinal); // @addr $56E76C
-    procedure ShowMilitaryBaseArrivalInfo(Action: Cardinal); // @addr $56E8F4
-    procedure ShowMilitaryBaseArrivalQuestions(Action: Cardinal); // @addr $56ED0C
-    procedure ShowMilitaryBaseArrivalDialog(Action: Integer); // @addr $56E52C
-    procedure RunInjectedDialog(Action: Cardinal); // @addr $580AD0
-    procedure RunInjectedDialogKeepingScroll(Action: Cardinal); // @addr $580C6C
-    procedure AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $55A5D0
-    procedure PortraitCycleComplete(Sender: TObjectGI); // @addr $55A9C0
-    procedure SelectPortraitAnimation(Alternate: Boolean); // @addr $55A9EC
-    procedure ShowDominionWarOperationDialog(Action: Cardinal); // @addr $5888BC
-    procedure ShowDominionRelocationDialog(Action: Cardinal); // @addr $586A04
-    procedure ShowDominionAmbushDialog(Action: Cardinal); // @addr $589688
-    procedure ShowDominionAssaultDialog(Action: Cardinal); // @addr $58A358
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $55A3F8
-    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $55A458
-    function CreateChoiceBullet(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $55AC10
-    constructor Create; // @addr $55749C
-    destructor Destroy; override; // @addr $5574F8
-    procedure AdvanceScriptVideo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $55B0E0 Advances Film over the native 138-second interval.
-
-    procedure OnClose; override; // @addr $558EA8
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr $559988
-    procedure ShipClicked(Sender: TObjectGI); // @addr $559BF4
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $55ACE0
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $55ADA8
-    procedure AddMessageClicked(Sender: TObjectGI); // @addr $55AF7C
-    procedure SelectMusic; override; // @addr $55B29C
-    procedure InitializeLayout; override; // @addr $557774
-    procedure LayoutStationPortrait(Panel: TObjectGI); // @addr $557E2C
-    procedure OnOpen; override; // @addr 0x005582FC @note "Native diagnostic name: TfRuinsTalk.BeforeRun."
-    procedure DepartWithStation(Action: Cardinal); // @addr $56E494
-    procedure ClearChoices; // @addr $559CAC Native diagnostic name: TfRuinsTalk.A_Start.
-    procedure RestartTextPresentation; // @addr $55A550 Clears the dialogue panel state and restarts its ten-millisecond presentation timer.
-    procedure I_Start; // @addr 0x0055B660 Rebuilds the station dialogue root.
-    procedure M_Main(KeepText: Boolean); // @addr 0x0055BFF0 Rebuilds choices; KeepText preserves the current greeting and skips rank rewards.
-    procedure I_WarWithKlingAndPirates(Action: Cardinal); // @addr 0x0056BBC0
-    procedure I_CBWarWithKlingAndCoalition(Action: Cardinal); // @addr 0x005879E8
-    procedure AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI); // @addr 0x00559E88 @note "Text filters may disable or suppress the choice. Invokes the method callback with Value in EDX."
-    procedure ShowBridgeBlackHoleDialog(Action: Cardinal); // @addr $55F034
-    procedure ShowInterceptorDialog(Action: Cardinal); // @addr $55F3F8
-    procedure SelectBridgeBlackHoleDestination(Action: Cardinal); // @addr $55F368
-    procedure RecallInterceptorsFromTarget(Action: Cardinal); // @addr $5606C4
-    procedure RecallAllInterceptors(Action: Cardinal); // @addr $5606F4
-    procedure IncreaseInterceptorPassCount(Action: Cardinal); // @addr $560C5C
-    procedure DecreaseInterceptorPassCount(Action: Cardinal); // @addr $560C88
-    procedure SelectInterceptorTarget(Action: Cardinal); // @addr $5610CC
-    procedure ClearInterceptorTarget(Action: Cardinal); // @addr $5610EC
-    procedure SelectInterceptorStrategy(Action: Cardinal); // @addr $5618E0
-    procedure ShowBridgeHelpAnswer(Action: Cardinal); // @addr $561ADC
-    procedure ShowInterceptorTargetDialog(Action: Cardinal); // @addr $560CB4
-    procedure ShowInterceptorStrategyDialog(Action: Cardinal); // @addr $56110C
-    procedure ShowActiveInterceptors(Action: Cardinal); // @addr $560248
-    procedure ShowInterceptorPassDialog(Action: Cardinal); // @addr $560784
-    procedure ShowBridgeHelp(Action: Cardinal); // @addr $561904
-    procedure BuyRangerCenterMicroModule(Action: Cardinal); // @addr $565E00
-    procedure ExchangeMicroModuleForNodes(Action: Cardinal); // @addr $566CA0
-    procedure ShowRangerCenterTakeNodeDialog(Action: Cardinal); // @addr $565200
-    procedure ShowRangerCenterGiveNodeDialog(Action: Cardinal); // @addr $566228
-    procedure AcceptPirateBaseNationality(Action: Cardinal); // @addr $567AF8
-    procedure BuyPirateBaseNodes(Action: Cardinal); // @addr $56940C
-    procedure BuyPirateBaseProgram(Action: Cardinal); // @addr $569E50
-    procedure AcceptPirateBaseRepair(Action: Cardinal); // @addr $56A75C
-    procedure BuyPirateBaseChameleon(Action: Cardinal); // @addr $56B970
-    procedure ShowPirateBaseProgramDialog(Action: Cardinal); // @addr $5696F8
-    procedure ShowPirateBaseNodeDialog(Action: Cardinal); // @addr $568EE0
-    procedure ShowPirateBaseRepairDialog(Action: Cardinal); // @addr $56A168
-    procedure ShowPirateBaseChameleonDialog(Action: Cardinal); // @addr $56B40C
-    procedure ConfirmPirateBaseSubCrack(Action: Cardinal); // @addr $56ACB4
-    procedure BuyPirateBaseSubCrack(Action: Cardinal); // @addr $56AFD8
-    procedure BuyPirateBaseSubCrackHalfPrice(Action: Cardinal); // @addr $56B16C
-    procedure DeclinePirateBaseSubCrack(Action: Cardinal); // @addr $56B308
-    procedure DeclinePirateBaseNationality(Action: Cardinal); // @addr $5683BC
-    procedure DeclinePirateBaseSideChange(Action: Cardinal); // @addr $568D8C
-    procedure DeclinePirateBaseProgram(Action: Cardinal); // @addr $56A044
-    procedure DeclinePirateBaseRepair(Action: Cardinal); // @addr $56AA24
-    procedure DeclinePirateBaseChameleon(Action: Cardinal); // @addr $56BA94
-    procedure ShowPirateBaseSubCrackDialog(Action: Cardinal); // @addr $56AAC8
-    procedure ShowMilitaryBaseRepairDialog(Action: Cardinal); // @addr $56CA2C
-    procedure ShowMilitaryBaseWarOperationDialog(Action: Cardinal); // @addr $56D664
-    procedure ShowMilitaryBaseTravelDialog(Action: Cardinal); // @addr $56E098
-    procedure ShowMilitaryBaseProgramsDialog(Action: Cardinal); // @addr $56D17C
-    procedure ShowScienceBaseImprovementItems(Action: Cardinal); // @addr $56EF88
-    procedure ShowScienceBaseImprovementQuote(Action: Cardinal); // @addr $56F700
-    procedure SelectScienceBaseImprovementKind(Action: Cardinal); // @addr $56FFBC
-    procedure AcceptScienceBaseImprovement(Action: Cardinal); // @addr $570334
-    procedure ShowScienceBaseRepairQuote(Action: Cardinal); // @addr $5709B0
-    procedure AcceptScienceBaseRepair(Action: Cardinal); // @addr $571008
-    procedure ShowScienceBaseImprovementDialog(Action: Cardinal); // @addr $56EE54
-    procedure ShowScienceBaseRepairDialog(Action: Cardinal); // @addr $57082C
-    procedure SellResearchRemains(Action: Cardinal); // @addr $57266C
-    procedure SellResearchEquipment(Action: Cardinal); // @addr $572C3C
-    procedure SellResearchItem(Action: Cardinal); // @addr $5731F0
-    procedure SelectScienceBaseResearchSection(Action: Cardinal); // @addr $5722CC
-    procedure DeclineScienceBaseResearch(Action: Cardinal); // @addr $57376C
-    procedure AcceptScienceBaseResearchProgram(Action: Cardinal); // @addr $573CF4
-    procedure DeclineScienceBaseResearchProgram(Action: Cardinal); // @addr $573EF8
-    procedure ShowScienceBaseResearchDialog(Action: Cardinal); // @addr $571C40
-    procedure BuyScienceBaseResearchProgram(Action: Cardinal); // @addr $573964
-    procedure ShowScienceBaseHistoryDialog(Action: Cardinal); // @addr $574004
-    procedure AcceptBusinessCenterInvestment(Action: Cardinal); // @addr $579DC4
-    procedure DeclineBusinessCenterInvestment(Action: Cardinal); // @addr $57BD54
-    procedure ShowBusinessCenterInvestmentDialog(Action: Cardinal); // @addr $576ACC
-    procedure BuyBusinessCenterTradeAdvice(Action: Cardinal); // @addr $57CA28
-    procedure DeclineBusinessCenterTradeAdvice(Action: Cardinal); // @addr $57CF24
-    procedure ShowBusinessCenterTradeDialog(Action: Cardinal); // @addr $57BE60
-    procedure ShowDominionImprovementItems(Action: Cardinal); // @addr $583844
-    procedure ShowDominionImprovementQuote(Action: Cardinal); // @addr $583FBC
-    procedure AcceptDominionImprovement(Action: Cardinal); // @addr $584554
-    procedure BuyDominionPirateLicense(Action: Cardinal); // @addr $584E88
-    procedure DeclineDominionPirateLicense(Action: Cardinal); // @addr $585024
-    function CheckDominionServiceStanding(RequiredRank: TShipRank; Prefix: WideString; CreditCost: Single): Boolean; // @addr $5851E8
-    procedure SpendDominionServiceCredit(CreditCost: Single); // @addr $5854DC
-    function CheckDominionAvailable: Boolean; // @addr $585568
-    procedure ConfirmDominionTravel(Action: Cardinal); // @addr $585F70
-    procedure AcceptDominionTravel(Action: Cardinal); // @addr $5862C0
-    procedure DeclineDominionCancelTravel(Action: Cardinal); // @addr $5867E0
-    procedure AcceptDominionRelocation(Action: Cardinal); // @addr $587118
-    procedure AcceptDominionWarOperation(Action: Cardinal); // @addr $588CD8
-    procedure AcceptDominionAmbush(Action: Cardinal); // @addr $58A044
-    procedure AcceptDominionAssault(Action: Cardinal); // @addr $58AA50
-    procedure ShowDominionImprovementDialog(Action: Cardinal); // @addr $583710
-    procedure BuyStationSpecialShip(Action: Cardinal); // @addr $580774
-    procedure DeclineStationSpecialShip(Action: Cardinal); // @addr $580698
-    procedure ShowStationSpecialShipDialog(Action: Cardinal); // @addr $57FA8C
-    procedure BuildBuiltinServiceOptions; // @addr 0x00561DB0
-    procedure OpenStationModernization(QuotedCost: Cardinal); // @addr 0x005649AC @note "Zero requests a quote; a nonzero quote is charged and enables sponsorship. Sponsored stations open the equipment-refit screen."
-    procedure DeclineStationModernization(Action: Cardinal); // @addr $564E5C
-    procedure ShowRangerCenterNodeInfoContinuation(Action: Cardinal); // @addr $5671B4
-    procedure DepositNodesAtRangerCenter(Action: Cardinal); // @addr 0x00565024 @note "Deposits every carried node stack."
-    procedure ShowRangerCenterNodeInfo(Action: Cardinal); // @addr 0x00567018
-    procedure ShowPirateBaseNationalityDialog(Action: Cardinal); // @addr 0x005674C4
-    procedure ShowPirateBaseSideChangeDialog(Action: Cardinal); // @addr 0x00568508
-    procedure AcceptPirateBaseSideChange(Action: Cardinal); // @addr 0x00568920 @note "Recalculates the fee at acceptance time."
-    procedure ShowMilitaryBaseNextRankDialog(Action: Cardinal); // @addr 0x0056C5C0 @note "Does not promote the player."
-    procedure ShowScienceBaseSatelliteOfferDialog(Refresh: Cardinal); // @addr 0x00571294
-    procedure BuyScienceBaseSatellite(Action: Cardinal); // @addr 0x005719E4 @note "Transfers the existing SatelliteOffer into inventory."
-    procedure ShowBusinessCenterPolicyDetails(Action: Cardinal); // @addr $576840
-    procedure DeclineBusinessCenterPolicy(Action: Cardinal); // @addr $576948
-    procedure ShowBusinessCenterDebtDialog(Action: Cardinal); // @addr 0x00574394
-    procedure AcceptBusinessCenterDebtQuote(Quote: Cardinal); // @addr 0x005750B8 @note "Quotes 1/2/3 use the large/medium/small principal, with 20/15/10 percent interest included in DebtAmount."
-    procedure DeclineBusinessCenterDebtDialog(Action: Cardinal); // @addr 0x00575464
-    procedure RepayBusinessCenterDebt(Action: Cardinal); // @addr 0x00575560 @note "Requires the menu's prior affordability check."
-    procedure ShowBusinessCenterDepositDialog(Action: Cardinal); // @addr 0x00575698
-    procedure AcceptBusinessCenterDepositQuote(Quote: Cardinal); // @addr 0x00575CF4 @note "Quotes 1/2/3 select large/medium/small amounts; a new deposit resets accrued days."
-    procedure DeclineBusinessCenterDepositDialog(Action: Cardinal); // @addr 0x00575FAC
-    procedure WithdrawBusinessCenterDeposit(Action: Cardinal); // @addr 0x005760A8
-    procedure ShowBusinessCenterMedicalPolicyDialog(Refresh: Cardinal); // @addr 0x005762C0
-    procedure BuyBusinessCenterMedicalPolicy(Action: Cardinal); // @addr 0x00576630 @note "Policy duration is 1825 ticks."
-    procedure DeclineMedicalCenterTreatment(Action: Cardinal); // @addr $57E4DC
-    procedure LeaveMedicalCenterTreatment(Action: Cardinal); // @addr $57E5DC
-    procedure DeclineMedicalCenterStimulants(Action: Cardinal); // @addr $57F8E8
-    procedure ShowMedicalCenterIllnessTreatmentDialog(Refresh: Cardinal); // @addr 0x0057D01C
-    procedure TreatSelectedDiseaseAtMedicalCenter(DiseaseIndex: Cardinal); // @addr 0x0057DE70 @note "Treats disease indexes 1..12; valid insurance halves the fee outside pirate-owned systems."
-    procedure TreatAllDiseasesAtMedicalCenter(QuotedCost: Cardinal); // @addr 0x0057E264 @note "Trusts QuotedCost from the menu."
-    procedure ShowMedicalCenterStimulantDialog(Action: Cardinal); // @addr 0x0057E778
-    procedure BuySelectedStimulantAtMedicalCenter(StimulantIndex: Cardinal); // @addr 0x0057F514 @note "Stimulants use effect indices 13..24; valid insurance halves the fee outside pirate-owned systems."
-    function BuildConstructionItemChoices(Kind: TItemType): Integer; // @addr $58135C
-    procedure ConfirmDominionConstructionLimit(Action: Cardinal); // @addr $581B2C
-    procedure SelectConstructionHeldItem(Action: Cardinal); // @addr $581D00
-    procedure SelectConstructionStoredItem(Action: Cardinal); // @addr $581D70
-    procedure SelectConstructionShopItem(Action: Cardinal); // @addr $581DE0
-    procedure SkipConstructionItem(Action: Cardinal); // @addr $581E50
-    procedure AppendConstructionItemList; // @addr $581E58
-    procedure ContinueDominionConstruction(PreviousItem: WideString); // @addr $5823A4
-    procedure PickConstructionWeapon(Action: Cardinal); // @addr $582D2C
-    procedure PickConstructionRadar(Action: Cardinal); // @addr $582E18
-    procedure PickConstructionScanner(Action: Cardinal); // @addr $582F04
-    procedure PickConstructionRepairRobot(Action: Cardinal); // @addr $582FF0
-    procedure PickConstructionDefGenerator(Action: Cardinal); // @addr $5830E8
-    procedure CompleteDominionConstruction(Action: Cardinal); // @addr $5832B8
-    procedure ShowDominionShipConstructionDialog(Action: Cardinal); // @addr 0x00581898
-    procedure ShowDominionPirateLicenseDialog(Action: Cardinal); // @addr 0x00584954
-    procedure ShowDominionTravelDialog(Action: Cardinal); // @addr 0x00585708
-    procedure ShowDominionCancelTravelDialog(Action: Cardinal); // @addr 0x00586538
-    procedure CancelDominionTravel(Action: Cardinal); // @addr 0x0058670C
-    procedure AddScriptTakeoffChoice(Caption: WideString); // @addr $5644A8
-    procedure ContinueScriptDialog; // @addr $564484
-    procedure AddScriptNewsExitChoice(Caption: WideString); // @addr $56459C
-    procedure AddScriptGameEndChoice(Caption: WideString); // @addr $564728
-    procedure AddScriptHangarChoice(Caption: WideString); // @addr $564620
-    procedure AddScriptRestartChoice(Caption: WideString); // @addr $580CB4
-    procedure AddScriptGoodsChoice(Caption: WideString); // @addr $5646A4
-    procedure RunScriptAnswerKeepingScroll(Answer: Cardinal); // @addr $564838
-    procedure RunScriptAnswer(Answer: Cardinal); // @addr $5647D4
-
-    procedure RememberChoiceScroll; // @addr $559C68
-    procedure HideStationTransientControl; // @addr $5582E8
-    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $55A3E0
-    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $55A3EC
-    procedure ResetPortraitCycle; // @addr $55A9B8
-    procedure SelectScriptDialog(ScriptValue: Cardinal); // @addr $5647AC @note "Choice callback value carries a TScript pointer."
-    procedure RunScriptNewsExit(Answer: Cardinal); // @addr $564904
-    procedure RunScriptHangar(Answer: Cardinal); // @addr $564924
-    procedure RunScriptGoods(Answer: Cardinal); // @addr $564954
-    procedure OpenHangar(Action: Cardinal); // @addr $564944
-    procedure RunScriptGameEnd(Answer: Cardinal); // @addr $564974
-    procedure ReturnToMain(Action: Cardinal); // @addr $5649A4
-    procedure RunScriptRestart(Answer: Cardinal); // @addr $580C88
-    procedure RunScriptTakeoff(Answer: Cardinal); // @addr $564854
-    procedure CloseHullMode(Action: Cardinal); // @addr $55EFC8
-    procedure CloseRuinsMode(Sender: TObjectGI); // @addr $580D38
-    procedure ToggleImpulseShields(Action: Cardinal); // @addr $55EFD4
-    function StopScriptVideo(Unused: Boolean): Boolean; // @addr $55B190
-    procedure ProcessWindowMessage(Message, WParam: Cardinal; LParam: Integer); override; // @addr $55B24C
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $58ACF8
-    procedure DeclineRangerCenterNodeDeposit(Action: Cardinal); // @addr $56617C
-    procedure DeclineRangerCenterNodeReward(Action: Cardinal); // @addr $566F7C
-    procedure ShowRangerCenterRatingAnswer(Action: Cardinal); // @addr $5672E0
-    procedure ShowRangerCenterPirateClanAnswer(Action: Cardinal); // @addr $56737C
-    procedure ShowRangerCenterBestRangerAnswer(Action: Cardinal); // @addr $567420
-    procedure DeclinePirateBaseNodes(Action: Cardinal); // @addr $569658
-    procedure DeclineMilitaryBaseRepair(Action: Cardinal); // @addr $56D0E0
-    procedure DeclineMilitaryBaseWarOperation(Action: Cardinal); // @addr $56DFF0
-    procedure DeclineScienceBaseImprovement(Action: Cardinal); // @addr $56F648
-    procedure DeclineScienceBaseRepeatImprovement(Action: Cardinal); // @addr $570774
-    procedure DeclineScienceBaseRepair(Action: Cardinal); // @addr $5711F8
-    procedure ShowSatelliteInstructions(Action: Cardinal); // @addr $571934
-    procedure DeclineScienceBaseSatellite(Action: Cardinal); // @addr $571B9C
-    procedure DeclineDominionShipConstruction(Action: Cardinal); // @addr $581BE0
-    procedure DeclineDominionImprovement(Action: Cardinal); // @addr $583F00
-    procedure DeclineDominionRepeatImprovement(Action: Cardinal); // @addr $584898
-    procedure DeclineDominionTravel(Action: Cardinal); // @addr $586208
-    procedure DeclineDominionTravelConfirmation(Action: Cardinal); // @addr $58647C
-    procedure DeclineDominionRelocation(Action: Cardinal); // @addr $587438
-    procedure ShowDominionCaptureAnswer(Action: Cardinal); // @addr $588550
-    procedure ShowDominionRanksAnswer(Action: Cardinal); // @addr $588608
-    procedure DeclineDominionWarOperation(Action: Cardinal); // @addr $5895CC
-    procedure DeclineDominionAmbush(Action: Cardinal); // @addr $58A2A0
-    procedure DeclineDominionAssault(Action: Cardinal); // @addr $58AC40
-    procedure BuildDominionWarOptions; // @addr $5874F4
+    procedure ProcessWindowMessage(Message: Cardinal; WParam: Cardinal; LParam: Integer); override; // @addr $54B8DC
+    procedure OnOpen; override; // @addr 0x0054898C @note "Native diagnostic name: TfRuinsTalk.BeforeRun."
+    procedure OnClose; override; // @addr $549538
+    procedure SelectMusic; override; // @addr $54B92C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $54B370
+    procedure InitializeLayout; override; // @addr $547E04
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $57B388
+    constructor Create; // @addr $547B2C
+    destructor Destroy; override; // @addr $547B88
+    procedure LayoutStationPortrait(Panel: TObjectGI); // @addr $5484BC
+    procedure HideStationTransientControl; // @addr $548978
+    function SortResearchItems(Series: TDominatorSeries): Integer; // @addr $549710 Returns inventory count; unused sorted slots are -1.
+    function IsResearchItemQuestLetter(Item: TItem): Boolean; // @addr $549864
+    function CountResearchRemains(Series: TDominatorSeries; Count: Integer): Integer; // @addr $5499A4
+    function CountResearchEquipment(Count: Integer): Integer; // @addr $549A34
+    procedure BuildResearchItemChoices(Series: TDominatorSeries; var Text: WideString); // @addr $549AA0
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr $54A018
+    procedure ShipClicked(Sender: TObjectGI); // @addr $54A284
+    procedure RememberChoiceScroll; // @addr $54A2F8
+    procedure ClearChoices; // @addr $54A33C Native diagnostic name: TfRuinsTalk.A_Start.
+    procedure AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI); // @addr 0x0054A518 @note "Text filters may disable or suppress the choice. Invokes the method callback with Value in EDX."
+    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $54AA70
+    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $54AA7C
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $54AA88
+    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $54AAE8
+    procedure RestartTextPresentation; // @addr $54ABE0 Clears the dialogue panel state and restarts its ten-millisecond presentation timer.
+    procedure AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $54AC60
+    procedure ResetPortraitCycle; // @addr $54B048
+    procedure PortraitCycleComplete(Sender: TObjectGI); // @addr $54B050
+    procedure SelectPortraitAnimation(Alternate: Boolean); // @addr $54B07C
+    function CreateChoiceBullet(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $54B2A0
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $54B438
+    procedure AddMessageClicked(Sender: TObjectGI); // @addr $54B60C
+    procedure AdvanceScriptVideo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $54B770 Advances Film over the native 138-second interval.
+    function StopScriptVideo(Unused: Boolean): Boolean; // @addr $54B820
+    procedure I_Start; // @addr 0x0054BCF0 Rebuilds the station dialogue root.
+    function ShowDominatorVictoryDialog: Boolean; // @addr $54BEA8
+    procedure ContinueDominatorVictoryDialog(Action: Cardinal); // @addr $54C668
+    procedure M_Main(KeepText: Boolean); // @addr 0x0054C680 Rebuilds choices; KeepText preserves the current greeting and skips rank rewards.
+    procedure CloseHullMode(Action: Cardinal); // @addr $54F658
+    procedure ToggleImpulseShields(Action: Cardinal); // @addr $54F664
+    procedure ShowBridgeBlackHoleDialog(Action: Cardinal); // @addr $54F6C4
+    procedure SelectBridgeBlackHoleDestination(Action: Cardinal); // @addr $54F9F8
+    procedure ShowInterceptorDialog(Action: Cardinal); // @addr $54FA88
+    procedure ShowActiveInterceptors(Action: Cardinal); // @addr $5508D8
+    procedure RecallInterceptorsFromTarget(Action: Cardinal); // @addr $550D54
+    procedure RecallAllInterceptors(Action: Cardinal); // @addr $550D84
+    procedure ShowInterceptorPassDialog(Action: Cardinal); // @addr $550E14
+    procedure IncreaseInterceptorPassCount(Action: Cardinal); // @addr $5512EC
+    procedure DecreaseInterceptorPassCount(Action: Cardinal); // @addr $551318
+    procedure ShowInterceptorTargetDialog(Action: Cardinal); // @addr $551344
+    procedure SelectInterceptorTarget(Action: Cardinal); // @addr $55175C
+    procedure ClearInterceptorTarget(Action: Cardinal); // @addr $55177C
+    procedure ShowInterceptorStrategyDialog(Action: Cardinal); // @addr $55179C
+    procedure SelectInterceptorStrategy(Action: Cardinal); // @addr $551F70
+    procedure ShowBridgeHelp(Action: Cardinal); // @addr $551F94
+    procedure ShowBridgeHelpAnswer(Action: Cardinal); // @addr $55216C
+    procedure BuildBuiltinServiceOptions; // @addr 0x00552440
+    procedure ContinueScriptDialog; // @addr $554B14
+    procedure AddScriptTakeoffChoice(Caption: WideString); // @addr $554B38
+    procedure AddScriptNewsExitChoice(Caption: WideString); // @addr $554C2C
+    procedure AddScriptHangarChoice(Caption: WideString); // @addr $554CB0
+    procedure AddScriptGoodsChoice(Caption: WideString); // @addr $554D34
+    procedure AddScriptGameEndChoice(Caption: WideString); // @addr $554DB8
+    procedure SelectScriptDialog(ScriptValue: Cardinal); // @addr $554E3C @note "Choice callback value carries a TScript pointer."
+    procedure RunScriptAnswer(Answer: Cardinal); // @addr $554E64
+    procedure RunScriptAnswerKeepingScroll(Answer: Cardinal); // @addr $554EC8
+    procedure RunScriptTakeoff(Answer: Cardinal); // @addr $554EE4
+    procedure RunScriptNewsExit(Answer: Cardinal); // @addr $554F94
+    procedure RunScriptHangar(Answer: Cardinal); // @addr $554FB4
+    procedure OpenHangar(Action: Cardinal); // @addr $554FD4
+    procedure RunScriptGoods(Answer: Cardinal); // @addr $554FE4
+    procedure RunScriptGameEnd(Answer: Cardinal); // @addr $555004
+    procedure ReturnToMain(Action: Cardinal); // @addr $555034
+    procedure OpenStationModernization(QuotedCost: Cardinal); // @addr 0x0055503C @note "Zero requests a quote; a nonzero quote is charged and enables sponsorship. Sponsored stations open the equipment-refit screen."
+    procedure DeclineStationModernization(Action: Cardinal); // @addr $5554EC
+    procedure DepositNodesAtRangerCenter(Action: Cardinal); // @addr 0x005556B4 @note "Deposits every carried node stack."
+    procedure ShowRangerCenterTakeNodeDialog(Action: Cardinal); // @addr $555890
+    procedure BuyRangerCenterMicroModule(Action: Cardinal); // @addr $556490
+    procedure DeclineRangerCenterNodeDeposit(Action: Cardinal); // @addr $55680C
+    procedure ShowRangerCenterGiveNodeDialog(Action: Cardinal); // @addr $5568B8
+    procedure ExchangeMicroModuleForNodes(Action: Cardinal); // @addr $557330
+    procedure DeclineRangerCenterNodeReward(Action: Cardinal); // @addr $55760C
+    procedure ShowRangerCenterNodeInfo(Action: Cardinal); // @addr 0x005576A8
+    procedure ShowRangerCenterNodeInfoContinuation(Action: Cardinal); // @addr $557844
+    procedure ShowRangerCenterRatingAnswer(Action: Cardinal); // @addr $557970
+    procedure ShowRangerCenterPirateClanAnswer(Action: Cardinal); // @addr $557A0C
+    procedure ShowRangerCenterBestRangerAnswer(Action: Cardinal); // @addr $557AB0
+    procedure ShowPirateBaseNationalityDialog(Action: Cardinal); // @addr 0x00557B54
+    procedure AcceptPirateBaseNationality(Action: Cardinal); // @addr $558188
+    procedure DeclinePirateBaseNationality(Action: Cardinal); // @addr $558A4C
+    procedure ShowPirateBaseSideChangeDialog(Action: Cardinal); // @addr 0x00558B98
+    procedure AcceptPirateBaseSideChange(Action: Cardinal); // @addr 0x00558FB0 @note "Recalculates the fee at acceptance time."
+    procedure DeclinePirateBaseSideChange(Action: Cardinal); // @addr $55941C
+    procedure ShowPirateBaseNodeDialog(Action: Cardinal); // @addr $559570
+    procedure BuyPirateBaseNodes(Action: Cardinal); // @addr $559A9C
+    procedure DeclinePirateBaseNodes(Action: Cardinal); // @addr $559CE8
+    procedure ShowPirateBaseProgramDialog(Action: Cardinal); // @addr $559D88
+    procedure BuyPirateBaseProgram(Action: Cardinal); // @addr $55A4E0
+    procedure DeclinePirateBaseProgram(Action: Cardinal); // @addr $55A6D4
+    procedure ShowPirateBaseRepairDialog(Action: Cardinal); // @addr $55A7F8
+    procedure AcceptPirateBaseRepair(Action: Cardinal); // @addr $55ADEC
+    procedure DeclinePirateBaseRepair(Action: Cardinal); // @addr $55B0B4
+    procedure ShowPirateBaseSubCrackDialog(Action: Cardinal); // @addr $55B158
+    procedure ConfirmPirateBaseSubCrack(Action: Cardinal); // @addr $55B344
+    procedure BuyPirateBaseSubCrack(Action: Cardinal); // @addr $55B668
+    procedure BuyPirateBaseSubCrackHalfPrice(Action: Cardinal); // @addr $55B7FC
+    procedure DeclinePirateBaseSubCrack(Action: Cardinal); // @addr $55B998
+    procedure ShowPirateBaseChameleonDialog(Action: Cardinal); // @addr $55BA9C
+    procedure BuyPirateBaseChameleon(Action: Cardinal); // @addr $55C000
+    procedure DeclinePirateBaseChameleon(Action: Cardinal); // @addr $55C124
+    procedure I_WarWithKlingAndPirates(Action: Cardinal); // @addr 0x0055C250
+    procedure ShowMilitaryBaseNextRankDialog(Action: Cardinal); // @addr 0x0055CC50 @note "Does not promote the player."
+    procedure ShowMilitaryBaseRepairDialog(Action: Cardinal); // @addr $55D0BC
+    procedure ShowMilitaryBaseRepairQuote(Action: Cardinal); // @addr $55D240
+    procedure AcceptMilitaryBaseRepair(Action: Cardinal); // @addr $55D674
+    procedure DeclineMilitaryBaseRepair(Action: Cardinal); // @addr $55D770
+    procedure ShowMilitaryBaseProgramsDialog(Action: Cardinal); // @addr $55D80C
+    procedure AcceptMilitaryBasePrograms(Action: Cardinal); // @addr $55DBE4
+    procedure ShowMilitaryBaseWarOperationDialog(Action: Cardinal); // @addr $55DCF4
+    procedure AcceptMilitaryBaseWarOperation(Action: Cardinal); // @addr $55E0F8
+    procedure DeclineMilitaryBaseWarOperation(Action: Cardinal); // @addr $55E680
+    procedure ShowMilitaryBaseTravelDialog(Action: Cardinal); // @addr $55E728
+    procedure ConfirmMilitaryBaseTravel(Action: Cardinal); // @addr $55E868
+    procedure DepartWithStation(Action: Cardinal); // @addr $55EB24
+    procedure ShowMilitaryBaseArrivalDialog(Action: Integer); // @addr $55EBBC
+    procedure DeclineMilitaryBaseTravel(Action: Cardinal); // @addr $55EDFC
+    procedure ShowMilitaryBaseArrivalInfo(Action: Cardinal); // @addr $55EF84
+    procedure ShowMilitaryBaseArrivalQuestions(Action: Cardinal); // @addr $55F39C
+    procedure ShowScienceBaseImprovementDialog(Action: Cardinal); // @addr $55F4E4
+    procedure ShowScienceBaseImprovementItems(Action: Cardinal); // @addr $55F618
+    procedure DeclineScienceBaseImprovement(Action: Cardinal); // @addr $55FCD8
+    procedure ShowScienceBaseImprovementQuote(Action: Cardinal); // @addr $55FD90
+    procedure SelectScienceBaseImprovementKind(Action: Cardinal); // @addr $56064C
+    procedure AcceptScienceBaseImprovement(Action: Cardinal); // @addr $5609C4
+    procedure DeclineScienceBaseRepeatImprovement(Action: Cardinal); // @addr $560E04
+    procedure ShowScienceBaseRepairDialog(Action: Cardinal); // @addr $560EBC
+    procedure ShowScienceBaseRepairQuote(Action: Cardinal); // @addr $561040
+    procedure AcceptScienceBaseRepair(Action: Cardinal); // @addr $561698
+    procedure DeclineScienceBaseRepair(Action: Cardinal); // @addr $561888
+    procedure ShowScienceBaseSatelliteOfferDialog(Refresh: Cardinal); // @addr 0x00561924
+    procedure ShowSatelliteInstructions(Action: Cardinal); // @addr $561FC4
+    procedure BuyScienceBaseSatellite(Action: Cardinal); // @addr 0x00562074 @note "Transfers the existing SatelliteOffer into inventory."
+    procedure DeclineScienceBaseSatellite(Action: Cardinal); // @addr $56222C
+    procedure ShowScienceBaseResearchDialog(Action: Cardinal); // @addr $5622D0
+    procedure SelectScienceBaseResearchSection(Action: Cardinal); // @addr $56295C
+    procedure SellResearchRemains(Action: Cardinal); // @addr $562CFC
+    procedure SellResearchEquipment(Action: Cardinal); // @addr $5632CC
+    procedure SellResearchItem(Action: Cardinal); // @addr $563880
+    procedure DeclineScienceBaseResearch(Action: Cardinal); // @addr $563DFC
+    procedure BuyScienceBaseResearchProgram(Action: Cardinal); // @addr $563FF4
+    procedure AcceptScienceBaseResearchProgram(Action: Cardinal); // @addr $564384
+    procedure DeclineScienceBaseResearchProgram(Action: Cardinal); // @addr $564588
+    procedure ShowScienceBaseHistoryDialog(Action: Cardinal); // @addr $564694
+    procedure ShowBusinessCenterDebtDialog(Action: Cardinal); // @addr 0x00564A24
+    procedure AcceptBusinessCenterDebtQuote(Quote: Cardinal); // @addr 0x00565748 @note "Quotes 1/2/3 use the large/medium/small principal, with 20/15/10 percent interest included in DebtAmount."
+    procedure DeclineBusinessCenterDebtDialog(Action: Cardinal); // @addr 0x00565AF4
+    procedure RepayBusinessCenterDebt(Action: Cardinal); // @addr 0x00565BF0 @note "Requires the menu's prior affordability check."
+    procedure ShowBusinessCenterDepositDialog(Action: Cardinal); // @addr 0x00565D28
+    procedure AcceptBusinessCenterDepositQuote(Quote: Cardinal); // @addr 0x00566384 @note "Quotes 1/2/3 select large/medium/small amounts; a new deposit resets accrued days."
+    procedure DeclineBusinessCenterDepositDialog(Action: Cardinal); // @addr 0x0056663C
+    procedure WithdrawBusinessCenterDeposit(Action: Cardinal); // @addr 0x00566738
+    procedure ShowBusinessCenterMedicalPolicyDialog(Refresh: Cardinal); // @addr 0x00566950
+    procedure BuyBusinessCenterMedicalPolicy(Action: Cardinal); // @addr 0x00566CC0 @note "Policy duration is 1825 ticks."
+    procedure ShowBusinessCenterPolicyDetails(Action: Cardinal); // @addr $566ED0
+    procedure DeclineBusinessCenterPolicy(Action: Cardinal); // @addr $566FD8
+    procedure ShowBusinessCenterInvestmentDialog(Action: Cardinal); // @addr $56715C
+    procedure AcceptBusinessCenterInvestment(Action: Cardinal); // @addr $56A454
+    procedure DeclineBusinessCenterInvestment(Action: Cardinal); // @addr $56C3E4
+    procedure ShowBusinessCenterTradeDialog(Action: Cardinal); // @addr $56C4F0
+    procedure BuyBusinessCenterTradeAdvice(Action: Cardinal); // @addr $56D0B8
+    procedure DeclineBusinessCenterTradeAdvice(Action: Cardinal); // @addr $56D5B4
+    procedure ShowMedicalCenterIllnessTreatmentDialog(Refresh: Cardinal); // @addr 0x0056D6AC
+    procedure TreatSelectedDiseaseAtMedicalCenter(DiseaseIndex: Cardinal); // @addr 0x0056E500 @note "Treats disease indexes 1..12; valid insurance halves the fee outside pirate-owned systems."
+    procedure TreatAllDiseasesAtMedicalCenter(QuotedCost: Cardinal); // @addr 0x0056E8F4 @note "Trusts QuotedCost from the menu."
+    procedure DeclineMedicalCenterTreatment(Action: Cardinal); // @addr $56EB6C
+    procedure LeaveMedicalCenterTreatment(Action: Cardinal); // @addr $56EC6C
+    procedure ShowMedicalCenterStimulantDialog(Action: Cardinal); // @addr 0x0056EE08
+    procedure BuySelectedStimulantAtMedicalCenter(StimulantIndex: Cardinal); // @addr 0x0056FBA4 @note "Stimulants use effect indices 13..24; valid insurance halves the fee outside pirate-owned systems."
+    procedure DeclineMedicalCenterStimulants(Action: Cardinal); // @addr $56FF78
+    procedure ShowStationSpecialShipDialog(Action: Cardinal); // @addr $57011C
+    procedure DeclineStationSpecialShip(Action: Cardinal); // @addr $570D28
+    procedure BuyStationSpecialShip(Action: Cardinal); // @addr $570E04
+    procedure RunInjectedDialog(Action: Cardinal); // @addr $571160
+    procedure RunInjectedDialogKeepingScroll(Action: Cardinal); // @addr $5712FC
+    procedure RunScriptRestart(Answer: Cardinal); // @addr $571318
+    procedure AddScriptRestartChoice(Caption: WideString); // @addr $571344
+    procedure CloseRuinsMode(Sender: TObjectGI); // @addr $5713C8
+    function BuildConstructionItemChoices(Kind: TItemType): Integer; // @addr $5719EC
+    procedure ShowDominionShipConstructionDialog(Action: Cardinal); // @addr 0x00571F28
+    procedure ConfirmDominionConstructionLimit(Action: Cardinal); // @addr $5721BC
+    procedure DeclineDominionShipConstruction(Action: Cardinal); // @addr $572270
+    procedure SelectConstructionHeldItem(Action: Cardinal); // @addr $572390
+    procedure SelectConstructionStoredItem(Action: Cardinal); // @addr $572400
+    procedure SelectConstructionShopItem(Action: Cardinal); // @addr $572470
+    procedure SkipConstructionItem(Action: Cardinal); // @addr $5724E0
+    procedure AppendConstructionItemList; // @addr $5724E8
+    procedure ContinueDominionConstruction(PreviousItem: WideString); // @addr $572A34
+    procedure PickConstructionWeapon(Action: Cardinal); // @addr $5733BC
+    procedure PickConstructionRadar(Action: Cardinal); // @addr $5734A8
+    procedure PickConstructionScanner(Action: Cardinal); // @addr $573594
+    procedure PickConstructionRepairRobot(Action: Cardinal); // @addr $573680
+    procedure PickConstructionDefGenerator(Action: Cardinal); // @addr $573778
+    procedure CompleteDominionConstruction(Action: Cardinal); // @addr $573948
+    procedure ShowDominionImprovementDialog(Action: Cardinal); // @addr $573DA0
+    procedure ShowDominionImprovementItems(Action: Cardinal); // @addr $573ED4
+    procedure DeclineDominionImprovement(Action: Cardinal); // @addr $574590
+    procedure ShowDominionImprovementQuote(Action: Cardinal); // @addr $57464C
+    procedure AcceptDominionImprovement(Action: Cardinal); // @addr $574BE4
+    procedure DeclineDominionRepeatImprovement(Action: Cardinal); // @addr $574F28
+    procedure ShowDominionPirateLicenseDialog(Action: Cardinal); // @addr 0x00574FE4
+    procedure BuyDominionPirateLicense(Action: Cardinal); // @addr $575518
+    procedure DeclineDominionPirateLicense(Action: Cardinal); // @addr $5756B4
+    function CheckDominionServiceStanding(RequiredRank: TShipRank; Prefix: WideString; CreditCost: Single): Boolean; // @addr $575878
+    procedure SpendDominionServiceCredit(CreditCost: Single); // @addr $575B6C
+    function CheckDominionAvailable: Boolean; // @addr $575BF8
+    procedure ShowDominionTravelDialog(Action: Cardinal); // @addr 0x00575D98
+    procedure ConfirmDominionTravel(Action: Cardinal); // @addr $576600
+    procedure DeclineDominionTravel(Action: Cardinal); // @addr $576898
+    procedure AcceptDominionTravel(Action: Cardinal); // @addr $576950
+    procedure DeclineDominionTravelConfirmation(Action: Cardinal); // @addr $576B0C
+    procedure ShowDominionCancelTravelDialog(Action: Cardinal); // @addr 0x00576BC8
+    procedure CancelDominionTravel(Action: Cardinal); // @addr 0x00576D9C
+    procedure DeclineDominionCancelTravel(Action: Cardinal); // @addr $576E70
+    procedure ShowDominionRelocationDialog(Action: Cardinal); // @addr $577094
+    procedure AcceptDominionRelocation(Action: Cardinal); // @addr $5777A8
+    procedure DeclineDominionRelocation(Action: Cardinal); // @addr $577AC8
+    procedure BuildDominionWarOptions; // @addr $577B84
+    procedure I_CBWarWithKlingAndCoalition(Action: Cardinal); // @addr 0x00578078
+    procedure ShowDominionCaptureAnswer(Action: Cardinal); // @addr $578BE0
+    procedure ShowDominionRanksAnswer(Action: Cardinal); // @addr $578C98
+    procedure ShowDominionWarOperationDialog(Action: Cardinal); // @addr $578F4C
+    procedure AcceptDominionWarOperation(Action: Cardinal); // @addr $579368
+    procedure DeclineDominionWarOperation(Action: Cardinal); // @addr $579C5C
+    procedure ShowDominionAmbushDialog(Action: Cardinal); // @addr $579D18
+    procedure AcceptDominionAmbush(Action: Cardinal); // @addr $57A6D4
+    procedure DeclineDominionAmbush(Action: Cardinal); // @addr $57A930
+    procedure ShowDominionAssaultDialog(Action: Cardinal); // @addr $57A9E8
+    procedure AcceptDominionAssault(Action: Cardinal); // @addr $57B0E0
+    procedure DeclineDominionAssault(Action: Cardinal); // @addr $57B2D0
   end;
 
-function GetDominionRelocationCost(Star: TStar): Integer; // @addr $586908
-
-function ApplyRecentDominionOrderSurcharge(Cost: Single): Integer; // @addr $5886F4 @ida "int __stdcall $name(float Cost);"
-
-function GetConstructionShopCost: Integer; // @addr $580D44
-function GetConstructionFreeSpace: Integer; // @addr $580D88
-procedure SelectConstructionItem(Item: TEquipment; Source: Byte); // @addr $581C90
-
-function GetStationBackgroundPath: WideString; // @addr $55754C
-
-procedure ResetStationImprovement; // @addr $557484
-
 var
-  BusinessQuoteSmallAmount: Integer; // @addr 0x0081B654
-  BusinessQuoteMediumAmount: Integer; // @addr 0x0081B658
-  BusinessQuoteLargeAmount: Integer; // @addr 0x0081B65C
-  BusinessQuoteLargeDueTurn: Integer; // @addr 0x0081B660
-  BusinessQuoteMediumDueTurn: Integer; // @addr 0x0081B664
-  BusinessQuoteSmallDueTurn: Integer; // @addr 0x0081B668
-  BusinessDepositQuoteInterestRate: Single; // @addr 0x0081B66C
-  NodeExchangeHighPriorityModule: Integer; // @addr $81B670
-  NodeExchangeMediumPriorityModule: Integer; // @addr $81B674
-  NodeExchangeLowPriorityModule: Integer; // @addr $81B678
-  NodeExchangeHighPriorityCost: Integer; // @addr $81B67C
-  NodeExchangeMediumPriorityCost: Integer; // @addr $81B680
-  NodeExchangeLowPriorityCost: Integer; // @addr $81B684
-  StationServiceQuoteCost: Integer; // @addr $81B688 Shared by allegiance changes and station service quotes.
-  MilitaryTravelDistance: Integer; // @addr $81B68C Rounded distance to the military base destination.
-  InvestmentRangerCenterStar: TStar; // @addr $81B690
-  InvestmentPirateBaseStar: TStar; // @addr $81B694
-  InvestmentMilitaryBaseStar: TStar; // @addr $81B698
-  InvestmentScienceBaseStar: TStar; // @addr $81B69C
-  InvestmentBusinessCenterStar: TStar; // @addr $81B6A0
-  InvestmentMedicalBaseStar: TStar; // @addr $81B6A4
-  InvestmentDefensePlanet: TPlanet; // @addr $81B6A8
-  InvestmentQuoteCosts: array[TCoalitionProject] of Integer; // @addr $81B6AC
-  SelectedResearchSeries: TDominatorSeries; // @addr $81B6DC
-  NearbyTradeAdviceCost: Integer; // @addr $81B6E0
-  DistantTradeAdviceCost: Integer; // @addr $81B6E4
-  PirateProgramQuoteCosts: array[TProgramIndex] of Integer; // @addr $81B6E8
-  PirateChameleonQuoteCosts: array[TDominatorSeries] of Integer; // @addr $81B718
+  BusinessQuoteSmallAmount: Integer; // @addr 0x0081B604
+  BusinessQuoteMediumAmount: Integer; // @addr 0x0081B608
+  BusinessQuoteLargeAmount: Integer; // @addr 0x0081B60C
+  BusinessQuoteLargeDueTurn: Integer; // @addr 0x0081B610
+  BusinessQuoteMediumDueTurn: Integer; // @addr 0x0081B614
+  BusinessQuoteSmallDueTurn: Integer; // @addr 0x0081B618
+  BusinessDepositQuoteInterestRate: Single; // @addr 0x0081B61C
+  NodeExchangeHighPriorityModule: Integer; // @addr $81B620
+  NodeExchangeMediumPriorityModule: Integer; // @addr $81B624
+  NodeExchangeLowPriorityModule: Integer; // @addr $81B628
+  NodeExchangeHighPriorityCost: Integer; // @addr $81B62C
+  NodeExchangeMediumPriorityCost: Integer; // @addr $81B630
+  NodeExchangeLowPriorityCost: Integer; // @addr $81B634
+  StationServiceQuoteCost: Integer; // @addr $81B638 Shared by allegiance changes and station service quotes.
+  MilitaryTravelDistance: Integer; // @addr $81B63C Rounded distance to the military base destination.
+  InvestmentRangerCenterStar: TStar; // @addr $81B640
+  InvestmentPirateBaseStar: TStar; // @addr $81B644
+  InvestmentMilitaryBaseStar: TStar; // @addr $81B648
+  InvestmentScienceBaseStar: TStar; // @addr $81B64C
+  InvestmentBusinessCenterStar: TStar; // @addr $81B650
+  InvestmentMedicalBaseStar: TStar; // @addr $81B654
+  InvestmentDefensePlanet: TPlanet; // @addr $81B658
+  InvestmentQuoteCosts: array[TCoalitionProject] of Integer; // @addr $81B65C
+  SelectedResearchSeries: TDominatorSeries; // @addr $81B68C
+  NearbyTradeAdviceCost: Integer; // @addr $81B690
+  DistantTradeAdviceCost: Integer; // @addr $81B694
+  PirateProgramQuoteCosts: array[TProgramIndex] of Integer; // @addr $81B698
+  PirateChameleonQuoteCosts: array[TDominatorSeries] of Integer; // @addr $81B6C8
   // Shared quote amounts are replaced when opening either banking dialog.
-  StationImprovementItem: TEquipment; // @addr $81B724
-  StationImprovementKind: TUpgradeKind; // @addr $81B728
-  StationImprovementDetail: Integer; // @addr $81B72C
-  StationBridgeMode: Byte; // @addr $81B730 0: station services; 1: hull bridge; higher values: custom bridge.
-  ConstructionEquipment: array[item_hull..item_defense_generator] of TConstructionEquipment; // @addr $81B734
-  ConstructionWeapons: array[1..5] of TConstructionEquipment; // @addr $81B774
-  DominionTravelQuotes: array[1..4] of TDominionTravelQuote; // @addr $81B79C
+  StationImprovementItem: TEquipment; // @addr $81B6D4
+  StationImprovementKind: TUpgradeKind; // @addr $81B6D8
+  StationImprovementDetail: Integer; // @addr $81B6DC
+  StationBridgeMode: Byte; // @addr $81B6E0 0: station services; 1: hull bridge; higher values: custom bridge.
+  ConstructionEquipment: array[item_hull..item_defense_generator] of TConstructionEquipment; // @addr $81B6E4
+  ConstructionWeapons: array[1..5] of TConstructionEquipment; // @addr $81B724
+  DominionTravelQuotes: array[1..4] of TDominionTravelQuote; // @addr $81B74C
+procedure ResetStationImprovement; // @addr $547B14
+function GetStationBackgroundPath: WideString; // @addr $547BDC
+function GetConstructionShopCost: Integer; // @addr $5713D4
+function GetConstructionFreeSpace: Integer; // @addr $571418
+procedure SelectConstructionItem(Item: TEquipment; Source: Byte); // @addr $572320
+function GetDominionRelocationCost(Star: TStar): Integer; // @addr $576F98
+
+function ApplyRecentDominionOrderSurcharge(Cost: Single): Integer; // @addr $578D84 @ida "int __stdcall $name(float Cost);"
+
+{$IFDEF DECOMP_METADATA}
+type
+  TResearchItemVisited = array of Boolean;
+  TResearchItemIndexes = array of Integer;
+{$ENDIF}
 
 implementation
 
-uses aPirate, aWarrior, aGroup, aPlanet, fSelectFace, aGalaxyEvent, fShip2, fGalaxy2, aMyFunction, aRanger, EC_Expression, SysUtils, EC_Str, Globals, GlobalsV, GR_Main, fEquipmentShop, aGalaxy, aPlayer, aShip, Math, Windows, MMSystem, GI_XviD, GI_PanelScrollBar, ThreadCalc, aCalc, Messages, Classes, fTalk, GI_Main, GI_Panel, GI_Image, GI_ScrollBar, aSaveLoad, fSaveManager, fHangar, GI_GraphButton, GI_GAI, aConst, aGalaxyStruct, aRuins;
+uses Achievements, aKling, aPirate, aWarrior, aGroup, fSelectFace, aGalaxyEvent, fShip2, fGalaxy2, aMyFunction, aRanger, EC_Expression, SysUtils, EC_Str, Globals, GlobalsV, GR_Main, fEquipmentShop, aPlayer, aShip, Math, Windows, MMSystem, GI_XviD, GI_PanelScrollBar, ThreadCalc, aCalc, Messages, Classes, fTalk, GI_Main, GI_Panel, GI_Image, GI_ScrollBar, aSaveLoad, fSaveManager, fHangar, GI_GraphButton, GI_GAI, aRuins;
 
-{ @routine $557484 ResetStationImprovement }
+{ @routine $547B14 ResetStationImprovement }
 procedure ResetStationImprovement;
 begin
   StationImprovementItem := nil;
   StationImprovementKind := upgrade_random;
   StationImprovementDetail := 0;
 end;
-{ @end $557484 }
+{ @end $547B14 }
 
-{ @routine $55749C TfRuinsTalk_Create }
+{ @routine $547B2C TfRuinsTalk_Create }
 constructor TfRuinsTalk.Create;
 begin
   inherited Create;
   StationPanel := TfPanelRuins.Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $55749C }
+{ @end $547B2C }
 
-{ @routine $5574F8 TfRuinsTalk_Destroy }
+{ @routine $547B88 TfRuinsTalk_Destroy }
 destructor TfRuinsTalk.Destroy;
 begin
   if StationPanel <> nil then
@@ -376,9 +373,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $5574F8 }
+{ @end $547B88 }
 
-{ @routine $55754C GetStationBackgroundPath }
+{ @routine $547BDC GetStationBackgroundPath }
 function GetStationBackgroundPath: WideString;
 var
   Station: TShip;
@@ -398,9 +395,9 @@ begin
     if not CacheDataRoot.FileExistsByPath(Result) then Result := 'Bm.FormRuins.' + GiResourceSuffix + ShipTypeNames[Station.TypeId].Name + 'bg';
   end;
 end;
-{ @end $55754C }
+{ @end $547BDC }
 
-{ @routine $557774 TfRuinsTalk_InitializeLayout }
+{ @routine $547E04 TfRuinsTalk_InitializeLayout }
 procedure TfRuinsTalk.InitializeLayout;
 var
   ChoiceExtra, TextExtra: Integer;
@@ -470,9 +467,9 @@ begin
   CloseFormButton := GetByName('ButFormClose') as TGraphButtonGI;
   CloseFormButton.UpCallback := CloseRuinsMode;
 end;
-{ @end $557774 }
+{ @end $547E04 }
 
-{ @routine $557E2C TfRuinsTalk_LayoutStationPortrait }
+{ @routine $5484BC TfRuinsTalk_LayoutStationPortrait }
 procedure TfRuinsTalk.LayoutStationPortrait(Panel: TObjectGI);
 var
   I, HalfWidth, PortraitX, PortraitY, TableY, Bottom, DeltaX, DeltaY: Integer;
@@ -516,16 +513,16 @@ begin
   StationTransientControl := Panel;
   StationTransientControl.SetActive(True);
 end;
-{ @end $557E2C }
+{ @end $5484BC }
 
-{ @routine $5582E8 TfRuinsTalk_HideStationTransientControl }
+{ @routine $548978 TfRuinsTalk_HideStationTransientControl }
 procedure TfRuinsTalk.HideStationTransientControl;
 begin
   if StationTransientControl <> nil then StationTransientControl.SetActive(False);
 end;
-{ @end $5582E8 }
+{ @end $548978 }
 
-{ @routine $5582FC TfRuinsTalk_OnOpen }
+{ @routine $54898C TfRuinsTalk_OnOpen }
 procedure TfRuinsTalk.OnOpen;
 var
   Owner: TOwnerId; Kind: TStationType;
@@ -693,9 +690,9 @@ begin
     end;
   end;
 end;
-{ @end $5582FC }
+{ @end $54898C }
 
-{ @routine $558EA8 TfRuinsTalk_OnClose }
+{ @routine $549538 TfRuinsTalk_OnClose }
 procedure TfRuinsTalk.OnClose;
 begin
   Galaxy.CheckIntegrityChecksum(181);
@@ -711,25 +708,25 @@ begin
   SetLength(ResearchItemVisited, 0);
   SetLength(ResearchItemIndexes, 0);
 end;
-{ @end $558EA8 }
+{ @end $549538 }
 
-{ @routine $559080 TfRuinsTalk_SortResearchItems }
+{ @routine $549710 TfRuinsTalk_SortResearchItems }
 function TfRuinsTalk.SortResearchItems(Series: TDominatorSeries): Integer;
 var
   I, Count, BestIndex, SortedCount: Integer;
   Item: TEquipment;
   BestKey, Key: TResearchItemSortKey;
 
-  // @nested $558F5C ClearResearchItemSortKey
-  procedure ClearResearchItemSortKey(var Key: TResearchItemSortKey); // @addr $558F5C @calls "0x0055910E"
+  // @nested $5495EC ClearResearchItemSortKey
+  procedure ClearResearchItemSortKey(var Key: TResearchItemSortKey); // @addr $5495EC @calls "0x0054979E"
   begin
     Key.Cost := 0;
     Key.Priority := 0;
     Key.Weight := 0;
   end;
 
-  // @nested $558F6C MakeResearchItemSortKey
-  function MakeResearchItemSortKey(Item: TEquipment): TResearchItemSortKey; // @addr $558F6C @calls "0x00559146"
+  // @nested $5495FC MakeResearchItemSortKey
+  function MakeResearchItemSortKey(Item: TEquipment): TResearchItemSortKey; // @addr $5495FC @calls "0x005497D6"
   begin
     Result.Cost := Item.Cost;
     Result.Weight := Item.Weight;
@@ -746,8 +743,8 @@ var
     end;
   end;
 
-  // @nested $559010 CompareResearchItemSortKeys
-  function CompareResearchItemSortKeys(Left, Right: TResearchItemSortKey): Integer; // @addr $559010 @calls "0x00559176"
+  // @nested $5496A0 CompareResearchItemSortKeys
+  function CompareResearchItemSortKeys(Left, Right: TResearchItemSortKey): Integer; // @addr $5496A0 @calls "0x00549806"
   begin
     Result := 0;
     if Right.Priority > Left.Priority then Result := 1
@@ -796,9 +793,9 @@ begin
   until BestIndex < 0;
   Result := Count;
 end;
-{ @end $559080 }
+{ @end $549710 }
 
-{ @routine $5591D4 TfRuinsTalk_IsResearchItemQuestLetter }
+{ @routine $549864 TfRuinsTalk_IsResearchItemQuestLetter }
 function TfRuinsTalk.IsResearchItemQuestLetter(Item: TItem): Boolean;
 var
   I: Integer;
@@ -813,9 +810,9 @@ begin
         if LocalizedColorText(WideString('Quest.SendLetter.' + IntToStr(Quest.QuestNumber) + '.SysName')) = (Item as TUselessItem).ConfigBlockName then Result := True;
     end;
 end;
-{ @end $5591D4 }
+{ @end $549864 }
 
-{ @routine $559314 TfRuinsTalk_CountResearchRemains }
+{ @routine $5499A4 TfRuinsTalk_CountResearchRemains }
 function TfRuinsTalk.CountResearchRemains(Series: TDominatorSeries; Count: Integer): Integer;
 var
   Matches, I, Index: Integer;
@@ -831,9 +828,9 @@ begin
   end;
   Result := Matches;
 end;
-{ @end $559314 }
+{ @end $5499A4 }
 
-{ @routine $5593A4 TfRuinsTalk_CountResearchEquipment }
+{ @routine $549A34 TfRuinsTalk_CountResearchEquipment }
 function TfRuinsTalk.CountResearchEquipment(Count: Integer): Integer;
 var
   Matches, I, Index: Integer;
@@ -849,9 +846,9 @@ begin
   end;
   Result := Matches;
 end;
-{ @end $5593A4 }
+{ @end $549A34 }
 
-{ @routine $559410 TfRuinsTalk_BuildResearchItemChoices }
+{ @routine $549AA0 TfRuinsTalk_BuildResearchItemChoices }
 procedure TfRuinsTalk.BuildResearchItemChoices(Series: TDominatorSeries; var Text: WideString);
 var
   I, Count, Index, Number: Integer;
@@ -882,9 +879,9 @@ begin
   end;
   Text := Items;
 end;
-{ @end $559410 }
+{ @end $549AA0 }
 
-{ @routine $559988 TfRuinsTalk_EndTurnClicked }
+{ @routine $54A018 TfRuinsTalk_EndTurnClicked }
 procedure TfRuinsTalk.EndTurnClicked(Sender: TObjectGI);
 begin
   if (GetPlayer = nil) or (GetPlayer.PendingDockDialogue > 1) or (StationBridgeMode > 0) or (GetPlayer.QueuedTravelTarget <> nil) then Exit;
@@ -920,9 +917,9 @@ begin
     MainPanel.RebuildMessageButtons(False);
   end;
 end;
-{ @end $559988 }
+{ @end $54A018 }
 
-{ @routine $559BF4 TfRuinsTalk_ShipClicked }
+{ @routine $54A284 TfRuinsTalk_ShipClicked }
 procedure TfRuinsTalk.ShipClicked(Sender: TObjectGI);
 begin
   if LoadPanel.IsAnimatingShutters then Exit;
@@ -936,16 +933,16 @@ begin
     MainPanel.RebuildMessageButtons(False);
   end;
 end;
-{ @end $559BF4 }
+{ @end $54A284 }
 
-{ @routine $559C68 TfRuinsTalk_RememberChoiceScroll }
+{ @routine $54A2F8 TfRuinsTalk_RememberChoiceScroll }
 procedure TfRuinsTalk.RememberChoiceScroll;
 begin
   SavedChoiceScroll := (GetByName('TalkPA') as TPanelScrollBarGI).VerticalScrollBar.Position;
 end;
-{ @end $559C68 }
+{ @end $54A2F8 }
 
-{ @routine $559CAC TfRuinsTalk_ClearChoices }
+{ @routine $54A33C TfRuinsTalk_ClearChoices }
 procedure TfRuinsTalk.ClearChoices;
 var
   Child: TObjectGI;
@@ -978,9 +975,9 @@ begin
     end;
   end;
 end;
-{ @end $559CAC }
+{ @end $54A33C }
 
-{ @routine $559E88 TfRuinsTalk_AddChoice }
+{ @routine $54A518 TfRuinsTalk_AddChoice }
 procedure TfRuinsTalk.AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI);
 var Panel: TPanelScrollBarGI; Choice: TfTalkA; I: Integer; Row: TPanelGI;
   Highlight: TImageGI; BlockMode: Byte;
@@ -1043,32 +1040,32 @@ begin
     Inc(ChoiceHeight, ClientSize.Y);
   end;
 end;
-{ @end $559E88 }
+{ @end $54A518 }
 
-{ @routine $55A3E0 TfRuinsTalk_ChoiceMouseEnter }
+{ @routine $54AA70 TfRuinsTalk_ChoiceMouseEnter }
 procedure TfRuinsTalk.ChoiceMouseEnter(Sender: TObjectGI);
 begin
   Sender.FirstChild.SetActive(True);
 end;
-{ @end $55A3E0 }
+{ @end $54AA70 }
 
-{ @routine $55A3EC TfRuinsTalk_ChoiceMouseLeave }
+{ @routine $54AA7C TfRuinsTalk_ChoiceMouseLeave }
 procedure TfRuinsTalk.ChoiceMouseLeave(Sender: TObjectGI);
 begin
   Sender.FirstChild.SetActive(False);
 end;
-{ @end $55A3EC }
+{ @end $54AA7C }
 
-{ @routine $55A3F8 TfRuinsTalk_ChoiceMouseDown }
+{ @routine $54AA88 TfRuinsTalk_ChoiceMouseDown }
 procedure TfRuinsTalk.ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if (Sender.FirstChild <> nil) and (Sender.FirstChild.NextSibling <> nil) and
     (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
     Sender.FirstChild.NextSibling.FirstChild.FirstChild.SetPosition(Classes.Point(2, 0));
 end;
-{ @end $55A3F8 }
+{ @end $54AA88 }
 
-{ @routine $55A458 TfRuinsTalk_ChoiceMouseUp }
+{ @routine $54AAE8 TfRuinsTalk_ChoiceMouseUp }
 procedure TfRuinsTalk.ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Choice: TfTalkA;
 begin
@@ -1091,9 +1088,9 @@ begin
   MainPanel.RebuildMessageButtons(False);
   BreakUiMessage;
 end;
-{ @end $55A458 }
+{ @end $54AAE8 }
 
-{ @routine $55A550 TfRuinsTalk_RestartTextPresentation }
+{ @routine $54ABE0 TfRuinsTalk_RestartTextPresentation }
 procedure TfRuinsTalk.RestartTextPresentation;
 begin
   ResetPortraitCycle;
@@ -1106,9 +1103,9 @@ begin
   end;
   TextPresentationTimer := ScheduleCallbackTimer(10, 10, AdvanceTextPresentation);
 end;
-{ @end $55A550 }
+{ @end $54ABE0 }
 
-{ @routine $55A5D0 TfRuinsTalk_AdvanceTextPresentation }
+{ @routine $54AC60 TfRuinsTalk_AdvanceTextPresentation }
 procedure TfRuinsTalk.AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Choices, TextPanel: TPanelScrollBarGI;
 begin
@@ -1151,16 +1148,16 @@ begin
     (GetByName('UserMsgAdd') as TGraphButtonGI).SetDisabled(False);
   end;
 end;
-{ @end $55A5D0 }
+{ @end $54AC60 }
 
-{ @routine $55A9B8 TfRuinsTalk_ResetPortraitCycle }
+{ @routine $54B048 TfRuinsTalk_ResetPortraitCycle }
 procedure TfRuinsTalk.ResetPortraitCycle;
 begin
   NextPortraitCycleAlternate := True;
 end;
-{ @end $55A9B8 }
+{ @end $54B048 }
 
-{ @routine $55A9C0 TfRuinsTalk_PortraitCycleComplete }
+{ @routine $54B050 TfRuinsTalk_PortraitCycleComplete }
 procedure TfRuinsTalk.PortraitCycleComplete(Sender: TObjectGI);
 begin
   if NextPortraitCycleAlternate then
@@ -1170,9 +1167,9 @@ begin
   end
   else SelectPortraitAnimation(False);
 end;
-{ @end $55A9C0 }
+{ @end $54B050 }
 
-{ @routine $55A9EC TfRuinsTalk_SelectPortraitAnimation }
+{ @routine $54B07C TfRuinsTalk_SelectPortraitAnimation }
 procedure TfRuinsTalk.SelectPortraitAnimation(Alternate: Boolean);
 var HdNormal, HdAlternate, Normal, AlternateAnimation: TgaiGI;
 begin
@@ -1208,9 +1205,9 @@ begin
     AlternateAnimation.SetActive(Alternate);
   end;
 end;
-{ @end $55A9EC }
+{ @end $54B07C }
 
-{ @routine $55AC10 TfRuinsTalk_CreateChoiceBullet }
+{ @routine $54B2A0 TfRuinsTalk_CreateChoiceBullet }
 function TfRuinsTalk.CreateChoiceBullet(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI;
 var Image: TImageGI;
 begin
@@ -1219,9 +1216,9 @@ begin
   Image.SetImagePath('GI,Bm.FormGov2.' + GiResourceSuffix + 'Answer');
   Image.SetImageKindX(image_x_left);
 end;
-{ @end $55AC10 }
+{ @end $54B2A0 }
 
-{ @routine $55ACE0 TfRuinsTalk_ProcessMouseWheel }
+{ @routine $54B370 TfRuinsTalk_ProcessMouseWheel }
 procedure TfRuinsTalk.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 var
   Panel: TPanelScrollBarGI;
@@ -1231,9 +1228,9 @@ begin
   if Delta = WHEEL_DELTA then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position - Panel.VerticalScrollBar.SmallChange)
   else if Delta = -WHEEL_DELTA then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position + Panel.VerticalScrollBar.SmallChange);
 end;
-{ @end $55ACE0 }
+{ @end $54B370 }
 
-{ @routine $55ADA8 TfRuinsTalk_MainPanelKeyDown }
+{ @routine $54B438 TfRuinsTalk_MainPanelKeyDown }
 procedure TfRuinsTalk.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 var
   Panel: TPanelScrollBarGI;
@@ -1261,9 +1258,9 @@ begin
     StationPanel.ProcessKeyDown(Key);
   end;
 end;
-{ @end $55ADA8 }
+{ @end $54B438 }
 
-{ @routine $55AF7C TfRuinsTalk_AddMessageClicked }
+{ @routine $54B60C TfRuinsTalk_AddMessageClicked }
 procedure TfRuinsTalk.AddMessageClicked(Sender: TObjectGI);
 var
   Text: WideString;
@@ -1276,9 +1273,9 @@ begin
   MainPanel.RebuildMessageButtons(False);
   BreakUiMessage;
 end;
-{ @end $55AF7C }
+{ @end $54B60C }
 
-{ @routine $55B0E0 TfRuinsTalk_AdvanceScriptVideo }
+{ @routine $54B770 TfRuinsTalk_AdvanceScriptVideo }
 procedure TfRuinsTalk.AdvanceScriptVideo(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Progress: Double; Film: TxvidGI;
 begin
@@ -1288,9 +1285,9 @@ begin
   Film.SetFramePosition(Round(3449 * Progress));
   if Progress >= 1 then StopScriptVideo(False);
 end;
-{ @end $55B0E0 }
+{ @end $54B770 }
 
-{ @routine $55B190 TfRuinsTalk_StopScriptVideo }
+{ @routine $54B820 TfRuinsTalk_StopScriptVideo }
 function TfRuinsTalk.StopScriptVideo(Unused: Boolean): Boolean;
 var Film: TxvidGI;
 begin
@@ -1311,17 +1308,17 @@ begin
   InvalidateViewport;
   if Result and (QueuedVideos.Count > 0) then CompleteQueuedVideo(2);
 end;
-{ @end $55B190 }
+{ @end $54B820 }
 
-{ @routine $55B24C TfRuinsTalk_ProcessWindowMessage }
+{ @routine $54B8DC TfRuinsTalk_ProcessWindowMessage }
 procedure TfRuinsTalk.ProcessWindowMessage(Message, WParam: Cardinal; LParam: Integer);
 begin
   if ((Message <> WM_LBUTTONDOWN) and (Message <> WM_RBUTTONDOWN) and (Message <> WM_MBUTTONDOWN) and (Message <> WM_KEYDOWN)) or not StopScriptVideo(False) then
     inherited ProcessWindowMessage(Message, WParam, LParam);
 end;
-{ @end $55B24C }
+{ @end $54B8DC }
 
-{ @routine $55B29C TfRuinsTalk_SelectMusic }
+{ @routine $54B92C TfRuinsTalk_SelectMusic }
 procedure TfRuinsTalk.SelectMusic;
 var
   Name: WideString;
@@ -1368,9 +1365,9 @@ begin
     else MusicManager.PlayCategory('Nation.' + OwnerInfo[GetPlayer.CurrentPlanet.OwnerId].InternalName);
   end;
 end;
-{ @end $55B29C }
+{ @end $54B92C }
 
-{ @routine $55B660 TfRuinsTalk_I_Start }
+{ @routine $54BCF0 TfRuinsTalk_I_Start }
 procedure TfRuinsTalk.I_Start;
 var
   Stage: Integer;
@@ -1399,9 +1396,9 @@ begin
     end;
   end;
 end;
-{ @end $55B660 }
+{ @end $54BCF0 }
 
-{ @routine $55B818 TfRuinsTalk_ShowDominatorVictoryDialog }
+{ @routine $54BEA8 TfRuinsTalk_ShowDominatorVictoryDialog }
 function TfRuinsTalk.ShowDominatorVictoryDialog: Boolean;
 var
   MessageEntry: TMessagePlayer;
@@ -1471,16 +1468,16 @@ begin
     Break;
   end;
 end;
-{ @end $55B818 }
+{ @end $54BEA8 }
 
-{ @routine $55BFD8 TfRuinsTalk_ContinueDominatorVictoryDialog }
+{ @routine $54C668 TfRuinsTalk_ContinueDominatorVictoryDialog }
 procedure TfRuinsTalk.ContinueDominatorVictoryDialog(Action: Cardinal);
 begin
   if not ShowDominatorVictoryDialog then I_Start;
 end;
-{ @end $55BFD8 }
+{ @end $54C668 }
 
-{ @routine $55BFF0 TfRuinsTalk_M_Main }
+{ @routine $54C680 TfRuinsTalk_M_Main }
 procedure TfRuinsTalk.M_Main(KeepText: Boolean);
 const AllSeries = [series_blazer, series_keller, series_terron];
 var
@@ -1831,16 +1828,16 @@ begin
     end;
   end;
 end;
-{ @end $55BFF0 }
+{ @end $54C680 }
 
-{ @routine $55EFC8 TfRuinsTalk_CloseHullMode }
+{ @routine $54F658 TfRuinsTalk_CloseHullMode }
 procedure TfRuinsTalk.CloseHullMode(Action: Cardinal);
 begin
   GetPlayer.CloseRuinsModeScreen;
 end;
-{ @end $55EFC8 }
+{ @end $54F658 }
 
-{ @routine $55EFD4 TfRuinsTalk_ToggleImpulseShields }
+{ @routine $54F664 TfRuinsTalk_ToggleImpulseShields }
 procedure TfRuinsTalk.ToggleImpulseShields(Action: Cardinal);
 begin
   GetPlayer.GetHull.ImpulseShieldsEnabled := not GetPlayer.GetHull.ImpulseShieldsEnabled;
@@ -1848,9 +1845,9 @@ begin
   ClearChoices;
   M_Main(False);
 end;
-{ @end $55EFD4 }
+{ @end $54F664 }
 
-{ @routine $55F034 TfRuinsTalk_ShowBridgeBlackHoleDialog }
+{ @routine $54F6C4 TfRuinsTalk_ShowBridgeBlackHoleDialog }
 procedure TfRuinsTalk.ShowBridgeBlackHoleDialog(Action: Cardinal);
 begin
   if not GetPlayer.NoJump then
@@ -1868,9 +1865,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.I_Continue'), 0, ReturnToMain);
   end;
 end;
-{ @end $55F034 }
+{ @end $54F6C4 }
 
-{ @routine $55F368 TfRuinsTalk_SelectBridgeBlackHoleDestination }
+{ @routine $54F9F8 TfRuinsTalk_SelectBridgeBlackHoleDestination }
 procedure TfRuinsTalk.SelectBridgeBlackHoleDestination(Action: Cardinal);
 begin
   MainPanel.NavigationLocked := True;
@@ -1884,9 +1881,9 @@ begin
   RequestedScreenId := screen_galaxy_map;
   RequestClose(1);
 end;
-{ @end $55F368 }
+{ @end $54F9F8 }
 
-{ @routine $55F3F8 TfRuinsTalk_ShowInterceptorDialog }
+{ @routine $54FA88 TfRuinsTalk_ShowInterceptorDialog }
 procedure TfRuinsTalk.ShowInterceptorDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsChooseAction');
@@ -1926,9 +1923,9 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargeting'), 0, ShowInterceptorStrategyDialog);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsDone'), 0, ReturnToMain);
 end;
-{ @end $55F3F8 }
+{ @end $54FA88 }
 
-{ @routine $560248 TfRuinsTalk_ShowActiveInterceptors }
+{ @routine $5508D8 TfRuinsTalk_ShowActiveInterceptors }
 procedure TfRuinsTalk.ShowActiveInterceptors(Action: Cardinal);
 var
   ShipList, Text: WideString;
@@ -1959,18 +1956,18 @@ begin
   ReplaceTextToken(DialogText, '<ShipList>', ShipList, TextHighlightColorTag);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsCallOffCancel'), 0, ShowInterceptorDialog);
 end;
-{ @end $560248 }
+{ @end $5508D8 }
 
-{ @routine $5606C4 TfRuinsTalk_RecallInterceptorsFromTarget }
+{ @routine $550D54 TfRuinsTalk_RecallInterceptorsFromTarget }
 procedure TfRuinsTalk.RecallInterceptorsFromTarget(Action: Cardinal);
 begin
   TShip(Action).ClearIncomingInterceptors;
   if GetPlayer.CountActiveInterceptorTargets > 0 then ShowActiveInterceptors(0)
   else ShowInterceptorDialog(0);
 end;
-{ @end $5606C4 }
+{ @end $550D54 }
 
-{ @routine $5606F4 TfRuinsTalk_RecallAllInterceptors }
+{ @routine $550D84 TfRuinsTalk_RecallAllInterceptors }
 procedure TfRuinsTalk.RecallAllInterceptors(Action: Cardinal);
 var
   I, J: Integer;
@@ -1988,9 +1985,9 @@ begin
   end;
   ShowInterceptorDialog(0);
 end;
-{ @end $5606F4 }
+{ @end $550D84 }
 
-{ @routine $560784 TfRuinsTalk_ShowInterceptorPassDialog }
+{ @routine $550E14 TfRuinsTalk_ShowInterceptorPassDialog }
 procedure TfRuinsTalk.ShowInterceptorPassDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsDurationChoose');
@@ -2007,25 +2004,25 @@ begin
   else AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsDurationLess'), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsDurationDone'), 0, ShowInterceptorDialog);
 end;
-{ @end $560784 }
+{ @end $550E14 }
 
-{ @routine $560C5C TfRuinsTalk_IncreaseInterceptorPassCount }
+{ @routine $5512EC TfRuinsTalk_IncreaseInterceptorPassCount }
 procedure TfRuinsTalk.IncreaseInterceptorPassCount(Action: Cardinal);
 begin
   GetPlayer.GetHull.InterceptorPassCountOverride := GetPlayer.GetInterceptorPassCount + 1;
   ShowInterceptorPassDialog(0);
 end;
-{ @end $560C5C }
+{ @end $5512EC }
 
-{ @routine $560C88 TfRuinsTalk_DecreaseInterceptorPassCount }
+{ @routine $551318 TfRuinsTalk_DecreaseInterceptorPassCount }
 procedure TfRuinsTalk.DecreaseInterceptorPassCount(Action: Cardinal);
 begin
   GetPlayer.GetHull.InterceptorPassCountOverride := GetPlayer.GetInterceptorPassCount - 1;
   ShowInterceptorPassDialog(0);
 end;
-{ @end $560C88 }
+{ @end $551318 }
 
-{ @routine $560CB4 TfRuinsTalk_ShowInterceptorTargetDialog }
+{ @routine $551344 TfRuinsTalk_ShowInterceptorTargetDialog }
 procedure TfRuinsTalk.ShowInterceptorTargetDialog(Action: Cardinal);
 var
   I: Integer;
@@ -2051,25 +2048,25 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetCancel'), 0, ShowInterceptorDialog);
 end;
-{ @end $560CB4 }
+{ @end $551344 }
 
-{ @routine $5610CC TfRuinsTalk_SelectInterceptorTarget }
+{ @routine $55175C TfRuinsTalk_SelectInterceptorTarget }
 procedure TfRuinsTalk.SelectInterceptorTarget(Action: Cardinal);
 begin
   GetPlayer.GetHull.InterceptorTarget := Pointer(Action);
   ShowInterceptorDialog(0);
 end;
-{ @end $5610CC }
+{ @end $55175C }
 
-{ @routine $5610EC TfRuinsTalk_ClearInterceptorTarget }
+{ @routine $55177C TfRuinsTalk_ClearInterceptorTarget }
 procedure TfRuinsTalk.ClearInterceptorTarget(Action: Cardinal);
 begin
   GetPlayer.GetHull.InterceptorTarget := nil;
   ShowInterceptorDialog(0);
 end;
-{ @end $5610EC }
+{ @end $55177C }
 
-{ @routine $56110C TfRuinsTalk_ShowInterceptorStrategyDialog }
+{ @routine $55179C TfRuinsTalk_ShowInterceptorStrategyDialog }
 procedure TfRuinsTalk.ShowInterceptorStrategyDialog(Action: Cardinal);
 var
   Text: WideString;
@@ -2099,17 +2096,17 @@ begin
   AddChoice('- ' + Text, 6, SelectInterceptorStrategy);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingCancel'), 0, ShowInterceptorDialog);
 end;
-{ @end $56110C }
+{ @end $55179C }
 
-{ @routine $5618E0 TfRuinsTalk_SelectInterceptorStrategy }
+{ @routine $551F70 TfRuinsTalk_SelectInterceptorStrategy }
 procedure TfRuinsTalk.SelectInterceptorStrategy(Action: Cardinal);
 begin
   GetPlayer.GetHull.InterceptorTargetingStrategy := TInterceptorTargetingStrategy(Action);
   ShowInterceptorDialog(0);
 end;
-{ @end $5618E0 }
+{ @end $551F70 }
 
-{ @routine $561904 TfRuinsTalk_ShowBridgeHelp }
+{ @routine $551F94 TfRuinsTalk_ShowBridgeHelp }
 procedure TfRuinsTalk.ShowBridgeHelp(Action: Cardinal);
 var
   I: Integer;
@@ -2120,9 +2117,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeHelpQuestion' + IntToStr(I)), I, ShowBridgeHelpAnswer);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeHelpCancel'), 0, ReturnToMain);
 end;
-{ @end $561904 }
+{ @end $551F94 }
 
-{ @routine $561ADC TfRuinsTalk_ShowBridgeHelpAnswer }
+{ @routine $55216C TfRuinsTalk_ShowBridgeHelpAnswer }
 procedure TfRuinsTalk.ShowBridgeHelpAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.Bridge.BridgeHelpAnswer' + IntToStr(Action));
@@ -2132,9 +2129,9 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeHelpMoreQuestions'), 0, ShowBridgeHelp);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeHelpNoQuestions'), 0, ReturnToMain);
 end;
-{ @end $561ADC }
+{ @end $55216C }
 
-{ @routine $561DB0 TfRuinsTalk_BuildBuiltinServiceOptions }
+{ @routine $552440 TfRuinsTalk_BuildBuiltinServiceOptions }
 procedure TfRuinsTalk.BuildBuiltinServiceOptions;
 const AllSeries = [series_blazer, series_keller, series_terron];
 var
@@ -2304,62 +2301,62 @@ begin
   if StationBridgeMode = 0 then
     AddChoice('- ' + LocalizedColorText('FormRuins.GN.Modern.PlayerAsk'), 0, OpenStationModernization);
 end;
-{ @end $561DB0 }
+{ @end $552440 }
 
-{ @routine $564484 TfRuinsTalk_ContinueScriptDialog }
+{ @routine $554B14 TfRuinsTalk_ContinueScriptDialog }
 procedure TfRuinsTalk.ContinueScriptDialog;
 begin
   CurrentScript.ExecuteDialogAnswer(CurrentScript.CurrentAnswer);
   M_Main(True);
 end;
-{ @end $564484 }
+{ @end $554B14 }
 
-{ @routine $5644A8 TfRuinsTalk_AddScriptTakeoffChoice }
+{ @routine $554B38 TfRuinsTalk_AddScriptTakeoffChoice }
 procedure TfRuinsTalk.AddScriptTakeoffChoice(Caption: WideString);
 begin
   if Caption = '' then AddChoice('- ' + LocalizedColorText('FormRuins.I_TakeOff'), CurrentScript.CurrentAnswer, RunScriptTakeoff)
   else AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptTakeoff);
 end;
-{ @end $5644A8 }
+{ @end $554B38 }
 
-{ @routine $56459C TfRuinsTalk_AddScriptNewsExitChoice }
+{ @routine $554C2C TfRuinsTalk_AddScriptNewsExitChoice }
 procedure TfRuinsTalk.AddScriptNewsExitChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptNewsExit);
 end;
-{ @end $56459C }
+{ @end $554C2C }
 
-{ @routine $564620 TfRuinsTalk_AddScriptHangarChoice }
+{ @routine $554CB0 TfRuinsTalk_AddScriptHangarChoice }
 procedure TfRuinsTalk.AddScriptHangarChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptHangar);
 end;
-{ @end $564620 }
+{ @end $554CB0 }
 
-{ @routine $5646A4 TfRuinsTalk_AddScriptGoodsChoice }
+{ @routine $554D34 TfRuinsTalk_AddScriptGoodsChoice }
 procedure TfRuinsTalk.AddScriptGoodsChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptGoods);
 end;
-{ @end $5646A4 }
+{ @end $554D34 }
 
-{ @routine $564728 TfRuinsTalk_AddScriptGameEndChoice }
+{ @routine $554DB8 TfRuinsTalk_AddScriptGameEndChoice }
 procedure TfRuinsTalk.AddScriptGameEndChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptGameEnd);
 end;
-{ @end $564728 }
+{ @end $554DB8 }
 
-{ @routine $5647AC TfRuinsTalk_SelectScriptDialog }
+{ @routine $554E3C TfRuinsTalk_SelectScriptDialog }
 procedure TfRuinsTalk.SelectScriptDialog(ScriptValue: Cardinal);
 begin
   ClearChoices;
   CurrentScript := TScript(ScriptValue);
   CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $5647AC }
+{ @end $554E3C }
 
-{ @routine $5647D4 TfRuinsTalk_RunScriptAnswer }
+{ @routine $554E64 TfRuinsTalk_RunScriptAnswer }
 procedure TfRuinsTalk.RunScriptAnswer(Answer: Cardinal);
 begin
   ClearChoices;
@@ -2368,17 +2365,17 @@ begin
   if ScriptDialogIndex < 0 then RaiseWideMessage('I_Script');
   CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $5647D4 }
+{ @end $554E64 }
 
-{ @routine $564838 TfRuinsTalk_RunScriptAnswerKeepingScroll }
+{ @routine $554EC8 TfRuinsTalk_RunScriptAnswerKeepingScroll }
 procedure TfRuinsTalk.RunScriptAnswerKeepingScroll(Answer: Cardinal);
 begin
   RememberChoiceScroll;
   RunScriptAnswer(Answer);
 end;
-{ @end $564838 }
+{ @end $554EC8 }
 
-{ @routine $564854 TfRuinsTalk_RunScriptTakeoff }
+{ @routine $554EE4 TfRuinsTalk_RunScriptTakeoff }
 procedure TfRuinsTalk.RunScriptTakeoff(Answer: Cardinal);
 begin
   CaptureSavePreview;
@@ -2389,40 +2386,40 @@ begin
   if not HangarScreen.TryTakeOff then RequestedScreenId := screen_hangar;
   RequestClose(1);
 end;
-{ @end $564854 }
+{ @end $554EE4 }
 
-{ @routine $564904 TfRuinsTalk_RunScriptNewsExit }
+{ @routine $554F94 TfRuinsTalk_RunScriptNewsExit }
 procedure TfRuinsTalk.RunScriptNewsExit(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   StationPanel.InformationClicked(nil);
 end;
-{ @end $564904 }
+{ @end $554F94 }
 
-{ @routine $564924 TfRuinsTalk_RunScriptHangar }
+{ @routine $554FB4 TfRuinsTalk_RunScriptHangar }
 procedure TfRuinsTalk.RunScriptHangar(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   StationPanel.HangarClicked(nil);
 end;
-{ @end $564924 }
+{ @end $554FB4 }
 
-{ @routine $564944 TfRuinsTalk_OpenHangar }
+{ @routine $554FD4 TfRuinsTalk_OpenHangar }
 procedure TfRuinsTalk.OpenHangar(Action: Cardinal);
 begin
   StationPanel.HangarClicked(nil);
 end;
-{ @end $564944 }
+{ @end $554FD4 }
 
-{ @routine $564954 TfRuinsTalk_RunScriptGoods }
+{ @routine $554FE4 TfRuinsTalk_RunScriptGoods }
 procedure TfRuinsTalk.RunScriptGoods(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   StationPanel.GoodsShopClicked(nil);
 end;
-{ @end $564954 }
+{ @end $554FE4 }
 
-{ @routine $564974 TfRuinsTalk_RunScriptGameEnd }
+{ @routine $555004 TfRuinsTalk_RunScriptGameEnd }
 procedure TfRuinsTalk.RunScriptGameEnd(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
@@ -2430,16 +2427,16 @@ begin
   RequestedScreenId := screen_game_end;
   RequestClose(1);
 end;
-{ @end $564974 }
+{ @end $555004 }
 
-{ @routine $5649A4 TfRuinsTalk_ReturnToMain }
+{ @routine $555034 TfRuinsTalk_ReturnToMain }
 procedure TfRuinsTalk.ReturnToMain(Action: Cardinal);
 begin
   M_Main(False);
 end;
-{ @end $5649A4 }
+{ @end $555034 }
 
-{ @routine $5649AC TfRuinsTalk_OpenStationModernization }
+{ @routine $55503C TfRuinsTalk_OpenStationModernization }
 procedure TfRuinsTalk.OpenStationModernization(QuotedCost: Cardinal);
 var
   Cost: Integer;
@@ -2480,9 +2477,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.GN.Modern.PlayerNo'), 0, DeclineStationModernization);
   end;
 end;
-{ @end $5649AC }
+{ @end $55503C }
 
-{ @routine $564E5C TfRuinsTalk_DeclineStationModernization }
+{ @routine $5554EC TfRuinsTalk_DeclineStationModernization }
 procedure TfRuinsTalk.DeclineStationModernization(Action: Cardinal);
 begin
   case GetPlayer.DockedTo.TypeId of
@@ -2493,9 +2490,9 @@ begin
   end;
   M_Main(True);
 end;
-{ @end $564E5C }
+{ @end $5554EC }
 
-{ @routine $565024 TfRuinsTalk_DepositNodesAtRangerCenter }
+{ @routine $5556B4 TfRuinsTalk_DepositNodesAtRangerCenter }
 procedure TfRuinsTalk.DepositNodesAtRangerCenter(Action: Cardinal);
 var
   Count: Integer;
@@ -2510,9 +2507,9 @@ begin
   ReplaceTextToken(DialogText, '<BaseNod>', IntToStr(GetPlayer.BaseNodes), TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $565024 }
+{ @end $5556B4 }
 
-{ @routine $565200 TfRuinsTalk_ShowRangerCenterTakeNodeDialog }
+{ @routine $555890 TfRuinsTalk_ShowRangerCenterTakeNodeDialog }
 procedure TfRuinsTalk.ShowRangerCenterTakeNodeDialog(Action: Cardinal);
 var
   I: Integer;
@@ -2578,9 +2575,9 @@ begin
   else AddChoice(Text, 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.RC.TakeNod.PlayerNo'), 0, DeclineRangerCenterNodeDeposit);
 end;
-{ @end $565200 }
+{ @end $555890 }
 
-{ @routine $565E00 TfRuinsTalk_BuyRangerCenterMicroModule }
+{ @routine $556490 TfRuinsTalk_BuyRangerCenterMicroModule }
 procedure TfRuinsTalk.BuyRangerCenterMicroModule(Action: Cardinal);
 var
   Cost, ModuleIndex: Integer;
@@ -2620,17 +2617,17 @@ begin
     GR_Main.CCInterface.SetTamperDetected(True);
   M_Main(True);
 end;
-{ @end $565E00 }
+{ @end $556490 }
 
-{ @routine $56617C TfRuinsTalk_DeclineRangerCenterNodeDeposit }
+{ @routine $55680C TfRuinsTalk_DeclineRangerCenterNodeDeposit }
 procedure TfRuinsTalk.DeclineRangerCenterNodeDeposit(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.TakeNod.RCAfterPlayerNo');
   M_Main(True);
 end;
-{ @end $56617C }
+{ @end $55680C }
 
-{ @routine $566228 TfRuinsTalk_ShowRangerCenterGiveNodeDialog }
+{ @routine $5568B8 TfRuinsTalk_ShowRangerCenterGiveNodeDialog }
 procedure TfRuinsTalk.ShowRangerCenterGiveNodeDialog(Action: Cardinal);
 var
   I, Count: Integer;
@@ -2699,9 +2696,9 @@ begin
       end;
     end;
 end;
-{ @end $566228 }
+{ @end $5568B8 }
 
-{ @routine $566CA0 TfRuinsTalk_ExchangeMicroModuleForNodes }
+{ @routine $557330 TfRuinsTalk_ExchangeMicroModuleForNodes }
 procedure TfRuinsTalk.ExchangeMicroModuleForNodes(Action: Cardinal);
 var
   I, Value: Integer;
@@ -2730,17 +2727,17 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   ShowRangerCenterGiveNodeDialog(Action);
 end;
-{ @end $566CA0 }
+{ @end $557330 }
 
-{ @routine $566F7C TfRuinsTalk_DeclineRangerCenterNodeReward }
+{ @routine $55760C TfRuinsTalk_DeclineRangerCenterNodeReward }
 procedure TfRuinsTalk.DeclineRangerCenterNodeReward(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.GiveNod.AfterNo');
   M_Main(True);
 end;
-{ @end $566F7C }
+{ @end $55760C }
 
-{ @routine $567018 TfRuinsTalk_ShowRangerCenterNodeInfo }
+{ @routine $5576A8 TfRuinsTalk_ShowRangerCenterNodeInfo }
 procedure TfRuinsTalk.ShowRangerCenterNodeInfo(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.AboutNod.RCAnswer');
@@ -2748,42 +2745,42 @@ begin
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.I_Continue'), 0, ShowRangerCenterNodeInfoContinuation);
 end;
-{ @end $567018 }
+{ @end $5576A8 }
 
-{ @routine $5671B4 TfRuinsTalk_ShowRangerCenterNodeInfoContinuation }
+{ @routine $557844 TfRuinsTalk_ShowRangerCenterNodeInfoContinuation }
 procedure TfRuinsTalk.ShowRangerCenterNodeInfoContinuation(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.AboutNod.RCAnswerAdd');
   ReplaceTextToken(DialogText, '<Percent>', IntToStr(30), TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5671B4 }
+{ @end $557844 }
 
-{ @routine $5672E0 TfRuinsTalk_ShowRangerCenterRatingAnswer }
+{ @routine $557970 TfRuinsTalk_ShowRangerCenterRatingAnswer }
 procedure TfRuinsTalk.ShowRangerCenterRatingAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.Rating.RCAnswer');
   M_Main(True);
 end;
-{ @end $5672E0 }
+{ @end $557970 }
 
-{ @routine $56737C TfRuinsTalk_ShowRangerCenterPirateClanAnswer }
+{ @routine $557A0C TfRuinsTalk_ShowRangerCenterPirateClanAnswer }
 procedure TfRuinsTalk.ShowRangerCenterPirateClanAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.PirateClan.RCAnswer');
   M_Main(True);
 end;
-{ @end $56737C }
+{ @end $557A0C }
 
-{ @routine $567420 TfRuinsTalk_ShowRangerCenterBestRangerAnswer }
+{ @routine $557AB0 TfRuinsTalk_ShowRangerCenterBestRangerAnswer }
 procedure TfRuinsTalk.ShowRangerCenterBestRangerAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.BestRanger.RCAnswer');
   M_Main(True);
 end;
-{ @end $567420 }
+{ @end $557AB0 }
 
-{ @routine $5674C4 TfRuinsTalk_ShowPirateBaseNationalityDialog }
+{ @routine $557B54 TfRuinsTalk_ShowPirateBaseNationalityDialog }
 procedure TfRuinsTalk.ShowPirateBaseNationalityDialog(Action: Cardinal);
 var
   Text: WideString;
@@ -2821,9 +2818,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeNationality.PlayerOk'), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeNationality.PlayerNo'), 0, DeclinePirateBaseNationality);
 end;
-{ @end $5674C4 }
+{ @end $557B54 }
 
-{ @routine $567AF8 TfRuinsTalk_AcceptPirateBaseNationality }
+{ @routine $558188 TfRuinsTalk_AcceptPirateBaseNationality }
 procedure TfRuinsTalk.AcceptPirateBaseNationality(Action: Cardinal);
 const
   RelationShipTypes = [hull_ranger, hull_pirate..hull_diplomat];
@@ -2899,9 +2896,9 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $567AF8 }
+{ @end $558188 }
 
-{ @routine $5683BC TfRuinsTalk_DeclinePirateBaseNationality }
+{ @routine $558A4C TfRuinsTalk_DeclinePirateBaseNationality }
 procedure TfRuinsTalk.DeclinePirateBaseNationality(Action: Cardinal);
 begin
   if Galaxy.CoalitionDefeatedTurn = 0 then DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.PBAfterNo')
@@ -2909,9 +2906,9 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5683BC }
+{ @end $558A4C }
 
-{ @routine $568508 TfRuinsTalk_ShowPirateBaseSideChangeDialog }
+{ @routine $558B98 TfRuinsTalk_ShowPirateBaseSideChangeDialog }
 procedure TfRuinsTalk.ShowPirateBaseSideChangeDialog(Action: Cardinal);
 var
   I: Integer;
@@ -2933,9 +2930,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeSide.PlayerOk'), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeSide.PlayerNo'), 0, DeclinePirateBaseSideChange);
 end;
-{ @end $568508 }
+{ @end $558B98 }
 
-{ @routine $568920 TfRuinsTalk_AcceptPirateBaseSideChange }
+{ @routine $558FB0 TfRuinsTalk_AcceptPirateBaseSideChange }
 procedure TfRuinsTalk.AcceptPirateBaseSideChange(Action: Cardinal);
 const
   RelationShipTypes = [hull_ranger, hull_pirate..hull_diplomat];
@@ -2981,9 +2978,9 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $568920 }
+{ @end $558FB0 }
 
-{ @routine $568D8C TfRuinsTalk_DeclinePirateBaseSideChange }
+{ @routine $55941C TfRuinsTalk_DeclinePirateBaseSideChange }
 procedure TfRuinsTalk.DeclinePirateBaseSideChange(Action: Cardinal);
 begin
   if GetPlayer.OwnerId = owner_pirate then DialogText := LocalizedColorText('FormRuins.PB.ChangeSide.AnswerPlayerNoNormal')
@@ -2991,9 +2988,9 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $568D8C }
+{ @end $55941C }
 
-{ @routine $568EE0 TfRuinsTalk_ShowPirateBaseNodeDialog }
+{ @routine $559570 TfRuinsTalk_ShowPirateBaseNodeDialog }
 procedure TfRuinsTalk.ShowPirateBaseNodeDialog(Action: Cardinal);
 var
   Count, Cost, DiscountedCost: Integer;
@@ -3033,9 +3030,9 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $568EE0 }
+{ @end $559570 }
 
-{ @routine $56940C TfRuinsTalk_BuyPirateBaseNodes }
+{ @routine $559A9C TfRuinsTalk_BuyPirateBaseNodes }
 procedure TfRuinsTalk.BuyPirateBaseNodes(Action: Cardinal);
 var
   Count, Cost, DiscountedCost: Integer;
@@ -3075,18 +3072,18 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $56940C }
+{ @end $559A9C }
 
-{ @routine $569658 TfRuinsTalk_DeclinePirateBaseNodes }
+{ @routine $559CE8 TfRuinsTalk_DeclinePirateBaseNodes }
 procedure TfRuinsTalk.DeclinePirateBaseNodes(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.Nod.PBAfterNo');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $569658 }
+{ @end $559CE8 }
 
-{ @routine $5696F8 TfRuinsTalk_ShowPirateBaseProgramDialog }
+{ @routine $559D88 TfRuinsTalk_ShowPirateBaseProgramDialog }
 procedure TfRuinsTalk.ShowPirateBaseProgramDialog(Action: Cardinal);
 var
   I: TProgramIndex;
@@ -3124,9 +3121,9 @@ begin
     end;
   AddChoice(LocalizedColorText('FormRuins.PB.Program.PlayerNo'), 0, DeclinePirateBaseProgram);
 end;
-{ @end $5696F8 }
+{ @end $559D88 }
 
-{ @routine $569E50 TfRuinsTalk_BuyPirateBaseProgram }
+{ @routine $55A4E0 TfRuinsTalk_BuyPirateBaseProgram }
 procedure TfRuinsTalk.BuyPirateBaseProgram(Action: Cardinal);
 var
   ProgramIndex: TProgramIndex;
@@ -3149,9 +3146,9 @@ begin
   end
   else DeclinePirateBaseProgram(0);
 end;
-{ @end $569E50 }
+{ @end $55A4E0 }
 
-{ @routine $56A044 TfRuinsTalk_DeclinePirateBaseProgram }
+{ @routine $55A6D4 TfRuinsTalk_DeclinePirateBaseProgram }
 procedure TfRuinsTalk.DeclinePirateBaseProgram(Action: Cardinal);
 begin
   if Galaxy.CoalitionDefeatedTurn = 0 then DialogText := LocalizedColorText('FormRuins.PB.Program.PBAfterNo')
@@ -3159,9 +3156,9 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $56A044 }
+{ @end $55A6D4 }
 
-{ @routine $56A168 TfRuinsTalk_ShowPirateBaseRepairDialog }
+{ @routine $55A7F8 TfRuinsTalk_ShowPirateBaseRepairDialog }
 procedure TfRuinsTalk.ShowPirateBaseRepairDialog(Action: Cardinal);
 var
   Cost, DiscountedCost: Integer;
@@ -3209,9 +3206,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.PB.Repair.PlayerNo'), 0, DeclinePirateBaseRepair);
   end;
 end;
-{ @end $56A168 }
+{ @end $55A7F8 }
 
-{ @routine $56A75C TfRuinsTalk_AcceptPirateBaseRepair }
+{ @routine $55ADEC TfRuinsTalk_AcceptPirateBaseRepair }
 procedure TfRuinsTalk.AcceptPirateBaseRepair(Action: Cardinal);
 var
   Cost, DiscountedCost: Integer;
@@ -3249,18 +3246,18 @@ begin
   end
   else DeclinePirateBaseRepair(0);
 end;
-{ @end $56A75C }
+{ @end $55ADEC }
 
-{ @routine $56AA24 TfRuinsTalk_DeclinePirateBaseRepair }
+{ @routine $55B0B4 TfRuinsTalk_DeclinePirateBaseRepair }
 procedure TfRuinsTalk.DeclinePirateBaseRepair(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.Repair.PBAfterNo');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $56AA24 }
+{ @end $55B0B4 }
 
-{ @routine $56AAC8 TfRuinsTalk_ShowPirateBaseSubCrackDialog }
+{ @routine $55B158 TfRuinsTalk_ShowPirateBaseSubCrackDialog }
 procedure TfRuinsTalk.ShowPirateBaseSubCrackDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.SabCrack.PBInfo');
@@ -3269,9 +3266,9 @@ begin
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.SabCrack.PlayerContinue'), 0, ConfirmPirateBaseSubCrack);
 end;
-{ @end $56AAC8 }
+{ @end $55B158 }
 
-{ @routine $56ACB4 TfRuinsTalk_ConfirmPirateBaseSubCrack }
+{ @routine $55B344 TfRuinsTalk_ConfirmPirateBaseSubCrack }
 procedure TfRuinsTalk.ConfirmPirateBaseSubCrack(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.SabCrack.PBContinue');
@@ -3282,9 +3279,9 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.SabCrack.PlayerOkHalf'), 0, BuyPirateBaseSubCrackHalfPrice);
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.SabCrack.PlayerNo'), 0, DeclinePirateBaseSubCrack);
 end;
-{ @end $56ACB4 }
+{ @end $55B344 }
 
-{ @routine $56AFD8 TfRuinsTalk_BuyPirateBaseSubCrack }
+{ @routine $55B668 TfRuinsTalk_BuyPirateBaseSubCrack }
 procedure TfRuinsTalk.BuyPirateBaseSubCrack(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.SabCrack.PBAfterOk');
@@ -3295,9 +3292,9 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $56AFD8 }
+{ @end $55B668 }
 
-{ @routine $56B16C TfRuinsTalk_BuyPirateBaseSubCrackHalfPrice }
+{ @routine $55B7FC TfRuinsTalk_BuyPirateBaseSubCrackHalfPrice }
 procedure TfRuinsTalk.BuyPirateBaseSubCrackHalfPrice(Action: Cardinal);
 var
   Cost: Integer;
@@ -3311,9 +3308,9 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $56B16C }
+{ @end $55B7FC }
 
-{ @routine $56B308 TfRuinsTalk_DeclinePirateBaseSubCrack }
+{ @routine $55B998 TfRuinsTalk_DeclinePirateBaseSubCrack }
 procedure TfRuinsTalk.DeclinePirateBaseSubCrack(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.SabCrack.PBAfterNo');
@@ -3321,9 +3318,9 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $56B308 }
+{ @end $55B998 }
 
-{ @routine $56B40C TfRuinsTalk_ShowPirateBaseChameleonDialog }
+{ @routine $55BA9C TfRuinsTalk_ShowPirateBaseChameleonDialog }
 procedure TfRuinsTalk.ShowPirateBaseChameleonDialog(Action: Cardinal);
 var
   I: TDominatorSeries;
@@ -3363,9 +3360,9 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.Chameleon.PlayerNo'), 0, DeclinePirateBaseChameleon);
 end;
-{ @end $56B40C }
+{ @end $55BA9C }
 
-{ @routine $56B970 TfRuinsTalk_BuyPirateBaseChameleon }
+{ @routine $55C000 TfRuinsTalk_BuyPirateBaseChameleon }
 procedure TfRuinsTalk.BuyPirateBaseChameleon(Action: Cardinal);
 var
   Series: TDominatorSeries;
@@ -3380,9 +3377,9 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $56B970 }
+{ @end $55C000 }
 
-{ @routine $56BA94 TfRuinsTalk_DeclinePirateBaseChameleon }
+{ @routine $55C124 TfRuinsTalk_DeclinePirateBaseChameleon }
 procedure TfRuinsTalk.DeclinePirateBaseChameleon(Action: Cardinal);
 begin
   if Galaxy.CoalitionDefeatedTurn = 0 then DialogText := LocalizedColorText('FormRuins.PB.Chameleon.PBAfterNo')
@@ -3390,9 +3387,9 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $56BA94 }
+{ @end $55C124 }
 
-{ @routine $56BBC0 TfRuinsTalk_I_WarWithKlingAndPirates }
+{ @routine $55C250 TfRuinsTalk_I_WarWithKlingAndPirates }
 procedure TfRuinsTalk.I_WarWithKlingAndPirates(Action: Cardinal);
 var
   CoalitionPercent, DominatorPercent, PiratePercent: Byte;
@@ -3447,9 +3444,9 @@ begin
   end;
   M_Main(True);
 end;
-{ @end $56BBC0 }
+{ @end $55C250 }
 
-{ @routine $56C5C0 TfRuinsTalk_ShowMilitaryBaseNextRankDialog }
+{ @routine $55CC50 TfRuinsTalk_ShowMilitaryBaseNextRankDialog }
 procedure TfRuinsTalk.ShowMilitaryBaseNextRankDialog(Action: Cardinal);
 var
   I: TDominatorKind;
@@ -3472,9 +3469,9 @@ begin
   end;
   M_Main(True);
 end;
-{ @end $56C5C0 }
+{ @end $55CC50 }
 
-{ @routine $56CA2C TfRuinsTalk_ShowMilitaryBaseRepairDialog }
+{ @routine $55D0BC TfRuinsTalk_ShowMilitaryBaseRepairDialog }
 procedure TfRuinsTalk.ShowMilitaryBaseRepairDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.WB.Repair.WBAnswer');
@@ -3482,9 +3479,9 @@ begin
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.Repair.PlayerCostAsk'), 0, ShowMilitaryBaseRepairQuote);
 end;
-{ @end $56CA2C }
+{ @end $55D0BC }
 
-{ @routine $56CBB0 TfRuinsTalk_ShowMilitaryBaseRepairQuote }
+{ @routine $55D240 TfRuinsTalk_ShowMilitaryBaseRepairQuote }
 procedure TfRuinsTalk.ShowMilitaryBaseRepairQuote(Action: Cardinal);
 var
   Cost: Integer;
@@ -3507,9 +3504,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.WB.Repair.PlayerNo'), 0, DeclineMilitaryBaseRepair);
   end;
 end;
-{ @end $56CBB0 }
+{ @end $55D240 }
 
-{ @routine $56CFE4 TfRuinsTalk_AcceptMilitaryBaseRepair }
+{ @routine $55D674 TfRuinsTalk_AcceptMilitaryBaseRepair }
 procedure TfRuinsTalk.AcceptMilitaryBaseRepair(Action: Cardinal);
 begin
   (GetPlayer.DockedTo as TRuins).RepairShipEquipment(GetPlayer);
@@ -3518,17 +3515,17 @@ begin
   SoundManager.PlaySound('Sound.Repair');
   M_Main(True);
 end;
-{ @end $56CFE4 }
+{ @end $55D674 }
 
-{ @routine $56D0E0 TfRuinsTalk_DeclineMilitaryBaseRepair }
+{ @routine $55D770 TfRuinsTalk_DeclineMilitaryBaseRepair }
 procedure TfRuinsTalk.DeclineMilitaryBaseRepair(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.WB.Repair.WBAfterNo');
   M_Main(True);
 end;
-{ @end $56D0E0 }
+{ @end $55D770 }
 
-{ @routine $56D17C TfRuinsTalk_ShowMilitaryBaseProgramsDialog }
+{ @routine $55D80C TfRuinsTalk_ShowMilitaryBaseProgramsDialog }
 procedure TfRuinsTalk.ShowMilitaryBaseProgramsDialog(Action: Cardinal);
 var
   Text, Info: WideString;
@@ -3551,9 +3548,9 @@ begin
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.Programms.PlayerOk'), 0, AcceptMilitaryBasePrograms);
 end;
-{ @end $56D17C }
+{ @end $55D80C }
 
-{ @routine $56D554 TfRuinsTalk_AcceptMilitaryBasePrograms }
+{ @routine $55DBE4 TfRuinsTalk_AcceptMilitaryBasePrograms }
 procedure TfRuinsTalk.AcceptMilitaryBasePrograms(Action: Cardinal);
 var
   I: TProgramIndex;
@@ -3569,9 +3566,9 @@ begin
   DialogText := LocalizedColorText('FormRuins.WB.Programms.WBAfterOk');
   M_Main(True);
 end;
-{ @end $56D554 }
+{ @end $55DBE4 }
 
-{ @routine $56D664 TfRuinsTalk_ShowMilitaryBaseWarOperationDialog }
+{ @routine $55DCF4 TfRuinsTalk_ShowMilitaryBaseWarOperationDialog }
 procedure TfRuinsTalk.ShowMilitaryBaseWarOperationDialog(Action: Cardinal);
 begin
   BusinessQuoteSmallAmount := RoundAndTruncateToTens(Galaxy.ComputeScaledSmallMoney(owner_human));
@@ -3586,9 +3583,9 @@ begin
   else AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.WB.WarOperation.PlayerOk'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.WarOperation.PlayerNo'), 0, DeclineMilitaryBaseWarOperation);
 end;
-{ @end $56D664 }
+{ @end $55DCF4 }
 
-{ @routine $56DA68 TfRuinsTalk_AcceptMilitaryBaseWarOperation }
+{ @routine $55E0F8 TfRuinsTalk_AcceptMilitaryBaseWarOperation }
 procedure TfRuinsTalk.AcceptMilitaryBaseWarOperation(Action: Cardinal);
 var
   Names: WideString;
@@ -3631,26 +3628,26 @@ begin
   end;
   M_Main(True);
 end;
-{ @end $56DA68 }
+{ @end $55E0F8 }
 
-{ @routine $56DFF0 TfRuinsTalk_DeclineMilitaryBaseWarOperation }
+{ @routine $55E680 TfRuinsTalk_DeclineMilitaryBaseWarOperation }
 procedure TfRuinsTalk.DeclineMilitaryBaseWarOperation(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.WB.WarOperation.WBAfterNo');
   M_Main(True);
 end;
-{ @end $56DFF0 }
+{ @end $55E680 }
 
-{ @routine $56E098 TfRuinsTalk_ShowMilitaryBaseTravelDialog }
+{ @routine $55E728 TfRuinsTalk_ShowMilitaryBaseTravelDialog }
 procedure TfRuinsTalk.ShowMilitaryBaseTravelDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.WB.FlyToEnemy.WBToChamber');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerToChamber'), 0, ConfirmMilitaryBaseTravel);
 end;
-{ @end $56E098 }
+{ @end $55E728 }
 
-{ @routine $56E1D8 TfRuinsTalk_ConfirmMilitaryBaseTravel }
+{ @routine $55E868 TfRuinsTalk_ConfirmMilitaryBaseTravel }
 procedure TfRuinsTalk.ConfirmMilitaryBaseTravel(Action: Cardinal);
 begin
   if LargePortraitLayout and PortraitTableVisible and (StationTransientControl.FindByNameRecursive('Table2') <> nil) then
@@ -3664,9 +3661,9 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerFly'), 0, DepartWithStation);
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerNotFly'), 0, DeclineMilitaryBaseTravel);
 end;
-{ @end $56E1D8 }
+{ @end $55E868 }
 
-{ @routine $56E494 TfRuinsTalk_DepartWithStation }
+{ @routine $55EB24 TfRuinsTalk_DepartWithStation }
 procedure TfRuinsTalk.DepartWithStation(Action: Cardinal);
 begin
   if Action = 1 then Galaxy.CheckIntegrityChecksum(200);
@@ -3682,9 +3679,9 @@ begin
   else (TObject(RegisteredScreens[CurrentScreenId]) as TMessageLoopGI).RequestClose(1);
   if Action = 0 then BreakUiMessage;
 end;
-{ @end $56E494 }
+{ @end $55EB24 }
 
-{ @routine $56E52C TfRuinsTalk_ShowMilitaryBaseArrivalDialog }
+{ @routine $55EBBC TfRuinsTalk_ShowMilitaryBaseArrivalDialog }
 procedure TfRuinsTalk.ShowMilitaryBaseArrivalDialog(Action: Integer);
 begin
   if LargePortraitLayout and PortraitTableVisible and (StationTransientControl.FindByNameRecursive('Table2') <> nil) then
@@ -3697,9 +3694,9 @@ begin
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerUp'), 0, ShowMilitaryBaseArrivalInfo);
 end;
-{ @end $56E52C }
+{ @end $55EBBC }
 
-{ @routine $56E76C TfRuinsTalk_DeclineMilitaryBaseTravel }
+{ @routine $55EDFC TfRuinsTalk_DeclineMilitaryBaseTravel }
 procedure TfRuinsTalk.DeclineMilitaryBaseTravel(Action: Cardinal);
 begin
   if LargePortraitLayout and PortraitTableVisible and (StationTransientControl.FindByNameRecursive('Table2') <> nil) then
@@ -3711,9 +3708,9 @@ begin
   DialogText := LocalizedColorText('FormRuins.WB.FlyToEnemy.WBAfterNotFly');
   M_Main(True);
 end;
-{ @end $56E76C }
+{ @end $55EDFC }
 
-{ @routine $56E8F4 TfRuinsTalk_ShowMilitaryBaseArrivalInfo }
+{ @routine $55EF84 TfRuinsTalk_ShowMilitaryBaseArrivalInfo }
 procedure TfRuinsTalk.ShowMilitaryBaseArrivalInfo(Action: Cardinal);
 var
   I: Integer;
@@ -3742,27 +3739,27 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerHangar'), 0, OpenHangar);
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerQuestions'), 0, ShowMilitaryBaseArrivalQuestions);
 end;
-{ @end $56E8F4 }
+{ @end $55EF84 }
 
-{ @routine $56ED0C TfRuinsTalk_ShowMilitaryBaseArrivalQuestions }
+{ @routine $55F39C TfRuinsTalk_ShowMilitaryBaseArrivalQuestions }
 procedure TfRuinsTalk.ShowMilitaryBaseArrivalQuestions(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.WB.FlyToEnemy.WBAfterQuestions');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerHangar'), 0, OpenHangar);
 end;
-{ @end $56ED0C }
+{ @end $55F39C }
 
-{ @routine $56EE54 TfRuinsTalk_ShowScienceBaseImprovementDialog }
+{ @routine $55F4E4 TfRuinsTalk_ShowScienceBaseImprovementDialog }
 procedure TfRuinsTalk.ShowScienceBaseImprovementDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAnswer');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerAsk'), 0, ShowScienceBaseImprovementItems);
 end;
-{ @end $56EE54 }
+{ @end $55F4E4 }
 
-{ @routine $56EF88 TfRuinsTalk_ShowScienceBaseImprovementItems }
+{ @routine $55F618 TfRuinsTalk_ShowScienceBaseImprovementItems }
 procedure TfRuinsTalk.ShowScienceBaseImprovementItems(Action: Cardinal);
 var
   I, Count: Integer;
@@ -3817,18 +3814,18 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $56EF88 }
+{ @end $55F618 }
 
-{ @routine $56F648 TfRuinsTalk_DeclineScienceBaseImprovement }
+{ @routine $55FCD8 TfRuinsTalk_DeclineScienceBaseImprovement }
 procedure TfRuinsTalk.DeclineScienceBaseImprovement(Action: Cardinal);
 begin
   ResetStationImprovement;
   DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAnswerNothing');
   M_Main(True);
 end;
-{ @end $56F648 }
+{ @end $55FCD8 }
 
-{ @routine $56F700 TfRuinsTalk_ShowScienceBaseImprovementQuote }
+{ @routine $55FD90 TfRuinsTalk_ShowScienceBaseImprovementQuote }
 procedure TfRuinsTalk.ShowScienceBaseImprovementQuote(Action: Cardinal);
 var
   Item: TEquipment;
@@ -3871,9 +3868,9 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerNo'), 0, DeclineScienceBaseImprovement);
 end;
-{ @end $56F700 }
+{ @end $55FD90 }
 
-{ @routine $56FFBC TfRuinsTalk_SelectScienceBaseImprovementKind }
+{ @routine $56064C TfRuinsTalk_SelectScienceBaseImprovementKind }
 procedure TfRuinsTalk.SelectScienceBaseImprovementKind(Action: Cardinal);
 var
   Item: TEquipment;
@@ -3908,9 +3905,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerDetailNo'), 0, DeclineScienceBaseImprovement)
   else AcceptScienceBaseImprovement(0);
 end;
-{ @end $56FFBC }
+{ @end $56064C }
 
-{ @routine $570334 TfRuinsTalk_AcceptScienceBaseImprovement }
+{ @routine $5609C4 TfRuinsTalk_AcceptScienceBaseImprovement }
 procedure TfRuinsTalk.AcceptScienceBaseImprovement(Action: Cardinal);
 var
   Item: TEquipment;
@@ -3944,18 +3941,18 @@ begin
   end
   else DeclineScienceBaseRepeatImprovement(0);
 end;
-{ @end $570334 }
+{ @end $5609C4 }
 
-{ @routine $570774 TfRuinsTalk_DeclineScienceBaseRepeatImprovement }
+{ @routine $560E04 TfRuinsTalk_DeclineScienceBaseRepeatImprovement }
 procedure TfRuinsTalk.DeclineScienceBaseRepeatImprovement(Action: Cardinal);
 begin
   ResetStationImprovement;
   DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAfterRepeatNo');
   M_Main(True);
 end;
-{ @end $570774 }
+{ @end $560E04 }
 
-{ @routine $57082C TfRuinsTalk_ShowScienceBaseRepairDialog }
+{ @routine $560EBC TfRuinsTalk_ShowScienceBaseRepairDialog }
 procedure TfRuinsTalk.ShowScienceBaseRepairDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Repair.SBAnswer');
@@ -3963,9 +3960,9 @@ begin
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Repair.PlayerCostAsk'), 0, ShowScienceBaseRepairQuote);
 end;
-{ @end $57082C }
+{ @end $560EBC }
 
-{ @routine $5709B0 TfRuinsTalk_ShowScienceBaseRepairQuote }
+{ @routine $561040 TfRuinsTalk_ShowScienceBaseRepairQuote }
 procedure TfRuinsTalk.ShowScienceBaseRepairQuote(Action: Cardinal);
 var
   Cost, EquipmentCost, I, NodeCost: Integer;
@@ -4011,9 +4008,9 @@ begin
       AddChoice('- ' + LocalizedColorText('FormRuins.SB.Repair.PlayerOk'), 0, AcceptScienceBaseRepair);
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Repair.PlayerNo'), 0, DeclineScienceBaseRepair);
 end;
-{ @end $5709B0 }
+{ @end $561040 }
 
-{ @routine $571008 TfRuinsTalk_AcceptScienceBaseRepair }
+{ @routine $561698 TfRuinsTalk_AcceptScienceBaseRepair }
 procedure TfRuinsTalk.AcceptScienceBaseRepair(Action: Cardinal);
 var
   I, NodeCost: Integer;
@@ -4043,17 +4040,17 @@ begin
   end
   else DeclineScienceBaseRepair(0);
 end;
-{ @end $571008 }
+{ @end $561698 }
 
-{ @routine $5711F8 TfRuinsTalk_DeclineScienceBaseRepair }
+{ @routine $561888 TfRuinsTalk_DeclineScienceBaseRepair }
 procedure TfRuinsTalk.DeclineScienceBaseRepair(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Repair.SBAfterNo');
   M_Main(True);
 end;
-{ @end $5711F8 }
+{ @end $561888 }
 
-{ @routine $571294 TfRuinsTalk_ShowScienceBaseSatelliteOfferDialog }
+{ @routine $561924 TfRuinsTalk_ShowScienceBaseSatelliteOfferDialog }
 procedure TfRuinsTalk.ShowScienceBaseSatelliteOfferDialog(Refresh: Cardinal);
 var
   Satellite: TSatellite;
@@ -4085,17 +4082,17 @@ begin
   else AddChoice('- ' + Text, 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Satellite.PlayerNo'), 0, DeclineScienceBaseSatellite);
 end;
-{ @end $571294 }
+{ @end $561924 }
 
-{ @routine $571934 TfRuinsTalk_ShowSatelliteInstructions }
+{ @routine $561FC4 TfRuinsTalk_ShowSatelliteInstructions }
 procedure TfRuinsTalk.ShowSatelliteInstructions(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Satellite.SBInstruction');
   ShowScienceBaseSatelliteOfferDialog(1);
 end;
-{ @end $571934 }
+{ @end $561FC4 }
 
-{ @routine $5719E4 TfRuinsTalk_BuyScienceBaseSatellite }
+{ @routine $562074 TfRuinsTalk_BuyScienceBaseSatellite }
 procedure TfRuinsTalk.BuyScienceBaseSatellite(Action: Cardinal);
 var Satellite: TSatellite;
 begin
@@ -4109,17 +4106,17 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $5719E4 }
+{ @end $562074 }
 
-{ @routine $571B9C TfRuinsTalk_DeclineScienceBaseSatellite }
+{ @routine $56222C TfRuinsTalk_DeclineScienceBaseSatellite }
 procedure TfRuinsTalk.DeclineScienceBaseSatellite(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Satellite.SBAfterNo');
   M_Main(True);
 end;
-{ @end $571B9C }
+{ @end $56222C }
 
-{ @routine $571C40 TfRuinsTalk_ShowScienceBaseResearchDialog }
+{ @routine $5622D0 TfRuinsTalk_ShowScienceBaseResearchDialog }
 procedure TfRuinsTalk.ShowScienceBaseResearchDialog(Action: Cardinal);
 var
   Text, Info: WideString;
@@ -4152,9 +4149,9 @@ begin
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.SectionNone'), 0, SelectScienceBaseResearchSection);
 end;
-{ @end $571C40 }
+{ @end $5622D0 }
 
-{ @routine $5722CC TfRuinsTalk_SelectScienceBaseResearchSection }
+{ @routine $56295C TfRuinsTalk_SelectScienceBaseResearchSection }
 procedure TfRuinsTalk.SelectScienceBaseResearchSection(Action: Cardinal);
 var
   Text: WideString;
@@ -4180,9 +4177,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 1, DeclineScienceBaseResearch);
   end;
 end;
-{ @end $5722CC }
+{ @end $56295C }
 
-{ @routine $57266C TfRuinsTalk_SellResearchRemains }
+{ @routine $562CFC TfRuinsTalk_SellResearchRemains }
 procedure TfRuinsTalk.SellResearchRemains(Action: Cardinal);
 var
   Text: WideString;
@@ -4220,9 +4217,9 @@ begin
   else
     AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 3, DeclineScienceBaseResearch);
 end;
-{ @end $57266C }
+{ @end $562CFC }
 
-{ @routine $572C3C TfRuinsTalk_SellResearchEquipment }
+{ @routine $5632CC TfRuinsTalk_SellResearchEquipment }
 procedure TfRuinsTalk.SellResearchEquipment(Action: Cardinal);
 var
   Text: WideString;
@@ -4259,9 +4256,9 @@ begin
   else
     AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 3, DeclineScienceBaseResearch);
 end;
-{ @end $572C3C }
+{ @end $5632CC }
 
-{ @routine $5731F0 TfRuinsTalk_SellResearchItem }
+{ @routine $563880 TfRuinsTalk_SellResearchItem }
 procedure TfRuinsTalk.SellResearchItem(Action: Cardinal);
 var
   Text: WideString;
@@ -4292,9 +4289,9 @@ begin
   else
     AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 3, DeclineScienceBaseResearch);
 end;
-{ @end $5731F0 }
+{ @end $563880 }
 
-{ @routine $57376C TfRuinsTalk_DeclineScienceBaseResearch }
+{ @routine $563DFC TfRuinsTalk_DeclineScienceBaseResearch }
 procedure TfRuinsTalk.DeclineScienceBaseResearch(Action: Cardinal);
 begin
   ClearChoices;
@@ -4304,9 +4301,9 @@ begin
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $57376C }
+{ @end $563DFC }
 
-{ @routine $573964 TfRuinsTalk_BuyScienceBaseResearchProgram }
+{ @routine $563FF4 TfRuinsTalk_BuyScienceBaseResearchProgram }
 procedure TfRuinsTalk.BuyScienceBaseResearchProgram(Action: Cardinal);
 var
   Cost: Integer;
@@ -4322,9 +4319,9 @@ begin
   else AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.SB.Scn.PlayerBuyTechOk'), TextHighlightColorTag, '<Money>', IntToStr(Cost)), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerBuyTechNo'), 0, DeclineScienceBaseResearchProgram);
 end;
-{ @end $573964 }
+{ @end $563FF4 }
 
-{ @routine $573CF4 TfRuinsTalk_AcceptScienceBaseResearchProgram }
+{ @routine $564384 TfRuinsTalk_AcceptScienceBaseResearchProgram }
 procedure TfRuinsTalk.AcceptScienceBaseResearchProgram(Action: Cardinal);
 var
   Cost: Integer;
@@ -4342,18 +4339,18 @@ begin
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $573CF4 }
+{ @end $564384 }
 
-{ @routine $573EF8 TfRuinsTalk_DeclineScienceBaseResearchProgram }
+{ @routine $564588 TfRuinsTalk_DeclineScienceBaseResearchProgram }
 procedure TfRuinsTalk.DeclineScienceBaseResearchProgram(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Scn.SBAfterPlayerBuyTechNo');
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $573EF8 }
+{ @end $564588 }
 
-{ @routine $574004 TfRuinsTalk_ShowScienceBaseHistoryDialog }
+{ @routine $564694 TfRuinsTalk_ShowScienceBaseHistoryDialog }
 procedure TfRuinsTalk.ShowScienceBaseHistoryDialog(Action: Cardinal);
 begin
   ClearChoices;
@@ -4386,9 +4383,9 @@ begin
   end;
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
 end;
-{ @end $574004 }
+{ @end $564694 }
 
-{ @routine $574394 TfRuinsTalk_ShowBusinessCenterDebtDialog }
+{ @routine $564A24 TfRuinsTalk_ShowBusinessCenterDebtDialog }
 procedure TfRuinsTalk.ShowBusinessCenterDebtDialog(Action: Cardinal);
 var
   Days, I: Integer;
@@ -4449,9 +4446,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.BK.TakeDebt.PlayerNo'), 0, DeclineBusinessCenterDebtDialog);
   end;
 end;
-{ @end $574394 }
+{ @end $564A24 }
 
-{ @routine $5750B8 TfRuinsTalk_AcceptBusinessCenterDebtQuote }
+{ @routine $565748 TfRuinsTalk_AcceptBusinessCenterDebtQuote }
 procedure TfRuinsTalk.AcceptBusinessCenterDebtQuote(Quote: Cardinal);
 var Amount: Integer;
 begin
@@ -4491,18 +4488,18 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $5750B8 }
+{ @end $565748 }
 
-{ @routine $575464 TfRuinsTalk_DeclineBusinessCenterDebtDialog }
+{ @routine $565AF4 TfRuinsTalk_DeclineBusinessCenterDebtDialog }
 procedure TfRuinsTalk.DeclineBusinessCenterDebtDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.TakeDebt.BKAfterNo');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $575464 }
+{ @end $565AF4 }
 
-{ @routine $575560 TfRuinsTalk_RepayBusinessCenterDebt }
+{ @routine $565BF0 TfRuinsTalk_RepayBusinessCenterDebt }
 procedure TfRuinsTalk.RepayBusinessCenterDebt(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.RetDebt.BK');
@@ -4513,9 +4510,9 @@ begin
   GetPlayer.DebtDueTurn := 0;
   M_Main(True);
 end;
-{ @end $575560 }
+{ @end $565BF0 }
 
-{ @routine $575698 TfRuinsTalk_ShowBusinessCenterDepositDialog }
+{ @routine $565D28 TfRuinsTalk_ShowBusinessCenterDepositDialog }
 procedure TfRuinsTalk.ShowBusinessCenterDepositDialog(Action: Cardinal);
 var
   Text: WideString;
@@ -4545,9 +4542,9 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.BK.Deposit.PlayerNo'), 0, DeclineBusinessCenterDepositDialog);
 end;
-{ @end $575698 }
+{ @end $565D28 }
 
-{ @routine $575CF4 TfRuinsTalk_AcceptBusinessCenterDepositQuote }
+{ @routine $566384 TfRuinsTalk_AcceptBusinessCenterDepositQuote }
 procedure TfRuinsTalk.AcceptBusinessCenterDepositQuote(Quote: Cardinal);
 begin
   case Quote of
@@ -4566,18 +4563,18 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $575CF4 }
+{ @end $566384 }
 
-{ @routine $575FAC TfRuinsTalk_DeclineBusinessCenterDepositDialog }
+{ @routine $56663C TfRuinsTalk_DeclineBusinessCenterDepositDialog }
 procedure TfRuinsTalk.DeclineBusinessCenterDepositDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Deposit.BKAfterNo');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $575FAC }
+{ @end $56663C }
 
-{ @routine $5760A8 TfRuinsTalk_WithdrawBusinessCenterDeposit }
+{ @routine $566738 TfRuinsTalk_WithdrawBusinessCenterDeposit }
 procedure TfRuinsTalk.WithdrawBusinessCenterDeposit(Action: Cardinal);
 var Profit: Integer;
 begin
@@ -4598,9 +4595,9 @@ begin
   end;
   M_Main(True);
 end;
-{ @end $5760A8 }
+{ @end $566738 }
 
-{ @routine $5762C0 TfRuinsTalk_ShowBusinessCenterMedicalPolicyDialog }
+{ @routine $566950 TfRuinsTalk_ShowBusinessCenterMedicalPolicyDialog }
 procedure TfRuinsTalk.ShowBusinessCenterMedicalPolicyDialog(Refresh: Cardinal);
 begin
   if Refresh = 0 then
@@ -4619,9 +4616,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.BK.Policy.PlayerAsk'), 0, ShowBusinessCenterPolicyDetails);
   AddChoice('- ' + LocalizedColorText('FormRuins.BK.Policy.PlayerNo'), 0, DeclineBusinessCenterPolicy);
 end;
-{ @end $5762C0 }
+{ @end $566950 }
 
-{ @routine $576630 TfRuinsTalk_BuyBusinessCenterMedicalPolicy }
+{ @routine $566CC0 TfRuinsTalk_BuyBusinessCenterMedicalPolicy }
 procedure TfRuinsTalk.BuyBusinessCenterMedicalPolicy(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Policy.BKAfterOk');
@@ -4633,9 +4630,9 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $576630 }
+{ @end $566CC0 }
 
-{ @routine $576840 TfRuinsTalk_ShowBusinessCenterPolicyDetails }
+{ @routine $566ED0 TfRuinsTalk_ShowBusinessCenterPolicyDetails }
 procedure TfRuinsTalk.ShowBusinessCenterPolicyDetails(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Policy.BKAfterAsk');
@@ -4643,9 +4640,9 @@ begin
   ClearChoices;
   ShowBusinessCenterMedicalPolicyDialog(1);
 end;
-{ @end $576840 }
+{ @end $566ED0 }
 
-{ @routine $576948 TfRuinsTalk_DeclineBusinessCenterPolicy }
+{ @routine $566FD8 TfRuinsTalk_DeclineBusinessCenterPolicy }
 procedure TfRuinsTalk.DeclineBusinessCenterPolicy(Action: Cardinal);
 var
   Date: TDateTime;
@@ -4658,9 +4655,9 @@ begin
   ReplaceTextToken(DialogText, '<CurYear>', YearText, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $576948 }
+{ @end $566FD8 }
 
-{ @routine $576ACC TfRuinsTalk_ShowBusinessCenterInvestmentDialog }
+{ @routine $56715C TfRuinsTalk_ShowBusinessCenterInvestmentDialog }
 procedure TfRuinsTalk.ShowBusinessCenterInvestmentDialog(Action: Cardinal);
 const
   StationTypes = [station_ranger_center..station_dominion];
@@ -4701,7 +4698,7 @@ begin
             if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
             if Star.ControlFaction <> faction_coalition then Continue;
             if not ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) then Continue;
-            if Star.Status.CustomFaction <> '' then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
             if GetPlayer.CurrentStar = Star then Continue;
             if Star.DaysSincePlayerVisit < 30 then Continue;
             if not Star.IsConstellationVisible then Continue;
@@ -4746,7 +4743,7 @@ begin
             if Star.CountShipsByTypeMask(StationTypes) > 1 then Continue;
             if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
             if not (Star.ControlFaction in [faction_coalition, faction_pirates]) then Continue;
-            if Star.Status.CustomFaction <> '' then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
             if GetPlayer.CurrentStar = Star then Continue;
             if Star.DaysSincePlayerVisit < 30 then Continue;
             if not Star.IsConstellationVisible then Continue;
@@ -4792,7 +4789,7 @@ begin
             if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
             if Star.ControlFaction <> faction_coalition then Continue;
             if not ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) then Continue;
-            if Star.Status.CustomFaction <> '' then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
             if GetPlayer.CurrentStar = Star then Continue;
             if Star.DaysSincePlayerVisit < 30 then Continue;
             if not Star.IsConstellationVisible then Continue;
@@ -4838,7 +4835,7 @@ begin
             if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
             if Star.ControlFaction <> faction_coalition then Continue;
             if not ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) then Continue;
-            if Star.Status.CustomFaction <> '' then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
             if GetPlayer.CurrentStar = Star then Continue;
             if Star.DaysSincePlayerVisit < 30 then Continue;
             if not Star.IsConstellationVisible then Continue;
@@ -4884,7 +4881,7 @@ begin
             if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
             if Star.ControlFaction <> faction_coalition then Continue;
             if not ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) then Continue;
-            if Star.Status.CustomFaction <> '' then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
             if GetPlayer.CurrentStar = Star then Continue;
             if Star.DaysSincePlayerVisit < 30 then Continue;
             if not Star.IsConstellationVisible then Continue;
@@ -4930,7 +4927,7 @@ begin
             if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
             if Star.ControlFaction <> faction_coalition then Continue;
             if not ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) then Continue;
-            if Star.Status.CustomFaction <> '' then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
             if GetPlayer.CurrentStar = Star then Continue;
             if Star.DaysSincePlayerVisit < 30 then Continue;
             if not Star.IsConstellationVisible then Continue;
@@ -5069,9 +5066,9 @@ begin
   ReplaceTextToken(DialogText, '<BKInvestment>', Offers, '');
   AddChoice('- ' + LocalizedColorText('FormRuins.BK.Investment.PlayerNo'), 0, DeclineBusinessCenterInvestment);
 end;
-{ @end $576ACC }
+{ @end $56715C }
 
-{ @routine $579DC4 TfRuinsTalk_AcceptBusinessCenterInvestment }
+{ @routine $56A454 TfRuinsTalk_AcceptBusinessCenterInvestment }
 procedure TfRuinsTalk.AcceptBusinessCenterInvestment(Action: Cardinal);
 const
   RangerTypes = [hull_ranger];
@@ -5312,18 +5309,18 @@ begin
   end;
   M_Main(True);
 end;
-{ @end $579DC4 }
+{ @end $56A454 }
 
-{ @routine $57BD54 TfRuinsTalk_DeclineBusinessCenterInvestment }
+{ @routine $56C3E4 TfRuinsTalk_DeclineBusinessCenterInvestment }
 procedure TfRuinsTalk.DeclineBusinessCenterInvestment(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterPlayerNo');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $57BD54 }
+{ @end $56C3E4 }
 
-{ @routine $57BE60 TfRuinsTalk_ShowBusinessCenterTradeDialog }
+{ @routine $56C4F0 TfRuinsTalk_ShowBusinessCenterTradeDialog }
 procedure TfRuinsTalk.ShowBusinessCenterTradeDialog(Action: Cardinal);
 var
   Discount: Byte;
@@ -5349,9 +5346,9 @@ begin
   else AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.BK.Trade.PlayerFar'), TextHighlightColorTag, '<FarMoney>', IntToStr(DistantTradeAdviceCost)), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.BK.Trade.PlayerNo'), 0, DeclineBusinessCenterTradeAdvice);
 end;
-{ @end $57BE60 }
+{ @end $56C4F0 }
 
-{ @routine $57CA28 TfRuinsTalk_BuyBusinessCenterTradeAdvice }
+{ @routine $56D0B8 TfRuinsTalk_BuyBusinessCenterTradeAdvice }
 procedure TfRuinsTalk.BuyBusinessCenterTradeAdvice(Action: Cardinal);
 var
   Text: WideString;
@@ -5360,8 +5357,8 @@ var
   Nearby, Found: Boolean;
   Dialog, Greeting, Panel: WideString;
 
-  // @nested $57C568 FindBusinessCenterTradeRoutes
-  procedure FindBusinessCenterTradeRoutes; // @addr $57C568 @calls "0x0057CAF8" @ida "void __cdecl $name(void *ParentFrame);"
+  // @nested $56CBF8 FindBusinessCenterTradeRoutes
+  procedure FindBusinessCenterTradeRoutes; // @addr $56CBF8 @calls "0x0056D188" @ida "void __cdecl $name(void *ParentFrame);"
   type
     TRoute = record
       FromPlanet, ToPlanet: TPlanet;
@@ -5442,18 +5439,18 @@ begin
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $57CA28 }
+{ @end $56D0B8 }
 
-{ @routine $57CF24 TfRuinsTalk_DeclineBusinessCenterTradeAdvice }
+{ @routine $56D5B4 TfRuinsTalk_DeclineBusinessCenterTradeAdvice }
 procedure TfRuinsTalk.DeclineBusinessCenterTradeAdvice(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Trade.BKAfterNo');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $57CF24 }
+{ @end $56D5B4 }
 
-{ @routine $57D01C TfRuinsTalk_ShowMedicalCenterIllnessTreatmentDialog }
+{ @routine $56D6AC TfRuinsTalk_ShowMedicalCenterIllnessTreatmentDialog }
 procedure TfRuinsTalk.ShowMedicalCenterIllnessTreatmentDialog(Refresh: Cardinal);
 var
   I: TCaptainHealthEffect;
@@ -5551,9 +5548,9 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $57D01C }
+{ @end $56D6AC }
 
-{ @routine $57DE70 TfRuinsTalk_TreatSelectedDiseaseAtMedicalCenter }
+{ @routine $56E500 TfRuinsTalk_TreatSelectedDiseaseAtMedicalCenter }
 procedure TfRuinsTalk.TreatSelectedDiseaseAtMedicalCenter(DiseaseIndex: Cardinal);
 var
   I, Cost: Integer;
@@ -5587,9 +5584,9 @@ begin
   ClearChoices;
   ShowMedicalCenterIllnessTreatmentDialog(1);
 end;
-{ @end $57DE70 }
+{ @end $56E500 }
 
-{ @routine $57E264 TfRuinsTalk_TreatAllDiseasesAtMedicalCenter }
+{ @routine $56E8F4 TfRuinsTalk_TreatAllDiseasesAtMedicalCenter }
 procedure TfRuinsTalk.TreatAllDiseasesAtMedicalCenter(QuotedCost: Cardinal);
 var
   I: Integer;
@@ -5617,18 +5614,18 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $57E264 }
+{ @end $56E8F4 }
 
-{ @routine $57E4DC TfRuinsTalk_DeclineMedicalCenterTreatment }
+{ @routine $56EB6C TfRuinsTalk_DeclineMedicalCenterTreatment }
 procedure TfRuinsTalk.DeclineMedicalCenterTreatment(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSeeAfterNo');
   ReplaceTextToken(DialogText, '<MC>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $57E4DC }
+{ @end $56EB6C }
 
-{ @routine $57E5DC TfRuinsTalk_LeaveMedicalCenterTreatment }
+{ @routine $56EC6C TfRuinsTalk_LeaveMedicalCenterTreatment }
 procedure TfRuinsTalk.LeaveMedicalCenterTreatment(Action: Cardinal);
 begin
   if (GetPlayer.OwnerId = owner_pirate) and (GetPlayer.DockedTo.CurrentStar.ControlFaction = faction_pirates) then DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSeeAfterExitPirate')
@@ -5636,9 +5633,9 @@ begin
   ReplaceTextToken(DialogText, '<MC>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $57E5DC }
+{ @end $56EC6C }
 
-{ @routine $57E778 TfRuinsTalk_ShowMedicalCenterStimulantDialog }
+{ @routine $56EE08 TfRuinsTalk_ShowMedicalCenterStimulantDialog }
 procedure TfRuinsTalk.ShowMedicalCenterStimulantDialog(Action: Cardinal);
 var
   I, OfferCount, Cost, Duration, MaxStimulants, LawStimulants: Integer;
@@ -5736,9 +5733,9 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $57E778 }
+{ @end $56EE08 }
 
-{ @routine $57F514 TfRuinsTalk_BuySelectedStimulantAtMedicalCenter }
+{ @routine $56FBA4 TfRuinsTalk_BuySelectedStimulantAtMedicalCenter }
 procedure TfRuinsTalk.BuySelectedStimulantAtMedicalCenter(StimulantIndex: Cardinal);
 var
   I, Cost, Duration: Integer;
@@ -5771,9 +5768,9 @@ begin
       Break;
     end;
 end;
-{ @end $57F514 }
+{ @end $56FBA4 }
 
-{ @routine $57F8E8 TfRuinsTalk_DeclineMedicalCenterStimulants }
+{ @routine $56FF78 TfRuinsTalk_DeclineMedicalCenterStimulants }
 procedure TfRuinsTalk.DeclineMedicalCenterStimulants(Action: Cardinal);
 begin
   if GetPlayer.DockedTo.CurrentStar.ControlFaction = faction_pirates then DialogText := LocalizedColorText('FormRuins.MC.Stimulants.MCAfterPlayerNoPirate')
@@ -5781,9 +5778,9 @@ begin
   ReplaceTextToken(DialogText, '<MC>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $57F8E8 }
+{ @end $56FF78 }
 
-{ @routine $57FA8C TfRuinsTalk_ShowStationSpecialShipDialog }
+{ @routine $57011C TfRuinsTalk_ShowStationSpecialShipDialog }
 procedure TfRuinsTalk.ShowStationSpecialShipDialog(Action: Cardinal);
 var
   CanBuy: Boolean;
@@ -5895,17 +5892,17 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.PlayerBuy'), 0, BuyStationSpecialShip);
   AddChoice('- ' + LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.PlayerNo'), 0, DeclineStationSpecialShip);
 end;
-{ @end $57FA8C }
+{ @end $57011C }
 
-{ @routine $580698 TfRuinsTalk_DeclineStationSpecialShip }
+{ @routine $570D28 TfRuinsTalk_DeclineStationSpecialShip }
 procedure TfRuinsTalk.DeclineStationSpecialShip(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.AfterNo');
   M_Main(True);
 end;
-{ @end $580698 }
+{ @end $570D28 }
 
-{ @routine $580774 TfRuinsTalk_BuyStationSpecialShip }
+{ @routine $570E04 TfRuinsTalk_BuyStationSpecialShip }
 procedure TfRuinsTalk.BuyStationSpecialShip(Action: Cardinal);
 const
   RelationShipTypes = [hull_ranger, hull_pirate..hull_diplomat];
@@ -5951,9 +5948,9 @@ begin
   DialogText := LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.AfterBuy');
   M_Main(True);
 end;
-{ @end $580774 }
+{ @end $570E04 }
 
-{ @routine $580AD0 TfRuinsTalk_RunInjectedDialog }
+{ @routine $571160 TfRuinsTalk_RunInjectedDialog }
 procedure TfRuinsTalk.RunInjectedDialog(Action: Cardinal);
 var
   Injection: PScriptDialogInjection;
@@ -5981,40 +5978,40 @@ begin
   if ScriptDialogIndex < 0 then M_Main(True)
   else CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $580AD0 }
+{ @end $571160 }
 
-{ @routine $580C6C TfRuinsTalk_RunInjectedDialogKeepingScroll }
+{ @routine $5712FC TfRuinsTalk_RunInjectedDialogKeepingScroll }
 procedure TfRuinsTalk.RunInjectedDialogKeepingScroll(Action: Cardinal);
 begin
   RememberChoiceScroll;
   RunInjectedDialog(Action);
 end;
-{ @end $580C6C }
+{ @end $5712FC }
 
-{ @routine $580C88 TfRuinsTalk_RunScriptRestart }
+{ @routine $571318 TfRuinsTalk_RunScriptRestart }
 procedure TfRuinsTalk.RunScriptRestart(Answer: Cardinal);
 begin
   DialogText := '';
   CurrentScript.ExecuteDialogAnswer(Answer);
   M_Main(False);
 end;
-{ @end $580C88 }
+{ @end $571318 }
 
-{ @routine $580CB4 TfRuinsTalk_AddScriptRestartChoice }
+{ @routine $571344 TfRuinsTalk_AddScriptRestartChoice }
 procedure TfRuinsTalk.AddScriptRestartChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptRestart);
 end;
-{ @end $580CB4 }
+{ @end $571344 }
 
-{ @routine $580D38 TfRuinsTalk_CloseRuinsMode }
+{ @routine $5713C8 TfRuinsTalk_CloseRuinsMode }
 procedure TfRuinsTalk.CloseRuinsMode(Sender: TObjectGI);
 begin
   GetPlayer.CloseRuinsModeScreen;
 end;
-{ @end $580D38 }
+{ @end $5713C8 }
 
-{ @routine $580D44 GetConstructionShopCost }
+{ @routine $5713D4 GetConstructionShopCost }
 function GetConstructionShopCost: Integer;
 var
   J: Integer;
@@ -6028,9 +6025,9 @@ begin
     if (ConstructionWeapons[J].Item <> nil) and (ConstructionWeapons[J].Source = 2) then
       Inc(Result, ConstructionWeapons[J].Item.Cost);
 end;
-{ @end $580D44 }
+{ @end $5713D4 }
 
-{ @routine $580D88 GetConstructionFreeSpace }
+{ @routine $571418 GetConstructionFreeSpace }
 function GetConstructionFreeSpace: Integer;
 var
   J: Integer;
@@ -6046,9 +6043,9 @@ begin
   for J := 1 to 5 do
     if ConstructionWeapons[J].Item <> nil then Dec(Result, ConstructionWeapons[J].Item.Weight);
 end;
-{ @end $580D88 }
+{ @end $571418 }
 
-{ @routine $58135C TfRuinsTalk_BuildConstructionItemChoices }
+{ @routine $5719EC TfRuinsTalk_BuildConstructionItemChoices }
 function TfRuinsTalk.BuildConstructionItemChoices(Kind: TItemType): Integer;
 var
   I, Count: Integer;
@@ -6057,8 +6054,8 @@ var
   Text: WideString;
   Entry: PStorageEntry;
 
-  // @nested $580DCC IsConstructionItemEligible
-  function IsConstructionItemEligible(Item: TEquipment): Boolean; // @addr $580DCC @calls "0x005813CD,0x005814AE,0x00581581"
+  // @nested $57145C IsConstructionItemEligible
+  function IsConstructionItemEligible(Item: TEquipment): Boolean; // @addr $57145C @calls "0x00571A5D,0x00571B3E,0x00571C11"
   var
     I: Integer;
   begin
@@ -6081,8 +6078,8 @@ var
         if ConstructionWeapons[I].Item = Item then Exit;
     Result := True;
   end;
-  // @nested $580ECC FormatConstructionItem
-  procedure FormatConstructionItem(var Text: WideString; Item: TEquipment); // @addr $580ECC @calls "0x005813E9,0x005814CA,0x005815A1"
+  // @nested $57155C FormatConstructionItem
+  procedure FormatConstructionItem(var Text: WideString; Item: TEquipment); // @addr $57155C @calls "0x00571A79,0x00571B5A,0x00571C31"
   var
     Stats: WideString;
   begin
@@ -6163,9 +6160,9 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ConstructPirate.cancel'), 0, DeclineDominionShipConstruction);
   Result := Count;
 end;
-{ @end $58135C }
+{ @end $5719EC }
 
-{ @routine $581898 TfRuinsTalk_ShowDominionShipConstructionDialog }
+{ @routine $571F28 TfRuinsTalk_ShowDominionShipConstructionDialog }
 procedure TfRuinsTalk.ShowDominionShipConstructionDialog(Action: Cardinal);
 var
   J: Integer;
@@ -6186,26 +6183,26 @@ begin
     DialogText := LocalizedColorText('FormRuins.CB.ConstructPirate.PickHull');
   end;
 end;
-{ @end $581898 }
+{ @end $571F28 }
 
-{ @routine $581B2C TfRuinsTalk_ConfirmDominionConstructionLimit }
+{ @routine $5721BC TfRuinsTalk_ConfirmDominionConstructionLimit }
 procedure TfRuinsTalk.ConfirmDominionConstructionLimit(Action: Cardinal);
 begin
   ClearChoices;
   BuildConstructionItemChoices(item_hull);
   DialogText := LocalizedColorText('FormRuins.CB.ConstructPirate.PickHull');
 end;
-{ @end $581B2C }
+{ @end $5721BC }
 
-{ @routine $581BE0 TfRuinsTalk_DeclineDominionShipConstruction }
+{ @routine $572270 TfRuinsTalk_DeclineDominionShipConstruction }
 procedure TfRuinsTalk.DeclineDominionShipConstruction(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ConstructPirate.Cancelled');
   M_Main(True);
 end;
-{ @end $581BE0 }
+{ @end $572270 }
 
-{ @routine $581C90 SelectConstructionItem }
+{ @routine $572320 SelectConstructionItem }
 procedure SelectConstructionItem(Item: TEquipment; Source: Byte);
 var
   I: Integer;
@@ -6227,40 +6224,40 @@ begin
     end;
   end;
 end;
-{ @end $581C90 }
+{ @end $572320 }
 
-{ @routine $581D00 TfRuinsTalk_SelectConstructionHeldItem }
+{ @routine $572390 TfRuinsTalk_SelectConstructionHeldItem }
 procedure TfRuinsTalk.SelectConstructionHeldItem(Action: Cardinal);
 begin
   SelectConstructionItem(TEquipment(Action), 0);
   ContinueDominionConstruction(RemoveTextTagsW(TEquipment(Action).GetDisplayName));
 end;
-{ @end $581D00 }
+{ @end $572390 }
 
-{ @routine $581D70 TfRuinsTalk_SelectConstructionStoredItem }
+{ @routine $572400 TfRuinsTalk_SelectConstructionStoredItem }
 procedure TfRuinsTalk.SelectConstructionStoredItem(Action: Cardinal);
 begin
   SelectConstructionItem(TEquipment(Action), 1);
   ContinueDominionConstruction(RemoveTextTagsW(TEquipment(Action).GetDisplayName));
 end;
-{ @end $581D70 }
+{ @end $572400 }
 
-{ @routine $581DE0 TfRuinsTalk_SelectConstructionShopItem }
+{ @routine $572470 TfRuinsTalk_SelectConstructionShopItem }
 procedure TfRuinsTalk.SelectConstructionShopItem(Action: Cardinal);
 begin
   SelectConstructionItem(TEquipment(Action), 2);
   ContinueDominionConstruction(RemoveTextTagsW(TEquipment(Action).GetDisplayName));
 end;
-{ @end $581DE0 }
+{ @end $572470 }
 
-{ @routine $581E50 TfRuinsTalk_SkipConstructionItem }
+{ @routine $5724E0 TfRuinsTalk_SkipConstructionItem }
 procedure TfRuinsTalk.SkipConstructionItem(Action: Cardinal);
 begin
   ContinueDominionConstruction('');
 end;
-{ @end $581E50 }
+{ @end $5724E0 }
 
-{ @routine $581E58 TfRuinsTalk_AppendConstructionItemList }
+{ @routine $5724E8 TfRuinsTalk_AppendConstructionItemList }
 procedure TfRuinsTalk.AppendConstructionItemList;
 var
   I: Integer;
@@ -6303,9 +6300,9 @@ begin
   ReplaceTextToken(DialogText, '<TotalCost>', IntToStr(GetConstructionShopCost), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<FreeSpace>', IntToStr(GetConstructionFreeSpace), TextHighlightColorTag);
 end;
-{ @end $581E58 }
+{ @end $5724E8 }
 
-{ @routine $5823A4 TfRuinsTalk_ContinueDominionConstruction }
+{ @routine $572A34 TfRuinsTalk_ContinueDominionConstruction }
 procedure TfRuinsTalk.ContinueDominionConstruction(PreviousItem: WideString);
 var
   CanAdd: Boolean;
@@ -6371,9 +6368,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.ConstructPirate.cancel'), 0, DeclineDominionShipConstruction);
   end;
 end;
-{ @end $5823A4 }
+{ @end $572A34 }
 
-{ @routine $582D2C TfRuinsTalk_PickConstructionWeapon }
+{ @routine $5733BC TfRuinsTalk_PickConstructionWeapon }
 procedure TfRuinsTalk.PickConstructionWeapon(Action: Cardinal);
 begin
   DialogText := '';
@@ -6382,9 +6379,9 @@ begin
   BuildConstructionItemChoices(weapon_category);
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickWeapon');
 end;
-{ @end $582D2C }
+{ @end $5733BC }
 
-{ @routine $582E18 TfRuinsTalk_PickConstructionRadar }
+{ @routine $5734A8 TfRuinsTalk_PickConstructionRadar }
 procedure TfRuinsTalk.PickConstructionRadar(Action: Cardinal);
 begin
   DialogText := '';
@@ -6393,9 +6390,9 @@ begin
   BuildConstructionItemChoices(item_radar);
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickRadar');
 end;
-{ @end $582E18 }
+{ @end $5734A8 }
 
-{ @routine $582F04 TfRuinsTalk_PickConstructionScanner }
+{ @routine $573594 TfRuinsTalk_PickConstructionScanner }
 procedure TfRuinsTalk.PickConstructionScanner(Action: Cardinal);
 begin
   DialogText := '';
@@ -6404,9 +6401,9 @@ begin
   BuildConstructionItemChoices(item_scanner);
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickScaner');
 end;
-{ @end $582F04 }
+{ @end $573594 }
 
-{ @routine $582FF0 TfRuinsTalk_PickConstructionRepairRobot }
+{ @routine $573680 TfRuinsTalk_PickConstructionRepairRobot }
 procedure TfRuinsTalk.PickConstructionRepairRobot(Action: Cardinal);
 begin
   DialogText := '';
@@ -6415,9 +6412,9 @@ begin
   BuildConstructionItemChoices(item_repair_robot);
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickRepairRobot');
 end;
-{ @end $582FF0 }
+{ @end $573680 }
 
-{ @routine $5830E8 TfRuinsTalk_PickConstructionDefGenerator }
+{ @routine $573778 TfRuinsTalk_PickConstructionDefGenerator }
 procedure TfRuinsTalk.PickConstructionDefGenerator(Action: Cardinal);
 begin
   DialogText := '';
@@ -6426,9 +6423,9 @@ begin
   BuildConstructionItemChoices(item_defense_generator);
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickDefGenerator');
 end;
-{ @end $5830E8 }
+{ @end $573778 }
 
-{ @routine $5832B8 TfRuinsTalk_CompleteDominionConstruction }
+{ @routine $573948 TfRuinsTalk_CompleteDominionConstruction }
 procedure TfRuinsTalk.CompleteDominionConstruction(Action: Cardinal);
 var
   Ship: TPirate;
@@ -6437,8 +6434,8 @@ var
   Kind: TItemType;
   J, Months: Integer;
   Item: TEquipment;
-  // @nested $5831E0 RemoveConstructionStoredItem
-  procedure RemoveConstructionStoredItem(Item: TEquipment); // @addr $5831E0 @calls "0x0058338D,0x00583409"
+  // @nested $573870 RemoveConstructionStoredItem
+  procedure RemoveConstructionStoredItem(Item: TEquipment); // @addr $573870 @calls "0x00573A1D,0x00573A99"
   var
     I: Integer;
     Entry: PStorageEntry;
@@ -6456,8 +6453,8 @@ var
     end;
   end;
 
-  // @nested $583254 RemoveConstructionShopItem
-  procedure RemoveConstructionShopItem(Item: TEquipment); // @addr $583254 @calls "0x00583396,0x00583412"
+  // @nested $5738E4 RemoveConstructionShopItem
+  procedure RemoveConstructionShopItem(Item: TEquipment); // @addr $5738E4 @calls "0x00573A26,0x00573AA2"
   var
     Station: TRuins;
   begin
@@ -6530,18 +6527,18 @@ begin
   ReplaceTextToken(DialogText, '<CntMonth>', IntToStr(Months), TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5832B8 }
+{ @end $573948 }
 
-{ @routine $583710 TfRuinsTalk_ShowDominionImprovementDialog }
+{ @routine $573DA0 TfRuinsTalk_ShowDominionImprovementDialog }
 procedure TfRuinsTalk.ShowDominionImprovementDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.Improvement.CBAnswer');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.Improvement.PlayerAsk'), 0, ShowDominionImprovementItems);
 end;
-{ @end $583710 }
+{ @end $573DA0 }
 
-{ @routine $583844 TfRuinsTalk_ShowDominionImprovementItems }
+{ @routine $573ED4 TfRuinsTalk_ShowDominionImprovementItems }
 procedure TfRuinsTalk.ShowDominionImprovementItems(Action: Cardinal);
 var
   I, Count: Integer;
@@ -6595,18 +6592,18 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $583844 }
+{ @end $573ED4 }
 
-{ @routine $583F00 TfRuinsTalk_DeclineDominionImprovement }
+{ @routine $574590 TfRuinsTalk_DeclineDominionImprovement }
 procedure TfRuinsTalk.DeclineDominionImprovement(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.Improvement.CBAnswerNothing');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $583F00 }
+{ @end $574590 }
 
-{ @routine $583FBC TfRuinsTalk_ShowDominionImprovementQuote }
+{ @routine $57464C TfRuinsTalk_ShowDominionImprovementQuote }
 procedure TfRuinsTalk.ShowDominionImprovementQuote(Action: Cardinal);
 var
   Item: TEquipment;
@@ -6637,9 +6634,9 @@ begin
   else AddChoice('- ' + LocalizedColorText('FormRuins.CB.Improvement.PlayerOk'), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.Improvement.PlayerNo'), 0, DeclineDominionImprovement);
 end;
-{ @end $583FBC }
+{ @end $57464C }
 
-{ @routine $584554 TfRuinsTalk_AcceptDominionImprovement }
+{ @routine $574BE4 TfRuinsTalk_AcceptDominionImprovement }
 procedure TfRuinsTalk.AcceptDominionImprovement(Action: Cardinal);
 var
   Item: TEquipment;
@@ -6666,18 +6663,18 @@ begin
   end
   else DeclineScienceBaseRepeatImprovement(0); // Native failure branch uses the science-base answer.
 end;
-{ @end $584554 }
+{ @end $574BE4 }
 
-{ @routine $584898 TfRuinsTalk_DeclineDominionRepeatImprovement }
+{ @routine $574F28 TfRuinsTalk_DeclineDominionRepeatImprovement }
 procedure TfRuinsTalk.DeclineDominionRepeatImprovement(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.Improvement.CBAfterRepeatNo');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $584898 }
+{ @end $574F28 }
 
-{ @routine $584954 TfRuinsTalk_ShowDominionPirateLicenseDialog }
+{ @routine $574FE4 TfRuinsTalk_ShowDominionPirateLicenseDialog }
 procedure TfRuinsTalk.ShowDominionPirateLicenseDialog(Action: Cardinal);
 var
   Cost: Integer;
@@ -6707,9 +6704,9 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.PirateLicense.PlayerNo'), 0, DeclineDominionPirateLicense);
 end;
-{ @end $584954 }
+{ @end $574FE4 }
 
-{ @routine $584E88 TfRuinsTalk_BuyDominionPirateLicense }
+{ @routine $575518 TfRuinsTalk_BuyDominionPirateLicense }
 procedure TfRuinsTalk.BuyDominionPirateLicense(Action: Cardinal);
 begin
   if GetPlayer.PirateLicenseTicks = 0 then
@@ -6720,9 +6717,9 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $584E88 }
+{ @end $575518 }
 
-{ @routine $585024 TfRuinsTalk_DeclineDominionPirateLicense }
+{ @routine $5756B4 TfRuinsTalk_DeclineDominionPirateLicense }
 procedure TfRuinsTalk.DeclineDominionPirateLicense(Action: Cardinal);
 begin
   if GetPlayer.PirateLicenseTicks = 0 then
@@ -6731,9 +6728,9 @@ begin
   ReplaceTextToken(DialogText, '<Days>', IntToStr(GetPlayer.PirateLicenseTicks), TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $585024 }
+{ @end $5756B4 }
 
-{ @routine $5851E8 TfRuinsTalk_CheckDominionServiceStanding }
+{ @routine $575878 TfRuinsTalk_CheckDominionServiceStanding }
 function TfRuinsTalk.CheckDominionServiceStanding(RequiredRank: TShipRank; Prefix: WideString; CreditCost: Single): Boolean;
 begin
   Result := False;
@@ -6752,16 +6749,16 @@ begin
   end;
   Result := True;
 end;
-{ @end $5851E8 }
+{ @end $575878 }
 
-{ @routine $5854DC TfRuinsTalk_SpendDominionServiceCredit }
+{ @routine $575B6C TfRuinsTalk_SpendDominionServiceCredit }
 procedure TfRuinsTalk.SpendDominionServiceCredit(CreditCost: Single);
 begin
   GetPlayer.PirateLicenseCash := Max(0, Round((GetPlayer.PirateLicenseCash - Galaxy.AverageRangerCapital * CreditCost / 600) * 0.85));
 end;
-{ @end $5854DC }
+{ @end $575B6C }
 
-{ @routine $585568 TfRuinsTalk_CheckDominionAvailable }
+{ @routine $575BF8 TfRuinsTalk_CheckDominionAvailable }
 function TfRuinsTalk.CheckDominionAvailable: Boolean;
 begin
   if (TRuins(GetPlayer.DockedTo).FlyToStar <> nil) or (GetPlayer.DockedTo.Order = order_teleport) or GetPlayer.DockedTo.HasScriptControl then
@@ -6771,9 +6768,9 @@ begin
   end
   else Result := True;
 end;
-{ @end $585568 }
+{ @end $575BF8 }
 
-{ @routine $585708 TfRuinsTalk_ShowDominionTravelDialog }
+{ @routine $575D98 TfRuinsTalk_ShowDominionTravelDialog }
 procedure TfRuinsTalk.ShowDominionTravelDialog(Action: Cardinal);
 var
   Text: WideString;
@@ -6782,8 +6779,8 @@ var
   I, J, Count: Integer;
   Duplicate: Boolean;
   Discount: Byte;
-  // @nested $585650 GetDominionTravelQuoteCost
-  function GetDominionTravelQuoteCost(Index: Integer): Integer; // @addr $585650 @calls "0x005858FF,0x00585936"
+  // @nested $575CE0 GetDominionTravelQuoteCost
+  function GetDominionTravelQuoteCost(Index: Integer): Integer; // @addr $575CE0 @calls "0x00575F8F,0x00575FC6"
   begin
     Result := Min(MaxMonetaryValue, Round(Galaxy.ComputeScaledHugeMoney(owner_human) / DominionTravelQuotes[Index].DrawCount * PointDistanceSquared(GetPlayer.CurrentStar.Position, DominionTravelQuotes[Index].Star.Position) / 1600 * (100 - Discount) / 100));
   end;
@@ -6863,9 +6860,9 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ShuffleTeleport.Refuse'), 0, DeclineDominionTravel);
 end;
-{ @end $585708 }
+{ @end $575D98 }
 
-{ @routine $585F70 TfRuinsTalk_ConfirmDominionTravel }
+{ @routine $576600 TfRuinsTalk_ConfirmDominionTravel }
 procedure TfRuinsTalk.ConfirmDominionTravel(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBConfirmation');
@@ -6875,17 +6872,17 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ShuffleTeleport.Confirm'), Action, AcceptDominionTravel);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ShuffleTeleport.NoConfirm'), 0, DeclineDominionTravelConfirmation);
 end;
-{ @end $585F70 }
+{ @end $576600 }
 
-{ @routine $586208 TfRuinsTalk_DeclineDominionTravel }
+{ @routine $576898 TfRuinsTalk_DeclineDominionTravel }
 procedure TfRuinsTalk.DeclineDominionTravel(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBAfterRefuse');
   M_Main(True);
 end;
-{ @end $586208 }
+{ @end $576898 }
 
-{ @routine $5862C0 TfRuinsTalk_AcceptDominionTravel }
+{ @routine $576950 TfRuinsTalk_AcceptDominionTravel }
 procedure TfRuinsTalk.AcceptDominionTravel(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBAfterConfirm');
@@ -6897,17 +6894,17 @@ begin
   ReplaceTextToken(DialogText, '<FlyToStar>', GetPlayer.QueuedTravelTarget.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5862C0 }
+{ @end $576950 }
 
-{ @routine $58647C TfRuinsTalk_DeclineDominionTravelConfirmation }
+{ @routine $576B0C TfRuinsTalk_DeclineDominionTravelConfirmation }
 procedure TfRuinsTalk.DeclineDominionTravelConfirmation(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBAfterNoConfirm');
   M_Main(True);
 end;
-{ @end $58647C }
+{ @end $576B0C }
 
-{ @routine $586538 TfRuinsTalk_ShowDominionCancelTravelDialog }
+{ @routine $576BC8 TfRuinsTalk_ShowDominionCancelTravelDialog }
 procedure TfRuinsTalk.ShowDominionCancelTravelDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBCancelTeleport');
@@ -6915,27 +6912,27 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ShuffleTeleport.CancelYes'), 0, CancelDominionTravel);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ShuffleTeleport.CancelNo'), 0, DeclineDominionCancelTravel);
 end;
-{ @end $586538 }
+{ @end $576BC8 }
 
-{ @routine $58670C TfRuinsTalk_CancelDominionTravel }
+{ @routine $576D9C TfRuinsTalk_CancelDominionTravel }
 procedure TfRuinsTalk.CancelDominionTravel(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBAfterCancelTeleport');
   GetPlayer.QueuedTravelTarget := nil;
   M_Main(True);
 end;
-{ @end $58670C }
+{ @end $576D9C }
 
-{ @routine $5867E0 TfRuinsTalk_DeclineDominionCancelTravel }
+{ @routine $576E70 TfRuinsTalk_DeclineDominionCancelTravel }
 procedure TfRuinsTalk.DeclineDominionCancelTravel(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBAfterNoCancel');
   ReplaceTextToken(DialogText, '<FlyToStar>', GetPlayer.QueuedTravelTarget.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5867E0 }
+{ @end $576E70 }
 
-{ @routine $586908 GetDominionRelocationCost }
+{ @routine $576F98 GetDominionRelocationCost }
 function GetDominionRelocationCost(Star: TStar): Integer;
 var
   Discount: Byte;
@@ -6943,9 +6940,9 @@ begin
   Discount := GetPlayer.GetPirateServiceDiscount;
   Result := Min(MaxMonetaryValue, Round((PointDistanceSquared(GetPlayer.DockedTo.CurrentStar.Position, Star.Position) + 6400) * SeededRandomIntRange(Galaxy.ComputeScaledHugeMoney(owner_human) div 2, Galaxy.ComputeScaledHugeMoney(owner_human) * 2, Star.GenerationSeed + 1171 + GetPlayer.DockedTo.CurrentStar.GenerationSeed) / 6400 * (100 - Discount) / 100));
 end;
-{ @end $586908 }
+{ @end $576F98 }
 
-{ @routine $586A04 TfRuinsTalk_ShowDominionRelocationDialog }
+{ @routine $577094 TfRuinsTalk_ShowDominionRelocationDialog }
 procedure TfRuinsTalk.ShowDominionRelocationDialog(Action: Cardinal);
 const
   StationMask = [station_ranger_center..station_dominion];
@@ -6992,7 +6989,7 @@ begin
     if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
     if Star.ControlFaction <> faction_pirates then Continue;
     if Star.Battle <> 0 then Continue;
-    if Star.Status.CustomFaction <> '' then Continue;
+    if Star.Status.HostileFaction <> '' then Continue;
     if GetPlayer.DockedTo.CurrentStar = Star then Continue;
     if not (Star.IsConstellationVisible) then Continue;
     Inc(Count);
@@ -7015,9 +7012,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Relocate.Refuse'), 0, DeclineDominionRelocation);
   end;
 end;
-{ @end $586A04 }
+{ @end $577094 }
 
-{ @routine $587118 TfRuinsTalk_AcceptDominionRelocation }
+{ @routine $5777A8 TfRuinsTalk_AcceptDominionRelocation }
 procedure TfRuinsTalk.AcceptDominionRelocation(Action: Cardinal);
 var
   Star: TStar;
@@ -7036,17 +7033,17 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Relocate.ToHangar'), 0, OpenHangar);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Relocate.IgnoreWarning'), 0, ReturnToMain);
 end;
-{ @end $587118 }
+{ @end $5777A8 }
 
-{ @routine $587438 TfRuinsTalk_DeclineDominionRelocation }
+{ @routine $577AC8 TfRuinsTalk_DeclineDominionRelocation }
 procedure TfRuinsTalk.DeclineDominionRelocation(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.Relocate.CBAfterRefuse');
   BuildDominionWarOptions;
 end;
-{ @end $587438 }
+{ @end $577AC8 }
 
-{ @routine $5874F4 TfRuinsTalk_BuildDominionWarOptions }
+{ @routine $577B84 TfRuinsTalk_BuildDominionWarOptions }
 procedure TfRuinsTalk.BuildDominionWarOptions;
 begin
   ClearChoices;
@@ -7064,9 +7061,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Assault.PlayerSend2'), 1, ShowDominionAssaultDialog);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.PlayerNoQuestions'), 0, ReturnToMain);
 end;
-{ @end $5874F4 }
+{ @end $577B84 }
 
-{ @routine $5879E8 TfRuinsTalk_I_CBWarWithKlingAndCoalition }
+{ @routine $578078 TfRuinsTalk_I_CBWarWithKlingAndCoalition }
 procedure TfRuinsTalk.I_CBWarWithKlingAndCoalition(Action: Cardinal);
 var
   CoalitionPercent, DominatorPercent, PiratePercent: Byte;
@@ -7125,26 +7122,26 @@ begin
   DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.CB.WarPlans.WarWithKlingAndCoalition.ExtraTextAboutRanks');
   BuildDominionWarOptions;
 end;
-{ @end $5879E8 }
+{ @end $578078 }
 
-{ @routine $588550 TfRuinsTalk_ShowDominionCaptureAnswer }
+{ @routine $578BE0 TfRuinsTalk_ShowDominionCaptureAnswer }
 procedure TfRuinsTalk.ShowDominionCaptureAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.CBAnswersAboutCapture');
   BuildDominionWarOptions;
 end;
-{ @end $588550 }
+{ @end $578BE0 }
 
-{ @routine $588608 TfRuinsTalk_ShowDominionRanksAnswer }
+{ @routine $578C98 TfRuinsTalk_ShowDominionRanksAnswer }
 procedure TfRuinsTalk.ShowDominionRanksAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.CBAnswersAboutRanks');
   ReplaceTextToken(DialogText, '<BaseName>', GetPlayer.DockedTo.Name, '');
   BuildDominionWarOptions;
 end;
-{ @end $588608 }
+{ @end $578C98 }
 
-{ @routine $5886F4 ApplyRecentDominionOrderSurcharge }
+{ @routine $578D84 ApplyRecentDominionOrderSurcharge }
 function ApplyRecentDominionOrderSurcharge(Cost: Single): Integer;
 var
   I: Integer;
@@ -7159,9 +7156,9 @@ begin
   end;
   Result := RoundAndTruncateToHundreds(Cost);
 end;
-{ @end $5886F4 }
+{ @end $578D84 }
 
-{ @routine $5888BC TfRuinsTalk_ShowDominionWarOperationDialog }
+{ @routine $578F4C TfRuinsTalk_ShowDominionWarOperationDialog }
 procedure TfRuinsTalk.ShowDominionWarOperationDialog(Action: Cardinal);
 begin
   if not CheckDominionServiceStanding(1, LocalizedColorText('FormRuins.CB.WarPlans.WarOperation.CBRefusePrefix'), 0) then
@@ -7178,9 +7175,9 @@ begin
   else AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.CB.WarPlans.WarOperation.PlayerOk'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.WarOperation.PlayerNo'), 0, DeclineDominionWarOperation);
 end;
-{ @end $5888BC }
+{ @end $578F4C }
 
-{ @routine $588CD8 TfRuinsTalk_AcceptDominionWarOperation }
+{ @routine $579368 TfRuinsTalk_AcceptDominionWarOperation }
 procedure TfRuinsTalk.AcceptDominionWarOperation(Action: Cardinal);
 var
   Names: WideString;
@@ -7209,7 +7206,7 @@ begin
       for J := 0 to Galaxy.Stars.Count - 1 do
       begin
         Origin := Galaxy.Stars[J];
-        if (Candidate <> Origin) and (Origin.ControlFaction = faction_pirates) and (Origin.Status.CustomFaction = '') and
+        if (Candidate <> Origin) and (Origin.ControlFaction = faction_pirates) and (Origin.Status.HostileFaction = '') and
           (Origin.Battle = 0) and (Origin.CountForcesByOwnerGroups(Strength, True, True, False, False) <= 0) then
           for K := 0 to Origin.Ships.Count - 1 do
           begin
@@ -7245,7 +7242,7 @@ begin
       for J := 1 to Galaxy.Stars.Count - 1 do
       begin
         Origin := TStar(Target.StarDistances[J].Star);
-        if (Origin.ControlFaction = faction_pirates) and (Origin.Status.CustomFaction = '') and (Origin.Battle = 0) and
+        if (Origin.ControlFaction = faction_pirates) and (Origin.Status.HostileFaction = '') and (Origin.Battle = 0) and
           (Origin.CountForcesByOwnerGroups(Strength, True, True, False, False) <= 0) then
           for K := 0 to Origin.Ships.Count - 1 do
           begin
@@ -7275,17 +7272,17 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $588CD8 }
+{ @end $579368 }
 
-{ @routine $5895CC TfRuinsTalk_DeclineDominionWarOperation }
+{ @routine $579C5C TfRuinsTalk_DeclineDominionWarOperation }
 procedure TfRuinsTalk.DeclineDominionWarOperation(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.WarOperation.CBAfterNo');
   BuildDominionWarOptions;
 end;
-{ @end $5895CC }
+{ @end $579C5C }
 
-{ @routine $589688 TfRuinsTalk_ShowDominionAmbushDialog }
+{ @routine $579D18 TfRuinsTalk_ShowDominionAmbushDialog }
 procedure TfRuinsTalk.ShowDominionAmbushDialog(Action: Cardinal);
 var
   I, Count, Turn: Integer;
@@ -7322,7 +7319,7 @@ begin
     Star := TStar(Entry.Target);
     if Star = nil then Continue;
     if not Star.IsConstellationVisible then Continue;
-    if (Star.ControlFaction = faction_coalition) and (Star.Status.CustomFaction = '') then Continue;
+    if (Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = '') then Continue;
     if (Group.Route[2].WaitUntilTurn < Turn) or (Target = nil) then
     begin
       Target := Star;
@@ -7334,7 +7331,7 @@ begin
   begin
     Star := Base.FlyToStar;
     // The native fallback is outside the destination eligibility conjunction.
-    if ((Star <> nil) and Star.IsConstellationVisible and ((Star.ControlFaction <> faction_coalition) or (Star.Status.CustomFaction <> '')) and
+    if ((Star <> nil) and Star.IsConstellationVisible and ((Star.ControlFaction <> faction_coalition) or (Star.Status.HostileFaction <> '')) and
       (Base.FlyDate < Turn)) or (Target = nil) then
     begin
       Target := Star;
@@ -7395,9 +7392,9 @@ begin
   else AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Ambush.Confirm'), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Ambush.Refuse'), 0, DeclineDominionAmbush);
 end;
-{ @end $589688 }
+{ @end $579D18 }
 
-{ @routine $58A044 TfRuinsTalk_AcceptDominionAmbush }
+{ @routine $57A6D4 TfRuinsTalk_AcceptDominionAmbush }
 procedure TfRuinsTalk.AcceptDominionAmbush(Action: Cardinal);
 var
   Star: TStar;
@@ -7418,17 +7415,17 @@ begin
   else TRuins(GetPlayer.DockedTo).FlyDate := Galaxy.CurrentTurn + 16;
   M_Main(True);
 end;
-{ @end $58A044 }
+{ @end $57A6D4 }
 
-{ @routine $58A2A0 TfRuinsTalk_DeclineDominionAmbush }
+{ @routine $57A930 TfRuinsTalk_DeclineDominionAmbush }
 procedure TfRuinsTalk.DeclineDominionAmbush(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.Ambush.CBAfterRefuse');
   BuildDominionWarOptions;
 end;
-{ @end $58A2A0 }
+{ @end $57A930 }
 
-{ @routine $58A358 TfRuinsTalk_ShowDominionAssaultDialog }
+{ @routine $57A9E8 TfRuinsTalk_ShowDominionAssaultDialog }
 procedure TfRuinsTalk.ShowDominionAssaultDialog(Action: Cardinal);
 var
   I, Count, Index, First, Last, Cost: Integer;
@@ -7484,7 +7481,7 @@ begin
     if not ((Star.Constellation.ShipTypeCounts[station_dominion] <= 0) and
       (Star.Dominion = nil)) then Continue;
     if not ((Star.ControlFaction = Faction) and
-      (Star.Status.CustomFaction = '')) then Continue;
+      (Star.Status.HostileFaction = '')) then Continue;
     if GetPlayer.DockedTo.CurrentStar = Star then Continue;
     if not (Star.IsConstellationVisible) then Continue;
     Inc(Count);
@@ -7507,9 +7504,9 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Assault.Refuse'), 0, DeclineDominionAssault);
   end;
 end;
-{ @end $58A358 }
+{ @end $57A9E8 }
 
-{ @routine $58AA50 TfRuinsTalk_AcceptDominionAssault }
+{ @routine $57B0E0 TfRuinsTalk_AcceptDominionAssault }
 procedure TfRuinsTalk.AcceptDominionAssault(Action: Cardinal);
 var
   Star: TStar;
@@ -7525,17 +7522,17 @@ begin
   TRuins(GetPlayer.DockedTo).FlyDate := Galaxy.CurrentTurn + 12;
   M_Main(True);
 end;
-{ @end $58AA50 }
+{ @end $57B0E0 }
 
-{ @routine $58AC40 TfRuinsTalk_DeclineDominionAssault }
+{ @routine $57B2D0 TfRuinsTalk_DeclineDominionAssault }
 procedure TfRuinsTalk.DeclineDominionAssault(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.Assault.CBAfterRefuse');
   BuildDominionWarOptions;
 end;
-{ @end $58AC40 }
+{ @end $57B2D0 }
 
-{ @routine $58ACF8 TfRuinsTalk_ExecuteUiCode }
+{ @routine $57B388 TfRuinsTalk_ExecuteUiCode }
 procedure TfRuinsTalk.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not MainPanel.NavigationLocked and not ExitScreenLoop and
@@ -7546,6 +7543,6 @@ begin
     Galaxy.PrimeIntegrityChecksum(20009);
   end;
 end;
-{ @end $58ACF8 }
+{ @end $57B388 }
 
 end.

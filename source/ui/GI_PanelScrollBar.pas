@@ -15,28 +15,27 @@ type
     VerticalScrollBarRect: TRect; // @offset 0x15A
     ScrollbarsOutside: Boolean; // @offset 0x16A
     UnlimitedWorld: Boolean; // @offset 0x16B
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004A4794
-    destructor Destroy; override; // @addr 0x004A491C @note "Frees both scrollbars, including when parented outside this panel."
-    procedure Clear; override; // @addr 0x004A4970
-    procedure SetVerticalScrollBarConfigPath(Path: WideString); // @addr 0x004A49A0
-    procedure SetHorizontalScrollbarEnabled(Value: Boolean); // @addr 0x004A49F0
-    function IsVerticalScrollbarEnabled: Boolean; // @addr $4A4A18
-    procedure SetVerticalScrollbarEnabled(Value: Boolean); // @addr 0x004A4A24
-    procedure SetScrollbarsOutside(Value: Boolean); // @addr 0x004A4A4C @note "The panel retains ownership of scrollbars parented outside it."
-    procedure SetUnlimitedWorldEnabled(Value: Boolean); // @addr 0x004A4B00
-    procedure SetSize(Size: TPoint); override; // @addr 0x004A4B20
-    procedure SetOrigin(Origin: TPoint); override; // @addr 0x004A4B48
-    procedure SetScrollOffset(Offset: TPoint); override; // @addr 0x004A4B70
-    procedure SetDepth(NewDepth: Double); override; // @addr 0x004A4BB4
-    procedure UpdateScrollbarPlacement; // @addr 0x004A4BF8
-    procedure UpdateScrollRanges; // @addr 0x004A4E04 @note "Only active PositionModeW children contribute; scrollbars are excluded."
-    procedure ScrollbarPositionChanged(Sender: TObjectGI); // @addr 0x004A4F18
-    procedure PanelScrollChanged(Sender: TObjectGI); // @addr 0x004A4F50 @note "Clamps the panel back to scrollbar positions when UnlimitedWorld is false."
-    procedure ScrollbarDestroyed(Sender: TObjectGI); // @addr 0x004A4FAC
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004A4FD0
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004A4FFC
-    procedure LoadScrollbarPanelProperties(Block: TBlockParEC); // @addr 0x004A5018
+    procedure Clear; override; // @addr 0x00495000
+    procedure SetDepth(NewDepth: Double); override; // @addr 0x00495244
+    procedure SetSize(Size: TPoint); override; // @addr 0x004951B0
+    procedure SetOrigin(Origin: TPoint); override; // @addr 0x004951D8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00495660
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0049568C
+    procedure SetScrollOffset(Offset: TPoint); override; // @addr 0x00495200
+    constructor Create(Owner: TObjectGI); // @addr 0x00494E24
+    destructor Destroy; override; // @addr 0x00494FAC @note "Frees both scrollbars, including when parented outside this panel."
+    procedure SetVerticalScrollBarConfigPath(Path: WideString); // @addr 0x00495030
+    procedure SetHorizontalScrollbarEnabled(Value: Boolean); // @addr 0x00495080
+    function IsVerticalScrollbarEnabled: Boolean; // @addr $4950A8
+    procedure SetVerticalScrollbarEnabled(Value: Boolean); // @addr 0x004950B4
+    procedure SetScrollbarsOutside(Value: Boolean); // @addr 0x004950DC @note "The panel retains ownership of scrollbars parented outside it."
+    procedure SetUnlimitedWorldEnabled(Value: Boolean); // @addr 0x00495190
+    procedure UpdateScrollbarPlacement; // @addr 0x00495288
+    procedure UpdateScrollRanges; // @addr 0x00495494 @note "Only active PositionModeW children contribute; scrollbars are excluded."
+    procedure ScrollbarPositionChanged(Sender: TObjectGI); // @addr 0x004955A8
+    procedure PanelScrollChanged(Sender: TObjectGI); // @addr 0x004955E0 @note "Clamps the panel back to scrollbar positions when UnlimitedWorld is false."
+    procedure ScrollbarDestroyed(Sender: TObjectGI); // @addr 0x0049563C
+    procedure LoadScrollbarPanelProperties(Block: TBlockParEC); // @addr 0x004956A8
   end;
 
 implementation
@@ -44,7 +43,7 @@ implementation
 uses Classes, EC_Str, EC_Struct, GI_Main, GR_Main;
 
 
-{ @routine $4A4794 TPanelScrollBarGI_Create }
+{ @routine $494E24 TPanelScrollBarGI_Create }
 constructor TPanelScrollBarGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -70,9 +69,9 @@ begin
   UnlimitedWorld := True;
   ScrollChangedCallback := PanelScrollChanged;
 end;
-{ @end $4A4794 }
+{ @end $494E24 }
 
-{ @routine $4A491C TPanelScrollBarGI_Destroy }
+{ @routine $494FAC TPanelScrollBarGI_Destroy }
 destructor TPanelScrollBarGI.Destroy;
 begin
   if HorizontalScrollBar <> nil then
@@ -87,48 +86,48 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4A491C }
+{ @end $494FAC }
 
-{ @routine $4A4970 TPanelScrollBarGI_Clear }
+{ @routine $495000 TPanelScrollBarGI_Clear }
 procedure TPanelScrollBarGI.Clear;
 begin
   inherited Clear;
   if (HorizontalScrollBar <> nil) and (VerticalScrollBar <> nil) then SetScrollbarsOutside(False);
   UnlimitedWorld := True;
 end;
-{ @end $4A4970 }
+{ @end $495000 }
 
-{ @routine $4A49A0 TPanelScrollBarGI_SetVerticalScrollBarConfigPath }
+{ @routine $495030 TPanelScrollBarGI_SetVerticalScrollBarConfigPath }
 procedure TPanelScrollBarGI.SetVerticalScrollBarConfigPath(Path: WideString);
 begin
   VerticalScrollBar.Style := Path;
 end;
-{ @end $4A49A0 }
+{ @end $495030 }
 
-{ @routine $4A49F0 TPanelScrollBarGI_SetHorizontalScrollbarEnabled }
+{ @routine $495080 TPanelScrollBarGI_SetHorizontalScrollbarEnabled }
 procedure TPanelScrollBarGI.SetHorizontalScrollbarEnabled(Value: Boolean);
 begin
   HorizontalScrollBar.IsActive := Value;
   if Value = True then HorizontalScrollBar.UpdateSizeForOrientation;
 end;
-{ @end $4A49F0 }
+{ @end $495080 }
 
-{ @routine $4A4A18 TPanelScrollBarGI_IsVerticalScrollbarEnabled }
+{ @routine $4950A8 TPanelScrollBarGI_IsVerticalScrollbarEnabled }
 function TPanelScrollBarGI.IsVerticalScrollbarEnabled: Boolean;
 begin
   Result := VerticalScrollBar.Active;
 end;
-{ @end $4A4A18 }
+{ @end $4950A8 }
 
-{ @routine $4A4A24 TPanelScrollBarGI_SetVerticalScrollbarEnabled }
+{ @routine $4950B4 TPanelScrollBarGI_SetVerticalScrollbarEnabled }
 procedure TPanelScrollBarGI.SetVerticalScrollbarEnabled(Value: Boolean);
 begin
   VerticalScrollBar.IsActive := Value;
   if Value = True then VerticalScrollBar.UpdateSizeForOrientation;
 end;
-{ @end $4A4A24 }
+{ @end $4950B4 }
 
-{ @routine $4A4A4C TPanelScrollBarGI_SetScrollbarsOutside }
+{ @routine $4950DC TPanelScrollBarGI_SetScrollbarsOutside }
 procedure TPanelScrollBarGI.SetScrollbarsOutside(Value: Boolean);
 begin
   if Value = ScrollbarsOutside then Exit;
@@ -150,43 +149,43 @@ begin
   UpdateScrollbarPlacement;
   Invalidate;
 end;
-{ @end $4A4A4C }
+{ @end $4950DC }
 
-{ @routine $4A4B00 TPanelScrollBarGI_SetUnlimitedWorldEnabled }
+{ @routine $495190 TPanelScrollBarGI_SetUnlimitedWorldEnabled }
 procedure TPanelScrollBarGI.SetUnlimitedWorldEnabled(Value: Boolean);
 begin
   if Value = UnlimitedWorld then Exit;
   UnlimitedWorld := Value;
   Invalidate;
 end;
-{ @end $4A4B00 }
+{ @end $495190 }
 
-{ @routine $4A4B20 TPanelScrollBarGI_SetSize }
+{ @routine $4951B0 TPanelScrollBarGI_SetSize }
 procedure TPanelScrollBarGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
   UpdateScrollbarPlacement;
 end;
-{ @end $4A4B20 }
+{ @end $4951B0 }
 
-{ @routine $4A4B48 TPanelScrollBarGI_SetOrigin }
+{ @routine $4951D8 TPanelScrollBarGI_SetOrigin }
 procedure TPanelScrollBarGI.SetOrigin(Origin: TPoint);
 begin
   inherited SetOrigin(Origin);
   UpdateScrollbarPlacement;
 end;
-{ @end $4A4B48 }
+{ @end $4951D8 }
 
-{ @routine $4A4B70 TPanelScrollBarGI_SetScrollOffset }
+{ @routine $495200 TPanelScrollBarGI_SetScrollOffset }
 procedure TPanelScrollBarGI.SetScrollOffset(Offset: TPoint);
 begin
   inherited SetScrollOffset(Offset);
   if HorizontalScrollBar <> nil then HorizontalScrollBar.SetPositionInternal(ScrollOffset.X);
   if VerticalScrollBar <> nil then VerticalScrollBar.SetPositionInternal(ScrollOffset.Y);
 end;
-{ @end $4A4B70 }
+{ @end $495200 }
 
-{ @routine $4A4BB4 TPanelScrollBarGI_SetDepth }
+{ @routine $495244 TPanelScrollBarGI_SetDepth }
 procedure TPanelScrollBarGI.SetDepth(NewDepth: Double);
 begin
   inherited SetDepth(NewDepth);
@@ -194,9 +193,9 @@ begin
   HorizontalScrollBar.SetDepth(NewDepth);
   VerticalScrollBar.SetDepth(NewDepth);
 end;
-{ @end $4A4BB4 }
+{ @end $495244 }
 
-{ @routine $4A4BF8 TPanelScrollBarGI_UpdateScrollbarPlacement }
+{ @routine $495288 TPanelScrollBarGI_UpdateScrollbarPlacement }
 procedure TPanelScrollBarGI.UpdateScrollbarPlacement;
 begin
   if not ScrollbarsOutside then
@@ -246,9 +245,9 @@ begin
     end;
   end;
 end;
-{ @end $4A4BF8 }
+{ @end $495288 }
 
-{ @routine $4A4E04 TPanelScrollBarGI_UpdateScrollRanges }
+{ @routine $495494 TPanelScrollBarGI_UpdateScrollRanges }
 procedure TPanelScrollBarGI.UpdateScrollRanges;
 var Child: TObjectGI; Bounds, ChildBounds: TRect;
 begin
@@ -284,49 +283,49 @@ begin
     VerticalScrollBar.SetPositionInternal(ScrollOffset.Y);
   end;
 end;
-{ @end $4A4E04 }
+{ @end $495494 }
 
-{ @routine $4A4F18 TPanelScrollBarGI_ScrollbarPositionChanged }
+{ @routine $4955A8 TPanelScrollBarGI_ScrollbarPositionChanged }
 procedure TPanelScrollBarGI.ScrollbarPositionChanged(Sender: TObjectGI);
 begin
   SetScrollOffset(Classes.Point(HorizontalScrollBar.Position, VerticalScrollBar.Position));
 end;
-{ @end $4A4F18 }
+{ @end $4955A8 }
 
-{ @routine $4A4F50 TPanelScrollBarGI_PanelScrollChanged }
+{ @routine $4955E0 TPanelScrollBarGI_PanelScrollChanged }
 procedure TPanelScrollBarGI.PanelScrollChanged(Sender: TObjectGI);
 begin
   HorizontalScrollBar.SetPositionInternal(ScrollOffset.X);
   VerticalScrollBar.SetPositionInternal(ScrollOffset.Y);
   if not UnlimitedWorld then SetScrollOffset(Classes.Point(HorizontalScrollBar.Position, VerticalScrollBar.Position));
 end;
-{ @end $4A4F50 }
+{ @end $4955E0 }
 
-{ @routine $4A4FAC TPanelScrollBarGI_ScrollbarDestroyed }
+{ @routine $49563C TPanelScrollBarGI_ScrollbarDestroyed }
 procedure TPanelScrollBarGI.ScrollbarDestroyed(Sender: TObjectGI);
 begin
   if HorizontalScrollBar = Sender then HorizontalScrollBar := nil;
   if VerticalScrollBar = Sender then VerticalScrollBar := nil;
 end;
-{ @end $4A4FAC }
+{ @end $49563C }
 
-{ @routine $4A4FD0 TPanelScrollBarGI_LoadFromConfigPath }
+{ @routine $495660 TPanelScrollBarGI_LoadFromConfigPath }
 procedure TPanelScrollBarGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadScrollbarPanelProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4A4FD0 }
+{ @end $495660 }
 
-{ @routine $4A4FFC TPanelScrollBarGI_LoadFromBlock }
+{ @routine $49568C TPanelScrollBarGI_LoadFromBlock }
 procedure TPanelScrollBarGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadScrollbarPanelProperties(Block);
 end;
-{ @end $4A4FFC }
+{ @end $49568C }
 
-{ @routine $4A5018 TPanelScrollBarGI_LoadScrollbarPanelProperties }
+{ @routine $4956A8 TPanelScrollBarGI_LoadScrollbarPanelProperties }
 procedure TPanelScrollBarGI.LoadScrollbarPanelProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('StyleBarX') > 0 then HorizontalScrollBar.Style := Block.GetParam('StyleBarX');
@@ -358,6 +357,6 @@ begin
   UpdateScrollbarPlacement;
   UpdateScrollRanges;
 end;
-{ @end $4A5018 }
+{ @end $4956A8 }
 
 end.

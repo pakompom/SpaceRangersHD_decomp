@@ -5,6 +5,7 @@ interface
 uses GI_MessageLoop, EC_Struct, EC_BlockPar, Types;
 
 type
+  PSpaceImageGI = ^TSpaceImageGI;
   TSpaceImageGI = record // @size $88
     TemplateIndex: Integer; // @offset $00
     FrameIndex: Integer; // @offset $04
@@ -23,7 +24,6 @@ type
     OrbitAngleRadians: Double; // @offset $78
     OrbitRadius: Double; // @offset $80
   end;
-  PSpaceImageGI = ^TSpaceImageGI;
 
   TSpaceImgGI = class(TObjectGI) // @size 0x138
   public
@@ -32,42 +32,40 @@ type
     ViewDirty: Boolean; // @offset $128
     ViewPosition: TPointF; // @offset $12C
     AnimationTimer: TCallbackTimerIdGI; // @offset $134
-
-    constructor Create(Owner: TObjectGI); // @addr $48828C
-    destructor Destroy; override; // @addr $4882C8
-    procedure ClearImages; // @addr $488310
-    function AllocateImage(Depth: Single): PSpaceImageGI; // @addr $488334 @note "Inserts in descending depth order; reallocates and invalidates earlier pointers."
-    function AddImage(TemplateIndex: Integer; X, Y, Depth: Single): PSpaceImageGI; // @addr $4883F4 @codeend $4885AB
-    function NearestImageDistance(X, Y: Single): Single; // @addr $4885B4
-    procedure UpdateImageOrbitAndFrame(Image: PSpaceImageGI); // @addr $488638
-    procedure ProjectImages; // @addr $4887AC
-    function GetImage(Index: Integer): PSpaceImageGI; // @addr $488818
-    procedure AnimateImages(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $488830
-    procedure SetViewPosition(Position: TPointF); // @addr $4889D8
-    procedure Invalidate; override; // @addr $488A44
-    procedure OnActivate; override; // @addr $488AAC
-    procedure OnDeactivate; override; // @addr $488AF4
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $488B1C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $488B48
-    procedure LoadSpaceImageProperties(Block: TBlockParEC); // @addr $488B64 @note "Empty in native code."
-    procedure UpdateAutoGeometry; override; // @addr $488B68 @note "Empty in native code."
-    procedure Draw(ClipRect: TRect); override; // @addr $488B6C
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4791AC
+    procedure OnActivate; override; // @addr $47913C
+    procedure OnDeactivate; override; // @addr $479184
+    procedure Invalidate; override; // @addr $4790D4
+    procedure Draw(ClipRect: TRect); override; // @addr $4791FC
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4791D8
+    procedure UpdateAutoGeometry; override; // @addr $4791F8 @note "Empty in native code."
+    constructor Create(Owner: TObjectGI); // @addr $47891C
+    destructor Destroy; override; // @addr $478958
+    procedure ClearImages; // @addr $4789A0
+    function AllocateImage(Depth: Single): PSpaceImageGI; // @addr $4789C4 @note "Inserts in descending depth order; reallocates and invalidates earlier pointers."
+    function AddImage(TemplateIndex: Integer; X: Single; Y: Single; Depth: Single): PSpaceImageGI; // @addr $478A84 @codeend $478C3B
+    function NearestImageDistance(X: Single; Y: Single): Single; // @addr $478C44
+    procedure UpdateImageOrbitAndFrame(Image: PSpaceImageGI); // @addr $478CC8
+    procedure ProjectImages; // @addr $478E3C
+    function GetImage(Index: Integer): PSpaceImageGI; // @addr $478EA8
+    procedure AnimateImages(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $478EC0
+    procedure SetViewPosition(Position: TPointF); // @addr $479068
+    procedure LoadSpaceImageProperties(Block: TBlockParEC); // @addr $4791F4 @note "Empty in native code."
   end;
 
 implementation
 
-uses EC_Mem, EC_CacheGAI, GlobalsV, GR_Main, GR_Gi, GR_DX, Windows,
-  Direct3D9, aMyFunction, Math;
+uses EC_Mem, EC_CacheGAI, GlobalsV, GR_Main, GR_gi, GR_DX, Windows, Direct3D9, aMyFunction, Math;
 
-{ @routine $48828C TSpaceImgGI_Create }
+{ @routine $47891C TSpaceImgGI_Create }
 constructor TSpaceImgGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
   ViewDirty := True;
 end;
-{ @end $48828C }
+{ @end $47891C }
 
-{ @routine $4882C8 TSpaceImgGI_Destroy }
+{ @routine $478958 TSpaceImgGI_Destroy }
 destructor TSpaceImgGI.Destroy;
 begin
   if AnimationTimer <> 0 then
@@ -78,9 +76,9 @@ begin
   ClearImages;
   inherited Destroy;
 end;
-{ @end $4882C8 }
+{ @end $478958 }
 
-{ @routine $488310 TSpaceImgGI_ClearImages }
+{ @routine $4789A0 TSpaceImgGI_ClearImages }
 procedure TSpaceImgGI.ClearImages;
 begin
   if Images <> nil then
@@ -90,9 +88,9 @@ begin
   end;
   ImageCount := 0;
 end;
-{ @end $488310 }
+{ @end $4789A0 }
 
-{ @routine $488334 TSpaceImgGI_AllocateImage }
+{ @routine $4789C4 TSpaceImgGI_AllocateImage }
 function TSpaceImgGI.AllocateImage(Depth: Single): PSpaceImageGI;
 var Image: PSpaceImageGI; I, J: Integer;
 begin
@@ -115,9 +113,9 @@ begin
   end;
   Result := AddPointerOffset(Images, I * SizeOf(TSpaceImageGI));
 end;
-{ @end $488334 }
+{ @end $4789C4 }
 
-{ @routine $4883F4 TSpaceImgGI_AddImage }
+{ @routine $478A84 TSpaceImgGI_AddImage }
 function TSpaceImgGI.AddImage(TemplateIndex: Integer; X, Y, Depth: Single): PSpaceImageGI;
 var Image: PSpaceImageGI; Data: TCGaiEC;
 begin
@@ -145,9 +143,9 @@ begin
   ViewDirty := True;
   Result := Image;
 end;
-{ @end $4883F4 }
+{ @end $478A84 }
 
-{ @routine $4885B4 TSpaceImgGI_NearestImageDistance }
+{ @routine $478C44 TSpaceImgGI_NearestImageDistance }
 function TSpaceImgGI.NearestImageDistance(X, Y: Single): Single;
 var I: Integer; Image: PSpaceImageGI; DistanceSquared: Single;
 begin
@@ -161,9 +159,9 @@ begin
   end;
   Result := Sqrt(Result);
 end;
-{ @end $4885B4 }
+{ @end $478C44 }
 
-{ @routine $488638 TSpaceImgGI_UpdateImageOrbitAndFrame }
+{ @routine $478CC8 TSpaceImgGI_UpdateImageOrbitAndFrame }
 procedure TSpaceImgGI.UpdateImageOrbitAndFrame(Image: PSpaceImageGI);
 var Data: TCGaiEC;
 begin
@@ -180,9 +178,9 @@ begin
     TCGaiControlEC(SpaceImageTemplates[Image.TemplateIndex].CacheControl).Release;
   end;
 end;
-{ @end $488638 }
+{ @end $478CC8 }
 
-{ @routine $4887AC TSpaceImgGI_ProjectImages }
+{ @routine $478E3C TSpaceImgGI_ProjectImages }
 procedure TSpaceImgGI.ProjectImages;
 var I: Integer; Image: PSpaceImageGI;
 begin
@@ -196,16 +194,16 @@ begin
   end;
   ViewDirty := False;
 end;
-{ @end $4887AC }
+{ @end $478E3C }
 
-{ @routine $488818 TSpaceImgGI_GetImage }
+{ @routine $478EA8 TSpaceImgGI_GetImage }
 function TSpaceImgGI.GetImage(Index: Integer): PSpaceImageGI;
 begin
   Result := AddPointerOffset(Images, Index * SizeOf(TSpaceImageGI));
 end;
-{ @end $488818 }
+{ @end $478EA8 }
 
-{ @routine $488830 TSpaceImgGI_AnimateImages }
+{ @routine $478EC0 TSpaceImgGI_AnimateImages }
 procedure TSpaceImgGI.AnimateImages(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Image: PSpaceImageGI; I: Integer; Data: TCGaiEC;
 begin
@@ -234,9 +232,9 @@ begin
   end;
   ProjectImages;
 end;
-{ @end $488830 }
+{ @end $478EC0 }
 
-{ @routine $4889D8 TSpaceImgGI_SetViewPosition }
+{ @routine $479068 TSpaceImgGI_SetViewPosition }
 procedure TSpaceImgGI.SetViewPosition(Position: TPointF);
 begin
   if (ViewPosition.X <> Position.X) or (ViewPosition.Y <> Position.Y) then
@@ -248,9 +246,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4889D8 }
+{ @end $479068 }
 
-{ @routine $488A44 TSpaceImgGI_Invalidate }
+{ @routine $4790D4 TSpaceImgGI_Invalidate }
 procedure TSpaceImgGI.Invalidate;
 var Image: PSpaceImageGI; I: Integer; Bounds: TRect;
 begin
@@ -265,9 +263,9 @@ begin
     Image := AddPointerOffset(Image, SizeOf(TSpaceImageGI));
   end;
 end;
-{ @end $488A44 }
+{ @end $4790D4 }
 
-{ @routine $488AAC TSpaceImgGI_OnActivate }
+{ @routine $47913C TSpaceImgGI_OnActivate }
 procedure TSpaceImgGI.OnActivate;
 begin
   inherited OnActivate;
@@ -278,9 +276,9 @@ begin
   end;
   AnimationTimer := MessageLoop.ScheduleCallbackTimer(10, 10, AnimateImages);
 end;
-{ @end $488AAC }
+{ @end $47913C }
 
-{ @routine $488AF4 TSpaceImgGI_OnDeactivate }
+{ @routine $479184 TSpaceImgGI_OnDeactivate }
 procedure TSpaceImgGI.OnDeactivate;
 begin
   if AnimationTimer <> 0 then
@@ -290,37 +288,37 @@ begin
   end;
   inherited OnDeactivate;
 end;
-{ @end $488AF4 }
+{ @end $479184 }
 
-{ @routine $488B1C TSpaceImgGI_LoadFromConfigPath }
+{ @routine $4791AC TSpaceImgGI_LoadFromConfigPath }
 procedure TSpaceImgGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadSpaceImageProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $488B1C }
+{ @end $4791AC }
 
-{ @routine $488B48 TSpaceImgGI_LoadFromBlock }
+{ @routine $4791D8 TSpaceImgGI_LoadFromBlock }
 procedure TSpaceImgGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadSpaceImageProperties(Block);
 end;
-{ @end $488B48 }
+{ @end $4791D8 }
 
-{ @routine $488B64 TSpaceImgGI_LoadSpaceImageProperties }
+{ @routine $4791F4 TSpaceImgGI_LoadSpaceImageProperties }
 procedure TSpaceImgGI.LoadSpaceImageProperties(Block: TBlockParEC);
 begin
 end;
-{ @end $488B64 }
+{ @end $4791F4 }
 
-{ @routine $488B68 TSpaceImgGI_UpdateAutoGeometry }
+{ @routine $4791F8 TSpaceImgGI_UpdateAutoGeometry }
 procedure TSpaceImgGI.UpdateAutoGeometry;
 begin
 end;
-{ @end $488B68 }
+{ @end $4791F8 }
 
-{ @routine $488B6C TSpaceImgGI_Draw }
+{ @routine $4791FC TSpaceImgGI_Draw }
 procedure TSpaceImgGI.Draw(ClipRect: TRect);
 var Image: PSpaceImageGI; I: Integer; Data: TCGaiEC; Frame: TgiGR;
     Origin: TPoint; Bounds, Intersection: TRect;
@@ -363,6 +361,6 @@ begin
       end;
   end;
 end;
-{ @end $488B6C }
+{ @end $4791FC }
 
 end.

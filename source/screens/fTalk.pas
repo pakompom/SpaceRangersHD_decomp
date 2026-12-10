@@ -6,6 +6,7 @@ uses EC_Struct, EC_CacheFont, GI_Label, GI_Panel, GI_MessageLoop, Types, aScript
 
 type
   // TfStarMap.RunTalkDialogs dispatches the next modal screen from this value.
+  {$Z4}
   TTalkModalTransition = (talk_transition_none = 0, talk_transition_reopen = 1, talk_transition_open_trade = 2); // @size $04
 
   TDialogTextChoiceEvent = procedure(Text: WideString) of object;
@@ -18,8 +19,8 @@ type
     Value: Cardinal; // @offset $18
     ExtraValue: Integer; // @offset $1C
     FallbackText: WideString; // @offset $20 Owned string.
-    constructor Create; // @addr $5E9E74
-    destructor Destroy; override; // @addr $5E9EAC
+    constructor Create; // @addr $5DA51C
+    destructor Destroy; override; // @addr $5DA554
   end;
 
   TfTalk = class(TMessageLoopGI) // @size 0x134
@@ -30,6 +31,7 @@ type
     PresentedTextLength: Integer; // @offset $DC
     TextPresentationTimer: TCallbackTimerIdGI; // @offset $E0
     ChoiceHeight: Integer; // @offset $E4
+    GapE8: array[0..7] of Byte; { @offset 232 }
     SkipShipScriptAdvance: Boolean; // @offset $F0
     ChoiceMousePressed: Boolean; // @offset $F1
     RequestedMapCenter: TObject; // @offset $F4
@@ -48,173 +50,169 @@ type
     ModalTransition: TTalkModalTransition; // @offset $128 Reopen dialogue or switch to goods trading after refreshing the star-map background.
     ReturnedFromTrade: Boolean; // @offset $12C Set after the goods-trading modal returns; reset on opening dialogue, with no retained reader.
     SavedChoiceScroll: Integer; // @offset $130
-
-    procedure ShowMoneyDemand(Action: Cardinal); // @addr $5F1868
-    procedure ShowTruceOffer(Action: Cardinal); // @addr $5F1F18
-    procedure ShowPartnerOffer(Action: Cardinal); // @addr $5F40E0
-    procedure ShowPartnerGift(Action: Cardinal); // @addr $5F56A0
-    procedure ShowPiratePartnerOffer(Action: Cardinal); // @addr $5F7960
-    procedure ShowPiratePartnerGift(Action: Cardinal); // @addr $5F93C0
-    procedure ShowMilitarySupport(Action: Cardinal); // @addr $5FB148
-    procedure ShowMilitaryHullRepair(Action: Cardinal); // @addr $5FB6C4
-    procedure AcceptMilitaryHullRepair(Action: Cardinal); // @addr $5FBAF0
-    procedure ShowMilitaryEquipmentRepair(Action: Cardinal); // @addr $5FBE44
-    procedure AcceptMilitaryEquipmentRepair(Action: Cardinal); // @addr $5FC25C
-    procedure ShowMilitaryRemains(Action: Cardinal); // @addr $5FC584
-    procedure SellAllMilitaryRemains(Action: Cardinal); // @addr $5FCAD0
-    procedure SellIndividualMilitaryRemains(Action: Cardinal); // @addr $5FCCB0
-    procedure AcceptMilitaryBuff(Action: Cardinal); // @addr $5FD528
-    procedure DiscussOldHull(Action: Cardinal); // @addr $5FD6D0
-    procedure ShowMilitaryBuff(Action: Cardinal); // @addr $5FD230
-    procedure BuildMilitarySupportChoices; // @addr $5FACBC
-    procedure AcceptScriptedConversation(Action: Cardinal); // @addr $5F10E0
-    procedure RunScriptExitAnswer(Action: Cardinal); // @addr $5F1038
-    function GetShipGreeting: WideString; // @addr $5FAA58
-    procedure ShowGreeting(Action: Cardinal); // @addr $5F1088
-    procedure OpenTrade(Action: Cardinal); // @addr $5F178C
-    procedure CancelTrade(Action: Cardinal); // @addr $5F17D4
-    procedure DemandMoney(Action: Cardinal); // @addr $5F1E04
-    procedure DemandCargo(Action: Cardinal); // @addr $5F1EC4
-    procedure HalveMoneyDemand(Action: Cardinal); // @addr $5F1E8C
-    procedure HalvePartnerOffer(Action: Cardinal); // @addr $5F489C
-    procedure HalvePartnerGift(Action: Cardinal); // @addr $5F5BDC
-    procedure HalvePiratePartnerOffer(Action: Cardinal); // @addr $5F803C
-    procedure HalvePiratePartnerGift(Action: Cardinal); // @addr $5F9954
-    procedure DoubleMoneyDemand(Action: Cardinal); // @addr $5F1EAC
-    procedure HalveTruceOffer(Action: Cardinal); // @addr $5F25A4
-    procedure DoubleTruceOffer(Action: Cardinal); // @addr $5F25CC
-    procedure DoublePartnerOffer(Action: Cardinal); // @addr $5F48BC
-    procedure DoublePiratePartnerOffer(Action: Cardinal); // @addr $5F805C
-    procedure DoublePartnerGift(Action: Cardinal); // @addr $5F5BFC
-    procedure DoublePiratePartnerGift(Action: Cardinal); // @addr $5F9974
-    procedure AcceptPartnerOffer(Action: Cardinal); // @addr $5F4838
-    procedure AcceptPiratePartnerOffer(Action: Cardinal); // @addr $5F7FC0
-    procedure ExitPartnerConversation(Action: Cardinal); // @addr $5F5D70
-    procedure ShowDominatorGreeting(Action: Cardinal); // @addr $5FA390
-    procedure ShowDominatorPeace(Action: Cardinal); // @addr $5FA450
-    procedure ShowDominatorGoods(Action: Cardinal); // @addr $5FA518
-    procedure ShowDominatorCommand(Action: Cardinal); // @addr $5FA5E0
-    procedure RunInjectedAnswer(Action: Cardinal); // @addr $5FAAC4
-    procedure RunInjectedAnswerKeepingScroll(Action: Cardinal); // @addr $5FAC78
-    procedure StartScriptMessage(Script: TScript); // @addr $5FAC94
-    procedure CancelMilitarySupport(Action: Cardinal); // @addr $5FB4BC
-    procedure DeclineMilitarySupport(Action: Cardinal); // @addr $5FB568
-    procedure RunScriptRestartAnswer(Action: Cardinal); // @addr $5FE118
-    procedure ShowTrade(Action: Cardinal); // @addr $5F1174
-    procedure AcceptTruceOffer(Action: Cardinal); // @addr $5F24A0
-    procedure GivePartnerGift(Action: Cardinal); // @addr $5F59A8
-    procedure GivePiratePartnerGift(Action: Cardinal); // @addr $5F96C4
-    procedure OrderPartnerFollow(Action: Cardinal); // @addr $5F4900
-    procedure OrderPiratePartnerFollow(Action: Cardinal); // @addr $5F862C
-    procedure OrderPartnerLand(Action: Cardinal); // @addr $5F4B9C
-    procedure OrderPartnerJump(Action: Cardinal); // @addr $5F4F2C
-    procedure OrderPiratePartnerLand(Action: Cardinal); // @addr $5F88C0
-    procedure OrderPiratePartnerJump(Action: Cardinal); // @addr $5F8D10
-    procedure OrderPiratePartnerAttack(Action: Cardinal); // @addr $5F8328
-    procedure ApplyOrderToAllPartners(Action: Cardinal); // @addr $5F5C3C
-    procedure OrderPartnerDropCargo(Action: Cardinal); // @addr $5F5250
-    procedure ShowPartnerFinances(Action: Cardinal); // @addr $5F5458
-    procedure ShowPiratePartnerFinances(Action: Cardinal); // @addr $5F9180
-    procedure ShowPartnerDismissal(Action: Cardinal); // @addr $5F99B4
-    procedure ShowPirateAttackTargets(Action: Cardinal); // @addr $5F80A0
-    procedure OrderTranclucatorFollow(Action: Cardinal); // @addr $5F5D78
-    procedure OrderTranclucatorReturn(Action: Cardinal); // @addr $5F5EBC
-    procedure OrderTranclucatorSeekItems(Action: Cardinal); // @addr $5F5FFC
-    procedure CancelTranclucatorSeekItems(Action: Cardinal); // @addr $5F6140
-    procedure OrderTranclucatorDropCargo(Action: Cardinal); // @addr $5F7110
-    procedure OrderTranclucatorLand(Action: Cardinal); // @addr $5F724C
-    procedure OrderTranclucatorStoreCargo(Action: Cardinal); // @addr $5F748C
-    procedure AddTranclucatorGroupChoice; // @addr $5F76B4
-    procedure ApplyOrderToAllTranclucators(Action: Cardinal); // @addr $5F7804
-    procedure ShowTranclucatorOptions(Action: Cardinal); // @addr $5F6CA8
-    procedure ShowAttackTargets(Action: Cardinal); // @addr $5F27A4
-    procedure RequestAttackTarget(Action: Cardinal); // @addr $5F2DC8
-    procedure AcceptJointAttack(Action: Cardinal); // @addr $5F31E4
-    procedure RunDominatorProgram(Action: Cardinal); // @addr $5FA010
-    function AddImmediateAttackChoices: Boolean; // @addr $5FA6AC
-    procedure RequestProtection(Action: Cardinal); // @addr $5F343C
-    procedure RequestPreserveItems(Action: Cardinal); // @addr $5F3E58
-    procedure BuildBuiltinChoices; // @addr $5ED6DC
-    procedure BuildStandardChoices(KeepGreeting: Boolean); // @addr $5ED0A4
-    procedure OnOpen; override; // @addr $5EA278
-    procedure OnClose; override; // @addr $5EAEDC
-    procedure InitializeLayout; override; // @addr $5E9ED4
-    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5EBB78
-    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5EBDFC
-    procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5EBF3C
-    procedure AddDialogEffect(Position: TPointF; ImagePath: WideString; DelayMs: Integer); // @addr $5EC558
-    procedure MinimapScrolled; // @addr $5ECB1C
-    procedure FlushMinimapRefresh(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5ECBA4
-    procedure AdvanceSlide(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5ECC14
-    procedure UpdateSlidePosition; // @addr $5ECC7C
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5ECD6C
-    procedure ApplyMapSelection(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5EC6E0
-    procedure RememberChoiceScroll; // @addr $5EB0B8
-    procedure EnableCloseButton; // @addr $5EB0FC
-    procedure CloseClicked(Sender: TObjectGI); // @addr $5EB130
-    procedure ClearChoices(AllowClose: Boolean); // @addr $5EB138
-    function CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $5EB748
-    procedure CenterEmbeddedObject(Sender: TObjectGI); // @addr $5EBAA4
-    procedure CenterShipClicked(Sender: TObjectGI); // @addr $5EBADC
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5EBFA0
-    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $5EC068
-    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $5EC074
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5EC080
-    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5EC0EC
-    procedure RestartTextPresentation; // @addr $5EC1A8
-    procedure AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5EC224
-    procedure ClearDialogEffects; // @addr $5EC664
-    procedure DialogEffectComplete(Sender: TObjectGI); // @addr $5EC698
-    procedure ProcessCallbackTimers; override; // @addr $5EC6B4
-    procedure AddMessageClicked(Sender: TObjectGI); // @addr $5EC944
-    procedure ReturnToMap(Action: Integer); // @addr $5F112C
-    procedure SelectMusic; override; // @addr $5ECEC0
-    procedure AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI; ExtraValue: Integer); // @addr $5EB1C8 ExtraValue is stored in the choice object at $1C; its wider meaning remains unresolved.
-    procedure CodeMsgOut(KeepGreeting: Boolean); // @addr $5F07DC
-    procedure ShipDismissAct(Action: Cardinal); // @addr 0x005F9CA8
-    procedure AddScriptExitChoice(Caption: WideString); // @addr $5F06F4
-    procedure AddScriptRestartChoice(Caption: WideString); // @addr $5FE150
-    procedure FastExit(Answer: Cardinal); // @addr $5F0FE4
-    procedure RunScriptAnswerKeepingScroll(Answer: Cardinal); // @addr $5F0FC8
-    procedure RunScriptAnswer(Answer: Cardinal); // @addr $5F0F60
+    procedure OnOpen; override; // @addr $5DA920
+    procedure OnClose; override; // @addr $5DB584
+    procedure ProcessCallbackTimers; override; // @addr $5DCD5C
+    procedure SelectMusic; override; // @addr $5DD568
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5DC648
+    procedure InitializeLayout; override; // @addr $5DA57C
+    procedure RememberChoiceScroll; // @addr $5DB760
+    procedure EnableCloseButton; // @addr $5DB7A4
+    procedure CloseClicked(Sender: TObjectGI); // @addr $5DB7D8
+    procedure ClearChoices(AllowClose: Boolean); // @addr $5DB7E0
+    procedure AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI; ExtraValue: Integer); // @addr $5DB870 ExtraValue is stored in the choice object at $1C; its wider meaning remains unresolved.
+    function CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $5DBDF0
+    procedure CenterEmbeddedObject(Sender: TObjectGI); // @addr $5DC14C
+    procedure CenterShipClicked(Sender: TObjectGI); // @addr $5DC184
+    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DC220
+    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DC4A4
+    procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DC5E4
+    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $5DC710
+    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $5DC71C
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DC728
+    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DC794
+    procedure RestartTextPresentation; // @addr $5DC850
+    procedure AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5DC8CC
+    procedure AddDialogEffect(Position: TPointF; ImagePath: WideString; DelayMs: Integer); // @addr $5DCC00
+    procedure ClearDialogEffects; // @addr $5DCD0C
+    procedure DialogEffectComplete(Sender: TObjectGI); // @addr $5DCD40
+    procedure ApplyMapSelection(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5DCD88
+    procedure AddMessageClicked(Sender: TObjectGI); // @addr $5DCFEC
+    procedure MinimapScrolled; // @addr $5DD1C4
+    procedure FlushMinimapRefresh(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5DD24C
+    procedure AdvanceSlide(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5DD2BC
+    procedure UpdateSlidePosition; // @addr $5DD324
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5DD414
+    procedure BuildStandardChoices(KeepGreeting: Boolean); // @addr $5DD74C
+    procedure BuildBuiltinChoices; // @addr $5DDD84
+    procedure AddScriptExitChoice(Caption: WideString); // @addr $5E0D9C
+    procedure CodeMsgOut(KeepGreeting: Boolean); // @addr $5E0E84
+    procedure RunScriptAnswer(Answer: Cardinal); // @addr $5E1608
+    procedure RunScriptAnswerKeepingScroll(Answer: Cardinal); // @addr $5E1670
+    procedure FastExit(Answer: Cardinal); // @addr $5E168C
+    procedure RunScriptExitAnswer(Action: Cardinal); // @addr $5E16E0
+    procedure ShowGreeting(Action: Cardinal); // @addr $5E1730
+    procedure AcceptScriptedConversation(Action: Cardinal); // @addr $5E1788
+    procedure ReturnToMap(Action: Integer); // @addr $5E17D4
+    procedure ShowTrade(Action: Cardinal); // @addr $5E181C
+    procedure OpenTrade(Action: Cardinal); // @addr $5E1E34
+    procedure CancelTrade(Action: Cardinal); // @addr $5E1E7C
+    procedure ShowMoneyDemand(Action: Cardinal); // @addr $5E1F10
+    procedure DemandMoney(Action: Cardinal); // @addr $5E24AC
+    procedure HalveMoneyDemand(Action: Cardinal); // @addr $5E2534
+    procedure DoubleMoneyDemand(Action: Cardinal); // @addr $5E2554
+    procedure DemandCargo(Action: Cardinal); // @addr $5E256C
+    procedure ShowTruceOffer(Action: Cardinal); // @addr $5E25C0
+    procedure AcceptTruceOffer(Action: Cardinal); // @addr $5E2B48
+    procedure HalveTruceOffer(Action: Cardinal); // @addr $5E2C4C
+    procedure DoubleTruceOffer(Action: Cardinal); // @addr $5E2C74
+    procedure ShowAttackTargets(Action: Cardinal); // @addr $5E2E4C
+    procedure RequestAttackTarget(Action: Cardinal); // @addr $5E3470
+    procedure AcceptJointAttack(Action: Cardinal); // @addr $5E388C
+    procedure RequestProtection(Action: Cardinal); // @addr $5E3AE4
+    procedure RequestPreserveItems(Action: Cardinal); // @addr $5E4500
+    procedure ShowPartnerOffer(Action: Cardinal); // @addr $5E4788
+    procedure AcceptPartnerOffer(Action: Cardinal); // @addr $5E4EE0
+    procedure HalvePartnerOffer(Action: Cardinal); // @addr $5E4F44
+    procedure DoublePartnerOffer(Action: Cardinal); // @addr $5E4F64
+    procedure OrderPartnerFollow(Action: Cardinal); // @addr $5E4FA8
+    procedure OrderPartnerLand(Action: Cardinal); // @addr $5E5244
+    procedure OrderPartnerJump(Action: Cardinal); // @addr $5E55D4
+    procedure OrderPartnerDropCargo(Action: Cardinal); // @addr $5E58F8
+    procedure ShowPartnerFinances(Action: Cardinal); // @addr $5E5B00
+    procedure ShowPartnerGift(Action: Cardinal); // @addr $5E5D48
+    procedure GivePartnerGift(Action: Cardinal); // @addr $5E6050
+    procedure HalvePartnerGift(Action: Cardinal); // @addr $5E6284
+    procedure DoublePartnerGift(Action: Cardinal); // @addr $5E62A4
+    procedure ApplyOrderToAllPartners(Action: Cardinal); // @addr $5E62E4
+    procedure ExitPartnerConversation(Action: Cardinal); // @addr $5E6418
+    procedure OrderTranclucatorFollow(Action: Cardinal); // @addr $5E6420
+    procedure OrderTranclucatorReturn(Action: Cardinal); // @addr $5E6564
+    procedure OrderTranclucatorSeekItems(Action: Cardinal); // @addr $5E66A4
+    procedure CancelTranclucatorSeekItems(Action: Cardinal); // @addr $5E67E8
+    procedure ShowTranclucatorOptions(Action: Cardinal); // @addr $5E7350
+    procedure OrderTranclucatorDropCargo(Action: Cardinal); // @addr $5E77B8
+    procedure OrderTranclucatorLand(Action: Cardinal); // @addr $5E78F4
+    procedure OrderTranclucatorStoreCargo(Action: Cardinal); // @addr $5E7B34
+    procedure AddTranclucatorGroupChoice; // @addr $5E7D5C
+    procedure ApplyOrderToAllTranclucators(Action: Cardinal); // @addr $5E7EAC
+    procedure ShowPiratePartnerOffer(Action: Cardinal); // @addr $5E8008
+    procedure AcceptPiratePartnerOffer(Action: Cardinal); // @addr $5E8668
+    procedure HalvePiratePartnerOffer(Action: Cardinal); // @addr $5E86E4
+    procedure DoublePiratePartnerOffer(Action: Cardinal); // @addr $5E8704
+    procedure ShowPirateAttackTargets(Action: Cardinal); // @addr $5E8748
+    procedure OrderPiratePartnerAttack(Action: Cardinal); // @addr $5E89D0
+    procedure OrderPiratePartnerFollow(Action: Cardinal); // @addr $5E8CD4
+    procedure OrderPiratePartnerLand(Action: Cardinal); // @addr $5E8F68
+    procedure OrderPiratePartnerJump(Action: Cardinal); // @addr $5E93B8
+    procedure ShowPiratePartnerFinances(Action: Cardinal); // @addr $5E9828
+    procedure ShowPiratePartnerGift(Action: Cardinal); // @addr $5E9A68
+    procedure GivePiratePartnerGift(Action: Cardinal); // @addr $5E9D6C
+    procedure HalvePiratePartnerGift(Action: Cardinal); // @addr $5E9FFC
+    procedure DoublePiratePartnerGift(Action: Cardinal); // @addr $5EA01C
+    procedure ShowPartnerDismissal(Action: Cardinal); // @addr $5EA05C
+    procedure ShipDismissAct(Action: Cardinal); // @addr 0x005EA350
+    procedure RunDominatorProgram(Action: Cardinal); // @addr $5EA6B8
+    procedure ShowDominatorGreeting(Action: Cardinal); // @addr $5EAA38
+    procedure ShowDominatorPeace(Action: Cardinal); // @addr $5EAAF8
+    procedure ShowDominatorGoods(Action: Cardinal); // @addr $5EABC0
+    procedure ShowDominatorCommand(Action: Cardinal); // @addr $5EAC88
+    function AddImmediateAttackChoices: Boolean; // @addr $5EAD54
+    function GetShipGreeting: WideString; // @addr $5EB100
+    procedure RunInjectedAnswer(Action: Cardinal); // @addr $5EB16C
+    procedure RunInjectedAnswerKeepingScroll(Action: Cardinal); // @addr $5EB320
+    procedure StartScriptMessage(Script: TScript); // @addr $5EB33C
+    procedure BuildMilitarySupportChoices; // @addr $5EB364
+    procedure ShowMilitarySupport(Action: Cardinal); // @addr $5EB7F0
+    procedure CancelMilitarySupport(Action: Cardinal); // @addr $5EBB64
+    procedure DeclineMilitarySupport(Action: Cardinal); // @addr $5EBC10
+    procedure ShowMilitaryHullRepair(Action: Cardinal); // @addr $5EBD6C
+    procedure AcceptMilitaryHullRepair(Action: Cardinal); // @addr $5EC198
+    procedure ShowMilitaryEquipmentRepair(Action: Cardinal); // @addr $5EC4EC
+    procedure AcceptMilitaryEquipmentRepair(Action: Cardinal); // @addr $5EC904
+    procedure ShowMilitaryRemains(Action: Cardinal); // @addr $5ECC2C
+    procedure SellAllMilitaryRemains(Action: Cardinal); // @addr $5ED178
+    procedure SellIndividualMilitaryRemains(Action: Cardinal); // @addr $5ED358
+    procedure ShowMilitaryBuff(Action: Cardinal); // @addr $5ED8D8
+    procedure AcceptMilitaryBuff(Action: Cardinal); // @addr $5EDBD0
+    procedure DiscussOldHull(Action: Cardinal); // @addr $5EDD78
+    procedure RunScriptRestartAnswer(Action: Cardinal); // @addr $5EE7C0
+    procedure AddScriptRestartChoice(Caption: WideString); // @addr $5EE7F8
   end;
 
-function IsMilitaryProtectedQuestItem(Item: TItem): Boolean; // @addr $5FC444
-procedure DonateMilitaryResearchMaterial(Series: TDominatorSeries; Amount: Integer); // @addr $5FCA0C
-
-function GetMilitaryHullRepairCost: Integer; // @addr $5FB608
-function GetMilitaryEquipmentRepairCost: Integer; // @addr $5FBD38
-
-function RunTalk(ParentLoop: TMessageLoopGI): Boolean; // @addr $5ECF70 Native modal conversation wrapper.
-
 var
-  ScriptDialogBlockCallback: TDialogChoiceEventGI = nil; // @addr $80F654 Shared disabled-choice callback.
-  TruceOfferAmount: Integer; // @addr $81B838
-  ExtortionDemandAmount: Integer; // @addr $81B83C
-  PartnerOfferAmount: Integer; // @addr $81B840
-  PartnerGiftAmount: Integer; // @addr $81B844
-  TalkDialogActive: Boolean = False; // @addr $80F65C Set by native conversation setup at $5EA278; cleared by cleanup at $5EAEDC. Suppresses recursive SF_Dialog dispatch.
-  TalkSlideCurve: array[0..15] of Single = (0, 0.033, 0.078, 0.149, 0.273, 0.44, 0.611, 0.753, 0.888, 0.963, 1.009, 1.025, 1.02, 1.012, 1.008, 1); // @addr $80F660
+  ScriptDialogBlockCallback: TDialogChoiceEventGI = nil; // @addr $80F624 Shared disabled-choice callback.
+  TruceOfferAmount: Integer; // @addr $81B7E8
+  ExtortionDemandAmount: Integer; // @addr $81B7EC
+  PartnerOfferAmount: Integer; // @addr $81B7F0
+  PartnerGiftAmount: Integer; // @addr $81B7F4
+  TalkDialogActive: Boolean = False; // @addr $80F62C Set by native conversation setup at $5DA920; cleared by cleanup at $5DB584. Suppresses recursive SF_Dialog dispatch.
+  TalkSlideCurve: array[0..15] of Single = (0, 0.033, 0.078, 0.149, 0.273, 0.44, 0.611, 0.753, 0.888, 0.963, 1.009, 1.025, 1.02, 1.012, 1.008, 1); // @addr $80F630
+function RunTalk(ParentLoop: TMessageLoopGI): Boolean; // @addr $5DD618 Native modal conversation wrapper.
+function GetMilitaryHullRepairCost: Integer; // @addr $5EBCB0
+function GetMilitaryEquipmentRepairCost: Integer; // @addr $5EC3E0
+function IsMilitaryProtectedQuestItem(Item: TItem): Boolean; // @addr $5ECAEC
+procedure DonateMilitaryResearchMaterial(Series: TDominatorSeries; Amount: Integer); // @addr $5ED0B4
 
 implementation
 
-uses Globals, GlobalsV, aPlayer, aShip, aGalaxy, aConst, aMyFunction, fStarMap, GI_PanelScrollBar, GI_ScrollBar, GI_Image, GI_GraphButton, GI_Main, GI_GAI, EC_Str, SysUtils, Classes, Math, GR_Main, Windows, aPlanet, aItem, SE_Space, SE_Process, GI_GraphBuf, aRanger, aRuins, aKling, aNormalShip, aGalaxyStruct, aPirate, aTranclucator, SE_Weapon, Achievements, aWarrior;
+uses BreakMessageGIException, aGalaxyEvent, Globals, GlobalsV, aPlayer, aShip, aGalaxy, aConst, aMyFunction, fStarMap, GI_PanelScrollBar, GI_ScrollBar, GI_Image, GI_GraphButton, GI_Main, GI_GAI, EC_Str, SysUtils, Classes, Math, GR_Main, Windows, aPlanet, SE_Space, SE_Process, GI_GraphBuf, aRanger, aRuins, aKling, aNormalShip, aPirate, aTranclucator, SE_Weapon, Achievements, aWarrior;
 
-{ @routine $5E9E74 TfTalkA_Create }
+{ @routine $5DA51C TfTalkA_Create }
 constructor TfTalkA.Create;
 begin
   inherited Create;
 end;
-{ @end $5E9E74 }
+{ @end $5DA51C }
 
-{ @routine $5E9EAC TfTalkA_Destroy }
+{ @routine $5DA554 TfTalkA_Destroy }
 destructor TfTalkA.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $5E9EAC }
+{ @end $5DA554 }
 
-{ @routine $5E9ED4 TfTalk_InitializeLayout }
+{ @routine $5DA57C TfTalk_InitializeLayout }
 procedure TfTalk.InitializeLayout;
 var
   Panel, MapPanel, Sibling, CenterPlayer, TalkPanel: TObjectGI;
@@ -257,9 +255,9 @@ begin
   CloseButton := GetByName('Close') as TGraphButtonGI;
   CloseButton.UpCallback := CloseClicked;
 end;
-{ @end $5E9ED4 }
+{ @end $5DA57C }
 
-{ @routine $5EA278 TfTalk_OnOpen }
+{ @routine $5DA920 TfTalk_OnOpen }
 procedure TfTalk.OnOpen;
 var
   Position: TPoint;
@@ -399,9 +397,9 @@ begin
     ReturnedFromTrade := False;
   end;
 end;
-{ @end $5EA278 }
+{ @end $5DA920 }
 
-{ @routine $5EAEDC TfTalk_OnClose }
+{ @routine $5DB584 TfTalk_OnClose }
 procedure TfTalk.OnClose;
 var
   I, Count: Integer;
@@ -469,16 +467,16 @@ begin
   end;
   TalkDialogActive := False;
 end;
-{ @end $5EAEDC }
+{ @end $5DB584 }
 
-{ @routine $5EB0B8 TfTalk_RememberChoiceScroll }
+{ @routine $5DB760 TfTalk_RememberChoiceScroll }
 procedure TfTalk.RememberChoiceScroll;
 begin
   SavedChoiceScroll := (GetByName('TalkPA') as TPanelScrollBarGI).VerticalScrollBar.Position;
 end;
-{ @end $5EB0B8 }
+{ @end $5DB760 }
 
-{ @routine $5EB0FC TfTalk_EnableCloseButton }
+{ @routine $5DB7A4 TfTalk_EnableCloseButton }
 procedure TfTalk.EnableCloseButton;
 var
   Button: TGraphButtonGI;
@@ -486,16 +484,16 @@ begin
   Button := GetByName('Close') as TGraphButtonGI;
   Button.SetDisabled(False);
 end;
-{ @end $5EB0FC }
+{ @end $5DB7A4 }
 
-{ @routine $5EB130 TfTalk_CloseClicked }
+{ @routine $5DB7D8 TfTalk_CloseClicked }
 procedure TfTalk.CloseClicked(Sender: TObjectGI);
 begin
   FastExit(0);
 end;
-{ @end $5EB130 }
+{ @end $5DB7D8 }
 
-{ @routine $5EB138 TfTalk_ClearChoices }
+{ @routine $5DB7E0 TfTalk_ClearChoices }
 procedure TfTalk.ClearChoices(AllowClose: Boolean);
 var
   Child, Panel: TObjectGI;
@@ -512,9 +510,9 @@ begin
   Panel.FreeOwnedChildren;
   Panel.Invalidate;
 end;
-{ @end $5EB138 }
+{ @end $5DB7E0 }
 
-{ @routine $5EB1C8 TfTalk_AddChoice }
+{ @routine $5DB870 TfTalk_AddChoice }
 procedure TfTalk.AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI; ExtraValue: Integer);
 var Panel: TPanelScrollBarGI; Choice: TfTalkA; I: Integer; ExitCallback: TDialogChoiceEventGI; Row: TPanelGI;
   Highlight: TImageGI; BlockMode: Byte;
@@ -580,9 +578,9 @@ begin
     Inc(ChoiceHeight, ClientSize.Y);
   end;
 end;
-{ @end $5EB1C8 }
+{ @end $5DB870 }
 
-{ @routine $5EB748 TfTalk_CreateDialogObject }
+{ @routine $5DBDF0 TfTalk_CreateDialogObject }
 function TfTalk.CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI;
 var
   Image: TImageGI;
@@ -617,9 +615,9 @@ begin
     Button.UpCallback := CenterEmbeddedObject;
   end;
 end;
-{ @end $5EB748 }
+{ @end $5DBDF0 }
 
-{ @routine $5EBAA4 TfTalk_CenterEmbeddedObject }
+{ @routine $5DC14C TfTalk_CenterEmbeddedObject }
 procedure TfTalk.CenterEmbeddedObject(Sender: TObjectGI);
 begin
   if (TextPresentationTimer <> 0) or (SlideTimer <> 0) then Exit;
@@ -628,9 +626,9 @@ begin
   CurrentMapCenter := nil;
   ApplyMapSelection(0, 0);
 end;
-{ @end $5EBAA4 }
+{ @end $5DC14C }
 
-{ @routine $5EBADC TfTalk_CenterShipClicked }
+{ @routine $5DC184 TfTalk_CenterShipClicked }
 procedure TfTalk.CenterShipClicked(Sender: TObjectGI);
 begin
   if (TextPresentationTimer <> 0) or (SlideTimer <> 0) then Exit;
@@ -641,9 +639,9 @@ begin
   CurrentMapCenter := nil;
   ApplyMapSelection(0, 0);
 end;
-{ @end $5EBADC }
+{ @end $5DC184 }
 
-{ @routine $5EBB78 TfTalk_MainPanelMouseMove }
+{ @routine $5DC220 TfTalk_MainPanelMouseMove }
 procedure TfTalk.MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Child: TObjectGI;
@@ -683,9 +681,9 @@ begin
     if MapSelectionTimer = 0 then MapSelectionTimer := ScheduleCallbackTimer(100, 100, ApplyMapSelection);
   end;
 end;
-{ @end $5EBB78 }
+{ @end $5DC220 }
 
-{ @routine $5EBDFC TfTalk_MainPanelMouseDown }
+{ @routine $5DC4A4 TfTalk_MainPanelMouseDown }
 procedure TfTalk.MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if not GetPlayer.InHyperspace and (TextPresentationTimer = 0) and (SlideTimer = 0) then
@@ -698,9 +696,9 @@ begin
       if not IsCursorImageSelected('Scroll') then SetCursorByName('Scroll');
     end;
 end;
-{ @end $5EBDFC }
+{ @end $5DC4A4 }
 
-{ @routine $5EBF3C TfTalk_MainPanelMouseUp }
+{ @routine $5DC5E4 TfTalk_MainPanelMouseUp }
 procedure TfTalk.MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if not GetPlayer.InHyperspace then
@@ -710,9 +708,9 @@ begin
     PostMouseMoveMessage;
   end;
 end;
-{ @end $5EBF3C }
+{ @end $5DC5E4 }
 
-{ @routine $5EBFA0 TfTalk_ProcessMouseWheel }
+{ @routine $5DC648 TfTalk_ProcessMouseWheel }
 procedure TfTalk.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 var
   Panel: TPanelScrollBarGI;
@@ -722,23 +720,23 @@ begin
   if Delta = WHEEL_DELTA then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position - Panel.VerticalScrollBar.SmallChange)
   else if Delta = -WHEEL_DELTA then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position + Panel.VerticalScrollBar.SmallChange);
 end;
-{ @end $5EBFA0 }
+{ @end $5DC648 }
 
-{ @routine $5EC068 TfTalk_ChoiceMouseEnter }
+{ @routine $5DC710 TfTalk_ChoiceMouseEnter }
 procedure TfTalk.ChoiceMouseEnter(Sender: TObjectGI);
 begin
   Sender.FirstChild.SetActive(True);
 end;
-{ @end $5EC068 }
+{ @end $5DC710 }
 
-{ @routine $5EC074 TfTalk_ChoiceMouseLeave }
+{ @routine $5DC71C TfTalk_ChoiceMouseLeave }
 procedure TfTalk.ChoiceMouseLeave(Sender: TObjectGI);
 begin
   Sender.FirstChild.SetActive(False);
 end;
-{ @end $5EC074 }
+{ @end $5DC71C }
 
-{ @routine $5EC080 TfTalk_ChoiceMouseDown }
+{ @routine $5DC728 TfTalk_ChoiceMouseDown }
 procedure TfTalk.ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if (Sender.FirstChild <> nil) and (Sender.FirstChild.NextSibling <> nil) and
@@ -746,9 +744,9 @@ begin
     Sender.FirstChild.NextSibling.FirstChild.FirstChild.SetPosition(Classes.Point(2, 0));
   ChoiceMousePressed := True;
 end;
-{ @end $5EC080 }
+{ @end $5DC728 }
 
-{ @routine $5EC0EC TfTalk_ChoiceMouseUp }
+{ @routine $5DC794 TfTalk_ChoiceMouseUp }
 procedure TfTalk.ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Choice: TfTalkA;
@@ -765,9 +763,9 @@ begin
   RestartTextPresentation;
   BreakUiMessage;
 end;
-{ @end $5EC0EC }
+{ @end $5DC794 }
 
-{ @routine $5EC1A8 TfTalk_RestartTextPresentation }
+{ @routine $5DC850 TfTalk_RestartTextPresentation }
 procedure TfTalk.RestartTextPresentation;
 begin
   (GetByName('TalkPA') as TPanelScrollBarGI).SetActive(False);
@@ -779,9 +777,9 @@ begin
   end;
   TextPresentationTimer := ScheduleCallbackTimer(10, 10, AdvanceTextPresentation);
 end;
-{ @end $5EC1A8 }
+{ @end $5DC850 }
 
-{ @routine $5EC224 TfTalk_AdvanceTextPresentation }
+{ @routine $5DC8CC TfTalk_AdvanceTextPresentation }
 procedure TfTalk.AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Choices, TextPanel: TPanelScrollBarGI;
 begin
@@ -821,9 +819,9 @@ begin
     (GetByName('UserMsgAdd') as TGraphButtonGI).SetDisabled(False);
   end;
 end;
-{ @end $5EC224 }
+{ @end $5DC8CC }
 
-{ @routine $5EC558 TfTalk_AddDialogEffect }
+{ @routine $5DCC00 TfTalk_AddDialogEffect }
 procedure TfTalk.AddDialogEffect(Position: TPointF; ImagePath: WideString; DelayMs: Integer);
 var
   Animation: TgaiGI;
@@ -842,9 +840,9 @@ begin
   Animation.CycleCompleteCallback := DialogEffectComplete;
   Animation.RestartPlayback;
 end;
-{ @end $5EC558 }
+{ @end $5DCC00 }
 
-{ @routine $5EC664 TfTalk_ClearDialogEffects }
+{ @routine $5DCD0C TfTalk_ClearDialogEffects }
 procedure TfTalk.ClearDialogEffects;
 var
   Child, Next: TObjectGI;
@@ -861,26 +859,26 @@ begin
     end;
   end;
 end;
-{ @end $5EC664 }
+{ @end $5DCD0C }
 
-{ @routine $5EC698 TfTalk_DialogEffectComplete }
+{ @routine $5DCD40 TfTalk_DialogEffectComplete }
 procedure TfTalk.DialogEffectComplete(Sender: TObjectGI);
 begin
   Sender.SetActive(False);
   Sender.Free;
   PostMouseMoveMessage;
 end;
-{ @end $5EC698 }
+{ @end $5DCD40 }
 
-{ @routine $5EC6B4 TfTalk_ProcessCallbackTimers }
+{ @routine $5DCD5C TfTalk_ProcessCallbackTimers }
 procedure TfTalk.ProcessCallbackTimers;
 begin
   inherited ProcessCallbackTimers;
   if (ParentLoop <> nil) and (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(2);
 end;
-{ @end $5EC6B4 }
+{ @end $5DCD5C }
 
-{ @routine $5EC6E0 TfTalk_ApplyMapSelection }
+{ @routine $5DCD88 TfTalk_ApplyMapSelection }
 procedure TfTalk.ApplyMapSelection(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Previous: TObject;
@@ -940,9 +938,9 @@ begin
     end;
   end;
 end;
-{ @end $5EC6E0 }
+{ @end $5DCD88 }
 
-{ @routine $5EC944 TfTalk_AddMessageClicked }
+{ @routine $5DCFEC TfTalk_AddMessageClicked }
 procedure TfTalk.AddMessageClicked(Sender: TObjectGI);
 var
   Text: WideString;
@@ -955,9 +953,9 @@ begin
   AddOrUpdatePlayerBubble(message_user_note, Galaxy.CurrentTurn, Text, '');
   if not GetPlayer.InHyperspace then ReturnToMap(0);
 end;
-{ @end $5EC944 }
+{ @end $5DCFEC }
 
-{ @routine $5ECB1C TfTalk_MinimapScrolled }
+{ @routine $5DD1C4 TfTalk_MinimapScrolled }
 procedure TfTalk.MinimapScrolled;
 begin
   if MinimapEnabled and (ModalTransition = talk_transition_none) and GetPlayer.InNormalSpace then
@@ -967,9 +965,9 @@ begin
     if MinimapRefreshTimer = 0 then MinimapRefreshTimer := ScheduleCallbackTimer(1, 1, FlushMinimapRefresh);
   end;
 end;
-{ @end $5ECB1C }
+{ @end $5DD1C4 }
 
-{ @routine $5ECBA4 TfTalk_FlushMinimapRefresh }
+{ @routine $5DD24C TfTalk_FlushMinimapRefresh }
 procedure TfTalk.FlushMinimapRefresh(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if (TextPresentationTimer = 0) and (SlideTimer = 0) then
@@ -985,9 +983,9 @@ begin
     RequestClose(1);
   end;
 end;
-{ @end $5ECBA4 }
+{ @end $5DD24C }
 
-{ @routine $5ECC14 TfTalk_AdvanceSlide }
+{ @routine $5DD2BC TfTalk_AdvanceSlide }
 procedure TfTalk.AdvanceSlide(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   SlideProgress := SlideProgress + 0.05;
@@ -1002,9 +1000,9 @@ begin
   end;
   UpdateSlidePosition;
 end;
-{ @end $5ECC14 }
+{ @end $5DD2BC }
 
-{ @routine $5ECC7C TfTalk_UpdateSlidePosition }
+{ @routine $5DD324 TfTalk_UpdateSlidePosition }
 procedure TfTalk.UpdateSlidePosition;
 var
   T: Single;
@@ -1021,9 +1019,9 @@ begin
   DialogPanel.SetPosition(Point(DialogPanelLeft + DialogPanel.ClientSize.X - Round(DialogPanel.ClientSize.X * T),
     DialogPanel.LocalPosition.Y));
 end;
-{ @end $5ECC7C }
+{ @end $5DD324 }
 
-{ @routine $5ECD6C TfTalk_MainPanelKeyDown }
+{ @routine $5DD414 TfTalk_MainPanelKeyDown }
 procedure TfTalk.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 var
   Panel: TPanelScrollBarGI;
@@ -1039,9 +1037,9 @@ begin
     else if Key = VK_NEXT then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position + Panel.VerticalScrollBar.LargeChange);
   end;
 end;
-{ @end $5ECD6C }
+{ @end $5DD414 }
 
-{ @routine $5ECEC0 TfTalk_SelectMusic }
+{ @routine $5DD568 TfTalk_SelectMusic }
 procedure TfTalk.SelectMusic;
 begin
   if not MusicInSpaceEnabled then
@@ -1060,9 +1058,9 @@ begin
     MusicManager.PlayCategory('StarMap');
   end;
 end;
-{ @end $5ECEC0 }
+{ @end $5DD568 }
 
-{ @routine $5ECF70 RunTalk }
+{ @routine $5DD618 RunTalk }
 function RunTalk(ParentLoop: TMessageLoopGI): Boolean;
 var
   OtherShip: TShip;
@@ -1091,9 +1089,9 @@ begin
   ParentLoop.UpdateCursorPosition;
   ParentLoop.RootUiObject.OnModalResume;
 end;
-{ @end $5ECF70 }
+{ @end $5DD618 }
 
-{ @routine $5ED0A4 TfTalk_BuildStandardChoices }
+{ @routine $5DD74C TfTalk_BuildStandardChoices }
 procedure TfTalk.BuildStandardChoices(KeepGreeting: Boolean);
 var
   Binding: TScriptShip;
@@ -1206,9 +1204,9 @@ begin
     BuildBuiltinChoices;
   end;
 end;
-{ @end $5ED0A4 }
+{ @end $5DD74C }
 
-{ @routine $5ED6DC TfTalk_BuildBuiltinChoices }
+{ @routine $5DDD84 TfTalk_BuildBuiltinChoices }
 procedure TfTalk.BuildBuiltinChoices;
 var HasAttackChoice, RecognizesPlayer: Boolean; TargetName: WideString;
   Callback: TDialogChoiceEventGI; ProgramIndex: TProgramIndex; I: Integer;
@@ -1480,17 +1478,17 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $5ED6DC }
+{ @end $5DDD84 }
 
-{ @routine $5F06F4 TfTalk_AddScriptExitChoice }
+{ @routine $5E0D9C TfTalk_AddScriptExitChoice }
 procedure TfTalk.AddScriptExitChoice(Caption: WideString);
 begin
   if Caption <> '' then AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptExitAnswer, 0)
   else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), CurrentScript.CurrentAnswer, RunScriptExitAnswer, 0);
 end;
-{ @end $5F06F4 }
+{ @end $5E0D9C }
 
-{ @routine $5F07DC TfTalk_CodeMsgOut }
+{ @routine $5E0E84 TfTalk_CodeMsgOut }
 procedure TfTalk.CodeMsgOut(KeepGreeting: Boolean);
 var
   Binding: TScriptShip;
@@ -1589,9 +1587,9 @@ begin
     BuildStandardChoices(False);
   end;
 end;
-{ @end $5F07DC }
+{ @end $5E0E84 }
 
-{ @routine $5F0F60 TfTalk_RunScriptAnswer }
+{ @routine $5E1608 TfTalk_RunScriptAnswer }
 procedure TfTalk.RunScriptAnswer(Answer: Cardinal);
 begin
   ClearChoices(False);
@@ -1600,17 +1598,17 @@ begin
   if ScriptDialogIndex < 0 then RaiseWideMessage('I_Script');
   CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $5F0F60 }
+{ @end $5E1608 }
 
-{ @routine $5F0FC8 TfTalk_RunScriptAnswerKeepingScroll }
+{ @routine $5E1670 TfTalk_RunScriptAnswerKeepingScroll }
 procedure TfTalk.RunScriptAnswerKeepingScroll(Answer: Cardinal);
 begin
   RememberChoiceScroll;
   RunScriptAnswer(Answer);
 end;
-{ @end $5F0FC8 }
+{ @end $5E1670 }
 
-{ @routine $5F0FE4 TfTalk_FastExit }
+{ @routine $5E168C TfTalk_FastExit }
 procedure TfTalk.FastExit(Answer: Cardinal);
 begin
   if (TextPresentationTimer = 0) and (SlideTimer = 0) then
@@ -1621,9 +1619,9 @@ begin
     RequestClose(1);
   end;
 end;
-{ @end $5F0FE4 }
+{ @end $5E168C }
 
-{ @routine $5F1038 TfTalk_RunScriptExitAnswer }
+{ @routine $5E16E0 TfTalk_RunScriptExitAnswer }
 procedure TfTalk.RunScriptExitAnswer(Action: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Action);
@@ -1632,17 +1630,17 @@ begin
   ScriptDialogIndex := -1;
   RequestClose(1);
 end;
-{ @end $5F1038 }
+{ @end $5E16E0 }
 
-{ @routine $5F1088 TfTalk_ShowGreeting }
+{ @routine $5E1730 TfTalk_ShowGreeting }
 procedure TfTalk.ShowGreeting(Action: Cardinal);
 begin
   DialogText := GetShipGreeting;
   BuildStandardChoices(False);
 end;
-{ @end $5F1088 }
+{ @end $5E1730 }
 
-{ @routine $5F10E0 TfTalk_AcceptScriptedConversation }
+{ @routine $5E1788 TfTalk_AcceptScriptedConversation }
 procedure TfTalk.AcceptScriptedConversation(Action: Cardinal);
 begin
   TalkResponse := 1;
@@ -1651,9 +1649,9 @@ begin
   ScriptDialogIndex := -1;
   RequestClose(1);
 end;
-{ @end $5F10E0 }
+{ @end $5E1788 }
 
-{ @routine $5F112C TfTalk_ReturnToMap }
+{ @routine $5E17D4 TfTalk_ReturnToMap }
 procedure TfTalk.ReturnToMap(Action: Integer);
 begin
   ModalTransition := talk_transition_reopen;
@@ -1662,9 +1660,9 @@ begin
   RequestClose(1);
   BreakUiMessage;
 end;
-{ @end $5F112C }
+{ @end $5E17D4 }
 
-{ @routine $5F1174 TfTalk_ShowTrade }
+{ @routine $5E181C TfTalk_ShowTrade }
 procedure TfTalk.ShowTrade(Action: Cardinal);
 var
   Capacity, Money: Integer;
@@ -1695,9 +1693,9 @@ begin
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Trade.TradeBreak'), 0, CancelTrade, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F1174 }
+{ @end $5E181C }
 
-{ @routine $5F178C TfTalk_OpenTrade }
+{ @routine $5E1E34 TfTalk_OpenTrade }
 procedure TfTalk.OpenTrade(Action: Cardinal);
 begin
   ModalTransition := talk_transition_open_trade;
@@ -1706,17 +1704,17 @@ begin
   RequestClose(1);
   BreakUiMessage;
 end;
-{ @end $5F178C }
+{ @end $5E1E34 }
 
-{ @routine $5F17D4 TfTalk_CancelTrade }
+{ @routine $5E1E7C TfTalk_CancelTrade }
 procedure TfTalk.CancelTrade(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Trade.AfterBreak');
   BuildStandardChoices(True);
 end;
-{ @end $5F17D4 }
+{ @end $5E1E7C }
 
-{ @routine $5F1868 TfTalk_ShowMoneyDemand }
+{ @routine $5E1F10 TfTalk_ShowMoneyDemand }
 procedure TfTalk.ShowMoneyDemand(Action: Cardinal);
 var
   I: Integer;
@@ -1766,9 +1764,9 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
   end;
 end;
-{ @end $5F1868 }
+{ @end $5E1F10 }
 
-{ @routine $5F1E04 TfTalk_DemandMoney }
+{ @routine $5E24AC TfTalk_DemandMoney }
 procedure TfTalk.DemandMoney(Action: Cardinal);
 begin
   if TalkShip.BuildMoneyExtortionResponse(GetPlayer, DialogText, ExtortionDemandAmount) then
@@ -1778,33 +1776,33 @@ begin
   end;
   BuildStandardChoices(True);
 end;
-{ @end $5F1E04 }
+{ @end $5E24AC }
 
-{ @routine $5F1E8C TfTalk_HalveMoneyDemand }
+{ @routine $5E2534 TfTalk_HalveMoneyDemand }
 procedure TfTalk.HalveMoneyDemand(Action: Cardinal);
 begin
   ExtortionDemandAmount := ExtortionDemandAmount div 2;
   ShowMoneyDemand(0);
 end;
-{ @end $5F1E8C }
+{ @end $5E2534 }
 
-{ @routine $5F1EAC TfTalk_DoubleMoneyDemand }
+{ @routine $5E2554 TfTalk_DoubleMoneyDemand }
 procedure TfTalk.DoubleMoneyDemand(Action: Cardinal);
 begin
   ExtortionDemandAmount := ExtortionDemandAmount * 2;
   ShowMoneyDemand(0);
 end;
-{ @end $5F1EAC }
+{ @end $5E2554 }
 
-{ @routine $5F1EC4 TfTalk_DemandCargo }
+{ @routine $5E256C TfTalk_DemandCargo }
 procedure TfTalk.DemandCargo(Action: Cardinal);
 begin
   if TalkShip.BuildCargoExtortionResponse(GetPlayer, DialogText) then TryAddAchievementProgress('ROBBER', 1);
   BuildStandardChoices(True);
 end;
-{ @end $5F1EC4 }
+{ @end $5E256C }
 
-{ @routine $5F1F18 TfTalk_ShowTruceOffer }
+{ @routine $5E25C0 TfTalk_ShowTruceOffer }
 procedure TfTalk.ShowTruceOffer(Action: Cardinal);
 var
   Response: WideString;
@@ -1842,9 +1840,9 @@ begin
   else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerNotHaveMoney'), 0, ShowGreeting, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
 end;
-{ @end $5F1F18 }
+{ @end $5E25C0 }
 
-{ @routine $5F24A0 TfTalk_AcceptTruceOffer }
+{ @routine $5E2B48 TfTalk_AcceptTruceOffer }
 procedure TfTalk.AcceptTruceOffer(Action: Cardinal);
 begin
   if TalkShip.BuildTrucePaymentResponse(GetPlayer, DialogText, TruceOfferAmount) then
@@ -1855,29 +1853,29 @@ begin
   end
   else BuildStandardChoices(True);
 end;
-{ @end $5F24A0 }
+{ @end $5E2B48 }
 
-{ @routine $5F25A4 TfTalk_HalveTruceOffer }
+{ @routine $5E2C4C TfTalk_HalveTruceOffer }
 procedure TfTalk.HalveTruceOffer(Action: Cardinal);
 begin
   TruceOfferAmount := Max(100, TruceOfferAmount div 2);
   ShowTruceOffer(0);
 end;
-{ @end $5F25A4 }
+{ @end $5E2C4C }
 
-{ @routine $5F25CC TfTalk_DoubleTruceOffer }
+{ @routine $5E2C74 TfTalk_DoubleTruceOffer }
 procedure TfTalk.DoubleTruceOffer(Action: Cardinal);
 begin
   TruceOfferAmount := Min(GetPlayer.Money, TruceOfferAmount * 2);
   ShowTruceOffer(0);
 end;
-{ @end $5F25CC }
+{ @end $5E2C74 }
 
-{ @routine $5F27A4 TfTalk_ShowAttackTargets }
+{ @routine $5E2E4C TfTalk_ShowAttackTargets }
 procedure TfTalk.ShowAttackTargets(Action: Cardinal);
 var RadarRangeSquared: Integer; Ship: TShip; AllowTargets: Boolean; SavedText: WideString;
-  // @nested $5F25F8 AddAvailableAttackTargets
-  procedure AddAvailableAttackTargets; // @addr $5F25F8 @calls "0x005F2AF3"
+  // @nested $5E2CA0 AddAvailableAttackTargets
+  procedure AddAvailableAttackTargets; // @addr $5E2CA0 @calls "0x005E319B"
   var I: Integer;
   begin
     RadarRangeSquared := GetPlayer.GetRadarRange * GetPlayer.GetRadarRange;
@@ -1945,9 +1943,9 @@ begin
     DialogText := SavedText;
   end;
 end;
-{ @end $5F27A4 }
+{ @end $5E2E4C }
 
-{ @routine $5F2DC8 TfTalk_RequestAttackTarget }
+{ @routine $5E3470 TfTalk_RequestAttackTarget }
 procedure TfTalk.RequestAttackTarget(Action: Cardinal);
 var Target: TShip; Event: TGalaxyEvent; Accepted: Boolean;
 begin
@@ -1989,9 +1987,9 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $5F2DC8 }
+{ @end $5E3470 }
 
-{ @routine $5F31E4 TfTalk_AcceptJointAttack }
+{ @routine $5E388C TfTalk_AcceptJointAttack }
 procedure TfTalk.AcceptJointAttack(Action: Cardinal);
 var Target: TShip;
 begin
@@ -2014,9 +2012,9 @@ begin
   end;
   FastExit(0);
 end;
-{ @end $5F31E4 }
+{ @end $5E388C }
 
-{ @routine $5F343C TfTalk_RequestProtection }
+{ @routine $5E3AE4 TfTalk_RequestProtection }
 procedure TfTalk.RequestProtection(Action: Cardinal);
 var Target: TShip; I, Reward: Integer; Weapon: TWeapon;
   CanEscape, FearsAttacker, RecognizesPlayer: Boolean;
@@ -2102,9 +2100,9 @@ begin
   ClearChoices(False);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F343C }
+{ @end $5E3AE4 }
 
-{ @routine $5F3E58 TfTalk_RequestPreserveItems }
+{ @routine $5E4500 TfTalk_RequestPreserveItems }
 procedure TfTalk.RequestPreserveItems(Action: Cardinal);
 var I: Integer;
 begin
@@ -2121,9 +2119,9 @@ begin
   else DialogText := TalkShip.LookupTalkText('Talk.PreserveItems.' + TalkShip.GetTypeNameKey + 'No');
   BuildStandardChoices(True);
 end;
-{ @end $5F3E58 }
+{ @end $5E4500 }
 
-{ @routine $5F40E0 TfTalk_ShowPartnerOffer }
+{ @routine $5E4788 TfTalk_ShowPartnerOffer }
 procedure TfTalk.ShowPartnerOffer(Action: Cardinal);
 var
   Response: WideString;
@@ -2169,34 +2167,34 @@ begin
   if GetPlayer.Money > PartnerOfferAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerMore'), 0, DoublePartnerOffer, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
 end;
-{ @end $5F40E0 }
+{ @end $5E4788 }
 
-{ @routine $5F4838 TfTalk_AcceptPartnerOffer }
+{ @routine $5E4EE0 TfTalk_AcceptPartnerOffer }
 procedure TfTalk.AcceptPartnerOffer(Action: Cardinal);
 begin
   if TalkShip.AcceptPartnershipOffer(GetPlayer, DialogText, PartnerOfferAmount) then SoundManager.PlaySound('Sound.Sell');
   BuildStandardChoices(True);
 end;
-{ @end $5F4838 }
+{ @end $5E4EE0 }
 
-{ @routine $5F489C TfTalk_HalvePartnerOffer }
+{ @routine $5E4F44 TfTalk_HalvePartnerOffer }
 procedure TfTalk.HalvePartnerOffer(Action: Cardinal);
 begin
   PartnerOfferAmount := PartnerOfferAmount div 2;
   ShowPartnerOffer(0);
 end;
-{ @end $5F489C }
+{ @end $5E4F44 }
 
-{ @routine $5F48BC TfTalk_DoublePartnerOffer }
+{ @routine $5E4F64 TfTalk_DoublePartnerOffer }
 procedure TfTalk.DoublePartnerOffer(Action: Cardinal);
 begin
   if GetPlayer.Money < PartnerOfferAmount * 2 then PartnerOfferAmount := GetPlayer.Money
   else PartnerOfferAmount := PartnerOfferAmount * 2;
   ShowPartnerOffer(0);
 end;
-{ @end $5F48BC }
+{ @end $5E4F64 }
 
-{ @routine $5F4900 TfTalk_OrderPartnerFollow }
+{ @routine $5E4FA8 TfTalk_OrderPartnerFollow }
 procedure TfTalk.OrderPartnerFollow(Action: Cardinal);
 begin
   TalkShip.OrderFollowShip(GetPlayer, follow_close, True);
@@ -2215,9 +2213,9 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $5F4900 }
+{ @end $5E4FA8 }
 
-{ @routine $5F4B9C TfTalk_OrderPartnerLand }
+{ @routine $5E5244 TfTalk_OrderPartnerLand }
 procedure TfTalk.OrderPartnerLand(Action: Cardinal);
 var
   Name: WideString;
@@ -2240,9 +2238,9 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $5F4B9C }
+{ @end $5E5244 }
 
-{ @routine $5F4F2C TfTalk_OrderPartnerJump }
+{ @routine $5E55D4 TfTalk_OrderPartnerJump }
 procedure TfTalk.OrderPartnerJump(Action: Cardinal);
 begin
   TalkShip.OrderJump(GetPlayer.OrderTarget as TStar, True);
@@ -2262,9 +2260,9 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $5F4F2C }
+{ @end $5E55D4 }
 
-{ @routine $5F5250 TfTalk_OrderPartnerDropCargo }
+{ @routine $5E58F8 TfTalk_OrderPartnerDropCargo }
 procedure TfTalk.OrderPartnerDropCargo(Action: Cardinal);
 begin
   TalkShip.ChangeRelationToRanger(GetPlayer, -Round(TalkShip.NextRandomInteger(5, 15) / PlanetRaceMarket[TalkShip.PilotRace].PirateRelationFactor));
@@ -2282,9 +2280,9 @@ begin
     BuildStandardChoices(True);
   end;
 end;
-{ @end $5F5250 }
+{ @end $5E58F8 }
 
-{ @routine $5F5458 TfTalk_ShowPartnerFinances }
+{ @routine $5E5B00 TfTalk_ShowPartnerFinances }
 procedure TfTalk.ShowPartnerFinances(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Partner.FinancesReport');
@@ -2293,9 +2291,9 @@ begin
   if GetPlayer.Money > 0 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.FinancesOfferGift'), 0, ShowPartnerGift, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.FinancesConfirmed'), 0, ShowGreeting, 0);
 end;
-{ @end $5F5458 }
+{ @end $5E5B00 }
 
-{ @routine $5F56A0 TfTalk_ShowPartnerGift }
+{ @routine $5E5D48 TfTalk_ShowPartnerGift }
 procedure TfTalk.ShowPartnerGift(Action: Cardinal);
 var
   Text: WideString;
@@ -2309,9 +2307,9 @@ begin
   if GetPlayer.Money > PartnerGiftAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerMore'), 0, DoublePartnerGift, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
 end;
-{ @end $5F56A0 }
+{ @end $5E5D48 }
 
-{ @routine $5F59A8 TfTalk_GivePartnerGift }
+{ @routine $5E6050 TfTalk_GivePartnerGift }
 procedure TfTalk.GivePartnerGift(Action: Cardinal);
 var
   Change: Integer;
@@ -2326,26 +2324,26 @@ begin
   ReplaceTextToken(DialogText, '<Money>', IntToStr(TalkShip.Money), TextHighlightColorTag);
   BuildStandardChoices(True);
 end;
-{ @end $5F59A8 }
+{ @end $5E6050 }
 
-{ @routine $5F5BDC TfTalk_HalvePartnerGift }
+{ @routine $5E6284 TfTalk_HalvePartnerGift }
 procedure TfTalk.HalvePartnerGift(Action: Cardinal);
 begin
   PartnerGiftAmount := PartnerGiftAmount div 2;
   ShowPartnerGift(0);
 end;
-{ @end $5F5BDC }
+{ @end $5E6284 }
 
-{ @routine $5F5BFC TfTalk_DoublePartnerGift }
+{ @routine $5E62A4 TfTalk_DoublePartnerGift }
 procedure TfTalk.DoublePartnerGift(Action: Cardinal);
 begin
   PartnerGiftAmount := PartnerGiftAmount * 2;
   if GetPlayer.Money < PartnerGiftAmount then PartnerGiftAmount := GetPlayer.Money;
   ShowPartnerGift(0);
 end;
-{ @end $5F5BFC }
+{ @end $5E62A4 }
 
-{ @routine $5F5C3C TfTalk_ApplyOrderToAllPartners }
+{ @routine $5E62E4 TfTalk_ApplyOrderToAllPartners }
 procedure TfTalk.ApplyOrderToAllPartners(Action: Cardinal);
 var
   I: Integer;
@@ -2364,16 +2362,16 @@ begin
   end;
   FastExit(0);
 end;
-{ @end $5F5C3C }
+{ @end $5E62E4 }
 
-{ @routine $5F5D70 TfTalk_ExitPartnerConversation }
+{ @routine $5E6418 TfTalk_ExitPartnerConversation }
 procedure TfTalk.ExitPartnerConversation(Action: Cardinal);
 begin
   FastExit(0);
 end;
-{ @end $5F5D70 }
+{ @end $5E6418 }
 
-{ @routine $5F5D78 TfTalk_OrderTranclucatorFollow }
+{ @routine $5E6420 TfTalk_OrderTranclucatorFollow }
 procedure TfTalk.OrderTranclucatorFollow(Action: Cardinal);
 var
   Ship: TTranclucator;
@@ -2387,9 +2385,9 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F5D78 }
+{ @end $5E6420 }
 
-{ @routine $5F5EBC TfTalk_OrderTranclucatorReturn }
+{ @routine $5E6564 TfTalk_OrderTranclucatorReturn }
 procedure TfTalk.OrderTranclucatorReturn(Action: Cardinal);
 var
   Ship: TTranclucator;
@@ -2403,9 +2401,9 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F5EBC }
+{ @end $5E6564 }
 
-{ @routine $5F5FFC TfTalk_OrderTranclucatorSeekItems }
+{ @routine $5E66A4 TfTalk_OrderTranclucatorSeekItems }
 procedure TfTalk.OrderTranclucatorSeekItems(Action: Cardinal);
 var
   Ship: TTranclucator;
@@ -2419,9 +2417,9 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F5FFC }
+{ @end $5E66A4 }
 
-{ @routine $5F6140 TfTalk_CancelTranclucatorSeekItems }
+{ @routine $5E67E8 TfTalk_CancelTranclucatorSeekItems }
 procedure TfTalk.CancelTranclucatorSeekItems(Action: Cardinal);
 var
   Ship: TTranclucator;
@@ -2435,9 +2433,9 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F6140 }
+{ @end $5E67E8 }
 
-{ @routine $5F6CA8 TfTalk_ShowTranclucatorOptions }
+{ @routine $5E7350 TfTalk_ShowTranclucatorOptions }
 procedure TfTalk.ShowTranclucatorOptions(Action: Cardinal);
 var
   Ship: TTranclucator;
@@ -2446,8 +2444,8 @@ var
   Enabled: Boolean;
   Text: WideString;
 
-  // @nested $5F6280 AddTranclucatorCollectionOption
-  procedure AddTranclucatorCollectionOption(Kind: Integer); // @addr $5F6280 @calls "0x005F6EE7"
+  // @nested $5E6928 AddTranclucatorCollectionOption
+  procedure AddTranclucatorCollectionOption(Kind: Integer); // @addr $5E6928 @calls "0x005E758F"
   var
     Value: Integer;
     Caption: WideString;
@@ -2466,8 +2464,8 @@ var
       LocalizedColorText(WideString('Talk.Tranclucator.Options.Collect' + IntToStr(Kind)))), Value, ShowTranclucatorOptions, 0);
   end;
 
-  // @nested $5F650C GetTranclucatorCollectionText
-  function GetTranclucatorCollectionText: WideString; // @addr $5F650C @calls "0x005F6D70"
+  // @nested $5E6BB4 GetTranclucatorCollectionText
+  function GetTranclucatorCollectionText: WideString; // @addr $5E6BB4 @calls "0x005E7418"
   var
     Kind: Integer;
   begin
@@ -2480,8 +2478,8 @@ var
       end;
   end;
 
-  // @nested $5F6610 AddTranclucatorStorageOption
-  procedure AddTranclucatorStorageOption(Kind: Integer); // @addr $5F6610 @calls "0x005F6F07"
+  // @nested $5E6CB8 AddTranclucatorStorageOption
+  procedure AddTranclucatorStorageOption(Kind: Integer); // @addr $5E6CB8 @calls "0x005E75AF"
   var
     Value: Integer;
     Caption: WideString;
@@ -2500,8 +2498,8 @@ var
       LocalizedColorText(WideString('Talk.Tranclucator.Options.Land' + IntToStr(Kind)))), Value, ShowTranclucatorOptions, 0);
   end;
 
-  // @nested $5F688C GetTranclucatorStorageText
-  function GetTranclucatorStorageText: WideString; // @addr $5F688C @calls "0x005F6E03"
+  // @nested $5E6F34 GetTranclucatorStorageText
+  function GetTranclucatorStorageText: WideString; // @addr $5E6F34 @calls "0x005E74AB"
   var
     Kind: Integer;
   begin
@@ -2514,8 +2512,8 @@ var
       end;
   end;
 
-  // @nested $5F698C AddTranclucatorArrangeOption
-  procedure AddTranclucatorArrangeOption; // @addr $5F698C @calls "0x005F6F14"
+  // @nested $5E7034 AddTranclucatorArrangeOption
+  procedure AddTranclucatorArrangeOption; // @addr $5E7034 @calls "0x005E75BC"
   var
     Value: Integer;
     Caption: WideString;
@@ -2533,16 +2531,16 @@ var
     AddChoice('- ' + Caption, Value, ShowTranclucatorOptions, 0);
   end;
 
-  // @nested $5F6B44 GetTranclucatorArrangeText
-  function GetTranclucatorArrangeText: WideString; // @addr $5F6B44 @calls "0x005F6E9B"
+  // @nested $5E71EC GetTranclucatorArrangeText
+  function GetTranclucatorArrangeText: WideString; // @addr $5E71EC @calls "0x005E7543"
   begin
     Result := '';
     if Ship.AutoArrange then Result := Result + TalkShip.LookupTalkText('Talk.Tranclucator.Options.ArrangeText')
     else Result := Result + TalkShip.LookupTalkText('Talk.Tranclucator.Options.ArrangeBad');
   end;
 
-  // @nested $5F6C78 PopTranclucatorOptionDigit
-  procedure PopTranclucatorOptionDigit; // @addr $5F6C78 @calls "0x005F6CF3,0x005F6D01,0x005F6D16,0x005F6D24,0x005F6D38"
+  // @nested $5E7320 PopTranclucatorOptionDigit
+  procedure PopTranclucatorOptionDigit; // @addr $5E7320 @calls "0x005E739B,0x005E73A9,0x005E73BE,0x005E73CC,0x005E73E0"
   begin
     Digit := Action mod 10;
     Action := Action div 10;
@@ -2586,9 +2584,9 @@ begin
   AddTranclucatorArrangeOption;
   AddChoice('- ' + LocalizedColorText('Talk.Tranclucator.Options.PlayerBack'), 0, ShowGreeting, 0);
 end;
-{ @end $5F6CA8 }
+{ @end $5E7350 }
 
-{ @routine $5F7110 TfTalk_OrderTranclucatorDropCargo }
+{ @routine $5E77B8 TfTalk_OrderTranclucatorDropCargo }
 procedure TfTalk.OrderTranclucatorDropCargo(Action: Cardinal);
 var
   Ship: TTranclucator;
@@ -2602,9 +2600,9 @@ begin
   ClearChoices(False);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F7110 }
+{ @end $5E77B8 }
 
-{ @routine $5F724C TfTalk_OrderTranclucatorLand }
+{ @routine $5E78F4 TfTalk_OrderTranclucatorLand }
 procedure TfTalk.OrderTranclucatorLand(Action: Cardinal);
 var
   Name: WideString;
@@ -2622,9 +2620,9 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F724C }
+{ @end $5E78F4 }
 
-{ @routine $5F748C TfTalk_OrderTranclucatorStoreCargo }
+{ @routine $5E7B34 TfTalk_OrderTranclucatorStoreCargo }
 procedure TfTalk.OrderTranclucatorStoreCargo(Action: Cardinal);
 var
   Name: WideString;
@@ -2642,9 +2640,9 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F748C }
+{ @end $5E7B34 }
 
-{ @routine $5F76B4 TfTalk_AddTranclucatorGroupChoice }
+{ @routine $5E7D5C TfTalk_AddTranclucatorGroupChoice }
 procedure TfTalk.AddTranclucatorGroupChoice;
 var
   Ship: TShip;
@@ -2658,9 +2656,9 @@ begin
     Break;
   end;
 end;
-{ @end $5F76B4 }
+{ @end $5E7D5C }
 
-{ @routine $5F7804 TfTalk_ApplyOrderToAllTranclucators }
+{ @routine $5E7EAC TfTalk_ApplyOrderToAllTranclucators }
 procedure TfTalk.ApplyOrderToAllTranclucators(Action: Cardinal);
 var
   Current, Target: TTranclucator;
@@ -2692,9 +2690,9 @@ begin
   end;
   FastExit(0);
 end;
-{ @end $5F7804 }
+{ @end $5E7EAC }
 
-{ @routine $5F7960 TfTalk_ShowPiratePartnerOffer }
+{ @routine $5E8008 TfTalk_ShowPiratePartnerOffer }
 procedure TfTalk.ShowPiratePartnerOffer(Action: Cardinal);
 var
   Response: WideString;
@@ -2730,9 +2728,9 @@ begin
   if GetPlayer.Money > PartnerOfferAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerMore'), 0, DoublePiratePartnerOffer, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
 end;
-{ @end $5F7960 }
+{ @end $5E8008 }
 
-{ @routine $5F7FC0 TfTalk_AcceptPiratePartnerOffer }
+{ @routine $5E8668 TfTalk_AcceptPiratePartnerOffer }
 procedure TfTalk.AcceptPiratePartnerOffer(Action: Cardinal);
 begin
   if TalkShip.AcceptPartnershipOffer(GetPlayer, DialogText, PartnerOfferAmount) then
@@ -2742,26 +2740,26 @@ begin
   end;
   BuildStandardChoices(True);
 end;
-{ @end $5F7FC0 }
+{ @end $5E8668 }
 
-{ @routine $5F803C TfTalk_HalvePiratePartnerOffer }
+{ @routine $5E86E4 TfTalk_HalvePiratePartnerOffer }
 procedure TfTalk.HalvePiratePartnerOffer(Action: Cardinal);
 begin
   PartnerOfferAmount := PartnerOfferAmount div 2;
   ShowPiratePartnerOffer(0);
 end;
-{ @end $5F803C }
+{ @end $5E86E4 }
 
-{ @routine $5F805C TfTalk_DoublePiratePartnerOffer }
+{ @routine $5E8704 TfTalk_DoublePiratePartnerOffer }
 procedure TfTalk.DoublePiratePartnerOffer(Action: Cardinal);
 begin
   if GetPlayer.Money < PartnerOfferAmount * 2 then PartnerOfferAmount := GetPlayer.Money
   else PartnerOfferAmount := PartnerOfferAmount * 2;
   ShowPiratePartnerOffer(0);
 end;
-{ @end $5F805C }
+{ @end $5E8704 }
 
-{ @routine $5F80A0 TfTalk_ShowPirateAttackTargets }
+{ @routine $5E8748 TfTalk_ShowPirateAttackTargets }
 procedure TfTalk.ShowPirateAttackTargets(Action: Cardinal);
 var
   I: Integer;
@@ -2786,9 +2784,9 @@ begin
   end;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.Back'), 0, ShowGreeting, 0);
 end;
-{ @end $5F80A0 }
+{ @end $5E8748 }
 
-{ @routine $5F8328 TfTalk_OrderPiratePartnerAttack }
+{ @routine $5E89D0 TfTalk_OrderPiratePartnerAttack }
 procedure TfTalk.OrderPiratePartnerAttack(Action: Cardinal);
 var
   Target: TShip;
@@ -2809,9 +2807,9 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $5F8328 }
+{ @end $5E89D0 }
 
-{ @routine $5F862C TfTalk_OrderPiratePartnerFollow }
+{ @routine $5E8CD4 TfTalk_OrderPiratePartnerFollow }
 procedure TfTalk.OrderPiratePartnerFollow(Action: Cardinal);
 begin
   TalkShip.OrderFollowShip(GetPlayer, follow_close, True);
@@ -2829,9 +2827,9 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $5F862C }
+{ @end $5E8CD4 }
 
-{ @routine $5F88C0 TfTalk_OrderPiratePartnerLand }
+{ @routine $5E8F68 TfTalk_OrderPiratePartnerLand }
 procedure TfTalk.OrderPiratePartnerLand(Action: Cardinal);
 var
   Name: WideString;
@@ -2867,9 +2865,9 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $5F88C0 }
+{ @end $5E8F68 }
 
-{ @routine $5F8D10 TfTalk_OrderPiratePartnerJump }
+{ @routine $5E93B8 TfTalk_OrderPiratePartnerJump }
 procedure TfTalk.OrderPiratePartnerJump(Action: Cardinal);
 begin
   if ((GetPlayer.OrderTarget as TStar).CountPlanetsByOwner(owner_dominator) > 0) and
@@ -2899,9 +2897,9 @@ begin
     end;
   end;
 end;
-{ @end $5F8D10 }
+{ @end $5E93B8 }
 
-{ @routine $5F9180 TfTalk_ShowPiratePartnerFinances }
+{ @routine $5E9828 TfTalk_ShowPiratePartnerFinances }
 procedure TfTalk.ShowPiratePartnerFinances(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Pirate.FinancesReport');
@@ -2910,9 +2908,9 @@ begin
   if GetPlayer.Money > 0 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.FinancesOfferGift'), 0, ShowPiratePartnerGift, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.FinancesConfirmed'), 0, ShowGreeting, 0);
 end;
-{ @end $5F9180 }
+{ @end $5E9828 }
 
-{ @routine $5F93C0 TfTalk_ShowPiratePartnerGift }
+{ @routine $5E9A68 TfTalk_ShowPiratePartnerGift }
 procedure TfTalk.ShowPiratePartnerGift(Action: Cardinal);
 var
   Text: WideString;
@@ -2926,9 +2924,9 @@ begin
   if GetPlayer.Money > PartnerGiftAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerMore'), 0, DoublePiratePartnerGift, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
 end;
-{ @end $5F93C0 }
+{ @end $5E9A68 }
 
-{ @routine $5F96C4 TfTalk_GivePiratePartnerGift }
+{ @routine $5E9D6C TfTalk_GivePiratePartnerGift }
 procedure TfTalk.GivePiratePartnerGift(Action: Cardinal);
 var
   Change: Integer;
@@ -2945,26 +2943,26 @@ begin
   ReplaceTextToken(DialogText, '<Money>', IntToStr(TalkShip.Money), TextHighlightColorTag);
   BuildStandardChoices(True);
 end;
-{ @end $5F96C4 }
+{ @end $5E9D6C }
 
-{ @routine $5F9954 TfTalk_HalvePiratePartnerGift }
+{ @routine $5E9FFC TfTalk_HalvePiratePartnerGift }
 procedure TfTalk.HalvePiratePartnerGift(Action: Cardinal);
 begin
   PartnerGiftAmount := PartnerGiftAmount div 2;
   ShowPiratePartnerGift(0);
 end;
-{ @end $5F9954 }
+{ @end $5E9FFC }
 
-{ @routine $5F9974 TfTalk_DoublePiratePartnerGift }
+{ @routine $5EA01C TfTalk_DoublePiratePartnerGift }
 procedure TfTalk.DoublePiratePartnerGift(Action: Cardinal);
 begin
   PartnerGiftAmount := PartnerGiftAmount * 2;
   if GetPlayer.Money < PartnerGiftAmount then PartnerGiftAmount := GetPlayer.Money;
   ShowPiratePartnerGift(0);
 end;
-{ @end $5F9974 }
+{ @end $5EA01C }
 
-{ @routine $5F99B4 TfTalk_ShowPartnerDismissal }
+{ @routine $5EA05C TfTalk_ShowPartnerDismissal }
 procedure TfTalk.ShowPartnerDismissal(Action: Cardinal);
 var
   Prefix: WideString;
@@ -2977,9 +2975,9 @@ begin
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.' + Prefix + '.PlayerDismissBad'), 3, ShipDismissAct, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F99B4 }
+{ @end $5EA05C }
 
-{ @routine $5F9CA8 TfTalk_ShipDismissAct }
+{ @routine $5EA350 TfTalk_ShipDismissAct }
 procedure TfTalk.ShipDismissAct(Action: Cardinal);
 var
   Prefix: WideString;
@@ -3006,9 +3004,9 @@ begin
   ClearChoices(False);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $5F9CA8 }
+{ @end $5EA350 }
 
-{ @routine $5FA010 TfTalk_RunDominatorProgram }
+{ @routine $5EA6B8 TfTalk_RunDominatorProgram }
 procedure TfTalk.RunDominatorProgram(Action: Cardinal);
 var ProgramIndex: TProgramIndex; Remaining: Integer;
 begin
@@ -3045,41 +3043,41 @@ begin
   (TalkShip as TKling).DetectAttackingPlayer(GetPlayer);
   BuildStandardChoices(True);
 end;
-{ @end $5FA010 }
+{ @end $5EA6B8 }
 
-{ @routine $5FA390 TfTalk_ShowDominatorGreeting }
+{ @routine $5EAA38 TfTalk_ShowDominatorGreeting }
 procedure TfTalk.ShowDominatorGreeting(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Dominator.Hi' + DominatorSeriesNames[(TalkShip as TKling).DominatorSeries]);
   BuildStandardChoices(True);
 end;
-{ @end $5FA390 }
+{ @end $5EAA38 }
 
-{ @routine $5FA450 TfTalk_ShowDominatorPeace }
+{ @routine $5EAAF8 TfTalk_ShowDominatorPeace }
 procedure TfTalk.ShowDominatorPeace(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Dominator.Peace' + DominatorSeriesNames[(TalkShip as TKling).DominatorSeries]);
   BuildStandardChoices(True);
 end;
-{ @end $5FA450 }
+{ @end $5EAAF8 }
 
-{ @routine $5FA518 TfTalk_ShowDominatorGoods }
+{ @routine $5EABC0 TfTalk_ShowDominatorGoods }
 procedure TfTalk.ShowDominatorGoods(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Dominator.Goods' + DominatorSeriesNames[(TalkShip as TKling).DominatorSeries]);
   BuildStandardChoices(True);
 end;
-{ @end $5FA518 }
+{ @end $5EABC0 }
 
-{ @routine $5FA5E0 TfTalk_ShowDominatorCommand }
+{ @routine $5EAC88 TfTalk_ShowDominatorCommand }
 procedure TfTalk.ShowDominatorCommand(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Dominator.Command' + DominatorSeriesNames[(TalkShip as TKling).DominatorSeries]);
   BuildStandardChoices(True);
 end;
-{ @end $5FA5E0 }
+{ @end $5EAC88 }
 
-{ @routine $5FA6AC TfTalk_AddImmediateAttackChoices }
+{ @routine $5EAD54 TfTalk_AddImmediateAttackChoices }
 function TfTalk.AddImmediateAttackChoices: Boolean;
 var I, J: Integer; Ship: TShip; RadarRangeSquared: Integer; Weapon: TWeapon;
 begin
@@ -3127,17 +3125,17 @@ begin
     end;
   end;
 end;
-{ @end $5FA6AC }
+{ @end $5EAD54 }
 
-{ @routine $5FAA58 TfTalk_GetShipGreeting }
+{ @routine $5EB100 TfTalk_GetShipGreeting }
 function TfTalk.GetShipGreeting: WideString;
 begin
   Result := TalkShip.GetGreetingText;
   if Result = '' then RaiseWideMessage('Не найдено приветствие корабля');
 end;
-{ @end $5FAA58 }
+{ @end $5EB100 }
 
-{ @routine $5FAAC4 TfTalk_RunInjectedAnswer }
+{ @routine $5EB16C TfTalk_RunInjectedAnswer }
 procedure TfTalk.RunInjectedAnswer(Action: Cardinal);
 var
   Text: WideString;
@@ -3172,26 +3170,26 @@ begin
     end;
   end;
 end;
-{ @end $5FAAC4 }
+{ @end $5EB16C }
 
-{ @routine $5FAC78 TfTalk_RunInjectedAnswerKeepingScroll }
+{ @routine $5EB320 TfTalk_RunInjectedAnswerKeepingScroll }
 procedure TfTalk.RunInjectedAnswerKeepingScroll(Action: Cardinal);
 begin
   RememberChoiceScroll;
   RunInjectedAnswer(Action);
 end;
-{ @end $5FAC78 }
+{ @end $5EB320 }
 
-{ @routine $5FAC94 TfTalk_StartScriptMessage }
+{ @routine $5EB33C TfTalk_StartScriptMessage }
 procedure TfTalk.StartScriptMessage(Script: TScript);
 begin
   ClearChoices(False);
   CurrentScript := Script;
   CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $5FAC94 }
+{ @end $5EB33C }
 
-{ @routine $5FACBC TfTalk_BuildMilitarySupportChoices }
+{ @routine $5EB364 TfTalk_BuildMilitarySupportChoices }
 procedure TfTalk.BuildMilitarySupportChoices;
 begin
   ClearChoices(True);
@@ -3224,9 +3222,9 @@ begin
   end;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.Cancel'), 0, CancelMilitarySupport, 0);
 end;
-{ @end $5FACBC }
+{ @end $5EB364 }
 
-{ @routine $5FB148 TfTalk_ShowMilitarySupport }
+{ @routine $5EB7F0 TfTalk_ShowMilitarySupport }
 procedure TfTalk.ShowMilitarySupport(Action: Cardinal);
 var Refused: Boolean;
 begin
@@ -3248,34 +3246,34 @@ begin
     BuildMilitarySupportChoices;
   end;
 end;
-{ @end $5FB148 }
+{ @end $5EB7F0 }
 
-{ @routine $5FB4BC TfTalk_CancelMilitarySupport }
+{ @routine $5EBB64 TfTalk_CancelMilitarySupport }
 procedure TfTalk.CancelMilitarySupport(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterCancel');
   BuildStandardChoices(True);
 end;
-{ @end $5FB4BC }
+{ @end $5EBB64 }
 
-{ @routine $5FB568 TfTalk_DeclineMilitarySupport }
+{ @routine $5EBC10 TfTalk_DeclineMilitarySupport }
 procedure TfTalk.DeclineMilitarySupport(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterNo');
   BuildMilitarySupportChoices;
 end;
-{ @end $5FB568 }
+{ @end $5EBC10 }
 
-{ @routine $5FB608 GetMilitaryHullRepairCost }
+{ @routine $5EBCB0 GetMilitaryHullRepairCost }
 function GetMilitaryHullRepairCost: Integer;
 begin
   Result := Ceil(((GetPlayer.GetHull.Weight - GetPlayer.GetHull.HullPoints) / 10) *
     (GetPlayer.GetCombatStatusStrength(combat_effect_node_repair_penalty) * 0.002 + 1) *
     RemapClamped(Galaxy.TechLevel, 2, 8, 5, 1));
 end;
-{ @end $5FB608 }
+{ @end $5EBCB0 }
 
-{ @routine $5FB6C4 TfTalk_ShowMilitaryHullRepair }
+{ @routine $5EBD6C TfTalk_ShowMilitaryHullRepair }
 procedure TfTalk.ShowMilitaryHullRepair(Action: Cardinal);
 var Cost, Available: Integer; Caption: WideString;
 begin
@@ -3306,9 +3304,9 @@ begin
     end;
   end;
 end;
-{ @end $5FB6C4 }
+{ @end $5EBD6C }
 
-{ @routine $5FBAF0 TfTalk_AcceptMilitaryHullRepair }
+{ @routine $5EC198 TfTalk_AcceptMilitaryHullRepair }
 procedure TfTalk.AcceptMilitaryHullRepair(Action: Cardinal);
 var Effect: TWeaponSE; RepairAmount: Integer; Fraction: Single;
 begin
@@ -3326,9 +3324,9 @@ begin
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterRepairHull');
   BuildMilitarySupportChoices;
 end;
-{ @end $5FBAF0 }
+{ @end $5EC198 }
 
-{ @routine $5FBD38 GetMilitaryEquipmentRepairCost }
+{ @routine $5EC3E0 GetMilitaryEquipmentRepairCost }
 function GetMilitaryEquipmentRepairCost: Integer;
 var I: Integer; Item: TEquipment;
 begin
@@ -3347,9 +3345,9 @@ begin
     if Result = 0 then Result := 1;
   end;
 end;
-{ @end $5FBD38 }
+{ @end $5EC3E0 }
 
-{ @routine $5FBE44 TfTalk_ShowMilitaryEquipmentRepair }
+{ @routine $5EC4EC TfTalk_ShowMilitaryEquipmentRepair }
 procedure TfTalk.ShowMilitaryEquipmentRepair(Action: Cardinal);
 var Cost, Available: Integer; Caption: WideString;
 begin
@@ -3380,9 +3378,9 @@ begin
     end;
   end;
 end;
-{ @end $5FBE44 }
+{ @end $5EC4EC }
 
-{ @routine $5FC25C TfTalk_AcceptMilitaryEquipmentRepair }
+{ @routine $5EC904 TfTalk_AcceptMilitaryEquipmentRepair }
 procedure TfTalk.AcceptMilitaryEquipmentRepair(Action: Cardinal);
 var Fraction: Single; I: Integer; Item: TEquipment;
 begin
@@ -3404,9 +3402,9 @@ begin
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterRepairEq');
   BuildMilitarySupportChoices;
 end;
-{ @end $5FC25C }
+{ @end $5EC904 }
 
-{ @routine $5FC444 IsMilitaryProtectedQuestItem }
+{ @routine $5ECAEC IsMilitaryProtectedQuestItem }
 function IsMilitaryProtectedQuestItem(Item: TItem): Boolean;
 var I: Integer; Quest: PQuest;
 begin
@@ -3420,9 +3418,9 @@ begin
           (Item as TUselessItem).ConfigBlockName then Result := True;
     end;
 end;
-{ @end $5FC444 }
+{ @end $5ECAEC }
 
-{ @routine $5FC584 TfTalk_ShowMilitaryRemains }
+{ @routine $5ECC2C TfTalk_ShowMilitaryRemains }
 procedure TfTalk.ShowMilitaryRemains(Action: Cardinal);
 var I, Count, Cost: Integer; Item: TEquipment;
 begin
@@ -3455,9 +3453,9 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.SellRemainsSellSome'), 0, SellIndividualMilitaryRemains, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerNo'), 0, DeclineMilitarySupport, 0);
 end;
-{ @end $5FC584 }
+{ @end $5ECC2C }
 
-{ @routine $5FCA0C DonateMilitaryResearchMaterial }
+{ @routine $5ED0B4 DonateMilitaryResearchMaterial }
 procedure DonateMilitaryResearchMaterial(Series: TDominatorSeries; Amount: Integer);
 var Other: TDominatorSeries; Count: Integer;
 begin
@@ -3475,9 +3473,9 @@ begin
           Inc(Galaxy.DominatorResearch[Other].Material, Amount div Count);
   end;
 end;
-{ @end $5FCA0C }
+{ @end $5ED0B4 }
 
-{ @routine $5FCAD0 TfTalk_SellAllMilitaryRemains }
+{ @routine $5ED178 TfTalk_SellAllMilitaryRemains }
 procedure TfTalk.SellAllMilitaryRemains(Action: Cardinal);
 var I, Cost: Integer; Item: TEquipment;
 begin
@@ -3499,9 +3497,9 @@ begin
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterSellRemains');
   BuildMilitarySupportChoices;
 end;
-{ @end $5FCAD0 }
+{ @end $5ED178 }
 
-{ @routine $5FCCB0 TfTalk_SellIndividualMilitaryRemains }
+{ @routine $5ED358 TfTalk_SellIndividualMilitaryRemains }
 procedure TfTalk.SellIndividualMilitaryRemains(Action: Cardinal);
 var I, Count, Cost: Integer; Item: TEquipment; Caption, BonusCaption: WideString;
 begin
@@ -3547,9 +3545,9 @@ begin
   else
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerNo'), 0, DeclineMilitarySupport, 0);
 end;
-{ @end $5FCCB0 }
+{ @end $5ED358 }
 
-{ @routine $5FD230 TfTalk_ShowMilitaryBuff }
+{ @routine $5ED8D8 TfTalk_ShowMilitaryBuff }
 procedure TfTalk.ShowMilitaryBuff(Action: Cardinal);
 var Cost: Integer; Caption: WideString;
 begin
@@ -3565,9 +3563,9 @@ begin
   else AddChoice('- ' + Caption, 0, ScriptDialogBlockCallback, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerNo'), 0, DeclineMilitarySupport, 0);
 end;
-{ @end $5FD230 }
+{ @end $5ED8D8 }
 
-{ @routine $5FD528 TfTalk_AcceptMilitaryBuff }
+{ @routine $5EDBD0 TfTalk_AcceptMilitaryBuff }
 procedure TfTalk.AcceptMilitaryBuff(Action: Cardinal);
 begin
   GetPlayer.ConsumeAvailableNodes(Action, nil);
@@ -3579,9 +3577,9 @@ begin
   GetPlayer.RefreshDerivedStats(True);
   BuildMilitarySupportChoices;
 end;
-{ @end $5FD528 }
+{ @end $5EDBD0 }
 
-{ @routine $5FD6D0 TfTalk_DiscussOldHull }
+{ @routine $5EDD78 TfTalk_DiscussOldHull }
 procedure TfTalk.DiscussOldHull(Action: Cardinal);
 begin
   case Action of
@@ -3643,9 +3641,9 @@ begin
       end;
   end;
 end;
-{ @end $5FD6D0 }
+{ @end $5EDD78 }
 
-{ @routine $5FE118 TfTalk_RunScriptRestartAnswer }
+{ @routine $5EE7C0 TfTalk_RunScriptRestartAnswer }
 procedure TfTalk.RunScriptRestartAnswer(Action: Cardinal);
 begin
   DialogText := '';
@@ -3653,13 +3651,13 @@ begin
   ScriptDialogIndex := -1;
   CodeMsgOut(False);
 end;
-{ @end $5FE118 }
+{ @end $5EE7C0 }
 
-{ @routine $5FE150 TfTalk_AddScriptRestartChoice }
+{ @routine $5EE7F8 TfTalk_AddScriptRestartChoice }
 procedure TfTalk.AddScriptRestartChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptRestartAnswer, 0);
 end;
-{ @end $5FE150 }
+{ @end $5EE7F8 }
 
 end.

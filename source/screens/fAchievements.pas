@@ -10,49 +10,50 @@ type
     Data: PAchievementData; // @offset $04
     Background: TImageGI; // @offset $08
   end;
-  TAchievementRows = array of TfAchievementsSlot;
 
   TfAchievements = class(TMessageLoopGI) // @size 0xD4
   public
     Rows: array of TfAchievementsSlot; // @offset $D0
-    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $79E550
-    function AppendRow(UnusedIndex: Integer): Integer; // @addr $79E690 @note "Ignores the argument and appends. The native insertion-shift loop is retained even though it has no iterations."
-    procedure BuildRow(Owner: TObjectGI); // @addr $79E990
-    procedure RefreshRowBackground(Index: Integer); // @addr $79EFF4
-    procedure BuildProgressBars(Owner: TObjectGI; MinValue, MaxValue, StoredValue, CurrentValue: Integer); // @addr $79F0E4
-
-    constructor Create; // @addr 0x0079E248
-    destructor Destroy; override; // @addr 0x0079E280
-    procedure OnOpen; override; // @addr 0x0079E448
-    procedure OnClose; override; // @addr 0x0079E4B4
-    procedure SelectMusic; override; // @addr 0x0079F0E0
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x0079E5F8
-    procedure InitializeLayout; override; // @addr 0x0079E2A8
-    procedure RebuildAchievementList; // @addr 0x0079E714
-    procedure CloseClicked(Sender: TObjectGI); // @addr 0x0079E520
+    procedure OnOpen; override; // @addr 0x0078EE94
+    procedure OnClose; override; // @addr 0x0078EF00
+    procedure SelectMusic; override; // @addr 0x0078FB2C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x0078F044
+    procedure InitializeLayout; override; // @addr 0x0078ECF4
+    constructor Create; // @addr 0x0078EC94
+    destructor Destroy; override; // @addr 0x0078ECCC
+    procedure CloseClicked(Sender: TObjectGI); // @addr 0x0078EF6C
+    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $78EF9C
+    function AppendRow(UnusedIndex: Integer): Integer; // @addr $78F0DC @note "Ignores the argument and appends. The native insertion-shift loop is retained even though it has no iterations."
+    procedure RebuildAchievementList; // @addr 0x0078F160
+    procedure BuildRow(Owner: TObjectGI); // @addr $78F3DC
+    procedure RefreshRowBackground(Index: Integer); // @addr $78FA40
+    procedure BuildProgressBars(Owner: TObjectGI; MinValue: Integer; MaxValue: Integer; StoredValue: Integer; CurrentValue: Integer); // @addr $78FB30
   end;
+
+{$IFDEF DECOMP_METADATA}
+type
+  TAchievementRows = array of TfAchievementsSlot;
+{$ENDIF}
 
 implementation
 
-uses Windows, Classes, SysUtils, Math, Achievements, EC_BlockPar, GI_GraphBuf, GI_GraphButton,
-  GI_Label, GI_Panel, GI_PanelScrollBar, GI_ScrollBar, GI_CountBar,
-  GR_Main, GR_GraphBuf, GlobalsV;
+uses GI_Main, Windows, Classes, SysUtils, Math, Achievements, EC_BlockPar, GI_GraphBuf, GI_GraphButton, GI_Label, GI_Panel, GI_PanelScrollBar, GI_ScrollBar, GI_CountBar, GR_Main, GR_GraphBuf, GlobalsV;
 
-{ @routine $79E248 TfAchievements_Create }
+{ @routine $78EC94 TfAchievements_Create }
 constructor TfAchievements.Create;
 begin
   inherited Create;
 end;
-{ @end $79E248 }
+{ @end $78EC94 }
 
-{ @routine $79E280 TfAchievements_Destroy }
+{ @routine $78ECCC TfAchievements_Destroy }
 destructor TfAchievements.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $79E280 }
+{ @end $78ECCC }
 
-{ @routine $79E2A8 TfAchievements_InitializeLayout }
+{ @routine $78ECF4 TfAchievements_InitializeLayout }
 procedure TfAchievements.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -69,9 +70,9 @@ begin
   GetByName('MainPanel').KeyDownCallback := KeyDown;
   (GetByName('ButClose') as TGraphButtonGI).UpCallback := CloseClicked;
 end;
-{ @end $79E2A8 }
+{ @end $78ECF4 }
 
-{ @routine $79E448 TfAchievements_OnOpen }
+{ @routine $78EE94 TfAchievements_OnOpen }
 procedure TfAchievements.OnOpen;
 begin
   inherited OnOpen;
@@ -80,9 +81,9 @@ begin
   (GetByName('BGBuf') as TGraphBufGI).BindExternalGraphBuf(AuxRenderBuffer);
   RebuildAchievementList;
 end;
-{ @end $79E448 }
+{ @end $78EE94 }
 
-{ @routine $79E4B4 TfAchievements_OnClose }
+{ @routine $78EF00 TfAchievements_OnClose }
 procedure TfAchievements.OnClose;
 var
   I: Integer;
@@ -92,18 +93,18 @@ begin
   if RequestedScreenId <> screen_arcade_battle then AuxRenderBuffer.Clear;
   inherited OnClose;
 end;
-{ @end $79E4B4 }
+{ @end $78EF00 }
 
-{ @routine $79E520 TfAchievements_CloseClicked }
+{ @routine $78EF6C TfAchievements_CloseClicked }
 procedure TfAchievements.CloseClicked(Sender: TObjectGI);
 begin
   AuxRenderBuffer.Clear;
   RequestedScreenId := AchievementsReturnScreenId;
   RequestClose(1);
 end;
-{ @end $79E520 }
+{ @end $78EF6C }
 
-{ @routine $79E550 TfAchievements_KeyDown }
+{ @routine $78EF9C TfAchievements_KeyDown }
 procedure TfAchievements.KeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if Key = VK_ESCAPE then CloseClicked(Sender)
@@ -119,9 +120,9 @@ begin
         VerticalScrollBar.SetPosition(VerticalScrollBar.Position + VerticalScrollBar.LargeChange);
 
 end;
-{ @end $79E550 }
+{ @end $78EF9C }
 
-{ @routine $79E5F8 TfAchievements_ProcessMouseWheel }
+{ @routine $78F044 TfAchievements_ProcessMouseWheel }
 procedure TfAchievements.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   with GetByName('PanelSlot') as TPanelScrollBarGI do
@@ -140,9 +141,9 @@ begin
     end;
   end;
 end;
-{ @end $79E5F8 }
+{ @end $78F044 }
 
-{ @routine $79E690 TfAchievements_AppendRow }
+{ @routine $78F0DC TfAchievements_AppendRow }
 function TfAchievements.AppendRow(UnusedIndex: Integer): Integer;
 var
   Index, I: Integer;
@@ -152,9 +153,9 @@ begin
   for I := High(Rows) downto Index + 1 do Rows[I] := Rows[I - 1];
   Result := Index;
 end;
-{ @end $79E690 }
+{ @end $78F0DC }
 
-{ @routine $79E714 TfAchievements_RebuildAchievementList }
+{ @routine $78F160 TfAchievements_RebuildAchievementList }
 procedure TfAchievements.RebuildAchievementList;
 var
   I, Y: Integer;
@@ -199,9 +200,9 @@ begin
   Panel.VerticalScrollBar.SetPosition(I);
   Panel.Invalidate;
 end;
-{ @end $79E714 }
+{ @end $78F160 }
 
-{ @routine $79E990 TfAchievements_BuildRow }
+{ @routine $78F3DC TfAchievements_BuildRow }
 procedure TfAchievements.BuildRow(Owner: TObjectGI);
 var
   Index: Integer;
@@ -280,9 +281,9 @@ begin
     SetActive(True);
   end;
 end;
-{ @end $79E990 }
+{ @end $78F3DC }
 
-{ @routine $79EFF4 TfAchievements_RefreshRowBackground }
+{ @routine $78FA40 TfAchievements_RefreshRowBackground }
 procedure TfAchievements.RefreshRowBackground(Index: Integer);
 begin
   if (Index >= 0) and (Index <= High(Rows)) then
@@ -290,15 +291,15 @@ begin
       if Rows[Index].Data.Achieved then SetImagePath('GI,Bm.FormAchievements.Slot.Active')
       else SetImagePath('GI,Bm.FormAchievements.Slot.Inactive');
 end;
-{ @end $79EFF4 }
+{ @end $78FA40 }
 
-{ @routine $79F0E0 TfAchievements_SelectMusic }
+{ @routine $78FB2C TfAchievements_SelectMusic }
 procedure TfAchievements.SelectMusic;
 begin
 end;
-{ @end $79F0E0 }
+{ @end $78FB2C }
 
-{ @routine $79F0E4 TfAchievements_BuildProgressBars }
+{ @routine $78FB30 TfAchievements_BuildProgressBars }
 procedure TfAchievements.BuildProgressBars(Owner: TObjectGI; MinValue, MaxValue, StoredValue, CurrentValue: Integer);
 var
   Bar: TCountBarGI;
@@ -333,6 +334,6 @@ begin
   Bar.UpdateLayout;
   Bar.Invalidate;
 end;
-{ @end $79F0E4 }
+{ @end $78FB30 }
 
 end.

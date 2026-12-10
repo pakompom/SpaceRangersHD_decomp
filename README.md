@@ -2,23 +2,23 @@
 
 *Космические рейнджеры HD: Революция*
 
-A decompilation project recovering the game’s Delphi source code. The recovered
+A decompilation project recovering the game's Delphi source code. The recovered
 source compiles to a **byte-for-byte identical** `Rangers.exe`.
 
 Both binaries report game version **2.1.2500** (file version `2.1.2500.0`).
 
 | Branch | Build | Distribution | Size (bytes) |
 | --- | --- | --- | ---: |
-| [`main`](https://github.com/pakompom/SpaceRangersHD_decomp/tree/main) | 2026-10-06 | Prerelease | 4,533,760 |
+| [`main`](https://github.com/pakompom/SpaceRangersHD_decomp/tree/main) | 2026-11-28 | Universe update | 4,534,784 |
 | [`build-2025-10-13`](https://github.com/pakompom/SpaceRangersHD_decomp/tree/build-2025-10-13) | 2025-10-13 | Steam/GOG release | 4,995,584 |
 
 <details>
 <summary>SHA-256 checksums</summary>
 
-Prerelease (2026-10-06):
+Universe update (2026-11-28):
 
 ```text
-e43a4b15503c705eebe2d8ce5778c2a2fb090db515a3fd86d319e5c5aa692ebf
+041e2e4eef742d75e7eb42b48757e6e537c630200976223b59151d88f3e81215
 ```
 
 Steam/GOG release (2025-10-13):
@@ -30,23 +30,31 @@ Steam/GOG release (2025-10-13):
 </details>
 
 **AI disclosure:** This decompilation project was carried out almost entirely by
-GPT-6 Astra in Codex, with some human steering.
+GPT-6 and GPT-6.2 Astra in Codex, with some human steering.
 
 Install the [prerequisites](docs/development.md#setup), then run:
 
 ```sh
-./decomp setup
-./decomp verify
+python3 setup/setup.py
+./pasmatch/pasmatch verify
 ```
 
-Setup downloads and prepares the Delphi toolchain. Verification checks the whole
-executable against the original SHA-256. Game data comes from your installed game.
+[pasmatch](https://github.com/pakompom/pasmatch) is pinned as a submodule.
+Clone with `--recurse-submodules`, or run `git submodule update --init` before
+setup. Setup prepares Delphi and builds the CLI; verification checks the complete
+executable against the original SHA-256.
 
 [Development and progress reports](docs/development.md) ·
-[Pascal annotations](docs/declarations.md)
+[Pascal annotations](https://github.com/pakompom/pasmatch/blob/main/docs/declarations.md)
+
+For IDA users, a [single-file import](docs/development.md#standalone-import-no-project-toolchain)
+provides the full declaration sync without installing the project toolchain.
 
 See also:
 
+- [pasmatch](https://github.com/pakompom/pasmatch) - the shared Pascal compilation and matching tools.
+- [Cossacks3_decomp](https://github.com/pakompom/Cossacks3_decomp) - recovered Delphi and Free Pascal source for Cossacks 3.
+- [SpaceRangers1_decomp](https://github.com/pakompom/SpaceRangers1_decomp) - the companion decompilation of Space Rangers 1.
 - [okgf](https://github.com/pakompom/okgf) - a portable C reimplementation of
   the game's `okgf.dll`, useful for ports to other platforms.
 - [MatrixGame](https://github.com/twoweeks/MatrixGame) - the published source

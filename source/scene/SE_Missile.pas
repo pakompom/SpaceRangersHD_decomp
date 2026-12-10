@@ -11,33 +11,32 @@ type
     ImageScale: Single; // @offset $50
     Image: TRotateImage5GI; // @offset $54
     AnimationTimer: PSpaceTimerSE; // @offset $58
-
-    destructor Destroy; override; // @addr $5CCCB0
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $5CCCD8 @slot $04 @note "Native diagnostic name: TMissileSE.Connect."
-    procedure DetachFromSpace; override; // @addr $5CD2C8
-    procedure SetPosition(APosition: TPointF); override; // @addr $5CD30C
-    function GetAngle: Byte; override; // @addr $5CD360
-    procedure SetAngle(Value: Byte); override; // @addr $5CD368
-    function HitTestCursor: Boolean; override; // @addr $5CD388
-    procedure AdvanceAnimationTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr $5CD3BC
-    procedure DrawMap; override; // @addr $5CD4B4
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $5CD574
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $5CD608 @note "Native empty override."
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $5CD60C @note "Native empty override."
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $5BD380 @slot $04 @note "Native diagnostic name: TMissileSE.Connect."
+    procedure DetachFromSpace; override; // @addr $5BD970
+    procedure SetPosition(APosition: TPointF); override; // @addr $5BD9B4
+    function GetAngle: Byte; override; // @addr $5BDA08
+    procedure SetAngle(Value: Byte); override; // @addr $5BDA10
+    function HitTestCursor: Boolean; override; // @addr $5BDA30
+    procedure DrawMap; override; // @addr $5BDB5C
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $5BDC1C
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $5BDCB0 @note "Native empty override."
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $5BDCB4 @note "Native empty override."
+    destructor Destroy; override; // @addr $5BD358
+    procedure AdvanceAnimationTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr $5BDA64
   end;
 
 implementation
 
-uses SysUtils, Types, EC_Str, Globals, GR_Main, SE_Process;
+uses aMyFunction, SysUtils, Types, EC_Str, Globals, GR_Main, SE_Process;
 
-{ @routine $5CCCB0 TMissileSE_Destroy }
+{ @routine $5BD358 TMissileSE_Destroy }
 destructor TMissileSE.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $5CCCB0 }
+{ @end $5BD358 }
 
-{ @routine $5CCCD8 TMissileSE_AttachToSpace }
+{ @routine $5BD380 TMissileSE_AttachToSpace }
 procedure TMissileSE.AttachToSpace(ASpace: TSpaceSE);
 var
   Stage: Integer;
@@ -79,9 +78,9 @@ begin
     end;
   end;
 end;
-{ @end $5CCCD8 }
+{ @end $5BD380 }
 
-{ @routine $5CD2C8 TMissileSE_DetachFromSpace }
+{ @routine $5BD970 TMissileSE_DetachFromSpace }
 procedure TMissileSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -95,41 +94,41 @@ begin
   Image := nil;
   inherited DetachFromSpace;
 end;
-{ @end $5CD2C8 }
+{ @end $5BD970 }
 
-{ @routine $5CD30C TMissileSE_SetPosition }
+{ @routine $5BD9B4 TMissileSE_SetPosition }
 procedure TMissileSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
   if IsAttachedToSpace then
     Image.Pos := Classes.Point(Trunc(APosition.X), Trunc(APosition.Y));
 end;
-{ @end $5CD30C }
+{ @end $5BD9B4 }
 
-{ @routine $5CD360 TMissileSE_GetAngle }
+{ @routine $5BDA08 TMissileSE_GetAngle }
 function TMissileSE.GetAngle: Byte;
 begin
   Result := Angle;
 end;
-{ @end $5CD360 }
+{ @end $5BDA08 }
 
-{ @routine $5CD368 TMissileSE_SetAngle }
+{ @routine $5BDA10 TMissileSE_SetAngle }
 procedure TMissileSE.SetAngle(Value: Byte);
 begin
   Angle := Value;
   if IsAttachedToSpace then Image.SetAngle(Angle);
 end;
-{ @end $5CD368 }
+{ @end $5BDA10 }
 
-{ @routine $5CD388 TMissileSE_HitTestCursor }
+{ @routine $5BDA30 TMissileSE_HitTestCursor }
 function TMissileSE.HitTestCursor: Boolean;
 begin
   if not IsAttachedToSpace then Result := False
   else Result := Image.HitTestPixel(Image.MessageLoop.GetCursorPoint);
 end;
-{ @end $5CD388 }
+{ @end $5BDA30 }
 
-{ @routine $5CD3BC TMissileSE_AdvanceAnimationTimer }
+{ @routine $5BDA64 TMissileSE_AdvanceAnimationTimer }
 procedure TMissileSE.AdvanceAnimationTimer(Timer: PSpaceTimerSE; UserData: Integer);
 var
   Bounds: PRect;
@@ -145,9 +144,9 @@ begin
       if Integer(GetFrameCount) <= Integer(FrameIndex) then Self.Image.SetFrameIndex(0);
   end;
 end;
-{ @end $5CD3BC }
+{ @end $5BDA64 }
 
-{ @routine $5CD4B4 TMissileSE_DrawMap }
+{ @routine $5BDB5C TMissileSE_DrawMap }
 procedure TMissileSE.DrawMap;
 var
   CurrentProcess: TProcessSE;
@@ -163,9 +162,9 @@ begin
         RenderScratchBuffer.SetPixel16(X, Y, CurrentPixelFormat.PackRgbBytes(0, 255, 0));
     end;
 end;
-{ @end $5CD4B4 }
+{ @end $5BDB5C }
 
-{ @routine $5CD574 TMissileSE_LoadTemplate }
+{ @routine $5BDC1C TMissileSE_LoadTemplate }
 procedure TMissileSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
@@ -174,18 +173,18 @@ begin
     ImageScale := ExtractDecimalToSingleW(Block.GetParam('Scale'))
   else ImageScale := 1.0;
 end;
-{ @end $5CD574 }
+{ @end $5BDC1C }
 
-{ @routine $5CD608 TMissileSE_ApplyConfig }
+{ @routine $5BDCB0 TMissileSE_ApplyConfig }
 procedure TMissileSE.ApplyConfig(Block: TBlockParEC);
 begin
 end;
-{ @end $5CD608 }
+{ @end $5BDCB0 }
 
-{ @routine $5CD60C TMissileSE_QueueImageLoad }
+{ @routine $5BDCB4 TMissileSE_QueueImageLoad }
 procedure TMissileSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
 end;
-{ @end $5CD60C }
+{ @end $5BDCB4 }
 
 end.

@@ -10,20 +10,19 @@ type
     NormalPlanet: TPlanetGI; // @offset 0x140
     HoverPlanet: TPlanetGI; // @offset 0x144
     TextLabel: TLabelGI; // @offset 0x148
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004ABAEC
-    destructor Destroy; override; // @addr 0x004ABBA4
-    procedure Clear; override; // @addr 0x004ABBEC @note "The native implementation is empty; it does not reset panel or child state."
-    procedure OnMouseEnter; override; // @addr 0x004ABBF0
-    procedure OnMouseLeave; override; // @addr 0x004ABC18
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr 0x004ABC40
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004ABC74
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004ABC7C
+    procedure Clear; override; // @addr 0x0049C27C @note "The native implementation is empty; it does not reset panel or child state."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0049C304
+    procedure OnMouseEnter; override; // @addr 0x0049C280
+    procedure OnMouseLeave; override; // @addr 0x0049C2A8
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr 0x0049C2D0
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0049C30C
+    constructor Create(Owner: TObjectGI); // @addr 0x0049C17C
+    destructor Destroy; override; // @addr 0x0049C234
   end;
 
 implementation
 
-{ @routine $4ABAEC TPlanetButtonGI_Create }
+{ @routine $49C17C TPlanetButtonGI_Create }
 constructor TPlanetButtonGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -35,9 +34,9 @@ begin
   TextLabel := TLabelGI.Create(Self);
   TextLabel.SetDepth(1);
 end;
-{ @end $4ABAEC }
+{ @end $49C17C }
 
-{ @routine $4ABBA4 TPlanetButtonGI_Destroy }
+{ @routine $49C234 TPlanetButtonGI_Destroy }
 destructor TPlanetButtonGI.Destroy;
 begin
   NormalPlanet.Free;
@@ -45,49 +44,49 @@ begin
   TextLabel.Free;
   inherited Destroy;
 end;
-{ @end $4ABBA4 }
+{ @end $49C234 }
 
-{ @routine $4ABBEC TPlanetButtonGI_Clear }
+{ @routine $49C27C TPlanetButtonGI_Clear }
 procedure TPlanetButtonGI.Clear;
 begin
 
 end;
-{ @end $4ABBEC }
+{ @end $49C27C }
 
-{ @routine $4ABBF0 TPlanetButtonGI_OnMouseEnter }
+{ @routine $49C280 TPlanetButtonGI_OnMouseEnter }
 procedure TPlanetButtonGI.OnMouseEnter;
 begin
   inherited OnMouseEnter;
   NormalPlanet.IsActive := False;
   HoverPlanet.IsActive := True;
 end;
-{ @end $4ABBF0 }
+{ @end $49C280 }
 
-{ @routine $4ABC18 TPlanetButtonGI_OnMouseLeave }
+{ @routine $49C2A8 TPlanetButtonGI_OnMouseLeave }
 procedure TPlanetButtonGI.OnMouseLeave;
 begin
   inherited OnMouseLeave;
   NormalPlanet.IsActive := True;
   HoverPlanet.IsActive := False;
 end;
-{ @end $4ABC18 }
+{ @end $49C2A8 }
 
-{ @routine $4ABC40 TPlanetButtonGI_ProcessLeftButtonDown }
+{ @routine $49C2D0 TPlanetButtonGI_ProcessLeftButtonDown }
 procedure TPlanetButtonGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonDown(KeyState, Point);
   DispatchNamedEvent(control_event_button_down, Point.X, Point.Y);
 end;
-{ @end $4ABC40 }
+{ @end $49C2D0 }
 
-{ @routine $4ABC74 TPlanetButtonGI_LoadFromConfigPath }
+{ @routine $49C304 TPlanetButtonGI_LoadFromConfigPath }
 procedure TPlanetButtonGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
 end;
-{ @end $4ABC74 }
+{ @end $49C304 }
 
-{ @routine $4ABC7C TPlanetButtonGI_LoadFromBlock }
+{ @routine $49C30C TPlanetButtonGI_LoadFromBlock }
 procedure TPlanetButtonGI.LoadFromBlock(Block: TBlockParEC);
 begin
   TextLabel.IsActive := False;
@@ -103,6 +102,6 @@ begin
     TextLabel.ObjectSize := ClientSize;
   end;
 end;
-{ @end $4ABC7C }
+{ @end $49C30C }
 
 end.

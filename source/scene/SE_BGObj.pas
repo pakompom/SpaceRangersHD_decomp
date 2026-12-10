@@ -11,17 +11,17 @@ type
     ImagePath: WideString; // @offset $4C
     Radius: Single; // @offset $50 Loaded but not used by this scene unit.
     Image: TImageGI; // @offset $54
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $780E38
-    procedure DetachFromSpace; override; // @addr $780EBC
-    procedure SetPosition(APosition: TPointF); override; // @addr $780EE8
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $780F2C
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $780FDC
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7716D8
+    procedure DetachFromSpace; override; // @addr $77175C
+    procedure SetPosition(APosition: TPointF); override; // @addr $771788
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7717CC
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $77187C
   end;
 
 implementation
 
 uses EC_Str, GI_Main;
-{ @routine $780E38 TBGObjSE_AttachToSpace }
+{ @routine $7716D8 TBGObjSE_AttachToSpace }
 procedure TBGObjSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if IsAttachedToSpace then Exit;
@@ -33,9 +33,9 @@ begin
   Image.ImageSourcePath := ImagePath;
   Image.ObjectSize := Image.GetContentSize;
 end;
-{ @end $780E38 }
+{ @end $7716D8 }
 
-{ @routine $780EBC TBGObjSE_DetachFromSpace }
+{ @routine $77175C TBGObjSE_DetachFromSpace }
 procedure TBGObjSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -43,26 +43,26 @@ begin
   Image := nil;
   inherited DetachFromSpace;
 end;
-{ @end $780EBC }
+{ @end $77175C }
 
-{ @routine $780EE8 TBGObjSE_SetPosition }
+{ @routine $771788 TBGObjSE_SetPosition }
 procedure TBGObjSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
   if IsAttachedToSpace then Image.Pos := TruncatePointF(APosition);
 end;
-{ @end $780EE8 }
+{ @end $771788 }
 
-{ @routine $780F2C TBGObjSE_LoadTemplate }
+{ @routine $7717CC TBGObjSE_LoadTemplate }
 procedure TBGObjSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
   ImagePath := Block.GetParam('Image');
   Radius := ExtractDigitsToIntW(Block.GetParam('Radius'));
 end;
-{ @end $780F2C }
+{ @end $7717CC }
 
-{ @routine $780FDC TBGObjSE_QueueImageLoad }
+{ @routine $77187C TBGObjSE_QueueImageLoad }
 procedure TBGObjSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
   with TImageGI.Create(Owner) do
@@ -72,6 +72,6 @@ begin
     Free;
   end;
 end;
-{ @end $780FDC }
+{ @end $77187C }
 
 end.

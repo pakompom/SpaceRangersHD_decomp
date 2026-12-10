@@ -2,13 +2,14 @@ unit aTranclucator;
 
 interface
 
-uses EC_Buf, aGalaxy, aGalaxyStruct, aPlanet, aShip;
+uses aConst, EC_Buf, aGalaxy, aGalaxyStruct, aPlanet, aShip;
 
 type
   TTranclucatorCollectionKind = (
     collect_other = 0, collect_artefacts = 1, collect_micromodules = 2, collect_equipment = 3,
     collect_misc_items = 4, collect_goods = 5, collect_stackables = 6
   ); // @size 0x1
+  {$Z4}
   TTranclucatorStorageKind = (storage_planet = 1, storage_station = 2); // @size 0x4
 
   TTranclucator = class(TShip) // @size 0x4EC
@@ -22,77 +23,73 @@ type
     StoreOnLanding: Boolean; // @offset 0x4DF  Script.LandStorage; also applies when docked to a station.
     CollectionPermissions: array[TTranclucatorCollectionKind] of Boolean; // @offset $4E0 Script.SeekPermitNone through SeekPermitNode.
     StoragePermissions: array[TTranclucatorStorageKind] of Boolean; // @offset $4E7 Planet and station storage switches.
-
-    procedure StoreUnequippedCargoAt(Location: TObject); // @addr $5B9468
-    function UnloadCargoForPlayerOwner: Boolean; // @addr $5B9598
-    function TryLandForStorage: Boolean; // @addr $5B962C
-    function ConvertToStoredArtefact: Boolean; // @addr $5B97DC
-    procedure UpdateFreeFlightOrder; // @addr $5B998C
-    procedure EquipEssentialInventory; // @addr $5B9CE4
-    procedure Init(AOwnerShip: TShip; Faction: TOwnerId; BasicEquipment: Boolean); // @addr $5B8424
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $5B887C @slot 0x00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $5B89E8 @slot 0x04
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $5B8B7C @slot 0x08
-    procedure ClearObjectReferences; override; // @addr $5B8BB0 @slot 0x0C
-    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $5B9218 @slot 0x30
-    function GetHomeStar: TStar; override; // @addr $5B9220 @slot 0x34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5B9224 @slot 0x3C
-    procedure RepairBrokenEquipmentAtLocation; override; // @addr $5B928C @slot 0x60
-    procedure BuildReachablePlanetQueue; override; // @addr $5B9A6C @slot 0x64
-    procedure SelectEnemyShipInStar; override; // @addr $5BA2CC @slot 0x6C
-    procedure EngageEnemyShip; override; // @addr $5BA2D8 @slot 0x70
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $5BA2DC @slot 0x80
-    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $5BA2F0 @slot 0x74
-    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $5BA2F4 @slot 0x78
-    procedure ReactToAttack(Attacker: TShip); override; // @addr $5BA2F8 @slot 0x7C
-    function RecomputeFearState: Boolean; override; // @addr $5BA334 @slot 0x84
-    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $5BA338 @slot 0x88
-    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $5BA33C @slot 0x8C
-    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $5BA348 @slot 0x90
-    procedure ProcessCombatDialogue; override; // @addr $5BA354 @slot 0xA0
-    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $5BA358 @slot 0xA4
-    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $5BA35C @slot 0xA8
-    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $5BA3A8 @slot 0xAC
-    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $5BA3EC @slot 0xB0
-    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $5BA438 @slot 0xB4
-    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5BA4FC @slot 0xB8
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5BA540 @slot 0xBC
-    procedure RefreshCurrentStanding; override; // @addr $5BA584 @slot 0xC4
-    procedure AssignWeaponTargetsInStar; override; // @addr $5B9E14 @slot 0x20
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $5BA66C @slot 0x54
-
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x005B921C @slot 0x38 @note "Always career_warrior."
-    function GetName: WideString; override; // @addr 0x005B9004 @slot 0x24
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x005B9024 @slot 0x28
-
-    procedure NextDayLogic; override; // @addr 0x005B8C14 @slot 0x1C
-    function TryCollectPreferredFloatingLoot(MaxTravelDays: Integer): Boolean; // @addr 0x005B9A74 @note "Returns whether a move order is active; nearby pickups can be queued even when the result is false."
-
-    procedure NextDay; override; // @addr 0x005B8BC0 @slot 0x18
-    constructor Create; // @addr 0x005B8214
-    destructor Destroy; override; // @addr 0x005B8270
-    procedure ClearCollectionPermissions; // @addr 0x005B8298
-    procedure SetCollectionPermission(Kind: TTranclucatorCollectionKind; Enabled: Boolean); // @addr 0x005B82AC
-    function GetCollectionPermission(Kind: TTranclucatorCollectionKind): Boolean; // @addr 0x005B82B8
-    procedure ResetStoragePermissions; // @addr 0x005B82C4 @note "Enables planets and disables stations."
-    procedure SetStoragePermission(Kind: TTranclucatorStorageKind; Enabled: Boolean); // @addr 0x005B82E4
-    function GetStoragePermission(Kind: TTranclucatorStorageKind): Boolean; // @addr 0x005B82FC @note "Unknown kinds return false."
-    procedure TransferUnequippedCargo(Destination: TShip); // @addr 0x005B935C @note "Moves unequipped inventory and artefacts plus all goods; refreshes Self and the destination player's storage bubbles."
-    function CanFollowOwnerInCurrentStar: Boolean; // @addr 0x005B922C @note "Checks FollowOwner, owner presence, shared star and owner hyperspace state; does not require docking."
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x005B9228 @slot 0x40
-    procedure RefuelAtLocation; override; // @addr 0x005B9264 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x005B9A70 @slot 0x68
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $5A8F24 @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $5A9090 @slot 0x04
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $5A9224 @slot 0x08
+    procedure ClearObjectReferences; override; // @addr $5A9258 @slot 0x0C
+    procedure NextDay; override; // @addr 0x005A9268 @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x005A92BC @slot 0x1C
+    procedure AssignWeaponTargetsInStar; override; // @addr $5AA4BC @slot 0x20
+    function GetName: WideString; override; // @addr 0x005A96AC @slot 0x24
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x005A96CC @slot 0x28
+    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $5A98C0 @slot 0x30
+    function GetHomeStar: TStar; override; // @addr $5A98C8 @slot 0x34
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x005A98C4 @slot 0x38 @note "Always career_warrior."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5A98CC @slot 0x3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x005A98D0 @slot 0x40
+    procedure RefuelAtLocation; override; // @addr 0x005A990C @slot 0x48 @note "Fills installed fuel tanks without charging Money."
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $5AAD14 @slot 0x54
+    procedure RepairBrokenEquipmentAtLocation; override; // @addr $5A9934 @slot 0x60
+    procedure BuildReachablePlanetQueue; override; // @addr $5AA114 @slot 0x64
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x005AA118 @slot 0x68
+    procedure SelectEnemyShipInStar; override; // @addr $5AA974 @slot 0x6C
+    procedure EngageEnemyShip; override; // @addr $5AA980 @slot 0x70
+    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $5AA998 @slot 0x74
+    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $5AA99C @slot 0x78
+    procedure ReactToAttack(Attacker: TShip); override; // @addr $5AA9A0 @slot 0x7C
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $5AA984 @slot 0x80
+    function RecomputeFearState: Boolean; override; // @addr $5AA9DC @slot 0x84
+    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $5AA9E0 @slot 0x88
+    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $5AA9E4 @slot 0x8C
+    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $5AA9F0 @slot 0x90
+    procedure ProcessCombatDialogue; override; // @addr $5AA9FC @slot 0xA0
+    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $5AAA00 @slot 0xA4
+    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $5AAA04 @slot 0xA8
+    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $5AAA50 @slot 0xAC
+    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $5AAA94 @slot 0xB0
+    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $5AAAE0 @slot 0xB4
+    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5AABA4 @slot 0xB8
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5AABE8 @slot 0xBC
+    procedure RefreshCurrentStanding; override; // @addr $5AAC2C @slot 0xC4
+    constructor Create; // @addr 0x005A88BC
+    destructor Destroy; override; // @addr 0x005A8918
+    procedure ClearCollectionPermissions; // @addr 0x005A8940
+    procedure SetCollectionPermission(Kind: TTranclucatorCollectionKind; Enabled: Boolean); // @addr 0x005A8954
+    function GetCollectionPermission(Kind: TTranclucatorCollectionKind): Boolean; // @addr 0x005A8960
+    procedure ResetStoragePermissions; // @addr 0x005A896C @note "Enables planets and disables stations."
+    procedure SetStoragePermission(Kind: TTranclucatorStorageKind; Enabled: Boolean); // @addr 0x005A898C
+    function GetStoragePermission(Kind: TTranclucatorStorageKind): Boolean; // @addr 0x005A89A4 @note "Unknown kinds return false."
+    procedure Init(AOwnerShip: TShip; Faction: TOwnerId; BasicEquipment: Boolean); // @addr $5A8ACC
+    function CanFollowOwnerInCurrentStar: Boolean; // @addr 0x005A98D4 @note "Checks FollowOwner, owner presence, shared star and owner hyperspace state; does not require docking."
+    procedure TransferUnequippedCargo(Destination: TShip); // @addr 0x005A9A04 @note "Moves unequipped inventory and artefacts plus all goods; refreshes Self and the destination player's storage bubbles."
+    procedure StoreUnequippedCargoAt(Location: TObject); // @addr $5A9B10
+    function UnloadCargoForPlayerOwner: Boolean; // @addr $5A9C40
+    function TryLandForStorage: Boolean; // @addr $5A9CD4
+    function ConvertToStoredArtefact: Boolean; // @addr $5A9E84
+    procedure UpdateFreeFlightOrder; // @addr $5AA034
+    function TryCollectPreferredFloatingLoot(MaxTravelDays: Integer): Boolean; // @addr 0x005AA11C @note "Returns whether a move order is active; nearby pickups can be queued even when the result is false."
+    procedure EquipEssentialInventory; // @addr $5AA38C
   end;
 
 var
-  TranclucatorSkillBonusWeights: array[bonus_accuracy..bonus_leadership] of Integer = (100, 100, 80, 80, 60, 60); // @addr $80F520
-  TranclucatorSlotBonusWeights: array[bonus_radar_slots..bonus_afterburner_slots] of Integer = (100, 100, 200, 100, 200, 75, 10, 30); // @addr $80F538 @indexrefs "0x005BAA01,0x005BAA3B,0x005BAA72,0x005BAA9E,0x005BAAF0,0x005BAB27,0x005BAB53,0x005BAB7D,0x005BABB2,0x005BABDE,0x005BAC08,0x005BAC3D,0x005BAC69,0x005BAC93,0x005BACC8,0x005BAD0D,0x005BAD3B,0x005BADAC,0x005BADFF,0x005BAE2D,0x005BAE90,0x005BAEBB"
+  TranclucatorSkillBonusWeights: array[bonus_accuracy..bonus_leadership] of Integer = (100, 100, 80, 80, 60, 60); // @addr $80F4F0
+  TranclucatorSlotBonusWeights: array[bonus_radar_slots..bonus_afterburner_slots] of Integer = (100, 100, 200, 100, 200, 75, 10, 30); // @addr $80F508 @indexrefs "0x005AB0A9,0x005AB0E3,0x005AB11A,0x005AB146,0x005AB198,0x005AB1CF,0x005AB1FB,0x005AB225,0x005AB25A,0x005AB286,0x005AB2B0,0x005AB2E5,0x005AB311,0x005AB33B,0x005AB370,0x005AB3B5,0x005AB3E3,0x005AB454,0x005AB4A7,0x005AB4D5,0x005AB538,0x005AB563"
 
 implementation
 
-uses Classes, SysUtils, Math, GR_Main, GlobalsV, aConst, aMyFunction, aItem, aPlayer, aRuins, aScript, aAsteroid;
+uses EC_Struct, Classes, SysUtils, Math, GR_Main, GlobalsV, aMyFunction, aItem, aPlayer, aRuins, aScript, aAsteroid;
 
-{ @routine $5B8214 TTranclucator_Create }
+{ @routine $5A88BC TTranclucator_Create }
 constructor TTranclucator.Create;
 begin
   inherited Create;
@@ -102,48 +99,48 @@ begin
   StoreOnLanding := False;
   ArtefactSize := 0;
 end;
-{ @end $5B8214 }
+{ @end $5A88BC }
 
-{ @routine $5B8270 TTranclucator_Destroy }
+{ @routine $5A8918 TTranclucator_Destroy }
 destructor TTranclucator.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $5B8270 }
+{ @end $5A8918 }
 
-{ @routine $5B8298 TTranclucator_ClearCollectionPermissions }
+{ @routine $5A8940 TTranclucator_ClearCollectionPermissions }
 procedure TTranclucator.ClearCollectionPermissions;
 var Kind: TTranclucatorCollectionKind;
 begin
   for Kind := Low(TTranclucatorCollectionKind) to High(TTranclucatorCollectionKind) do
     CollectionPermissions[Kind] := False;
 end;
-{ @end $5B8298 }
+{ @end $5A8940 }
 
-{ @routine $5B82AC TTranclucator_SetCollectionPermission }
+{ @routine $5A8954 TTranclucator_SetCollectionPermission }
 procedure TTranclucator.SetCollectionPermission(Kind: TTranclucatorCollectionKind; Enabled: Boolean);
 begin
   CollectionPermissions[Kind] := Enabled;
 end;
-{ @end $5B82AC }
+{ @end $5A8954 }
 
-{ @routine $5B82B8 TTranclucator_GetCollectionPermission }
+{ @routine $5A8960 TTranclucator_GetCollectionPermission }
 function TTranclucator.GetCollectionPermission(Kind: TTranclucatorCollectionKind): Boolean;
 begin
   Result := CollectionPermissions[Kind];
 end;
-{ @end $5B82B8 }
+{ @end $5A8960 }
 
-{ @routine $5B82C4 TTranclucator_ResetStoragePermissions }
+{ @routine $5A896C TTranclucator_ResetStoragePermissions }
 procedure TTranclucator.ResetStoragePermissions;
 var Kind: TTranclucatorStorageKind;
 begin
   for Kind := Low(TTranclucatorStorageKind) to High(TTranclucatorStorageKind) do StoragePermissions[Kind] := False;
   SetStoragePermission(storage_planet, True);
 end;
-{ @end $5B82C4 }
+{ @end $5A896C }
 
-{ @routine $5B82E4 TTranclucator_SetStoragePermission }
+{ @routine $5A898C TTranclucator_SetStoragePermission }
 procedure TTranclucator.SetStoragePermission(Kind: TTranclucatorStorageKind; Enabled: Boolean);
 begin
   case Kind of
@@ -151,9 +148,9 @@ begin
     storage_station: StoragePermissions[storage_station] := Enabled;
   end;
 end;
-{ @end $5B82E4 }
+{ @end $5A898C }
 
-{ @routine $5B82FC TTranclucator_GetStoragePermission }
+{ @routine $5A89A4 TTranclucator_GetStoragePermission }
 function TTranclucator.GetStoragePermission(Kind: TTranclucatorStorageKind): Boolean;
 begin
   Result := False;
@@ -162,28 +159,28 @@ begin
     storage_station: Result := StoragePermissions[storage_station];
   end;
 end;
-{ @end $5B82FC }
+{ @end $5A89A4 }
 
-{ @routine $5B8424 TTranclucator_Init }
+{ @routine $5A8ACC TTranclucator_Init }
 procedure TTranclucator.Init(AOwnerShip: TShip; Faction: TOwnerId; BasicEquipment: Boolean);
 var
   WeaponType: TItemType;
   MaximumHullSize: Integer;
 
-  // @nested $5B831C RandomHullLevel
-  function RandomHullLevel: Integer; // @addr $5B831C @calls "0x005B8617"
+  // @nested $5A89C4 RandomHullLevel
+  function RandomHullLevel: Integer; // @addr $5A89C4 @calls "0x005A8CBF"
   begin
     Result := NextRandomIntRange(1, Round(RemapClamped(Galaxy.TechLevel, 3, 8, 1, 8)), RandomState);
   end;
 
-  // @nested $5B837C RandomEquipmentLevel
-  function RandomEquipmentLevel: Integer; // @addr $5B837C @calls "0x005B862F,0x005B866B,0x005B8692,0x005B86B9"
+  // @nested $5A8A24 RandomEquipmentLevel
+  function RandomEquipmentLevel: Integer; // @addr $5A8A24 @calls "0x005A8CD7,0x005A8D13,0x005A8D3A,0x005A8D61"
   begin
     Result := NextRandomIntRange(1, Round(RemapClamped(Galaxy.TechLevel, 3, 8, 1, 4)), RandomState);
   end;
 
-  // @nested $5B83DC RandomEquipmentSize
-  function RandomEquipmentSize(BaseSize: Integer): Integer; // @addr $5B83DC @calls "0x005B853E,0x005B8589,0x005B863E,0x005B867A,0x005B86A1,0x005B86C8,0x005B8712"
+  // @nested $5A8A84 RandomEquipmentSize
+  function RandomEquipmentSize(BaseSize: Integer): Integer; // @addr $5A8A84 @calls "0x005A8BE6,0x005A8C31,0x005A8CE6,0x005A8D22,0x005A8D49,0x005A8D70,0x005A8DBA"
   begin
     Result := NextRandomIntRange(Round(BaseSize * EquipmentSizeFactors[3]),
       Round(BaseSize * EquipmentSizeFactors[4]), RandomState);
@@ -239,9 +236,9 @@ begin
   RefreshDerivedStats(True);
   RefreshCurrentStanding;
 end;
-{ @end $5B8424 }
+{ @end $5A8ACC }
 
-{ @routine $5B887C TTranclucator_SaveToBuffer }
+{ @routine $5A8F24 TTranclucator_SaveToBuffer }
 procedure TTranclucator.SaveToBuffer(Buffer: TBufEC);
 var Kind: TTranclucatorCollectionKind;
     StorageKind: TTranclucatorStorageKind;
@@ -263,17 +260,17 @@ begin
   for StorageKind := Low(TTranclucatorStorageKind) to High(TTranclucatorStorageKind) do Buffer.AddBoolean(StoragePermissions[StorageKind]);
   Buffer.AddBoolean(StoreOnLanding);
 end;
-{ @end $5B887C }
+{ @end $5A8F24 }
 
-{ @routine $5B89E8 TTranclucator_LoadFromBuffer }
+{ @routine $5A9090 TTranclucator_LoadFromBuffer }
 procedure TTranclucator.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 var
   I, OldItemCount: Integer;
   Kind: TTranclucatorCollectionKind;
   StorageKind: TTranclucatorStorageKind;
 
-  // @nested $5B8958 ReadOldPermission
-  procedure ReadOldPermission(ItemType: TItemType); // @addr $5B8958 @calls "0x005B8B21"
+  // @nested $5A9000 ReadOldPermission
+  procedure ReadOldPermission(ItemType: TItemType); // @addr $5A9000 @calls "0x005A91C9"
   var Enabled: Boolean;
   begin
     Enabled := Buffer.GetBoolean;
@@ -311,25 +308,25 @@ begin
   for StorageKind := Low(TTranclucatorStorageKind) to High(TTranclucatorStorageKind) do StoragePermissions[StorageKind] := Buffer.GetBoolean;
   StoreOnLanding := Buffer.GetBoolean;
 end;
-{ @end $5B89E8 }
+{ @end $5A9090 }
 
-{ @routine $5B8B7C TTranclucator_ResolveLoadedReferences }
+{ @routine $5A9224 TTranclucator_ResolveLoadedReferences }
 procedure TTranclucator.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
   OwnerShip := Galaxy.IdToShip(Integer(OwnerShip), True) as TShip;
   inherited ResolveLoadedReferences(Galaxy);
 end;
-{ @end $5B8B7C }
+{ @end $5A9224 }
 
-{ @routine $5B8BB0 TTranclucator_ClearObjectReferences }
+{ @routine $5A9258 TTranclucator_ClearObjectReferences }
 procedure TTranclucator.ClearObjectReferences;
 begin
   OwnerShip := nil;
   inherited ClearObjectReferences;
 end;
-{ @end $5B8BB0 }
+{ @end $5A9258 }
 
-{ @routine $5B8BC0 TTranclucator_NextDay }
+{ @routine $5A9268 TTranclucator_NextDay }
 procedure TTranclucator.NextDay;
 begin
   inherited NextDay;
@@ -341,9 +338,9 @@ begin
   NextDayLogic;
   if (ScriptShip <> nil) and not HasScriptControl then ScriptNextDay;
 end;
-{ @end $5B8BC0 }
+{ @end $5A9268 }
 
-{ @routine $5B8C14 TTranclucator_NextDayLogic }
+{ @routine $5A92BC TTranclucator_NextDayLogic }
 procedure TTranclucator.NextDayLogic;
 var Stage: Integer;
 begin
@@ -410,16 +407,16 @@ begin
     end;
   end;
 end;
-{ @end $5B8C14 }
+{ @end $5A92BC }
 
-{ @routine $5B9004 TTranclucator_GetName }
+{ @routine $5A96AC TTranclucator_GetName }
 function TTranclucator.GetName: WideString;
 begin
   Result := GetFullName(' ');
 end;
-{ @end $5B9004 }
+{ @end $5A96AC }
 
-{ @routine $5B9024 TTranclucator_GetFullName }
+{ @routine $5A96CC TTranclucator_GetFullName }
 function TTranclucator.GetFullName(const Separator: WideString): WideString;
 var Path, DisplayName, TypeName: WideString;
 begin
@@ -435,58 +432,58 @@ begin
     else Result := Name;
   end;
 end;
-{ @end $5B9024 }
+{ @end $5A96CC }
 
-{ @routine $5B9218 TTranclucator_GetGreetingShipCategory }
+{ @routine $5A98C0 TTranclucator_GetGreetingShipCategory }
 function TTranclucator.GetGreetingShipCategory: TGreetingShipCategory;
 begin
   Result := greeting_ship_transport; // Native default category, also used for transports.
 end;
-{ @end $5B9218 }
+{ @end $5A98C0 }
 
-{ @routine $5B921C TTranclucator_GetDominantCareer }
+{ @routine $5A98C4 TTranclucator_GetDominantCareer }
 function TTranclucator.GetDominantCareer: TRangerCareer;
 begin
   Result := career_warrior;
 end;
-{ @end $5B921C }
+{ @end $5A98C4 }
 
-{ @routine $5B9220 TTranclucator_GetHomeStar }
+{ @routine $5A98C8 TTranclucator_GetHomeStar }
 function TTranclucator.GetHomeStar: TStar;
 begin
   Result := nil;
 end;
-{ @end $5B9220 }
+{ @end $5A98C8 }
 
-{ @routine $5B9224 TTranclucator_GetStrengthScaledPirateStatus }
+{ @routine $5A98CC TTranclucator_GetStrengthScaledPirateStatus }
 function TTranclucator.GetStrengthScaledPirateStatus: TPercent;
 begin
   Result := 100;
 end;
-{ @end $5B9224 }
+{ @end $5A98CC }
 
-{ @routine $5B9228 TTranclucator_GetDesiredCargoFreeSpace }
+{ @routine $5A98D0 TTranclucator_GetDesiredCargoFreeSpace }
 function TTranclucator.GetDesiredCargoFreeSpace: Integer;
 begin
   Result := 0;
 end;
-{ @end $5B9228 }
+{ @end $5A98D0 }
 
-{ @routine $5B922C TTranclucator_CanFollowOwnerInCurrentStar }
+{ @routine $5A98D4 TTranclucator_CanFollowOwnerInCurrentStar }
 function TTranclucator.CanFollowOwnerInCurrentStar: Boolean;
 begin
   Result := FollowOwner and (OwnerShip <> nil) and (OwnerShip.CurrentStar = CurrentStar) and not OwnerShip.InHyperspace;
 end;
-{ @end $5B922C }
+{ @end $5A98D4 }
 
-{ @routine $5B9264 TTranclucator_RefuelAtLocation }
+{ @routine $5A990C TTranclucator_RefuelAtLocation }
 procedure TTranclucator.RefuelAtLocation;
 begin
   if GetFuelTanks <> nil then GetFuelTanks.Fuel := GetFuelTanks.Capacity;
 end;
-{ @end $5B9264 }
+{ @end $5A990C }
 
-{ @routine $5B928C TTranclucator_RepairBrokenEquipmentAtLocation }
+{ @routine $5A9934 TTranclucator_RepairBrokenEquipmentAtLocation }
 procedure TTranclucator.RepairBrokenEquipmentAtLocation;
 begin
   if (GetEngine <> nil) and ((GetEngine.BrokenFlag <> 0) or (GetEngine.ConditionPercent < 1)) then
@@ -500,9 +497,9 @@ begin
     GetFuelTanks.BrokenFlag := 0;
   end;
 end;
-{ @end $5B928C }
+{ @end $5A9934 }
 
-{ @routine $5B935C TTranclucator_TransferUnequippedCargo }
+{ @routine $5A9A04 TTranclucator_TransferUnequippedCargo }
 procedure TTranclucator.TransferUnequippedCargo(Destination: TShip);
 var
   I: Integer;
@@ -510,8 +507,8 @@ var
   Artefact: TArtefact;
   Good: Byte;
 
-  // @nested $5B9330 AddGoods
-  procedure AddGoods(Good: Byte; Quantity, Cost: Integer); // @addr $5B9330 @note "Nested helper; caller-popped static link, destination at ParentFrame-4."
+  // @nested $5A99D8 AddGoods
+  procedure AddGoods(Good: Byte; Quantity, Cost: Integer); // @addr $5A99D8 @note "Nested helper; caller-popped static link, destination at ParentFrame-4."
   begin
     if Quantity > 0 then
     begin
@@ -547,9 +544,9 @@ begin
   RefreshDerivedStats(True);
   if GetPlayer = Destination then GetPlayer.RefreshStorageBubbles;
 end;
-{ @end $5B935C }
+{ @end $5A9A04 }
 
-{ @routine $5B9468 TTranclucator_StoreUnequippedCargoAt }
+{ @routine $5A9B10 TTranclucator_StoreUnequippedCargoAt }
 procedure TTranclucator.StoreUnequippedCargoAt(Location: TObject);
 var Good: Byte;
     I: Integer;
@@ -585,9 +582,9 @@ begin
     GetPlayer.RefreshStorageBubbles;
   end;
 end;
-{ @end $5B9468 }
+{ @end $5A9B10 }
 
-{ @routine $5B9598 TTranclucator_UnloadCargoForPlayerOwner }
+{ @routine $5A9C40 TTranclucator_UnloadCargoForPlayerOwner }
 function TTranclucator.UnloadCargoForPlayerOwner: Boolean;
 begin
   Result := False;
@@ -608,9 +605,9 @@ begin
     end;
   end;
 end;
-{ @end $5B9598 }
+{ @end $5A9C40 }
 
-{ @routine $5B962C TTranclucator_TryLandForStorage }
+{ @routine $5A9CD4 TTranclucator_TryLandForStorage }
 function TTranclucator.TryLandForStorage: Boolean;
 var I: Integer;
     Location: TObject;
@@ -655,9 +652,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $5B962C }
+{ @end $5A9CD4 }
 
-{ @routine $5B97DC TTranclucator_ConvertToStoredArtefact }
+{ @routine $5A9E84 TTranclucator_ConvertToStoredArtefact }
 function TTranclucator.ConvertToStoredArtefact: Boolean;
 var I, Index: Integer;
     Location: TObject;
@@ -699,9 +696,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $5B97DC }
+{ @end $5A9E84 }
 
-{ @routine $5B998C TTranclucator_UpdateFreeFlightOrder }
+{ @routine $5AA034 TTranclucator_UpdateFreeFlightOrder }
 procedure TTranclucator.UpdateFreeFlightOrder;
 begin
   if (EnemyShip <> nil) and (EnemyShip.CurrentStar = CurrentStar) and EnemyShip.InNormalSpace then
@@ -717,23 +714,23 @@ begin
     OrderMove(OwnerShip.CurrentPlanet.GetPosition, False)
   else OrderRandomFreeFlightMove;
 end;
-{ @end $5B998C }
+{ @end $5AA034 }
 
-{ @routine $5B9A6C TTranclucator_BuildReachablePlanetQueue }
+{ @routine $5AA114 TTranclucator_BuildReachablePlanetQueue }
 procedure TTranclucator.BuildReachablePlanetQueue;
 begin
 
 end;
-{ @end $5B9A6C }
+{ @end $5AA114 }
 
-{ @routine $5B9A70 TTranclucator_CanQueueReachablePlanet }
+{ @routine $5AA118 TTranclucator_CanQueueReachablePlanet }
 function TTranclucator.CanQueueReachablePlanet(Planet: TPlanet): Boolean;
 begin
   Result := False;
 end;
-{ @end $5B9A70 }
+{ @end $5AA118 }
 
-{ @routine $5B9A74 TTranclucator_TryCollectPreferredFloatingLoot }
+{ @routine $5AA11C TTranclucator_TryCollectPreferredFloatingLoot }
 function TTranclucator.TryCollectPreferredFloatingLoot(MaxTravelDays: Integer): Boolean;
 var I: Integer;
     Item, TargetItem: TItem;
@@ -799,9 +796,9 @@ begin
     if Order = order_move then Result := True;
   end;
 end;
-{ @end $5B9A74 }
+{ @end $5AA11C }
 
-{ @routine $5B9CE4 TTranclucator_EquipEssentialInventory }
+{ @routine $5AA38C TTranclucator_EquipEssentialInventory }
 procedure TTranclucator.EquipEssentialInventory;
 var I: Integer;
     Item: TItem;
@@ -828,9 +825,9 @@ begin
   end;
   RefreshDerivedStats(True);
 end;
-{ @end $5B9CE4 }
+{ @end $5AA38C }
 
-{ @routine $5B9E14 TTranclucator_AssignWeaponTargetsInStar }
+{ @routine $5AA4BC TTranclucator_AssignWeaponTargetsInStar }
 procedure TTranclucator.AssignWeaponTargetsInStar;
 var I, J, AssignedCount: Integer;
     Ship: TShip;
@@ -932,44 +929,44 @@ begin
       end;
   end;
 end;
-{ @end $5B9E14 }
+{ @end $5AA4BC }
 
-{ @routine $5BA2CC TTranclucator_SelectEnemyShipInStar }
+{ @routine $5AA974 TTranclucator_SelectEnemyShipInStar }
 procedure TTranclucator.SelectEnemyShipInStar;
 begin
   EnemyShip := nil;
 end;
-{ @end $5BA2CC }
+{ @end $5AA974 }
 
-{ @routine $5BA2D8 TTranclucator_EngageEnemyShip }
+{ @routine $5AA980 TTranclucator_EngageEnemyShip }
 procedure TTranclucator.EngageEnemyShip;
 begin
 
 end;
-{ @end $5BA2D8 }
+{ @end $5AA980 }
 
-{ @routine $5BA2DC TTranclucator_RelationToNonRanger }
+{ @routine $5AA984 TTranclucator_RelationToNonRanger }
 function TTranclucator.RelationToNonRanger(Ship: TShip): Byte;
 begin
   if Ship.TypeId in [ship_dominator, ship_tranclucator] then Result := 50 else Result := 100;
 end;
-{ @end $5BA2DC }
+{ @end $5AA984 }
 
-{ @routine $5BA2F0 TTranclucator_RelationToRanger }
+{ @routine $5AA998 TTranclucator_RelationToRanger }
 function TTranclucator.RelationToRanger(Ranger: Pointer): Byte;
 begin
   Result := 100;
 end;
-{ @end $5BA2F0 }
+{ @end $5AA998 }
 
-{ @routine $5BA2F4 TTranclucator_ChangeRelationToRanger }
+{ @routine $5AA99C TTranclucator_ChangeRelationToRanger }
 procedure TTranclucator.ChangeRelationToRanger(Ranger: Pointer; Amount: Integer);
 begin
 
 end;
-{ @end $5BA2F4 }
+{ @end $5AA99C }
 
-{ @routine $5BA2F8 TTranclucator_ReactToAttack }
+{ @routine $5AA9A0 TTranclucator_ReactToAttack }
 procedure TTranclucator.ReactToAttack(Attacker: TShip);
 begin
   if OwnerShip <> nil then begin
@@ -978,75 +975,75 @@ begin
   end;
   EnemyShip := Attacker;
 end;
-{ @end $5BA2F8 }
+{ @end $5AA9A0 }
 
-{ @routine $5BA334 TTranclucator_RecomputeFearState }
+{ @routine $5AA9DC TTranclucator_RecomputeFearState }
 function TTranclucator.RecomputeFearState: Boolean;
 begin
   Result := False;
 end;
-{ @end $5BA334 }
+{ @end $5AA9DC }
 
-{ @routine $5BA338 TTranclucator_AcceptsRansomDemandFrom }
+{ @routine $5AA9E0 TTranclucator_AcceptsRansomDemandFrom }
 function TTranclucator.AcceptsRansomDemandFrom(Ship: TShip): Boolean;
 begin
   Result := False;
 end;
-{ @end $5BA338 }
+{ @end $5AA9E0 }
 
-{ @routine $5BA33C TTranclucator_TrustsAttackRequester }
+{ @routine $5AA9E4 TTranclucator_TrustsAttackRequester }
 function TTranclucator.TrustsAttackRequester(Ship: TShip): Boolean;
 begin
   Result := Ship = OwnerShip;
 end;
-{ @end $5BA33C }
+{ @end $5AA9E4 }
 
-{ @routine $5BA348 TTranclucator_AcceptsAppealFrom }
+{ @routine $5AA9F0 TTranclucator_AcceptsAppealFrom }
 function TTranclucator.AcceptsAppealFrom(Ship: TShip): Boolean;
 begin
   Result := Ship = OwnerShip;
 end;
-{ @end $5BA348 }
+{ @end $5AA9F0 }
 
-{ @routine $5BA354 TTranclucator_ProcessCombatDialogue }
+{ @routine $5AA9FC TTranclucator_ProcessCombatDialogue }
 procedure TTranclucator.ProcessCombatDialogue;
 begin
 
 end;
-{ @end $5BA354 }
+{ @end $5AA9FC }
 
-{ @routine $5BA358 TTranclucator_ReactToExtortionDemand }
+{ @routine $5AAA00 TTranclucator_ReactToExtortionDemand }
 procedure TTranclucator.ReactToExtortionDemand(Ranger: Pointer);
 begin
 
 end;
-{ @end $5BA358 }
+{ @end $5AAA00 }
 
-{ @routine $5BA35C TTranclucator_BuildMoneyExtortionResponse }
+{ @routine $5AAA04 TTranclucator_BuildMoneyExtortionResponse }
 function TTranclucator.BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $5BA35C }
+{ @end $5AAA04 }
 
-{ @routine $5BA3A8 TTranclucator_BuildCargoExtortionResponse }
+{ @routine $5AAA50 TTranclucator_BuildCargoExtortionResponse }
 function TTranclucator.BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $5BA3A8 }
+{ @end $5AAA50 }
 
-{ @routine $5BA3EC TTranclucator_BuildTrucePaymentResponse }
+{ @routine $5AAA94 TTranclucator_BuildTrucePaymentResponse }
 function TTranclucator.BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $5BA3EC }
+{ @end $5AAA94 }
 
-{ @routine $5BA438 TTranclucator_BuildAttackRequestResponse }
+{ @routine $5AAAE0 TTranclucator_BuildAttackRequestResponse }
 function TTranclucator.BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean;
 begin
   Result := True;
@@ -1055,25 +1052,25 @@ begin
   FollowOwner := False;
   SeekItems := False;
 end;
-{ @end $5BA438 }
+{ @end $5AAAE0 }
 
-{ @routine $5BA4FC TTranclucator_AcceptPartnershipOffer }
+{ @routine $5AABA4 TTranclucator_AcceptPartnershipOffer }
 function TTranclucator.AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Not supporting';
 end;
-{ @end $5BA4FC }
+{ @end $5AABA4 }
 
-{ @routine $5BA540 TTranclucator_BuildPartnershipOfferResponse }
+{ @routine $5AABE8 TTranclucator_BuildPartnershipOfferResponse }
 function TTranclucator.BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Not supporting';
 end;
-{ @end $5BA540 }
+{ @end $5AABE8 }
 
-{ @routine $5BA584 TTranclucator_RefreshCurrentStanding }
+{ @routine $5AAC2C TTranclucator_RefreshCurrentStanding }
 procedure TTranclucator.RefreshCurrentStanding;
 var StandingMode: TStandingOverride;
 begin
@@ -1107,9 +1104,9 @@ begin
   end;
   CurrentStanding := OwnerShip.CurrentStanding;
 end;
-{ @end $5BA584 }
+{ @end $5AAC2C }
 
-{ @routine $5BA66C TTranclucator_EvaluateStatBonus }
+{ @routine $5AAD14 TTranclucator_EvaluateStatBonus }
 function TTranclucator.EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single;
 const ScannableDamageFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
 begin
@@ -1201,6 +1198,6 @@ begin
     Result := 0;
   end;
 end;
-{ @end $5BA66C }
+{ @end $5AAD14 }
 
 end.

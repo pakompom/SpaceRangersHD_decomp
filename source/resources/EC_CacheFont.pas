@@ -5,15 +5,22 @@ interface
 uses Classes, Direct3D9, EC_Buf, EC_Cache, EC_Str, Types;
 
 type
+  TCFontControlEC = class;
+  TCFontEC = class;
+  PFontObjectEC = ^TFontObjectEC;
+  PAftHeaderEC = ^TAftHeaderEC;
+  PAftGlyphEC = ^TAftGlyphEC;
+  PFontGlyphLookupEC = ^TFontGlyphLookupEC;
   TAftHeaderEC = packed record // @size 0x20
     Magic: array[0..3] of AnsiChar; // @offset 0x00
     Version: Integer; // @offset 0x04
     GlyphCount: Integer; // @offset 0x08
     CenteringHeight: Integer; // @offset 0x0C
+    Gap10: array[0..3] of Byte; { @offset 16 }
     LineHeight: Integer; // @offset 0x14
     // Remaining header metrics have not been identified.
+    Gap18: array[0..7] of Byte; { @offset 24 }
   end;
-  PAftHeaderEC = ^TAftHeaderEC;
   TAftGlyphPlaneEC = packed record // @size 0x18
     Left: Integer; // @offset 0x00
     Top: Integer; // @offset 0x04
@@ -30,7 +37,6 @@ type
     OpaqueMaskPlane: TAftGlyphPlaneEC; // @offset 0x10
     AlphaMaskPlane: TAftGlyphPlaneEC; // @offset 0x28
   end;
-  PAftGlyphEC = ^TAftGlyphEC;
   TFontObjectEC = packed record // @size 0x18
     ObjectId: Integer; // @offset 0x00
     Width: Integer; // @offset 0x04
@@ -40,18 +46,12 @@ type
     Y: Integer; // @offset 0x14
     // VerticalMode zero centers the object within the measured text bounds.
   end;
-  PFontObjectEC = ^TFontObjectEC;
   TFontGlyphLookupEC = array[0..65535] of Word;
-  PFontGlyphLookupEC = ^TFontGlyphLookupEC;
-
-  TCFontControlEC = class;
-  TCFontEC = class;
-
   TCFontControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x00499E2C
-    function CreateData: TCacheDataEC; override; // @addr 0x00499E98
-    function AcquireData: TCacheDataEC; override; // @addr 0x00499ED8
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0048A4BC
+    function CreateData: TCacheDataEC; override; // @addr 0x0048A528
+    function AcquireData: TCacheDataEC; override; // @addr 0x0048A568
   end;
 
   TCFontEC = class(TCacheDataEC) // @size 0x5C
@@ -72,46 +72,46 @@ type
     ColorStackCount: Integer; // @offset 0x50
     ColorStack: PCardinal; // @offset 0x54
     FixedWidthDepth: Integer; // @offset 0x58
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0048D8E4 @note "Requires aft version 1 and at least 0x20 bytes; glyph offsets and counts are trusted. Ignores LoadOption; ResidentBytes remains zero."
     // ColorStack is a separately allocated buffer.
 
-    constructor Create; // @addr 0x00499EE0
-    destructor Destroy; override; // @addr 0x00499F1C
-    procedure ClearLoadedFontData; // @addr 0x00499F48
-    function GetCenteringHeight: Integer; // @addr 0x00499F98
-    function GetLineHeight: Integer; // @addr 0x00499FA0 @note "Includes two extra pixels beyond the stored line height."
-    procedure ResetTextMeasureState; // @addr 0x00499FAC @note "Preserves allocated storage."
-    function GetEmbeddedObject(Index: Integer): PFontObjectEC; // @addr 0x00499FB8
-    function MeasureTaggedTextBounds(const Text: WideString; X, Y: Integer; TopAdjustment: PInteger): TRect; // @addr 0x00499FC4 @note "Restores ObjectCount; FixedWidthDepth remains affected by the processed tags."
-    function GetGlyphAdvance(CharCode: WideChar): Integer; cdecl; // @addr 0x0049A688 @ida "int __cdecl $name(TCFontEC *Self, unsigned __int16 CharCode);" @note "Returns zero for an absent character."
-    function HasGlyph(CharCode: WideChar): Boolean; // @addr 0x0049A6BC
-    procedure WrapTaggedTextIntoLines(Lines: TStringsEC; const Text: WideString; MaxWidth: Integer); // @addr 0x0049A6E4 @note "Replaces Lines, preserves tags in its output, and restores ObjectCount."
-    procedure DrawTaggedText16(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; ClipRect: TRect); // @addr 0x0049ABE4
-    procedure DrawTaggedText32(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; ClipRect: TRect); // @addr 0x0049B094
-    procedure DrawJustifiedTaggedText16(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; Width: Integer; ClipRect: TRect); // @addr 0x0049B544
-    procedure DrawJustifiedTaggedText32(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; Width: Integer; ClipRect: TRect); // @addr 0x0049BCD0
-    function GetTaggedTextTokenLength(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0049C47C @note "Returns zero for incomplete tokens or a doubled opening bracket."
-    function ParseTabTagAndAdjustX(Text: PWideChar; CharCount: Integer; var X: Integer): Integer; // @addr 0x0049C4B8 @note "For td=n, raises X to at least n and returns the token length."
-    function ParseAlignTagAndAdjustX(Text: PWideChar; CharCount: Integer; var X: Integer): Integer; // @addr 0x0049C560 @note "Handles align=right/center and restores ObjectCount. Uppercase value checks use incorrect source positions in the native code."
-    function MatchAlignEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0049C858
-    function MatchFixTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0049C8D0
-    function MatchFixEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0049C920
-    function ParseFormatTag(Text: PWideChar; CharCount: Integer; out FieldWidth, Alignment: Integer): Integer; // @addr 0x0049C978 @note "Returns the token length; Alignment is -1 for left, 0 for center, 1 for right. FieldWidth counts characters."
-    function MatchFormatEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0049CBD0
-    function CountVisibleTaggedCharsUntilFormatEnd(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0049CC54 @note "Only characters present in GlyphLookup count."
-    function ParseObjectTagCached(Text: PWideChar; CharCount: Integer; out ObjectIndex: Integer): Integer; // @addr 0x0049CCF4 @note "Native capacity check is reversed: it reallocates when ObjectCount <= ObjectCapacity."
-    function ParseObjectTag(Text: PWideChar; CharCount: Integer; out Item: TFontObjectEC): Integer; // @addr 0x0049CD64 @note "Parses object=id,width,height,verticalMode; leaves X and Y unchanged."
-    function ParseColorTag(Text: PWideChar; CharCount: Integer; out Color: Cardinal): Integer; // @addr 0x0049CF10 @note "Parses color=r,g,b; emits ARGB or the current packed pixel format according to UseARGBColors."
-    function MatchColorEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0049D0C8
-    procedure ApplyColorTag(Text: PWideChar; CharCount: Integer); // @addr 0x0049D140 @note "Pushes or pops a color only while ColorTagsEnabled is true."
-    procedure ClearColorStack; // @addr 0x0049D190
-    procedure PushColor(Color: Cardinal); // @addr 0x0049D1AC
-    function PopColor: Cardinal; // @addr 0x0049D1EC @note "Returns zero when empty."
-    function GetCurrentColor: Cardinal; // @addr 0x0049D220 @note "Returns DefaultColor when tags are disabled or the stack is empty."
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0049D254 @note "Requires aft version 1 and at least 0x20 bytes; glyph offsets and counts are trusted. Ignores LoadOption; ResidentBytes remains zero."
-    procedure RenderTaggedTextToTexture(const Text: WideString; Width, Height, AlignX, AlignY: Integer; WordWrap: Boolean; ActualSize: PPoint; var Texture: IDirect3DTexture9); // @addr 0x0049D6C8 @note "Zero dimensions use measured text size. ActualSize may be nil. Enables UseARGBColors on the shared font."
+    constructor Create; // @addr 0x0048A570
+    destructor Destroy; override; // @addr 0x0048A5AC
+    procedure ClearLoadedFontData; // @addr 0x0048A5D8
+    function GetCenteringHeight: Integer; // @addr 0x0048A628
+    function GetLineHeight: Integer; // @addr 0x0048A630 @note "Includes two extra pixels beyond the stored line height."
+    procedure ResetTextMeasureState; // @addr 0x0048A63C @note "Preserves allocated storage."
+    function GetEmbeddedObject(Index: Integer): PFontObjectEC; // @addr 0x0048A648
+    function MeasureTaggedTextBounds(const Text: WideString; X: Integer; Y: Integer; TopAdjustment: PInteger): TRect; // @addr 0x0048A654 @note "Restores ObjectCount; FixedWidthDepth remains affected by the processed tags."
+    function GetGlyphAdvance(CharCode: WideChar): Integer; cdecl; // @addr 0x0048AD18 @ida "int __cdecl $name(TCFontEC *Self, unsigned __int16 CharCode);" @note "Returns zero for an absent character."
+    function HasGlyph(CharCode: WideChar): Boolean; // @addr 0x0048AD4C
+    procedure WrapTaggedTextIntoLines(Lines: TStringsEC; const Text: WideString; MaxWidth: Integer); // @addr 0x0048AD74 @note "Replaces Lines, preserves tags in its output, and restores ObjectCount."
+    procedure DrawTaggedText16(Destination: Pointer; PitchBytes: Integer; X: Integer; Y: Integer; const Text: WideString; ClipRect: TRect); // @addr 0x0048B274
+    procedure DrawTaggedText32(Destination: Pointer; PitchBytes: Integer; X: Integer; Y: Integer; const Text: WideString; ClipRect: TRect); // @addr 0x0048B724
+    procedure DrawJustifiedTaggedText16(Destination: Pointer; PitchBytes: Integer; X: Integer; Y: Integer; const Text: WideString; Width: Integer; ClipRect: TRect); // @addr 0x0048BBD4
+    procedure DrawJustifiedTaggedText32(Destination: Pointer; PitchBytes: Integer; X: Integer; Y: Integer; const Text: WideString; Width: Integer; ClipRect: TRect); // @addr 0x0048C360
+    function GetTaggedTextTokenLength(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0048CB0C @note "Returns zero for incomplete tokens or a doubled opening bracket."
+    function ParseTabTagAndAdjustX(Text: PWideChar; CharCount: Integer; var X: Integer): Integer; // @addr 0x0048CB48 @note "For td=n, raises X to at least n and returns the token length."
+    function ParseAlignTagAndAdjustX(Text: PWideChar; CharCount: Integer; var X: Integer): Integer; // @addr 0x0048CBF0 @note "Handles align=right/center and restores ObjectCount. Uppercase value checks use incorrect source positions in the native code."
+    function MatchAlignEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0048CEE8
+    function MatchFixTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0048CF60
+    function MatchFixEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0048CFB0
+    function ParseFormatTag(Text: PWideChar; CharCount: Integer; out FieldWidth: Integer; out Alignment: Integer): Integer; // @addr 0x0048D008 @note "Returns the token length; Alignment is -1 for left, 0 for center, 1 for right. FieldWidth counts characters."
+    function MatchFormatEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0048D260
+    function CountVisibleTaggedCharsUntilFormatEnd(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0048D2E4 @note "Only characters present in GlyphLookup count."
+    function ParseObjectTagCached(Text: PWideChar; CharCount: Integer; out ObjectIndex: Integer): Integer; // @addr 0x0048D384 @note "Native capacity check is reversed: it reallocates when ObjectCount <= ObjectCapacity."
+    function ParseObjectTag(Text: PWideChar; CharCount: Integer; out Item: TFontObjectEC): Integer; // @addr 0x0048D3F4 @note "Parses object=id,width,height,verticalMode; leaves X and Y unchanged."
+    function ParseColorTag(Text: PWideChar; CharCount: Integer; out Color: Cardinal): Integer; // @addr 0x0048D5A0 @note "Parses color=r,g,b; emits ARGB or the current packed pixel format according to UseARGBColors."
+    function MatchColorEndTag(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0048D758
+    procedure ApplyColorTag(Text: PWideChar; CharCount: Integer); // @addr 0x0048D7D0 @note "Pushes or pops a color only while ColorTagsEnabled is true."
+    procedure ClearColorStack; // @addr 0x0048D820
+    procedure PushColor(Color: Cardinal); // @addr 0x0048D83C
+    function PopColor: Cardinal; // @addr 0x0048D87C @note "Returns zero when empty."
+    function GetCurrentColor: Cardinal; // @addr 0x0048D8B0 @note "Returns DefaultColor when tags are disabled or the stack is empty."
+    procedure RenderTaggedTextToTexture(const Text: WideString; Width: Integer; Height: Integer; AlignX: Integer; AlignY: Integer; WordWrap: Boolean; ActualSize: PPoint; var Texture: IDirect3DTexture9); // @addr 0x0048DD58 @note "Zero dimensions use measured text size. ActualSize may be nil. Enables UseARGBColors on the shared font."
   end;
 
-function AcquireCachedFont(Control: TCacheControlEC): TCFontEC; // @addr 0x00499EA8 @note "Also clears the shared font's color stack, disables ARGB colors and enables color tags."
+function AcquireCachedFont(Control: TCacheControlEC): TCFontEC; // @addr 0x0048A538 @note "Also clears the shared font's color stack, disables ARGB colors and enables color tags."
 
 implementation
 
@@ -139,7 +139,7 @@ begin
   end;
 end;
 
-{ @routine $499E2C TCFontControlEC_QueueLoadIfMissing }
+{ @routine $48A4BC TCFontControlEC_QueueLoadIfMissing }
 procedure TCFontControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var Control: TCFontControlEC;
 begin
@@ -152,16 +152,16 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $499E2C }
+{ @end $48A4BC }
 
-{ @routine $499E98 TCFontControlEC_CreateData }
+{ @routine $48A528 TCFontControlEC_CreateData }
 function TCFontControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCFontEC.Create;
 end;
-{ @end $499E98 }
+{ @end $48A528 }
 
-{ @routine $499EA8 AcquireCachedFont }
+{ @routine $48A538 AcquireCachedFont }
 function AcquireCachedFont(Control: TCacheControlEC): TCFontEC;
 begin
   Result := Control.AcquireDataFromConfig(TCFontEC) as TCFontEC;
@@ -169,32 +169,32 @@ begin
   Result.UseARGBColors := False;
   Result.ColorTagsEnabled := True;
 end;
-{ @end $499EA8 }
+{ @end $48A538 }
 
-{ @routine $499ED8 TCFontControlEC_AcquireData }
+{ @routine $48A568 TCFontControlEC_AcquireData }
 function TCFontControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireCachedFont(Self);
 end;
-{ @end $499ED8 }
+{ @end $48A568 }
 
-{ @routine $499EE0 TCFontEC_Create }
+{ @routine $48A570 TCFontEC_Create }
 constructor TCFontEC.Create;
 begin
   inherited Create;
   ColorTagsEnabled := True;
 end;
-{ @end $499EE0 }
+{ @end $48A570 }
 
-{ @routine $499F1C TCFontEC_Destroy }
+{ @routine $48A5AC TCFontEC_Destroy }
 destructor TCFontEC.Destroy;
 begin
   ClearLoadedFontData;
   inherited Destroy;
 end;
-{ @end $499F1C }
+{ @end $48A5AC }
 
-{ @routine $499F48 TCFontEC_ClearLoadedFontData }
+{ @routine $48A5D8 TCFontEC_ClearLoadedFontData }
 procedure TCFontEC.ClearLoadedFontData;
 begin
   ObjectCount := 0; ObjectCapacity := 0; Objects := nil;
@@ -203,37 +203,37 @@ begin
   if GlyphLookup <> nil then begin FreeEC(GlyphLookup); GlyphLookup := nil; end;
   ClearColorStack;
 end;
-{ @end $499F48 }
+{ @end $48A5D8 }
 
-{ @routine $499F98 TCFontEC_GetCenteringHeight }
+{ @routine $48A628 TCFontEC_GetCenteringHeight }
 function TCFontEC.GetCenteringHeight: Integer;
 begin
   Result := FontData.CenteringHeight;
 end;
-{ @end $499F98 }
+{ @end $48A628 }
 
-{ @routine $499FA0 TCFontEC_GetLineHeight }
+{ @routine $48A630 TCFontEC_GetLineHeight }
 function TCFontEC.GetLineHeight: Integer;
 begin
   Result := FontData.LineHeight + 2;
 end;
-{ @end $499FA0 }
+{ @end $48A630 }
 
-{ @routine $499FAC TCFontEC_ResetTextMeasureState }
+{ @routine $48A63C TCFontEC_ResetTextMeasureState }
 procedure TCFontEC.ResetTextMeasureState;
 begin
   ObjectCount := 0; FixedWidthDepth := 0;
 end;
-{ @end $499FAC }
+{ @end $48A63C }
 
-{ @routine $499FB8 TCFontEC_GetEmbeddedObject }
+{ @routine $48A648 TCFontEC_GetEmbeddedObject }
 function TCFontEC.GetEmbeddedObject(Index: Integer): PFontObjectEC;
 begin
   Result := @Objects[Index];
 end;
-{ @end $499FB8 }
+{ @end $48A648 }
 
-{ @routine $499FC4 TCFontEC_MeasureTaggedTextBounds }
+{ @routine $48A654 TCFontEC_MeasureTaggedTextBounds }
 function TCFontEC.MeasureTaggedTextBounds(const Text: WideString; X, Y: Integer; TopAdjustment: PInteger): TRect;
 var
   Index, GlyphIndex, CharCount, PosX, TokenLength, MiddleY: Integer;
@@ -324,9 +324,9 @@ begin
   end;
   ObjectCount := SavedObjectCount;
 end;
-{ @end $499FC4 }
+{ @end $48A654 }
 
-{ @routine $49A688 TCFontEC_GetGlyphAdvance }
+{ @routine $48AD18 TCFontEC_GetGlyphAdvance }
 function TCFontEC.GetGlyphAdvance(CharCode: WideChar): Integer; cdecl;
 asm
   PUSH EBX
@@ -349,16 +349,16 @@ asm
 @@Done:
   POP EBX
 end;
-{ @end $49A688 }
+{ @end $48AD18 }
 
-{ @routine $49A6BC TCFontEC_HasGlyph }
+{ @routine $48AD4C TCFontEC_HasGlyph }
 function TCFontEC.HasGlyph(CharCode: WideChar): Boolean;
 begin
   Result := ReadWordEC(AddPointerOffset(GlyphLookup, Ord(CharCode) * 2)) > 0;
 end;
-{ @end $49A6BC }
+{ @end $48AD4C }
 
-{ @routine $49A6E4 TCFontEC_WrapTaggedTextIntoLines }
+{ @routine $48AD74 TCFontEC_WrapTaggedTextIntoLines }
 procedure TCFontEC.WrapTaggedTextIntoLines(Lines: TStringsEC; const Text: WideString; MaxWidth: Integer);
 var
   TokenLength, WordStart, Index, CharCount, WordLength, FitEnd, WordWidth,
@@ -481,9 +481,9 @@ begin
     Lines.AddSlice(PWideChar(Text) + LineStart + TokenLength, LineLength - TokenLength);
   ObjectCount := SavedObjectCount;
 end;
-{ @end $49A6E4 }
+{ @end $48AD74 }
 
-{ @routine $49ABE4 TCFontEC_DrawTaggedText16 }
+{ @routine $48B274 TCFontEC_DrawTaggedText16 }
 procedure TCFontEC.DrawTaggedText16(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; ClipRect: TRect);
 var
   Index, GlyphIndex, CharCount, TokenLength, PosX: Integer;
@@ -581,9 +581,9 @@ begin
         Objects[Index].Y := MiddleY - Objects[Index].Height div 2;
   end;
 end;
-{ @end $49ABE4 }
+{ @end $48B274 }
 
-{ @routine $49B094 TCFontEC_DrawTaggedText32 }
+{ @routine $48B724 TCFontEC_DrawTaggedText32 }
 procedure TCFontEC.DrawTaggedText32(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; ClipRect: TRect);
 var
   Index, GlyphIndex, CharCount, TokenLength, PosX: Integer;
@@ -681,9 +681,9 @@ begin
         Objects[Index].Y := MiddleY - Objects[Index].Height div 2;
   end;
 end;
-{ @end $49B094 }
+{ @end $48B724 }
 
-{ @routine $49B544 TCFontEC_DrawJustifiedTaggedText16 }
+{ @routine $48BBD4 TCFontEC_DrawJustifiedTaggedText16 }
 procedure TCFontEC.DrawJustifiedTaggedText16(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; Width: Integer; ClipRect: TRect);
 var
   Character: WideChar;
@@ -846,9 +846,9 @@ begin
         Objects[Index].Y := MiddleY - Objects[Index].Height div 2;
   end;
 end;
-{ @end $49B544 }
+{ @end $48BBD4 }
 
-{ @routine $49BCD0 TCFontEC_DrawJustifiedTaggedText32 }
+{ @routine $48C360 TCFontEC_DrawJustifiedTaggedText32 }
 procedure TCFontEC.DrawJustifiedTaggedText32(Destination: Pointer; PitchBytes, X, Y: Integer; const Text: WideString; Width: Integer; ClipRect: TRect);
 var
   Character: WideChar;
@@ -1012,9 +1012,9 @@ begin
         Objects[Index].Y := MiddleY - Objects[Index].Height div 2;
   end;
 end;
-{ @end $49BCD0 }
+{ @end $48C360 }
 
-{ @routine $49C47C TCFontEC_GetTaggedTextTokenLength }
+{ @routine $48CB0C TCFontEC_GetTaggedTextTokenLength }
 function TCFontEC.GetTaggedTextTokenLength(Text: PWideChar; CharCount: Integer): Integer;
 var Index: Integer;
 begin
@@ -1029,9 +1029,9 @@ begin
   end;
   if Index < CharCount then Result := Index + 1;
 end;
-{ @end $49C47C }
+{ @end $48CB0C }
 
-{ @routine $49C4B8 TCFontEC_ParseTabTagAndAdjustX }
+{ @routine $48CB48 TCFontEC_ParseTabTagAndAdjustX }
 function TCFontEC.ParseTabTagAndAdjustX(Text: PWideChar; CharCount: Integer; var X: Integer): Integer;
 var Value, Index: Integer;
 begin
@@ -1054,9 +1054,9 @@ begin
     if X < Value then X := Value;
   end;
 end;
-{ @end $49C4B8 }
+{ @end $48CB48 }
 
-{ @routine $49C560 TCFontEC_ParseAlignTagAndAdjustX }
+{ @routine $48CBF0 TCFontEC_ParseAlignTagAndAdjustX }
 function TCFontEC.ParseAlignTagAndAdjustX(Text: PWideChar; CharCount: Integer; var X: Integer): Integer;
 var
   Ch: WideChar;
@@ -1124,9 +1124,9 @@ begin
   if AlignRight then X := X - Width else X := X - Width div 2;
   ObjectCount := SavedObjectCount;
 end;
-{ @end $49C560 }
+{ @end $48CBF0 }
 
-{ @routine $49C858 TCFontEC_MatchAlignEndTag }
+{ @routine $48CEE8 TCFontEC_MatchAlignEndTag }
 function TCFontEC.MatchAlignEndTag(Text: PWideChar; CharCount: Integer): Integer;
 begin
   Result := 0;
@@ -1140,9 +1140,9 @@ begin
         ((Text[6] = 'n') or (Text[6] = 'N')) then
         if Text[7] = '>' then Result := 8;
 end;
-{ @end $49C858 }
+{ @end $48CEE8 }
 
-{ @routine $49C8D0 TCFontEC_MatchFixTag }
+{ @routine $48CF60 TCFontEC_MatchFixTag }
 function TCFontEC.MatchFixTag(Text: PWideChar; CharCount: Integer): Integer;
 begin
   Result := 0;
@@ -1153,9 +1153,9 @@ begin
       ((Text[3] = 'x') or (Text[3] = 'X')) then
       if Text[4] = '>' then Result := 5;
 end;
-{ @end $49C8D0 }
+{ @end $48CF60 }
 
-{ @routine $49C920 TCFontEC_MatchFixEndTag }
+{ @routine $48CFB0 TCFontEC_MatchFixEndTag }
 function TCFontEC.MatchFixEndTag(Text: PWideChar; CharCount: Integer): Integer;
 begin
   Result := 0;
@@ -1167,9 +1167,9 @@ begin
         ((Text[4] = 'x') or (Text[4] = 'X')) then
         if Text[5] = '>' then Result := 6;
 end;
-{ @end $49C920 }
+{ @end $48CFB0 }
 
-{ @routine $49C978 TCFontEC_ParseFormatTag }
+{ @routine $48D008 TCFontEC_ParseFormatTag }
 function TCFontEC.ParseFormatTag(Text: PWideChar; CharCount: Integer; out FieldWidth, Alignment: Integer): Integer;
 var Index: Integer;
 begin
@@ -1220,9 +1220,9 @@ begin
   end;
   if (Index < CharCount) and (Text[Index] = '>') then Result := Index + 1;
 end;
-{ @end $49C978 }
+{ @end $48D008 }
 
-{ @routine $49CBD0 TCFontEC_MatchFormatEndTag }
+{ @routine $48D260 TCFontEC_MatchFormatEndTag }
 function TCFontEC.MatchFormatEndTag(Text: PWideChar; CharCount: Integer): Integer;
 begin
   Result := 0;
@@ -1237,9 +1237,9 @@ begin
         ((Text[7] = 't') or (Text[7] = 'T')) then
         if Text[8] = '>' then Result := 9;
 end;
-{ @end $49CBD0 }
+{ @end $48D260 }
 
-{ @routine $49CC54 TCFontEC_CountVisibleTaggedCharsUntilFormatEnd }
+{ @routine $48D2E4 TCFontEC_CountVisibleTaggedCharsUntilFormatEnd }
 function TCFontEC.CountVisibleTaggedCharsUntilFormatEnd(Text: PWideChar; CharCount: Integer): Integer;
 var Index, GlyphIndex, TokenLength: Integer; Ch: WideChar;
 begin
@@ -1259,9 +1259,9 @@ begin
     if GlyphIndex <> 0 then Inc(Result);
   end;
 end;
-{ @end $49CC54 }
+{ @end $48D2E4 }
 
-{ @routine $49CCF4 TCFontEC_ParseObjectTagCached }
+{ @routine $48D384 TCFontEC_ParseObjectTagCached }
 function TCFontEC.ParseObjectTagCached(Text: PWideChar; CharCount: Integer; out ObjectIndex: Integer): Integer;
 begin
   if ObjectCount <= ObjectCapacity then
@@ -1273,9 +1273,9 @@ begin
   Result := ParseObjectTag(Text, CharCount, Objects[ObjectCount]);
   if Result > 0 then begin ObjectIndex := ObjectCount; Inc(ObjectCount); end;
 end;
-{ @end $49CCF4 }
+{ @end $48D384 }
 
-{ @routine $49CD64 TCFontEC_ParseObjectTag }
+{ @routine $48D3F4 TCFontEC_ParseObjectTag }
 function TCFontEC.ParseObjectTag(Text: PWideChar; CharCount: Integer; out Item: TFontObjectEC): Integer;
 var Index: Integer;
 begin
@@ -1326,9 +1326,9 @@ begin
   end;
   if (Index < CharCount) and (Text[Index] = '>') then Result := Index + 1;
 end;
-{ @end $49CD64 }
+{ @end $48D3F4 }
 
-{ @routine $49CF10 TCFontEC_ParseColorTag }
+{ @routine $48D5A0 TCFontEC_ParseColorTag }
 function TCFontEC.ParseColorTag(Text: PWideChar; CharCount: Integer; out Color: Cardinal): Integer;
 var Red, Green, Blue, Index: Integer;
 begin
@@ -1372,9 +1372,9 @@ begin
   if not UseARGBColors then Color := CurrentPixelFormat.PackRgbBytes(Red, Green, Blue)
   else Color := (Red shl 16) or (Green shl 8) or Blue or $FF000000;
 end;
-{ @end $49CF10 }
+{ @end $48D5A0 }
 
-{ @routine $49D0C8 TCFontEC_MatchColorEndTag }
+{ @routine $48D758 TCFontEC_MatchColorEndTag }
 function TCFontEC.MatchColorEndTag(Text: PWideChar; CharCount: Integer): Integer;
 begin
   Result := 0;
@@ -1388,9 +1388,9 @@ begin
         ((Text[6] = 'r') or (Text[6] = 'R')) then
         if Text[7] = '>' then Result := 8;
 end;
-{ @end $49D0C8 }
+{ @end $48D758 }
 
-{ @routine $49D140 TCFontEC_ApplyColorTag }
+{ @routine $48D7D0 TCFontEC_ApplyColorTag }
 procedure TCFontEC.ApplyColorTag(Text: PWideChar; CharCount: Integer);
 var Color: Cardinal;
 begin
@@ -1403,43 +1403,43 @@ begin
     if ColorTagsEnabled then PopColor;
   end;
 end;
-{ @end $49D140 }
+{ @end $48D7D0 }
 
-{ @routine $49D190 TCFontEC_ClearColorStack }
+{ @routine $48D820 TCFontEC_ClearColorStack }
 procedure TCFontEC.ClearColorStack;
 begin
   if ColorStack <> nil then begin FreeEC(ColorStack); ColorStack := nil; end;
   ColorStackCount := 0;
 end;
-{ @end $49D190 }
+{ @end $48D820 }
 
-{ @routine $49D1AC TCFontEC_PushColor }
+{ @routine $48D83C TCFontEC_PushColor }
 procedure TCFontEC.PushColor(Color: Cardinal);
 begin
   Inc(ColorStackCount);
   ColorStack := ReAllocREC(ColorStack, ColorStackCount * SizeOf(Cardinal));
   WriteIntegerEC(AddPointerOffset(ColorStack, (ColorStackCount - 1) * SizeOf(Cardinal)), Color);
 end;
-{ @end $49D1AC }
+{ @end $48D83C }
 
-{ @routine $49D1EC TCFontEC_PopColor }
+{ @routine $48D87C TCFontEC_PopColor }
 function TCFontEC.PopColor: Cardinal;
 begin
   if ColorStackCount < 1 then begin Result := 0; Exit; end;
   Result := ReadDWordEC(AddPointerOffset(ColorStack, (ColorStackCount - 1) * SizeOf(Cardinal)));
   Dec(ColorStackCount);
 end;
-{ @end $49D1EC }
+{ @end $48D87C }
 
-{ @routine $49D220 TCFontEC_GetCurrentColor }
+{ @routine $48D8B0 TCFontEC_GetCurrentColor }
 function TCFontEC.GetCurrentColor: Cardinal;
 begin
   if not ColorTagsEnabled or (ColorStackCount < 1) then Result := DefaultColor
   else Result := ReadDWordEC(AddPointerOffset(ColorStack, (ColorStackCount - 1) * SizeOf(Cardinal)));
 end;
-{ @end $49D220 }
+{ @end $48D8B0 }
 
-{ @routine $49D254 TCFontEC_LoadFromConfigBuffer }
+{ @routine $48D8E4 TCFontEC_LoadFromConfigBuffer }
 procedure TCFontEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 var Index: Integer; Glyph: PAftGlyphEC;
 begin
@@ -1479,9 +1479,9 @@ begin
   end;
   ResidentBytes := 0;
 end;
-{ @end $49D254 }
+{ @end $48D8E4 }
 
-{ @routine $49D6C8 TCFontEC_RenderTaggedTextToTexture }
+{ @routine $48DD58 TCFontEC_RenderTaggedTextToTexture }
 procedure TCFontEC.RenderTaggedTextToTexture(const Text: WideString; Width, Height, AlignX, AlignY: Integer; WordWrap: Boolean; ActualSize: PPoint; var Texture: IDirect3DTexture9);
 var
   TopAdjustment, CurrentY: Integer;
@@ -1495,8 +1495,8 @@ var
   Locked: TD3DLockedRect;
   Clip: TRect;
 
-  // @nested $49D440 MeasureFontTextureTextSize
-  function MeasureFontTextureTextSize: TPoint; // @addr 0x0049D440 @calls "0x0049D7A7"
+  // @nested $48DAD0 MeasureFontTextureTextSize
+  function MeasureFontTextureTextSize: TPoint; // @addr 0x0048DAD0 @calls "0x0048DE37"
   var
     First: Boolean;
     ExtraHeight: Integer;
@@ -1635,6 +1635,6 @@ begin
   if ActualSize <> nil then ActualSize^ := Classes.Point(Width, Height);
   Texture := Image;
 end;
-{ @end $49D6C8 }
+{ @end $48DD58 }
 
 end.

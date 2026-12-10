@@ -22,58 +22,55 @@ type
     HoveredIndex: Integer; // @offset $D8
     Category: Integer; // @offset $DC
     KeyHistory: WideString; // @offset $E0
-
-    constructor Create; // @addr $5E3888
-    destructor Destroy; override; // @addr $5E38D0
-    procedure OnOpen; override; // @addr $5E3BFC
-    procedure OnClose; override; // @addr $5E3CF8
-    procedure SelectMusic; override; // @addr $5E5154
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5E3F2C
-    procedure InitializeLayout; override; // @addr $5E38F8
-    procedure ReturnToMenu(Sender: TObjectGI); // @addr $5E3D2C
-    procedure ArenaListKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $5E3D54
-    function AppendEntry(IgnoredAccess: Integer): Integer; // @addr $5E4040
-    procedure RebuildArenaList; // @addr $5E41B4
-    procedure InitializeArenaRow(Row: TObjectGI); // @addr $5E45C8
-    procedure SelectArena(Index: Integer); // @addr $5E48D4
-    procedure UpdateArenaRow(Index: Integer); // @addr $5E49B4
-    procedure ArenaRowMouseEnter(Sender: TObjectGI); // @addr $5E4AD0
-    procedure ArenaRowMouseLeave(Sender: TObjectGI); // @addr $5E4B04
-    procedure ArenaRowMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5E4B34
-    procedure ArenaRowDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5E4BA0
-    procedure SelectCategory(Sender: TObjectGI); // @addr $5E4BC0
-    procedure StartSelectedArena(Sender: TObjectGI); // @addr $5E4CC4
-    procedure ShowSelectedArenaDetails; // @addr $5E4D28
-    procedure PrepareCatalog; // @addr $5E50E0 @note "Native empty hook, retained during catalog rebuild."
-    function GetCatalogSummary: WideString; // @addr $5E50E4 @note "Returns the configured ABMap entry count for the main menu."
+    procedure OnOpen; override; // @addr $5D42A4
+    procedure OnClose; override; // @addr $5D43A0
+    procedure SelectMusic; override; // @addr $5D57FC
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5D45D4
+    procedure InitializeLayout; override; // @addr $5D3FA0
+    constructor Create; // @addr $5D3F30
+    destructor Destroy; override; // @addr $5D3F78
+    procedure ReturnToMenu(Sender: TObjectGI); // @addr $5D43D4
+    procedure ArenaListKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $5D43FC
+    function AppendEntry(IgnoredAccess: Integer): Integer; // @addr $5D46E8
+    procedure RebuildArenaList; // @addr $5D485C
+    procedure InitializeArenaRow(Row: TObjectGI); // @addr $5D4C70
+    procedure SelectArena(Index: Integer); // @addr $5D4F7C
+    procedure UpdateArenaRow(Index: Integer); // @addr $5D505C
+    procedure ArenaRowMouseEnter(Sender: TObjectGI); // @addr $5D5178
+    procedure ArenaRowMouseLeave(Sender: TObjectGI); // @addr $5D51AC
+    procedure ArenaRowMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5D51DC
+    procedure ArenaRowDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5D5248
+    procedure SelectCategory(Sender: TObjectGI); // @addr $5D5268
+    procedure StartSelectedArena(Sender: TObjectGI); // @addr $5D536C
+    procedure ShowSelectedArenaDetails; // @addr $5D53D0
+    procedure PrepareCatalog; // @addr $5D5788 @note "Native empty hook, retained during catalog rebuild."
+    function GetCatalogSummary: WideString; // @addr $5D578C @note "Returns the configured ABMap entry count for the main menu."
   end;
 
 var
-  ArcadeNameColor: Cardinal; // @addr $81B808
+  ArcadeNameColor: Cardinal; // @addr $81B7B8
 
 implementation
 
-uses GlobalsV, GR_Main, SysUtils, Classes, EC_BlockPar, EC_Buf, EC_File, EC_Str,
-  GI_GraphBuf, GI_GraphButton, GI_Label, GI_Main, GI_Panel, GI_PanelScrollBar,
-  GI_ScrollBar, Globals, Windows;
+uses GlobalsV, GR_Main, SysUtils, Classes, EC_BlockPar, EC_Buf, EC_File, EC_Str, GI_GraphBuf, GI_GraphButton, GI_Label, GI_Main, GI_Panel, GI_PanelScrollBar, GI_ScrollBar, Globals, Windows;
 
-{ @routine $5E3888 TfLoadAB_Create }
+{ @routine $5D3F30 TfLoadAB_Create }
 constructor TfLoadAB.Create;
 begin
   inherited Create;
   SelectedIndex := -1;
   Category := 0;
 end;
-{ @end $5E3888 }
+{ @end $5D3F30 }
 
-{ @routine $5E38D0 TfLoadAB_Destroy }
+{ @routine $5D3F78 TfLoadAB_Destroy }
 destructor TfLoadAB.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $5E38D0 }
+{ @end $5D3F78 }
 
-{ @routine $5E38F8 TfLoadAB_InitializeLayout }
+{ @routine $5D3FA0 TfLoadAB_InitializeLayout }
 procedure TfLoadAB.InitializeLayout;
 var
   Root, Panel: TObjectGI;
@@ -103,9 +100,9 @@ begin
   end;
   ArcadeNameColor := GetStyleColorGI('LoadAB.MapsNameColor', 192, 112, 112);
 end;
-{ @end $5E38F8 }
+{ @end $5D3FA0 }
 
-{ @routine $5E3BFC TfLoadAB_OnOpen }
+{ @routine $5D42A4 TfLoadAB_OnOpen }
 procedure TfLoadAB.OnOpen;
 begin
   inherited OnOpen;
@@ -118,27 +115,27 @@ begin
   RebuildArenaList;
   SelectArena(0);
 end;
-{ @end $5E3BFC }
+{ @end $5D42A4 }
 
-{ @routine $5E3CF8 TfLoadAB_OnClose }
+{ @routine $5D43A0 TfLoadAB_OnClose }
 procedure TfLoadAB.OnClose;
 begin
   Entries := nil;
   if RequestedScreenId <> screen_arcade_battle then AuxRenderBuffer.Clear;
   inherited OnClose;
 end;
-{ @end $5E3CF8 }
+{ @end $5D43A0 }
 
-{ @routine $5E3D2C TfLoadAB_ReturnToMenu }
+{ @routine $5D43D4 TfLoadAB_ReturnToMenu }
 procedure TfLoadAB.ReturnToMenu(Sender: TObjectGI);
 begin
   AuxRenderBuffer.Clear;
   RequestedScreenId := screen_main_menu;
   RequestClose(1);
 end;
-{ @end $5E3D2C }
+{ @end $5D43D4 }
 
-{ @routine $5E3D54 TfLoadAB_ArenaListKeyDown }
+{ @routine $5D43FC TfLoadAB_ArenaListKeyDown }
 procedure TfLoadAB.ArenaListKeyDown(Sender: TObjectGI; VirtualKey: Cardinal);
 begin
   if VirtualKey = VK_ESCAPE then ReturnToMenu(Sender)
@@ -175,9 +172,9 @@ begin
     else SelectCategory(GetByName('ButGroup0'));
   end;
 end;
-{ @end $5E3D54 }
+{ @end $5D43FC }
 
-{ @routine $5E3F2C TfLoadAB_ProcessMouseWheel }
+{ @routine $5D45D4 TfLoadAB_ProcessMouseWheel }
 procedure TfLoadAB.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 var
   Panel: TPanelScrollBarGI;
@@ -201,9 +198,9 @@ begin
     PostMouseMoveMessage;
   end;
 end;
-{ @end $5E3F2C }
+{ @end $5D45D4 }
 
-{ @routine $5E4040 TfLoadAB_AppendEntry }
+{ @routine $5D46E8 TfLoadAB_AppendEntry }
 function TfLoadAB.AppendEntry(IgnoredAccess: Integer): Integer;
 var
   Index, I: Integer;
@@ -214,9 +211,9 @@ begin
   for I := High(Entries) downto Index + 1 do Entries[I] := Entries[I - 1];
   Result := Index;
 end;
-{ @end $5E4040 }
+{ @end $5D46E8 }
 
-{ @routine $5E41B4 TfLoadAB_RebuildArenaList }
+{ @routine $5D485C TfLoadAB_RebuildArenaList }
 procedure TfLoadAB.RebuildArenaList;
 var
   Entry: TBlockParEC;
@@ -226,8 +223,8 @@ var
   List: TBlockParEC;
   Name: WideString;
 
-  // @nested $5E40CC ReadArcadeDescription
-  function ReadArcadeDescription(const Path: WideString): WideString; // @addr $5E40CC @calls "0x005E434E"
+  // @nested $5D4774 ReadArcadeDescription
+  function ReadArcadeDescription(const Path: WideString): WideString; // @addr $5D4774 @calls "0x005D49F6"
   var
     J, LineCount: Integer;
   begin
@@ -289,9 +286,9 @@ begin
   SelectArena(SelectedIndex);
   Panel.Invalidate;
 end;
-{ @end $5E41B4 }
+{ @end $5D485C }
 
-{ @routine $5E45C8 TfLoadAB_InitializeArenaRow }
+{ @routine $5D4C70 TfLoadAB_InitializeArenaRow }
 procedure TfLoadAB.InitializeArenaRow(Row: TObjectGI);
 var
   Index: Integer;
@@ -332,9 +329,9 @@ begin
     DifficultyImage.IsActive := True;
   end;
 end;
-{ @end $5E45C8 }
+{ @end $5D4C70 }
 
-{ @routine $5E48D4 TfLoadAB_SelectArena }
+{ @routine $5D4F7C TfLoadAB_SelectArena }
 procedure TfLoadAB.SelectArena(Index: Integer);
 var
   Previous: Integer;
@@ -355,9 +352,9 @@ begin
           ScrollRectIntoView(GetLocalBounds);
   ShowSelectedArenaDetails;
 end;
-{ @end $5E48D4 }
+{ @end $5D4F7C }
 
-{ @routine $5E49B4 TfLoadAB_UpdateArenaRow }
+{ @routine $5D505C TfLoadAB_UpdateArenaRow }
 procedure TfLoadAB.UpdateArenaRow(Index: Integer);
 var
   Image: TImageGI;
@@ -368,9 +365,9 @@ begin
   else if HoveredIndex = Index then Image.SetImagePath('GI,Bm.FormLoadAB.SlotOnMouse')
   else Image.SetImagePath('GI,Bm.FormLoadAB.SlotNormal');
 end;
-{ @end $5E49B4 }
+{ @end $5D505C }
 
-{ @routine $5E4AD0 TfLoadAB_ArenaRowMouseEnter }
+{ @routine $5D5178 TfLoadAB_ArenaRowMouseEnter }
 procedure TfLoadAB.ArenaRowMouseEnter(Sender: TObjectGI);
 var
   Previous: Integer;
@@ -381,9 +378,9 @@ begin
   UpdateArenaRow(Previous);
   UpdateArenaRow(HoveredIndex);
 end;
-{ @end $5E4AD0 }
+{ @end $5D5178 }
 
-{ @routine $5E4B04 TfLoadAB_ArenaRowMouseLeave }
+{ @routine $5D51AC TfLoadAB_ArenaRowMouseLeave }
 procedure TfLoadAB.ArenaRowMouseLeave(Sender: TObjectGI);
 var
   Previous: Integer;
@@ -394,25 +391,25 @@ begin
   UpdateArenaRow(Previous);
   UpdateArenaRow(HoveredIndex);
 end;
-{ @end $5E4B04 }
+{ @end $5D51AC }
 
-{ @routine $5E4B34 TfLoadAB_ArenaRowMouseDown }
+{ @routine $5D51DC TfLoadAB_ArenaRowMouseDown }
 procedure TfLoadAB.ArenaRowMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   SoundManager.PlaySound('Sound.ButtonClick');
   SelectArena(Sender.UserValue);
   BreakUiMessage;
 end;
-{ @end $5E4B34 }
+{ @end $5D51DC }
 
-{ @routine $5E4BA0 TfLoadAB_ArenaRowDoubleClick }
+{ @routine $5D5248 TfLoadAB_ArenaRowDoubleClick }
 procedure TfLoadAB.ArenaRowDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   StartSelectedArena(nil);
 end;
-{ @end $5E4BA0 }
+{ @end $5D5248 }
 
-{ @routine $5E4BC0 TfLoadAB_SelectCategory }
+{ @routine $5D5268 TfLoadAB_SelectCategory }
 procedure TfLoadAB.SelectCategory(Sender: TObjectGI);
 var
   NewCategory: Integer;
@@ -429,9 +426,9 @@ begin
     SelectArena(0);
   end;
 end;
-{ @end $5E4BC0 }
+{ @end $5D5268 }
 
-{ @routine $5E4CC4 TfLoadAB_StartSelectedArena }
+{ @routine $5D536C TfLoadAB_StartSelectedArena }
 procedure TfLoadAB.StartSelectedArena(Sender: TObjectGI);
 begin
   if SelectedIndex < 0 then Exit;
@@ -441,9 +438,9 @@ begin
   RequestClose(1);
   BreakUiMessage;
 end;
-{ @end $5E4CC4 }
+{ @end $5D536C }
 
-{ @routine $5E4D28 TfLoadAB_ShowSelectedArenaDetails }
+{ @routine $5D53D0 TfLoadAB_ShowSelectedArenaDetails }
 procedure TfLoadAB.ShowSelectedArenaDetails;
 var
   Path: WideString;
@@ -501,25 +498,25 @@ begin
     VerticalScrollBar.SetPageSize(ClientSize.Y);
   end;
 end;
-{ @end $5E4D28 }
+{ @end $5D53D0 }
 
-{ @routine $5E50E0 TfLoadAB_PrepareCatalog }
+{ @routine $5D5788 TfLoadAB_PrepareCatalog }
 procedure TfLoadAB.PrepareCatalog;
 begin
 end;
-{ @end $5E50E0 }
+{ @end $5D5788 }
 
-{ @routine $5E50E4 TfLoadAB_GetCatalogSummary }
+{ @routine $5D578C TfLoadAB_GetCatalogSummary }
 function TfLoadAB.GetCatalogSummary: WideString;
 begin
   Result := IntToStr(LanguageDataConfig.GetBlockByPath('ABMap').GetBlockCount);
 end;
-{ @end $5E50E4 }
+{ @end $5D578C }
 
-{ @routine $5E5154 TfLoadAB_SelectMusic }
+{ @routine $5D57FC TfLoadAB_SelectMusic }
 procedure TfLoadAB.SelectMusic;
 begin
 end;
-{ @end $5E5154 }
+{ @end $5D57FC }
 
 end.

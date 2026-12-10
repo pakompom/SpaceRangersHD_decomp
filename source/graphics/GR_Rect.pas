@@ -11,8 +11,8 @@ type
     Next: TRectGR; // @offset 0x08
     Bounds: TRect; // @offset 0x0C
 
-    constructor Create; // @addr 0x00482E04
-    destructor Destroy; override; // @addr 0x00482E3C
+    constructor Create; // @addr 0x00473494
+    destructor Destroy; override; // @addr 0x004734CC
   end;
 
   TArrayRectGR = class(TObjectEx) // @size 0x0C
@@ -20,50 +20,50 @@ type
     FirstRect: TRectGR; // @offset 0x04
     LastRect: TRectGR; // @offset 0x08
 
-    constructor Create; // @addr 0x00482E64
-    destructor Destroy; override; // @addr 0x00482E9C
-    procedure Clear; // @addr 0x00482EC8
-    function AllocateRectNode: TRectGR; // @addr 0x00482EF4
-    procedure RemoveRectNode(RectNode: TRectGR); // @addr 0x00482F28
-    procedure AddRect(Rect: TRect); // @addr 0x00482F64 @note "Maintains nonoverlapping coverage."
-    procedure InsertRectFragment(Left, Top, Right, Bottom: Integer); // @addr 0x0048300C
-    procedure AddScreenClippedRect(Rect: TRect; UnusedPoint1, UnusedPoint2: TPoint); // @addr 0x004833B4
+    constructor Create; // @addr 0x004734F4
+    destructor Destroy; override; // @addr 0x0047352C
+    procedure Clear; // @addr 0x00473558
+    function AllocateRectNode: TRectGR; // @addr 0x00473584
+    procedure RemoveRectNode(RectNode: TRectGR); // @addr 0x004735B8
+    procedure AddRect(Rect: TRect); // @addr 0x004735F4 @note "Maintains nonoverlapping coverage."
+    procedure InsertRectFragment(Left: Integer; Top: Integer; Right: Integer; Bottom: Integer); // @addr 0x0047369C
+    procedure AddScreenClippedRect(Rect: TRect; UnusedPoint1: TPoint; UnusedPoint2: TPoint); // @addr 0x00473A44
   end;
 
 implementation
 
 uses GR_Main;
 
-{ @routine $482E04 TRectGR_Create }
+{ @routine $473494 TRectGR_Create }
 constructor TRectGR.Create;
 begin
   inherited Create;
 end;
-{ @end $482E04 }
+{ @end $473494 }
 
-{ @routine $482E3C TRectGR_Destroy }
+{ @routine $4734CC TRectGR_Destroy }
 destructor TRectGR.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $482E3C }
+{ @end $4734CC }
 
-{ @routine $482E64 TArrayRectGR_Create }
+{ @routine $4734F4 TArrayRectGR_Create }
 constructor TArrayRectGR.Create;
 begin
   inherited Create;
 end;
-{ @end $482E64 }
+{ @end $4734F4 }
 
-{ @routine $482E9C TArrayRectGR_Destroy }
+{ @routine $47352C TArrayRectGR_Destroy }
 destructor TArrayRectGR.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $482E9C }
+{ @end $47352C }
 
-{ @routine $482EC8 TArrayRectGR_Clear }
+{ @routine $473558 TArrayRectGR_Clear }
 procedure TArrayRectGR.Clear;
 var
   Node, Removed: TRectGR;
@@ -78,9 +78,9 @@ begin
   FirstRect := nil;
   LastRect := nil;
 end;
-{ @end $482EC8 }
+{ @end $473558 }
 
-{ @routine $482EF4 TArrayRectGR_AllocateRectNode }
+{ @routine $473584 TArrayRectGR_AllocateRectNode }
 function TArrayRectGR.AllocateRectNode: TRectGR;
 var
   Node: TRectGR;
@@ -95,9 +95,9 @@ begin
     FirstRect := Node;
   Result := Node;
 end;
-{ @end $482EF4 }
+{ @end $473584 }
 
-{ @routine $482F28 TArrayRectGR_RemoveRectNode }
+{ @routine $4735B8 TArrayRectGR_RemoveRectNode }
 procedure TArrayRectGR.RemoveRectNode(RectNode: TRectGR);
 begin
   if RectNode.Prev <> nil then
@@ -110,9 +110,9 @@ begin
     FirstRect := RectNode.Next;
   RectNode.Free;
 end;
-{ @end $482F28 }
+{ @end $4735B8 }
 
-{ @routine $482F64 TArrayRectGR_AddRect }
+{ @routine $4735F4 TArrayRectGR_AddRect }
 procedure TArrayRectGR.AddRect(Rect: TRect);
 var
   Node, Removed: TRectGR;
@@ -142,9 +142,9 @@ begin
   end;
   InsertRectFragment(Rect.Left, Rect.Top, Rect.Right, Rect.Bottom);
 end;
-{ @end $482F64 }
+{ @end $4735F4 }
 
-{ @routine $48300C TArrayRectGR_InsertRectFragment }
+{ @routine $47369C TArrayRectGR_InsertRectFragment }
 procedure TArrayRectGR.InsertRectFragment(Left, Top, Right, Bottom: Integer);
 var
   Node: TRectGR;
@@ -251,9 +251,9 @@ begin
     InsertRectFragment(ExistingRight, Top, Right, ExistingBottom);
   end;
 end;
-{ @end $48300C }
+{ @end $47369C }
 
-{ @routine $4833B4 TArrayRectGR_AddScreenClippedRect }
+{ @routine $473A44 TArrayRectGR_AddScreenClippedRect }
 procedure TArrayRectGR.AddScreenClippedRect(Rect: TRect; UnusedPoint1, UnusedPoint2: TPoint);
 var
   Clipped: TRect;
@@ -261,6 +261,6 @@ begin
   if IntersectRects(Clipped, Rect, GameScreenRect) then
     AddRect(Clipped);
 end;
-{ @end $4833B4 }
+{ @end $473A44 }
 
 end.

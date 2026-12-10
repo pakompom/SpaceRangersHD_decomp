@@ -9,37 +9,36 @@ type
   public
     ReservedBeforeText: WideString; // @offset $D0 Managed string; purpose unresolved.
     ReservedAfterText: WideString; // @offset $D4
-    procedure InitializeLayout; override; // @addr $604740
-    procedure ProcessCallbackTimers; override; // @addr $604748
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $604770
+    procedure ProcessCallbackTimers; override; // @addr $5F5F10
+    procedure InitializeLayout; override; // @addr $5F5F08
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $5F5F38
   end;
 
-function ShowCustomDialog(Parent: TMessageLoopGI; const ScreenName: WideString): Integer; // @addr $6047DC @note "Loads the named layout and executes its opening/closing script text. Restores the previous active custom dialog on return."
-
 var
-  CurrentCustomDialog: TMessageLoopGI = nil; // @addr $80F700 Borrowed while ShowCustomDialog is active; nested custom dialogs restore the previous value.
+  CurrentCustomDialog: TMessageLoopGI = nil; // @addr $80F6D0 Borrowed while ShowCustomDialog is active; nested custom dialogs restore the previous value.
+function ShowCustomDialog(Parent: TMessageLoopGI; const ScreenName: WideString): Integer; // @addr $5F5FA4 @note "Loads the named layout and executes its opening/closing script text. Restores the previous active custom dialog on return."
 
 implementation
 
-uses GR_Main, Globals, GlobalsV, GI_GraphBuf, aGalaxy, aGalaxyStruct, aScript;
+uses ThreadCalc, aCalc, GR_Main, Globals, GlobalsV, GI_GraphBuf, aGalaxy, aGalaxyStruct, aScript;
 
-{ @routine $604740 TfCustomLoop_InitializeLayout }
+{ @routine $5F5F08 TfCustomLoop_InitializeLayout }
 procedure TfCustomLoop.InitializeLayout;
 begin
   inherited;
 end;
-{ @end $604740 }
+{ @end $5F5F08 }
 
-{ @routine $604748 TfCustomLoop_ProcessCallbackTimers }
+{ @routine $5F5F10 TfCustomLoop_ProcessCallbackTimers }
 procedure TfCustomLoop.ProcessCallbackTimers;
 begin
   inherited;
   if ParentLoop.ExitCode <> 0 then
     if ExitCode = 0 then RequestClose(255);
 end;
-{ @end $604748 }
+{ @end $5F5F10 }
 
-{ @routine $604770 TfCustomLoop_ExecuteUiCode }
+{ @routine $5F5F38 TfCustomLoop_ExecuteUiCode }
 procedure TfCustomLoop.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not ExitScreenLoop and (TurnCalculationPhase in [turn_idle,turn_galaxy_finished,turn_player_star_finished,turn_player_star_prepared]) then
@@ -49,9 +48,9 @@ begin
     if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum(40011);
   end;
 end;
-{ @end $604770 }
+{ @end $5F5F38 }
 
-{ @routine $6047DC ShowCustomDialog }
+{ @routine $5F5FA4 ShowCustomDialog }
 function ShowCustomDialog(Parent: TMessageLoopGI; const ScreenName: WideString): Integer;
 var
   Dialog: TfCustomLoop;
@@ -97,6 +96,6 @@ begin
   Parent.UpdateCursorPosition;
   Parent.RootUiObject.OnModalResume;
 end;
-{ @end $6047DC }
+{ @end $5F5FA4 }
 
 end.

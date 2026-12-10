@@ -5,27 +5,27 @@ interface
 uses Classes, EC_BlockPar, EC_CacheAlphaBitmap, GI_Main, GI_MessageLoop, Types;
 
 type
-  TAlphaImageGI = class(TObjectGI) // @size 0x128 @methodorder source
+  TAlphaImageGI = class(TObjectGI) // @size 0x128
   public
     ImageCache: TCAlphaBitmapControlEC; // @offset 0x120
     ImageKindX: TImageKindXGI; // @offset 0x124
     ImageKindY: TImageKindYGI; // @offset 0x125
 
-    constructor Create(Owner: TObjectGI); // @addr 0x00494F14
-    destructor Destroy; override; // @addr 0x00494F84
-    procedure Clear; override; // @addr 0x00494FBC
-    procedure SetImagePath(const ImagePath: WideString); // @addr 0x00494FD0
+    constructor Create(Owner: TObjectGI); // @addr 0x004855A4
+    destructor Destroy; override; // @addr 0x00485614
+    procedure Clear; override; // @addr 0x0048564C
+    procedure SetImagePath(const ImagePath: WideString); // @addr 0x00485660
     property Image: WideString write SetImagePath;
-    function GetContentSize: TPoint; // @addr 0x00495004
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x0049505C
+    function GetContentSize: TPoint; // @addr 0x00485694
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x004856EC
     property KindX: TImageKindXGI read ImageKindX write SetImageKindX;
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x0049507C
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x0048570C
     property KindY: TImageKindYGI read ImageKindY write SetImageKindY;
-    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x0049509C @note "Black pixels do not count as hits."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004952E8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004955B4
-    procedure Draw(ClipRect: TRect); override; // @addr 0x0049585C
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00495AF0
+    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x0048572C @note "Black pixels do not count as hits."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00485978
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00485C44
+    procedure Draw(ClipRect: TRect); override; // @addr 0x00485EEC
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00486180
   end;
 
 implementation
@@ -33,7 +33,7 @@ implementation
 uses EC_Str, EC_Mem, GlobalsV, GR_Main, GR_DX, SysUtils;
 
 
-{ @routine $494F14 TAlphaImageGI_Create }
+{ @routine $4855A4 TAlphaImageGI_Create }
 constructor TAlphaImageGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -42,36 +42,36 @@ begin
   ImageKindX := image_x_center;
   ImageKindY := image_y_center;
 end;
-{ @end $494F14 }
+{ @end $4855A4 }
 
-{ @routine $494F84 TAlphaImageGI_Destroy }
+{ @routine $485614 TAlphaImageGI_Destroy }
 destructor TAlphaImageGI.Destroy;
 begin
   ImageCache.Free;
   ImageCache := nil;
   inherited Destroy;
 end;
-{ @end $494F84 }
+{ @end $485614 }
 
-{ @routine $494FBC TAlphaImageGI_Clear }
+{ @routine $48564C TAlphaImageGI_Clear }
 procedure TAlphaImageGI.Clear;
 begin
   ImageKindX := image_x_center;
   ImageKindY := image_y_center;
   inherited Clear;
 end;
-{ @end $494FBC }
+{ @end $48564C }
 
-{ @routine $494FD0 TAlphaImageGI_SetImagePath }
+{ @routine $485660 TAlphaImageGI_SetImagePath }
 procedure TAlphaImageGI.SetImagePath(const ImagePath: WideString);
 begin
   if ImageCache.CacheKey = ImagePath then Exit;
   Invalidate;
   ImageCache.SetCacheKey(ImagePath);
 end;
-{ @end $494FD0 }
+{ @end $485660 }
 
-{ @routine $495004 TAlphaImageGI_GetContentSize }
+{ @routine $485694 TAlphaImageGI_GetContentSize }
 function TAlphaImageGI.GetContentSize: TPoint;
 var Bitmap: TCAlphaBitmapEC;
 begin
@@ -82,27 +82,27 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $495004 }
+{ @end $485694 }
 
-{ @routine $49505C TAlphaImageGI_SetImageKindX }
+{ @routine $4856EC TAlphaImageGI_SetImageKindX }
 procedure TAlphaImageGI.SetImageKindX(Value: TImageKindXGI);
 begin
   if ImageKindX = Value then Exit;
   ImageKindX := Value;
   Invalidate;
 end;
-{ @end $49505C }
+{ @end $4856EC }
 
-{ @routine $49507C TAlphaImageGI_SetImageKindY }
+{ @routine $48570C TAlphaImageGI_SetImageKindY }
 procedure TAlphaImageGI.SetImageKindY(Value: TImageKindYGI);
 begin
   if ImageKindY = Value then Exit;
   ImageKindY := Value;
   Invalidate;
 end;
-{ @end $49507C }
+{ @end $48570C }
 
-{ @routine $49509C TAlphaImageGI_HitTestPixel }
+{ @routine $48572C TAlphaImageGI_HitTestPixel }
 function TAlphaImageGI.HitTestPixel(Point: TPoint): Boolean;
 var Bitmap: TCAlphaBitmapEC; Width, Height, Left, Right, X, Top, Bottom, Y: Integer; Pixel: Cardinal; Pixels: Pointer; Clip: TRect;
 begin
@@ -187,9 +187,9 @@ begin
   end;
   Result := Pixel <> 0;
 end;
-{ @end $49509C }
+{ @end $48572C }
 
-{ @routine $4952E8 TAlphaImageGI_LoadFromConfigPath }
+{ @routine $485978 TAlphaImageGI_LoadFromConfigPath }
 procedure TAlphaImageGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC; Bitmap: TCAlphaBitmapEC; Text: WideString;
 begin
@@ -215,9 +215,9 @@ begin
   if Block.CountParams('AlignX') > 0 then KindX := ParseImageKindXName(Block.GetParam('AlignX'));
   if Block.CountParams('AlignY') > 0 then KindY := ParseImageKindYName(Block.GetParam('AlignY'));
 end;
-{ @end $4952E8 }
+{ @end $485978 }
 
-{ @routine $4955B4 TAlphaImageGI_LoadFromBlock }
+{ @routine $485C44 TAlphaImageGI_LoadFromBlock }
 procedure TAlphaImageGI.LoadFromBlock(Block: TBlockParEC);
 var Bitmap: TCAlphaBitmapEC; Text: WideString;
 begin
@@ -239,9 +239,9 @@ begin
   if Block.CountParams('AlignX') > 0 then KindX := ParseImageKindXName(Block.GetParam('AlignX'));
   if Block.CountParams('AlignY') > 0 then KindY := ParseImageKindYName(Block.GetParam('AlignY'));
 end;
-{ @end $4955B4 }
+{ @end $485C44 }
 
-{ @routine $49585C TAlphaImageGI_Draw }
+{ @routine $485EEC TAlphaImageGI_Draw }
 procedure TAlphaImageGI.Draw(ClipRect: TRect);
 var Bitmap: TCAlphaBitmapEC; Width, Height, Left, Right, X, Top, Bottom, Y: Integer;
 begin
@@ -335,13 +335,13 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $49585C }
+{ @end $485EEC }
 
-{ @routine $495AF0 TAlphaImageGI_QueueImageLoad }
+{ @routine $486180 TAlphaImageGI_QueueImageLoad }
 procedure TAlphaImageGI.QueueImageLoad(PendingLoads: TList);
 begin
   ImageCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $495AF0 }
+{ @end $486180 }
 
 end.

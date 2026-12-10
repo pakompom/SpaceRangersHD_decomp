@@ -29,69 +29,63 @@ type
     Surfaces: array of IDirect3DTexture9; // @offset 0x0C
     ResidentBytes: Cardinal; // @offset 0x10
 
-    constructor Create; // @addr 0x004CA780
-    destructor Destroy; override; // @addr 0x004CA7B0
-    procedure Clear; // @addr 0x004CA7DC
-    procedure ReleaseSurfaces; // @addr 0x004CA834 @note "Retains the array and SurfaceCount."
-    function GetSurface(Index: Integer): IDirect3DTexture9; // @addr 0x004CA868 @note "Returns nil when out of range; successful access refreshes LastUseTick."
-    procedure SetSurface(Value: IDirect3DTexture9; Index: Integer); // @addr 0x004CA89C @note "A negative index appends; indexes beyond the end create nil holes."
+    constructor Create; // @addr 0x004BAE10
+    destructor Destroy; override; // @addr 0x004BAE40
+    procedure Clear; // @addr 0x004BAE6C
+    procedure ReleaseSurfaces; // @addr 0x004BAEC4 @note "Retains the array and SurfaceCount."
+    function GetSurface(Index: Integer): IDirect3DTexture9; // @addr 0x004BAEF8 @note "Returns nil when out of range; successful access refreshes LastUseTick."
+    procedure SetSurface(Value: IDirect3DTexture9; Index: Integer); // @addr 0x004BAF2C @note "A negative index appends; indexes beyond the end create nil holes."
   end;
 
 var
-  TextureManagerDisabled: Boolean = False; // @addr $80B71C @note "DisableTextureManager setting."
-  MaxTextureSize: TPoint; // @addr $819F34
-  DrawVertices: TScreenVerticesGR; // @addr $819F3C
-  PendingPoints: array of TScreenVertexGR; // @addr $81A0FC
-  TextureCaches: TList = nil; // @addr 0x0080B720
-  AvailableTextureBytes: Cardinal = 0; // @addr $80B724
-  CircleCos: TCircleTableGR; // @addr $81A100
-  CircleSin: TCircleTableGR; // @addr $81A6A4
-  LineAlphaTable: TLineAlphaTableGR; // @addr $81AC48
-  ReservedTextureBytes: Cardinal = 0; // @addr 0x0080B728
-  TextureIdleSeconds: Integer = 120; // @addr 0x0080B72C
-  LastTextureEvictionTick: Cardinal = 0; // @addr 0x0080B730
-  PendingPointCount: Integer = 0; // @addr $80B734
-  PendingPointCapacity: Integer = 0; // @addr $80B738
-  ResidentTextureBytes: Cardinal = 0; // @addr 0x0080B73C
-
-procedure EvictTextureCaches(Force: Boolean); // @addr 0x004CA160
-procedure SubtractResidentTextureBytes(ByteCount: Cardinal); // @addr 0x004CC1D8
-
-function CreateTextureCache: TTextureGR; // @addr 0x004CA0BC
-function GR_CreateTexture(Width, Height: Integer; Format, Pool: Cardinal): IDirect3DTexture9; // @addr 0x004CA29C @note "Clamps each dimension to at least 16. Returns nil without a device; retries allocation after evicting textures."
-procedure FreeTextureCache(Cache: TTextureGR); // @addr 0x004CA0F8 @note "Accepts nil."
-
-procedure ClearTexturePixels(Texture: IDirect3DTexture9); // @addr $4CA6E0
-
-procedure ReleaseAllTextureSurfaces; // @addr $4CA130
-function GetTextureByteSize(Texture: IDirect3DTexture9): Cardinal; // @addr $4CC134 @note "Counts level zero only. Native format test repeats A8R8G8B8; X8R8G8B8 is not recognized."
-procedure AddResidentTextureBytes(ByteCount: Cardinal); // @addr $4CC1D0
-function Color565ToArgb(Color: Cardinal): Cardinal; // @addr $4CC0EC
-function ColorWithAlpha(Color, Alpha: Cardinal): Cardinal; // @addr $4CC120
-function CreateTextureFromPixels(Width, Height: Integer; Format: Cardinal; Pixels: Pointer; PitchBytes: Integer; Pool: Cardinal): IDirect3DTexture9; // @addr $4CA4F0
-
-procedure QueueDrawPoint(X, Y: Integer; Color: Cardinal; Alpha: Integer); // @addr $4CA994
-procedure FlushDrawPoints(ClipRect: PRect); // @addr $4CAA64
-procedure DrawAlphaLine(X1, Y1, X2, Y2: Integer; Color: Cardinal; Alpha: Integer; ClipRect: PRect); // @addr $4CAAD4
-procedure DrawGradientLine(X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal; ClipRect: PRect); // @addr $4CAB20
-procedure DrawColoredTriangle(X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal; X3, Y3: Integer; Color3: Cardinal; Filled: Boolean; ClipRect: PRect); // @addr $4CB6AC
-procedure DrawColoredRect(X, Y, Width, Height: Integer; Color: Cardinal; Alpha: Integer; Filled: Boolean; ClipRect: PRect); // @addr $4CB790
-procedure DrawAntialiasedCircle(X, Y, Radius: Integer; Color: Cardinal; Alpha: Integer; ClipRect: PRect); // @addr $4CB90C
-procedure DrawCircle(X, Y, Radius: Integer; Color: Cardinal; Alpha, Mode: Integer; ClipRect: PRect); // @addr $4CBB20
-procedure DrawTexture(Texture: IDirect3DTexture9; X, Y, Alpha: Integer; Color: Cardinal; ClipRect: PRect; UsePreparedVertices, MirrorHorizontal: Boolean); // @addr $4CBE58
-procedure DrawTextureSized(Texture: IDirect3DTexture9; X, Y, Width, Height, Alpha: Integer; Color: Cardinal; ClipRect: PRect; UsePreparedVertices, MirrorHorizontal: Boolean); // @addr $4CBEC8
-
-procedure DrawAntialiasedLineDX(StartX, StartY, FinishX, FinishY: Integer; Color: Cardinal; Alpha: Integer; UnusedClipRect: PRect); // @addr $4CABF8 @note "Native routine ignores the supplied clip rectangle."
-procedure DrawAnimatedLineDX(StartX, StartY, FinishX, FinishY: Integer; Color: Cardinal; Phase: Integer; UnusedClipRect: PRect); // @addr $4CB124 @note "Uses LineAlphaTable and advances phase by 20 per column. Ignores the supplied clip rectangle."
+  TextureManagerDisabled: Boolean = False; // @addr $80B6EC @note "DisableTextureManager setting."
+  MaxTextureSize: TPoint; // @addr $819EE4
+  DrawVertices: TScreenVerticesGR; // @addr $819EEC
+  PendingPoints: array of TScreenVertexGR; // @addr $81A0AC
+  TextureCaches: TList = nil; // @addr 0x0080B6F0
+  AvailableTextureBytes: Cardinal = 0; // @addr $80B6F4
+  CircleCos: TCircleTableGR; // @addr $81A0B0
+  CircleSin: TCircleTableGR; // @addr $81A654
+  LineAlphaTable: TLineAlphaTableGR; // @addr $81ABF8
+  ReservedTextureBytes: Cardinal = 0; // @addr 0x0080B6F8
+  TextureIdleSeconds: Integer = 120; // @addr 0x0080B6FC
+  LastTextureEvictionTick: Cardinal = 0; // @addr 0x0080B700
+  PendingPointCount: Integer = 0; // @addr $80B704
+  PendingPointCapacity: Integer = 0; // @addr $80B708
+  ResidentTextureBytes: Cardinal = 0; // @addr 0x0080B70C
+function CreateTextureCache: TTextureGR; // @addr 0x004BA74C
+procedure FreeTextureCache(Cache: TTextureGR); // @addr 0x004BA788 @note "Accepts nil."
+procedure ReleaseAllTextureSurfaces; // @addr $4BA7C0
+procedure EvictTextureCaches(Force: Boolean); // @addr 0x004BA7F0
+function GR_CreateTexture(Width: Integer; Height: Integer; Format: Cardinal; Pool: Cardinal): IDirect3DTexture9; // @addr 0x004BA92C @note "Clamps each dimension to at least 16. Returns nil without a device; retries allocation after evicting textures."
+function CreateTextureFromPixels(Width: Integer; Height: Integer; Format: Cardinal; Pixels: Pointer; PitchBytes: Integer; Pool: Cardinal): IDirect3DTexture9; // @addr $4BAB80
+procedure ClearTexturePixels(Texture: IDirect3DTexture9); // @addr $4BAD70
+procedure QueueDrawPoint(X: Integer; Y: Integer; Color: Cardinal; Alpha: Integer); // @addr $4BB024
+procedure FlushDrawPoints(ClipRect: PRect); // @addr $4BB0F4
+procedure DrawAlphaLine(X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Cardinal; Alpha: Integer; ClipRect: PRect); // @addr $4BB164
+procedure DrawGradientLine(X1: Integer; Y1: Integer; Color1: Cardinal; X2: Integer; Y2: Integer; Color2: Cardinal; ClipRect: PRect); // @addr $4BB1B0
+procedure DrawAntialiasedLineDX(StartX: Integer; StartY: Integer; FinishX: Integer; FinishY: Integer; Color: Cardinal; Alpha: Integer; UnusedClipRect: PRect); // @addr $4BB288 @note "Native routine ignores the supplied clip rectangle."
+procedure DrawAnimatedLineDX(StartX: Integer; StartY: Integer; FinishX: Integer; FinishY: Integer; Color: Cardinal; Phase: Integer; UnusedClipRect: PRect); // @addr $4BB7B4 @note "Uses LineAlphaTable and advances phase by 20 per column. Ignores the supplied clip rectangle."
+procedure DrawColoredTriangle(X1: Integer; Y1: Integer; Color1: Cardinal; X2: Integer; Y2: Integer; Color2: Cardinal; X3: Integer; Y3: Integer; Color3: Cardinal; Filled: Boolean; ClipRect: PRect); // @addr $4BBD3C
+procedure DrawColoredRect(X: Integer; Y: Integer; Width: Integer; Height: Integer; Color: Cardinal; Alpha: Integer; Filled: Boolean; ClipRect: PRect); // @addr $4BBE20
+procedure DrawAntialiasedCircle(X: Integer; Y: Integer; Radius: Integer; Color: Cardinal; Alpha: Integer; ClipRect: PRect); // @addr $4BBF9C
+procedure DrawCircle(X: Integer; Y: Integer; Radius: Integer; Color: Cardinal; Alpha: Integer; Mode: Integer; ClipRect: PRect); // @addr $4BC1B0
+procedure DrawTexture(Texture: IDirect3DTexture9; X: Integer; Y: Integer; Alpha: Integer; Color: Cardinal; ClipRect: PRect; UsePreparedVertices: Boolean; MirrorHorizontal: Boolean); // @addr $4BC4E8
+procedure DrawTextureSized(Texture: IDirect3DTexture9; X: Integer; Y: Integer; Width: Integer; Height: Integer; Alpha: Integer; Color: Cardinal; ClipRect: PRect; UsePreparedVertices: Boolean; MirrorHorizontal: Boolean); // @addr $4BC558
+function Color565ToArgb(Color: Cardinal): Cardinal; // @addr $4BC77C
+function ColorWithAlpha(Color: Cardinal; Alpha: Cardinal): Cardinal; // @addr $4BC7B0
+function GetTextureByteSize(Texture: IDirect3DTexture9): Cardinal; // @addr $4BC7C4 @note "Counts level zero only. Native format test repeats A8R8G8B8; X8R8G8B8 is not recognized."
+procedure AddResidentTextureBytes(ByteCount: Cardinal); // @addr $4BC860
+procedure SubtractResidentTextureBytes(ByteCount: Cardinal); // @addr 0x004BC868
 
 implementation
 
 // @unit-initialization $8067E0
-// @unit-finalization $4CC1F0
+// @unit-finalization $4BC880
 
 uses MMSystem, EC_Mem, GR_Main, EC_Str, Math, Windows;
 
-{ @routine $4CA0BC CreateTextureCache }
+{ @routine $4BA74C CreateTextureCache }
 function CreateTextureCache: TTextureGR;
 var Texture: TTextureGR;
 begin
@@ -100,9 +94,9 @@ begin
   TextureCaches.Add(Texture);
   Result := Texture;
 end;
-{ @end $4CA0BC }
+{ @end $4BA74C }
 
-{ @routine $4CA0F8 FreeTextureCache }
+{ @routine $4BA788 FreeTextureCache }
 procedure FreeTextureCache(Cache: TTextureGR);
 var Index: Integer;
 begin
@@ -114,9 +108,9 @@ begin
   end;
   Cache.Free;
 end;
-{ @end $4CA0F8 }
+{ @end $4BA788 }
 
-{ @routine $4CA130 ReleaseAllTextureSurfaces }
+{ @routine $4BA7C0 ReleaseAllTextureSurfaces }
 procedure ReleaseAllTextureSurfaces;
 var Index: Integer; Texture: TTextureGR;
 begin
@@ -129,9 +123,9 @@ begin
     Inc(Index);
   end;
 end;
-{ @end $4CA130 }
+{ @end $4BA7C0 }
 
-{ @routine $4CA160 EvictTextureCaches }
+{ @routine $4BA7F0 EvictTextureCaches }
 procedure EvictTextureCaches(Force: Boolean);
 var
   i: Integer;
@@ -164,9 +158,9 @@ begin
   if (ResidentTextureBytes > $10000000) or (AvailableBytes < $1400000) then
     if TextureIdleSeconds > 20 then Dec(TextureIdleSeconds, 10);
 end;
-{ @end $4CA160 }
+{ @end $4BA7F0 }
 
-{ @routine $4CA29C GR_CreateTexture }
+{ @routine $4BA92C GR_CreateTexture }
 function GR_CreateTexture(Width, Height: Integer; Format, Pool: Cardinal): IDirect3DTexture9;
 var Texture: IDirect3DTexture9; ErrorCode: Integer;
 begin
@@ -194,9 +188,9 @@ begin
   ClearTexturePixels(Texture);
   Result := Texture;
 end;
-{ @end $4CA29C }
+{ @end $4BA92C }
 
-{ @routine $4CA4F0 CreateTextureFromPixels }
+{ @routine $4BAB80 CreateTextureFromPixels }
 function CreateTextureFromPixels(Width, Height: Integer; Format: Cardinal; Pixels: Pointer; PitchBytes: Integer; Pool: Cardinal): IDirect3DTexture9;
 var Y: Integer; Staging, Texture: IDirect3DTexture9; Locked: TD3DLockedRect; BytesPerPixel: Integer;
 begin
@@ -228,9 +222,9 @@ begin
   end;
   Result := Texture;
 end;
-{ @end $4CA4F0 }
+{ @end $4BAB80 }
 
-{ @routine $4CA6E0 ClearTexturePixels }
+{ @routine $4BAD70 ClearTexturePixels }
 procedure ClearTexturePixels(Texture: IDirect3DTexture9);
 var Locked: TD3DLockedRect; Y: Cardinal; Desc: TD3DSurfaceDesc;
 begin
@@ -242,26 +236,26 @@ begin
       FillMemory(Integer(Y) * Locked.Pitch + PAnsiChar(Locked.Bits), Locked.Pitch, 0);
   Texture.UnlockRect(0);
 end;
-{ @end $4CA6E0 }
+{ @end $4BAD70 }
 
-{ @routine $4CA780 TTextureGR_Create }
+{ @routine $4BAE10 TTextureGR_Create }
 constructor TTextureGR.Create;
 begin
   SurfaceCount := 0;
   LastUseTick := 0;
   ResidentBytes := 0;
 end;
-{ @end $4CA780 }
+{ @end $4BAE10 }
 
-{ @routine $4CA7B0 TTextureGR_Destroy }
+{ @routine $4BAE40 TTextureGR_Destroy }
 destructor TTextureGR.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $4CA7B0 }
+{ @end $4BAE40 }
 
-{ @routine $4CA7DC TTextureGR_Clear }
+{ @routine $4BAE6C TTextureGR_Clear }
 procedure TTextureGR.Clear;
 var Index: Integer;
 begin
@@ -277,9 +271,9 @@ begin
   SurfaceCount := 0;
   LastUseTick := 0;
 end;
-{ @end $4CA7DC }
+{ @end $4BAE6C }
 
-{ @routine $4CA834 TTextureGR_ReleaseSurfaces }
+{ @routine $4BAEC4 TTextureGR_ReleaseSurfaces }
 procedure TTextureGR.ReleaseSurfaces;
 var
   i: Integer;
@@ -294,9 +288,9 @@ begin
   ResidentBytes := 0;
   LastUseTick := 0;
 end;
-{ @end $4CA834 }
+{ @end $4BAEC4 }
 
-{ @routine $4CA868 TTextureGR_GetSurface }
+{ @routine $4BAEF8 TTextureGR_GetSurface }
 function TTextureGR.GetSurface(Index: Integer): IDirect3DTexture9;
 begin
   Result := nil;
@@ -304,9 +298,9 @@ begin
   LastUseTick := timeGetTime;
   Result := Surfaces[Index];
 end;
-{ @end $4CA868 }
+{ @end $4BAEF8 }
 
-{ @routine $4CA89C TTextureGR_SetSurface }
+{ @routine $4BAF2C TTextureGR_SetSurface }
 procedure TTextureGR.SetSurface(Value: IDirect3DTexture9; Index: Integer);
 var i: Integer; ByteCount: Cardinal;
 begin
@@ -342,9 +336,9 @@ begin
   Surfaces[Index] := nil;
   Surfaces[Index] := Value;
 end;
-{ @end $4CA89C }
+{ @end $4BAF2C }
 
-{ @routine $4CA994 QueueDrawPoint }
+{ @routine $4BB024 QueueDrawPoint }
 procedure QueueDrawPoint(X, Y: Integer; Color: Cardinal; Alpha: Integer);
 var Index: Integer;
 begin
@@ -364,9 +358,9 @@ begin
   PendingPoints[Index].U := 0;
   PendingPoints[Index].V := 0;
 end;
-{ @end $4CA994 }
+{ @end $4BB024 }
 
-{ @routine $4CAA64 FlushDrawPoints }
+{ @routine $4BB0F4 FlushDrawPoints }
 procedure FlushDrawPoints(ClipRect: PRect);
 var OldClip: TRect;
 begin
@@ -379,16 +373,16 @@ begin
   PendingPointCount := 0;
   if ClipRect <> nil then Direct3DDevice.SetScissorRect(@OldClip);
 end;
-{ @end $4CAA64 }
+{ @end $4BB0F4 }
 
-{ @routine $4CAAD4 DrawAlphaLine }
+{ @routine $4BB164 DrawAlphaLine }
 procedure DrawAlphaLine(X1, Y1, X2, Y2: Integer; Color: Cardinal; Alpha: Integer; ClipRect: PRect);
 begin
   DrawGradientLine(X1, Y1, ColorWithAlpha(Color, Alpha), X2, Y2, ColorWithAlpha(Color, Alpha), ClipRect);
 end;
-{ @end $4CAAD4 }
+{ @end $4BB164 }
 
-{ @routine $4CAB20 DrawGradientLine }
+{ @routine $4BB1B0 DrawGradientLine }
 procedure DrawGradientLine(X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal; ClipRect: PRect);
 var OldClip: TRect;
 begin
@@ -406,9 +400,9 @@ begin
   Direct3DDevice.DrawPrimitiveUP(D3DPT_LINESTRIP, 1, @DrawVertices, SizeOf(TScreenVertexGR));
   if ClipRect <> nil then Direct3DDevice.SetScissorRect(@OldClip);
 end;
-{ @end $4CAB20 }
+{ @end $4BB1B0 }
 
-{ @routine $4CABF8 DrawAntialiasedLineDX }
+{ @routine $4BB288 DrawAntialiasedLineDX }
 procedure DrawAntialiasedLineDX(StartX, StartY, FinishX, FinishY: Integer; Color: Cardinal; Alpha: Integer; UnusedClipRect: PRect);
 var
   Slope, DX, DY, Gap, EndX, EndY, InterY, Coverage1, Coverage2: Double;
@@ -416,8 +410,8 @@ var
   Steep: Boolean;
   Temp, X1, Y1, X2, Y2: Double;
 
-  // @nested $4CABCC LineFractionDX
-  function LineFractionDX(Value: Double): Double; // @addr $4CABCC @calls "0x004CADA1,0x004CADDE,0x004CADF6,0x004CAED2,0x004CAF15,0x004CAF2A,0x004CB00B,0x004CB023"
+  // @nested $4BB25C LineFractionDX
+  function LineFractionDX(Value: Double): Double; // @addr $4BB25C @calls "0x004BB431,0x004BB46E,0x004BB486,0x004BB562,0x004BB5A5,0x004BB5BA,0x004BB69B,0x004BB6B3"
   begin
     Result := Value - Floor(Value);
   end;
@@ -493,9 +487,9 @@ begin
   end;
   FlushDrawPoints(nil);
 end;
-{ @end $4CABF8 }
+{ @end $4BB288 }
 
-{ @routine $4CB124 DrawAnimatedLineDX }
+{ @routine $4BB7B4 DrawAnimatedLineDX }
 procedure DrawAnimatedLineDX(StartX, StartY, FinishX, FinishY: Integer; Color: Cardinal; Phase: Integer; UnusedClipRect: PRect);
 var
   Slope, DX, DY, Gap, EndX, EndY, InterY, Coverage1, Coverage2: Double;
@@ -503,14 +497,14 @@ var
   Steep: Boolean;
   Temp, X1, Y1, X2, Y2: Double;
 
-  // @nested $4CB0D4 AnimatedLineFractionDX
-  function AnimatedLineFractionDX(Value: Double): Double; // @addr $4CB0D4 @calls "0x004CB2CD,0x004CB30A,0x004CB322,0x004CB439,0x004CB47C,0x004CB491,0x004CB5AD,0x004CB5C5"
+  // @nested $4BB764 AnimatedLineFractionDX
+  function AnimatedLineFractionDX(Value: Double): Double; // @addr $4BB764 @calls "0x004BB95D,0x004BB99A,0x004BB9B2,0x004BBAC9,0x004BBB0C,0x004BBB21,0x004BBC3D,0x004BBC55"
   begin
     Result := Value - Floor(Value);
   end;
 
-  // @nested $4CB100 AdvanceLinePhase
-  procedure AdvanceLinePhase; // @addr $4CB100 @calls "0x004CB3E7,0x004CB58B"
+  // @nested $4BB790 AdvanceLinePhase
+  procedure AdvanceLinePhase; // @addr $4BB790 @calls "0x004BBA77,0x004BBC1B"
   begin
     Inc(Phase, 20);
     if Phase >= 360 then Dec(Phase, 360);
@@ -589,9 +583,9 @@ begin
   end;
   FlushDrawPoints(nil);
 end;
-{ @end $4CB124 }
+{ @end $4BB7B4 }
 
-{ @routine $4CB6AC DrawColoredTriangle }
+{ @routine $4BBD3C DrawColoredTriangle }
 procedure DrawColoredTriangle(X1, Y1: Integer; Color1: Cardinal; X2, Y2: Integer; Color2: Cardinal; X3, Y3: Integer; Color3: Cardinal; Filled: Boolean; ClipRect: PRect);
 var OldClip: TRect;
 begin
@@ -608,9 +602,9 @@ begin
   Direct3DDevice.SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
   if ClipRect <> nil then Direct3DDevice.SetScissorRect(@OldClip);
 end;
-{ @end $4CB6AC }
+{ @end $4BBD3C }
 
-{ @routine $4CB790 DrawColoredRect }
+{ @routine $4BBE20 DrawColoredRect }
 procedure DrawColoredRect(X, Y, Width, Height: Integer; Color: Cardinal; Alpha: Integer; Filled: Boolean; ClipRect: PRect);
 var OldClip: TRect;
 begin
@@ -628,9 +622,9 @@ begin
   else Direct3DDevice.DrawPrimitiveUP(D3DPT_LINESTRIP, 4, @DrawVertices, SizeOf(TScreenVertexGR));
   if ClipRect <> nil then Direct3DDevice.SetScissorRect(@OldClip);
 end;
-{ @end $4CB790 }
+{ @end $4BBE20 }
 
-{ @routine $4CB90C DrawAntialiasedCircle }
+{ @routine $4BBF9C DrawAntialiasedCircle }
 procedure DrawAntialiasedCircle(X, Y, Radius: Integer; Color: Cardinal; Alpha: Integer; ClipRect: PRect);
 var DX, DY, SX, SY, Quadrant: Integer; PreviousCoverage, Coverage: Single; PreviousDX: Integer;
 begin
@@ -671,9 +665,9 @@ begin
   end;
   FlushDrawPoints(ClipRect);
 end;
-{ @end $4CB90C }
+{ @end $4BBF9C }
 
-{ @routine $4CBB20 DrawCircle }
+{ @routine $4BC1B0 DrawCircle }
 procedure DrawCircle(X, Y, Radius: Integer; Color: Cardinal; Alpha, Mode: Integer; ClipRect: PRect);
 var Index: Integer; Vertices: array[0..4] of TScreenVertexGR; OldClip: TRect;
 begin
@@ -729,16 +723,16 @@ begin
   end;
   if ClipRect <> nil then Direct3DDevice.SetScissorRect(@OldClip);
 end;
-{ @end $4CBB20 }
+{ @end $4BC1B0 }
 
-{ @routine $4CBE58 DrawTexture }
+{ @routine $4BC4E8 DrawTexture }
 procedure DrawTexture(Texture: IDirect3DTexture9; X, Y, Alpha: Integer; Color: Cardinal; ClipRect: PRect; UsePreparedVertices, MirrorHorizontal: Boolean);
 begin
   DrawTextureSized(Texture, X, Y, 0, 0, Alpha, Color, ClipRect, UsePreparedVertices, MirrorHorizontal);
 end;
-{ @end $4CBE58 }
+{ @end $4BC4E8 }
 
-{ @routine $4CBEC8 DrawTextureSized }
+{ @routine $4BC558 DrawTextureSized }
 procedure DrawTextureSized(Texture: IDirect3DTexture9; X, Y, Width, Height, Alpha: Integer; Color: Cardinal; ClipRect: PRect; UsePreparedVertices, MirrorHorizontal: Boolean);
 var Desc: TD3DSurfaceDesc; OldClip: TRect;
 begin
@@ -767,23 +761,23 @@ begin
   Direct3DDevice.SetTexture(0, nil);
   if ClipRect <> nil then Direct3DDevice.SetScissorRect(@OldClip);
 end;
-{ @end $4CBEC8 }
+{ @end $4BC558 }
 
-{ @routine $4CC0EC Color565ToArgb }
+{ @routine $4BC77C Color565ToArgb }
 function Color565ToArgb(Color: Cardinal): Cardinal;
 begin
   Result := ((Color shl 3) and $F8) or (((Color shr 3) and $FC) shl 8) or (((Color shr 8) and $F8) shl 16) or $FF000000;
 end;
-{ @end $4CC0EC }
+{ @end $4BC77C }
 
-{ @routine $4CC120 ColorWithAlpha }
+{ @routine $4BC7B0 ColorWithAlpha }
 function ColorWithAlpha(Color, Alpha: Cardinal): Cardinal;
 begin
   Result := (Color and $FFFFFF) or ((Alpha and $FF) shl 24);
 end;
-{ @end $4CC120 }
+{ @end $4BC7B0 }
 
-{ @routine $4CC134 GetTextureByteSize }
+{ @routine $4BC7C4 GetTextureByteSize }
 function GetTextureByteSize(Texture: IDirect3DTexture9): Cardinal;
 var ByteCount: Cardinal; Desc: TD3DSurfaceDesc;
 begin
@@ -799,16 +793,16 @@ begin
   end;
   Result := ByteCount;
 end;
-{ @end $4CC134 }
+{ @end $4BC7C4 }
 
-{ @routine $4CC1D0 AddResidentTextureBytes }
+{ @routine $4BC860 AddResidentTextureBytes }
 procedure AddResidentTextureBytes(ByteCount: Cardinal);
 begin
   Inc(ResidentTextureBytes, ByteCount);
 end;
-{ @end $4CC1D0 }
+{ @end $4BC860 }
 
-{ @routine $4CC1D8 SubtractResidentTextureBytes }
+{ @routine $4BC868 SubtractResidentTextureBytes }
 procedure SubtractResidentTextureBytes(ByteCount: Cardinal);
 begin
   if ResidentTextureBytes > ByteCount then
@@ -818,6 +812,6 @@ begin
   end;
   ResidentTextureBytes := 0;
 end;
-{ @end $4CC1D8 }
+{ @end $4BC868 }
 
 end.

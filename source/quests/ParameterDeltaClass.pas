@@ -5,6 +5,7 @@ interface
 uses Classes, EC_Buf, EC_Struct, EventClass, TextFieldClass, ValueListClass;
 
 type
+  {$Z4}
   TParameterVisibilityChange = (parameter_keep_visibility = 0, parameter_show = 1,
     parameter_hide = 2); // @size 0x04
   TParameterDelta = class(TObjectEx) // @size 0x30
@@ -24,30 +25,30 @@ type
     // Loaded and cleared, but not read by the execution routines.
     LegacyFlag: Boolean; // @offset 0x2C
 
-    constructor Create; // @addr 0x004E10AC
-    destructor Destroy; override; // @addr 0x004E1124
-    procedure Reset; // @addr 0x004E1184
-    procedure ClearValueConstraints; // @addr 0x004E119C
-    procedure ClearChange; // @addr 0x004E11C0
-    function HasNoValueConstraint(Parameters: TList): Boolean; // @addr 0x004E11F4
-    function HasNoChange(Parameters: TList): Boolean; // @addr 0x004E124C
-    procedure EvaluateChangeExpression(var Parameters: TList); // @addr 0x004E12D0 @note "An empty or invalid expression preserves the current parameter value."
-    procedure ApplyChange(var Parameters: TList); // @addr 0x004E13B4
-    function AcceptsParameter(Parameters: TList): Boolean; // @addr 0x004E14C4 @note "Invalid indices and disabled parameters pass; full noncritical bounds impose no constraint."
+    constructor Create; // @addr 0x004D173C
+    destructor Destroy; override; // @addr 0x004D17B4
+    procedure Reset; // @addr 0x004D1814
+    procedure ClearValueConstraints; // @addr 0x004D182C
+    procedure ClearChange; // @addr 0x004D1850
+    function HasNoValueConstraint(Parameters: TList): Boolean; // @addr 0x004D1884
+    function HasNoChange(Parameters: TList): Boolean; // @addr 0x004D18DC
+    procedure EvaluateChangeExpression(var Parameters: TList); // @addr 0x004D1960 @note "An empty or invalid expression preserves the current parameter value."
+    procedure ApplyChange(var Parameters: TList); // @addr 0x004D1A44
+    function AcceptsParameter(Parameters: TList): Boolean; // @addr 0x004D1B54 @note "Invalid indices and disabled parameters pass; full noncritical bounds impose no constraint."
     // Legacy readers leave ParameterIndex zero; the location/path reader assigns it.
-    procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x004E153C @note "Quest versions 1111111111..1111111115."
-    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x004E15A0 @note "Quest version 1111111116."
-    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x004E161C @note "Quest versions 1111111117..1111111118."
-    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x004E16A4 @note "Quest versions 1111111119..1111111124."
-    procedure LoadValueConstraintsFromReader(Reader: TBufEC); // @addr 0x004E1740
-    procedure LoadChangeFromReader(Reader: TBufEC); // @addr 0x004E1778
+    procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x004D1BCC @note "Quest versions 1111111111..1111111115."
+    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x004D1C30 @note "Quest version 1111111116."
+    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x004D1CAC @note "Quest versions 1111111117..1111111118."
+    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x004D1D34 @note "Quest versions 1111111119..1111111124."
+    procedure LoadValueConstraintsFromReader(Reader: TBufEC); // @addr 0x004D1DD0
+    procedure LoadChangeFromReader(Reader: TBufEC); // @addr 0x004D1E08
   end;
 
 implementation
 
 uses CalcParseClass, EC_Str, ParameterClass, TextQuestInterface;
 
-{ @routine $4E10AC TParameterDelta_Create }
+{ @routine $4D173C TParameterDelta_Create }
 constructor TParameterDelta.Create;
 begin
   inherited Create;
@@ -57,9 +58,9 @@ begin
   ExpressionText := TTextField.Create;
   Reset;
 end;
-{ @end $4E10AC }
+{ @end $4D173C }
 
-{ @routine $4E1124 TParameterDelta_Destroy }
+{ @routine $4D17B4 TParameterDelta_Destroy }
 destructor TParameterDelta.Destroy;
 begin
   Reset;
@@ -73,18 +74,18 @@ begin
   ExpressionText := nil;
   inherited Destroy;
 end;
-{ @end $4E1124 }
+{ @end $4D17B4 }
 
-{ @routine $4E1184 TParameterDelta_Reset }
+{ @routine $4D1814 TParameterDelta_Reset }
 procedure TParameterDelta.Reset;
 begin
   ParameterIndex := 0;
   ClearValueConstraints;
   ClearChange;
 end;
-{ @end $4E1184 }
+{ @end $4D1814 }
 
-{ @routine $4E119C TParameterDelta_ClearValueConstraints }
+{ @routine $4D182C TParameterDelta_ClearValueConstraints }
 procedure TParameterDelta.ClearValueConstraints;
 begin
   MinValue := 0;
@@ -92,9 +93,9 @@ begin
   ValueConstraint.Clear;
   MultipleConstraint.Clear;
 end;
-{ @end $4E119C }
+{ @end $4D182C }
 
-{ @routine $4E11C0 TParameterDelta_ClearChange }
+{ @routine $4D1850 TParameterDelta_ClearChange }
 procedure TParameterDelta.ClearChange;
 begin
   ChangeValue := 0;
@@ -106,9 +107,9 @@ begin
   UseExpression := False;
   ExpressionText.Text := '';
 end;
-{ @end $4E11C0 }
+{ @end $4D1850 }
 
-{ @routine $4E11F4 TParameterDelta_HasNoValueConstraint }
+{ @routine $4D1884 TParameterDelta_HasNoValueConstraint }
 function TParameterDelta.HasNoValueConstraint(Parameters: TList): Boolean;
 var
   Parameter: TParameter;
@@ -123,9 +124,9 @@ begin
   if MultipleConstraint.Count > 0 then Exit;
   Result := True;
 end;
-{ @end $4E11F4 }
+{ @end $4D1884 }
 
-{ @routine $4E124C TParameterDelta_HasNoChange }
+{ @routine $4D18DC TParameterDelta_HasNoChange }
 function TParameterDelta.HasNoChange(Parameters: TList): Boolean;
 begin
   if (ParameterIndex <= 0) or (Parameters.Count < ParameterIndex) then
@@ -143,9 +144,9 @@ begin
   else if SetValue or (ChangeValue <> 0) then Exit;
   Result := True;
 end;
-{ @end $4E124C }
+{ @end $4D18DC }
 
-{ @routine $4E12D0 TParameterDelta_EvaluateChangeExpression }
+{ @routine $4D1960 TParameterDelta_EvaluateChangeExpression }
 procedure TParameterDelta.EvaluateChangeExpression(var Parameters: TList);
 var
   Text: WideString;
@@ -166,9 +167,9 @@ begin
     Calc.Destroy;
   end;
 end;
-{ @end $4E12D0 }
+{ @end $4D1960 }
 
-{ @routine $4E13B4 TParameterDelta_ApplyChange }
+{ @routine $4D1A44 TParameterDelta_ApplyChange }
 procedure TParameterDelta.ApplyChange(var Parameters: TList);
 var
   Parameter: TParameter;
@@ -190,9 +191,9 @@ begin
   if VisibilityChange = parameter_show then Parameter.Hidden := False
   else if VisibilityChange = parameter_hide then Parameter.Hidden := True;
 end;
-{ @end $4E13B4 }
+{ @end $4D1A44 }
 
-{ @routine $4E14C4 TParameterDelta_AcceptsParameter }
+{ @routine $4D1B54 TParameterDelta_AcceptsParameter }
 function TParameterDelta.AcceptsParameter(Parameters: TList): Boolean;
 var
   Parameter: TParameter;
@@ -210,9 +211,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $4E14C4 }
+{ @end $4D1B54 }
 
-{ @routine $4E153C TParameterDelta_LoadLegacyV0FromReader }
+{ @routine $4D1BCC TParameterDelta_LoadLegacyV0FromReader }
 procedure TParameterDelta.LoadLegacyV0FromReader(Reader: TBufEC);
 begin
   Reset;
@@ -225,9 +226,9 @@ begin
   CriticalEvent.ClearTextFields;
   CriticalEvent.Text.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E153C }
+{ @end $4D1BCC }
 
-{ @routine $4E15A0 TParameterDelta_LoadLegacyV1FromReader }
+{ @routine $4D1C30 TParameterDelta_LoadLegacyV1FromReader }
 procedure TParameterDelta.LoadLegacyV1FromReader(Reader: TBufEC);
 begin
   Reset;
@@ -243,9 +244,9 @@ begin
   CriticalEvent.ClearTextFields;
   CriticalEvent.Text.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E15A0 }
+{ @end $4D1C30 }
 
-{ @routine $4E161C TParameterDelta_LoadLegacyV2FromReader }
+{ @routine $4D1CAC TParameterDelta_LoadLegacyV2FromReader }
 procedure TParameterDelta.LoadLegacyV2FromReader(Reader: TBufEC);
 begin
   Reset;
@@ -262,9 +263,9 @@ begin
   CriticalEvent.ClearTextFields;
   CriticalEvent.Text.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E161C }
+{ @end $4D1CAC }
 
-{ @routine $4E16A4 TParameterDelta_LoadLegacyV3FromReader }
+{ @routine $4D1D34 TParameterDelta_LoadLegacyV3FromReader }
 procedure TParameterDelta.LoadLegacyV3FromReader(Reader: TBufEC);
 begin
   Reset;
@@ -283,9 +284,9 @@ begin
   CriticalEvent.ClearTextFields;
   CriticalEvent.Text.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E16A4 }
+{ @end $4D1D34 }
 
-{ @routine $4E1740 TParameterDelta_LoadValueConstraintsFromReader }
+{ @routine $4D1DD0 TParameterDelta_LoadValueConstraintsFromReader }
 procedure TParameterDelta.LoadValueConstraintsFromReader(Reader: TBufEC);
 begin
   ClearValueConstraints;
@@ -294,9 +295,9 @@ begin
   ValueConstraint.LoadFromReader(Reader);
   MultipleConstraint.LoadFromReader(Reader);
 end;
-{ @end $4E1740 }
+{ @end $4D1DD0 }
 
-{ @routine $4E1778 TParameterDelta_LoadChangeFromReader }
+{ @routine $4D1E08 TParameterDelta_LoadChangeFromReader }
 procedure TParameterDelta.LoadChangeFromReader(Reader: TBufEC);
 const
   change_set = 0;
@@ -318,6 +319,6 @@ begin
   CriticalEvent.Sound.LoadTextLinesFromReader(Reader);
   CriticalEvent.Music.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E1778 }
+{ @end $4D1E08 }
 
 end.

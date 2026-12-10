@@ -11,32 +11,33 @@ type
     Kind: TShrLightKindGI; // @offset $120
     LightShift: Integer; // @offset $124
     LightBuffer: TGraphBufGR; // @offset $128 Owned grayscale mask when Kind=light_masked.
-    constructor Create(Owner: TObjectGI); // @addr $49156C
-    destructor Destroy; override; // @addr $4915B4
-    procedure Clear; override; // @addr $4915F0
-    procedure SetKind(Value: TShrLightKindGI); // @addr $491624
-    procedure SetLightShift(Value: Integer); // @addr $491694
-    procedure SetSize(Size: TPoint); override; // @addr $4916B4
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4916FC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $491728
-    procedure LoadLightProperties(Block: TBlockParEC); // @addr $491744
-    procedure Draw(ClipRect: TRect); override; // @addr $491860
+    Gap12C: array[0..11] of Byte; { @offset 300 }
+    procedure Clear; override; // @addr $481C80
+    procedure SetSize(Size: TPoint); override; // @addr $481D44
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $481D8C
+    procedure Draw(ClipRect: TRect); override; // @addr $481EF0
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $481DB8
+    constructor Create(Owner: TObjectGI); // @addr $481BFC
+    destructor Destroy; override; // @addr $481C44
+    procedure SetKind(Value: TShrLightKindGI); // @addr $481CB4
+    procedure SetLightShift(Value: Integer); // @addr $481D24
+    procedure LoadLightProperties(Block: TBlockParEC); // @addr $481DD4
   end;
 
 implementation
 
-uses EC_Mem, GR_DX, GR_Main, SysUtils;
+uses GlobalsV, EC_Mem, GR_DX, GR_Main, SysUtils;
 
-{ @routine $49156C TShrLightGI_Create }
+{ @routine $481BFC TShrLightGI_Create }
 constructor TShrLightGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
   Kind := light_uniform;
   LightShift := 1;
 end;
-{ @end $49156C }
+{ @end $481BFC }
 
-{ @routine $4915B4 TShrLightGI_Destroy }
+{ @routine $481C44 TShrLightGI_Destroy }
 destructor TShrLightGI.Destroy;
 begin
   if LightBuffer <> nil then
@@ -46,9 +47,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4915B4 }
+{ @end $481C44 }
 
-{ @routine $4915F0 TShrLightGI_Clear }
+{ @routine $481C80 TShrLightGI_Clear }
 procedure TShrLightGI.Clear;
 begin
   if LightBuffer <> nil then
@@ -60,9 +61,9 @@ begin
   LightShift := 1;
   inherited Clear;
 end;
-{ @end $4915F0 }
+{ @end $481C80 }
 
-{ @routine $491624 TShrLightGI_SetKind }
+{ @routine $481CB4 TShrLightGI_SetKind }
 procedure TShrLightGI.SetKind(Value: TShrLightKindGI);
 begin
   if Kind = Value then Exit;
@@ -80,18 +81,18 @@ begin
   end;
   Invalidate;
 end;
-{ @end $491624 }
+{ @end $481CB4 }
 
-{ @routine $491694 TShrLightGI_SetLightShift }
+{ @routine $481D24 TShrLightGI_SetLightShift }
 procedure TShrLightGI.SetLightShift(Value: Integer);
 begin
   if LightShift = Value then Exit;
   LightShift := Value;
   Invalidate;
 end;
-{ @end $491694 }
+{ @end $481D24 }
 
-{ @routine $4916B4 TShrLightGI_SetSize }
+{ @routine $481D44 TShrLightGI_SetSize }
 procedure TShrLightGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
@@ -99,25 +100,25 @@ begin
   LightBuffer.AllocateGrayscale(Size.X, Size.Y);
   LightBuffer.FillPixels(0);
 end;
-{ @end $4916B4 }
+{ @end $481D44 }
 
-{ @routine $4916FC TShrLightGI_LoadFromConfigPath }
+{ @routine $481D8C TShrLightGI_LoadFromConfigPath }
 procedure TShrLightGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadLightProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4916FC }
+{ @end $481D8C }
 
-{ @routine $491728 TShrLightGI_LoadFromBlock }
+{ @routine $481DB8 TShrLightGI_LoadFromBlock }
 procedure TShrLightGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadLightProperties(Block);
 end;
-{ @end $491728 }
+{ @end $481DB8 }
 
-{ @routine $491744 TShrLightGI_LoadLightProperties }
+{ @routine $481DD4 TShrLightGI_LoadLightProperties }
 procedure TShrLightGI.LoadLightProperties(Block: TBlockParEC);
 var Text: WideString;
 begin
@@ -130,9 +131,9 @@ begin
     else if Text = 'Buf' then SetKind(light_masked);
   end;
 end;
-{ @end $491744 }
+{ @end $481DD4 }
 
-{ @routine $491860 TShrLightGI_Draw }
+{ @routine $481EF0 TShrLightGI_Draw }
 procedure TShrLightGI.Draw(ClipRect: TRect);
 var Alpha: Integer;
 begin
@@ -156,6 +157,6 @@ begin
       LightBuffer.PitchBytes, ClipRect.Right - ClipRect.Left, ClipRect.Bottom - ClipRect.Top)
   else if Kind = light_uniform then ScreenRenderBuffer.ShiftLight16(LightShift, ClipRect);
 end;
-{ @end $491860 }
+{ @end $481EF0 }
 
 end.

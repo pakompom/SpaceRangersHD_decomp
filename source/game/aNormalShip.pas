@@ -19,8 +19,7 @@ type
         ByFaction: array[TStarFaction] of Word; // @offset 0x00 Custom kills remain separate.
       );
   end;
-
-  TNormalShip = class(TShip) // @size 0x510 @methodorder source
+  TNormalShip = class(TShip) // @size 0x510
   public
     LastDockedPlanet: TPlanet; // @offset 0x4D0
     TotalShipKillCount: Integer; // @offset 0x4D4
@@ -39,53 +38,53 @@ type
     PirateRank: TShipRank; // @offset 0x508
     PirateRankPoints: Cardinal; // @offset 0x50C
 
-    procedure ClearObjectReferences; override; // @addr $73DCC8 @slot $0C Clears pending liberation and last-docked planet after inherited cleanup.
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr $73DCE4 @slot $10
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $73DF14 @slot $14 Native editable import truncates PirateRankPoints to Word.
-    procedure CheckKillCountAwards(Victim: TShip); // @addr $742804
-    function SelectAward(Owner: TOwnerId; Kinds: TAwardTypeMask; VictimTypes: TShipTypeMask): Byte; // @addr $7429F8 @ida "unsigned __int8 __userpurge $name@<al>(TNormalShip *Self@<eax>, unsigned __int8 Owner@<dl>, unsigned __int8 Kinds@<cl>, unsigned __int16 VictimTypes@<^0>);" @note "Returns 255 when no award qualifies; retries duplicates twice."
-    procedure ProcessShipKill(Victim: TShip); // @addr $73FC64 Distributes kill rewards, career/rank changes and event counters.
-    function CollectLiberationRewards: WideString; // @addr $73E510 @note "Consumes the pending ceremony, grants rewards and returns the player's presentation text."
-    function SelectSituationalMessage(Automatic: Boolean): WideString; // @addr $7437E0 @note "Automatic messages suppress object links and select the automatic-message category."
-    procedure UpdateRelationsForNearbyCombat; // @addr $742888 Nearby rangers attacking a friend incur a penalty; attacks on an enemy can improve relations.
-    procedure NextDay; override; // @addr 0x0073E134 @slot 0x18
-    constructor Create; // @addr 0x0073D874
-    destructor Destroy; override; // @addr 0x0073D92C
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x0073D97C @slot 0x00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x0073DAB0 @slot 0x04
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x0073DC74 @slot 0x08
-    function AwardRandomMedal: WideString; // @addr $73FAC0 Selects a merit award using the current planet, station or default human owner and returns its name.
-    function GetPirateRankName: WideString; // @addr $74331C
-    function GetNextPirateRankName: WideString; // @addr $7434EC Does not check maximum rank.
-    function CanPromotePirateRank: Boolean; // @addr $743664
+    procedure ClearObjectReferences; override; // @addr $72E554 @slot $0C Clears pending liberation and last-docked planet after inherited cleanup.
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr $72E570 @slot $10
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $72E7A0 @slot $14 Native editable import truncates PirateRankPoints to Word.
+    procedure CheckKillCountAwards(Victim: TShip); // @addr $733090
+    function SelectAward(Owner: TOwnerId; Kinds: TAwardTypeMask; VictimTypes: TShipTypeMask): Byte; // @addr $733284 @ida "unsigned __int8 __userpurge $name@<al>(TNormalShip *Self@<eax>, unsigned __int8 Owner@<dl>, unsigned __int8 Kinds@<cl>, unsigned __int16 VictimTypes@<^0>);" @note "Returns 255 when no award qualifies; retries duplicates twice."
+    procedure ProcessShipKill(Victim: TShip); // @addr $7304F0 Distributes kill rewards, career/rank changes and event counters.
+    function CollectLiberationRewards: WideString; // @addr $72ED9C @note "Consumes the pending ceremony, grants rewards and returns the player's presentation text."
+    function SelectSituationalMessage(Automatic: Boolean): WideString; // @addr $73406C @note "Automatic messages suppress object links and select the automatic-message category."
+    procedure UpdateRelationsForNearbyCombat; // @addr $733114 Nearby rangers attacking a friend incur a penalty; attacks on an enemy can improve relations.
+    procedure NextDay; override; // @addr 0x0072E9C0 @slot 0x18
+    constructor Create; // @addr 0x0072E100
+    destructor Destroy; override; // @addr 0x0072E1B8
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x0072E208 @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x0072E33C @slot 0x04
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x0072E500 @slot 0x08
+    function AwardRandomMedal: WideString; // @addr $73034C Selects a merit award using the current planet, station or default human owner and returns its name.
+    function GetPirateRankName: WideString; // @addr $733BA8
+    function GetNextPirateRankName: WideString; // @addr $733D78 Does not check maximum rank.
+    function CanPromotePirateRank: Boolean; // @addr $733EF0
 
-    function GetAwardInfo(AwardId: Byte): TRewardInfo; // @addr 0x00742DB0
-    function GetRankLongName: WideString; // @addr $742F74
-    function GetRankDescription: WideString; // @addr $743008
-    function GetPirateRankLongName: WideString; // @addr $7433B4
-    function GetPirateRankDescription: WideString; // @addr $743454
-    function GetRankName: WideString; // @addr 0x00742EE8
-    function GetNextRankName: WideString; // @addr 0x00743094 @note "Does not check for maximum rank."
+    function GetAwardInfo(AwardId: Byte): TRewardInfo; // @addr 0x0073363C
+    function GetRankLongName: WideString; // @addr $733800
+    function GetRankDescription: WideString; // @addr $733894
+    function GetPirateRankLongName: WideString; // @addr $733C40
+    function GetPirateRankDescription: WideString; // @addr $733CE0
+    function GetRankName: WideString; // @addr 0x00733774
+    function GetNextRankName: WideString; // @addr 0x00733920 @note "Does not check for maximum rank."
 
-    function GetRankPointsToNextRank: Word; // @addr 0x00743124
-    procedure AddRankPoints(Amount: Word); // @addr 0x00743164 @note "Caps the addition at the points needed for the next rank."
-    function CanPromoteRank: Boolean; // @addr 0x007432FC
-    function TryPromoteRank: Boolean; // @addr 0x007432CC @note "Maximum rank is 7; promotion resets RankPoints."
-    function GetPirateRankPointsToNextRank: Word; // @addr 0x00743588
-    procedure AddPirateRankPoints(Amount: Cardinal); // @addr 0x007435C8 @note "Caps the addition at the points needed for the next rank."
-    function TryPromotePirateRank: Boolean; // @addr 0x0074361C @note "Maximum rank is 7; promotion resets PirateRankPoints."
+    function GetRankPointsToNextRank: Word; // @addr 0x007339B0
+    procedure AddRankPoints(Amount: Word); // @addr 0x007339F0 @note "Caps the addition at the points needed for the next rank."
+    function CanPromoteRank: Boolean; // @addr 0x00733B88
+    function TryPromoteRank: Boolean; // @addr 0x00733B58 @note "Maximum rank is 7; promotion resets RankPoints."
+    function GetPirateRankPointsToNextRank: Word; // @addr 0x00733E14
+    procedure AddPirateRankPoints(Amount: Cardinal); // @addr 0x00733E54 @note "Caps the addition at the points needed for the next rank."
+    function TryPromotePirateRank: Boolean; // @addr 0x00733EA8 @note "Maximum rank is 7; promotion resets PirateRankPoints."
 
-    procedure UpdateAfterburnerState; override; // @addr $746EE4 @slot $9C Enables afterburner for multi-turn orders with a serviceable engine.
-    procedure TrainSkillsAutomatically; // @addr 0x00746F3C
+    procedure UpdateAfterburnerState; override; // @addr $73777C @slot $9C Enables afterburner for multi-turn orders with a serviceable engine.
+    procedure TrainSkillsAutomatically; // @addr 0x007377D4
   end;
 
-procedure ProcessSystemLiberationRewards(SourceShip: TNormalShip; Star: TStar); // @addr 0x00741B4C @note "Processes qualifying ships after a control change; SourceShip supplies the news-variant seed."
+procedure ProcessSystemLiberationRewards(SourceShip: TNormalShip; Star: TStar); // @addr 0x007323D8 @note "Processes qualifying ships after a control change; SourceShip supplies the news-variant seed."
 
 implementation
 
-uses EC_Str, aGalaxyEvent, Classes, Achievements, aMyFunction, aRanger, GlobalsV, GR_Main, Math, SysUtils, aConst, aItem, aPlayer, aKling, aPirate, aTransport, aWarrior, aTranclucator, Globals;
+uses EC_Str, aGalaxyEvent, Classes, Achievements, aMyFunction, aRanger, GlobalsV, GR_Main, Math, SysUtils, aItem, aPlayer, aKling, aPirate, aTransport, aWarrior, aTranclucator, Globals;
 
-{ @routine $73D874 TNormalShip_Create }
+{ @routine $72E100 TNormalShip_Create }
 constructor TNormalShip.Create;
 begin
   inherited Create;
@@ -106,9 +105,9 @@ begin
   PirateRank := 0;
   PirateRankPoints := 0;
 end;
-{ @end $73D874 }
+{ @end $72E100 }
 
-{ @routine $73D92C TNormalShip_Destroy }
+{ @routine $72E1B8 TNormalShip_Destroy }
 destructor TNormalShip.Destroy;
 var
   Career: TRangerCareer;
@@ -117,9 +116,9 @@ begin
     if Galaxy.EminentCareerShips[Career] = Self then Galaxy.EminentCareerShips[Career] := nil;
   inherited Destroy;
 end;
-{ @end $73D92C }
+{ @end $72E1B8 }
 
-{ @routine $73D97C TNormalShip_SaveToBuffer }
+{ @routine $72E208 TNormalShip_SaveToBuffer }
 procedure TNormalShip.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
@@ -145,9 +144,9 @@ begin
   else Buffer.AddDWord(LastDockedPlanet.Id);
   Buffer.AddIntegerValue(LastPlayerExtortionTurn);
 end;
-{ @end $73D97C }
+{ @end $72E208 }
 
-{ @routine $73DAB0 TNormalShip_LoadFromBuffer }
+{ @routine $72E33C TNormalShip_LoadFromBuffer }
 procedure TNormalShip.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
@@ -186,27 +185,27 @@ begin
   LastDockedPlanet := TPlanet(Buffer.GetUInt32);
   LastPlayerExtortionTurn := Buffer.GetInt32;
 end;
-{ @end $73DAB0 }
+{ @end $72E33C }
 
-{ @routine $73DC74 TNormalShip_ResolveLoadedReferences }
+{ @routine $72E500 TNormalShip_ResolveLoadedReferences }
 procedure TNormalShip.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
   inherited ResolveLoadedReferences(Galaxy);
   PendingLiberationCeremonyPlanet := Galaxy.IdToPlanet(Cardinal(PendingLiberationCeremonyPlanet)) as TPlanet;
   LastDockedPlanet := Galaxy.IdToPlanet(Cardinal(LastDockedPlanet)) as TPlanet;
 end;
-{ @end $73DC74 }
+{ @end $72E500 }
 
-{ @routine $73DCC8 TNormalShip_ClearObjectReferences }
+{ @routine $72E554 TNormalShip_ClearObjectReferences }
 procedure TNormalShip.ClearObjectReferences;
 begin
   inherited ClearObjectReferences;
   PendingLiberationCeremonyPlanet := nil;
   LastDockedPlanet := nil;
 end;
-{ @end $73DCC8 }
+{ @end $72E554 }
 
-{ @routine $73DCE4 TNormalShip_SaveToBlock }
+{ @routine $72E570 TNormalShip_SaveToBlock }
 procedure TNormalShip.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
@@ -215,9 +214,9 @@ begin
   Block.AddParam(DecodeTextW('PlivroaktrenRiasnuk'), WideString(IntToStr(PirateRank))); // 'PirateRank'
   Block.AddParam(DecodeTextW('PhilroaAtrelRoasnAkoPiopionatos'), WideString(IntToStr(PirateRankPoints))); // 'PirateRankPoints'
 end;
-{ @end $73DCE4 }
+{ @end $72E570 }
 
-{ @routine $73DF14 TNormalShip_LoadFromBlock }
+{ @routine $72E7A0 TNormalShip_LoadFromBlock }
 procedure TNormalShip.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -226,9 +225,9 @@ begin
   PirateRank := StrToInt(AnsiString(Block.GetParam(DecodeTextW('PlivroaktrenRiasnuk')))); // 'PirateRank'
   PirateRankPoints := Word(StrToInt(AnsiString(Block.GetParam(DecodeTextW('PhilroaAtrelRoasnAkoPiopionatos'))))); // 'PirateRankPoints'
 end;
-{ @end $73DF14 }
+{ @end $72E7A0 }
 
-{ @routine $73E134 TNormalShip_NextDay }
+{ @routine $72E9C0 TNormalShip_NextDay }
 procedure TNormalShip.NextDay;
 var
   MessageText: WideString;
@@ -267,9 +266,9 @@ begin
     end;
   end;
 end;
-{ @end $73E134 }
+{ @end $72E9C0 }
 
-{ @routine $73E510 TNormalShip_CollectLiberationRewards }
+{ @routine $72ED9C TNormalShip_CollectLiberationRewards }
 function TNormalShip.CollectLiberationRewards: WideString;
 const
   RewardPrograms = [program_shipwreck..program_disconnection];
@@ -437,9 +436,9 @@ begin
   PendingLiberationCeremonyPlanet := nil;
   PendingLiberationContribution := 0;
 end;
-{ @end $73E510 }
+{ @end $72ED9C }
 
-{ @routine $73FAC0 TNormalShip_AwardRandomMedal }
+{ @routine $73034C TNormalShip_AwardRandomMedal }
 function TNormalShip.AwardRandomMedal: WideString;
 var Award: Byte;
 begin
@@ -449,9 +448,9 @@ begin
   AddAward(Award);
   Result := GetAwardInfo(Award).Name;
 end;
-{ @end $73FAC0 }
+{ @end $73034C }
 
-{ @routine $73FC64 TNormalShip_ProcessShipKill }
+{ @routine $7304F0 TNormalShip_ProcessShipKill }
 procedure TNormalShip.ProcessShipKill(Victim: TShip);
 var
   I, SharedExperience, ExperienceDelta, ActivityAmount: Integer;
@@ -463,8 +462,8 @@ var
   Quest: PQuest;
   QuestTargetKill: Boolean;
 
-  // @nested $73FBA4 RecordShipKillCategory
-  procedure RecordShipKillCategory(Ship: TNormalShip; Victim: TShip); // @addr $73FBA4 @note "Nested helper; unused caller-popped static link."
+  // @nested $730430 RecordShipKillCategory
+  procedure RecordShipKillCategory(Ship: TNormalShip; Victim: TShip); // @addr $730430 @note "Nested helper; unused caller-popped static link."
   begin
     case Victim.TypeId of
       ship_transport: if Victim.OwnerId <> owner_pirate then
@@ -911,9 +910,9 @@ begin
     end;
   end;
 end;
-{ @end $73FC64 }
+{ @end $7304F0 }
 
-{ @routine $741B4C ProcessSystemLiberationRewards }
+{ @routine $7323D8 ProcessSystemLiberationRewards }
 procedure ProcessSystemLiberationRewards(SourceShip: TNormalShip; Star: TStar);
 var
   I, J: Integer;
@@ -922,8 +921,8 @@ var
   Planet, CeremonyPlanet: TPlanet;
   Text: WideString;
 
-  // @nested $741AA0 LogPlayerEvent
-  procedure LogPlayerEvent(Ship: TShip); // @addr $741AA0 @note "Nested helper; caller-popped link, Star at ParentFrame-4."
+  // @nested $73232C LogPlayerEvent
+  procedure LogPlayerEvent(Ship: TShip); // @addr $73232C @note "Nested helper; caller-popped link, Star at ParentFrame-4."
   var
     Event: TGalaxyEvent;
   begin
@@ -1062,12 +1061,12 @@ begin
       end;
   end;
 end;
-{ @end $741B4C }
+{ @end $7323D8 }
 
-{ @routine $742804 TNormalShip_CheckKillCountAwards }
+{ @routine $733090 TNormalShip_CheckKillCountAwards }
 procedure TNormalShip.CheckKillCountAwards(Victim: TShip);
-  // @nested $7425E0 Check
-  procedure Check(InitialThreshold, Multiplier: Integer; Count: Word; VictimType: TShipType); // @addr $7425E0 @calls "0x00742834,0x00742854,0x0074287D" @note "Caller-popped static link; ship at ParentFrame-4."
+  // @nested $732E6C Check
+  procedure Check(InitialThreshold, Multiplier: Integer; Count: Word; VictimType: TShipType); // @addr $732E6C @calls "0x007330C0,0x007330E0,0x00733109" @note "Caller-popped static link; ship at ParentFrame-4."
   const
     BadAwards = [award_perfidy];
   var
@@ -1105,9 +1104,9 @@ begin
     ship_ranger: if TypeId = ship_ranger then Check(2, 4, Word(RangerKillCount), ship_ranger);
   end;
 end;
-{ @end $742804 }
+{ @end $733090 }
 
-{ @routine $742888 TNormalShip_UpdateRelationsForNearbyCombat }
+{ @routine $733114 TNormalShip_UpdateRelationsForNearbyCombat }
 procedure TNormalShip.UpdateRelationsForNearbyCombat;
 var
   I: Integer;
@@ -1140,9 +1139,9 @@ begin
     end;
   end;
 end;
-{ @end $742888 }
+{ @end $733114 }
 
-{ @routine $7429F8 TNormalShip_SelectAward }
+{ @routine $733284 TNormalShip_SelectAward }
 function TNormalShip.SelectAward(Owner: TOwnerId; Kinds: TAwardTypeMask; VictimTypes: TShipTypeMask): Byte;
 var
   I, Count: Integer;
@@ -1170,55 +1169,55 @@ begin
   else Result := AwardNotFound;
   Candidates.Free;
 end;
-{ @end $7429F8 }
+{ @end $733284 }
 
-{ @routine $742DB0 TNormalShip_GetAwardInfo }
+{ @routine $73363C TNormalShip_GetAwardInfo }
 function TNormalShip.GetAwardInfo(AwardId: Byte): TRewardInfo;
 begin
   Result.AwardId := AwardId;
   Result.Name := LookupLocalizedTextByKey('Reward.' + IntToStr(AwardId) + '.Name');
   Result.Text := LookupLocalizedTextByKey('Reward.' + IntToStr(AwardId) + '.Text');
 end;
-{ @end $742DB0 }
+{ @end $73363C }
 
-{ @routine $742EE8 TNormalShip_GetRankName }
+{ @routine $733774 TNormalShip_GetRankName }
 function TNormalShip.GetRankName: WideString;
 begin
   Result := LocalizedText('Rank.' + CoalitionRankNames[Rank] + '.Name');
 end;
-{ @end $742EE8 }
+{ @end $733774 }
 
-{ @routine $742F74 TNormalShip_GetRankLongName }
+{ @routine $733800 TNormalShip_GetRankLongName }
 function TNormalShip.GetRankLongName: WideString;
 begin
   Result := LocalizedText('Rank.' + CoalitionRankNames[Rank] + '.NameBig');
 end;
-{ @end $742F74 }
+{ @end $733800 }
 
-{ @routine $743008 TNormalShip_GetRankDescription }
+{ @routine $733894 TNormalShip_GetRankDescription }
 function TNormalShip.GetRankDescription: WideString;
 begin
   Result := LocalizedColorText('Rank.' + CoalitionRankNames[Rank] + '.Text');
 end;
-{ @end $743008 }
+{ @end $733894 }
 
-{ @routine $743094 TNormalShip_GetNextRankName }
+{ @routine $733920 TNormalShip_GetNextRankName }
 function TNormalShip.GetNextRankName: WideString;
 begin
   Result := LocalizedText('Rank.' + CoalitionRankNames[Rank + 1] + '.Name');
 end;
-{ @end $743094 }
+{ @end $733920 }
 
-{ @routine $743124 TNormalShip_GetRankPointsToNextRank }
+{ @routine $7339B0 TNormalShip_GetRankPointsToNextRank }
 function TNormalShip.GetRankPointsToNextRank: Word;
 begin
   if (Rank < 7) and (CoalitionRankPointThresholds[Rank] > RankPoints) then
     Result := CoalitionRankPointThresholds[Rank] - RankPoints
   else Result := 0;
 end;
-{ @end $743124 }
+{ @end $7339B0 }
 
-{ @routine $743164 TNormalShip_AddRankPoints }
+{ @routine $7339F0 TNormalShip_AddRankPoints }
 procedure TNormalShip.AddRankPoints(Amount: Word);
 var
   Needed: Integer;
@@ -1231,9 +1230,9 @@ begin
       FormatText1(PickLocalizedTextVariant('GalaxyNews.WB.NewRank', Seed * (Galaxy.CurrentTurn div 10)),
         TextHighlightColorTag, '<Rank>', GetPlayer.GetNextRankName), '');
 end;
-{ @end $743164 }
+{ @end $7339F0 }
 
-{ @routine $7432CC TNormalShip_TryPromoteRank }
+{ @routine $733B58 TNormalShip_TryPromoteRank }
 function TNormalShip.TryPromoteRank: Boolean;
 begin
   if (Rank < 7) and (GetRankPointsToNextRank = 0) then
@@ -1244,49 +1243,49 @@ begin
   end
   else Result := False;
 end;
-{ @end $7432CC }
+{ @end $733B58 }
 
-{ @routine $7432FC TNormalShip_CanPromoteRank }
+{ @routine $733B88 TNormalShip_CanPromoteRank }
 function TNormalShip.CanPromoteRank: Boolean;
 begin
   Result := (Rank < 7) and (GetRankPointsToNextRank = 0);
 end;
-{ @end $7432FC }
+{ @end $733B88 }
 
-{ @routine $74331C TNormalShip_GetPirateRankName }
+{ @routine $733BA8 TNormalShip_GetPirateRankName }
 function TNormalShip.GetPirateRankName: WideString;
 begin Result := LocalizedText('RankPirate.' + PirateRankNames[PirateRank] + '.Name'); end;
-{ @end $74331C }
+{ @end $733BA8 }
 
-{ @routine $7433B4 TNormalShip_GetPirateRankLongName }
+{ @routine $733C40 TNormalShip_GetPirateRankLongName }
 function TNormalShip.GetPirateRankLongName: WideString;
 begin
   Result := LocalizedText('RankPirate.' + PirateRankNames[PirateRank] + '.NameBig');
 end;
-{ @end $7433B4 }
+{ @end $733C40 }
 
-{ @routine $743454 TNormalShip_GetPirateRankDescription }
+{ @routine $733CE0 TNormalShip_GetPirateRankDescription }
 function TNormalShip.GetPirateRankDescription: WideString;
 begin
   Result := LocalizedColorText('RankPirate.' + PirateRankNames[PirateRank] + '.Text');
 end;
-{ @end $743454 }
+{ @end $733CE0 }
 
-{ @routine $7434EC TNormalShip_GetNextPirateRankName }
+{ @routine $733D78 TNormalShip_GetNextPirateRankName }
 function TNormalShip.GetNextPirateRankName: WideString;
 begin Result := LocalizedText('RankPirate.' + PirateRankNames[PirateRank + 1] + '.Name'); end;
-{ @end $7434EC }
+{ @end $733D78 }
 
-{ @routine $743588 TNormalShip_GetPirateRankPointsToNextRank }
+{ @routine $733E14 TNormalShip_GetPirateRankPointsToNextRank }
 function TNormalShip.GetPirateRankPointsToNextRank: Word;
 begin
   if (PirateRank < 7) and (PirateRankPointThresholds[PirateRank] > PirateRankPoints) then
     Result := PirateRankPointThresholds[PirateRank] - PirateRankPoints
   else Result := 0;
 end;
-{ @end $743588 }
+{ @end $733E14 }
 
-{ @routine $7435C8 TNormalShip_AddPirateRankPoints }
+{ @routine $733E54 TNormalShip_AddPirateRankPoints }
 procedure TNormalShip.AddPirateRankPoints(Amount: Cardinal);
 var
   Needed: Integer;
@@ -1294,9 +1293,9 @@ begin
   Needed := GetPirateRankPointsToNextRank;
   Inc(PirateRankPoints, Min(Amount, Needed));
 end;
-{ @end $7435C8 }
+{ @end $733E54 }
 
-{ @routine $74361C TNormalShip_TryPromotePirateRank }
+{ @routine $733EA8 TNormalShip_TryPromotePirateRank }
 function TNormalShip.TryPromotePirateRank: Boolean;
 begin
   if (PirateRank < 7) and (GetPirateRankPointsToNextRank = 0) then
@@ -1308,14 +1307,14 @@ begin
   end
   else Result := False;
 end;
-{ @end $74361C }
+{ @end $733EA8 }
 
-{ @routine $743664 TNormalShip_CanPromotePirateRank }
+{ @routine $733EF0 TNormalShip_CanPromotePirateRank }
 function TNormalShip.CanPromotePirateRank: Boolean;
 begin Result := (PirateRank < 7) and (GetPirateRankPointsToNextRank = 0); end;
-{ @end $743664 }
+{ @end $733EF0 }
 
-{ @routine $7437E0 TNormalShip_SelectSituationalMessage }
+{ @routine $73406C TNormalShip_SelectSituationalMessage }
 function TNormalShip.SelectSituationalMessage(Automatic: Boolean): WideString;
 var
   Definitions: array of TShipGreetingsInfo;
@@ -1330,8 +1329,8 @@ var
   ShipKind: TShipType;
   CountMask: TGreetingCountMask;
   Other: TShip;
-  // @nested $7436A8 ShuffleDefinitions
-  procedure ShuffleDefinitions; // @addr $7436A8 @note "Nested helper; caller-popped static link. Copies definitions and swaps the first half against deterministic random positions."
+  // @nested $733F34 ShuffleDefinitions
+  procedure ShuffleDefinitions; // @addr $733F34 @note "Nested helper; caller-popped static link. Copies definitions and swaps the first half against deterministic random positions."
   var I, OtherIndex: Integer;
   begin
     SetLength(Definitions, ShipGreetingCount);
@@ -1380,7 +1379,7 @@ begin
         if not (OrderTarget is TPlanet) then Continue;
         Planet := OrderTarget as TPlanet;
         if not (Planet.OwnerId in [owner_maloc..owner_gaal, owner_pirate]) then Continue;
-        if CurrentStar.Status.CustomFaction <> '' then Continue;
+        if CurrentStar.Status.HostileFaction <> '' then Continue;
         if (Definitions[EntryIndex].ToPlanetRace <> []) and not (Planet.RaceId in Definitions[EntryIndex].ToPlanetRace) then Continue;
         if (Definitions[EntryIndex].ToPlanetRelations <> []) and not (Planet.GetRelationLevelToShip(GetPlayer) in Definitions[EntryIndex].ToPlanetRelations) then Continue;
         if Good <> greeting_goods_none then begin
@@ -1447,11 +1446,11 @@ begin
         end;
         if Rejected then Continue;
         if Definitions[EntryIndex].ToStarControlByKling <> greeting_match_any then begin
-          if (OrderTarget as TStar).Status.CustomFaction <> '' then Continue;
+          if (OrderTarget as TStar).Status.HostileFaction <> '' then Continue;
           if (((Definitions[EntryIndex].ToStarControlByKling = greeting_match_true) and (not ((OrderTarget as TStar).ControlFaction = faction_dominators))) or ((Definitions[EntryIndex].ToStarControlByKling = greeting_match_false) and ((OrderTarget as TStar).ControlFaction = faction_dominators))) then Continue;
         end;
         if Definitions[EntryIndex].ToStarControlByPirates <> greeting_match_any then begin
-          if (OrderTarget as TStar).Status.CustomFaction <> '' then Continue;
+          if (OrderTarget as TStar).Status.HostileFaction <> '' then Continue;
           if (((Definitions[EntryIndex].ToStarControlByPirates = greeting_match_true) and (not ((OrderTarget as TStar).ControlFaction = faction_pirates))) or ((Definitions[EntryIndex].ToStarControlByPirates = greeting_match_false) and ((OrderTarget as TStar).ControlFaction = faction_pirates))) then Continue;
         end;
         if (Definitions[EntryIndex].ToStarInBattle <> greeting_match_any) then begin
@@ -1616,7 +1615,7 @@ begin
     if Definitions[EntryIndex].LastPlanetRace <> [] then begin
       if LastDockedPlanet = nil then Continue;
       if not (LastDockedPlanet.OwnerId in [owner_maloc..owner_gaal, owner_pirate]) then Continue;
-      if LastDockedPlanet.CurrentStar.Status.CustomFaction <> '' then Continue;
+      if LastDockedPlanet.CurrentStar.Status.HostileFaction <> '' then Continue;
       if not (LastDockedPlanet.RaceId in Definitions[EntryIndex].LastPlanetRace) then Continue;
       if (Definitions[EntryIndex].LastPlanetRelations <> []) and not (LastDockedPlanet.GetRelationLevelToShip(GetPlayer) in Definitions[EntryIndex].LastPlanetRelations) then Continue;
       if Good <> greeting_goods_none then begin
@@ -1696,17 +1695,17 @@ begin
   end;
   Result := BestText;
 end;
-{ @end $7437E0 }
+{ @end $73406C }
 
-{ @routine $746EE4 TNormalShip_UpdateAfterburnerState }
+{ @routine $73777C TNormalShip_UpdateAfterburnerState }
 procedure TNormalShip.UpdateAfterburnerState;
 begin
   AfterburnerActive := (GetSlotCount(slot_afterburner) > 0) and (GetEngine <> nil) and (GetEngine.ConditionPercent > 10) and (EstimateOrderTravelTurns > 1);
   RefreshDerivedStats(True);
 end;
-{ @end $746EE4 }
+{ @end $73777C }
 
-{ @routine $746F3C TNormalShip_TrainSkillsAutomatically }
+{ @routine $7377D4 TNormalShip_TrainSkillsAutomatically }
 procedure TNormalShip.TrainSkillsAutomatically;
 var
   Score, BestScore: Single;
@@ -1733,6 +1732,6 @@ begin
     if (SkillTrainingCosts[BaseSkills[BestSkill] + 1, BestSkill] > FreeExperience) then Break;
   until not TrainSkill(BestSkill);
 end;
-{ @end $746F3C }
+{ @end $7377D4 }
 
 end.

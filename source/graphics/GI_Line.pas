@@ -8,54 +8,53 @@ type
   TLineGI = class(TObjectGI) // @size 0x124
   public
     Color: Cardinal; // @offset 0x120
-
-    constructor Create(Owner: TObjectGI); // @addr 0x00492244
-    destructor Destroy; override; // @addr 0x00492294
-    procedure Clear; override; // @addr 0x004922BC
-    procedure SetColor(Value: Cardinal); // @addr 0x004922E4
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00492304
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00492330
-    procedure LoadLineProperties(Block: TBlockParEC); // @addr 0x0049234C
-    procedure Draw(ClipRect: TRect); override; // @addr 0x004923C4
+    procedure Clear; override; // @addr 0x0048294C
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00482994
+    procedure Draw(ClipRect: TRect); override; // @addr 0x00482A54
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004829C0
+    constructor Create(Owner: TObjectGI); // @addr 0x004828D4
+    destructor Destroy; override; // @addr 0x00482924
+    procedure SetColor(Value: Cardinal); // @addr 0x00482974
+    procedure LoadLineProperties(Block: TBlockParEC); // @addr 0x004829DC
   end;
 
 implementation
 
-uses Classes, GI_Main, GR_DX, GR_Main;
+uses GlobalsV, Classes, GI_Main, GR_DX, GR_Main;
 
-{ @routine $492244 TLineGI_Create }
+{ @routine $4828D4 TLineGI_Create }
 constructor TLineGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
   Color := CurrentPixelFormat.PackRgbBytes(255, 255, 255);
 end;
-{ @end $492244 }
+{ @end $4828D4 }
 
-{ @routine $492294 TLineGI_Destroy }
+{ @routine $482924 TLineGI_Destroy }
 destructor TLineGI.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $492294 }
+{ @end $482924 }
 
-{ @routine $4922BC TLineGI_Clear }
+{ @routine $48294C TLineGI_Clear }
 procedure TLineGI.Clear;
 begin
   Color := CurrentPixelFormat.PackRgbBytes(255, 255, 255);
   inherited Clear;
 end;
-{ @end $4922BC }
+{ @end $48294C }
 
-{ @routine $4922E4 TLineGI_SetColor }
+{ @routine $482974 TLineGI_SetColor }
 procedure TLineGI.SetColor(Value: Cardinal);
 begin
   if Color = Value then Exit;
   Color := Value;
   Invalidate;
 end;
-{ @end $4922E4 }
+{ @end $482974 }
 
-{ @routine $492304 TLineGI_LoadFromConfigPath }
+{ @routine $482994 TLineGI_LoadFromConfigPath }
 procedure TLineGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC;
 begin
@@ -63,24 +62,24 @@ begin
   Block := UiStyleConfig.GetBlockByPath(Path);
   LoadLineProperties(Block);
 end;
-{ @end $492304 }
+{ @end $482994 }
 
-{ @routine $492330 TLineGI_LoadFromBlock }
+{ @routine $4829C0 TLineGI_LoadFromBlock }
 procedure TLineGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadLineProperties(Block);
 end;
-{ @end $492330 }
+{ @end $4829C0 }
 
-{ @routine $49234C TLineGI_LoadLineProperties }
+{ @routine $4829DC TLineGI_LoadLineProperties }
 procedure TLineGI.LoadLineProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('Color') > 0 then Color := GetColorGI(Block.GetParam('Color'));
 end;
-{ @end $49234C }
+{ @end $4829DC }
 
-{ @routine $4923C4 TLineGI_Draw }
+{ @routine $482A54 TLineGI_Draw }
 procedure TLineGI.Draw(ClipRect: TRect);
 begin
   if HardwareRenderingEnabled then
@@ -90,6 +89,6 @@ begin
     ScreenRenderBuffer.DrawLine16Clipped(Classes.Point(HitTestBounds.Left, HitTestBounds.Top),
       Classes.Point(HitTestBounds.Right - 1, HitTestBounds.Bottom - 1), Color, ClipRect);
 end;
-{ @end $4923C4 }
+{ @end $482A54 }
 
 end.

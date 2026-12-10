@@ -2,21 +2,22 @@ unit aEObjInfo;
 
 interface
 
-uses EC_Struct, EC_Buf, aGalaxy, aGalaxyStruct;
+uses aConst, EC_Struct, EC_Buf, aGalaxy, aGalaxyStruct;
 
 type
-  PEPlanetInfo = ^TEOTPlanet;
   TEObjInfo = class;
-
+  PEAsteroidInfo = ^TEOTAsteroid;
+  PECustomSystemInfo = ^TEOTCustomStarInfo;
+  PEItemInfo = ^TEOTItem;
+  PEMissileInfo = ^TEOTMissile;
+  PEPlanetInfo = ^TEOTPlanet;
+  PEShipInfo = ^TEOTShip;
   TEOTCustomStarInfo = record // @size $10
     Name: WideString; // @offset $00
     ImagePath: WideString; // @offset $04
     Text: WideString; // @offset $08
     Distance: Integer; // @offset $0C
   end;
-  TEPlanetInfos = array of TEOTPlanet;
-
-  PEShipInfo = ^TEOTShip;
   TEOTPlanet = record // @size $28
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
@@ -32,9 +33,6 @@ type
     TreasureHint: WideString; // @offset $20
     Faction: WideString; // @offset $24
   end;
-  TEShipInfos = array of TEOTShip;
-
-  PEItemInfo = ^TEOTItem;
   TEOTShip = record // @size $50
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
@@ -58,9 +56,6 @@ type
     CombatStatusText: WideString; // @offset $48
     Faction: WideString; // @offset $4C
   end;
-  TEItemInfos = array of TEOTItem;
-
-  PEAsteroidInfo = ^TEOTAsteroid;
   TEOTItem = record // @size $38
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
@@ -75,23 +70,16 @@ type
     DominatorSeries: TDominatorSeries; // @offset $30
     Faction: WideString; // @offset $34
   end;
-  TEAsteroidInfos = array of TEOTAsteroid;
-
-  PEMissileInfo = ^TEOTMissile;
   TEOTAsteroid = record // @size $0C
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
     InfoText: WideString; // @offset $08
   end;
-  TEMissileInfos = array of TEOTMissile;
-
-  PECustomSystemInfo = ^TEOTCustomStarInfo;
   TEOTMissile = record // @size $0C
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
     InfoText: WideString; // @offset $08
   end;
-  TECustomSystemInfos = array of TEOTCustomStarInfo;
 
   TEObjInfo = class(TObjectEx) // @size 0x24
   public
@@ -104,39 +92,49 @@ type
     Missiles: array of TEOTMissile; // @offset $1C
     CustomSystemInfos: array of TEOTCustomStarInfo; // @offset $20
 
-    constructor Create; // @addr $5016B8
-    destructor Destroy; override; // @addr $5016F0
-    procedure Clear; // @addr $50171C
-    procedure LoadFromStar(Star: TStar); // @addr $501784
-    function FindPlanet(ObjectId: Cardinal): PEPlanetInfo; // @addr $502844 Borrowed pointer into the snapshot array.
-    function FindShip(ObjectId: Cardinal): PEShipInfo; // @addr $50287C Borrowed pointer into the snapshot array.
-    function FindItem(ObjectId: Cardinal): PEItemInfo; // @addr $5028B8 Borrowed pointer into the snapshot array.
-    function FindAsteroid(ObjectId: Cardinal): PEAsteroidInfo; // @addr $5028F4 Borrowed pointer into the snapshot array.
-    function FindMissile(ObjectId: Cardinal): PEMissileInfo; // @addr $50292C Borrowed pointer into the snapshot array.
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr $502964 Appends the current snapshot; doubles are serialized as singles.
-    procedure LoadFromBuffer(Buffer: TBufEC; Version: Integer); // @addr $502DD8 Legacy versions omit scanner, repair, faction or custom-system fields.
+    constructor Create; // @addr $4F1D48
+    destructor Destroy; override; // @addr $4F1D80
+    procedure Clear; // @addr $4F1DAC
+    procedure LoadFromStar(Star: TStar); // @addr $4F1E14
+    function FindPlanet(ObjectId: Cardinal): PEPlanetInfo; // @addr $4F2ED4 Borrowed pointer into the snapshot array.
+    function FindShip(ObjectId: Cardinal): PEShipInfo; // @addr $4F2F0C Borrowed pointer into the snapshot array.
+    function FindItem(ObjectId: Cardinal): PEItemInfo; // @addr $4F2F48 Borrowed pointer into the snapshot array.
+    function FindAsteroid(ObjectId: Cardinal): PEAsteroidInfo; // @addr $4F2F84 Borrowed pointer into the snapshot array.
+    function FindMissile(ObjectId: Cardinal): PEMissileInfo; // @addr $4F2FBC Borrowed pointer into the snapshot array.
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr $4F2FF4 Appends the current snapshot; doubles are serialized as singles.
+    procedure LoadFromBuffer(Buffer: TBufEC; Version: Integer); // @addr $4F3468 Legacy versions omit scanner, repair, faction or custom-system fields.
   end;
+
+{$IFDEF DECOMP_METADATA}
+type
+  TEPlanetInfos = array of TEOTPlanet;
+  TEShipInfos = array of TEOTShip;
+  TEItemInfos = array of TEOTItem;
+  TEAsteroidInfos = array of TEOTAsteroid;
+  TEMissileInfos = array of TEOTMissile;
+  TECustomSystemInfos = array of TEOTCustomStarInfo;
+{$ENDIF}
 
 implementation
 
-uses Classes, SysUtils, aPlanet, aShip, aItem, aAsteroid, aMissile, aPlayer, aConst, aMyFunction, aKling, aRanger, aRuins, GR_Main;
+uses Classes, SysUtils, aPlanet, aShip, aItem, aAsteroid, aMissile, aPlayer, aMyFunction, aKling, aRanger, aRuins, GR_Main;
 
-{ @routine $5016B8 TEObjInfo_Create }
+{ @routine $4F1D48 TEObjInfo_Create }
 constructor TEObjInfo.Create;
 begin
   inherited Create;
 end;
-{ @end $5016B8 }
+{ @end $4F1D48 }
 
-{ @routine $5016F0 TEObjInfo_Destroy }
+{ @routine $4F1D80 TEObjInfo_Destroy }
 destructor TEObjInfo.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $5016F0 }
+{ @end $4F1D80 }
 
-{ @routine $50171C TEObjInfo_Clear }
+{ @routine $4F1DAC TEObjInfo_Clear }
 procedure TEObjInfo.Clear;
 begin
   StarName := '';
@@ -148,9 +146,9 @@ begin
   Missiles := nil;
   CustomSystemInfos := nil;
 end;
-{ @end $50171C }
+{ @end $4F1DAC }
 
-{ @routine $501784 TEObjInfo_LoadFromStar }
+{ @routine $4F1E14 TEObjInfo_LoadFromStar }
 procedure TEObjInfo.LoadFromStar(Star: TStar);
 const
   WearableItemTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
@@ -345,9 +343,9 @@ begin
     end;
   end;
 end;
-{ @end $501784 }
+{ @end $4F1E14 }
 
-{ @routine $502844 TEObjInfo_FindPlanet }
+{ @routine $4F2ED4 TEObjInfo_FindPlanet }
 function TEObjInfo.FindPlanet(ObjectId: Cardinal): PEPlanetInfo;
 var
   Index: Integer;
@@ -360,9 +358,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $502844 }
+{ @end $4F2ED4 }
 
-{ @routine $50287C TEObjInfo_FindShip }
+{ @routine $4F2F0C TEObjInfo_FindShip }
 function TEObjInfo.FindShip(ObjectId: Cardinal): PEShipInfo;
 var
   Index: Integer;
@@ -375,9 +373,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $50287C }
+{ @end $4F2F0C }
 
-{ @routine $5028B8 TEObjInfo_FindItem }
+{ @routine $4F2F48 TEObjInfo_FindItem }
 function TEObjInfo.FindItem(ObjectId: Cardinal): PEItemInfo;
 var
   Index: Integer;
@@ -390,9 +388,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $5028B8 }
+{ @end $4F2F48 }
 
-{ @routine $5028F4 TEObjInfo_FindAsteroid }
+{ @routine $4F2F84 TEObjInfo_FindAsteroid }
 function TEObjInfo.FindAsteroid(ObjectId: Cardinal): PEAsteroidInfo;
 var
   Index: Integer;
@@ -405,9 +403,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $5028F4 }
+{ @end $4F2F84 }
 
-{ @routine $50292C TEObjInfo_FindMissile }
+{ @routine $4F2FBC TEObjInfo_FindMissile }
 function TEObjInfo.FindMissile(ObjectId: Cardinal): PEMissileInfo;
 var
   Index: Integer;
@@ -420,9 +418,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $50292C }
+{ @end $4F2FBC }
 
-{ @routine $502964 TEObjInfo_SaveToBuffer }
+{ @routine $4F2FF4 TEObjInfo_SaveToBuffer }
 procedure TEObjInfo.SaveToBuffer(Buffer: TBufEC);
 var
   Index: Integer;
@@ -509,9 +507,9 @@ begin
     Buffer.AddIntegerValue(CustomSystemInfos[Index].Distance);
   end;
 end;
-{ @end $502964 }
+{ @end $4F2FF4 }
 
-{ @routine $502DD8 TEObjInfo_LoadFromBuffer }
+{ @routine $4F3468 TEObjInfo_LoadFromBuffer }
 procedure TEObjInfo.LoadFromBuffer(Buffer: TBufEC; Version: Integer);
 var
   Count, Index: Integer;
@@ -616,6 +614,6 @@ begin
   end
   else CustomSystemInfos := nil;
 end;
-{ @end $502DD8 }
+{ @end $4F3468 }
 
 end.

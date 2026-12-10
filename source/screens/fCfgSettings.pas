@@ -22,63 +22,59 @@ type
     ModeLeaveTimer: TCallbackTimerIdGI; // @offset 0x134
     RobotAvailability: Integer; // @offset 0x138
     HasInstalledPackages: Boolean; // @offset 0x13C
-
-    procedure InitializeLayout; override; // @addr 0x00533AC0
-    procedure OnOpen; override; // @addr 0x00534404
-    procedure OnClose; override; // @addr 0x0053A190
-    procedure SelectMusic; override; // @addr 0x00542DE0
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x00543118
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x0053FF1C
-    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0053A1CC
-    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr 0x0053A374
-    procedure GroupClicked(Sender: TObjectGI); // @addr 0x0053A3D8
-    procedure RefreshVisibleGroup; // @addr 0x0053A510
-    function AddOptionLabel(OptionName, Caption: WideString; UnusedFlag: Boolean): TLabelGI; // @addr 0x0053A6B4
-    procedure AddOptionChoice(Value: Integer; Caption: WideString; Selected, Disabled: Boolean); // @addr 0x0053A93C
-    procedure OptionChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0053AD80
-    procedure OptionChoiceMouseEnter(Sender: TObjectGI); // @addr 0x0053AF38
-    procedure OptionChoiceMouseLeave(Sender: TObjectGI); // @addr 0x0053B06C
-    procedure AddOptionSlider(ValueLabel: TLabelGI; Minimum, Maximum, Position, UnusedStep: Integer; Callback: TOptionSliderEvent); // @addr 0x0053B1A0 @note "Invokes Callback immediately with the new slider."
-    function HasOptionValue(OptionName: WideString): Boolean; // @addr 0x0053B868 @note "Searches only the active group."
-    function GetOptionValue(OptionName: WideString): Integer; // @addr 0x0053B99C @note "Searches only the active group; raises when no selected choice or slider exists."
-    procedure SetOptionValue(OptionName: WideString; Value: Integer); // @addr 0x0053BB20 @note "Searches only the active group; missing options are ignored."
-    procedure FormatResolution(Sender: TCountBarGI); // @addr 0x0053BC08
-    procedure FormatRobotResolution(Sender: TCountBarGI); // @addr 0x0053BDD4
-    procedure FormatRobotFsaaSamples(Sender: TCountBarGI); // @addr 0x0053BFA0
-    procedure PreviewBrightness(Sender: TCountBarGI); // @addr 0x0053C080 @note "Changes display gamma before settings are applied."
-    procedure PreviewContrast(Sender: TCountBarGI); // @addr 0x0053C1FC @note "Changes display gamma before settings are applied."
-    procedure FormatInteger(Sender: TCountBarGI); // @addr 0x0053C378
-    procedure FormatTurnSaveStep(Sender: TCountBarGI); // @addr 0x0053C450
-    procedure FormatForsageDeactivatePercent(Sender: TCountBarGI); // @addr 0x0053C70C
-    procedure HighPresetClicked(Sender: TObjectGI); // @addr 0x0053C944
-    procedure MediumPresetClicked(Sender: TObjectGI); // @addr 0x0053D238
-    procedure LowPresetClicked(Sender: TObjectGI); // @addr 0x0053DB00
-    procedure AutoPresetClicked(Sender: TObjectGI); // @addr 0x0053E394
-    procedure CancelClicked(Sender: TObjectGI); // @addr 0x0053F044
-    procedure ModeMouseEnter(Sender: TObjectGI); // @addr 0x0053FCB0
-    procedure ModeMouseLeave(Sender: TObjectGI); // @addr 0x0053FD38
-    procedure RefreshModeUi; // @addr 0x0053F060
-    procedure ModeLeaveTimerTick(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0053FD80
-    procedure ModeMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0053FE00
-    procedure ModeMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0053FE80
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x0053FF00
-    procedure ApplyClicked(Sender: TObjectGI); // @addr 0x0053FFA0 @note "Persists CFG.TXT; changes requiring rebuilt resources request another runtime session."
-    function CreateWarningImage(Owner: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr 0x00542D00 @note "Embedded-item data is ignored."
+    procedure OnOpen; override; // @addr 0x00524A94
+    procedure OnClose; override; // @addr 0x0052A820
+    procedure SelectMusic; override; // @addr 0x00533470
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005305AC
+    procedure InitializeLayout; override; // @addr 0x00524150
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005337A8
+    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0052A85C
+    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr 0x0052AA04
+    procedure GroupClicked(Sender: TObjectGI); // @addr 0x0052AA68
+    procedure RefreshVisibleGroup; // @addr 0x0052ABA0
+    function AddOptionLabel(OptionName: WideString; Caption: WideString; UnusedFlag: Boolean): TLabelGI; // @addr 0x0052AD44
+    procedure AddOptionChoice(Value: Integer; Caption: WideString; Selected: Boolean; Disabled: Boolean); // @addr 0x0052AFCC
+    procedure OptionChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0052B410
+    procedure OptionChoiceMouseEnter(Sender: TObjectGI); // @addr 0x0052B5C8
+    procedure OptionChoiceMouseLeave(Sender: TObjectGI); // @addr 0x0052B6FC
+    procedure AddOptionSlider(ValueLabel: TLabelGI; Minimum: Integer; Maximum: Integer; Position: Integer; UnusedStep: Integer; Callback: TOptionSliderEvent); // @addr 0x0052B830 @note "Invokes Callback immediately with the new slider."
+    function HasOptionValue(OptionName: WideString): Boolean; // @addr 0x0052BEF8 @note "Searches only the active group."
+    function GetOptionValue(OptionName: WideString): Integer; // @addr 0x0052C02C @note "Searches only the active group; raises when no selected choice or slider exists."
+    procedure SetOptionValue(OptionName: WideString; Value: Integer); // @addr 0x0052C1B0 @note "Searches only the active group; missing options are ignored."
+    procedure FormatResolution(Sender: TCountBarGI); // @addr 0x0052C298
+    procedure FormatRobotResolution(Sender: TCountBarGI); // @addr 0x0052C464
+    procedure FormatRobotFsaaSamples(Sender: TCountBarGI); // @addr 0x0052C630
+    procedure PreviewBrightness(Sender: TCountBarGI); // @addr 0x0052C710 @note "Changes display gamma before settings are applied."
+    procedure PreviewContrast(Sender: TCountBarGI); // @addr 0x0052C88C @note "Changes display gamma before settings are applied."
+    procedure FormatInteger(Sender: TCountBarGI); // @addr 0x0052CA08
+    procedure FormatTurnSaveStep(Sender: TCountBarGI); // @addr 0x0052CAE0
+    procedure FormatForsageDeactivatePercent(Sender: TCountBarGI); // @addr 0x0052CD9C
+    procedure HighPresetClicked(Sender: TObjectGI); // @addr 0x0052CFD4
+    procedure MediumPresetClicked(Sender: TObjectGI); // @addr 0x0052D8C8
+    procedure LowPresetClicked(Sender: TObjectGI); // @addr 0x0052E190
+    procedure AutoPresetClicked(Sender: TObjectGI); // @addr 0x0052EA24
+    procedure CancelClicked(Sender: TObjectGI); // @addr 0x0052F6D4
+    procedure RefreshModeUi; // @addr 0x0052F6F0
+    procedure ModeMouseEnter(Sender: TObjectGI); // @addr 0x00530340
+    procedure ModeMouseLeave(Sender: TObjectGI); // @addr 0x005303C8
+    procedure ModeLeaveTimerTick(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00530410
+    procedure ModeMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00530490
+    procedure ModeMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00530510
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x00530590
+    procedure ApplyClicked(Sender: TObjectGI); // @addr 0x00530630 @note "Persists CFG.TXT; changes requiring rebuilt resources request another runtime session."
+    function CreateWarningImage(Owner: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr 0x00533390 @note "Embedded-item data is ignored."
   end;
 
-function EstimateCpuClockMHz: Double; // @addr 0x005339E4 @note "Uses the low 32 bits of a timestamp-counter delta across a 200 ms sleep; temporarily raises process/thread priority."
-
 var
-  SettingsModeColorNormal: Cardinal; // @addr $81B64C
-  SettingsModeColorHighlighted: Cardinal; // @addr $81B650
+  SettingsModeColorNormal: Cardinal; // @addr $81B5FC
+  SettingsModeColorHighlighted: Cardinal; // @addr $81B600
+function EstimateCpuClockMHz: Double; // @addr 0x00524074 @note "Uses the low 32 bits of a timestamp-counter delta across a 200 ms sleep; temporarily raises process/thread priority."
 
 implementation
 
-uses aGalaxyStruct, Windows, Classes, SysUtils, Math, GR_Main, GlobalsV, Globals, EC_Str,
-  aGalaxy, aPlayer, aPlanet, aShip, aItem, aConst, aMyFunction, aScript,
-  GI_GraphButton, GI_PanelScrollBar, GI_MessageBox, EC_Struct, GI_Main, Robot, EC_File, GR_DX, GR_Sound, fStarMap;
+uses SimpleSteamApi, aGalaxyStruct, Windows, Classes, SysUtils, Math, GR_Main, GlobalsV, Globals, EC_Str, aGalaxy, aPlayer, aPlanet, aShip, aItem, aConst, aMyFunction, aScript, GI_GraphButton, GI_PanelScrollBar, GI_MessageBox, EC_Struct, GI_Main, Robot, EC_File, GR_DX, GR_Sound, fStarMap;
 
-{ @routine $5339E4 EstimateCpuClockMHz }
+{ @routine $524074 EstimateCpuClockMHz }
 function EstimateCpuClockMHz: Double;
 var
   CounterLow, CounterHigh: Cardinal;
@@ -111,9 +107,9 @@ begin
   SetThreadPriority(GetCurrentThread, ThreadPriority);
   SetPriorityClass(GetCurrentProcess, ProcessPriority);
 end;
-{ @end $5339E4 }
+{ @end $524074 }
 
-{ @routine $533AC0 TfCfgSettings_InitializeLayout }
+{ @routine $524150 TfCfgSettings_InitializeLayout }
 procedure TfCfgSettings.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -222,9 +218,9 @@ begin
   SettingsModeColorNormal := GetStyleColorGI('Settings.ModeColorNormal', 0, 44, 70);
   SettingsModeColorHighlighted := GetStyleColorGI('Settings.ModeColorHighlighted', 0, 255, 255);
 end;
-{ @end $533AC0 }
+{ @end $524150 }
 
-{ @routine $534404 TfCfgSettings_OnOpen }
+{ @routine $524A94 TfCfgSettings_OnOpen }
 procedure TfCfgSettings.OnOpen;
 var
   Panel: TPanelScrollBarGI;
@@ -599,9 +595,9 @@ begin
   RefreshModeUi;
   if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum(131);
 end;
-{ @end $534404 }
+{ @end $524A94 }
 
-{ @routine $53A190 TfCfgSettings_OnClose }
+{ @routine $52A820 TfCfgSettings_OnClose }
 procedure TfCfgSettings.OnClose;
 begin
   if Galaxy <> nil then Galaxy.CheckIntegrityChecksum(132);
@@ -611,9 +607,9 @@ begin
     ModeLeaveTimer := 0;
   end;
 end;
-{ @end $53A190 }
+{ @end $52A820 }
 
-{ @routine $53A1CC TfCfgSettings_MainPanelMouseMove }
+{ @routine $52A85C TfCfgSettings_MainPanelMouseMove }
 procedure TfCfgSettings.MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Button: TGraphButtonGI; Show: Boolean;
 begin
@@ -643,9 +639,9 @@ begin
   end;
   ShowControlHelp(Button, Show);
 end;
-{ @end $53A1CC }
+{ @end $52A85C }
 
-{ @routine $53A374 TfCfgSettings_ShowControlHelp }
+{ @routine $52AA04 TfCfgSettings_ShowControlHelp }
 procedure TfCfgSettings.ShowControlHelp(Sender: TObjectGI; Show: Boolean);
 begin
   with GetByName('LabelHelp') as TLabelGI do
@@ -655,9 +651,9 @@ begin
     Text := Sender.HelpText;
   end;
 end;
-{ @end $53A374 }
+{ @end $52AA04 }
 
-{ @routine $53A3D8 TfCfgSettings_GroupClicked }
+{ @routine $52AA68 TfCfgSettings_GroupClicked }
 procedure TfCfgSettings.GroupClicked(Sender: TObjectGI);
 var Group: Integer;
 begin
@@ -674,9 +670,9 @@ begin
     RefreshModeUi;
   end;
 end;
-{ @end $53A3D8 }
+{ @end $52AA68 }
 
-{ @routine $53A510 TfCfgSettings_RefreshVisibleGroup }
+{ @routine $52ABA0 TfCfgSettings_RefreshVisibleGroup }
 procedure TfCfgSettings.RefreshVisibleGroup;
 var I: Integer;
 begin
@@ -692,9 +688,9 @@ begin
     SetVerticalScrollbarEnabled(GroupNextY[ActiveGroupIndex] > ClientSize.Y);
   end;
 end;
-{ @end $53A510 }
+{ @end $52ABA0 }
 
-{ @routine $53A6B4 TfCfgSettings_AddOptionLabel }
+{ @routine $52AD44 TfCfgSettings_AddOptionLabel }
 function TfCfgSettings.AddOptionLabel(OptionName, Caption: WideString; UnusedFlag: Boolean): TLabelGI;
 begin
   CurrentOptionName := OptionName;
@@ -724,9 +720,9 @@ begin
   Result.SetSize(Classes.Point(Result.ClientSize.X, Result.ClientSize.Y + 1));
   Inc(GroupNextY[BuildGroupIndex], 2);
 end;
-{ @end $53A6B4 }
+{ @end $52AD44 }
 
-{ @routine $53A93C TfCfgSettings_AddOptionChoice }
+{ @routine $52AFCC TfCfgSettings_AddOptionChoice }
 procedure TfCfgSettings.AddOptionChoice(Value: Integer; Caption: WideString; Selected, Disabled: Boolean);
 var Image: TImageGI; ValueLabel: TLabelGI; RightMargin: Integer;
 begin
@@ -768,9 +764,9 @@ begin
   GroupNextY[BuildGroupIndex] := GroupNextY[BuildGroupIndex] + ValueLabel.ClientSize.Y + GiScalePixels(5);
   ValueLabel.UserValue := Integer(Image);
 end;
-{ @end $53A93C }
+{ @end $52AFCC }
 
-{ @routine $53AD80 TfCfgSettings_OptionChoiceMouseDown }
+{ @routine $52B410 TfCfgSettings_OptionChoiceMouseDown }
 procedure TfCfgSettings.OptionChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Control: TObjectGI;
 begin
@@ -788,27 +784,27 @@ begin
   end;
   if (Point.X <> -1000) or (Point.Y <> -1000) then SoundManager.PlaySound('Sound.ButtonClick');
 end;
-{ @end $53AD80 }
+{ @end $52B410 }
 
-{ @routine $53AF38 TfCfgSettings_OptionChoiceMouseEnter }
+{ @routine $52B5C8 TfCfgSettings_OptionChoiceMouseEnter }
 procedure TfCfgSettings.OptionChoiceMouseEnter(Sender: TObjectGI);
 begin
   if not (Sender is TImageGI) then Sender := TObjectGI(Sender.UserValue);
   if (Sender as TImageGI).GetImagePath = 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN' then
     (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA';
 end;
-{ @end $53AF38 }
+{ @end $52B5C8 }
 
-{ @routine $53B06C TfCfgSettings_OptionChoiceMouseLeave }
+{ @routine $52B6FC TfCfgSettings_OptionChoiceMouseLeave }
 procedure TfCfgSettings.OptionChoiceMouseLeave(Sender: TObjectGI);
 begin
   if not (Sender is TImageGI) then Sender := TObjectGI(Sender.UserValue);
   if (Sender as TImageGI).GetImagePath = 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA' then
     (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN';
 end;
-{ @end $53B06C }
+{ @end $52B6FC }
 
-{ @routine $53B1A0 TfCfgSettings_AddOptionSlider }
+{ @routine $52B830 TfCfgSettings_AddOptionSlider }
 procedure TfCfgSettings.AddOptionSlider(ValueLabel: TLabelGI; Minimum, Maximum, Position, UnusedStep: Integer; Callback: TOptionSliderEvent);
 var Slider: TCountBarGI;
 begin
@@ -851,9 +847,9 @@ begin
   GroupNextY[BuildGroupIndex] := GroupNextY[BuildGroupIndex] + Slider.ClientSize.Y + GiScalePixels(6);
   Callback(Slider);
 end;
-{ @end $53B1A0 }
+{ @end $52B830 }
 
-{ @routine $53B868 TfCfgSettings_HasOptionValue }
+{ @routine $52BEF8 TfCfgSettings_HasOptionValue }
 function TfCfgSettings.HasOptionValue(OptionName: WideString): Boolean;
 var Control: TObjectGI;
 begin
@@ -880,9 +876,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $53B868 }
+{ @end $52BEF8 }
 
-{ @routine $53B99C TfCfgSettings_GetOptionValue }
+{ @routine $52C02C TfCfgSettings_GetOptionValue }
 function TfCfgSettings.GetOptionValue(OptionName: WideString): Integer;
 var Control: TObjectGI;
 begin
@@ -910,9 +906,9 @@ begin
   end;
   RaiseWideMessage('UnitGet Type=' + OptionName);
 end;
-{ @end $53B99C }
+{ @end $52C02C }
 
-{ @routine $53BB20 TfCfgSettings_SetOptionValue }
+{ @routine $52C1B0 TfCfgSettings_SetOptionValue }
 procedure TfCfgSettings.SetOptionValue(OptionName: WideString; Value: Integer);
 var Control: TObjectGI;
 begin
@@ -935,9 +931,9 @@ begin
     Control := Control.NextSibling;
   end;
 end;
-{ @end $53BB20 }
+{ @end $52C1B0 }
 
-{ @routine $53BC08 TfCfgSettings_FormatResolution }
+{ @routine $52C298 TfCfgSettings_FormatResolution }
 procedure TfCfgSettings.FormatResolution(Sender: TCountBarGI);
 var Index: Integer; ValueLabel: TLabelGI;
 begin
@@ -950,9 +946,9 @@ begin
     else ValueLabel.SetText(ValueLabel.HelpText + TextHighlightColorTag + ' ' + WideString(IntToStr(GameDisplayModes[Index].Width)) + 'x' + WideString(IntToStr(GameDisplayModes[Index].Height)) + EndColorTag);
   end;
 end;
-{ @end $53BC08 }
+{ @end $52C298 }
 
-{ @routine $53BDD4 TfCfgSettings_FormatRobotResolution }
+{ @routine $52C464 TfCfgSettings_FormatRobotResolution }
 procedure TfCfgSettings.FormatRobotResolution(Sender: TCountBarGI);
 var Index: Integer; ValueLabel: TLabelGI;
 begin
@@ -965,9 +961,9 @@ begin
     else ValueLabel.SetText(ValueLabel.HelpText + TextHighlightColorTag + ' ' + WideString(IntToStr(RobotDisplayModes[Index].Width)) + 'x' + WideString(IntToStr(RobotDisplayModes[Index].Height)) + EndColorTag);
   end;
 end;
-{ @end $53BDD4 }
+{ @end $52C464 }
 
-{ @routine $53BFA0 TfCfgSettings_FormatRobotFsaaSamples }
+{ @routine $52C630 TfCfgSettings_FormatRobotFsaaSamples }
 procedure TfCfgSettings.FormatRobotFsaaSamples(Sender: TCountBarGI);
 var Index: Integer; ValueLabel: TLabelGI;
 begin
@@ -978,9 +974,9 @@ begin
     ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', IntToStr(SupportedMultiSamples[Index]), TextHighlightColorTag));
   end;
 end;
-{ @end $53BFA0 }
+{ @end $52C630 }
 
-{ @routine $53C080 TfCfgSettings_PreviewBrightness }
+{ @routine $52C710 TfCfgSettings_PreviewBrightness }
 procedure TfCfgSettings.PreviewBrightness(Sender: TCountBarGI);
 var ValueLabel: TLabelGI;
 begin
@@ -994,9 +990,9 @@ begin
     ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', IntToStr(Sender.Position), TextHighlightColorTag));
   end;
 end;
-{ @end $53C080 }
+{ @end $52C710 }
 
-{ @routine $53C1FC TfCfgSettings_PreviewContrast }
+{ @routine $52C88C TfCfgSettings_PreviewContrast }
 procedure TfCfgSettings.PreviewContrast(Sender: TCountBarGI);
 var ValueLabel: TLabelGI;
 begin
@@ -1010,9 +1006,9 @@ begin
     ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', IntToStr(Sender.Position), TextHighlightColorTag));
   end;
 end;
-{ @end $53C1FC }
+{ @end $52C88C }
 
-{ @routine $53C378 TfCfgSettings_FormatInteger }
+{ @routine $52CA08 TfCfgSettings_FormatInteger }
 procedure TfCfgSettings.FormatInteger(Sender: TCountBarGI);
 var ValueLabel: TLabelGI;
 begin
@@ -1022,9 +1018,9 @@ begin
     ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', IntToStr(Sender.Position), TextHighlightColorTag));
   end;
 end;
-{ @end $53C378 }
+{ @end $52CA08 }
 
-{ @routine $53C450 TfCfgSettings_FormatTurnSaveStep }
+{ @routine $52CAE0 TfCfgSettings_FormatTurnSaveStep }
 procedure TfCfgSettings.FormatTurnSaveStep(Sender: TCountBarGI);
 var Value: Integer; Text: WideString; ValueLabel: TLabelGI;
 begin
@@ -1040,9 +1036,9 @@ begin
     ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Text>', Text, TextHighlightColorTag));
   end;
 end;
-{ @end $53C450 }
+{ @end $52CAE0 }
 
-{ @routine $53C70C TfCfgSettings_FormatForsageDeactivatePercent }
+{ @routine $52CD9C TfCfgSettings_FormatForsageDeactivatePercent }
 procedure TfCfgSettings.FormatForsageDeactivatePercent(Sender: TCountBarGI);
 var Value: Integer; Text: WideString; ValueLabel: TLabelGI;
 begin
@@ -1057,9 +1053,9 @@ begin
     ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Text>', Text, TextHighlightColorTag));
   end;
 end;
-{ @end $53C70C }
+{ @end $52CD9C }
 
-{ @routine $53C944 TfCfgSettings_HighPresetClicked }
+{ @routine $52CFD4 TfCfgSettings_HighPresetClicked }
 procedure TfCfgSettings.HighPresetClicked(Sender: TObjectGI);
 var SavedGroup: Integer;
 begin
@@ -1117,9 +1113,9 @@ begin
   ActiveGroupIndex := SavedGroup;
   ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.AutoMax'), messagebox_ok or messagebox_info);
 end;
-{ @end $53C944 }
+{ @end $52CFD4 }
 
-{ @routine $53D238 TfCfgSettings_MediumPresetClicked }
+{ @routine $52D8C8 TfCfgSettings_MediumPresetClicked }
 procedure TfCfgSettings.MediumPresetClicked(Sender: TObjectGI);
 var SavedGroup: Integer;
 begin
@@ -1177,9 +1173,9 @@ begin
   ActiveGroupIndex := SavedGroup;
   ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.AutoMiddle'), messagebox_ok or messagebox_info);
 end;
-{ @end $53D238 }
+{ @end $52D8C8 }
 
-{ @routine $53DB00 TfCfgSettings_LowPresetClicked }
+{ @routine $52E190 TfCfgSettings_LowPresetClicked }
 procedure TfCfgSettings.LowPresetClicked(Sender: TObjectGI);
 var SavedGroup: Integer;
 begin
@@ -1237,9 +1233,9 @@ begin
   ActiveGroupIndex := SavedGroup;
   ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.AutoMin'), messagebox_ok or messagebox_info);
 end;
-{ @end $53DB00 }
+{ @end $52E190 }
 
-{ @routine $53E394 TfCfgSettings_AutoPresetClicked }
+{ @routine $52EA24 TfCfgSettings_AutoPresetClicked }
 procedure TfCfgSettings.AutoPresetClicked(Sender: TObjectGI);
 var SavedGroup, ClockMHz, MemoryMB: Integer; ModernWindows: Boolean;
   Memory: TMemoryStatus;
@@ -1394,17 +1390,17 @@ begin
   ActiveGroupIndex := SavedGroup;
   ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.Auto'), messagebox_ok or messagebox_info);
 end;
-{ @end $53E394 }
+{ @end $52EA24 }
 
-{ @routine $53F044 TfCfgSettings_CancelClicked }
+{ @routine $52F6D4 TfCfgSettings_CancelClicked }
 procedure TfCfgSettings.CancelClicked(Sender: TObjectGI);
 begin
   RequestedScreenId := SettingsReturnScreenId;
   RequestClose(1);
 end;
-{ @end $53F044 }
+{ @end $52F6D4 }
 
-{ @routine $53F060 TfCfgSettings_RefreshModeUi }
+{ @routine $52F6F0 TfCfgSettings_RefreshModeUi }
 procedure TfCfgSettings.RefreshModeUi;
 begin
   if SettingsMode = 0 then
@@ -1510,9 +1506,9 @@ begin
     GetByName('ModeLeftPanel').SetPosition(ModeLeftPosition);
   end;
 end;
-{ @end $53F060 }
+{ @end $52F6F0 }
 
-{ @routine $53FCB0 TfCfgSettings_ModeMouseEnter }
+{ @routine $530340 TfCfgSettings_ModeMouseEnter }
 procedure TfCfgSettings.ModeMouseEnter(Sender: TObjectGI);
 begin
   if ModeLeaveTimer <> 0 then
@@ -1527,9 +1523,9 @@ begin
   end;
   RefreshModeUi;
 end;
-{ @end $53FCB0 }
+{ @end $530340 }
 
-{ @routine $53FD38 TfCfgSettings_ModeMouseLeave }
+{ @routine $5303C8 TfCfgSettings_ModeMouseLeave }
 procedure TfCfgSettings.ModeMouseLeave(Sender: TObjectGI);
 begin
   if ModeLeaveTimer <> 0 then
@@ -1539,9 +1535,9 @@ begin
   end;
   ModeLeaveTimer := ScheduleCallbackTimer(20, 20, ModeLeaveTimerTick, Sender.UserValue);
 end;
-{ @end $53FD38 }
+{ @end $5303C8 }
 
-{ @routine $53FD80 TfCfgSettings_ModeLeaveTimerTick }
+{ @routine $530410 TfCfgSettings_ModeLeaveTimerTick }
 procedure TfCfgSettings.ModeLeaveTimerTick(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if ModeLeaveTimer <> 0 then
@@ -1556,9 +1552,9 @@ begin
   end;
   RefreshModeUi;
 end;
-{ @end $53FD80 }
+{ @end $530410 }
 
-{ @routine $53FE00 TfCfgSettings_ModeMouseDown }
+{ @routine $530490 TfCfgSettings_ModeMouseDown }
 procedure TfCfgSettings.ModeMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if Sender.UserValue = SettingsMode then
@@ -1568,9 +1564,9 @@ begin
   end;
   RefreshModeUi;
 end;
-{ @end $53FE00 }
+{ @end $530490 }
 
-{ @routine $53FE80 TfCfgSettings_ModeMouseUp }
+{ @routine $530510 TfCfgSettings_ModeMouseUp }
 procedure TfCfgSettings.ModeMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if Sender.UserValue = SettingsMode then
@@ -1590,26 +1586,26 @@ begin
     RefreshVisibleGroup;
   end;
 end;
-{ @end $53FE80 }
+{ @end $530510 }
 
-{ @routine $53FF00 TfCfgSettings_MainPanelKeyDown }
+{ @routine $530590 TfCfgSettings_MainPanelKeyDown }
 procedure TfCfgSettings.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if Key = VK_ESCAPE then CancelClicked(nil)
   else if Key = VK_RETURN then ApplyClicked(nil);
 end;
-{ @end $53FF00 }
+{ @end $530590 }
 
-{ @routine $53FF1C TfCfgSettings_ProcessMouseWheel }
+{ @routine $5305AC TfCfgSettings_ProcessMouseWheel }
 procedure TfCfgSettings.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   with GetByName('PanelSet') as TPanelScrollBarGI do
     if Delta = WHEEL_DELTA then VerticalScrollBar.SetPosition(VerticalScrollBar.Position - VerticalScrollBar.SmallChange)
     else if Delta = -WHEEL_DELTA then VerticalScrollBar.SetPosition(VerticalScrollBar.Position + VerticalScrollBar.SmallChange);
 end;
-{ @end $53FF1C }
+{ @end $5305AC }
 
-{ @routine $53FFA0 TfCfgSettings_ApplyClicked }
+{ @routine $530630 TfCfgSettings_ApplyClicked }
 {$I-}
 procedure TfCfgSettings.ApplyClicked(Sender: TObjectGI);
 var
@@ -1924,9 +1920,9 @@ begin
   RequestClose(1);
 end;
 {$I+}
-{ @end $53FFA0 }
+{ @end $530630 }
 
-{ @routine $542D00 TfCfgSettings_CreateWarningImage }
+{ @routine $533390 TfCfgSettings_CreateWarningImage }
 function TfCfgSettings.CreateWarningImage(Owner: TLabelGI; Item: PFontObjectEC): TObjectGI;
 begin
   Result := TImageGI.Create(Owner);
@@ -1937,9 +1933,9 @@ begin
     KindY := image_y_top;
   end;
 end;
-{ @end $542D00 }
+{ @end $533390 }
 
-{ @routine $542DE0 TfCfgSettings_SelectMusic }
+{ @routine $533470 TfCfgSettings_SelectMusic }
 procedure TfCfgSettings.SelectMusic;
 begin
   if GetPlayer = nil then MusicManager.PlayCategory('Base')
@@ -1981,16 +1977,16 @@ begin
     else MusicManager.RequestFadeOut;
   end;
 end;
-{ @end $542DE0 }
+{ @end $533470 }
 
-{ @routine $543118 TfCfgSettings_ExecuteUiCode }
+{ @routine $5337A8 TfCfgSettings_ExecuteUiCode }
 procedure TfCfgSettings.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if Galaxy <> nil then Galaxy.CheckIntegrityChecksum(10000);
   ExecuteGameplayUiCode(Block, Key);
   if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum(20000);
 end;
-{ @end $543118 }
+{ @end $5337A8 }
 
 
 end.

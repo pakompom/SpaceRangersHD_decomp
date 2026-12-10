@@ -17,12 +17,11 @@ type
     State: Byte; // @offset $1C
   end;
   TBeamLaserPalette = array[0..8] of Single;
-  TBeamLaserPalettes = array of TBeamLaserPalette;
 
 var
-  BeamLaserPalettes: array of TBeamLaserPalette; // @addr $81B61C
-  BeamLaserWidths: array of Single; // @addr $81B620
-  BeamLaserDurations: array of Integer; // @addr $81B624
+  BeamLaserPalettes: array of TBeamLaserPalette; // @addr $81B5CC
+  BeamLaserWidths: array of Single; // @addr $81B5D0
+  BeamLaserDurations: array of Integer; // @addr $81B5D4
 
 type
   TPSWeapon01Laser = class(TPSWeaponGI) // @size $164
@@ -34,32 +33,36 @@ type
     OriginalLength: Double; // @offset $150
     LengthScale: Double; // @offset $158
     PaletteIndex: Integer; // @offset $160
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4FBC9C
-    destructor Destroy; override; // @addr $4FBD2C
-    procedure SetPosition(Position: TPoint); override; // @addr $4FBD58
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4FBD90
-    procedure UpdateProjectionBounds; // @addr $4FBDD0
-    procedure UpdateHitTestBounds; override; // @addr $4FC134
-    function GetLocalBounds: TRect; override; // @addr $4FC168
-    function AddParticle: PBeamLaserParticle; // @addr $4FC198
-    procedure RemoveParticle(Particle: PBeamLaserParticle); // @addr $4FC1D8
-    procedure ClearParticles; // @addr $4FC21C
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4FC250
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4FC304
-    procedure Draw(ClipRect: TRect); override; // @addr $4FC92C
+    procedure UpdateHitTestBounds; override; // @addr $4EC7C4
+    procedure SetPosition(Position: TPoint); override; // @addr $4EC3E8
+    function GetLocalBounds: TRect; override; // @addr $4EC7F8
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4EC8E0
+    procedure Draw(ClipRect: TRect); override; // @addr $4ECFBC
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EC420
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4EC994
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4EC32C
+    destructor Destroy; override; // @addr $4EC3BC
+    procedure UpdateProjectionBounds; // @addr $4EC460
+    function AddParticle: PBeamLaserParticle; // @addr $4EC828
+    procedure RemoveParticle(Particle: PBeamLaserParticle); // @addr $4EC868
+    procedure ClearParticles; // @addr $4EC8AC
   end;
 
-procedure LoadBeamLaserPalettes; // @addr $4FCAF0
+procedure LoadBeamLaserPalettes; // @addr $4ED180
+
+{$IFDEF DECOMP_METADATA}
+type
+  TBeamLaserPalettes = array of TBeamLaserPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $80688C
-// @unit-finalization $4FCDF8
+// @unit-finalization $4ED488
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $4FBC9C TPSWeapon01Laser_Create }
+{ @routine $4EC32C TPSWeapon01Laser_Create }
 constructor TPSWeapon01Laser.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -70,17 +73,17 @@ begin
   UpdateProjectionBounds;
   PaletteIndex := APaletteIndex;
 end;
-{ @end $4FBC9C }
+{ @end $4EC32C }
 
-{ @routine $4FBD2C TPSWeapon01Laser_Destroy }
+{ @routine $4EC3BC TPSWeapon01Laser_Destroy }
 destructor TPSWeapon01Laser.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4FBD2C }
+{ @end $4EC3BC }
 
-{ @routine $4FBD58 TPSWeapon01Laser_SetPosition }
+{ @routine $4EC3E8 TPSWeapon01Laser_SetPosition }
 procedure TPSWeapon01Laser.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
@@ -89,9 +92,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4FBD58 }
+{ @end $4EC3E8 }
 
-{ @routine $4FBD90 TPSWeapon01Laser_SetTargetPoint }
+{ @routine $4EC420 TPSWeapon01Laser_SetTargetPoint }
 procedure TPSWeapon01Laser.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
@@ -100,9 +103,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4FBD90 }
+{ @end $4EC420 }
 
-{ @routine $4FBDD0 TPSWeapon01Laser_UpdateProjectionBounds }
+{ @routine $4EC460 TPSWeapon01Laser_UpdateProjectionBounds }
 procedure TPSWeapon01Laser.UpdateProjectionBounds;
 var
   Angle, Sine, Cosine, Distance, A, B, C, D: Single;
@@ -128,9 +131,9 @@ begin
   ProjectionBounds.Top := Floor(Math.Min(Math.Min(Math.Min(A, B), C), D));
   ProjectionBounds.Bottom := Ceil(Math.Max(Math.Max(Math.Max(A, B), C), D));
 end;
-{ @end $4FBDD0 }
+{ @end $4EC460 }
 
-{ @routine $4FC134 TPSWeapon01Laser_UpdateHitTestBounds }
+{ @routine $4EC7C4 TPSWeapon01Laser_UpdateHitTestBounds }
 procedure TPSWeapon01Laser.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := ProjectionBounds.Left + AbsolutePosition.X;
@@ -138,9 +141,9 @@ begin
   HitTestBounds.Right := ProjectionBounds.Right + AbsolutePosition.X;
   HitTestBounds.Bottom := ProjectionBounds.Bottom + AbsolutePosition.Y;
 end;
-{ @end $4FC134 }
+{ @end $4EC7C4 }
 
-{ @routine $4FC168 TPSWeapon01Laser_GetLocalBounds }
+{ @routine $4EC7F8 TPSWeapon01Laser_GetLocalBounds }
 function TPSWeapon01Laser.GetLocalBounds: TRect;
 begin
   Result.Left := ProjectionBounds.Left + LocalPosition.X;
@@ -148,9 +151,9 @@ begin
   Result.Right := ProjectionBounds.Right + LocalPosition.X;
   Result.Bottom := ProjectionBounds.Bottom + LocalPosition.Y;
 end;
-{ @end $4FC168 }
+{ @end $4EC7F8 }
 
-{ @routine $4FC198 TPSWeapon01Laser_AddParticle }
+{ @routine $4EC828 TPSWeapon01Laser_AddParticle }
 function TPSWeapon01Laser.AddParticle: PBeamLaserParticle;
 var
   Particle: PBeamLaserParticle;
@@ -163,9 +166,9 @@ begin
   if FirstParticle = nil then FirstParticle := Particle;
   Result := Particle;
 end;
-{ @end $4FC198 }
+{ @end $4EC828 }
 
-{ @routine $4FC1D8 TPSWeapon01Laser_RemoveParticle }
+{ @routine $4EC868 TPSWeapon01Laser_RemoveParticle }
 procedure TPSWeapon01Laser.RemoveParticle(Particle: PBeamLaserParticle);
 begin
   if Particle.Prev <> nil then Particle.Prev.Next := Particle.Next;
@@ -174,9 +177,9 @@ begin
   if FirstParticle = Particle then FirstParticle := Particle.Next;
   FreeEC(Particle);
 end;
-{ @end $4FC1D8 }
+{ @end $4EC868 }
 
-{ @routine $4FC21C TPSWeapon01Laser_ClearParticles }
+{ @routine $4EC8AC TPSWeapon01Laser_ClearParticles }
 procedure TPSWeapon01Laser.ClearParticles;
 var
   Particle, Current: PBeamLaserParticle;
@@ -191,9 +194,9 @@ begin
   FirstParticle := nil;
   LastParticle := nil;
 end;
-{ @end $4FC21C }
+{ @end $4EC8AC }
 
-{ @routine $4FC250 TPSWeapon01Laser_InvalidateRect }
+{ @routine $4EC8E0 TPSWeapon01Laser_InvalidateRect }
 procedure TPSWeapon01Laser.InvalidateRect(Rect: TRect);
 var
   Target: TPoint;
@@ -208,9 +211,9 @@ begin
   if IntersectRects(Intersection, Rect, GameScreenRect) then
     MessageLoop.QueueUpdateRect(Intersection);
 end;
-{ @end $4FC250 }
+{ @end $4EC8E0 }
 
-{ @routine $4FC304 TPSWeapon01Laser_Advance }
+{ @routine $4EC994 TPSWeapon01Laser_Advance }
 procedure TPSWeapon01Laser.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   I, Power, FadeThreshold: Integer;
@@ -317,9 +320,9 @@ begin
   end;
   Dec(RemainingTicks);
 end;
-{ @end $4FC304 }
+{ @end $4EC994 }
 
-{ @routine $4FC92C TPSWeapon01Laser_Draw }
+{ @routine $4ECFBC TPSWeapon01Laser_Draw }
 procedure TPSWeapon01Laser.Draw(ClipRect: TRect);
 var
   Angle, Sine, Cosine, PX, PY: Single;
@@ -359,9 +362,9 @@ begin
     end;
   end;
 end;
-{ @end $4FC92C }
+{ @end $4ECFBC }
 
-{ @routine $4FCAF0 LoadBeamLaserPalettes }
+{ @routine $4ED180 LoadBeamLaserPalettes }
 procedure LoadBeamLaserPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -396,6 +399,6 @@ begin
     else BeamLaserDurations[Index] := 40;
   end;
 end;
-{ @end $4FCAF0 }
+{ @end $4ED180 }
 
 end.

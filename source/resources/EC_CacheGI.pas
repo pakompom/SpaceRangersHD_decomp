@@ -10,9 +10,9 @@ type
 
   TCGiControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0048DBD8
-    function CreateData: TCacheDataEC; override; // @addr 0x0048DC44
-    function AcquireData: TCacheDataEC; override; // @addr 0x0048DC74
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0047E268
+    function CreateData: TCacheDataEC; override; // @addr 0x0047E2D4
+    function AcquireData: TCacheDataEC; override; // @addr 0x0047E304
   end;
 
   TCGiEC = class(TCacheDataEC) // @size 0x34
@@ -22,23 +22,23 @@ type
     UsesTiledSurfaces: Boolean; // @offset 0x28
     TileOrigins: array of TPoint; // @offset 0x2C
     TileCount: Integer; // @offset 0x30
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0047E734 @note "May modify SourceBuffer for resource-specific layout fixups. Ignores LoadOption."
     // TileCount is zero for a single surface.
 
-    constructor Create; // @addr 0x0048DC7C
-    destructor Destroy; override; // @addr 0x0048DCD0
-    function GetTileOrigin(TileIndex: Integer): TPoint; // @addr 0x0048DD30
-    function GetOrCreateSurface(SurfaceIndex: Integer): IDirect3DTexture9; // @addr 0x0048DD54 @note "Caches the last requested surface at index zero; non-square tile grids use an incorrect stride."
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0048E0A4 @note "May modify SourceBuffer for resource-specific layout fixups. Ignores LoadOption."
-    procedure ApplyWideScreenLayoutFixups(SourceBuffer: TBufEC; const ResourceKey: WideString); // @addr 0x0048E2D0 @note "Modifies SourceBuffer in place."
+    constructor Create; // @addr 0x0047E30C
+    destructor Destroy; override; // @addr 0x0047E360
+    function GetTileOrigin(TileIndex: Integer): TPoint; // @addr 0x0047E3C0
+    function GetOrCreateSurface(SurfaceIndex: Integer): IDirect3DTexture9; // @addr 0x0047E3E4 @note "Caches the last requested surface at index zero; non-square tile grids use an incorrect stride."
+    procedure ApplyWideScreenLayoutFixups(SourceBuffer: TBufEC; const ResourceKey: WideString); // @addr 0x0047E960 @note "Modifies SourceBuffer in place."
   end;
 
-function AcquireCachedGi(Control: TCacheControlEC): TCGiEC; // @addr 0x0048DC54
+function AcquireCachedGi(Control: TCacheControlEC): TCGiEC; // @addr 0x0047E2E4
 
 implementation
 
 uses EC_Mem, EC_Str, GR_Main, Windows, Math;
 
-{ @routine $48DBD8 TCGiControlEC_QueueLoadIfMissing }
+{ @routine $47E268 TCGiControlEC_QueueLoadIfMissing }
 procedure TCGiControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var Control: TCGiControlEC;
 begin
@@ -51,39 +51,39 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $48DBD8 }
+{ @end $47E268 }
 
-{ @routine $48DC44 TCGiControlEC_CreateData }
+{ @routine $47E2D4 TCGiControlEC_CreateData }
 function TCGiControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCGiEC.Create;
 end;
-{ @end $48DC44 }
+{ @end $47E2D4 }
 
-{ @routine $48DC54 AcquireCachedGi }
+{ @routine $47E2E4 AcquireCachedGi }
 function AcquireCachedGi(Control: TCacheControlEC): TCGiEC;
 begin
   Result := Control.AcquireDataFromConfig(TCGiEC) as TCGiEC;
 end;
-{ @end $48DC54 }
+{ @end $47E2E4 }
 
-{ @routine $48DC74 TCGiControlEC_AcquireData }
+{ @routine $47E304 TCGiControlEC_AcquireData }
 function TCGiControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireCachedGi(Self);
 end;
-{ @end $48DC74 }
+{ @end $47E304 }
 
-{ @routine $48DC7C TCGiEC_Create }
+{ @routine $47E30C TCGiEC_Create }
 constructor TCGiEC.Create;
 begin
   inherited Create;
   Image := TgiGR.Create;
   SurfaceCache := nil; UsesTiledSurfaces := False; TileCount := 0;
 end;
-{ @end $48DC7C }
+{ @end $47E30C }
 
-{ @routine $48DCD0 TCGiEC_Destroy }
+{ @routine $47E360 TCGiEC_Destroy }
 destructor TCGiEC.Destroy;
 begin
   Image.Free;
@@ -94,22 +94,22 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $48DCD0 }
+{ @end $47E360 }
 
-{ @routine $48DD30 TCGiEC_GetTileOrigin }
+{ @routine $47E3C0 TCGiEC_GetTileOrigin }
 function TCGiEC.GetTileOrigin(TileIndex: Integer): TPoint;
 begin
   Result := TileOrigins[TileIndex];
 end;
-{ @end $48DD30 }
+{ @end $47E3C0 }
 
-{ @routine $48DD54 TCGiEC_GetOrCreateSurface }
+{ @routine $47E3E4 TCGiEC_GetOrCreateSurface }
 function TCGiEC.GetOrCreateSurface(SurfaceIndex: Integer): IDirect3DTexture9;
 var Texture: IDirect3DTexture9; ImageSize: TPoint; Locked: TD3DLockedRect;
   TileIndex, Columns, Rows, TileWidth, TileHeight, Column, Row: Integer; Origin: TPoint;
 
-  // @nested $48DD44 GiTileDivideRoundUp
-  function GiTileDivideRoundUp(Value, Divisor: Integer): Integer; // @addr 0x0048DD44 @calls "0x0048DE03,0x0048DE17"
+  // @nested $47E3D4 GiTileDivideRoundUp
+  function GiTileDivideRoundUp(Value, Divisor: Integer): Integer; // @addr 0x0047E3D4 @calls "0x0047E493,0x0047E4A7"
   begin
     Result := (Divisor - 1 + Value) div Divisor;
   end;
@@ -184,18 +184,18 @@ begin
   end;
   Result := Texture;
 end;
-{ @end $48DD54 }
+{ @end $47E3E4 }
 
-{ @routine $48E0A4 TCGiEC_LoadFromConfigBuffer }
+{ @routine $47E734 TCGiEC_LoadFromConfigBuffer }
 procedure TCGiEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 begin
   ApplyWideScreenLayoutFixups(SourceBuffer, CacheKey);
   Image.LoadRawGiFromBuffer(SourceBuffer);
   ResidentBytes := Image.DataSize;
 end;
-{ @end $48E0A4 }
+{ @end $47E734 }
 
-{ @routine $48E2D0 TCGiEC_ApplyWideScreenLayoutFixups }
+{ @routine $47E960 TCGiEC_ApplyWideScreenLayoutFixups }
 procedure TCGiEC.ApplyWideScreenLayoutFixups(SourceBuffer: TBufEC; const ResourceKey: WideString);
 label RescaleMatchedImage;
 var
@@ -208,8 +208,8 @@ var
   Delta, Remainder, ExtraHeight: Integer;
   PreserveAlpha: Boolean;
 
-  // @nested $48E0CC RenderGiBufferToGraphBuf
-  procedure RenderGiBufferToGraphBuf(SourceBuffer: TBufEC; DestGraphBuf: TGraphBufGR); // @addr 0x0048E0CC @calls "0x0048E374,0x0048E46A,0x0048E64A,0x0048E7E2,0x0048E915,0x0048EA47,0x0048ECCA,0x0048EE11,0x0048EFCA,0x0048F15A,0x0048F22D,0x0048F35A,0x0048F436,0x0048F602,0x0048F7E0,0x0048FB24"
+  // @nested $47E75C RenderGiBufferToGraphBuf
+  procedure RenderGiBufferToGraphBuf(SourceBuffer: TBufEC; DestGraphBuf: TGraphBufGR); // @addr 0x0047E75C @calls "0x0047EA04,0x0047EAFA,0x0047ECDA,0x0047EE72,0x0047EFA5,0x0047F0D7,0x0047F35A,0x0047F4A1,0x0047F65A,0x0047F7EA,0x0047F8BD,0x0047F9EA,0x0047FAC6,0x0047FC92,0x0047FE70,0x004801B4"
   begin
     WorkingImage := TgiGR.Create;
     WorkingImage.LoadRawGiFromBuffer(SourceBuffer);
@@ -219,8 +219,8 @@ var
     WorkingImage.Free;
   end;
 
-  // @nested $48E13C StoreGraphBufAsRawGiBuffer
-  procedure StoreGraphBufAsRawGiBuffer(DestBuffer: TBufEC; SourceGraphBuf: TGraphBufGR; StorageMode: Integer); // @addr 0x0048E13C @calls "0x0048F1D5,0x0048F30B,0x0048F3D8,0x0048FB8A"
+  // @nested $47E7CC StoreGraphBufAsRawGiBuffer
+  procedure StoreGraphBufAsRawGiBuffer(DestBuffer: TBufEC; SourceGraphBuf: TGraphBufGR; StorageMode: Integer); // @addr 0x0047E7CC @calls "0x0047F865,0x0047F99B,0x0047FA68,0x0048021A"
   begin
     WorkingImage := TgiGR.Create;
     WorkingImage.CreateFromGraphBuf(SourceGraphBuf, StorageMode);
@@ -230,8 +230,8 @@ var
     WorkingImage.Free;
   end;
 
-  // @nested $48E1A4 StoreGraphBufAsGiBuffer
-  procedure StoreGraphBufAsGiBuffer(DestBuffer: TBufEC; SourceGraphBuf: TGraphBufGR; TopLeft: TPoint); // @addr 0x0048E1A4 @calls "0x0048E40C,0x0048E5D1,0x0048E769,0x0048E89C,0x0048E9C8,0x0048EC21,0x0048ED52,0x0048EF46,0x0048F0FD,0x0048F54A,0x0048F6F5,0x0048F818,0x0048FB77"
+  // @nested $47E834 StoreGraphBufAsGiBuffer
+  procedure StoreGraphBufAsGiBuffer(DestBuffer: TBufEC; SourceGraphBuf: TGraphBufGR; TopLeft: TPoint); // @addr 0x0047E834 @calls "0x0047EA9C,0x0047EC61,0x0047EDF9,0x0047EF2C,0x0047F058,0x0047F2B1,0x0047F3E2,0x0047F5D6,0x0047F78D,0x0047FBDA,0x0047FD85,0x0047FEA8,0x00480207"
   begin
     WorkingImage := TgiGR.Create;
     WorkingImage.CreateFormat2FromGraphBuf(SourceGraphBuf, TopLeft);
@@ -241,14 +241,14 @@ var
     WorkingImage.Free;
   end;
 
-  // @nested $48E208 LogWideScreenGiRescaleStart
-  procedure LogWideScreenGiRescaleStart; // @addr 0x0048E208 @calls "0x0048E358,0x0048E44E,0x0048E62E,0x0048E7C6,0x0048E8F9,0x0048EA2B,0x0048ECAE,0x0048EDF5,0x0048EFAE,0x0048F13E,0x0048F211,0x0048F33E,0x0048F41A,0x0048F5E6,0x0048F7C4,0x0048FB08"
+  // @nested $47E898 LogWideScreenGiRescaleStart
+  procedure LogWideScreenGiRescaleStart; // @addr 0x0047E898 @calls "0x0047E9E8,0x0047EADE,0x0047ECBE,0x0047EE56,0x0047EF89,0x0047F0BB,0x0047F33E,0x0047F485,0x0047F63E,0x0047F7CE,0x0047F8A1,0x0047F9CE,0x0047FAAA,0x0047FC76,0x0047FE54,0x00480198"
   begin
     if not Quiet then AppendLogTextThreadSafe('Rescaling ' + ResourceKey + '... ');
   end;
 
-  // @nested $48E2AC LogWideScreenGiRescaleDone
-  procedure LogWideScreenGiRescaleDone; // @addr 0x0048E2AC @calls "0x0048E421,0x0048E5E6,0x0048E77E,0x0048E8B1,0x0048E9DD,0x0048EC36,0x0048ED67,0x0048EF5B,0x0048F112,0x0048F1EA,0x0048F320,0x0048F3ED,0x0048F55F,0x0048F70A,0x0048F82D,0x0048FB9F"
+  // @nested $47E93C LogWideScreenGiRescaleDone
+  procedure LogWideScreenGiRescaleDone; // @addr 0x0047E93C @calls "0x0047EAB1,0x0047EC76,0x0047EE0E,0x0047EF41,0x0047F06D,0x0047F2C6,0x0047F3F7,0x0047F5EB,0x0047F7A2,0x0047F87A,0x0047F9B0,0x0047FA7D,0x0047FBEF,0x0047FD9A,0x0047FEBD,0x0048022F"
   begin
     if not Quiet then AppendLogLineThreadSafe('ok');
   end;
@@ -631,6 +631,6 @@ RescaleMatchedImage:
   SourceGraph.Free;
   LogWideScreenGiRescaleDone;
 end;
-{ @end $48E2D0 }
+{ @end $47E960 }
 
 end.

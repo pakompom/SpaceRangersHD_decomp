@@ -23,32 +23,31 @@ type
     ShrLightOuter: Byte; // @offset 0x139
     LightBufferDirty: Boolean; // @offset 0x13A
     LightBuffer: TGraphBufGR; // @offset 0x13C
-
-    constructor Create(Owner: TObjectGI); // @addr 0x00484310
-    destructor Destroy; override; // @addr 0x004843C8
-    procedure Clear; override; // @addr 0x004843F0
-    procedure SetKind(Value: TCircleKindGI); // @addr 0x00484494
-    procedure SetColor(Value: Cardinal); // @addr 0x00484500
-    procedure SetFillColor(Value: Cardinal); // @addr 0x00484520
-    procedure SetCenter(Value: TPoint); // @addr 0x00484540
-    procedure SetRadius(Value: Integer); // @addr 0x0048458C
-    procedure SetShrLightInner(Value: Byte); // @addr 0x004845B0
-    procedure SetShrLightOuter(Value: Byte); // @addr 0x004845D4
-    procedure SetSize(Size: TPoint); override; // @addr 0x004845F8
-    procedure SetActive(Enabled: Boolean); override; // @addr 0x00484620
-    procedure OnActivate; override; // @addr 0x00484658
-    procedure OnDeactivate; override; // @addr 0x0048466C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00484688
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004846B4
-    procedure LoadShapeProperties(Block: TBlockParEC); // @addr 0x004846D0
-    procedure Draw(ClipRect: TRect); override; // @addr 0x00484A44 @note "MulLight is unimplemented."
+    procedure Clear; override; // @addr 0x00474A80
+    procedure SetSize(Size: TPoint); override; // @addr 0x00474C88
+    procedure SetActive(Enabled: Boolean); override; // @addr 0x00474CB0
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00474D18
+    procedure OnActivate; override; // @addr 0x00474CE8
+    procedure OnDeactivate; override; // @addr 0x00474CFC
+    procedure Draw(ClipRect: TRect); override; // @addr 0x004750D4 @note "MulLight is unimplemented."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00474D44
+    constructor Create(Owner: TObjectGI); // @addr 0x004749A0
+    destructor Destroy; override; // @addr 0x00474A58
+    procedure SetKind(Value: TCircleKindGI); // @addr 0x00474B24
+    procedure SetColor(Value: Cardinal); // @addr 0x00474B90
+    procedure SetFillColor(Value: Cardinal); // @addr 0x00474BB0
+    procedure SetCenter(Value: TPoint); // @addr 0x00474BD0
+    procedure SetRadius(Value: Integer); // @addr 0x00474C1C
+    procedure SetShrLightInner(Value: Byte); // @addr 0x00474C40
+    procedure SetShrLightOuter(Value: Byte); // @addr 0x00474C64
+    procedure LoadShapeProperties(Block: TBlockParEC); // @addr 0x00474D60
   end;
 
 implementation
 
-uses GR_Main, GR_DX, GI_Main, EC_Mem, Classes, SysUtils, Math;
+uses GlobalsV, GR_Main, GR_DX, GI_Main, EC_Mem, Classes, SysUtils, Math;
 
-{ @routine $484310 TCircleGI_Create }
+{ @routine $4749A0 TCircleGI_Create }
 constructor TCircleGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -61,16 +60,16 @@ begin
   ShrLightOuter := 0;
   LightBufferDirty := True;
 end;
-{ @end $484310 }
+{ @end $4749A0 }
 
-{ @routine $4843C8 TCircleGI_Destroy }
+{ @routine $474A58 TCircleGI_Destroy }
 destructor TCircleGI.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $4843C8 }
+{ @end $474A58 }
 
-{ @routine $4843F0 TCircleGI_Clear }
+{ @routine $474A80 TCircleGI_Clear }
 procedure TCircleGI.Clear;
 begin
   Kind := circle_fit_outline;
@@ -88,9 +87,9 @@ begin
   end;
   inherited Clear;
 end;
-{ @end $4843F0 }
+{ @end $474A80 }
 
-{ @routine $484494 TCircleGI_SetKind }
+{ @routine $474B24 TCircleGI_SetKind }
 procedure TCircleGI.SetKind(Value: TCircleKindGI);
 begin
   if Value = Kind then Exit;
@@ -108,27 +107,27 @@ begin
   LightBufferDirty := True;
   Invalidate;
 end;
-{ @end $484494 }
+{ @end $474B24 }
 
-{ @routine $484500 TCircleGI_SetColor }
+{ @routine $474B90 TCircleGI_SetColor }
 procedure TCircleGI.SetColor(Value: Cardinal);
 begin
   if Color = Value then Exit;
   Color := Value;
   Invalidate;
 end;
-{ @end $484500 }
+{ @end $474B90 }
 
-{ @routine $484520 TCircleGI_SetFillColor }
+{ @routine $474BB0 TCircleGI_SetFillColor }
 procedure TCircleGI.SetFillColor(Value: Cardinal);
 begin
   if FillColor = Value then Exit;
   FillColor := Value;
   Invalidate;
 end;
-{ @end $484520 }
+{ @end $474BB0 }
 
-{ @routine $484540 TCircleGI_SetCenter }
+{ @routine $474BD0 TCircleGI_SetCenter }
 procedure TCircleGI.SetCenter(Value: TPoint);
 begin
   if (Center.X = Value.X) and (Center.Y = Value.Y) then Exit;
@@ -136,9 +135,9 @@ begin
   LightBufferDirty := True;
   Invalidate;
 end;
-{ @end $484540 }
+{ @end $474BD0 }
 
-{ @routine $48458C TCircleGI_SetRadius }
+{ @routine $474C1C TCircleGI_SetRadius }
 procedure TCircleGI.SetRadius(Value: Integer);
 begin
   if Radius = Value then Exit;
@@ -146,9 +145,9 @@ begin
   LightBufferDirty := True;
   Invalidate;
 end;
-{ @end $48458C }
+{ @end $474C1C }
 
-{ @routine $4845B0 TCircleGI_SetShrLightInner }
+{ @routine $474C40 TCircleGI_SetShrLightInner }
 procedure TCircleGI.SetShrLightInner(Value: Byte);
 begin
   if ShrLightInner = Value then Exit;
@@ -156,9 +155,9 @@ begin
   LightBufferDirty := True;
   Invalidate;
 end;
-{ @end $4845B0 }
+{ @end $474C40 }
 
-{ @routine $4845D4 TCircleGI_SetShrLightOuter }
+{ @routine $474C64 TCircleGI_SetShrLightOuter }
 procedure TCircleGI.SetShrLightOuter(Value: Byte);
 begin
   if ShrLightOuter = Value then Exit;
@@ -166,41 +165,41 @@ begin
   LightBufferDirty := True;
   Invalidate;
 end;
-{ @end $4845D4 }
+{ @end $474C64 }
 
-{ @routine $4845F8 TCircleGI_SetSize }
+{ @routine $474C88 TCircleGI_SetSize }
 procedure TCircleGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
   LightBufferDirty := True;
 end;
-{ @end $4845F8 }
+{ @end $474C88 }
 
-{ @routine $484620 TCircleGI_SetActive }
+{ @routine $474CB0 TCircleGI_SetActive }
 procedure TCircleGI.SetActive(Enabled: Boolean);
 begin
   inherited SetActive(Enabled);
   if (not Active) and ((Kind = circle_shift_light) or (Kind = circle_multiply_light)) and (LightBuffer <> nil) then LightBuffer.Clear;
 end;
-{ @end $484620 }
+{ @end $474CB0 }
 
-{ @routine $484658 TCircleGI_OnActivate }
+{ @routine $474CE8 TCircleGI_OnActivate }
 procedure TCircleGI.OnActivate;
 begin
   inherited OnActivate;
   LightBufferDirty := True;
 end;
-{ @end $484658 }
+{ @end $474CE8 }
 
-{ @routine $48466C TCircleGI_OnDeactivate }
+{ @routine $474CFC TCircleGI_OnDeactivate }
 procedure TCircleGI.OnDeactivate;
 begin
   inherited OnDeactivate;
   if LightBuffer <> nil then LightBuffer.Clear;
 end;
-{ @end $48466C }
+{ @end $474CFC }
 
-{ @routine $484688 TCircleGI_LoadFromConfigPath }
+{ @routine $474D18 TCircleGI_LoadFromConfigPath }
 procedure TCircleGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC;
 begin
@@ -208,17 +207,17 @@ begin
   Block := UiStyleConfig.GetBlockByPath(Path);
   LoadShapeProperties(Block);
 end;
-{ @end $484688 }
+{ @end $474D18 }
 
-{ @routine $4846B4 TCircleGI_LoadFromBlock }
+{ @routine $474D44 TCircleGI_LoadFromBlock }
 procedure TCircleGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadShapeProperties(Block);
 end;
-{ @end $4846B4 }
+{ @end $474D44 }
 
-{ @routine $4846D0 TCircleGI_LoadShapeProperties }
+{ @routine $474D60 TCircleGI_LoadShapeProperties }
 procedure TCircleGI.LoadShapeProperties(Block: TBlockParEC);
 var Text: WideString;
 begin
@@ -238,9 +237,9 @@ begin
   if Block.CountParams('ShrLightInner') > 0 then SetShrLightInner(StrToInt(Block.GetParam('ShrLightInner')));
   if Block.CountParams('ShrLightOuter') > 0 then SetShrLightOuter(StrToInt(Block.GetParam('ShrLightOuter')));
 end;
-{ @end $4846D0 }
+{ @end $474D60 }
 
-{ @routine $484A44 TCircleGI_Draw }
+{ @routine $4750D4 TCircleGI_Draw }
 procedure TCircleGI.Draw(ClipRect: TRect);
 var R, X, Y, Width, Height: Integer; Bounds: TRect;
 begin
@@ -338,6 +337,6 @@ begin
     if HardwareRenderingEnabled then begin end;
   end;
 end;
-{ @end $484A44 }
+{ @end $4750D4 }
 
 end.

@@ -13,27 +13,26 @@ type
     HalfAlpha: Boolean; // @offset 0x126
     SourceHasPerPixelAlpha: Boolean; // @offset 0x127
     UsesExternalGraphBuf: Boolean; // @offset 0x128
-
-    constructor Create(Owner: TObjectGI; UseTexture: Boolean); // @addr 0x004903BC
-    destructor Destroy; override; // @addr 0x0049042C @note "Frees GraphBuf only when it is owned."
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x00490470
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x00490490
-    procedure Clear; override; // @addr 0x004904B0 @note "Detaches borrowed buffers without freeing them."
-    procedure SetHalfAlpha(Value: Boolean); // @addr 0x004904F8
-    procedure AllocateBuffer(Width, Height: Integer; UseTexture: Boolean); // @addr 0x00490518 @note "Does not modify a previously borrowed buffer; the resulting buffer is owned."
-    procedure ClearOwnedBuffer; // @addr 0x00490568
-    procedure CopyScreenRectToBuffer(ScreenRect, BufferRect: TRect); // @addr 0x00490580 @note "Requires equal nonempty extents, in-bounds rectangles and a buffer without per-pixel alpha."
-    procedure LoadBitmapPathAsRgba(const BitmapPath: WideString); // @addr 0x004906DC
-    procedure LoadBitmapPathAsRgb(const BitmapPath: WideString); // @addr 0x004907A8
-    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x00490874 @note "Black pixels do not count as hits."
-    function GetVisualCenter: TPoint; // @addr 0x00490B20 @note "Uses nonzero pixels. CenterFill is unsupported and can leave bounds changed and temporary storage leaked."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00490E2C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00490E58
-    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x00490E74
-    procedure LoadScaledBitmapPathAsRgba(const BitmapPath: WideString); // @addr 0x00490F84 @note "Fits the image inside the control size while preserving its aspect ratio."
-    procedure LoadScaledGiPath(const GiPath: WideString); // @addr 0x00491038
-    procedure Draw(ClipRect: TRect); override; // @addr 0x00491174
-    procedure BindExternalGraphBuf(Buffer: TGraphBufGR); // @addr 0x00491414 @note "Buffer is borrowed; alpha flags are unchanged."
+    procedure Clear; override; // @addr 0x00480B40 @note "Detaches borrowed buffers without freeing them."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004814BC
+    procedure Draw(ClipRect: TRect); override; // @addr 0x00481804
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004814E8
+    constructor Create(Owner: TObjectGI; UseTexture: Boolean); // @addr 0x00480A4C
+    destructor Destroy; override; // @addr 0x00480ABC @note "Frees GraphBuf only when it is owned."
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x00480B00
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x00480B20
+    procedure SetHalfAlpha(Value: Boolean); // @addr 0x00480B88
+    procedure AllocateBuffer(Width: Integer; Height: Integer; UseTexture: Boolean); // @addr 0x00480BA8 @note "Does not modify a previously borrowed buffer; the resulting buffer is owned."
+    procedure ClearOwnedBuffer; // @addr 0x00480BF8
+    procedure CopyScreenRectToBuffer(ScreenRect: TRect; BufferRect: TRect); // @addr 0x00480C10 @note "Requires equal nonempty extents, in-bounds rectangles and a buffer without per-pixel alpha."
+    procedure LoadBitmapPathAsRgba(const BitmapPath: WideString); // @addr 0x00480D6C
+    procedure LoadBitmapPathAsRgb(const BitmapPath: WideString); // @addr 0x00480E38
+    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x00480F04 @note "Black pixels do not count as hits."
+    function GetVisualCenter: TPoint; // @addr 0x004811B0 @note "Uses nonzero pixels. CenterFill is unsupported and can leave bounds changed and temporary storage leaked."
+    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x00481504
+    procedure LoadScaledBitmapPathAsRgba(const BitmapPath: WideString); // @addr 0x00481614 @note "Fits the image inside the control size while preserving its aspect ratio."
+    procedure LoadScaledGiPath(const GiPath: WideString); // @addr 0x004816C8
+    procedure BindExternalGraphBuf(Buffer: TGraphBufGR); // @addr 0x00481AA4 @note "Buffer is borrowed; alpha flags are unchanged."
   end;
 
 implementation
@@ -41,7 +40,7 @@ implementation
 uses EC_Cache, EC_CacheBitmap, EC_CacheGI, EC_Mem, GlobalsV, GR_Main, GR_DX, Classes, Windows;
 
 
-{ @routine $4903BC TGraphBufGI_Create }
+{ @routine $480A4C TGraphBufGI_Create }
 constructor TGraphBufGI.Create(Owner: TObjectGI; UseTexture: Boolean);
 begin
   inherited Create(Owner);
@@ -51,36 +50,36 @@ begin
   HalfAlpha := False;
   UsesExternalGraphBuf := False;
 end;
-{ @end $4903BC }
+{ @end $480A4C }
 
-{ @routine $49042C TGraphBufGI_Destroy }
+{ @routine $480ABC TGraphBufGI_Destroy }
 destructor TGraphBufGI.Destroy;
 begin
   if not UsesExternalGraphBuf then GraphBuf.Free;
   GraphBuf := nil;
   inherited Destroy;
 end;
-{ @end $49042C }
+{ @end $480ABC }
 
-{ @routine $490470 TGraphBufGI_SetImageKindX }
+{ @routine $480B00 TGraphBufGI_SetImageKindX }
 procedure TGraphBufGI.SetImageKindX(Value: TImageKindXGI);
 begin
   if ImageKindX = Value then Exit;
   ImageKindX := Value;
   Invalidate;
 end;
-{ @end $490470 }
+{ @end $480B00 }
 
-{ @routine $490490 TGraphBufGI_SetImageKindY }
+{ @routine $480B20 TGraphBufGI_SetImageKindY }
 procedure TGraphBufGI.SetImageKindY(Value: TImageKindYGI);
 begin
   if ImageKindY = Value then Exit;
   ImageKindY := Value;
   Invalidate;
 end;
-{ @end $490490 }
+{ @end $480B20 }
 
-{ @routine $4904B0 TGraphBufGI_Clear }
+{ @routine $480B40 TGraphBufGI_Clear }
 procedure TGraphBufGI.Clear;
 begin
   ImageKindX := image_x_center;
@@ -94,18 +93,18 @@ begin
   if GraphBuf <> nil then GraphBuf.Clear;
   inherited Clear;
 end;
-{ @end $4904B0 }
+{ @end $480B40 }
 
-{ @routine $4904F8 TGraphBufGI_SetHalfAlpha }
+{ @routine $480B88 TGraphBufGI_SetHalfAlpha }
 procedure TGraphBufGI.SetHalfAlpha(Value: Boolean);
 begin
   if HalfAlpha = Value then Exit;
   HalfAlpha := Value;
   Invalidate;
 end;
-{ @end $4904F8 }
+{ @end $480B88 }
 
-{ @routine $490518 TGraphBufGI_AllocateBuffer }
+{ @routine $480BA8 TGraphBufGI_AllocateBuffer }
 procedure TGraphBufGI.AllocateBuffer(Width, Height: Integer; UseTexture: Boolean);
 begin
   if UsesExternalGraphBuf then GraphBuf := TGraphBufGR.Create(UseTexture);
@@ -113,16 +112,16 @@ begin
   SourceHasPerPixelAlpha := False;
   UsesExternalGraphBuf := False;
 end;
-{ @end $490518 }
+{ @end $480BA8 }
 
-{ @routine $490568 TGraphBufGI_ClearOwnedBuffer }
+{ @routine $480BF8 TGraphBufGI_ClearOwnedBuffer }
 procedure TGraphBufGI.ClearOwnedBuffer;
 begin
   if not UsesExternalGraphBuf then GraphBuf.Clear;
 end;
-{ @end $490568 }
+{ @end $480BF8 }
 
-{ @routine $490580 TGraphBufGI_CopyScreenRectToBuffer }
+{ @routine $480C10 TGraphBufGI_CopyScreenRectToBuffer }
 procedure TGraphBufGI.CopyScreenRectToBuffer(ScreenRect, BufferRect: TRect);
 begin
   if SourceHasPerPixelAlpha or (GraphBuf.GetPixels = nil) or
@@ -138,9 +137,9 @@ begin
     BufferRect.Left, BufferRect.Top, ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes,
     ScreenRect.Left, ScreenRect.Top, BufferRect.Right - BufferRect.Left, BufferRect.Bottom - BufferRect.Top);
 end;
-{ @end $490580 }
+{ @end $480C10 }
 
-{ @routine $4906DC TGraphBufGI_LoadBitmapPathAsRgba }
+{ @routine $480D6C TGraphBufGI_LoadBitmapPathAsRgba }
 procedure TGraphBufGI.LoadBitmapPathAsRgba(const BitmapPath: WideString);
 var Control: TCacheControlEC; Bitmap: TCBitmapEC;
 begin
@@ -157,9 +156,9 @@ begin
   Control.Free;
   SourceHasPerPixelAlpha := True;
 end;
-{ @end $4906DC }
+{ @end $480D6C }
 
-{ @routine $4907A8 TGraphBufGI_LoadBitmapPathAsRgb }
+{ @routine $480E38 TGraphBufGI_LoadBitmapPathAsRgb }
 procedure TGraphBufGI.LoadBitmapPathAsRgb(const BitmapPath: WideString);
 var Control: TCacheControlEC; Bitmap: TCBitmapEC;
 begin
@@ -176,9 +175,9 @@ begin
   Control.Free;
   SourceHasPerPixelAlpha := False;
 end;
-{ @end $4907A8 }
+{ @end $480E38 }
 
-{ @routine $490874 TGraphBufGI_HitTestPixel }
+{ @routine $480F04 TGraphBufGI_HitTestPixel }
 function TGraphBufGI.HitTestPixel(Point: TPoint): Boolean;
 var Width, Height, Left, Right, X, Top, Bottom, Y: Integer; Pixel: Cardinal; Pixels: Pointer; Buffer: TGraphBufGR; Clip: TRect;
 begin
@@ -279,9 +278,9 @@ begin
   Buffer.Free;
   Result := Pixel <> 0;
 end;
-{ @end $490874 }
+{ @end $480F04 }
 
-{ @routine $490B20 TGraphBufGI_GetVisualCenter }
+{ @routine $4811B0 TGraphBufGI_GetVisualCenter }
 function TGraphBufGI.GetVisualCenter: TPoint;
 var Buffer: TGraphBufGR; Width, Height, Left, Right, X, Top, Bottom, Y, Count: Integer; SavedBounds, Clip: TRect;
 begin
@@ -394,34 +393,34 @@ begin
   if Count < 1 then Result := Classes.Point(0, 0)
   else Result := Classes.Point(Result.X div Count, Result.Y div Count);
 end;
-{ @end $490B20 }
+{ @end $4811B0 }
 
-{ @routine $490E2C TGraphBufGI_LoadFromConfigPath }
+{ @routine $4814BC TGraphBufGI_LoadFromConfigPath }
 procedure TGraphBufGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadImageProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $490E2C }
+{ @end $4814BC }
 
-{ @routine $490E58 TGraphBufGI_LoadFromBlock }
+{ @routine $4814E8 TGraphBufGI_LoadFromBlock }
 procedure TGraphBufGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadImageProperties(Block);
 end;
-{ @end $490E58 }
+{ @end $4814E8 }
 
-{ @routine $490E74 TGraphBufGI_LoadImageProperties }
+{ @routine $481504 TGraphBufGI_LoadImageProperties }
 procedure TGraphBufGI.LoadImageProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('HalfAlpha') > 0 then SetHalfAlpha(ParseEnabledNameGI(Block.GetParam('HalfAlpha')));
   if Block.CountParams('CacheRGBA') > 0 then LoadScaledBitmapPathAsRgba(Block.GetParam('CacheRGBA'))
   else if Block.CountParams('CacheGI') > 0 then LoadScaledGiPath(Block.GetParam('CacheGI'));
 end;
-{ @end $490E74 }
+{ @end $481504 }
 
-{ @routine $490F84 TGraphBufGI_LoadScaledBitmapPathAsRgba }
+{ @routine $481614 TGraphBufGI_LoadScaledBitmapPathAsRgba }
 procedure TGraphBufGI.LoadScaledBitmapPathAsRgba(const BitmapPath: WideString);
 begin
   LoadBitmapPathAsRgba(BitmapPath);
@@ -429,9 +428,9 @@ begin
     GraphBuf.RescaleBilinearRgba(ClientSize.X, Round(ClientSize.X / GraphBuf.Width * GraphBuf.Height))
   else GraphBuf.RescaleBilinearRgba(Round(ClientSize.Y / GraphBuf.Height * GraphBuf.Width), ClientSize.Y);
 end;
-{ @end $490F84 }
+{ @end $481614 }
 
-{ @routine $491038 TGraphBufGI_LoadScaledGiPath }
+{ @routine $4816C8 TGraphBufGI_LoadScaledGiPath }
 procedure TGraphBufGI.LoadScaledGiPath(const GiPath: WideString);
 var Control: TCacheControlEC; Image: TCGiEC;
 begin
@@ -450,9 +449,9 @@ begin
     GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / GraphBuf.Width * GraphBuf.Height), 5)
   else GraphBuf.RescaleRgba(Round(ClientSize.Y / GraphBuf.Height * GraphBuf.Width), ClientSize.Y, 5);
 end;
-{ @end $491038 }
+{ @end $4816C8 }
 
-{ @routine $491174 TGraphBufGI_Draw }
+{ @routine $481804 TGraphBufGI_Draw }
 procedure TGraphBufGI.Draw(ClipRect: TRect);
 var Width, Height, Left, Right, X, Top, Bottom, Y: Integer;
 begin
@@ -557,9 +556,9 @@ begin
   end;
 
 end;
-{ @end $491174 }
+{ @end $481804 }
 
-{ @routine $491414 TGraphBufGI_BindExternalGraphBuf }
+{ @routine $481AA4 TGraphBufGI_BindExternalGraphBuf }
 procedure TGraphBufGI.BindExternalGraphBuf(Buffer: TGraphBufGR);
 begin
   if (GraphBuf <> nil) and not UsesExternalGraphBuf then
@@ -570,6 +569,6 @@ begin
   GraphBuf := Buffer;
   UsesExternalGraphBuf := True;
 end;
-{ @end $491414 }
+{ @end $481AA4 }
 
 end.

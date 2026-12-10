@@ -12,6 +12,7 @@ type
     Color: Word; // @offset $0C
     Alpha: Byte; // @offset $0E
     Velocity: TPointF; // @offset $10
+    Gap18: array[0..1] of Byte; { @offset 24 }
     Unknown1A: Byte; // @offset $1A  Initialized to zero; unused by this renderer.
   end;
 
@@ -22,26 +23,25 @@ type
     ParticleCapacity: Integer; // @offset $138
     OriginalLength: Single; // @offset $13C
     ParticleColor: Word; // @offset $140
-
-    constructor Create(Owner: TObjectGI); // @addr $4EB840
-    destructor Destroy; override; // @addr $4EB8B8
-    procedure Invalidate; override; // @addr $4EB8E4 @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4EB8E8
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EB914
-    procedure UpdateHitTestBounds; override; // @addr $4EB950
-    procedure SetActive(Enabled: Boolean); override; // @addr $4EB974
-    procedure ClearParticles; // @addr $4EB97C
-    procedure GrowParticles; // @addr $4EB9A8
-    function AddParticle: PPDWeaponParticle; // @addr $4EB9CC
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4EBA04
-    procedure Draw(ClipRect: TRect); override; // @addr $4EBC00
+    procedure UpdateHitTestBounds; override; // @addr $4DBFE0
+    procedure SetPosition(Position: TPoint); override; // @addr $4DBF78
+    procedure SetActive(Enabled: Boolean); override; // @addr $4DC004
+    procedure Invalidate; override; // @addr $4DBF74 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4DC290
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4DBFA4
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4DC094
+    constructor Create(Owner: TObjectGI); // @addr $4DBED0
+    destructor Destroy; override; // @addr $4DBF48
+    procedure ClearParticles; // @addr $4DC00C
+    procedure GrowParticles; // @addr $4DC038
+    function AddParticle: PPDWeaponParticle; // @addr $4DC05C
   end;
 
 implementation
 
-uses Math, EC_Mem, GR_Main, GR_DX;
+uses GlobalsV, Math, EC_Mem, GR_Main, GR_DX;
 
-{ @routine $4EB840 TPSPDWeaponGI_Create }
+{ @routine $4DBED0 TPSPDWeaponGI_Create }
 constructor TPSPDWeaponGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -49,39 +49,39 @@ begin
   LifetimeTicks := 25;
   ParticleColor := CurrentPixelFormat.PackNormalizedRgb(1.0, 0.6, 0.6);
 end;
-{ @end $4EB840 }
+{ @end $4DBED0 }
 
-{ @routine $4EB8B8 TPSPDWeaponGI_Destroy }
+{ @routine $4DBF48 TPSPDWeaponGI_Destroy }
 destructor TPSPDWeaponGI.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4EB8B8 }
+{ @end $4DBF48 }
 
-{ @routine $4EB8E4 TPSPDWeaponGI_Invalidate }
+{ @routine $4DBF74 TPSPDWeaponGI_Invalidate }
 procedure TPSPDWeaponGI.Invalidate;
 begin
 end;
-{ @end $4EB8E4 }
+{ @end $4DBF74 }
 
-{ @routine $4EB8E8 TPSPDWeaponGI_SetPosition }
+{ @routine $4DBF78 TPSPDWeaponGI_SetPosition }
 procedure TPSPDWeaponGI.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
     inherited SetPosition(Position);
 end;
-{ @end $4EB8E8 }
+{ @end $4DBF78 }
 
-{ @routine $4EB914 TPSPDWeaponGI_SetTargetPoint }
+{ @routine $4DBFA4 TPSPDWeaponGI_SetTargetPoint }
 procedure TPSPDWeaponGI.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
     TargetPoint := Point;
 end;
-{ @end $4EB914 }
+{ @end $4DBFA4 }
 
-{ @routine $4EB950 TPSPDWeaponGI_UpdateHitTestBounds }
+{ @routine $4DBFE0 TPSPDWeaponGI_UpdateHitTestBounds }
 procedure TPSPDWeaponGI.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := 0;
@@ -89,16 +89,16 @@ begin
   HitTestBounds.Right := GameScreenWidth;
   HitTestBounds.Bottom := GameScreenHeight;
 end;
-{ @end $4EB950 }
+{ @end $4DBFE0 }
 
-{ @routine $4EB974 TPSPDWeaponGI_SetActive }
+{ @routine $4DC004 TPSPDWeaponGI_SetActive }
 procedure TPSPDWeaponGI.SetActive(Enabled: Boolean);
 begin
   inherited SetActive(Enabled);
 end;
-{ @end $4EB974 }
+{ @end $4DC004 }
 
-{ @routine $4EB97C TPSPDWeaponGI_ClearParticles }
+{ @routine $4DC00C TPSPDWeaponGI_ClearParticles }
 procedure TPSPDWeaponGI.ClearParticles;
 begin
   if Particles <> nil then
@@ -109,26 +109,26 @@ begin
   ParticleCount := 0;
   ParticleCapacity := 0;
 end;
-{ @end $4EB97C }
+{ @end $4DC00C }
 
-{ @routine $4EB9A8 TPSPDWeaponGI_GrowParticles }
+{ @routine $4DC038 TPSPDWeaponGI_GrowParticles }
 procedure TPSPDWeaponGI.GrowParticles;
 begin
   Inc(ParticleCapacity, 100);
   Particles := ReAllocREC(Particles, ParticleCapacity * SizeOf(TPDWeaponParticle));
 end;
-{ @end $4EB9A8 }
+{ @end $4DC038 }
 
-{ @routine $4EB9CC TPSPDWeaponGI_AddParticle }
+{ @routine $4DC05C TPSPDWeaponGI_AddParticle }
 function TPSPDWeaponGI.AddParticle: PPDWeaponParticle;
 begin
   if ParticleCount >= ParticleCapacity then GrowParticles;
   Result := AddPointerOffset(Particles, ParticleCount * SizeOf(TPDWeaponParticle));
   Inc(ParticleCount);
 end;
-{ @end $4EB9CC }
+{ @end $4DC05C }
 
-{ @routine $4EBA04 TPSPDWeaponGI_Advance }
+{ @routine $4DC094 TPSPDWeaponGI_Advance }
 procedure TPSPDWeaponGI.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Particle: PPDWeaponParticle;
@@ -186,9 +186,9 @@ begin
   end;
   if RemainingTicks > 0 then Dec(RemainingTicks);
 end;
-{ @end $4EBA04 }
+{ @end $4DC094 }
 
-{ @routine $4EBC00 TPSPDWeaponGI_Draw }
+{ @routine $4DC290 TPSPDWeaponGI_Draw }
 procedure TPSPDWeaponGI.Draw(ClipRect: TRect);
 var
   X, Y: Integer;
@@ -239,6 +239,6 @@ begin
     end;
   end;
 end;
-{ @end $4EBC00 }
+{ @end $4DC290 }
 
 end.

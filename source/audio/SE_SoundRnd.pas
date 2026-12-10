@@ -21,27 +21,27 @@ type
     Name: WideString; // @offset $0C
     Groups: array of TSoundRndUnitSE; // @offset $10
     TotalGroupWeight: Integer; // @offset $14
-    constructor Create; // @addr $4D5BF0
-    destructor Destroy; override; // @addr $4D5C28
-    procedure Clear; // @addr $4D5C54
-    procedure LoadFromBlock(Block: TBlockParEC); // @addr $4D5CB0
-    function SelectSound(GroupIndex: Integer): WideString; // @addr $4D5F94
+    constructor Create; // @addr $4C6280
+    destructor Destroy; override; // @addr $4C62B8
+    procedure Clear; // @addr $4C62E4
+    procedure LoadFromBlock(Block: TBlockParEC); // @addr $4C6340
+    function SelectSound(GroupIndex: Integer): WideString; // @addr $4C6624
   end;
 
 var
-  FirstRandomSound: TSoundRndSE = nil; // @addr $80E768
-  LastRandomSound: TSoundRndSE = nil; // @addr $80E76C
+  FirstRandomSound: TSoundRndSE = nil; // @addr $80E738
+  LastRandomSound: TSoundRndSE = nil; // @addr $80E73C
 
-function CreateRandomSound: TSoundRndSE; // @addr $4D5A48
-procedure FreeRandomSound(Sound: TSoundRndSE); // @addr $4D5A88 @note "Unlinks and frees a nonnil registered sound."
-procedure FreeAllRandomSounds; // @addr $4D5ACC
-function FindRandomSound(Name: WideString; var GroupIndex: Integer): TSoundRndSE; // @addr $4D5AE4 @note "Creates and loads an uncached name, then selects a weighted group; -1 for zero total weight."
+function CreateRandomSound: TSoundRndSE; // @addr $4C60D8
+procedure FreeRandomSound(Sound: TSoundRndSE); // @addr $4C6118 @note "Unlinks and frees a nonnil registered sound."
+procedure FreeAllRandomSounds; // @addr $4C615C
+function FindRandomSound(Name: WideString; var GroupIndex: Integer): TSoundRndSE; // @addr $4C6174 @note "Creates and loads an uncached name, then selects a weighted group; -1 for zero total weight."
 
 implementation
 
 uses EC_Str, GR_Main, aMyFunction;
 
-{ @routine $4D5A48 CreateRandomSound }
+{ @routine $4C60D8 CreateRandomSound }
 function CreateRandomSound: TSoundRndSE;
 var Sound: TSoundRndSE;
 begin
@@ -53,9 +53,9 @@ begin
   if FirstRandomSound = nil then FirstRandomSound := Sound;
   Result := Sound;
 end;
-{ @end $4D5A48 }
+{ @end $4C60D8 }
 
-{ @routine $4D5A88 FreeRandomSound }
+{ @routine $4C6118 FreeRandomSound }
 procedure FreeRandomSound(Sound: TSoundRndSE);
 begin
   if Sound.Prev <> nil then Sound.Prev.Next := Sound.Next;
@@ -64,16 +64,16 @@ begin
   if FirstRandomSound = Sound then FirstRandomSound := Sound.Next;
   Sound.Free;
 end;
-{ @end $4D5A88 }
+{ @end $4C6118 }
 
-{ @routine $4D5ACC FreeAllRandomSounds }
+{ @routine $4C615C FreeAllRandomSounds }
 procedure FreeAllRandomSounds;
 begin
   while FirstRandomSound <> nil do FreeRandomSound(LastRandomSound);
 end;
-{ @end $4D5ACC }
+{ @end $4C615C }
 
-{ @routine $4D5AE4 FindRandomSound }
+{ @routine $4C6174 FindRandomSound }
 function FindRandomSound(Name: WideString; var GroupIndex: Integer): TSoundRndSE;
 var Sound: TSoundRndSE; Index: Integer;
 begin
@@ -107,24 +107,24 @@ begin
   end;
   Result := Sound;
 end;
-{ @end $4D5AE4 }
+{ @end $4C6174 }
 
-{ @routine $4D5BF0 TSoundRndSE_Create }
+{ @routine $4C6280 TSoundRndSE_Create }
 constructor TSoundRndSE.Create;
 begin
   inherited Create;
 end;
-{ @end $4D5BF0 }
+{ @end $4C6280 }
 
-{ @routine $4D5C28 TSoundRndSE_Destroy }
+{ @routine $4C62B8 TSoundRndSE_Destroy }
 destructor TSoundRndSE.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $4D5C28 }
+{ @end $4C62B8 }
 
-{ @routine $4D5C54 TSoundRndSE_Clear }
+{ @routine $4C62E4 TSoundRndSE_Clear }
 procedure TSoundRndSE.Clear;
 var Index: Integer;
 begin
@@ -135,9 +135,9 @@ begin
   end;
   Groups := nil;
 end;
-{ @end $4D5C54 }
+{ @end $4C62E4 }
 
-{ @routine $4D5CB0 TSoundRndSE_LoadFromBlock }
+{ @routine $4C6340 TSoundRndSE_LoadFromBlock }
 procedure TSoundRndSE.LoadFromBlock(Block: TBlockParEC);
 var
   Index, Count, ParamIndex, ParamCount, SoundIndex, SoundCount: Integer;
@@ -177,9 +177,9 @@ begin
     end;
   end;
 end;
-{ @end $4D5CB0 }
+{ @end $4C6340 }
 
-{ @routine $4D5F94 TSoundRndSE_SelectSound }
+{ @routine $4C6624 TSoundRndSE_SelectSound }
 function TSoundRndSE.SelectSound(GroupIndex: Integer): WideString;
 var Index, Weight: Integer;
 begin
@@ -198,6 +198,6 @@ begin
   end;
   Result := '';
 end;
-{ @end $4D5F94 }
+{ @end $4C6624 }
 
 end.

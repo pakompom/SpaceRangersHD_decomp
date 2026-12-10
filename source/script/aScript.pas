@@ -5,8 +5,8 @@ interface
 uses Classes, EC_BlockPar, EC_Buf, EC_Ether, EC_Expression, EC_Str, EC_Struct, EC_Thread, Windows, aGalaxy, aGalaxyStruct, aItem, aMyFunction, aPlanet, aShip;
 
 const
-  // Serialized PlaceKind IDs, decoded by TScriptPlace.GetPoint ($648D14)
-  // and ShipInPlace ($649244). Keep the stored field as a 32-bit integer.
+  // Serialized PlaceKind IDs, decoded by TScriptPlace.GetPoint ($639500)
+  // and ShipInPlace ($639A30). Keep the stored field as a 32-bit integer.
   place_polar = 0;
   place_planet_position = 1;
   place_docked_at_planet = 2;
@@ -15,8 +15,8 @@ const
   place_group_relative = 5;
   place_coordinate_relative = 6;
 
-  // TShip.ApplyScriptStateOrders ($6EF530), state completion ($6EF9E0),
-  // and HasScriptControl ($6F1E24) establish these serialized StateKind IDs.
+  // TShip.ApplyScriptStateOrders ($6DFD30), state completion ($6E01E0),
+  // and HasScriptControl ($6E2624) establish these serialized StateKind IDs.
   script_ship_idle = 0;
   script_ship_move_to_place = 1;
   script_ship_follow_group = 2;
@@ -34,31 +34,35 @@ const
   ScriptSpawnPlaceKinds = [place_polar, place_planet_position, place_star_bearing, place_group_relative, place_coordinate_relative];
 
 type
-
-  TScriptActionTypeSet = set of TScriptEventKind; // @size $08
-  TScriptStepTypeSet = set of 0..11; // @size $02
-  TScriptShipTypeMask = set of THullType; // @size 0x02
-  TScriptDominatorMasks = array[TDominatorKind] of TDominatorSeriesMask; // TDominatorKind index; TDominatorSeries bits.
-
-  TScriptStar = class;
-  TScriptConstellation = class;
-  TScriptShip = class;
-  TScriptPlace = class;
-  TScriptItem = class;
-  TScriptGroup = class;
-  TScriptState = class;
-  TScriptDialog = class;
-  TScriptDialogMsg = class;
-  TScriptDialogAnswer = class;
-  TScript = class;
-  TScriptThread = class;
-  TScriptCacheUnit = class;
-  TScriptCache = class;
-  TScriptGICacheUnit = class;
-  TScriptGICache = class;
-  TLibraryHandler = class;
   TLibraryCache = class;
-
+  TLibraryHandler = class;
+  TScript = class;
+  TScriptCache = class;
+  TScriptCacheUnit = class;
+  TScriptConstellation = class;
+  TScriptDialog = class;
+  TScriptDialogAnswer = class;
+  TScriptDialogMsg = class;
+  TScriptGICache = class;
+  TScriptGICacheUnit = class;
+  TScriptGroup = class;
+  TScriptItem = class;
+  TScriptPlace = class;
+  TScriptShip = class;
+  TScriptStar = class;
+  TScriptState = class;
+  TScriptThread = class;
+  PScriptPlanetBinding = ^TScriptPlanet;
+  PScriptABRequest = ^TScriptABRequest;
+  PQueuedTextQuest = ^TScriptTQRequest;
+  PScriptDialogBlock = ^TDialogBlock;
+  PScriptDialogInjection = ^TDialogInject;
+  PScriptDialogOverride = ^TDialogOverride;
+  PScriptPBRequest = ^TScriptPBRequest;
+  PScriptShipRequirement = ^TScriptShipOtb;
+  PScriptVDRequest = ^TScriptVDRequest;
+  TScriptStepTypeSet = set of 0..11; // @size $02
+  TScriptDominatorMasks = array[TDominatorKind] of TDominatorSeriesMask; // TDominatorKind index; TDominatorSeries bits.
   TScriptStarConstraint = record // @size 0x10
     OtherStar: TScriptStar; // @offset 0x00
     MinDistance: Integer; // @offset 0x04
@@ -72,9 +76,6 @@ type
     Script: TScript; // @offset $08 Borrowed.
     AnswerData: Cardinal; // @offset $0C
   end;
-  PScriptPlanetBinding = ^TScriptPlanet;
-
-  PScriptShipRequirement = ^TScriptShipOtb;
   TDialogInject = record // @size $24
     Script: TScript; // @offset $00 Borrowed dialogue owner.
     DialogName: WideString; // @offset $04
@@ -114,26 +115,27 @@ type
     Planet: TPlanet; // @offset 0x14
   end;
 
-  TScriptShipOtb = packed record // @size 0x48
+  TScriptShipOtb = record // @size 0x4C
     Count: Integer; // @offset 0x00
     OwnerMask: TOwnerMask; // @offset 0x04
-    ShipTypeMask: TScriptShipTypeMask; // @offset 0x05  Logical ship-type bits, including station bit 8.
-    PlayerOnly: Boolean; // @offset 0x07
-    MinSpeed: Integer; // @offset 0x08
-    MaxSpeed: Integer; // @offset 0x0C
-    WeaponRequirement: Integer; // @offset 0x10  1 requires weapons; 2 requires none.
-    MinCargoHookLevel: Integer; // @offset 0x14
-    MinFreeCargoSpace: Integer; // @offset 0x18
-    MinTraderStatus: Integer; // @offset 0x1C
-    MaxTraderStatus: Integer; // @offset 0x20
-    MinWarriorStatus: Integer; // @offset 0x24
-    MaxWarriorStatus: Integer; // @offset 0x28
-    MinPirateStatus: Integer; // @offset 0x2C
-    MaxPirateStatus: Integer; // @offset 0x30
-    MinStrength: Single; // @offset 0x34
-    MaxStrength: Single; // @offset 0x38
-    StationNames: WideString; // @offset 0x3C
-    DominatorMasks: TScriptDominatorMasks; // @offset 0x40
+    Gap5: array[0..0] of Byte; { @offset 5 }
+    ShipTypeMask: THullShipTypeMask; // @offset 0x06  Logical ship-type bits, including station bit 8.
+    PlayerOnly: Boolean; // @offset 0x08
+    MinSpeed: Integer; // @offset 0x0C
+    MaxSpeed: Integer; // @offset 0x10
+    WeaponRequirement: Integer; // @offset 0x14  1 requires weapons; 2 requires none.
+    MinCargoHookLevel: Integer; // @offset 0x18
+    MinFreeCargoSpace: Integer; // @offset 0x1C
+    MinTraderStatus: Integer; // @offset 0x20
+    MaxTraderStatus: Integer; // @offset 0x24
+    MinWarriorStatus: Integer; // @offset 0x28
+    MaxWarriorStatus: Integer; // @offset 0x2C
+    MinPirateStatus: Integer; // @offset 0x30
+    MaxPirateStatus: Integer; // @offset 0x34
+    MinStrength: Single; // @offset 0x38
+    MaxStrength: Single; // @offset 0x3C
+    StationNames: WideString; // @offset 0x40
+    DominatorMasks: TScriptDominatorMasks; // @offset 0x44
   end;
 
   TScriptStar = class(TObjectEx) // @size 0x20
@@ -147,16 +149,16 @@ type
     ShipRequirements: array of TScriptShipOtb; // @offset 0x18
     Star: TStar; // @offset 0x1C
 
-    constructor Create; // @addr 0x00648B1C
-    destructor Destroy; override; // @addr 0x00648B7C
+    constructor Create; // @addr 0x00639308
+    destructor Destroy; override; // @addr 0x00639368
   end;
 
   TScriptConstellation = class(TObjectEx) // @size 0x8
   public
     Constellation: TConstellation; // @offset 0x04
 
-    constructor Create; // @addr 0x00648BCC
-    destructor Destroy; override; // @addr 0x00648C04
+    constructor Create; // @addr 0x006393B8
+    destructor Destroy; override; // @addr 0x006393F0
   end;
 
   TScriptShip = class(TObjectEx) // @size 0x2C
@@ -170,11 +172,10 @@ type
     EndState: Boolean; // @offset 0x28
     Hit: Boolean; // @offset 0x29
     HitPlayer: Boolean; // @offset 0x2A
-    function GetGroup: TScriptGroup; // @addr 0x00648CA0
-    function RunActionCode(ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x00652E1C @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
-
-    constructor Create; // @addr 0x00648C2C
-    destructor Destroy; override; // @addr 0x00648C64
+    constructor Create; // @addr 0x00639418
+    destructor Destroy; override; // @addr 0x00639450
+    function GetGroup: TScriptGroup; // @addr 0x0063948C
+    function RunActionCode(ActionType: TScriptEventKind; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x00643608 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
   end;
 
   TScriptPlace = class(TObjectEx) // @size 0x34
@@ -191,15 +192,14 @@ type
     TargetValue: Dword; // @offset 0x28  Kinds 1/2: TPlanet; 3: TStar; 4: TScriptItem; 5: group index; 6: TVarEC for X.
     TargetVarName2: WideString; // @offset 0x2C
     TargetValue2: TVarEC; // @offset 0x30  Second coordinate variable for place_coordinate_relative.
-    function GetPoint: TPointF; // @addr 0x00648D14
-    function GetRandomPoint(Seed: Cardinal): TPointF; // @addr 0x00649120
-    function ShipInPlace(Ship: TShip): Boolean; // @addr 0x00649244 @note "place_docked_at_planet requires docking at the bound planet; other kinds require normal space."
-
-    constructor Create; // @addr 0x00648CB4
-    destructor Destroy; override; // @addr 0x00648CEC
+    constructor Create; // @addr 0x006394A0
+    destructor Destroy; override; // @addr 0x006394D8
+    function GetPoint: TPointF; // @addr 0x00639500
+    function GetRandomPoint(Seed: Cardinal): TPointF; // @addr 0x0063990C
+    function ShipInPlace(Ship: TShip): Boolean; // @addr 0x00639A30 @note "place_docked_at_planet requires docking at the bound planet; other kinds require normal space."
   end;
 
-  TScriptItem = class(TObjectEx) // @size 0x64
+  TScriptItem = class(TObjectEx) // @size 0x68
   public
     Name: WideString; // @offset 0x04
     LocationVarName: WideString; // @offset 0x08  Group index, planet, or place variable.
@@ -219,16 +219,16 @@ type
     OnUseText: WideString; // @offset 0x48
     OnActionText: WideString; // @offset 0x4C
     ActionCode: TCodeEC; // @offset 0x50  Owned.
-    ActionTypeMask: TScriptActionTypeSet; // @offset 0x54
-    StepTypeMask: TScriptStepTypeSet; // @offset 0x5C
-    ActionCodeInitialized: Boolean; // @offset 0x5E
-    Script: TScript; // @offset 0x60
-    procedure CompileActionCode; // @addr 0x00652758 @note "Requires nonempty OnActionText and an empty ActionCode slot."
-    function RunActionCode(ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x00652A6C @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
-    function FormatDataText(Text, ColorTag: WideString): WideString; // @addr 0x00653B74
-
-    constructor Create; // @addr 0x0064929C
-    destructor Destroy; override; // @addr 0x006492E0
+    Gap54: array[0..3] of Byte; { @offset 84 }
+    ActionTypeMask: TScriptActionTypeSet; // @offset 0x58
+    StepTypeMask: TScriptStepTypeSet; // @offset 0x60
+    ActionCodeInitialized: Boolean; // @offset 0x62
+    Script: TScript; // @offset 0x64
+    constructor Create; // @addr 0x00639A88
+    destructor Destroy; override; // @addr 0x00639ACC
+    procedure CompileActionCode; // @addr 0x00642F44 @note "Requires nonempty OnActionText and an empty ActionCode slot."
+    function RunActionCode(ActionType: TScriptEventKind; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x00643258 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
+    function FormatDataText(Text: WideString; ColorTag: WideString): WideString; // @addr 0x00644360
   end;
 
   TScriptGroup = class(TObjectEx) // @size 0x70
@@ -238,7 +238,8 @@ type
     Planet: TPlanet; // @offset 0x0C
     InitialStateIndex: Integer; // @offset 0x10
     OwnerMask: TOwnerMask; // @offset 0x14
-    ShipTypeMask: TScriptShipTypeMask; // @offset 0x15
+    Gap15: array[0..0] of Byte; { @offset 21 }
+    ShipTypeMask: THullShipTypeMask; // @offset 0x16
     MinCount: Integer; // @offset 0x18
     MaxCount: Integer; // @offset 0x1C
     MinSpeed: Integer; // @offset 0x20
@@ -261,8 +262,8 @@ type
     StationDialogVariable: WideString; // @offset 0x68 Dialog-index variable used by TfRuinsTalk when docking at a scripted station.
     Ships: TList; // @offset 0x6C  Owned container for group creation.
 
-    constructor Create; // @addr 0x00649328
-    destructor Destroy; override; // @addr 0x00649360
+    constructor Create; // @addr 0x00639B14
+    destructor Destroy; override; // @addr 0x00639B4C
   end;
 
   TScriptState = class(TObjectEx) // @size 0x4C
@@ -286,8 +287,8 @@ type
     StateCode: TCodeEC; // @offset 0x48
     // EntryCode runs before CurShip/EndState refresh; StateCode sees the new context.
 
-    constructor Create; // @addr 0x00649398
-    destructor Destroy; override; // @addr 0x006493E4
+    constructor Create; // @addr 0x00639B84
+    destructor Destroy; override; // @addr 0x00639BD0
   end;
 
   TScriptDialog = class(TObjectEx) // @size 0xC
@@ -295,8 +296,8 @@ type
     Name: WideString; // @offset 0x04
     Code: TCodeEC; // @offset 0x08
 
-    constructor Create; // @addr 0x0064946C
-    destructor Destroy; override; // @addr 0x006494B0
+    constructor Create; // @addr 0x00639C58
+    destructor Destroy; override; // @addr 0x00639C9C
   end;
 
   TScriptDialogMsg = class(TObjectEx) // @size 0xC
@@ -304,8 +305,8 @@ type
     Name: WideString; // @offset 0x04
     Code: TCodeEC; // @offset 0x08
 
-    constructor Create; // @addr 0x006494E8
-    destructor Destroy; override; // @addr 0x0064952C
+    constructor Create; // @addr 0x00639CD4
+    destructor Destroy; override; // @addr 0x00639D18
   end;
 
   TScriptDialogAnswer = class(TObjectEx) // @size 0x10
@@ -314,8 +315,8 @@ type
     AnswerCode: TCodeEC; // @offset 0x08
     ActionCode: TCodeEC; // @offset 0x0C
 
-    constructor Create; // @addr 0x00649564
-    destructor Destroy; override; // @addr 0x006495B8
+    constructor Create; // @addr 0x00639D50
+    destructor Destroy; override; // @addr 0x00639DA4
   end;
 
   TScript = class(TObjectEx) // @size 0x60
@@ -343,42 +344,41 @@ type
     GroupRelations: array of TScriptGroupRelation; // @offset 0x54
     AnchorPlanet: TPlanet; // @offset 0x58  Optional first planet binding when starting a script.
     EtherIds: TStringsEC; // @offset 0x5C
-    procedure Clear; // @addr 0x00649868 @note "Frees owned entries but retains list and code containers."
-    procedure PublishShipContext(Binding: TScriptShip); // @addr 0x00649A80 @note "Changes the global CurrentScript context."
-    procedure PublishCurrentShip(Ship: TShip); // @addr 0x00649AF4
-    function GetStar(Name: WideString): TScriptStar; // @addr 0x00649B30 @note "Raises when absent."
-    function GetPlanetBinding(Name: WideString): PScriptPlanetBinding; // @addr 0x00649C3C @note "Raises when absent."
-    function GetItem(Name: WideString): TScriptItem; // @addr 0x00649D84 @note "Raises when absent."
-    procedure RunShipState(Binding: TScriptShip); // @addr 0x00649E8C
-    procedure RunTurnCode; // @addr 0x0064A0F0
-    procedure RunDialogCode; // @addr 0x0064A284
-    procedure CallDialog(Index: Integer); // @addr 0x0064A41C
-    procedure CallDialogByVariable(Name: WideString); // @addr 0x0064A6D8
-    procedure CallDialogMessage(Index: Integer); // @addr 0x0064A7D8
-    procedure BuildDialogAnswer(Index: Integer); // @addr 0x0064AA7C
-    procedure ExecuteDialogAnswer(Index: Integer); // @addr 0x0064AD34 @note "Index -1 is ignored."
-    procedure BindShip(GroupIndex: Integer; Ship: TShip); // @addr 0x0064AFDC @note "The player may have multiple script bindings; ordinary ships have one."
-    procedure UnbindShip(Ship: TShip); // @addr 0x0064B060
-    procedure ClearShipBindings; // @addr 0x0064B118
-    procedure ChangeState(Binding: TScriptShip; StateIndex: Integer); // @addr 0x0064B1C8
-    procedure SetGroupRelation(SourceGroup, TargetGroup: Integer; Level: TRelationLevel); // @addr 0x0064B23C @note "Changes source ships' relations to ranger members of the target group."
-    procedure SetPlanetRelation(GroupIndex: Integer; Planet: TPlanet; Level: TRelationLevel); // @addr 0x0064B2F0
-    function TryBindStars(StarIndex: Integer): Boolean; // @addr 0x0064B358 @note "Recursively assigns remaining stars and their planets; earlier star bindings must already exist."
-    function LoadFromBuffer(Buffer: TBufEC; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean; // @addr 0x0064BF80 @note "Accepts script-definition versions 5 through 8."
-    function LoadFromFile(FileName: WideString; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean; // @addr 0x0064EEE0
-    procedure SaveState(Buffer: TBufEC); // @addr 0x0064F04C @note "Compiled instructions are excluded."
-    procedure LoadState(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x0064F738 @note "Requires the original script-definition file. Resolves star, planet and item IDs through Galaxy; ship IDs are deferred."
-    procedure BindImportedFunctions; // @addr 0x00650358
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x006505BC @note "Resolves saved ship IDs and restores ship, place, and state bindings after LoadState."
-
-    constructor Create; // @addr 0x00649600
-    destructor Destroy; override; // @addr 0x00649720
+    constructor Create; // @addr 0x00639DEC
+    destructor Destroy; override; // @addr 0x00639F0C
+    procedure Clear; // @addr 0x0063A054 @note "Frees owned entries but retains list and code containers."
+    procedure PublishShipContext(Binding: TScriptShip); // @addr 0x0063A26C @note "Changes the global CurrentScript context."
+    procedure PublishCurrentShip(Ship: TShip); // @addr 0x0063A2E0
+    function GetStar(Name: WideString): TScriptStar; // @addr 0x0063A31C @note "Raises when absent."
+    function GetPlanetBinding(Name: WideString): PScriptPlanetBinding; // @addr 0x0063A428 @note "Raises when absent."
+    function GetItem(Name: WideString): TScriptItem; // @addr 0x0063A570 @note "Raises when absent."
+    procedure RunShipState(Binding: TScriptShip); // @addr 0x0063A678
+    procedure RunTurnCode; // @addr 0x0063A8DC
+    procedure RunDialogCode; // @addr 0x0063AA70
+    procedure CallDialog(Index: Integer); // @addr 0x0063AC08
+    procedure CallDialogByVariable(Name: WideString); // @addr 0x0063AEC4
+    procedure CallDialogMessage(Index: Integer); // @addr 0x0063AFC4
+    procedure BuildDialogAnswer(Index: Integer); // @addr 0x0063B268
+    procedure ExecuteDialogAnswer(Index: Integer); // @addr 0x0063B520 @note "Index -1 is ignored."
+    procedure BindShip(GroupIndex: Integer; Ship: TShip); // @addr 0x0063B7C8 @note "The player may have multiple script bindings; ordinary ships have one."
+    procedure UnbindShip(Ship: TShip); // @addr 0x0063B84C
+    procedure ClearShipBindings; // @addr 0x0063B904
+    procedure ChangeState(Binding: TScriptShip; StateIndex: Integer); // @addr 0x0063B9B4
+    procedure SetGroupRelation(SourceGroup: Integer; TargetGroup: Integer; Level: TRelationLevel); // @addr 0x0063BA28 @note "Changes source ships' relations to ranger members of the target group."
+    procedure SetPlanetRelation(GroupIndex: Integer; Planet: TPlanet; Level: TRelationLevel); // @addr 0x0063BADC
+    function TryBindStars(StarIndex: Integer): Boolean; // @addr 0x0063BB44 @note "Recursively assigns remaining stars and their planets; earlier star bindings must already exist."
+    function LoadFromBuffer(Buffer: TBufEC; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean; // @addr 0x0063C76C @note "Accepts script-definition versions 5 through 8."
+    function LoadFromFile(FileName: WideString; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean; // @addr 0x0063F6CC
+    procedure SaveState(Buffer: TBufEC); // @addr 0x0063F838 @note "Compiled instructions are excluded."
+    procedure LoadState(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x0063FF24 @note "Requires the original script-definition file. Resolves star, planet and item IDs through Galaxy; ship IDs are deferred."
+    procedure BindImportedFunctions; // @addr 0x00640B44
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x00640DA8 @note "Resolves saved ship IDs and restores ship, place, and state bindings after LoadState."
   end;
 
   TScriptThread = class(TThreadEC) // @size 0x2C
   public
-    constructor Create; // @addr 0x00646E58
-    procedure Execute; override; // @addr 0x00646E90 @slot 0x00
+    procedure Execute; override; // @addr 0x0063767C @slot 0x00
+    constructor Create; // @addr 0x00637644
   end;
 
   TScriptCacheUnit = class(TObject) // @size 0x1C
@@ -388,19 +388,17 @@ type
     Code: TCodeEC; // @offset 0x0C  Owned.
     ActionTypeMask: TScriptActionTypeSet; // @offset 0x10  Native 62-bit action-type set.
     StepTypeMask: TScriptStepTypeSet; // @offset 0x18  Native 12-bit step-type set.
-    procedure Initialize(Name, SourceText, ActionTypes, StepTypes: WideString); // @addr 0x00651FA0
-
-    constructor Create; // @addr 0x00651F2C
-    destructor Destroy; override; // @addr 0x00651F68
+    constructor Create; // @addr 0x00642718
+    destructor Destroy; override; // @addr 0x00642754
+    procedure Initialize(Name: WideString; SourceText: WideString; ActionTypes: WideString; StepTypes: WideString); // @addr 0x0064278C
   end;
 
   TScriptCache = class(TObject) // @size 0x8
   public
     Entries: TObjectList; // @offset 0x04  Owns TScriptCacheUnit entries sorted by Name.
-    function GetOrCompile(Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x00651D24 @note "Returns nil for absent or empty OnActCode."
-
-    constructor Create; // @addr 0x00651938
-    destructor Destroy; override; // @addr 0x006519C0
+    constructor Create; // @addr 0x00642124
+    destructor Destroy; override; // @addr 0x006421AC
+    function GetOrCompile(Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x00642510 @note "Returns nil for absent or empty OnActCode."
   end;
 
   TScriptGICacheUnit = class(TObject) // @size 0x10
@@ -408,48 +406,42 @@ type
     Block: TBlockParEC; // @offset 0x04  Borrowed cache key.
     SourceText: WideString; // @offset 0x08
     Code: TCodeEC; // @offset 0x0C  Owned.
-    procedure Initialize(Block: TBlockParEC; SourceText: WideString); // @addr 0x00652274
-
-    constructor Create; // @addr 0x00652200
-    destructor Destroy; override; // @addr 0x0065223C
+    constructor Create; // @addr 0x006429EC
+    destructor Destroy; override; // @addr 0x00642A28
+    procedure Initialize(Block: TBlockParEC; SourceText: WideString); // @addr 0x00642A60
   end;
 
   // A script-visible notification: none is an unset/reset status, regardless of queue contents.
+  {$Z4}
   TScriptQuestStatus = (quest_status_none, quest_status_queued, quest_status_succeeded, quest_status_failed); // @size 0x04
 
   TScriptGICache = class(TObject) // @size 0x8
   public
     Entries: TObjectList; // @offset 0x04  Owns entries sorted by Block pointer.
-    function GetOrCompile(Block: TBlockParEC): TScriptGICacheUnit; // @addr 0x00651AA4 @note "Returns nil for empty source."
-
-    constructor Create; // @addr 0x0065197C
-    destructor Destroy; override; // @addr 0x006519F4
+    constructor Create; // @addr 0x00642168
+    destructor Destroy; override; // @addr 0x006421E0
+    function GetOrCompile(Block: TBlockParEC): TScriptGICacheUnit; // @addr 0x00642290 @note "Returns nil for empty source."
   end;
-  PScriptABRequest = ^TScriptABRequest;
 
   TLibraryHandler = class(TObject) // @size 0x10
   public
     LibraryName: WideString; // @offset 0x04
     ModuleHandle: Cardinal; // @offset 0x08  Owned Win32 module handle.
     DefinitionBlock: TBlockParEC; // @offset 0x0C  Borrowed ScriptLibs.<name> block.
-    constructor Create(LibraryName: WideString; ModuleHandle: Cardinal; DefinitionBlock: TBlockParEC); // @addr 0x00650898
-    procedure InitFunction(Cell: TVarEC); // @addr 0x0065097C
-    procedure InitAllFunctions(Scope: TVarArrayEC); // @addr 0x00650E30
-
-    destructor Destroy; override; // @addr 0x00650924
+    constructor Create(LibraryName: WideString; ModuleHandle: Cardinal; DefinitionBlock: TBlockParEC); // @addr 0x00641084
+    destructor Destroy; override; // @addr 0x00641110
+    procedure InitFunction(Cell: TVarEC); // @addr 0x00641168
+    procedure InitAllFunctions(Scope: TVarArrayEC); // @addr 0x0064161C
   end;
-  PScriptPBRequest = ^TScriptPBRequest;
 
   TLibraryCache = class(TObject) // @size 0x8
   public
     Libraries: TObjectList; // @offset 0x04  Owns TLibraryHandler entries sorted by LibraryName.
-    function GetLib(Name: WideString): TLibraryHandler; // @addr 0x00651104
-    procedure InitFunction(Cell: TVarEC); // @addr 0x006512B0
-
-    constructor Create; // @addr 0x00650F48
-    destructor Destroy; override; // @addr 0x00650F8C
+    constructor Create; // @addr 0x00641734
+    destructor Destroy; override; // @addr 0x00641778
+    function GetLib(Name: WideString): TLibraryHandler; // @addr 0x006418F0
+    procedure InitFunction(Cell: TVarEC); // @addr 0x00641A9C
   end;
-  PScriptVDRequest = ^TScriptVDRequest;
 
   TScriptTQRequest = packed record // @size 0x10
     Name: WideString; // @offset 0x00
@@ -457,7 +449,6 @@ type
     FailureCaption: WideString; // @offset 0x08
     Script: TScript; // @offset 0x0C // Borrowed.
   end;
-  PQueuedTextQuest = ^TScriptTQRequest;
 
   TScriptABRequest = packed record // @size 0x14
     MapName: WideString; // @offset 0x00
@@ -466,7 +457,6 @@ type
     BackgroundMapName: WideString; // @offset 0x0C
     Script: TScript; // @offset 0x10  Borrowed.
   end;
-  PScriptDialogOverride = ^TDialogOverride;
 
   TScriptPBRequest = packed record // @size 0x18
     MapName: WideString; // @offset 0x00
@@ -476,14 +466,12 @@ type
     PlaceText: WideString; // @offset 0x10
     Script: TScript; // @offset 0x14  Borrowed.
   end;
-  PScriptDialogInjection = ^TDialogInject;
 
   TScriptVDRequest = packed record // @size 0x0C
     Video: WideString; // @offset 0x00
     Soundtrack: WideString; // @offset 0x04
     Script: TScript; // @offset 0x08  Borrowed.
   end;
-  PScriptDialogBlock = ^TDialogBlock;
 
   TScriptContextSnapshot = record // @size 0x0C
     Script: TScript; // @offset 0x00
@@ -492,88 +480,88 @@ type
   end;
 
 var
-  CurrentScript: TScript; // @addr 0x0081B848
-  QueuedArcadeBattles: TList; // @addr 0x0081B84C  Owns PScriptABRequest records.
-  QueuedPlanetaryBattles: TList; // @addr 0x0081B850  Owns PScriptPBRequest records.
-  QueuedTextQuests: TList; // @addr 0x0081B854 // Owns PQueuedTextQuest records.
-  QueuedVideos: TList; // @addr 0x0081B858  Owns PScriptVDRequest records.
-  ResumingScript: TScript = nil; // @addr 0x0080F704
-  StagedArcadeShipScript: TScript = nil; // @addr $80F708
-  ScriptArcadeReturnScreenId: Byte = 0; // @addr $80F70C Direct stores in TryShowQueuedArcadeBattle establish ownership.
-  ScriptTakeoffRequested: Boolean = False; // @addr 0x0080F710
-  StagedArcadeShips: TObjectList; // @addr $81B85C  Owns ships waiting for an arcade request.
-  ScriptEndTurnRequested: Boolean = False; // @addr 0x0080F714
-  ScriptFunctionScope: TVarArrayEC; // @addr 0x0081B860
-  ScriptProcess: TCodeProcessEC; // @addr 0x0081B864
-  ScriptDialogOverrides: TObjectList; // @addr 0x0081B868  Record entries are freed explicitly before clearing.
-  ScriptLibraryCache: TLibraryCache = nil; // @addr 0x0080F718
-  ArtefactScriptCache: TScriptCache = nil; // @addr $80F71C @note "Named artifact action code via TArtefact.GetActionCode."
-  ArtefactKindScriptCache: TScriptCache = nil; // @addr $80F720 @note "Item-type artifact action code; item types 8 and 9 use the named artifact cache instead."
-  UselessItemScriptCache: TScriptCache = nil; // @addr $80F724
-  CustomShipInfoScriptCache: TScriptCache = nil; // @addr $80F728
-  GameplayUiScriptCache: TScriptGICache = nil; // @addr 0x0080F72C
-  CurrentScriptState: TScriptState = nil; // @addr 0x0080F730
-  ScriptDialogInjections: TObjectList; // @addr 0x0081B86C
-  ScriptDialogBlocks: TObjectList; // @addr 0x0081B870
-  ScriptRequestThread: TScriptThread; // @addr 0x0081B874
+  CurrentScript: TScript; // @addr 0x0081B7F8
+  QueuedArcadeBattles: TList; // @addr 0x0081B7FC  Owns PScriptABRequest records.
+  QueuedPlanetaryBattles: TList; // @addr 0x0081B800  Owns PScriptPBRequest records.
+  QueuedTextQuests: TList; // @addr 0x0081B804 // Owns PQueuedTextQuest records.
+  QueuedVideos: TList; // @addr 0x0081B808  Owns PScriptVDRequest records.
+  ResumingScript: TScript = nil; // @addr 0x0080F6D4
+  StagedArcadeShipScript: TScript = nil; // @addr $80F6D8
+  ScriptArcadeReturnScreenId: Byte = 0; // @addr $80F6DC Direct stores in TryShowQueuedArcadeBattle establish ownership.
+  ScriptTakeoffRequested: Boolean = False; // @addr 0x0080F6E0
+  StagedArcadeShips: TObjectList; // @addr $81B80C  Owns ships waiting for an arcade request.
+  ScriptEndTurnRequested: Boolean = False; // @addr 0x0080F6E4
+  ScriptFunctionScope: TVarArrayEC; // @addr 0x0081B810
+  ScriptProcess: TCodeProcessEC; // @addr 0x0081B814
+  ScriptDialogOverrides: TObjectList; // @addr 0x0081B818  Record entries are freed explicitly before clearing.
+  ScriptLibraryCache: TLibraryCache = nil; // @addr 0x0080F6E8
+  ArtefactScriptCache: TScriptCache = nil; // @addr $80F6EC @note "Named artifact action code via TArtefact.GetActionCode."
+  ArtefactKindScriptCache: TScriptCache = nil; // @addr $80F6F0 @note "Item-type artifact action code; item types 8 and 9 use the named artifact cache instead."
+  UselessItemScriptCache: TScriptCache = nil; // @addr $80F6F4
+  CustomShipInfoScriptCache: TScriptCache = nil; // @addr $80F6F8
+  GameplayUiScriptCache: TScriptGICache = nil; // @addr 0x0080F6FC
+  CurrentScriptState: TScriptState = nil; // @addr 0x0080F700
+  ScriptDialogInjections: TObjectList; // @addr 0x0081B81C
+  ScriptDialogBlocks: TObjectList; // @addr 0x0081B820
+  ScriptRequestThread: TScriptThread; // @addr 0x0081B824
 
-procedure LogScriptCallHistory; // @addr 0x00646204
-procedure ClearPendingScriptRequests; // @addr 0x006464C0
-function HasPendingScriptRequests: Boolean; // @addr 0x006465B4
-function TryShowQueuedArcadeBattle: Boolean; // @addr 0x006465F8
-function TryShowQueuedTextQuest: Boolean; // @addr 0x00646698
-function TryRunQueuedPlanetaryBattle: Boolean; // @addr 0x0064671C
-function TryShowQueuedVideo: Boolean; // @addr 0x00646974
-function TryDispatchScriptTakeoff: Boolean; // @addr 0x00646B10
-function TryDispatchScriptEndTurn: Boolean; // @addr 0x00646B98
-function TryDispatchResumingScriptRequest: Boolean; // @addr 0x00646C54 @note "Moves the first request belonging to ResumingScript to its queue's front."
-function DispatchPendingScriptRequests: Boolean; // @addr 0x00646DC4
-procedure StartScriptRequestThread; // @addr 0x00646E34
-procedure CompleteQueuedArcadeBattle(Status: Integer); // @addr 0x00646F58 @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GABStatus changed by the script."
-procedure CompleteQueuedTextQuest(Status: TScriptQuestStatus); // @addr 0x00647024 @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GQuestStatus changed by the script."
-procedure CompleteQueuedPlanetaryBattle(Status: Integer); // @addr 0x006470E8 @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GRobotStatus changed by the script."
-procedure CompleteQueuedVideo(Status: Integer); // @addr 0x006471AC @note "Requires a nonempty queue when a player exists. Clears ResumingScript when no requests remain; preserves GVideoStatus changed by the script."
-procedure LogScriptStepCount(ExpressionCount: Integer); // @addr 0x00647280
+procedure LogScriptCallHistory; // @addr 0x006369F0
+procedure ClearPendingScriptRequests; // @addr 0x00636CAC
+function HasPendingScriptRequests: Boolean; // @addr 0x00636DA0
+function TryShowQueuedArcadeBattle: Boolean; // @addr 0x00636DE4
+function TryShowQueuedTextQuest: Boolean; // @addr 0x00636E84
+function TryRunQueuedPlanetaryBattle: Boolean; // @addr 0x00636F08
+function TryShowQueuedVideo: Boolean; // @addr 0x00637160
+function TryDispatchScriptTakeoff: Boolean; // @addr 0x006372FC
+function TryDispatchScriptEndTurn: Boolean; // @addr 0x00637384
+function TryDispatchResumingScriptRequest: Boolean; // @addr 0x00637440 @note "Moves the first request belonging to ResumingScript to its queue's front."
+function DispatchPendingScriptRequests: Boolean; // @addr 0x006375B0
+procedure StartScriptRequestThread; // @addr 0x00637620
+procedure CompleteQueuedArcadeBattle(Status: Integer); // @addr 0x00637744 @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GABStatus changed by the script."
+procedure CompleteQueuedTextQuest(Status: TScriptQuestStatus); // @addr 0x00637810 @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GQuestStatus changed by the script."
+procedure CompleteQueuedPlanetaryBattle(Status: Integer); // @addr 0x006378D4 @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GRobotStatus changed by the script."
+procedure CompleteQueuedVideo(Status: Integer); // @addr 0x00637998 @note "Requires a nonempty queue when a player exists. Clears ResumingScript when no requests remain; preserves GVideoStatus changed by the script."
+procedure LogScriptStepCount(ExpressionCount: Integer); // @addr 0x00637A6C
 
-procedure InitializeScriptEngine; // @addr 0x0064734C
-procedure FinalizeScriptEngine; // @addr 0x00647390
-procedure RunGlobalScriptsForContext(Star: TStar; RunFrom: Integer); // @addr 0x006473C8
-function TryStartScriptByName(AnchorStar: TStar; AnchorPlanet: TPlanet; Name: WideString): Boolean; // @addr 0x0064763C
-function TryStartScriptInstanceFromTemplate(AnchorStar: TStar; AnchorPlanet: TPlanet; TemplateIndex: Integer): Boolean; // @addr 0x006476A0
-function TryRestartScript(Script: TScript; AnchorStar: TStar; AnchorPlanet: TPlanet): Boolean; // @addr 0x00647760 @note "Replaces and frees Script on success; retains it on failure. Requires an existing Galaxy.Scripts entry."
-procedure CompileScriptTemplateCondition(TemplateIndex: Integer); // @addr 0x006478BC
-function IsStarProtectedByScript(Star: TStar): Boolean; // @addr 0x00647B08
-function ScriptDefinitionBit(Value: Cardinal; BitIndex: Integer): Boolean; // @addr 0x00647B94
-function DecodeScriptRaceMask(Value: Cardinal): TOwnerMask; // @addr 0x00647B9C
-function DecodeScriptOwnerMask(Value: Cardinal): TOwnerMask; // @addr 0x00647C68 @note "Bit 9 also selects the player's current owner ID."
-function DecodeScriptEconomyMask(Value: Cardinal): TPlanetEconomies; // @addr 0x00647DC8
-function DecodeScriptGovernmentMask(Value: Cardinal): TPlanetGovernments; // @addr 0x00647E54
-function DecodeScriptShipTypeMask(Value: Cardinal): TScriptShipTypeMask; // @addr 0x00647F20
-function DecodeScriptDominatorMask(Value: Cardinal; KlingType: TDominatorKind): TDominatorSeriesMask; // @addr 0x00648060
-function DecodeScriptItemOwner(Value: Integer): TOwnerId; // @addr 0x00648398 @note "Values outside 0..7 become owner_uninhabited."
-function DecodeScriptRelationLevel(Value: Integer): TRelationLevel; // @addr 0x006483E4 @note "Values outside 0..4 become hostile."
-function ScriptShipMatchesType(Ship: TShip; ShipTypeMask: TScriptShipTypeMask; StationNames: WideString; DominatorMasks: array of TDominatorSeriesMask): Boolean; // @addr 0x00648414 @note "DominatorMasks requires eight entries indexed by TDominatorKind. StationNames is a comma-separated filter when ship-type bit 8 is set."
-function CollectScriptCandidateShips(Star: TStar): TList; // @addr 0x006485C0 @note "Caller owns the list; ship references are borrowed."
-function FindScriptGroupCandidate(Candidates: TList; Group: TScriptGroup): TShip; // @addr 0x00648898 @note "Returns the first match or nil; leaves Candidates unchanged."
-function GetScriptShipBindingForContext(Ship: TShip; Script: TScript): TScriptShip; // @addr 0x00648AC0 @note "The player may have multiple bindings; ordinary ships have one."
-procedure ClearScriptDialogRules; // @addr 0x00650798
-procedure ExecuteScriptText(SourceText: WideString; Scope: TVarArrayEC); // @addr 0x0065132C @note "Nil Scope temporarily clears CurrentScript. Compiled code is freed after execution."
-function CompileScriptText(SourceText: WideString): TCodeEC; // @addr 0x006515A0 @note "Caller owns the returned code."
-procedure RunScriptCode(ContextName: WideString; Code, ParentCode: TCodeEC); // @addr 0x00651704
-function GetCachedActionCode(var Cache: TScriptCache; Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x006522D4
-procedure ExecuteGameplayUiCode(Block: TBlockParEC; VirtualKey: Cardinal); // @addr 0x00652344 @note "Runs with CurrentScript nil. VirtualKey=0 leaves KEY and KEYMOD unchanged."
-procedure ScriptSnap(out Snapshot: TScriptContextSnapshot); // @addr 0x00652660 @note "When CurrentScript is nil, only Snapshot.Script is written."
-procedure ScriptUnSnap(Snapshot: TScriptContextSnapshot); // @addr 0x006526BC
-function RunItemUseCode(Item: TItem; Ship: TShip): Integer; // @addr 0x0065315C @note "Returns ScriptItemActParam, initially zero."
-function RunItemConfigActionCode(Item: TItem; ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x00653344 @note "Uses artifact or useless-item configuration code. Object slots can carry event-specific integers."
-function RunCustomShipInfoActionCode(Info: PCustomShipInfo; ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x00653708 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
-function GetScriptContextDescription: WideString; // @addr 0x00653D54
+procedure InitializeScriptEngine; // @addr 0x00637B38
+procedure FinalizeScriptEngine; // @addr 0x00637B7C
+procedure RunGlobalScriptsForContext(Star: TStar; RunFrom: Integer); // @addr 0x00637BB4
+function TryStartScriptByName(AnchorStar: TStar; AnchorPlanet: TPlanet; Name: WideString): Boolean; // @addr 0x00637E28
+function TryStartScriptInstanceFromTemplate(AnchorStar: TStar; AnchorPlanet: TPlanet; TemplateIndex: Integer): Boolean; // @addr 0x00637E8C
+function TryRestartScript(Script: TScript; AnchorStar: TStar; AnchorPlanet: TPlanet): Boolean; // @addr 0x00637F4C @note "Replaces and frees Script on success; retains it on failure. Requires an existing Galaxy.Scripts entry."
+procedure CompileScriptTemplateCondition(TemplateIndex: Integer); // @addr 0x006380A8
+function IsStarProtectedByScript(Star: TStar): Boolean; // @addr 0x006382F4
+function ScriptDefinitionBit(Value: Cardinal; BitIndex: Integer): Boolean; // @addr 0x00638380
+function DecodeScriptRaceMask(Value: Cardinal): TOwnerMask; // @addr 0x00638388
+function DecodeScriptOwnerMask(Value: Cardinal): TOwnerMask; // @addr 0x00638454 @note "Bit 9 also selects the player's current owner ID."
+function DecodeScriptEconomyMask(Value: Cardinal): TPlanetEconomies; // @addr 0x006385B4
+function DecodeScriptGovernmentMask(Value: Cardinal): TPlanetGovernments; // @addr 0x00638640
+function DecodeScriptShipTypeMask(Value: Cardinal): THullShipTypeMask; // @addr 0x0063870C
+function DecodeScriptDominatorMask(Value: Cardinal; KlingType: TDominatorKind): TDominatorSeriesMask; // @addr 0x0063884C
+function DecodeScriptItemOwner(Value: Integer): TOwnerId; // @addr 0x00638B84 @note "Values outside 0..7 become owner_uninhabited."
+function DecodeScriptRelationLevel(Value: Integer): TRelationLevel; // @addr 0x00638BD0 @note "Values outside 0..4 become hostile."
+function ScriptShipMatchesType(Ship: TShip; ShipTypeMask: THullShipTypeMask; StationNames: WideString; DominatorMasks: array of TDominatorSeriesMask): Boolean; // @addr 0x00638C00 @note "DominatorMasks requires eight entries indexed by TDominatorKind. StationNames is a comma-separated filter when ship-type bit 8 is set."
+function CollectScriptCandidateShips(Star: TStar): TList; // @addr 0x00638DAC @note "Caller owns the list; ship references are borrowed."
+function FindScriptGroupCandidate(Candidates: TList; Group: TScriptGroup): TShip; // @addr 0x00639084 @note "Returns the first match or nil; leaves Candidates unchanged."
+function GetScriptShipBindingForContext(Ship: TShip; Script: TScript): TScriptShip; // @addr 0x006392AC @note "The player may have multiple bindings; ordinary ships have one."
+procedure ClearScriptDialogRules; // @addr 0x00640F84
+procedure ExecuteScriptText(SourceText: WideString; Scope: TVarArrayEC); // @addr 0x00641B18 @note "Nil Scope temporarily clears CurrentScript. Compiled code is freed after execution."
+function CompileScriptText(SourceText: WideString): TCodeEC; // @addr 0x00641D8C @note "Caller owns the returned code."
+procedure RunScriptCode(ContextName: WideString; Code: TCodeEC; ParentCode: TCodeEC); // @addr 0x00641EF0
+function GetCachedActionCode(var Cache: TScriptCache; Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x00642AC0
+procedure ExecuteGameplayUiCode(Block: TBlockParEC; VirtualKey: Cardinal); // @addr 0x00642B30 @note "Runs with CurrentScript nil. VirtualKey=0 leaves KEY and KEYMOD unchanged."
+procedure ScriptSnap(out Snapshot: TScriptContextSnapshot); // @addr 0x00642E4C @note "When CurrentScript is nil, only Snapshot.Script is written."
+procedure ScriptUnSnap(Snapshot: TScriptContextSnapshot); // @addr 0x00642EA8
+function RunItemUseCode(Item: TItem; Ship: TShip): Integer; // @addr 0x00643948 @note "Returns ScriptItemActParam, initially zero."
+function RunItemConfigActionCode(Item: TItem; ActionType: TScriptEventKind; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x00643B30 @note "Uses artifact or useless-item configuration code. Object slots can carry event-specific integers."
+function RunCustomShipInfoActionCode(Info: PCustomShipInfo; ActionType: TScriptEventKind; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x00643EF4 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
+function GetScriptContextDescription: WideString; // @addr 0x00644540
 
 implementation
 
 uses GI_MessageLoop, GI_MessageBox, GI_XviD, MMSystem, Robot, fPanelMain, fShip2, fStarMap, BreakMessageGIException, EC_Cache, EC_CacheBuf, GR_Main, Globals, SysUtils, GlobalsV, aConst, aKling, aPlayer, aRanger, aRuins, aScriptFun, aTranclucator, aWarrior;
 
-{ @routine $646204 LogScriptCallHistory }
+{ @routine $6369F0 LogScriptCallHistory }
 procedure LogScriptCallHistory;
 var
   I, Position, Count: Integer;
@@ -604,9 +592,9 @@ begin
   end;
   if Galaxy <> nil then AppendLogLineThreadSafe(AnsiString('current turn is ' + IntToWideString(Galaxy.CurrentTurn)));
 end;
-{ @end $646204 }
+{ @end $6369F0 }
 
-{ @routine $6464C0 ClearPendingScriptRequests }
+{ @routine $636CAC ClearPendingScriptRequests }
 procedure ClearPendingScriptRequests;
 begin
   ResumingScript := nil;
@@ -636,18 +624,18 @@ begin
   StagedArcadeShips.Clear;
   StagedArcadeShipScript := nil;
 end;
-{ @end $6464C0 }
+{ @end $636CAC }
 
-{ @routine $6465B4 HasPendingScriptRequests }
+{ @routine $636DA0 HasPendingScriptRequests }
 function HasPendingScriptRequests: Boolean;
 begin
   Result := (QueuedArcadeBattles.Count > 0) or (QueuedTextQuests.Count > 0) or
     (QueuedPlanetaryBattles.Count > 0) or (QueuedVideos.Count > 0) or
     ScriptTakeoffRequested or ScriptEndTurnRequested;
 end;
-{ @end $6465B4 }
+{ @end $636DA0 }
 
-{ @routine $6465F8 TryShowQueuedArcadeBattle }
+{ @routine $636DE4 TryShowQueuedArcadeBattle }
 function TryShowQueuedArcadeBattle: Boolean;
 var
   Request: PScriptABRequest;
@@ -668,9 +656,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $6465F8 }
+{ @end $636DE4 }
 
-{ @routine $646698 TryShowQueuedTextQuest }
+{ @routine $636E84 TryShowQueuedTextQuest }
 function TryShowQueuedTextQuest: Boolean;
 begin
   Result := False;
@@ -688,9 +676,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $646698 }
+{ @end $636E84 }
 
-{ @routine $64671C TryRunQueuedPlanetaryBattle }
+{ @routine $636F08 TryRunQueuedPlanetaryBattle }
 function TryRunQueuedPlanetaryBattle: Boolean;
 var
   Request: PScriptPBRequest;
@@ -733,9 +721,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $64671C }
+{ @end $636F08 }
 
-{ @routine $646974 TryShowQueuedVideo }
+{ @routine $637160 TryShowQueuedVideo }
 function TryShowQueuedVideo: Boolean;
 var
   Request: PScriptVDRequest;
@@ -775,9 +763,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $646974 }
+{ @end $637160 }
 
-{ @routine $646B10 TryDispatchScriptTakeoff }
+{ @routine $6372FC TryDispatchScriptTakeoff }
 function TryDispatchScriptTakeoff: Boolean;
 begin
   Result := False;
@@ -798,9 +786,9 @@ begin
     end;
   end;
 end;
-{ @end $646B10 }
+{ @end $6372FC }
 
-{ @routine $646B98 TryDispatchScriptEndTurn }
+{ @routine $637384 TryDispatchScriptEndTurn }
 function TryDispatchScriptEndTurn: Boolean;
 begin
   Result := False;
@@ -818,9 +806,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $646B98 }
+{ @end $637384 }
 
-{ @routine $646C54 TryDispatchResumingScriptRequest }
+{ @routine $637440 TryDispatchResumingScriptRequest }
 function TryDispatchResumingScriptRequest: Boolean;
 var
   I: Integer;
@@ -884,9 +872,9 @@ begin
     Exit;
   end;
 end;
-{ @end $646C54 }
+{ @end $637440 }
 
-{ @routine $646DC4 DispatchPendingScriptRequests }
+{ @routine $6375B0 DispatchPendingScriptRequests }
 function DispatchPendingScriptRequests: Boolean;
 begin
   Result := True;
@@ -901,24 +889,24 @@ begin
   TryDispatchScriptEndTurn;
   Result := False;
 end;
-{ @end $646DC4 }
+{ @end $6375B0 }
 
-{ @routine $646E34 StartScriptRequestThread }
+{ @routine $637620 StartScriptRequestThread }
 procedure StartScriptRequestThread;
 begin
   if ScriptRequestThread <> nil then
     if not ScriptRequestThread.IsRunning then ScriptRequestThread.Start;
 end;
-{ @end $646E34 }
+{ @end $637620 }
 
-{ @routine $646E58 TScriptThread_Create }
+{ @routine $637644 TScriptThread_Create }
 constructor TScriptThread.Create;
 begin
   inherited Create;
 end;
-{ @end $646E58 }
+{ @end $637644 }
 
-{ @routine $646E90 TScriptThread_Execute }
+{ @routine $63767C TScriptThread_Execute }
 procedure TScriptThread.Execute;
 begin
   if (TurnCalculationThread <> nil) and TurnCalculationThread.IsRunning then
@@ -941,9 +929,9 @@ begin
     TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
   end;
 end;
-{ @end $646E90 }
+{ @end $63767C }
 
-{ @routine $646F58 CompleteQueuedArcadeBattle }
+{ @routine $637744 CompleteQueuedArcadeBattle }
 procedure CompleteQueuedArcadeBattle(Status: Integer);
 var
   Request: PScriptABRequest;
@@ -963,9 +951,9 @@ begin
   Dispose(Request);
   if not HasPendingScriptRequests then ResumingScript := nil;
 end;
-{ @end $646F58 }
+{ @end $637744 }
 
-{ @routine $647024 CompleteQueuedTextQuest }
+{ @routine $637810 CompleteQueuedTextQuest }
 procedure CompleteQueuedTextQuest(Status: TScriptQuestStatus);
 var
   Request: PQueuedTextQuest;
@@ -983,9 +971,9 @@ begin
   Dispose(Request);
   if not HasPendingScriptRequests then ResumingScript := nil;
 end;
-{ @end $647024 }
+{ @end $637810 }
 
-{ @routine $6470E8 CompleteQueuedPlanetaryBattle }
+{ @routine $6378D4 CompleteQueuedPlanetaryBattle }
 procedure CompleteQueuedPlanetaryBattle(Status: Integer);
 var
   Request: PScriptPBRequest;
@@ -1003,9 +991,9 @@ begin
   Dispose(Request);
   if not HasPendingScriptRequests then ResumingScript := nil;
 end;
-{ @end $6470E8 }
+{ @end $6378D4 }
 
-{ @routine $6471AC CompleteQueuedVideo }
+{ @routine $637998 CompleteQueuedVideo }
 procedure CompleteQueuedVideo(Status: Integer);
 var
   Request: PScriptVDRequest;
@@ -1024,17 +1012,17 @@ begin
   Dispose(Request);
   if not HasPendingScriptRequests then ResumingScript := nil;
 end;
-{ @end $6471AC }
+{ @end $637998 }
 
-{ @routine $647280 LogScriptStepCount }
+{ @routine $637A6C LogScriptStepCount }
 procedure LogScriptStepCount(ExpressionCount: Integer);
 begin
   AppendLogLineThreadSafe(AnsiString(GetScriptContextDescription + ' code expressions count ' + IntToWideString(ExpressionCount)));
   if ExpressionCount > 200000 then LogScriptCallHistory;
 end;
-{ @end $647280 }
+{ @end $637A6C }
 
-{ @routine $64734C InitializeScriptEngine }
+{ @routine $637B38 InitializeScriptEngine }
 procedure InitializeScriptEngine;
 begin
   ScriptProcess := TCodeProcessEC.Create;
@@ -1043,9 +1031,9 @@ begin
   InitializeScriptBuiltinsAndConstants(ScriptFunctionScope);
   SetScriptStepCallback(LogScriptStepCount, 100000);
 end;
-{ @end $64734C }
+{ @end $637B38 }
 
-{ @routine $647390 FinalizeScriptEngine }
+{ @routine $637B7C FinalizeScriptEngine }
 procedure FinalizeScriptEngine;
 begin
   if ScriptFunctionScope <> nil then
@@ -1059,9 +1047,9 @@ begin
     ScriptProcess := nil;
   end;
 end;
-{ @end $647390 }
+{ @end $637B7C }
 
-{ @routine $6473C8 RunGlobalScriptsForContext }
+{ @routine $637BB4 RunGlobalScriptsForContext }
 procedure RunGlobalScriptsForContext(Star: TStar; RunFrom: Integer);
 var
   Template: TScriptTemplUnit;
@@ -1092,9 +1080,9 @@ begin
   end;
   Candidates.Free;
 end;
-{ @end $6473C8 }
+{ @end $637BB4 }
 
-{ @routine $64763C TryStartScriptByName }
+{ @routine $637E28 TryStartScriptByName }
 function TryStartScriptByName(AnchorStar: TStar; AnchorPlanet: TPlanet; Name: WideString): Boolean;
 var
   Index: Integer;
@@ -1103,9 +1091,9 @@ begin
   if Index < 0 then Result := False
   else Result := TryStartScriptInstanceFromTemplate(AnchorStar, AnchorPlanet, Index);
 end;
-{ @end $64763C }
+{ @end $637E28 }
 
-{ @routine $6476A0 TryStartScriptInstanceFromTemplate }
+{ @routine $637E8C TryStartScriptInstanceFromTemplate }
 function TryStartScriptInstanceFromTemplate(AnchorStar: TStar; AnchorPlanet: TPlanet; TemplateIndex: Integer): Boolean;
 var
   Template: TScriptTemplUnit;
@@ -1135,9 +1123,9 @@ begin
     Result := False;
   end;
 end;
-{ @end $6476A0 }
+{ @end $637E8C }
 
-{ @routine $647760 TryRestartScript }
+{ @routine $637F4C TryRestartScript }
 function TryRestartScript(Script: TScript; AnchorStar: TStar; AnchorPlanet: TPlanet): Boolean;
 var
   Template: TScriptTemplUnit;
@@ -1176,9 +1164,9 @@ begin
     NewScript.Free;
   end;
 end;
-{ @end $647760 }
+{ @end $637F4C }
 
-{ @routine $6478BC CompileScriptTemplateCondition }
+{ @routine $6380A8 CompileScriptTemplateCondition }
 procedure CompileScriptTemplateCondition(TemplateIndex: Integer);
 var
   Template: TScriptTemplUnit;
@@ -1223,9 +1211,9 @@ begin
     end;
   end;
 end;
-{ @end $6478BC }
+{ @end $6380A8 }
 
-{ @routine $647B08 IsStarProtectedByScript }
+{ @routine $6382F4 IsStarProtectedByScript }
 function IsStarProtectedByScript(Star: TStar): Boolean;
 var
   I, J: Integer;
@@ -1252,16 +1240,16 @@ begin
   end;
   Result := False;
 end;
-{ @end $647B08 }
+{ @end $6382F4 }
 
-{ @routine $647B94 ScriptDefinitionBit }
+{ @routine $638380 ScriptDefinitionBit }
 function ScriptDefinitionBit(Value: Cardinal; BitIndex: Integer): Boolean;
 begin
   Result := Boolean((Value shr BitIndex) and 1);
 end;
-{ @end $647B94 }
+{ @end $638380 }
 
-{ @routine $647B9C DecodeScriptRaceMask }
+{ @routine $638388 DecodeScriptRaceMask }
 function DecodeScriptRaceMask(Value: Cardinal): TOwnerMask;
 begin
   if not ScriptDefinitionBit(Value, 0) then
@@ -1276,9 +1264,9 @@ begin
   if ScriptDefinitionBit(Value, 4) then Result := Result + [owner_feyan];
   if ScriptDefinitionBit(Value, 5) then Result := Result + [owner_gaal];
 end;
-{ @end $647B9C }
+{ @end $638388 }
 
-{ @routine $647C68 DecodeScriptOwnerMask }
+{ @routine $638454 DecodeScriptOwnerMask }
 function DecodeScriptOwnerMask(Value: Cardinal): TOwnerMask;
 begin
   if not ScriptDefinitionBit(Value, 0) then
@@ -1297,9 +1285,9 @@ begin
   if ScriptDefinitionBit(Value, 8) then Result := Result + [owner_pirate];
   if ScriptDefinitionBit(Value, 9) and (GetPlayer <> nil) then Result := Result + [GetPlayer.OwnerId];
 end;
-{ @end $647C68 }
+{ @end $638454 }
 
-{ @routine $647DC8 DecodeScriptEconomyMask }
+{ @routine $6385B4 DecodeScriptEconomyMask }
 function DecodeScriptEconomyMask(Value: Cardinal): TPlanetEconomies;
 begin
   if not ScriptDefinitionBit(Value, 0) then
@@ -1312,9 +1300,9 @@ begin
   if ScriptDefinitionBit(Value, 2) then Result := Result + [economy_industrial];
   if ScriptDefinitionBit(Value, 3) then Result := Result + [economy_mixed];
 end;
-{ @end $647DC8 }
+{ @end $6385B4 }
 
-{ @routine $647E54 DecodeScriptGovernmentMask }
+{ @routine $638640 DecodeScriptGovernmentMask }
 function DecodeScriptGovernmentMask(Value: Cardinal): TPlanetGovernments;
 begin
   if not ScriptDefinitionBit(Value, 0) then
@@ -1329,10 +1317,10 @@ begin
   if ScriptDefinitionBit(Value, 4) then Result := Result + [government_republic];
   if ScriptDefinitionBit(Value, 5) then Result := Result + [government_democracy];
 end;
-{ @end $647E54 }
+{ @end $638640 }
 
-{ @routine $647F20 DecodeScriptShipTypeMask }
-function DecodeScriptShipTypeMask(Value: Cardinal): TScriptShipTypeMask;
+{ @routine $63870C DecodeScriptShipTypeMask }
+function DecodeScriptShipTypeMask(Value: Cardinal): THullShipTypeMask;
 var
   I: Integer;
 begin
@@ -1356,9 +1344,9 @@ begin
       Break;
     end;
 end;
-{ @end $647F20 }
+{ @end $63870C }
 
-{ @routine $648060 DecodeScriptDominatorMask }
+{ @routine $63884C DecodeScriptDominatorMask }
 function DecodeScriptDominatorMask(Value: Cardinal; KlingType: TDominatorKind): TDominatorSeriesMask;
 begin
   if not ScriptDefinitionBit(Value, 0) then
@@ -1418,9 +1406,9 @@ begin
       end;
   end;
 end;
-{ @end $648060 }
+{ @end $63884C }
 
-{ @routine $648398 DecodeScriptItemOwner }
+{ @routine $638B84 DecodeScriptItemOwner }
 function DecodeScriptItemOwner(Value: Integer): TOwnerId;
 begin
   if Value = 0 then Result := owner_maloc
@@ -1433,9 +1421,9 @@ begin
   else if Value = 7 then Result := owner_pirate
   else Result := owner_uninhabited;
 end;
-{ @end $648398 }
+{ @end $638B84 }
 
-{ @routine $6483E4 DecodeScriptRelationLevel }
+{ @routine $638BD0 DecodeScriptRelationLevel }
 function DecodeScriptRelationLevel(Value: Integer): TRelationLevel;
 begin
   if Value = 0 then Result := relation_level_hostile
@@ -1445,10 +1433,10 @@ begin
   else if Value = 4 then Result := relation_level_excellent
   else Result := relation_level_hostile;
 end;
-{ @end $6483E4 }
+{ @end $638BD0 }
 
-{ @routine $648414 ScriptShipMatchesType }
-function ScriptShipMatchesType(Ship: TShip; ShipTypeMask: TScriptShipTypeMask; StationNames: WideString; DominatorMasks: array of TDominatorSeriesMask): Boolean;
+{ @routine $638C00 ScriptShipMatchesType }
+function ScriptShipMatchesType(Ship: TShip; ShipTypeMask: THullShipTypeMask; StationNames: WideString; DominatorMasks: array of TDominatorSeriesMask): Boolean;
 var
   Name: WideString;
   I, Count: Integer;
@@ -1475,9 +1463,9 @@ begin
     if not ((Ship as TKling).DominatorSeries in DominatorMasks[Ord((Ship as TKling).KlingType)]) then Exit;
   Result := True;
 end;
-{ @end $648414 }
+{ @end $638C00 }
 
-{ @routine $6485C0 CollectScriptCandidateShips }
+{ @routine $638DAC CollectScriptCandidateShips }
 function CollectScriptCandidateShips(Star: TStar): TList;
 var
   Ship, OtherShip: TShip;
@@ -1530,9 +1518,9 @@ begin
   end;
   Result := Candidates;
 end;
-{ @end $6485C0 }
+{ @end $638DAC }
 
-{ @routine $648898 FindScriptGroupCandidate }
+{ @routine $639084 FindScriptGroupCandidate }
 function FindScriptGroupCandidate(Candidates: TList; Group: TScriptGroup): TShip;
 var
   I: Integer;
@@ -1583,9 +1571,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $648898 }
+{ @end $639084 }
 
-{ @routine $648AC0 GetScriptShipBindingForContext }
+{ @routine $6392AC GetScriptShipBindingForContext }
 function GetScriptShipBindingForContext(Ship: TShip; Script: TScript): TScriptShip;
 var
   I: Integer;
@@ -1602,9 +1590,9 @@ begin
   end
   else Result := TScriptShip(Ship.ScriptShip);
 end;
-{ @end $648AC0 }
+{ @end $6392AC }
 
-{ @routine $648B1C TScriptStar_Create }
+{ @routine $639308 TScriptStar_Create }
 constructor TScriptStar.Create;
 begin
   inherited Create;
@@ -1612,9 +1600,9 @@ begin
   Planets := nil;
   ShipRequirements := nil;
 end;
-{ @end $648B1C }
+{ @end $639308 }
 
-{ @routine $648B7C TScriptStar_Destroy }
+{ @routine $639368 TScriptStar_Destroy }
 destructor TScriptStar.Destroy;
 begin
   ShipRequirements := nil;
@@ -1622,30 +1610,30 @@ begin
   Constraints := nil;
   inherited Destroy;
 end;
-{ @end $648B7C }
+{ @end $639368 }
 
-{ @routine $648BCC TScriptConstellation_Create }
+{ @routine $6393B8 TScriptConstellation_Create }
 constructor TScriptConstellation.Create;
 begin
   inherited Create;
 end;
-{ @end $648BCC }
+{ @end $6393B8 }
 
-{ @routine $648C04 TScriptConstellation_Destroy }
+{ @routine $6393F0 TScriptConstellation_Destroy }
 destructor TScriptConstellation.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $648C04 }
+{ @end $6393F0 }
 
-{ @routine $648C2C TScriptShip_Create }
+{ @routine $639418 TScriptShip_Create }
 constructor TScriptShip.Create;
 begin
   inherited Create;
 end;
-{ @end $648C2C }
+{ @end $639418 }
 
-{ @routine $648C64 TScriptShip_Destroy }
+{ @routine $639450 TScriptShip_Destroy }
 destructor TScriptShip.Destroy;
 begin
   if Ship <> nil then
@@ -1655,30 +1643,30 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $648C64 }
+{ @end $639450 }
 
-{ @routine $648CA0 TScriptShip_GetGroup }
+{ @routine $63948C TScriptShip_GetGroup }
 function TScriptShip.GetGroup: TScriptGroup;
 begin
   Result := Script.Groups[GroupIndex];
 end;
-{ @end $648CA0 }
+{ @end $63948C }
 
-{ @routine $648CB4 TScriptPlace_Create }
+{ @routine $6394A0 TScriptPlace_Create }
 constructor TScriptPlace.Create;
 begin
   inherited Create;
 end;
-{ @end $648CB4 }
+{ @end $6394A0 }
 
-{ @routine $648CEC TScriptPlace_Destroy }
+{ @routine $6394D8 TScriptPlace_Destroy }
 destructor TScriptPlace.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $648CEC }
+{ @end $6394D8 }
 
-{ @routine $648D14 TScriptPlace_GetPoint }
+{ @routine $639500 TScriptPlace_GetPoint }
 function TScriptPlace.GetPoint: TPointF;
 var
   Distance, Angle: Single;
@@ -1753,9 +1741,9 @@ begin
         Result.Y := Result.Y * 1.05;
       end;
 end;
-{ @end $648D14 }
+{ @end $639500 }
 
-{ @routine $649120 TScriptPlace_GetRandomPoint }
+{ @routine $63990C TScriptPlace_GetRandomPoint }
 function TScriptPlace.GetRandomPoint(Seed: Cardinal): TPointF;
 var
   Angle: Single;
@@ -1773,18 +1761,18 @@ begin
     end;
   end;
 end;
-{ @end $649120 }
+{ @end $63990C }
 
-{ @routine $649244 TScriptPlace_ShipInPlace }
+{ @routine $639A30 TScriptPlace_ShipInPlace }
 function TScriptPlace.ShipInPlace(Ship: TShip): Boolean;
 begin
   if PlaceKind = place_docked_at_planet then Result := Ship.CurrentPlanet = TPlanet(TargetValue)
   else if not Ship.InNormalSpace then Result := False
   else Result := PointDistanceSquared(GetPoint, Ship.Position) <= Sqr(Radius);
 end;
-{ @end $649244 }
+{ @end $639A30 }
 
-{ @routine $64929C TScriptItem_Create }
+{ @routine $639A88 TScriptItem_Create }
 constructor TScriptItem.Create;
 begin
   inherited Create;
@@ -1792,9 +1780,9 @@ begin
   ActionCodeInitialized := False;
   Script := nil;
 end;
-{ @end $64929C }
+{ @end $639A88 }
 
-{ @routine $6492E0 TScriptItem_Destroy }
+{ @routine $639ACC TScriptItem_Destroy }
 destructor TScriptItem.Destroy;
 begin
   if Item <> nil then
@@ -1806,16 +1794,16 @@ begin
   ActionCode := nil;
   inherited Destroy;
 end;
-{ @end $6492E0 }
+{ @end $639ACC }
 
-{ @routine $649328 TScriptGroup_Create }
+{ @routine $639B14 TScriptGroup_Create }
 constructor TScriptGroup.Create;
 begin
   inherited Create;
 end;
-{ @end $649328 }
+{ @end $639B14 }
 
-{ @routine $649360 TScriptGroup_Destroy }
+{ @routine $639B4C TScriptGroup_Destroy }
 destructor TScriptGroup.Destroy;
 begin
   if Ships <> nil then
@@ -1825,18 +1813,18 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $649360 }
+{ @end $639B4C }
 
-{ @routine $649398 TScriptState_Create }
+{ @routine $639B84 TScriptState_Create }
 constructor TScriptState.Create;
 begin
   inherited Create;
   StateCode := TCodeEC.Create;
   ActionCode := nil;
 end;
-{ @end $649398 }
+{ @end $639B84 }
 
-{ @routine $6493E4 TScriptState_Destroy }
+{ @routine $639BD0 TScriptState_Destroy }
 destructor TScriptState.Destroy;
 begin
   EnemyGroupNames := nil;
@@ -1863,17 +1851,17 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $6493E4 }
+{ @end $639BD0 }
 
-{ @routine $64946C TScriptDialog_Create }
+{ @routine $639C58 TScriptDialog_Create }
 constructor TScriptDialog.Create;
 begin
   inherited Create;
   Code := TCodeEC.Create;
 end;
-{ @end $64946C }
+{ @end $639C58 }
 
-{ @routine $6494B0 TScriptDialog_Destroy }
+{ @routine $639C9C TScriptDialog_Destroy }
 destructor TScriptDialog.Destroy;
 begin
   if Code <> nil then
@@ -1883,17 +1871,17 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $6494B0 }
+{ @end $639C9C }
 
-{ @routine $6494E8 TScriptDialogMsg_Create }
+{ @routine $639CD4 TScriptDialogMsg_Create }
 constructor TScriptDialogMsg.Create;
 begin
   inherited Create;
   Code := TCodeEC.Create;
 end;
-{ @end $6494E8 }
+{ @end $639CD4 }
 
-{ @routine $64952C TScriptDialogMsg_Destroy }
+{ @routine $639D18 TScriptDialogMsg_Destroy }
 destructor TScriptDialogMsg.Destroy;
 begin
   if Code <> nil then
@@ -1903,18 +1891,18 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $64952C }
+{ @end $639D18 }
 
-{ @routine $649564 TScriptDialogAnswer_Create }
+{ @routine $639D50 TScriptDialogAnswer_Create }
 constructor TScriptDialogAnswer.Create;
 begin
   inherited Create;
   AnswerCode := TCodeEC.Create;
   ActionCode := TCodeEC.Create;
 end;
-{ @end $649564 }
+{ @end $639D50 }
 
-{ @routine $6495B8 TScriptDialogAnswer_Destroy }
+{ @routine $639DA4 TScriptDialogAnswer_Destroy }
 destructor TScriptDialogAnswer.Destroy;
 begin
   if AnswerCode <> nil then
@@ -1929,9 +1917,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $6495B8 }
+{ @end $639DA4 }
 
-{ @routine $649600 TScript_Create }
+{ @routine $639DEC TScript_Create }
 constructor TScript.Create;
 begin
   inherited Create;
@@ -1952,9 +1940,9 @@ begin
   EtherIds := TStringsEC.Create;
   CurrentAnswer := -1;
 end;
-{ @end $649600 }
+{ @end $639DEC }
 
-{ @routine $649720 TScript_Destroy }
+{ @routine $639F0C TScript_Destroy }
 destructor TScript.Destroy;
 begin
   if CurrentScript = Self then CurrentScript := nil;
@@ -2037,9 +2025,9 @@ begin
   GroupRelations := nil;
   inherited Destroy;
 end;
-{ @end $649720 }
+{ @end $639F0C }
 
-{ @routine $649868 TScript_Clear }
+{ @routine $63A054 TScript_Clear }
 procedure TScript.Clear;
 var
   I: Integer;
@@ -2118,9 +2106,9 @@ begin
   if EtherIds <> nil then EtherIds.Clear;
   GroupRelations := nil;
 end;
-{ @end $649868 }
+{ @end $63A054 }
 
-{ @routine $649A80 TScript_PublishShipContext }
+{ @routine $63A26C TScript_PublishShipContext }
 procedure TScript.PublishShipContext(Binding: TScriptShip);
 begin
   CurrentShip := Binding.Ship;
@@ -2128,18 +2116,18 @@ begin
   InitCode.LocalVar.NamedItems['EndState'].AsInteger := Ord(Binding.EndState);
   InitCode.LocalVar.NamedItems['CurShip'].AsDword := Cardinal(CurrentShip);
 end;
-{ @end $649A80 }
+{ @end $63A26C }
 
-{ @routine $649AF4 TScript_PublishCurrentShip }
+{ @routine $63A2E0 TScript_PublishCurrentShip }
 procedure TScript.PublishCurrentShip(Ship: TShip);
 begin
   CurrentShip := Ship;
   CurrentScript := Self;
   InitCode.LocalVar.NamedItems['CurShip'].AsDword := Cardinal(CurrentShip);
 end;
-{ @end $649AF4 }
+{ @end $63A2E0 }
 
-{ @routine $649B30 TScript_GetStar }
+{ @routine $63A31C TScript_GetStar }
 function TScript.GetStar(Name: WideString): TScriptStar;
 var
   I, Count: Integer;
@@ -2157,9 +2145,9 @@ begin
   end;
   raise Exception.Create(AnsiString('Error.Script. Not found star =' + Name));
 end;
-{ @end $649B30 }
+{ @end $63A31C }
 
-{ @routine $649C3C TScript_GetPlanetBinding }
+{ @routine $63A428 TScript_GetPlanetBinding }
 function TScript.GetPlanetBinding(Name: WideString): PScriptPlanetBinding;
 var
   I, Count, J: Integer;
@@ -2179,9 +2167,9 @@ begin
   end;
   raise Exception.Create(AnsiString('Error.Script. Not found planet =' + Name));
 end;
-{ @end $649C3C }
+{ @end $63A428 }
 
-{ @routine $649D84 TScript_GetItem }
+{ @routine $63A570 TScript_GetItem }
 function TScript.GetItem(Name: WideString): TScriptItem;
 var
   Item: TScriptItem;
@@ -2198,9 +2186,9 @@ begin
   end;
   raise Exception.Create(AnsiString('Error.Script. Not found item =' + Name));
 end;
-{ @end $649D84 }
+{ @end $63A570 }
 
-{ @routine $649E8C TScript_RunShipState }
+{ @routine $63A678 TScript_RunShipState }
 procedure TScript.RunShipState(Binding: TScriptShip);
 var
   SavedScript: TScript;
@@ -2230,9 +2218,9 @@ begin
     end;
   end;
 end;
-{ @end $649E8C }
+{ @end $63A678 }
 
-{ @routine $64A0F0 TScript_RunTurnCode }
+{ @routine $63A8DC TScript_RunTurnCode }
 procedure TScript.RunTurnCode;
 begin
   try
@@ -2248,9 +2236,9 @@ begin
     end;
   end;
 end;
-{ @end $64A0F0 }
+{ @end $63A8DC }
 
-{ @routine $64A284 TScript_RunDialogCode }
+{ @routine $63AA70 TScript_RunDialogCode }
 procedure TScript.RunDialogCode;
 begin
   try
@@ -2266,9 +2254,9 @@ begin
     end;
   end;
 end;
-{ @end $64A284 }
+{ @end $63AA70 }
 
-{ @routine $64A41C TScript_CallDialog }
+{ @routine $63AC08 TScript_CallDialog }
 procedure TScript.CallDialog(Index: Integer);
 begin
   if (Index < 0) or (Index >= Dialogs.Count) then
@@ -2290,9 +2278,9 @@ begin
     end;
   end;
 end;
-{ @end $64A41C }
+{ @end $63AC08 }
 
-{ @routine $64A6D8 TScript_CallDialogByVariable }
+{ @routine $63AEC4 TScript_CallDialogByVariable }
 procedure TScript.CallDialogByVariable(Name: WideString);
 var
   Cell: TVarEC;
@@ -2301,9 +2289,9 @@ begin
   if Cell = nil then raise Exception.Create(AnsiString('Dialog ' + Name + ' not found in script ' + ScriptFileName));
   CallDialog(Cell.AsInteger);
 end;
-{ @end $64A6D8 }
+{ @end $63AEC4 }
 
-{ @routine $64A7D8 TScript_CallDialogMessage }
+{ @routine $63AFC4 TScript_CallDialogMessage }
 procedure TScript.CallDialogMessage(Index: Integer);
 begin
   if (Index < 0) or (Index >= DialogMessages.Count) then
@@ -2321,9 +2309,9 @@ begin
     end;
   end;
 end;
-{ @end $64A7D8 }
+{ @end $63AFC4 }
 
-{ @routine $64AA7C TScript_BuildDialogAnswer }
+{ @routine $63B268 TScript_BuildDialogAnswer }
 procedure TScript.BuildDialogAnswer(Index: Integer);
 begin
   if (Index < 0) or (Index >= DialogAnswers.Count) then
@@ -2343,9 +2331,9 @@ begin
     end;
   end;
 end;
-{ @end $64AA7C }
+{ @end $63B268 }
 
-{ @routine $64AD34 TScript_ExecuteDialogAnswer }
+{ @routine $63B520 TScript_ExecuteDialogAnswer }
 procedure TScript.ExecuteDialogAnswer(Index: Integer);
 begin
   if Index = -1 then Exit;
@@ -2364,9 +2352,9 @@ begin
     end;
   end;
 end;
-{ @end $64AD34 }
+{ @end $63B520 }
 
-{ @routine $64AFDC TScript_BindShip }
+{ @routine $63B7C8 TScript_BindShip }
 procedure TScript.BindShip(GroupIndex: Integer; Ship: TShip);
 var
   Binding: TScriptShip;
@@ -2382,9 +2370,9 @@ begin
     if (Ship.CurrentStar.Ships.IndexOf(Ship) = -1) then
     Ship.CurrentStar.Ships.Add(Ship);
 end;
-{ @end $64AFDC }
+{ @end $63B7C8 }
 
-{ @routine $64B060 TScript_UnbindShip }
+{ @routine $63B84C TScript_UnbindShip }
 procedure TScript.UnbindShip(Ship: TShip);
 var
   I, Index: Integer;
@@ -2418,9 +2406,9 @@ begin
     Ship.ScriptShip := nil;
   end;
 end;
-{ @end $64B060 }
+{ @end $63B84C }
 
-{ @routine $64B118 TScript_ClearShipBindings }
+{ @routine $63B904 TScript_ClearShipBindings }
 procedure TScript.ClearShipBindings;
 var
   I, Index: Integer;
@@ -2446,9 +2434,9 @@ begin
     Ship.ScriptShip := nil;
   end;
 end;
-{ @end $64B118 }
+{ @end $63B904 }
 
-{ @routine $64B1C8 TScript_ChangeState }
+{ @routine $63B9B4 TScript_ChangeState }
 procedure TScript.ChangeState(Binding: TScriptShip; StateIndex: Integer);
 begin
   if Binding = nil then Exit;
@@ -2461,9 +2449,9 @@ begin
     Binding.State.StateCode.Run(ScriptProcess);
   end;
 end;
-{ @end $64B1C8 }
+{ @end $63B9B4 }
 
-{ @routine $64B23C TScript_SetGroupRelation }
+{ @routine $63BA28 TScript_SetGroupRelation }
 procedure TScript.SetGroupRelation(SourceGroup, TargetGroup: Integer; Level: TRelationLevel);
 var
   Source, Target: TScriptShip;
@@ -2482,9 +2470,9 @@ begin
       end;
   end;
 end;
-{ @end $64B23C }
+{ @end $63BA28 }
 
-{ @routine $64B2F0 TScript_SetPlanetRelation }
+{ @routine $63BADC TScript_SetPlanetRelation }
 procedure TScript.SetPlanetRelation(GroupIndex: Integer; Planet: TPlanet; Level: TRelationLevel);
 var
   Binding: TScriptShip;
@@ -2497,9 +2485,9 @@ begin
       Planet.SetRelationLevelToRanger(TRanger(Binding.Ship), Level);
   end;
 end;
-{ @end $64B2F0 }
+{ @end $63BADC }
 
-{ @routine $64B358 TScript_TryBindStars }
+{ @routine $63BB44 TScript_TryBindStars }
 function TScript.TryBindStars(StarIndex: Integer): Boolean;
 var
   Binding: TScriptStar;
@@ -2560,7 +2548,7 @@ begin
         Binding.Planets[0].Planet := AnchorPlanet;
         Continue;
       end;
-      if Star.Status.CustomFaction <> '' then Exit;
+      if Star.Status.HostileFaction <> '' then Exit;
       MinOrbitSquared := Sqr(Binding.Planets[K].MinOrbitPercent / 100 * (Star.MapDiameter / 2));
       MaxOrbitSquared := Sqr(Binding.Planets[K].MaxOrbitPercent / 100 * (Star.MapDiameter / 2));
       Binding.Planets[K].Planet := nil;
@@ -2730,9 +2718,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $64B358 }
+{ @end $63BB44 }
 
-{ @routine $64BF80 TScript_LoadFromBuffer }
+{ @routine $63C76C TScript_LoadFromBuffer }
 function TScript.LoadFromBuffer(Buffer: TBufEC; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean;
 var
   Candidates: TList;
@@ -2758,8 +2746,8 @@ var
   Version, Mask: Cardinal;
   KlingType: TDominatorKind;
 
-  // @nested $64BC74 CompileStateActionCode
-  procedure CompileStateActionCode(State: TScriptState); // @addr 0x0064BC74 @note "Nested helper; captures Self at ParentFrame-4. Caller removes ParentFrame."
+  // @nested $63C460 CompileStateActionCode
+  procedure CompileStateActionCode(State: TScriptState); // @addr 0x0063C460 @note "Nested helper; captures Self at ParentFrame-4. Caller removes ParentFrame."
   var
     SourceText, ActionTypes, StepTypes: WideString;
     I, Count: Integer;
@@ -3578,9 +3566,9 @@ begin
   end;
   Result := True;
 end;
-{ @end $64BF80 }
+{ @end $63C76C }
 
-{ @routine $64EEE0 TScript_LoadFromFile }
+{ @routine $63F6CC TScript_LoadFromFile }
 function TScript.LoadFromFile(FileName: WideString; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean;
 var
   Control: TCBufControlEC;
@@ -3607,9 +3595,9 @@ begin
     if Failed then AppendLogLineThreadSafe(AnsiString('Failed to load script: ' + FileName));
   end;
 end;
-{ @end $64EEE0 }
+{ @end $63F6CC }
 
-{ @routine $64F04C TScript_SaveState }
+{ @routine $63F838 TScript_SaveState }
 procedure TScript.SaveState(Buffer: TBufEC);
 var
   I, J, Count: Integer;
@@ -3791,9 +3779,9 @@ begin
   Buffer.AddWideChar(WideChar(EtherIds.GetCount));
   for I := 0 to EtherIds.GetCount - 1 do Buffer.AddWideStringZ(EtherIds.GetTextAt(I));
 end;
-{ @end $64F04C }
+{ @end $63F838 }
 
-{ @routine $64F738 TScript_LoadState }
+{ @routine $63FF24 TScript_LoadState }
 procedure TScript.LoadState(Buffer: TBufEC; Galaxy: TGalaxy);
 var
   I, J, K, Count, SubCount, StateIndex: Integer;
@@ -4018,9 +4006,9 @@ begin
   Count := Buffer.GetWord;
   for I := 0 to Count - 1 do EtherIds.Add(Buffer.ReadWideString);
 end;
-{ @end $64F738 }
+{ @end $63FF24 }
 
-{ @routine $650358 TScript_BindImportedFunctions }
+{ @routine $640B44 TScript_BindImportedFunctions }
 procedure TScript.BindImportedFunctions;
 var
   I: Integer;
@@ -4053,9 +4041,9 @@ begin
     end;
   end;
 end;
-{ @end $650358 }
+{ @end $640B44 }
 
-{ @routine $6505BC TScript_ResolveLoadedReferences }
+{ @routine $640DA8 TScript_ResolveLoadedReferences }
 procedure TScript.ResolveLoadedReferences(Galaxy: TGalaxy);
 var
   I, J, Count: Integer;
@@ -4092,9 +4080,9 @@ begin
         State.EnemyGroupIndices[J] := InitCode.LocalVar.NamedItems[State.EnemyGroupNames[J]].AsInteger;
   end;
 end;
-{ @end $6505BC }
+{ @end $640DA8 }
 
-{ @routine $650798 ClearScriptDialogRules }
+{ @routine $640F84 ClearScriptDialogRules }
 procedure ClearScriptDialogRules;
 var
   I, Count: Integer;
@@ -4122,9 +4110,9 @@ begin
   end
   else ScriptDialogBlocks := TObjectList.Create;
 end;
-{ @end $650798 }
+{ @end $640F84 }
 
-{ @routine $650898 TLibraryHandler_Create }
+{ @routine $641084 TLibraryHandler_Create }
 constructor TLibraryHandler.Create(LibraryName: WideString; ModuleHandle: Cardinal; DefinitionBlock: TBlockParEC);
 begin
   inherited Create;
@@ -4132,17 +4120,17 @@ begin
   Self.ModuleHandle := ModuleHandle;
   Self.DefinitionBlock := DefinitionBlock;
 end;
-{ @end $650898 }
+{ @end $641084 }
 
-{ @routine $650924 TLibraryHandler_Destroy }
+{ @routine $641110 TLibraryHandler_Destroy }
 destructor TLibraryHandler.Destroy;
 begin
   if ModuleHandle <> 0 then FreeLibrary(ModuleHandle);
   inherited Destroy;
 end;
-{ @end $650924 }
+{ @end $641110 }
 
-{ @routine $65097C TLibraryHandler_InitFunction }
+{ @routine $641168 TLibraryHandler_InitFunction }
 procedure TLibraryHandler.InitFunction(Cell: TVarEC);
 var
   Name, Text, Kind: WideString;
@@ -4181,9 +4169,9 @@ begin
   Cell.SetLibrarySignature(Signature);
   SetLength(Signature, 0);
 end;
-{ @end $65097C }
+{ @end $641168 }
 
-{ @routine $650E30 TLibraryHandler_InitAllFunctions }
+{ @routine $64161C TLibraryHandler_InitAllFunctions }
 procedure TLibraryHandler.InitAllFunctions(Scope: TVarArrayEC);
 var
   I, Count: Integer;
@@ -4209,32 +4197,32 @@ begin
     end;
   end;
 end;
-{ @end $650E30 }
+{ @end $64161C }
 
-{ @routine $650F48 TLibraryCache_Create }
+{ @routine $641734 TLibraryCache_Create }
 constructor TLibraryCache.Create;
 begin
   inherited Create;
   Libraries := TObjectList.Create;
 end;
-{ @end $650F48 }
+{ @end $641734 }
 
-{ @routine $650F8C TLibraryCache_Destroy }
+{ @routine $641778 TLibraryCache_Destroy }
 destructor TLibraryCache.Destroy;
 begin
   Libraries.Free;
   inherited Destroy;
 end;
-{ @end $650F8C }
+{ @end $641778 }
 
-{ @routine $651104 TLibraryCache_GetLib }
+{ @routine $6418F0 TLibraryCache_GetLib }
 function TLibraryCache.GetLib(Name: WideString): TLibraryHandler;
 var
   LowIndex, HighIndex, Middle, Comparison: Integer;
   Entry: TLibraryHandler;
 
-  // @nested $650FBC LoadHandler
-  function LoadHandler: TLibraryHandler; // @addr 0x00650FBC @ida "TLibraryHandler *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures the library name at ParentFrame-4. Returns nil when its ScriptLibs block is absent."
+  // @nested $6417A8 LoadHandler
+  function LoadHandler: TLibraryHandler; // @addr 0x006417A8 @ida "TLibraryHandler *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures the library name at ParentFrame-4. Returns nil when its ScriptLibs block is absent."
   var
     Module: Cardinal;
     Definition: TBlockParEC;
@@ -4302,16 +4290,16 @@ begin
     else LowIndex := Middle;
   end;
 end;
-{ @end $651104 }
+{ @end $6418F0 }
 
-{ @routine $6512B0 TLibraryCache_InitFunction }
+{ @routine $641A9C TLibraryCache_InitFunction }
 procedure TLibraryCache.InitFunction(Cell: TVarEC);
 begin
   GetLib(ExtractDelimitedPartW(Cell.AsString, 0, ',')).InitFunction(Cell);
 end;
-{ @end $6512B0 }
+{ @end $641A9C }
 
-{ @routine $65132C ExecuteScriptText }
+{ @routine $641B18 ExecuteScriptText }
 procedure ExecuteScriptText(SourceText: WideString; Scope: TVarArrayEC);
 var
   Code: TCodeEC;
@@ -4347,9 +4335,9 @@ begin
   CurrentScript := SavedScript;
   Code.Free;
 end;
-{ @end $65132C }
+{ @end $641B18 }
 
-{ @routine $6515A0 CompileScriptText }
+{ @routine $641D8C CompileScriptText }
 function CompileScriptText(SourceText: WideString): TCodeEC;
 var
   Analyzer: TCodeAnalyzerEC;
@@ -4373,9 +4361,9 @@ begin
   end;
   Analyzer.Free;
 end;
-{ @end $6515A0 }
+{ @end $641D8C }
 
-{ @routine $651704 RunScriptCode }
+{ @routine $641EF0 RunScriptCode }
 procedure RunScriptCode(ContextName: WideString; Code, ParentCode: TCodeEC);
 begin
   Code.LinkAll(SharedScriptVariables, False);
@@ -4400,51 +4388,51 @@ begin
     end;
   end;
 end;
-{ @end $651704 }
+{ @end $641EF0 }
 
-{ @routine $651938 TScriptCache_Create }
+{ @routine $642124 TScriptCache_Create }
 constructor TScriptCache.Create;
 begin
   inherited Create;
   Entries := TObjectList.Create;
 end;
-{ @end $651938 }
+{ @end $642124 }
 
-{ @routine $65197C TScriptGICache_Create }
+{ @routine $642168 TScriptGICache_Create }
 constructor TScriptGICache.Create;
 begin
   inherited Create;
   Entries := TObjectList.Create;
 end;
-{ @end $65197C }
+{ @end $642168 }
 
-{ @routine $6519C0 TScriptCache_Destroy }
+{ @routine $6421AC TScriptCache_Destroy }
 destructor TScriptCache.Destroy;
 begin
   Entries.Free;
   Entries := nil;
   inherited Destroy;
 end;
-{ @end $6519C0 }
+{ @end $6421AC }
 
-{ @routine $6519F4 TScriptGICache_Destroy }
+{ @routine $6421E0 TScriptGICache_Destroy }
 destructor TScriptGICache.Destroy;
 begin
   Entries.Free;
   Entries := nil;
   inherited Destroy;
 end;
-{ @end $6519F4 }
+{ @end $6421E0 }
 
-{ @routine $651AA4 TScriptGICache_GetOrCompile }
+{ @routine $642290 TScriptGICache_GetOrCompile }
 function TScriptGICache.GetOrCompile(Block: TBlockParEC): TScriptGICacheUnit;
 var
   LowIndex, HighIndex, Middle: Integer;
   Key: Cardinal;
   Entry: TScriptGICacheUnit;
 
-  // @nested $651A28 CreateUiCacheEntry
-  function CreateUiCacheEntry: TScriptGICacheUnit; // @addr $651A28 @ida "TScriptGICacheUnit *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures Block at ParentFrame-4."
+  // @nested $642214 CreateUiCacheEntry
+  function CreateUiCacheEntry: TScriptGICacheUnit; // @addr $642214 @ida "TScriptGICacheUnit *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures Block at ParentFrame-4."
   var
     Text: WideString;
   begin
@@ -4519,17 +4507,17 @@ begin
     else LowIndex := Middle;
   end;
 end;
-{ @end $651AA4 }
+{ @end $642290 }
 
-{ @routine $651D24 TScriptCache_GetOrCompile }
+{ @routine $642510 TScriptCache_GetOrCompile }
 function TScriptCache.GetOrCompile(Name: WideString; Config: TBlockParEC): TScriptCacheUnit;
 var
   LowIndex, HighIndex, Middle, Comparison: Integer;
   Entry: TScriptCacheUnit;
   SourceBlock: TBlockParEC;
 
-  // @nested $651BF0 CreateEntry
-  function CreateEntry: TScriptCacheUnit; // @addr 0x00651BF0 @ida "TScriptCacheUnit *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures source block, config, and name at ParentFrame-4, -8, and -12. Caller owns a non-nil result."
+  // @nested $6423DC CreateEntry
+  function CreateEntry: TScriptCacheUnit; // @addr 0x006423DC @ida "TScriptCacheUnit *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures source block, config, and name at ParentFrame-4, -8, and -12. Caller owns a non-nil result."
   var
     Text, ActionTypes, StepTypes: WideString;
   begin
@@ -4618,26 +4606,26 @@ begin
     else LowIndex := Middle;
   end;
 end;
-{ @end $651D24 }
+{ @end $642510 }
 
-{ @routine $651F2C TScriptCacheUnit_Create }
+{ @routine $642718 TScriptCacheUnit_Create }
 constructor TScriptCacheUnit.Create;
 begin
   inherited Create;
   Code := nil;
 end;
-{ @end $651F2C }
+{ @end $642718 }
 
-{ @routine $651F68 TScriptCacheUnit_Destroy }
+{ @routine $642754 TScriptCacheUnit_Destroy }
 destructor TScriptCacheUnit.Destroy;
 begin
   if Code <> nil then Code.Free;
   Code := nil;
   inherited Destroy;
 end;
-{ @end $651F68 }
+{ @end $642754 }
 
-{ @routine $651FA0 TScriptCacheUnit_Initialize }
+{ @routine $64278C TScriptCacheUnit_Initialize }
 procedure TScriptCacheUnit.Initialize(Name, SourceText, ActionTypes, StepTypes: WideString);
 var
   Action: TScriptEventKind;
@@ -4670,35 +4658,35 @@ begin
     end;
   end;
 end;
-{ @end $651FA0 }
+{ @end $64278C }
 
-{ @routine $652200 TScriptGICacheUnit_Create }
+{ @routine $6429EC TScriptGICacheUnit_Create }
 constructor TScriptGICacheUnit.Create;
 begin
   inherited Create;
   Code := nil;
 end;
-{ @end $652200 }
+{ @end $6429EC }
 
-{ @routine $65223C TScriptGICacheUnit_Destroy }
+{ @routine $642A28 TScriptGICacheUnit_Destroy }
 destructor TScriptGICacheUnit.Destroy;
 begin
   if Code <> nil then Code.Free;
   Code := nil;
   inherited Destroy;
 end;
-{ @end $65223C }
+{ @end $642A28 }
 
-{ @routine $652274 TScriptGICacheUnit_Initialize }
+{ @routine $642A60 TScriptGICacheUnit_Initialize }
 procedure TScriptGICacheUnit.Initialize(Block: TBlockParEC; SourceText: WideString);
 begin
   Self.Block := Block;
   Self.SourceText := SourceText;
   Code := CompileScriptText(SourceText);
 end;
-{ @end $652274 }
+{ @end $642A60 }
 
-{ @routine $6522D4 GetCachedActionCode }
+{ @routine $642AC0 GetCachedActionCode }
 function GetCachedActionCode(var Cache: TScriptCache; Name: WideString; Config: TBlockParEC): TScriptCacheUnit;
 begin
   Result := nil;
@@ -4706,9 +4694,9 @@ begin
   if Cache = nil then Cache := TScriptCache.Create;
   Result := Cache.GetOrCompile(Name, Config);
 end;
-{ @end $6522D4 }
+{ @end $642AC0 }
 
-{ @routine $652344 ExecuteGameplayUiCode }
+{ @routine $642B30 ExecuteGameplayUiCode }
 procedure ExecuteGameplayUiCode(Block: TBlockParEC; VirtualKey: Cardinal);
 var
   Entry: TScriptGICacheUnit;
@@ -4755,9 +4743,9 @@ begin
   end;
   CurrentScript := SavedScript;
 end;
-{ @end $652344 }
+{ @end $642B30 }
 
-{ @routine $652660 ScriptSnap }
+{ @routine $642E4C ScriptSnap }
 procedure ScriptSnap(out Snapshot: TScriptContextSnapshot);
 begin
   Snapshot.Script := CurrentScript;
@@ -4767,9 +4755,9 @@ begin
     Snapshot.EndState := CurrentScript.InitCode.LocalVar.NamedItems['EndState'].AsInteger <> 0;
   end;
 end;
-{ @end $652660 }
+{ @end $642E4C }
 
-{ @routine $6526BC ScriptUnSnap }
+{ @routine $642EA8 ScriptUnSnap }
 procedure ScriptUnSnap(Snapshot: TScriptContextSnapshot);
 begin
   CurrentScript := Snapshot.Script;
@@ -4780,9 +4768,9 @@ begin
     CurrentScript.InitCode.LocalVar.NamedItems['EndState'].AsInteger := Ord(Snapshot.EndState);
   end;
 end;
-{ @end $6526BC }
+{ @end $642EA8 }
 
-{ @routine $652758 TScriptItem_CompileActionCode }
+{ @routine $642F44 TScriptItem_CompileActionCode }
 procedure TScriptItem.CompileActionCode;
 var
   I: Integer;
@@ -4833,9 +4821,9 @@ begin
     StepTypeMask := AllScriptStepTypes;
   end;
 end;
-{ @end $652758 }
+{ @end $642F44 }
 
-{ @routine $652A6C TScriptItem_RunActionCode }
+{ @routine $643258 TScriptItem_RunActionCode }
 function TScriptItem.RunActionCode(ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
 var
   Snapshot: TScriptContextSnapshot;
@@ -4884,9 +4872,9 @@ begin
       end;
     end;
 end;
-{ @end $652A6C }
+{ @end $643258 }
 
-{ @routine $652E1C TScriptShip_RunActionCode }
+{ @routine $643608 TScriptShip_RunActionCode }
 function TScriptShip.RunActionCode(ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
 var
   Snapshot: TScriptContextSnapshot;
@@ -4926,9 +4914,9 @@ begin
     end;
   end;
 end;
-{ @end $652E1C }
+{ @end $643608 }
 
-{ @routine $65315C RunItemUseCode }
+{ @routine $643948 RunItemUseCode }
 function RunItemUseCode(Item: TItem; Ship: TShip): Integer;
 var
   Binding: TScriptItem;
@@ -4969,9 +4957,9 @@ begin
   CurrentScript := SavedScript;
   ScriptUseItem := nil;
 end;
-{ @end $65315C }
+{ @end $643948 }
 
-{ @routine $653344 RunItemConfigActionCode }
+{ @routine $643B30 RunItemConfigActionCode }
 function RunItemConfigActionCode(Item: TItem; ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
 var
   Entry: TScriptCacheUnit;
@@ -5024,9 +5012,9 @@ begin
     end;
   end;
 end;
-{ @end $653344 }
+{ @end $643B30 }
 
-{ @routine $653708 RunCustomShipInfoActionCode }
+{ @routine $643EF4 RunCustomShipInfoActionCode }
 function RunCustomShipInfoActionCode(Info: PCustomShipInfo; ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
 var
   Config: TBlockParEC;
@@ -5084,9 +5072,9 @@ begin
   ScriptItemInfoContextStack.Delete(ScriptItemInfoContextStack.Count - 1);
   ScriptItemContextStack.Delete(ScriptItemContextStack.Count - 1);
 end;
-{ @end $653708 }
+{ @end $643EF4 }
 
-{ @routine $653B74 TScriptItem_FormatDataText }
+{ @routine $644360 TScriptItem_FormatDataText }
 function TScriptItem.FormatDataText(Text, ColorTag: WideString): WideString;
 begin
   Result := Text;
@@ -5097,9 +5085,9 @@ begin
   ReplaceTextToken(Result, '<TextData2>', TextData2, ColorTag);
   ReplaceTextToken(Result, '<TextData3>', TextData3, ColorTag);
 end;
-{ @end $653B74 }
+{ @end $644360 }
 
-{ @routine $653D54 GetScriptContextDescription }
+{ @routine $644540 GetScriptContextDescription }
 function GetScriptContextDescription: WideString;
 var
   Info: PCustomShipInfo;
@@ -5148,6 +5136,6 @@ begin
   end
   else Result := 'unknown source';
 end;
-{ @end $653D54 }
+{ @end $644540 }
 
 end.

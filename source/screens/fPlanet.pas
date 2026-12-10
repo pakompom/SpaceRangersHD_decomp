@@ -9,39 +9,35 @@ type
   public
     PlanetPanel: TfPanelPlanet; // @offset 0xD4
     LoadPanel: TfPanelLoad; // @offset 0xD8
-
-    constructor Create; // @addr 0x00504410
-    destructor Destroy; override; // @addr 0x0050446C
-    procedure RefreshTextQuestPrompt; // @addr 0x0050501C
-    procedure RefreshPlanetInfo; // @addr 0x00504A4C
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x00505794
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x005057F8
-    procedure StartTextQuest(Sender: TObjectGI); // @addr 0x00504EC4
-    procedure OnOpen; override; // @addr 0x005046C0
-    procedure OnClose; override; // @addr 0x005049F8
-    procedure SelectMusic; override; // @addr 0x0050592C
-    procedure InitializeLayout; override; // @addr 0x005044C0
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005058C8
+    GapDC: array[0..3] of Byte; { @offset 220 }
+    procedure OnOpen; override; // @addr 0x004F4D50
+    procedure OnClose; override; // @addr 0x004F5088
+    procedure SelectMusic; override; // @addr 0x004F5FBC
+    procedure InitializeLayout; override; // @addr 0x004F4B50
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x004F5F58
+    constructor Create; // @addr 0x004F4AA0
+    destructor Destroy; override; // @addr 0x004F4AFC
+    procedure RefreshPlanetInfo; // @addr 0x004F50DC
+    procedure StartTextQuest(Sender: TObjectGI); // @addr 0x004F5554
+    procedure RefreshTextQuestPrompt; // @addr 0x004F56AC
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x004F5E24
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x004F5E88
   end;
 
 implementation
 
-uses Classes, SysUtils, Windows, Types, GR_Main, Globals, GlobalsV, GI_Main,
-  GI_GraphButton, GI_GraphBuf, GI_Image, GI_Label, GI_Window, GI_TransImage,
-  GI_MessageBox, aConst, aMyFunction, aGalaxy, aGalaxyStruct, aGalaxyEvent,
-  aPlanet, aPlayer, aRanger, aSaveLoad, aScript, fEquipmentShop, fGalaxy2,
-  fSaveManager, fShip2, fPlanetQuest, ThreadCalc;
+uses aCalc, Classes, SysUtils, Windows, Types, GR_Main, Globals, GlobalsV, GI_Main, GI_GraphButton, GI_GraphBuf, GI_Image, GI_Label, GI_Window, GI_TransImage, GI_MessageBox, aConst, aMyFunction, aGalaxy, aGalaxyStruct, aGalaxyEvent, aPlanet, aPlayer, aRanger, aSaveLoad, aScript, fEquipmentShop, fGalaxy2, fSaveManager, fShip2, fPlanetQuest, ThreadCalc;
 
-{ @routine $504410 TfPlanet_Create }
+{ @routine $4F4AA0 TfPlanet_Create }
 constructor TfPlanet.Create;
 begin
   inherited Create;
   PlanetPanel := TfPanelPlanet.Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $504410 }
+{ @end $4F4AA0 }
 
-{ @routine $50446C TfPlanet_Destroy }
+{ @routine $4F4AFC TfPlanet_Destroy }
 destructor TfPlanet.Destroy;
 begin
   if PlanetPanel <> nil then
@@ -56,9 +52,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $50446C }
+{ @end $4F4AFC }
 
-{ @routine $5044C0 TfPlanet_InitializeLayout }
+{ @routine $4F4B50 TfPlanet_InitializeLayout }
 procedure TfPlanet.InitializeLayout;
 var
   Panel, Info, Quest: TObjectGI;
@@ -81,9 +77,9 @@ begin
   AppendLogLineThreadSafe('ok');
   (GetByName('PM_EndTurn') as TGraphButtonGI).UpCallback := EndTurnClicked;
 end;
-{ @end $5044C0 }
+{ @end $4F4B50 }
 
-{ @routine $5046C0 TfPlanet_OnOpen }
+{ @routine $4F4D50 TfPlanet_OnOpen }
 procedure TfPlanet.OnOpen;
 var
   Event: TGalaxyEvent;
@@ -147,9 +143,9 @@ begin
   if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_enter_form, nil, nil, 0);
   Galaxy.PrimeIntegrityChecksum(94);
 end;
-{ @end $5046C0 }
+{ @end $4F4D50 }
 
-{ @routine $5049F8 TfPlanet_OnClose }
+{ @routine $4F5088 TfPlanet_OnClose }
 procedure TfPlanet.OnClose;
 begin
   Galaxy.CheckIntegrityChecksum(95);
@@ -158,9 +154,9 @@ begin
   PlanetPanel.OnClose;
   LoadPanel.OnClose;
 end;
-{ @end $5049F8 }
+{ @end $4F5088 }
 
-{ @routine $504A4C TfPlanet_RefreshPlanetInfo }
+{ @routine $4F50DC TfPlanet_RefreshPlanetInfo }
 procedure TfPlanet.RefreshPlanetInfo;
 var
   Window: TWindowGI;
@@ -206,9 +202,9 @@ begin
   end;
   with GetByName('PanelInfo_Text') as TLabelGI do SetTextAlignX(text_x_left);
 end;
-{ @end $504A4C }
+{ @end $4F50DC }
 
-{ @routine $504EC4 TfPlanet_StartTextQuest }
+{ @routine $4F5554 TfPlanet_StartTextQuest }
 procedure TfPlanet.StartTextQuest(Sender: TObjectGI);
 begin
   if Sender.UserValue <> 0 then
@@ -225,9 +221,9 @@ begin
   RequestedScreenId := screen_text_quest;
   RequestClose(1);
 end;
-{ @end $504EC4 }
+{ @end $4F5554 }
 
-{ @routine $50501C TfPlanet_RefreshTextQuestPrompt }
+{ @routine $4F56AC TfPlanet_RefreshTextQuestPrompt }
 procedure TfPlanet.RefreshTextQuestPrompt;
 var
   Window: TWindowGI;
@@ -295,9 +291,9 @@ begin
   Window.SetPosition(Classes.Point(GameScreenWidth - 10 - Window.ClientSize.X,
     GameScreenHeight - GiScalePixels(90) - Window.ClientSize.Y));
 end;
-{ @end $50501C }
+{ @end $4F56AC }
 
-{ @routine $505794 TfPlanet_EndTurnClicked }
+{ @routine $4F5E24 TfPlanet_EndTurnClicked }
 procedure TfPlanet.EndTurnClicked(Sender: TObjectGI);
 begin
   Galaxy.CheckIntegrityChecksum(96);
@@ -312,9 +308,9 @@ begin
     Galaxy.PrimeIntegrityChecksum(97);
   end;
 end;
-{ @end $505794 }
+{ @end $4F5E24 }
 
-{ @routine $5057F8 TfPlanet_MainPanelKeyDown }
+{ @routine $4F5E88 TfPlanet_MainPanelKeyDown }
 procedure TfPlanet.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 var
   Button: TObjectGI;
@@ -336,9 +332,9 @@ begin
     PlanetPanel.ProcessKeyDown(Key);
   end;
 end;
-{ @end $5057F8 }
+{ @end $4F5E88 }
 
-{ @routine $5058C8 TfPlanet_ExecuteUiCode }
+{ @routine $4F5F58 TfPlanet_ExecuteUiCode }
 procedure TfPlanet.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if MainPanel.NavigationLocked then Exit;
@@ -350,9 +346,9 @@ begin
     Galaxy.PrimeIntegrityChecksum(20002);
   end;
 end;
-{ @end $5058C8 }
+{ @end $4F5F58 }
 
-{ @routine $50592C TfPlanet_SelectMusic }
+{ @routine $4F5FBC TfPlanet_SelectMusic }
 procedure TfPlanet.SelectMusic;
 begin
   if (ActiveLoadPanel <> nil) and (ActiveLoadPanel.GetShutterDirection = -1) then Exit;
@@ -371,6 +367,6 @@ begin
   else
     MusicManager.PlayCategory('Nation.' + OwnerInfo[GetPlayer.CurrentPlanet.OwnerId].InternalName);
 end;
-{ @end $50592C }
+{ @end $4F5FBC }
 
 end.

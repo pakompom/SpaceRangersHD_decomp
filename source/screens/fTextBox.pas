@@ -14,42 +14,40 @@ type
     MaximumLength: Integer; // @offset $E0
     OffsetX: Integer; // @offset $E4
     OffsetY: Integer; // @offset $E8
-    constructor Create; override; // @addr $4FF50C
-    destructor Destroy; override; // @addr $4FF544
-    procedure OnOpen; override; // @addr $4FF56C
-    procedure OnClose; override; // @addr $4FFDF0
-    procedure AcceptClicked(Sender: TObjectGI); // @addr $4FFDF4
-    procedure CancelClicked(Sender: TObjectGI); // @addr $4FFE2C
-    procedure FocusEdit; // @addr $4FFE38
-    procedure TextChanged(Sender: TObjectGI); // @addr $4FFE50
-    function IsValidText(Candidate: WideString): Boolean; // @addr $4FFE78
-    procedure EditKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $4FFF28
-    procedure ProcessCallbackTimers; override; // @addr $4FFFF4
+    procedure OnOpen; override; // @addr $4EFBFC
+    procedure OnClose; override; // @addr $4F0480
+    procedure ProcessCallbackTimers; override; // @addr $4F0684
+    constructor Create; // @addr $4EFB9C
+    destructor Destroy; override; // @addr $4EFBD4
+    procedure AcceptClicked(Sender: TObjectGI); // @addr $4F0484
+    procedure CancelClicked(Sender: TObjectGI); // @addr $4F04BC
+    procedure FocusEdit; // @addr $4F04C8
+    procedure TextChanged(Sender: TObjectGI); // @addr $4F04E0
+    function IsValidText(Candidate: WideString): Boolean; // @addr $4F0508
+    procedure EditKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $4F05B8
   end;
-
-function ShowTextInputDialog(Parent: TMessageLoopGI; Caption: WideString; var Value: WideString; MaximumLength, OffsetX, OffsetY: Integer): Cardinal; // @addr $50001C @note "Runs the modal TfTextBox and copies its text back even on cancellation."
+function ShowTextInputDialog(Parent: TMessageLoopGI; Caption: WideString; var Value: WideString; MaximumLength: Integer; OffsetX: Integer; OffsetY: Integer): Cardinal; // @addr $4F06AC @note "Runs the modal TfTextBox and copies its text back even on cancellation."
 
 implementation
 
-uses Classes, Windows, EC_Str, GI_Window, GI_Label, GI_Main,
-  GR_Main, Globals, GlobalsV, aConst, aMyFunction;
+uses Classes, Windows, EC_Str, GI_Window, GI_Label, GI_Main, GR_Main, Globals, GlobalsV, aConst, aMyFunction;
 
 
-{ @routine $4FF50C TfTextBox_Create }
+{ @routine $4EFB9C TfTextBox_Create }
 constructor TfTextBox.Create;
 begin
   inherited;
 end;
-{ @end $4FF50C }
+{ @end $4EFB9C }
 
-{ @routine $4FF544 TfTextBox_Destroy }
+{ @routine $4EFBD4 TfTextBox_Destroy }
 destructor TfTextBox.Destroy;
 begin
   inherited;
 end;
-{ @end $4FF544 }
+{ @end $4EFBD4 }
 
-{ @routine $4FF56C TfTextBox_OnOpen }
+{ @routine $4EFBFC TfTextBox_OnOpen }
 procedure TfTextBox.OnOpen;
 var
   Window: TWindowGI;
@@ -151,16 +149,16 @@ begin
   ContentPanel.UpdateSubtreeHitBounds;
   FocusEdit;
 end;
-{ @end $4FF56C }
+{ @end $4EFBFC }
 
-{ @routine $4FFDF0 TfTextBox_OnClose }
+{ @routine $4F0480 TfTextBox_OnClose }
 procedure TfTextBox.OnClose;
 begin
 
 end;
-{ @end $4FFDF0 }
+{ @end $4F0480 }
 
-{ @routine $4FFDF4 TfTextBox_AcceptClicked }
+{ @routine $4F0484 TfTextBox_AcceptClicked }
 procedure TfTextBox.AcceptClicked(Sender: TObjectGI);
 begin
   if not AcceptButton.Disabled then
@@ -169,30 +167,30 @@ begin
     RequestClose(1);
   end;
 end;
-{ @end $4FFDF4 }
+{ @end $4F0484 }
 
-{ @routine $4FFE2C TfTextBox_CancelClicked }
+{ @routine $4F04BC TfTextBox_CancelClicked }
 procedure TfTextBox.CancelClicked(Sender: TObjectGI);
 begin
   RequestClose(2);
 end;
-{ @end $4FFE2C }
+{ @end $4F04BC }
 
-{ @routine $4FFE38 TfTextBox_FocusEdit }
+{ @routine $4F04C8 TfTextBox_FocusEdit }
 procedure TfTextBox.FocusEdit;
 begin
   Edit.ProcessLeftButtonDown(0,Edit.LocalPosition);
 end;
-{ @end $4FFE38 }
+{ @end $4F04C8 }
 
-{ @routine $4FFE50 TfTextBox_TextChanged }
+{ @routine $4F04E0 TfTextBox_TextChanged }
 procedure TfTextBox.TextChanged(Sender: TObjectGI);
 begin
   AcceptButton.SetDisabled(not IsValidText(Edit.Text));
 end;
-{ @end $4FFE50 }
+{ @end $4F04E0 }
 
-{ @routine $4FFE78 TfTextBox_IsValidText }
+{ @routine $4F0508 TfTextBox_IsValidText }
 function TfTextBox.IsValidText(Candidate: WideString): Boolean;
 var
   I: Integer;
@@ -205,9 +203,9 @@ begin
       if not HasGlyph(Candidate[I+1]) then Exit;
   Result := True;
 end;
-{ @end $4FFE78 }
+{ @end $4F0508 }
 
-{ @routine $4FFF28 TfTextBox_EditKeyDown }
+{ @routine $4F05B8 TfTextBox_EditKeyDown }
 procedure TfTextBox.EditKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if IsVirtualKeyDown(VK_CONTROL) then
@@ -222,18 +220,18 @@ begin
   else if Key = VK_ESCAPE then CancelClicked(nil)
   else if Key = VK_RETURN then AcceptClicked(nil);
 end;
-{ @end $4FFF28 }
+{ @end $4F05B8 }
 
-{ @routine $4FFFF4 TfTextBox_ProcessCallbackTimers }
+{ @routine $4F0684 TfTextBox_ProcessCallbackTimers }
 procedure TfTextBox.ProcessCallbackTimers;
 begin
   inherited;
   if ParentLoop.ExitCode <> 0 then
     if ExitCode = 0 then RequestClose(255);
 end;
-{ @end $4FFFF4 }
+{ @end $4F0684 }
 
-{ @routine $50001C ShowTextInputDialog }
+{ @routine $4F06AC ShowTextInputDialog }
 function ShowTextInputDialog(Parent: TMessageLoopGI; Caption: WideString; var Value: WideString; MaximumLength, OffsetX, OffsetY: Integer): Cardinal;
 var
   Dialog: TfTextBox;
@@ -266,6 +264,6 @@ begin
   Parent.RootUiObject.OnModalResume;
   if Result = 254 then BreakUiMessage;
 end;
-{ @end $50001C }
+{ @end $4F06AC }
 
 end.

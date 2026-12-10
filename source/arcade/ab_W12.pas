@@ -14,18 +14,18 @@ type
     OrbitAngle: Single; // @offset $C0
     OrbitRadius: Single; // @offset $C4
     TrailImages: TList; // @offset $C8
-    constructor Create; // @addr $550214
-    destructor Destroy; override; // @addr $55028C
-    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $55030C
-    procedure Advance; override; // @addr $5503F4
-    procedure UpdateVisuals; override; // @addr $5505DC
+    procedure Advance; override; // @addr $540A84
+    procedure UpdateVisuals; override; // @addr $540C6C
+    constructor Create; // @addr $5408A4
+    destructor Destroy; override; // @addr $54091C
+    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $54099C
   end;
 
 implementation
 
-uses GlobalsV;
+uses aMyFunction, GlobalsV;
 
-{ @routine $550214 TabW12_Create }
+{ @routine $5408A4 TabW12_Create }
 constructor TabW12.Create;
 begin
   inherited Create;
@@ -36,9 +36,9 @@ begin
   Collidable := False;
   TrailImages := TList.Create;
 end;
-{ @end $550214 }
+{ @end $5408A4 }
 
-{ @routine $55028C TabW12_Destroy }
+{ @routine $54091C TabW12_Destroy }
 destructor TabW12.Destroy;
 var
   Index: Integer;
@@ -56,9 +56,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $55028C }
+{ @end $54091C }
 
-{ @routine $55030C TabW12_Launch }
+{ @routine $54099C TabW12_Launch }
 procedure TabW12.Launch(Owner: TabObject; Amount: Integer; Angle: Single);
 begin
   SourceObject := Owner;
@@ -71,9 +71,9 @@ begin
   Image := ab_WorldImage_Create(MakeVector3D(0, 0, 0), 'GAI,Bm.AB.w12_f', 'GAI,Bm.AB.w12_s', False);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $55030C }
+{ @end $54099C }
 
-{ @routine $5503F4 TabW12_Advance }
+{ @routine $540A84 TabW12_Advance }
 procedure TabW12.Advance;
 var
   Collision: TabObject;
@@ -104,9 +104,9 @@ begin
   end
   else if Exploding then DeletionPending := Image.Finished;
 end;
-{ @end $5503F4 }
+{ @end $540A84 }
 
-{ @routine $5505DC TabW12_UpdateVisuals }
+{ @routine $540C6C TabW12_UpdateVisuals }
 procedure TabW12.UpdateVisuals;
 var
   Entry: PabWorldImage;
@@ -137,6 +137,6 @@ begin
     end;
   end;
 end;
-{ @end $5505DC }
+{ @end $540C6C }
 
 end.

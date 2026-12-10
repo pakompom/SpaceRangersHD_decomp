@@ -11,24 +11,24 @@ type
     CurrentImage: TCBitmapControlEC; // @offset $120
     NormalImage: TCBitmapControlEC; // @offset $124
     ActiveImage: TCBitmapControlEC; // @offset $128
-    constructor Create(Owner: TObjectGI); // @addr $4B3E8C
-    destructor Destroy; override; // @addr $4B3F10
-    procedure Clear; override; // @addr $4B3F5C
-    procedure OnMouseEnter; override; // @addr $4B3F64
-    procedure OnMouseLeave; override; // @addr $4B3F88
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4B3FAC
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4B3FE0
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4B4014
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4B416C
-    procedure Draw(ClipRect: TRect); override; // @addr $4B42A4
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4B4360
+    procedure Clear; override; // @addr $4A45EC
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4A49F0
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4A46A4
+    procedure OnMouseEnter; override; // @addr $4A45F4
+    procedure OnMouseLeave; override; // @addr $4A4618
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A463C
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4A4670
+    procedure Draw(ClipRect: TRect); override; // @addr $4A4934
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4A47FC
+    constructor Create(Owner: TObjectGI); // @addr $4A451C
+    destructor Destroy; override; // @addr $4A45A0
   end;
 
 implementation
 
 uses GR_Main, GI_Main;
 
-{ @routine $4B3E8C TSimpleButtonGI_Create }
+{ @routine $4A451C TSimpleButtonGI_Create }
 constructor TSimpleButtonGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -37,9 +37,9 @@ begin
   ActiveImage := TCBitmapControlEC.Create;
   GlobalCache.ResetControl(ActiveImage);
 end;
-{ @end $4B3E8C }
+{ @end $4A451C }
 
-{ @routine $4B3F10 TSimpleButtonGI_Destroy }
+{ @routine $4A45A0 TSimpleButtonGI_Destroy }
 destructor TSimpleButtonGI.Destroy;
 begin
   NormalImage.Free;
@@ -48,50 +48,50 @@ begin
   ActiveImage := nil;
   inherited Destroy;
 end;
-{ @end $4B3F10 }
+{ @end $4A45A0 }
 
-{ @routine $4B3F5C TSimpleButtonGI_Clear }
+{ @routine $4A45EC TSimpleButtonGI_Clear }
 procedure TSimpleButtonGI.Clear;
 begin
   inherited Clear;
 end;
-{ @end $4B3F5C }
+{ @end $4A45EC }
 
-{ @routine $4B3F64 TSimpleButtonGI_OnMouseEnter }
+{ @routine $4A45F4 TSimpleButtonGI_OnMouseEnter }
 procedure TSimpleButtonGI.OnMouseEnter;
 begin
   inherited OnMouseEnter;
   CurrentImage := ActiveImage;
   Invalidate;
 end;
-{ @end $4B3F64 }
+{ @end $4A45F4 }
 
-{ @routine $4B3F88 TSimpleButtonGI_OnMouseLeave }
+{ @routine $4A4618 TSimpleButtonGI_OnMouseLeave }
 procedure TSimpleButtonGI.OnMouseLeave;
 begin
   inherited OnMouseLeave;
   CurrentImage := NormalImage;
   Invalidate;
 end;
-{ @end $4B3F88 }
+{ @end $4A4618 }
 
-{ @routine $4B3FAC TSimpleButtonGI_ProcessLeftButtonDown }
+{ @routine $4A463C TSimpleButtonGI_ProcessLeftButtonDown }
 procedure TSimpleButtonGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonDown(KeyState, Point);
   DispatchNamedEvent(control_event_button_down, Point.X, Point.Y);
 end;
-{ @end $4B3FAC }
+{ @end $4A463C }
 
-{ @routine $4B3FE0 TSimpleButtonGI_ProcessLeftButtonUp }
+{ @routine $4A4670 TSimpleButtonGI_ProcessLeftButtonUp }
 procedure TSimpleButtonGI.ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonUp(KeyState, Point);
   DispatchNamedEvent(control_event_button_up, Point.X, Point.Y);
 end;
-{ @end $4B3FE0 }
+{ @end $4A4670 }
 
-{ @routine $4B4014 TSimpleButtonGI_LoadFromConfigPath }
+{ @routine $4A46A4 TSimpleButtonGI_LoadFromConfigPath }
 procedure TSimpleButtonGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC; Bitmap: TCBitmapEC;
 begin
@@ -110,9 +110,9 @@ begin
   if Block.CountParams('ImageActive') > 0 then
     ActiveImage.SetCacheKey(Block.GetParam('ImageActive'));
 end;
-{ @end $4B4014 }
+{ @end $4A46A4 }
 
-{ @routine $4B416C TSimpleButtonGI_LoadFromBlock }
+{ @routine $4A47FC TSimpleButtonGI_LoadFromBlock }
 procedure TSimpleButtonGI.LoadFromBlock(Block: TBlockParEC);
 var Bitmap: TCBitmapEC;
 begin
@@ -127,9 +127,9 @@ begin
     ActiveImage.SetCacheKey(Block.GetParam('ImageActive'));
   CurrentImage := NormalImage;
 end;
-{ @end $4B416C }
+{ @end $4A47FC }
 
-{ @routine $4B42A4 TSimpleButtonGI_Draw }
+{ @routine $4A4934 TSimpleButtonGI_Draw }
 procedure TSimpleButtonGI.Draw(ClipRect: TRect);
 var Bitmap: TCBitmapEC;
 begin
@@ -143,14 +143,14 @@ begin
     CurrentImage.Release;
   end;
 end;
-{ @end $4B42A4 }
+{ @end $4A4934 }
 
-{ @routine $4B4360 TSimpleButtonGI_QueueImageLoad }
+{ @routine $4A49F0 TSimpleButtonGI_QueueImageLoad }
 procedure TSimpleButtonGI.QueueImageLoad(PendingLoads: TList);
 begin
   NormalImage.QueueLoadIfMissing(PendingLoads);
   ActiveImage.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $4B4360 }
+{ @end $4A49F0 }
 
 end.

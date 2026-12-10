@@ -23,31 +23,30 @@ type
     MarkerImage: TImageGI; // @offset 0x148
     PositionChangedCallback: TObjectNotifyEventGI; // @offset $150
     RepeatTimer: TCallbackTimerIdGI; // @offset 0x158
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004AF204
-    destructor Destroy; override; // @addr 0x004AF34C
-    procedure SetRange(MinValue, MaxValue: Integer); // @addr 0x004AF418
-    procedure SetPositionInternal(Value: Integer); // @addr 0x004AF484 @note "Clamps without invoking PositionChangedCallback."
-    procedure SetPosition(Value: Integer); reintroduce; // @addr 0x004AF4D4 @note "Notifies only while Active and when the requested value differs from the previous position."
-    procedure UpdateLayout; // @addr 0x004AF53C
-    procedure AutoRepeat(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004AF7C0
-    procedure DecreasePressed(Sender: TObjectGI); // @addr 0x004AF82C
-    procedure IncreasePressed(Sender: TObjectGI); // @addr 0x004AF880
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr 0x004AF8D4
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr 0x004AFA14
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr 0x004AFB88
-    procedure OnMouseEnter; override; // @addr 0x004AFA04
-    procedure OnMouseLeave; override; // @addr 0x004AFA0C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004AFBC4
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004AFBF0
-    procedure LoadCountBarProperties(Block: TBlockParEC); // @addr 0x004AFC0C
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004A0254
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr 0x0049FF64
+    procedure OnMouseEnter; override; // @addr 0x004A0094
+    procedure OnMouseLeave; override; // @addr 0x004A009C
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr 0x004A00A4
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr 0x004A0218
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004A0280
+    constructor Create(Owner: TObjectGI); // @addr 0x0049F894
+    destructor Destroy; override; // @addr 0x0049F9DC
+    procedure SetRange(MinValue: Integer; MaxValue: Integer); // @addr 0x0049FAA8
+    procedure SetPositionInternal(Value: Integer); // @addr 0x0049FB14 @note "Clamps without invoking PositionChangedCallback."
+    procedure SetPosition(Value: Integer); // @addr 0x0049FB64 @note "Notifies only while Active and when the requested value differs from the previous position."
+    procedure UpdateLayout; // @addr 0x0049FBCC
+    procedure AutoRepeat(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0049FE50
+    procedure DecreasePressed(Sender: TObjectGI); // @addr 0x0049FEBC
+    procedure IncreasePressed(Sender: TObjectGI); // @addr 0x0049FF10
+    procedure LoadCountBarProperties(Block: TBlockParEC); // @addr 0x004A029C
   end;
 
 implementation
 
-uses Classes, EC_Struct, GI_Main;
+uses GR_Main, Classes, EC_Struct, GI_Main;
 
-{ @routine $4AF204 TCountBarGI_Create }
+{ @routine $49F894 TCountBarGI_Create }
 constructor TCountBarGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -70,9 +69,9 @@ begin
   BeforeThumbImage.KindY := image_y_tile_top;
   ThumbButton.SetKind(button_toggle);
 end;
-{ @end $4AF204 }
+{ @end $49F894 }
 
-{ @routine $4AF34C TCountBarGI_Destroy }
+{ @routine $49F9DC TCountBarGI_Destroy }
 destructor TCountBarGI.Destroy;
 begin
   if DecreaseButton <> nil then
@@ -112,9 +111,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4AF34C }
+{ @end $49F9DC }
 
-{ @routine $4AF418 TCountBarGI_SetRange }
+{ @routine $49FAA8 TCountBarGI_SetRange }
 procedure TCountBarGI.SetRange(MinValue, MaxValue: Integer);
 begin
   if (Maximum <> MaxValue) or (Minimum <> MinValue) then
@@ -131,9 +130,9 @@ begin
     end;
   end;
 end;
-{ @end $4AF418 }
+{ @end $49FAA8 }
 
-{ @routine $4AF484 TCountBarGI_SetPositionInternal }
+{ @routine $49FB14 TCountBarGI_SetPositionInternal }
 procedure TCountBarGI.SetPositionInternal(Value: Integer);
 begin
   if Position = Value then Exit;
@@ -144,9 +143,9 @@ begin
   UpdateLayout;
   Invalidate;
 end;
-{ @end $4AF484 }
+{ @end $49FB14 }
 
-{ @routine $4AF4D4 TCountBarGI_SetPosition }
+{ @routine $49FB64 TCountBarGI_SetPosition }
 procedure TCountBarGI.SetPosition(Value: Integer);
 begin
   if Position = Value then Exit;
@@ -158,9 +157,9 @@ begin
   Invalidate;
   if Assigned(PositionChangedCallback) then PositionChangedCallback(Self);
 end;
-{ @end $4AF4D4 }
+{ @end $49FB64 }
 
-{ @routine $4AF53C TCountBarGI_UpdateLayout }
+{ @routine $49FBCC TCountBarGI_UpdateLayout }
 procedure TCountBarGI.UpdateLayout;
 var
   TrackWidth, ThumbLeft, ThumbRight: Integer;
@@ -190,9 +189,9 @@ begin
   if DecreaseButton.Kind = button_push_can_disable then DecreaseButton.SetDisabled(Position <= Minimum);
   if IncreaseButton.Kind = button_push_can_disable then IncreaseButton.SetDisabled(Position >= Maximum);
 end;
-{ @end $4AF53C }
+{ @end $49FBCC }
 
-{ @routine $4AF7C0 TCountBarGI_AutoRepeat }
+{ @routine $49FE50 TCountBarGI_AutoRepeat }
 procedure TCountBarGI.AutoRepeat(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if DecreaseButton.Down then SetPosition(Position - Step)
@@ -204,9 +203,9 @@ begin
     RepeatTimer := 0;
   end;
 end;
-{ @end $4AF7C0 }
+{ @end $49FE50 }
 
-{ @routine $4AF82C TCountBarGI_DecreasePressed }
+{ @routine $49FEBC TCountBarGI_DecreasePressed }
 procedure TCountBarGI.DecreasePressed(Sender: TObjectGI);
 begin
   SetPosition(Position - Step);
@@ -217,9 +216,9 @@ begin
   end;
   RepeatTimer := MessageLoop.ScheduleCallbackTimer(300, 50, AutoRepeat);
 end;
-{ @end $4AF82C }
+{ @end $49FEBC }
 
-{ @routine $4AF880 TCountBarGI_IncreasePressed }
+{ @routine $49FF10 TCountBarGI_IncreasePressed }
 procedure TCountBarGI.IncreasePressed(Sender: TObjectGI);
 begin
   SetPosition(Position + Step);
@@ -230,9 +229,9 @@ begin
   end;
   RepeatTimer := MessageLoop.ScheduleCallbackTimer(300, 50, AutoRepeat);
 end;
-{ @end $4AF880 }
+{ @end $49FF10 }
 
-{ @routine $4AF8D4 TCountBarGI_ProcessMouseMove }
+{ @routine $49FF64 TCountBarGI_ProcessMouseMove }
 procedure TCountBarGI.ProcessMouseMove(KeyState: Cardinal; Point: TPoint);
 var TrackStart, TrackEnd: Integer;
 begin
@@ -245,23 +244,23 @@ begin
   if Maximum - Minimum = 0 then SetPosition(Minimum)
   else SetPosition(Integer(Round((Point.X - TrackStart) / (TrackEnd - TrackStart) * (Maximum - Minimum))) + Minimum);
 end;
-{ @end $4AF8D4 }
+{ @end $49FF64 }
 
-{ @routine $4AFA04 TCountBarGI_OnMouseEnter }
+{ @routine $4A0094 TCountBarGI_OnMouseEnter }
 procedure TCountBarGI.OnMouseEnter;
 begin
   inherited OnMouseEnter;
 end;
-{ @end $4AFA04 }
+{ @end $4A0094 }
 
-{ @routine $4AFA0C TCountBarGI_OnMouseLeave }
+{ @routine $4A009C TCountBarGI_OnMouseLeave }
 procedure TCountBarGI.OnMouseLeave;
 begin
   inherited OnMouseLeave;
 end;
-{ @end $4AFA0C }
+{ @end $4A009C }
 
-{ @routine $4AFA14 TCountBarGI_ProcessLeftButtonDown }
+{ @routine $4A00A4 TCountBarGI_ProcessLeftButtonDown }
 procedure TCountBarGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 var TrackStart, TrackEnd: Integer;
 begin
@@ -280,34 +279,34 @@ begin
     ThumbButton.SetDown(True);
   end;
 end;
-{ @end $4AFA14 }
+{ @end $4A00A4 }
 
-{ @routine $4AFB88 TCountBarGI_ProcessLeftButtonUp }
+{ @routine $4A0218 TCountBarGI_ProcessLeftButtonUp }
 procedure TCountBarGI.ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonUp(KeyState, Point);
   ThumbButton.SetDown(False);
   if MessageLoop.FocusedControl = Self then MessageLoop.SetFocusedControl(nil);
 end;
-{ @end $4AFB88 }
+{ @end $4A0218 }
 
-{ @routine $4AFBC4 TCountBarGI_LoadFromConfigPath }
+{ @routine $4A0254 TCountBarGI_LoadFromConfigPath }
 procedure TCountBarGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadCountBarProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4AFBC4 }
+{ @end $4A0254 }
 
-{ @routine $4AFBF0 TCountBarGI_LoadFromBlock }
+{ @routine $4A0280 TCountBarGI_LoadFromBlock }
 procedure TCountBarGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadCountBarProperties(Block);
 end;
-{ @end $4AFBF0 }
+{ @end $4A0280 }
 
-{ @routine $4AFC0C TCountBarGI_LoadCountBarProperties }
+{ @routine $4A029C TCountBarGI_LoadCountBarProperties }
 procedure TCountBarGI.LoadCountBarProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('ImageDecNormal') > 0 then DecreaseButton.SetImageNormalPath(Block.GetParam('ImageDecNormal'));
@@ -324,6 +323,6 @@ begin
   if Block.CountParams('ImageTrackUp') > 0 then MarkerImage.ImageSourcePath := Block.GetParam('ImageTrackUp');
   UpdateLayout;
 end;
-{ @end $4AFC0C }
+{ @end $4A029C }
 
 end.

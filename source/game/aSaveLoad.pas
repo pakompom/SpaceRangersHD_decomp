@@ -14,47 +14,43 @@ type
     GameStateBuffer: TBufEC; // @offset 0x3C
     FilmBuffer: TBufEC; // @offset 0x40
 
-    procedure Execute; override; // @addr 0x005E51C4 @note "Owns and frees all five buffers. Writes Save.tmp before replacing the destination; shares SaveLoadLock with the loader."
-    procedure QueueSave(AFileName: WideString; Header, Preview, SecondaryPreview, GameState, Films: TBufEC); // @addr 0x005E5840 @note "Waits for the preceding job, then takes ownership of all five buffers."
+    procedure Execute; override; // @addr 0x005D586C @note "Owns and frees all five buffers. Writes Save.tmp before replacing the destination; shares SaveLoadLock with the loader."
+    procedure QueueSave(AFileName: WideString; Header: TBufEC; Preview: TBufEC; SecondaryPreview: TBufEC; GameState: TBufEC; Films: TBufEC); // @addr 0x005D5EE8 @note "Waits for the preceding job, then takes ownership of all five buffers."
   end;
 
+var
+  MemorySnapshotBuffer: TBufEC = nil; // @addr 0x0080F5E4
+  SaveLoadLock: TCriticalSection = nil; // @addr 0x0080F5E8
+  SaveWriter: TSaver = nil; // @addr 0x0080F5EC
+  MemorySnapshotXorSeed: Integer; // @addr 0x0081B7BC
+  MemorySnapshotGalaxyToken: Cardinal; // @addr 0x0081B7C0 @note "Detached galaxy address plus 0x17557455, modulo 2^32."
+// Disk header: eight NUL-terminated UTF-16 strings: RSG, v<version>,
+// description, turn, money, pilot name, race/emblem name, EZ.
+// Each preview has a four-byte byte count. The trailing film block runs to EOF.
+function SaveGameToFile(FileName: WideString; Description: WideString): Boolean; // @addr 0x005D5F74 @note "Queues the write; true does not mean the background writer has finished."
+procedure LoadGameFromSaveBuffer(Buffer: TBufEC); // @addr 0x005D66A0 @note "Requires an existing galaxy object and a decoded buffer positioned at the player-hold section."
+function LoadGameFromFile(FileName: WideString): Boolean; // @addr 0x005D6754 @note "Replaces the current galaxy."
+procedure SaveGameToMemorySnapshot; // @addr 0x005D6F4C @note "Requires a live galaxy/player and no outstanding snapshot. Obfuscates and detaches the live galaxy until restoration; does not increment the persistent save count."
+procedure RestoreGameFromMemorySnapshot; // @addr 0x005D7244 @note "Consumes the snapshot, destroys the detached galaxy and rebuilds it. Preserves the persistent load count and restores UI references by object ID."
+procedure InitializeSaveWriter; // @addr 0x005D7B00
+procedure FinalizeSaveWriter; // @addr 0x005D7B14 @note "Waits for a pending write before freeing the worker."
+
+{$IFDEF DECOMP_METADATA}
+type
   // Immediately precedes the encrypted game-state payload, after both previews.
   TSaveStateEnvelope = packed record // @size 0x0C
     CompressedCrc32: Cardinal; // @offset 0x00
     XorSeed: Integer; // @offset 0x04
     PayloadSize: Integer; // @offset 0x08
   end;
-
-// Disk header: eight NUL-terminated UTF-16 strings: RSG, v<version>,
-// description, turn, money, pilot name, race/emblem name, EZ.
-// Each preview has a four-byte byte count. The trailing film block runs to EOF.
-
-function SaveGameToFile(FileName, Description: WideString): Boolean; // @addr 0x005E58CC @note "Queues the write; true does not mean the background writer has finished."
-function LoadGameFromFile(FileName: WideString): Boolean; // @addr 0x005E60AC @note "Replaces the current galaxy."
-procedure LoadGameFromSaveBuffer(Buffer: TBufEC); // @addr 0x005E5FF8 @note "Requires an existing galaxy object and a decoded buffer positioned at the player-hold section."
-procedure SaveGameToMemorySnapshot; // @addr 0x005E68A4 @note "Requires a live galaxy/player and no outstanding snapshot. Obfuscates and detaches the live galaxy until restoration; does not increment the persistent save count."
-procedure RestoreGameFromMemorySnapshot; // @addr 0x005E6B9C @note "Consumes the snapshot, destroys the detached galaxy and rebuilds it. Preserves the persistent load count and restores UI references by object ID."
-procedure InitializeSaveWriter; // @addr 0x005E7458
-procedure FinalizeSaveWriter; // @addr 0x005E746C @note "Waits for a pending write before freeing the worker."
-
-var
-  MemorySnapshotBuffer: TBufEC = nil; // @addr 0x0080F614
-  SaveLoadLock: TCriticalSection = nil; // @addr 0x0080F618
-  SaveWriter: TSaver = nil; // @addr 0x0080F61C
-  MemorySnapshotXorSeed: Integer; // @addr 0x0081B80C
-  MemorySnapshotGalaxyToken: Cardinal; // @addr 0x0081B810 @note "Detached galaxy address plus 0x17557455, modulo 2^32."
+{$ENDIF}
 
 implementation
 
 
-uses aGalaxyStruct, aKling, Windows, SysUtils, EC_File, EC_Str, EC_BlockPar, aGalaxy, aConst,
-  aPlayer, GR_Main, Globals, GlobalsV, fSaveManager, fShip2, fStarMap, fFilmFile, GI_Main, GI_MessageBox,
-  EC_Struct, Types, aShip, aRuins, GI_MessageLoop, fGov, fEquipmentShop,
-  fCount2, fRating2, fJournal, fSelectFace, fScaner, fGalaxy2, fGameMenu,
-  fRewards, fChameleon, fTalk, ab_MainForm, fLoad, fGameLoad, fHangar,
-  fPlanet, fPlanetNO, fPlanetQuest, fGoodsShop2, fRuinsTalk, fInfo, fJump;
+uses aMyFunction, aPlanet, aGalaxyStruct, aKling, Windows, SysUtils, EC_File, EC_Str, EC_BlockPar, aGalaxy, aConst, aPlayer, GR_Main, Globals, GlobalsV, fSaveManager, fShip2, fStarMap, fFilmFile, GI_Main, GI_MessageBox, EC_Struct, Types, aShip, aRuins, GI_MessageLoop, fGov, fEquipmentShop, fCount2, fRating2, fJournal, fSelectFace, fScaner, fGalaxy2, fGameMenu, fRewards, fChameleon, fTalk, ab_MainForm, fLoad, fGameLoad, fHangar, fPlanet, fPlanetNO, fPlanetQuest, fGoodsShop2, fRuinsTalk, fInfo, fJump;
 
-{ @routine $5E51C4 TSaver_Execute }
+{ @routine $5D586C TSaver_Execute }
 procedure TSaver.Execute;
 var
   F: TFileEC;
@@ -132,9 +128,9 @@ begin
   FilmBuffer := nil;
   SaveLoadLock.Leave;
 end;
-{ @end $5E51C4 }
+{ @end $5D586C }
 
-{ @routine $5E5840 TSaver_QueueSave }
+{ @routine $5D5EE8 TSaver_QueueSave }
 procedure TSaver.QueueSave(AFileName: WideString; Header, Preview, SecondaryPreview, GameState, Films: TBufEC);
 begin
   if IsRunning then WaitForIdle(INFINITE);
@@ -146,9 +142,9 @@ begin
   FilmBuffer := Films;
   Start;
 end;
-{ @end $5E5840 }
+{ @end $5D5EE8 }
 
-{ @routine $5E58CC SaveGameToFile }
+{ @routine $5D5F74 SaveGameToFile }
 function SaveGameToFile(FileName, Description: WideString): Boolean;
 var Header, Preview, SecondaryPreview, GameState, Films, FilmEntry: TBufEC;
   Size, I, Count: Integer; Message: TMessagePlayer; Entry: TPlayerHoldUnit;
@@ -243,9 +239,9 @@ begin
     if Result = True then FreeSavePreviewBuffers;
   end;
 end;
-{ @end $5E58CC }
+{ @end $5D5F74 }
 
-{ @routine $5E5FF8 LoadGameFromSaveBuffer }
+{ @routine $5D66A0 LoadGameFromSaveBuffer }
 procedure LoadGameFromSaveBuffer(Buffer: TBufEC);
 var I, Count: Integer; Entry: TPlayerHoldUnit; LoadingGalaxy: TGalaxy;
 begin
@@ -268,9 +264,9 @@ begin
   end;
   Galaxy.RunConfigOnLoadHandlers;
 end;
-{ @end $5E5FF8 }
+{ @end $5D66A0 }
 
-{ @routine $5E60AC LoadGameFromFile }
+{ @routine $5D6754 LoadGameFromFile }
 function LoadGameFromFile(FileName: WideString): Boolean;
 var
   F: TFileEC;
@@ -392,9 +388,9 @@ begin
   if F <> nil then F.Free;
   SaveLoadLock.Leave;
 end;
-{ @end $5E60AC }
+{ @end $5D6754 }
 
-{ @routine $5E68A4 SaveGameToMemorySnapshot }
+{ @routine $5D6F4C SaveGameToMemorySnapshot }
 procedure SaveGameToMemorySnapshot;
 var I, Count: Integer; Message: TMessagePlayer; Entry: TPlayerHoldUnit; Loop: TMessageLoopGI;
 begin
@@ -448,9 +444,9 @@ begin
   TerronShip := nil;
   MemorySnapshotActive := True;
 end;
-{ @end $5E68A4 }
+{ @end $5D6F4C }
 
-{ @routine $5E6B9C RestoreGameFromMemorySnapshot }
+{ @routine $5D7244 RestoreGameFromMemorySnapshot }
 procedure RestoreGameFromMemorySnapshot;
 var ReopenScreen: Boolean; I, Count: Integer; Entry: TPlayerHoldUnit; Message: TMessagePlayer; Loop: TMessageLoopGI;
 begin
@@ -588,14 +584,14 @@ begin
   MemorySnapshotActive := False;
   Galaxy.RunConfigOnLoadHandlers;
 end;
-{ @end $5E6B9C }
+{ @end $5D7244 }
 
-{ @routine $5E7458 InitializeSaveWriter }
+{ @routine $5D7B00 InitializeSaveWriter }
 procedure InitializeSaveWriter;
 begin SaveWriter := TSaver.Create; end;
-{ @end $5E7458 }
+{ @end $5D7B00 }
 
-{ @routine $5E746C FinalizeSaveWriter }
+{ @routine $5D7B14 FinalizeSaveWriter }
 procedure FinalizeSaveWriter;
 begin
   if SaveWriter <> nil then begin
@@ -604,6 +600,6 @@ begin
     SaveWriter := nil;
   end;
 end;
-{ @end $5E746C }
+{ @end $5D7B14 }
 
 end.

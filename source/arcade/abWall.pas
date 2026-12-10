@@ -12,29 +12,28 @@ type
     WorldImage: PabWorldImage; // @offset $D4
     DirectionFrameCount: Integer; // @offset $D8
     StopPoint: PabStopPoint; // @offset $DC
-    constructor Create; // @addr $556CB0
-    destructor Destroy; override; // @addr $556D18
-    procedure BindZone(Value: PabZone); // @addr $556D54
-    procedure AttachVisual; // @addr $556EDC @note "Empty in this native version; called after arena wall setup."
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $556EE0
-    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $556EE4
-    procedure UpdateState; override; // @addr $556FBC
-    procedure Advance; override; // @addr $556FC4
-    procedure UpdateVisuals; override; // @addr $557038
+    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $547574
+    procedure UpdateState; override; // @addr $54764C
+    procedure Advance; override; // @addr $547654
+    procedure UpdateVisuals; override; // @addr $5476C8
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $547570
+    constructor Create; // @addr $547340
+    destructor Destroy; override; // @addr $5473A8
+    procedure BindZone(Value: PabZone); // @addr $5473E4
+    procedure AttachVisual; // @addr $54756C @note "Empty in this native version; called after arena wall setup."
   end;
 
-function ab_Wall_FindZone(Zone: PabZone): TabWall; // @addr $557164
-procedure ab_Wall_BuildBarrierImages; // @addr $5571FC
-
 var
-  BarrierColor: Cardinal = $30FFAC00; // @addr $80E9A0
-  BarrierHaloColors: array[0..1] of Cardinal = ($40FFDB00, $20FFAC00); // @addr $80E9A4
+  BarrierColor: Cardinal = $30FFAC00; // @addr $80E970
+  BarrierHaloColors: array[0..1] of Cardinal = ($40FFDB00, $20FFAC00); // @addr $80E974
+function ab_Wall_FindZone(Zone: PabZone): TabWall; // @addr $5477F4
+procedure ab_Wall_BuildBarrierImages; // @addr $54788C
 
 implementation
 
-uses Math, EC_Str, EC_Struct, GI_Tail, ab_Global, GR_Main;
+uses aMyFunction, Math, EC_Str, EC_Struct, GI_Tail, ab_Global, GR_Main;
 
-{ @routine $556CB0 TabWall_Create }
+{ @routine $547340 TabWall_Create }
 constructor TabWall.Create;
 begin
   inherited Create;
@@ -44,9 +43,9 @@ begin
   MaxHealth := 200;
   WallCollisionEnabled := True;
 end;
-{ @end $556CB0 }
+{ @end $547340 }
 
-{ @routine $556D18 TabWall_Destroy }
+{ @routine $5473A8 TabWall_Destroy }
 destructor TabWall.Destroy;
 begin
   if WorldImage <> nil then
@@ -56,9 +55,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $556D18 }
+{ @end $5473A8 }
 
-{ @routine $556D54 TabWall_BindZone }
+{ @routine $5473E4 TabWall_BindZone }
 procedure TabWall.BindZone(Value: PabZone);
 begin
   Zone := Value;
@@ -78,21 +77,21 @@ begin
   CollisionRadius := 11;
   ZoneRadius := Value.Radius;
 end;
-{ @end $556D54 }
+{ @end $5473E4 }
 
-{ @routine $556EDC TabWall_AttachVisual }
+{ @routine $54756C TabWall_AttachVisual }
 procedure TabWall.AttachVisual;
 begin
 end;
-{ @end $556EDC }
+{ @end $54756C }
 
-{ @routine $556EE0 TabWall_QueueImageLoad }
+{ @routine $547570 TabWall_QueueImageLoad }
 procedure TabWall.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
 end;
-{ @end $556EE0 }
+{ @end $547570 }
 
-{ @routine $556EE4 TabWall_ApplyDamage }
+{ @routine $547574 TabWall_ApplyDamage }
 procedure TabWall.ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean);
 var
   Line, Next, Auxiliary: PabStopLine;
@@ -129,16 +128,16 @@ begin
     Zone.GravityStrength := 0;
   end;
 end;
-{ @end $556EE4 }
+{ @end $547574 }
 
-{ @routine $556FBC TabWall_UpdateState }
+{ @routine $54764C TabWall_UpdateState }
 procedure TabWall.UpdateState;
 begin
   inherited UpdateState;
 end;
-{ @end $556FBC }
+{ @end $54764C }
 
-{ @routine $556FC4 TabWall_Advance }
+{ @routine $547654 TabWall_Advance }
 procedure TabWall.Advance;
 begin
   if Health = 0 then
@@ -154,9 +153,9 @@ begin
   else if WorldImage <> nil then
     ab_WorldImage_SetPosition(WorldImage, GetWorldPosition);
 end;
-{ @end $556FC4 }
+{ @end $547654 }
 
-{ @routine $557038 TabWall_UpdateVisuals }
+{ @routine $5476C8 TabWall_UpdateVisuals }
 procedure TabWall.UpdateVisuals;
 var
   Frame: Integer;
@@ -174,9 +173,9 @@ begin
   Inc(Frame, Round((WorldImage.Image.GaiImageControl.SequenceFrameCount / DirectionFrameCount - 1) * Value) * DirectionFrameCount);
   WorldImage.Image.GaiImageControl.SetSequenceFrame(Frame);
 end;
-{ @end $557038 }
+{ @end $5476C8 }
 
-{ @routine $557164 ab_Wall_FindZone }
+{ @routine $5477F4 ab_Wall_FindZone }
 function ab_Wall_FindZone(Zone: PabZone): TabWall;
 var
   Obj: TabObject;
@@ -193,17 +192,17 @@ begin
   end;
   Result := nil;
 end;
-{ @end $557164 }
+{ @end $5477F4 }
 
-{ @routine $5571FC ab_Wall_BuildBarrierImages }
+{ @routine $54788C ab_Wall_BuildBarrierImages }
 procedure ab_Wall_BuildBarrierImages;
 var
   Line, ImageLine: PabStopLine;
   First, Last: PabStopPoint;
   Index: Integer;
 
-  // @nested $5571B0 FindStopPoint
-  function FindStopPoint(Point: PabStopPoint): TabWall; // @addr $5571B0 @calls "0x0055722A,0x0055723D"
+  // @nested $547840 FindStopPoint
+  function FindStopPoint(Point: PabStopPoint): TabWall; // @addr $547840 @calls "0x005478BA,0x005478CD"
   var
     Obj: TabObject;
   begin
@@ -261,6 +260,6 @@ begin
     Line := Line.Next;
   end;
 end;
-{ @end $5571FC }
+{ @end $54788C }
 
 end.

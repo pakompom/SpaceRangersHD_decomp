@@ -5,22 +5,18 @@ unit NoSteamAchievemens;
 interface
 
 uses SimpleSteamApi, EC_BlockPar;
-
-procedure GetLocalAchievementData(Key: WideString; Data: PAchievementData); // @addr $4D6C00 Fills caller-owned strings/counters for a registered local achievement.
-
-procedure LoadLocalAchievements; // @addr $4D6260 @note "Reads achievements.dat, expands zlib, decodes its payload and verifies the additive checksum. Unknown keys do not consume their value fields in the native reader."
-
-function UnlockLocalAchievement(Block: TBlockParEC): Boolean; // @addr $4D68C4 Returns true even if already unlocked; absent timestamps allow a fresh unlock.
-function IncreaseLocalAchievementProgress(Block: TBlockParEC; Amount: Integer): Boolean; // @addr $4D69DC Positive increments only; clamps to MaxValue and saves accepted changes.
-
-procedure SaveLocalAchievements; // @addr $4D65C8 Writes the native checksummed, encoded and compressed achievements.dat format.
-procedure NotifyLocalAchievement(Block: TBlockParEC); // @addr $4D6080 Queues the localized achievement toast when its controller exists.
+procedure NotifyLocalAchievement(Block: TBlockParEC); // @addr $4C6710 Queues the localized achievement toast when its controller exists.
+procedure LoadLocalAchievements; // @addr $4C68F0 @note "Reads achievements.dat, expands zlib, decodes its payload and verifies the additive checksum. Unknown keys do not consume their value fields in the native reader."
+procedure SaveLocalAchievements; // @addr $4C6C58 Writes the native checksummed, encoded and compressed achievements.dat format.
+function UnlockLocalAchievement(Block: TBlockParEC): Boolean; // @addr $4C6F54 Returns true even if already unlocked; absent timestamps allow a fresh unlock.
+function IncreaseLocalAchievementProgress(Block: TBlockParEC; Amount: Integer): Boolean; // @addr $4C706C Positive increments only; clamps to MaxValue and saves accepted changes.
+procedure GetLocalAchievementData(Key: WideString; Data: PAchievementData); // @addr $4C7290 Fills caller-owned strings/counters for a registered local achievement.
 
 implementation
 
-uses aMyFunction, SysUtils, EC_Buf, GR_Main, GI_MessageLoop, Achievements, EC_File, DateUtils, Math, GlobalsV, aConst;
+uses GI_Main, PopUp, aMyFunction, SysUtils, EC_Buf, GR_Main, GI_MessageLoop, Achievements, EC_File, DateUtils, Math, GlobalsV, aConst;
 
-{ @routine $4D6080 NotifyLocalAchievement }
+{ @routine $4C6710 NotifyLocalAchievement }
 procedure NotifyLocalAchievement(Block: TBlockParEC);
 var Text, ImagePath: WideString;
 begin
@@ -32,9 +28,9 @@ begin
   ImagePath := 'GI,Bm.FormAchievements.Img.' + Block.Params['Id'];
   PopupController.QueueNotification(Text, ImagePath);
 end;
-{ @end $4D6080 }
+{ @end $4C6710 }
 
-{ @routine $4D6260 LoadLocalAchievements }
+{ @routine $4C68F0 LoadLocalAchievements }
 procedure LoadLocalAchievements;
 var
   Index, Size, Count: Integer;
@@ -91,9 +87,9 @@ begin
     Buffer.Free;
   end;
 end;
-{ @end $4D6260 }
+{ @end $4C68F0 }
 
-{ @routine $4D65C8 SaveLocalAchievements }
+{ @routine $4C6C58 SaveLocalAchievements }
 procedure SaveLocalAchievements;
 var
   Buffer: TBufEC;
@@ -147,9 +143,9 @@ begin
   FileHandle.Free;
   Buffer.Free;
 end;
-{ @end $4D65C8 }
+{ @end $4C6C58 }
 
-{ @routine $4D68C4 UnlockLocalAchievement }
+{ @routine $4C6F54 UnlockLocalAchievement }
 function UnlockLocalAchievement(Block: TBlockParEC): Boolean;
 begin
   Result := True;
@@ -159,9 +155,9 @@ begin
   NotifyLocalAchievement(Block);
   SaveLocalAchievements;
 end;
-{ @end $4D68C4 }
+{ @end $4C6F54 }
 
-{ @routine $4D69DC IncreaseLocalAchievementProgress }
+{ @routine $4C706C IncreaseLocalAchievementProgress }
 function IncreaseLocalAchievementProgress(Block: TBlockParEC; Amount: Integer): Boolean;
 var OldValue, NewValue, MaxValue: Integer;
 begin
@@ -184,9 +180,9 @@ begin
   end;
   SaveLocalAchievements;
 end;
-{ @end $4D69DC }
+{ @end $4C706C }
 
-{ @routine $4D6C00 GetLocalAchievementData }
+{ @routine $4C7290 GetLocalAchievementData }
 procedure GetLocalAchievementData(Key: WideString; Data: PAchievementData);
 var Block: TBlockParEC;
 begin
@@ -202,6 +198,6 @@ begin
   Data.IconPath^ := 'null';
   Data.Date := StrToInt64(Block.Params['Date']);
 end;
-{ @end $4D6C00 }
+{ @end $4C7290 }
 
 end.

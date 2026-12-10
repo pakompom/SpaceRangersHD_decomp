@@ -13,39 +13,38 @@ type
     Angle: Single; // @offset $58 Radians, zero points upward.
     Animation: TgaiGI; // @offset $5C
     MoveTimer: PSpaceTimerSE; // @offset $60
-
-    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $77DE90
-    destructor Destroy; override; // @addr $77DF18
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $77DF40
-    procedure DetachFromSpace; override; // @addr $77E040
-    procedure SetPosition(APosition: TPointF); override; // @addr $77E080
-    function IsNearView(Point: TPointF): Boolean; // @addr $77E0C4
-    procedure PlaceRandomly; // @addr $77E164
-    procedure RestartOutsideView; // @addr $77E1DC
-    procedure AdvanceMotion(Timer: PSpaceTimerSE; UserData: Integer); // @addr $77E368
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $77E42C
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $77E550
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $76E7E0
+    procedure DetachFromSpace; override; // @addr $76E8E0
+    procedure SetPosition(APosition: TPointF); override; // @addr $76E920
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $76ECCC
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $76EDF0
+    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $76E730
+    destructor Destroy; override; // @addr $76E7B8
+    function IsNearView(Point: TPointF): Boolean; // @addr $76E964
+    procedure PlaceRandomly; // @addr $76EA04
+    procedure RestartOutsideView; // @addr $76EA7C
+    procedure AdvanceMotion(Timer: PSpaceTimerSE; UserData: Integer); // @addr $76EC08
   end;
 
 implementation
 
-uses Math, GlobalsV, GR_Main, GI_Main, EC_Str, aMyFunction, SE_Process;
+uses Globals, Math, GlobalsV, GR_Main, GI_Main, EC_Str, aMyFunction, SE_Process;
 
-{ @routine $77DE90 TMeteoriteSE_Create }
+{ @routine $76E730 TMeteoriteSE_Create }
 constructor TMeteoriteSE.Create(GraphKey: WideString; UnusedPosition: TPoint);
 begin
   inherited Create(GraphKey, UnusedPosition);
 end;
-{ @end $77DE90 }
+{ @end $76E730 }
 
-{ @routine $77DF18 TMeteoriteSE_Destroy }
+{ @routine $76E7B8 TMeteoriteSE_Destroy }
 destructor TMeteoriteSE.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $77DF18 }
+{ @end $76E7B8 }
 
-{ @routine $77DF40 TMeteoriteSE_AttachToSpace }
+{ @routine $76E7E0 TMeteoriteSE_AttachToSpace }
 procedure TMeteoriteSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if IsAttachedToSpace then Exit;
@@ -65,9 +64,9 @@ begin
   PlaceRandomly;
   MoveTimer := Space.CreateTimer(TimerInterval, TimerInterval, AdvanceMotion, 0);
 end;
-{ @end $77DF40 }
+{ @end $76E7E0 }
 
-{ @routine $77E040 TMeteoriteSE_DetachFromSpace }
+{ @routine $76E8E0 TMeteoriteSE_DetachFromSpace }
 procedure TMeteoriteSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -83,17 +82,17 @@ begin
   end;
   inherited DetachFromSpace;
 end;
-{ @end $77E040 }
+{ @end $76E8E0 }
 
-{ @routine $77E080 TMeteoriteSE_SetPosition }
+{ @routine $76E920 TMeteoriteSE_SetPosition }
 procedure TMeteoriteSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
   if IsAttachedToSpace then Animation.Pos := TruncatePointF(APosition);
 end;
-{ @end $77E080 }
+{ @end $76E920 }
 
-{ @routine $77E0C4 TMeteoriteSE_IsNearView }
+{ @routine $76E964 TMeteoriteSE_IsNearView }
 function TMeteoriteSE.IsNearView(Point: TPointF): Boolean;
 var Width, Height: Single;
 begin
@@ -104,9 +103,9 @@ begin
     (SpaceViewPosition.Y - Height < Point.Y) and
     (SpaceViewPosition.Y + Height > Point.Y);
 end;
-{ @end $77E0C4 }
+{ @end $76E964 }
 
-{ @routine $77E164 TMeteoriteSE_PlaceRandomly }
+{ @routine $76EA04 TMeteoriteSE_PlaceRandomly }
 procedure TMeteoriteSE.PlaceRandomly;
 var
   Radius: Single;
@@ -117,9 +116,9 @@ begin
   Bound := Round(Radius);
   Pos := MakePointF(RandomIntRange(-Bound, Bound), RandomIntRange(-Bound, Bound));
 end;
-{ @end $77E164 }
+{ @end $76EA04 }
 
-{ @routine $77E1DC TMeteoriteSE_RestartOutsideView }
+{ @routine $76EA7C TMeteoriteSE_RestartOutsideView }
 procedure TMeteoriteSE.RestartOutsideView;
 var
   Radius: Single;
@@ -141,9 +140,9 @@ begin
   end;
   Pos := Intersection;
 end;
-{ @end $77E1DC }
+{ @end $76EA7C }
 
-{ @routine $77E368 TMeteoriteSE_AdvanceMotion }
+{ @routine $76EC08 TMeteoriteSE_AdvanceMotion }
 procedure TMeteoriteSE.AdvanceMotion(Timer: PSpaceTimerSE; UserData: Integer);
 var Limit: Single;
 begin
@@ -152,9 +151,9 @@ begin
   if ((-Limit > Position.X) or (Position.X > Limit) or (-Limit > Position.Y) or (Position.Y > Limit)) and
     not IsNearView(Position) then RestartOutsideView;
 end;
-{ @end $77E368 }
+{ @end $76EC08 }
 
-{ @routine $77E42C TMeteoriteSE_LoadTemplate }
+{ @routine $76ECCC TMeteoriteSE_LoadTemplate }
 procedure TMeteoriteSE.LoadTemplate(Block: TBlockParEC);
 var Range: TPointF;
 begin
@@ -165,13 +164,13 @@ begin
   Speed := RandomFloatRange(Range.X, Range.Y);
   Angle := HeadingDegreesToRadians(ExtractDecimalToSingleW(Block.GetParam('Angle')));
 end;
-{ @end $77E42C }
+{ @end $76ECCC }
 
-{ @routine $77E550 TMeteoriteSE_ApplyConfig }
+{ @routine $76EDF0 TMeteoriteSE_ApplyConfig }
 procedure TMeteoriteSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
 end;
-{ @end $77E550 }
+{ @end $76EDF0 }
 
 end.

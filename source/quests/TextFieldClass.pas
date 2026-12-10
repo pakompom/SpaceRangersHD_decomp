@@ -9,22 +9,22 @@ type
   public
     Text: WideString; // @offset 0x04
 
-    procedure ClearText; // @addr 0x004DA218
-    procedure LoadTextLinesFromReader(Reader: TBufEC); // @addr 0x004DA228 @note "Int32 line and character counts, UTF-16 text; trims lines and joins with CRLF."
+    procedure ClearText; // @addr 0x004CA8A8
+    procedure LoadTextLinesFromReader(Reader: TBufEC); // @addr 0x004CA8B8 @note "Int32 line and character counts, UTF-16 text; trims lines and joins with CRLF."
   end;
 
 implementation
 
 uses EC_Str;
 
-{ @routine $4DA218 TTextField_ClearText }
+{ @routine $4CA8A8 TTextField_ClearText }
 procedure TTextField.ClearText;
 begin
   Text := '';
 end;
-{ @end $4DA218 }
+{ @end $4CA8A8 }
 
-{ @routine $4DA228 TTextField_LoadTextLinesFromReader }
+{ @routine $4CA8B8 TTextField_LoadTextLinesFromReader }
 procedure TTextField.LoadTextLinesFromReader(Reader: TBufEC);
 var
   Line: WideString;
@@ -42,6 +42,6 @@ begin
   end;
   Text := TrimWideString(Text);
 end;
-{ @end $4DA228 }
+{ @end $4CA8B8 }
 
 end.

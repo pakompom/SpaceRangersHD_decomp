@@ -5,6 +5,7 @@ interface
 uses GI_MessageLoop, EC_BlockPar, EC_Struct, Types;
 
 type
+  PStarFieldImageGI = ^TStarFieldImageGI;
   TStarFieldImageGI = record // @size $4C
     TemplateIndex: Integer; // @offset $00
     FrameIndex: Integer; // @offset $04
@@ -19,7 +20,6 @@ type
     ImageOffset: TPoint; // @offset $3C Native positive half-size, added to the pixel position.
     PixelPosition: TPoint; // @offset $44
   end;
-  PStarFieldImageGI = ^TStarFieldImageGI;
 
   TStarFieldImgGI = class(TObjectGI) // @size $158
   public
@@ -35,44 +35,42 @@ type
     CurrentFocusDistance: Single; // @offset $14C
     MotionTicks: Integer; // @offset $150
     AnimationTimer: TCallbackTimerIdGI; // @offset $154
-
-    procedure ClearStars; // @addr $489B94
-    procedure GrowStars; // @addr $489BC0 Adds 64 zeroed entries.
-    function AllocateStar: PStarFieldImageGI; // @addr $489C0C
-    procedure CopyStarsFrom(Source: TStarFieldImgGI); // @addr $489C48 Copies particles only, not camera or timer state.
-    procedure InitializeStar(Star: PStarFieldImageGI); // @addr $489CA0
-    procedure AdvanceStars; // @addr $48A190
-    procedure RedirectStars; // @addr $48A27C
-    procedure AnimateStars(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $48A378
-    procedure SetViewPosition(Position: TPointF); // @addr $48A5DC
-    constructor Create(Owner: TObjectGI); // @addr $489AA8
-    destructor Destroy; override; // @addr $489B4C
-    procedure SeedStars; // @addr $48A12C Clears/reseeds the animated image stars and advances 201 warm-up steps.
-    procedure Invalidate; override; // @addr $48A6F4
-    procedure OnActivate; override; // @addr $48A758
-    procedure OnDeactivate; override; // @addr $48A7A0
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $48A7C8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $48A7F4
-    procedure ApplyStarConfig(Block: TBlockParEC); // @addr $48A810 Native empty extension hook.
-    procedure UpdateAutoGeometry; override; // @addr $48A814
-    procedure Draw(ClipRect: TRect); override; // @addr $48A818
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $47AE58
+    procedure OnActivate; override; // @addr $47ADE8
+    procedure OnDeactivate; override; // @addr $47AE30
+    procedure Invalidate; override; // @addr $47AD84
+    procedure Draw(ClipRect: TRect); override; // @addr $47AEA8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $47AE84
+    procedure UpdateAutoGeometry; override; // @addr $47AEA4
+    constructor Create(Owner: TObjectGI); // @addr $47A138
+    destructor Destroy; override; // @addr $47A1DC
+    procedure ClearStars; // @addr $47A224
+    procedure GrowStars; // @addr $47A250 Adds 64 zeroed entries.
+    function AllocateStar: PStarFieldImageGI; // @addr $47A29C
+    procedure CopyStarsFrom(Source: TStarFieldImgGI); // @addr $47A2D8 Copies particles only, not camera or timer state.
+    procedure InitializeStar(Star: PStarFieldImageGI); // @addr $47A330
+    procedure SeedStars; // @addr $47A7BC Clears/reseeds the animated image stars and advances 201 warm-up steps.
+    procedure AdvanceStars; // @addr $47A820
+    procedure RedirectStars; // @addr $47A90C
+    procedure AnimateStars(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $47AA08
+    procedure SetViewPosition(Position: TPointF); // @addr $47AC6C
+    procedure ApplyStarConfig(Block: TBlockParEC); // @addr $47AEA0 Native empty extension hook.
   end;
 
 implementation
 
-uses EC_Mem, EC_CacheGAI, GlobalsV, GR_Main, GR_Gi, GR_DX, Windows,
-  Direct3D9, aMyFunction, Math;
+uses EC_Mem, EC_CacheGAI, GlobalsV, GR_Main, GR_gi, GR_DX, Windows, Direct3D9, aMyFunction, Math;
 
-{ @routine $489AA8 TStarFieldImgGI_Create }
+{ @routine $47A138 TStarFieldImgGI_Create }
 constructor TStarFieldImgGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
   ReservedDirty := True;
   FocusPoint := MakePointF(GameScreenWidth / 2, GameScreenHeight / 2);
 end;
-{ @end $489AA8 }
+{ @end $47A138 }
 
-{ @routine $489B4C TStarFieldImgGI_Destroy }
+{ @routine $47A1DC TStarFieldImgGI_Destroy }
 destructor TStarFieldImgGI.Destroy;
 begin
   if AnimationTimer <> 0 then
@@ -83,9 +81,9 @@ begin
   ClearStars;
   inherited Destroy;
 end;
-{ @end $489B4C }
+{ @end $47A1DC }
 
-{ @routine $489B94 TStarFieldImgGI_ClearStars }
+{ @routine $47A224 TStarFieldImgGI_ClearStars }
 procedure TStarFieldImgGI.ClearStars;
 begin
   if Stars <> nil then
@@ -96,9 +94,9 @@ begin
   StarCount := 0;
   Capacity := 0;
 end;
-{ @end $489B94 }
+{ @end $47A224 }
 
-{ @routine $489BC0 TStarFieldImgGI_GrowStars }
+{ @routine $47A250 TStarFieldImgGI_GrowStars }
 procedure TStarFieldImgGI.GrowStars;
 const
   GrowthCount = 64;
@@ -109,18 +107,18 @@ begin
   Tail := AddPointerOffset(Stars, SizeOf(TStarFieldImageGI) * (Capacity - GrowthCount));
   FillChar(Tail^, SizeOf(TStarFieldImageGI) * GrowthCount, 0);
 end;
-{ @end $489BC0 }
+{ @end $47A250 }
 
-{ @routine $489C0C TStarFieldImgGI_AllocateStar }
+{ @routine $47A29C TStarFieldImgGI_AllocateStar }
 function TStarFieldImgGI.AllocateStar: PStarFieldImageGI;
 begin
   Inc(StarCount);
   if StarCount > Capacity then GrowStars;
   Result := AddPointerOffset(Stars, SizeOf(TStarFieldImageGI) * (StarCount - 1));
 end;
-{ @end $489C0C }
+{ @end $47A29C }
 
-{ @routine $489C48 TStarFieldImgGI_CopyStarsFrom }
+{ @routine $47A2D8 TStarFieldImgGI_CopyStarsFrom }
 procedure TStarFieldImgGI.CopyStarsFrom(Source: TStarFieldImgGI);
 begin
   ClearStars;
@@ -132,9 +130,9 @@ begin
     CopyMemory(Stars, Source.Stars, SizeOf(TStarFieldImageGI) * StarCount);
   end;
 end;
-{ @end $489C48 }
+{ @end $47A2D8 }
 
-{ @routine $489CA0 TStarFieldImgGI_InitializeStar }
+{ @routine $47A330 TStarFieldImgGI_InitializeStar }
 procedure TStarFieldImgGI.InitializeStar(Star: PStarFieldImageGI);
 var
   Angle, DX, DY, Speed, Factor: Single;
@@ -192,9 +190,9 @@ begin
     TCGaiControlEC(StarFieldImageTemplates[Star.TemplateIndex].CacheControl).Release;
   end;
 end;
-{ @end $489CA0 }
+{ @end $47A330 }
 
-{ @routine $48A12C TStarFieldImgGI_SeedStars }
+{ @routine $47A7BC TStarFieldImgGI_SeedStars }
 procedure TStarFieldImgGI.SeedStars;
 var I, Count: Integer; Star: PStarFieldImageGI;
 begin
@@ -208,9 +206,9 @@ begin
   end;
   for I := 0 to 200 do AdvanceStars;
 end;
-{ @end $48A12C }
+{ @end $47A7BC }
 
-{ @routine $48A190 TStarFieldImgGI_AdvanceStars }
+{ @routine $47A820 TStarFieldImgGI_AdvanceStars }
 procedure TStarFieldImgGI.AdvanceStars;
 var Star: PStarFieldImageGI; I, X, Y: Integer;
 begin
@@ -232,9 +230,9 @@ begin
     Star := AddPointerOffset(Star, SizeOf(TStarFieldImageGI));
   end;
 end;
-{ @end $48A190 }
+{ @end $47A820 }
 
-{ @routine $48A27C TStarFieldImgGI_RedirectStars }
+{ @routine $47A90C TStarFieldImgGI_RedirectStars }
 procedure TStarFieldImgGI.RedirectStars;
 var Star: PStarFieldImageGI; I: Integer; Distance, Speed: Single; Direction: TPointF;
 begin
@@ -260,9 +258,9 @@ begin
     end;
   end;
 end;
-{ @end $48A27C }
+{ @end $47A90C }
 
-{ @routine $48A378 TStarFieldImgGI_AnimateStars }
+{ @routine $47AA08 TStarFieldImgGI_AnimateStars }
 procedure TStarFieldImgGI.AnimateStars(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Delta: Single;
 begin
@@ -295,9 +293,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $48A378 }
+{ @end $47AA08 }
 
-{ @routine $48A5DC TStarFieldImgGI_SetViewPosition }
+{ @routine $47AC6C TStarFieldImgGI_SetViewPosition }
 procedure TStarFieldImgGI.SetViewPosition(Position: TPointF);
 var DX, DY: Single;
 begin
@@ -317,9 +315,9 @@ begin
     ViewPosition := Position;
   end;
 end;
-{ @end $48A5DC }
+{ @end $47AC6C }
 
-{ @routine $48A6F4 TStarFieldImgGI_Invalidate }
+{ @routine $47AD84 TStarFieldImgGI_Invalidate }
 procedure TStarFieldImgGI.Invalidate;
 var Star: PStarFieldImageGI; I: Integer; Bounds: TRect;
 begin
@@ -334,9 +332,9 @@ begin
     Star := AddPointerOffset(Star, SizeOf(TStarFieldImageGI));
   end;
 end;
-{ @end $48A6F4 }
+{ @end $47AD84 }
 
-{ @routine $48A758 TStarFieldImgGI_OnActivate }
+{ @routine $47ADE8 TStarFieldImgGI_OnActivate }
 procedure TStarFieldImgGI.OnActivate;
 begin
   inherited OnActivate;
@@ -347,9 +345,9 @@ begin
   end;
   AnimationTimer := MessageLoop.ScheduleCallbackTimer(50, 50, AnimateStars);
 end;
-{ @end $48A758 }
+{ @end $47ADE8 }
 
-{ @routine $48A7A0 TStarFieldImgGI_OnDeactivate }
+{ @routine $47AE30 TStarFieldImgGI_OnDeactivate }
 procedure TStarFieldImgGI.OnDeactivate;
 begin
   if AnimationTimer <> 0 then
@@ -359,37 +357,37 @@ begin
   end;
   inherited OnDeactivate;
 end;
-{ @end $48A7A0 }
+{ @end $47AE30 }
 
-{ @routine $48A7C8 TStarFieldImgGI_LoadFromConfigPath }
+{ @routine $47AE58 TStarFieldImgGI_LoadFromConfigPath }
 procedure TStarFieldImgGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   ApplyStarConfig(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $48A7C8 }
+{ @end $47AE58 }
 
-{ @routine $48A7F4 TStarFieldImgGI_LoadFromBlock }
+{ @routine $47AE84 TStarFieldImgGI_LoadFromBlock }
 procedure TStarFieldImgGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   ApplyStarConfig(Block);
 end;
-{ @end $48A7F4 }
+{ @end $47AE84 }
 
-{ @routine $48A810 TStarFieldImgGI_ApplyStarConfig }
+{ @routine $47AEA0 TStarFieldImgGI_ApplyStarConfig }
 procedure TStarFieldImgGI.ApplyStarConfig(Block: TBlockParEC);
 begin
 end;
-{ @end $48A810 }
+{ @end $47AEA0 }
 
-{ @routine $48A814 TStarFieldImgGI_UpdateAutoGeometry }
+{ @routine $47AEA4 TStarFieldImgGI_UpdateAutoGeometry }
 procedure TStarFieldImgGI.UpdateAutoGeometry;
 begin
 end;
-{ @end $48A814 }
+{ @end $47AEA4 }
 
-{ @routine $48A818 TStarFieldImgGI_Draw }
+{ @routine $47AEA8 TStarFieldImgGI_Draw }
 procedure TStarFieldImgGI.Draw(ClipRect: TRect);
 var Star: PStarFieldImageGI; I: Integer; Data: TCGaiEC; Frame: TgiGR;
     Origin: TPoint; Bounds, Intersection: TRect;
@@ -433,6 +431,6 @@ begin
       end;
   end;
 end;
-{ @end $48A818 }
+{ @end $47AEA8 }
 
 end.

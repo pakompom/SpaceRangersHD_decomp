@@ -10,28 +10,27 @@ type
 
   TCPlanetTemplControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0048B1A8
-    function CreateData: TCacheDataEC; override; // @addr 0x0048B214
-    function AcquireData: TCacheDataEC; override; // @addr 0x0048B244
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0047B838
+    function CreateData: TCacheDataEC; override; // @addr 0x0047B8A4
+    function AcquireData: TCacheDataEC; override; // @addr 0x0047B8D4
   end;
 
   TCPlanetTemplEC = class(TCacheDataEC) // @size 0x28
   public
     TemplateData: Pointer; // @offset 0x20
     ImageHeight: Integer; // @offset 0x24
-
-    constructor Create; // @addr 0x0048B24C
-    destructor Destroy; override; // @addr 0x0048B28C
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0048B2C8
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0047B958
+    constructor Create; // @addr 0x0047B8DC
+    destructor Destroy; override; // @addr 0x0047B91C
   end;
 
-function AcquireOrCreatePlanetTemplate(Control: TCacheControlEC): TCPlanetTemplEC; // @addr 0x0048B224
+function AcquireOrCreatePlanetTemplate(Control: TCacheControlEC): TCPlanetTemplEC; // @addr 0x0047B8B4
 
 implementation
 
 uses EC_CachePalBitmap, EC_Struct, GR_Main, EC_Str, GR_GraphBuf, SysUtils;
 
-{ @routine $48B1A8 TCPlanetTemplControlEC_QueueLoadIfMissing }
+{ @routine $47B838 TCPlanetTemplControlEC_QueueLoadIfMissing }
 procedure TCPlanetTemplControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var Control: TCPlanetTemplControlEC;
 begin
@@ -44,39 +43,39 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $48B1A8 }
+{ @end $47B838 }
 
-{ @routine $48B214 TCPlanetTemplControlEC_CreateData }
+{ @routine $47B8A4 TCPlanetTemplControlEC_CreateData }
 function TCPlanetTemplControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCPlanetTemplEC.Create;
 end;
-{ @end $48B214 }
+{ @end $47B8A4 }
 
-{ @routine $48B224 AcquireOrCreatePlanetTemplate }
+{ @routine $47B8B4 AcquireOrCreatePlanetTemplate }
 function AcquireOrCreatePlanetTemplate(Control: TCacheControlEC): TCPlanetTemplEC;
 begin
   Result := Control.AcquireDataFromConfig(TCPlanetTemplEC) as TCPlanetTemplEC;
 end;
-{ @end $48B224 }
+{ @end $47B8B4 }
 
-{ @routine $48B244 TCPlanetTemplControlEC_AcquireData }
+{ @routine $47B8D4 TCPlanetTemplControlEC_AcquireData }
 function TCPlanetTemplControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireOrCreatePlanetTemplate(Self);
 end;
-{ @end $48B244 }
+{ @end $47B8D4 }
 
-{ @routine $48B24C TCPlanetTemplEC_Create }
+{ @routine $47B8DC TCPlanetTemplEC_Create }
 constructor TCPlanetTemplEC.Create;
 begin
   inherited Create;
   TemplateData := nil;
   ImageHeight := 0;
 end;
-{ @end $48B24C }
+{ @end $47B8DC }
 
-{ @routine $48B28C TCPlanetTemplEC_Destroy }
+{ @routine $47B91C TCPlanetTemplEC_Destroy }
 destructor TCPlanetTemplEC.Destroy;
 begin
   if TemplateData <> nil then
@@ -87,9 +86,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $48B28C }
+{ @end $47B91C }
 
-{ @routine $48B2C8 TCPlanetTemplEC_LoadFromConfigBuffer }
+{ @routine $47B958 TCPlanetTemplEC_LoadFromConfigBuffer }
 procedure TCPlanetTemplEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 var Bitmap: TGraphBufGR; TextureWidth, TextureHeight: Integer;
 begin
@@ -103,6 +102,6 @@ begin
   ImageHeight := Bitmap.Height;
   Bitmap.Free;
 end;
-{ @end $48B2C8 }
+{ @end $47B958 }
 
 end.

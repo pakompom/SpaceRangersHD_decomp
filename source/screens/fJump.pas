@@ -15,34 +15,31 @@ type
     MovieStartTick: Cardinal; // @offset 0xE0
     MovieTimer: TCallbackTimerIdGI; // @offset 0xE4
     RestoreOrdersOnArrival: Boolean; // @offset $E8
-
-    constructor Create; // @addr 0x005312E8
-    destructor Destroy; override; // @addr 0x00531330
-    procedure OnOpen; override; // @addr 0x005314CC
-    procedure OnClose; override; // @addr 0x0053189C
-    procedure SelectMusic; override; // @addr 0x00531F48
-    procedure InitializeLayout; override; // @addr 0x0053136C
-    procedure AdvanceTravel(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $53190C
-    procedure AdvanceLoading(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $531C08
-    procedure AdvanceMovie(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $531E64
-    function StopMovie: Boolean; // @addr $531EC4
+    procedure OnOpen; override; // @addr 0x00521B5C
+    procedure OnClose; override; // @addr 0x00521F2C
+    procedure SelectMusic; override; // @addr 0x005225D8
+    procedure InitializeLayout; override; // @addr 0x005219FC
+    constructor Create; // @addr 0x00521978
+    destructor Destroy; override; // @addr 0x005219C0
+    procedure AdvanceTravel(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $521F9C
+    procedure AdvanceLoading(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $522298
+    procedure AdvanceMovie(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5224F4
+    function StopMovie: Boolean; // @addr $522554
   end;
 
 implementation
 
-uses aGalaxyStruct, SysUtils, Classes, Types, Math, Windows, MMSystem, Globals, GlobalsV, GR_Main,
-  GR_DX, GR_Music, GI_XviD, EC_Str, aPlayer, aShip, aGalaxy, aRuins, aScript,
-  aItem, ThreadCalc, aCalc, fLoad, fStarMap, fRuinsTalk;
+uses EC_Cache, EC_Struct, aGalaxyStruct, SysUtils, Classes, Types, Math, Windows, MMSystem, Globals, GlobalsV, GR_Main, GR_DX, GR_Music, GI_XviD, EC_Str, aPlayer, aShip, aGalaxy, aRuins, aScript, aItem, ThreadCalc, aCalc, fLoad, fStarMap, fRuinsTalk;
 
-{ @routine $5312E8 TfJump_Create }
+{ @routine $521978 TfJump_Create }
 constructor TfJump.Create;
 begin
   inherited Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $5312E8 }
+{ @end $521978 }
 
-{ @routine $531330 TfJump_Destroy }
+{ @routine $5219C0 TfJump_Destroy }
 destructor TfJump.Destroy;
 begin
   if LoadPanel <> nil then
@@ -52,9 +49,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $531330 }
+{ @end $5219C0 }
 
-{ @routine $53136C TfJump_InitializeLayout }
+{ @routine $5219FC TfJump_InitializeLayout }
 procedure TfJump.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -69,14 +66,14 @@ begin
   AppendLogLineThreadSafe('ok');
   RestoreOrdersOnArrival := False;
 end;
-{ @end $53136C }
+{ @end $5219FC }
 
-{ @routine $5314CC TfJump_OnOpen }
+{ @routine $521B5C TfJump_OnOpen }
 procedure TfJump.OnOpen;
 var
   MovieConfig, MoviePath: WideString;
-  // @nested $531460 BeginTravel
-  procedure BeginTravel; cdecl; // @addr $531460 @ida "void __cdecl $name(void *ParentFrame);"
+  // @nested $521AF0 BeginTravel
+  procedure BeginTravel; cdecl; // @addr $521AF0 @ida "void __cdecl $name(void *ParentFrame);"
   begin
     if TransitionTimer <> 0 then
     begin
@@ -159,9 +156,9 @@ begin
     end;
   end;
 end;
-{ @end $5314CC }
+{ @end $521B5C }
 
-{ @routine $53189C TfJump_OnClose }
+{ @routine $521F2C TfJump_OnClose }
 procedure TfJump.OnClose;
 begin
   StopMovie;
@@ -177,9 +174,9 @@ begin
     TransitionTimer := 0;
   end;
 end;
-{ @end $53189C }
+{ @end $521F2C }
 
-{ @routine $53190C TfJump_AdvanceTravel }
+{ @routine $521F9C TfJump_AdvanceTravel }
 procedure TfJump.AdvanceTravel(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   PreviousStar: TStar;
@@ -250,9 +247,9 @@ begin
     Present;
   end;
 end;
-{ @end $53190C }
+{ @end $521F9C }
 
-{ @routine $531C08 TfJump_AdvanceLoading }
+{ @routine $522298 TfJump_AdvanceLoading }
 procedure TfJump.AdvanceLoading(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Loads: TList;
@@ -311,16 +308,16 @@ begin
     end;
   end;
 end;
-{ @end $531C08 }
+{ @end $522298 }
 
-{ @routine $531E64 TfJump_AdvanceMovie }
+{ @routine $5224F4 TfJump_AdvanceMovie }
 procedure TfJump.AdvanceMovie(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if (GetByName('Film') as TxvidGI).SetPlaybackTime(timeGetTime - MovieStartTick) then StopMovie;
 end;
-{ @end $531E64 }
+{ @end $5224F4 }
 
-{ @routine $531EC4 TfJump_StopMovie }
+{ @routine $522554 TfJump_StopMovie }
 function TfJump.StopMovie: Boolean;
 begin
   Result := MovieTimer <> 0;
@@ -338,12 +335,12 @@ begin
   end;
   TransitionTimer := ScheduleCallbackTimer(20, 20, AdvanceTravel);
 end;
-{ @end $531EC4 }
+{ @end $522554 }
 
-{ @routine $531F48 TfJump_SelectMusic }
+{ @routine $5225D8 TfJump_SelectMusic }
 procedure TfJump.SelectMusic;
 begin
 end;
-{ @end $531F48 }
+{ @end $5225D8 }
 
 end.

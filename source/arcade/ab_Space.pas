@@ -5,12 +5,14 @@ interface
 uses Classes, EC_Struct, GI_GAI, Types;
 
 type
+  PabSpaceLink = ^TabSpaceLink;
   TabSpace = class(TObjectEx) // @size $6C
   public
     Prev: TabSpace; // @offset $04
     Next: TabSpace; // @offset $08
     GridPosition: TPoint; // @offset $0C
     MapPosition: TPoint; // @offset $14
+    Gap1C: array[0..3] of Byte; { @offset 28 }
     IncomingCount: Integer; // @offset $20
     OutgoingCount: Integer; // @offset $24
     Color28: Cardinal; // @offset $28
@@ -28,26 +30,24 @@ type
     ImageActive: Boolean; // @offset $64
     Image: TgaiGI; // @offset $68
 
-    constructor Create; // @addr $654068
-    destructor Destroy; override; // @addr $6540DC
-    procedure UpdateVisuals; // @addr $654124 Empty native update hook.
-    procedure Update; // @addr $6543DC
-    procedure ClearVisuals; // @addr $65411C
-    procedure ClearImage; // @addr $6543C0
-    procedure ClearObjects; // @addr $6543E4
-    procedure UpdateApproachDanger; // @addr $656C84
-    procedure PruneApproachDanger; // @addr $656CBC Native instance receiver is unused; visits the complete graph.
-    function GetDangerText: WideString; // @addr $656D50
-    procedure CreateImage; // @addr $654128
-    procedure PopulateObjects; // @addr $654418
-    procedure PopulateHoleEncounter; // @addr $6550B4
-    procedure PopulateScriptedEncounter; // @addr $6563E0
-    procedure PopulateKellerEncounter; // @addr $65655C
-    procedure RecountLinks; // @addr $657060
+    constructor Create; // @addr $644854
+    destructor Destroy; override; // @addr $6448C8
+    procedure ClearVisuals; // @addr $644908
+    procedure UpdateVisuals; // @addr $644910 Empty native update hook.
+    procedure CreateImage; // @addr $644914
+    procedure ClearImage; // @addr $644BAC
+    procedure Update; // @addr $644BC8
+    procedure ClearObjects; // @addr $644BD0
+    procedure PopulateObjects; // @addr $644C04
+    procedure PopulateHoleEncounter; // @addr $6458A0
+    procedure PopulateScriptedEncounter; // @addr $646BCC
+    procedure PopulateKellerEncounter; // @addr $646D48
+    procedure UpdateApproachDanger; // @addr $647470
+    procedure PruneApproachDanger; // @addr $6474A8 Native instance receiver is unused; visits the complete graph.
+    function GetDangerText: WideString; // @addr $64753C
+    procedure RecountLinks; // @addr $64784C
   end;
-
-  PabSpaceLink = ^TabSpaceLink;
-  TabSpaceLink = record // @size $6C Allocation size at $6570DC.
+  TabSpaceLink = record // @size $6C Allocation size at $6478C8.
     Prev: PabSpaceLink; // @offset $00
     Next: PabSpaceLink; // @offset $04
     First: TabSpace; // @offset $08
@@ -56,46 +56,42 @@ type
     Points: array[0..10] of TPoint; // @offset $14 Arrow outline and halo geometry.
   end;
 
-procedure ab_Space_UpdateApproachDanger; // @addr $657090
-procedure ab_Space_CreateImages; // @addr $656FB0
-procedure ab_Space_ClearImages; // @addr $656FCC
-procedure ab_SpaceLink_Invalidate; // @addr $6571C8
-procedure ab_SpaceLink_BuildGeometry; // @addr $6572E8
-procedure ab_SpaceLink_Draw; // @addr $657770
-procedure ab_SpaceLink_ClearImages; // @addr $65775C
-procedure ab_Space_Clear; // @addr $656EC8
-function ab_Space_Add: TabSpace; // @addr $656F00
-procedure ab_Space_Delete(Space: TabSpace); // @addr $656F40
-function ab_Space_Find(GridPosition: TPoint): TabSpace; // @addr $657008
-procedure ab_Space_RecountLinks; // @addr $657044
-procedure ab_SpaceLink_Clear; // @addr $6570C4
-function ab_SpaceLink_Add: PabSpaceLink; // @addr $6570DC
-procedure ab_SpaceLink_Delete(Link: PabSpaceLink); // @addr $65711C
-procedure ab_SpaceLink_Connect(First, Last: TabSpace); // @addr $65715C
-function ab_SpaceLink_Find(First, Last: TabSpace): PabSpaceLink; // @addr $657170
-function ab_SpaceLink_FindExit(First: TabSpace; ExitIndex: Integer): PabSpaceLink; // @addr $6571A0
-
 var
-  FirstArcadeSpace: TabSpace = nil; // @addr $80F734
-  LastArcadeSpace: TabSpace = nil; // @addr $80F738
-  CurrentArcadeSpace: TabSpace = nil; // @addr $80F73C
-  NextArcadeSpace: TabSpace = nil; // @addr $80F740 Destination selected before entering a space.
-  StartArcadeSpace: TabSpace = nil; // @addr $80F744
-  EndArcadeSpace: TabSpace = nil; // @addr $80F748
-  HoveredArcadeSpace: TabSpace = nil; // @addr $80F74C
-  FirstArcadeSpaceLink: PabSpaceLink = nil; // @addr $80F750
-  LastArcadeSpaceLink: PabSpaceLink = nil; // @addr $80F754
-
-procedure ab_Space_Update; // @addr $656FEC
-
-var
-  ArcadeKellerEncounter: Boolean; // @addr $81B878
+  FirstArcadeSpace: TabSpace = nil; // @addr $80F704
+  LastArcadeSpace: TabSpace = nil; // @addr $80F708
+  CurrentArcadeSpace: TabSpace = nil; // @addr $80F70C
+  NextArcadeSpace: TabSpace = nil; // @addr $80F710 Destination selected before entering a space.
+  StartArcadeSpace: TabSpace = nil; // @addr $80F714
+  EndArcadeSpace: TabSpace = nil; // @addr $80F718
+  HoveredArcadeSpace: TabSpace = nil; // @addr $80F71C
+  FirstArcadeSpaceLink: PabSpaceLink = nil; // @addr $80F720
+  LastArcadeSpaceLink: PabSpaceLink = nil; // @addr $80F724
+  ArcadeKellerEncounter: Boolean; // @addr $81B828
+procedure ab_Space_Clear; // @addr $6476B4
+function ab_Space_Add: TabSpace; // @addr $6476EC
+procedure ab_Space_Delete(Space: TabSpace); // @addr $64772C
+procedure ab_Space_CreateImages; // @addr $64779C
+procedure ab_Space_ClearImages; // @addr $6477B8
+procedure ab_Space_Update; // @addr $6477D8
+function ab_Space_Find(GridPosition: TPoint): TabSpace; // @addr $6477F4
+procedure ab_Space_RecountLinks; // @addr $647830
+procedure ab_Space_UpdateApproachDanger; // @addr $64787C
+procedure ab_SpaceLink_Clear; // @addr $6478B0
+function ab_SpaceLink_Add: PabSpaceLink; // @addr $6478C8
+procedure ab_SpaceLink_Delete(Link: PabSpaceLink); // @addr $647908
+procedure ab_SpaceLink_Connect(First: TabSpace; Last: TabSpace); // @addr $647948
+function ab_SpaceLink_Find(First: TabSpace; Last: TabSpace): PabSpaceLink; // @addr $64795C
+function ab_SpaceLink_FindExit(First: TabSpace; ExitIndex: Integer): PabSpaceLink; // @addr $64798C
+procedure ab_SpaceLink_Invalidate; // @addr $6479B4
+procedure ab_SpaceLink_BuildGeometry; // @addr $647AD4
+procedure ab_SpaceLink_ClearImages; // @addr $647F48
+procedure ab_SpaceLink_Draw; // @addr $647F5C
 
 implementation
 
 uses aKling, SysUtils, Math, EC_Mem, GR_Main, GR_DX, Globals, GlobalsV, GI_Tail, ab_Global, aConst, aMyFunction, aPlayer, aGalaxy, aItem, aGalaxyStruct, ab_ShipAI, ab_Item, ab_Ship, ab_W, ab_MainForm, ab_Hit;
 
-{ @routine $654068 TabSpace_Create }
+{ @routine $644854 TabSpace_Create }
 constructor TabSpace.Create;
 begin
   inherited Create;
@@ -104,9 +100,9 @@ begin
   Objects := TList.Create;
   ImageActive := False;
 end;
-{ @end $654068 }
+{ @end $644854 }
 
-{ @routine $6540DC TabSpace_Destroy }
+{ @routine $6448C8 TabSpace_Destroy }
 destructor TabSpace.Destroy;
 begin
   ClearVisuals;
@@ -115,22 +111,22 @@ begin
   Objects := nil;
   inherited Destroy;
 end;
-{ @end $6540DC }
+{ @end $6448C8 }
 
-{ @routine $65411C TabSpace_ClearVisuals }
+{ @routine $644908 TabSpace_ClearVisuals }
 procedure TabSpace.ClearVisuals;
 begin
   ClearImage;
 end;
-{ @end $65411C }
+{ @end $644908 }
 
-{ @routine $654124 TabSpace_UpdateVisuals }
+{ @routine $644910 TabSpace_UpdateVisuals }
 procedure TabSpace.UpdateVisuals;
 begin
 end;
-{ @end $654124 }
+{ @end $644910 }
 
-{ @routine $654128 TabSpace_CreateImage }
+{ @routine $644914 TabSpace_CreateImage }
 procedure TabSpace.CreateImage;
 begin
   ImageActive := True;
@@ -153,9 +149,9 @@ begin
     Image.RestartPlayback;
   end;
 end;
-{ @end $654128 }
+{ @end $644914 }
 
-{ @routine $6543C0 TabSpace_ClearImage }
+{ @routine $644BAC TabSpace_ClearImage }
 procedure TabSpace.ClearImage;
 begin
   if Image <> nil then
@@ -165,16 +161,16 @@ begin
   end;
   ImageActive := False;
 end;
-{ @end $6543C0 }
+{ @end $644BAC }
 
-{ @routine $6543DC TabSpace_Update }
+{ @routine $644BC8 TabSpace_Update }
 procedure TabSpace.Update;
 begin
   UpdateVisuals;
 end;
-{ @end $6543DC }
+{ @end $644BC8 }
 
-{ @routine $6543E4 TabSpace_ClearObjects }
+{ @routine $644BD0 TabSpace_ClearObjects }
 procedure TabSpace.ClearObjects;
 var
   Index: Integer;
@@ -182,9 +178,9 @@ begin
   for Index := 0 to Objects.Count - 1 do TObject(Objects[Index]).Free;
   Objects.Clear;
 end;
-{ @end $6543E4 }
+{ @end $644BD0 }
 
-{ @routine $654418 TabSpace_PopulateObjects }
+{ @routine $644C04 TabSpace_PopulateObjects }
 procedure TabSpace.PopulateObjects;
 var
   Ship: TabShipAI;
@@ -275,9 +271,9 @@ begin
     if Kind > MineralBudget then Break;
   end;
 end;
-{ @end $654418 }
+{ @end $644C04 }
 
-{ @routine $6550B4 TabSpace_PopulateHoleEncounter }
+{ @routine $6458A0 TabSpace_PopulateHoleEncounter }
 procedure TabSpace.PopulateHoleEncounter;
 var
   Item: TItem;
@@ -364,9 +360,9 @@ begin
     if Kind > MineralBudget then Break;
   end;
 end;
-{ @end $6550B4 }
+{ @end $6458A0 }
 
-{ @routine $6563E0 TabSpace_PopulateScriptedEncounter }
+{ @routine $646BCC TabSpace_PopulateScriptedEncounter }
 procedure TabSpace.PopulateScriptedEncounter;
 var
   Kind: Integer;
@@ -375,8 +371,8 @@ var
   Ship: TabShipAI;
   Minimum, Maximum, J: Integer;
   OtherShip: TabShip;
-  // @nested $655C10 InitializeScriptedEncounterShip
-  procedure InitializeScriptedEncounterShip; // @addr $655C10 @ida "void __cdecl $name(void *ParentFrame);"
+  // @nested $6463FC InitializeScriptedEncounterShip
+  procedure InitializeScriptedEncounterShip; // @addr $6463FC @ida "void __cdecl $name(void *ParentFrame);"
   var
     WeaponIndex, Hitpoints: Integer;
   begin
@@ -464,9 +460,9 @@ end;
   end;
   ActiveArcadeRequestShips.Clear;
 end;
-{ @end $6563E0 }
+{ @end $646BCC }
 
-{ @routine $65655C TabSpace_PopulateKellerEncounter }
+{ @routine $646D48 TabSpace_PopulateKellerEncounter }
 procedure TabSpace.PopulateKellerEncounter;
 var
   Ship: TabShipAI;
@@ -547,13 +543,13 @@ begin
     Objects.Add(Ship);
   end;
 end;
-{ @end $65655C }
+{ @end $646D48 }
 
-{ @routine $656C84 TabSpace_UpdateApproachDanger }
+{ @routine $647470 TabSpace_UpdateApproachDanger }
 procedure TabSpace.UpdateApproachDanger;
 
-  // @nested $656BE8 FindApproachDanger
-  function FindApproachDanger(Space: TabSpace; Accumulated: Single): Single; // @addr $656BE8 @calls "0x00656C4F,0x00656CA9"
+  // @nested $6473D4 FindApproachDanger
+  function FindApproachDanger(Space: TabSpace; Accumulated: Single): Single; // @addr $6473D4 @calls "0x0064743B,0x00647495"
   var
     Link: PabSpaceLink;
     Candidate: Single;
@@ -589,9 +585,9 @@ begin
   end;
   ApproachDanger := FindApproachDanger(Self, 0);
 end;
-{ @end $656C84 }
+{ @end $647470 }
 
-{ @routine $656CBC TabSpace_PruneApproachDanger }
+{ @routine $6474A8 TabSpace_PruneApproachDanger }
 procedure TabSpace.PruneApproachDanger;
 var
   Changed: Boolean;
@@ -632,9 +628,9 @@ begin
     end;
   end;
 end;
-{ @end $656CBC }
+{ @end $6474A8 }
 
-{ @routine $656D50 TabSpace_GetDangerText }
+{ @routine $64753C TabSpace_GetDangerText }
 function TabSpace.GetDangerText: WideString;
 begin
   Result := '';
@@ -644,9 +640,9 @@ begin
   else if Danger < 90 then Result := LocalizedColorText('FormAB.DangerBig')
   else Result := LocalizedColorText('FormAB.DangerHuge');
 end;
-{ @end $656D50 }
+{ @end $64753C }
 
-{ @routine $656EC8 ab_Space_Clear }
+{ @routine $6476B4 ab_Space_Clear }
 procedure ab_Space_Clear;
 begin
   ab_SpaceLink_Clear;
@@ -656,9 +652,9 @@ begin
   StartArcadeSpace := nil;
   EndArcadeSpace := nil;
 end;
-{ @end $656EC8 }
+{ @end $6476B4 }
 
-{ @routine $656F00 ab_Space_Add }
+{ @routine $6476EC ab_Space_Add }
 function ab_Space_Add: TabSpace;
 var
   Space: TabSpace;
@@ -671,9 +667,9 @@ begin
   if FirstArcadeSpace = nil then FirstArcadeSpace := Space;
   Result := Space;
 end;
-{ @end $656F00 }
+{ @end $6476EC }
 
-{ @routine $656F40 ab_Space_Delete }
+{ @routine $64772C ab_Space_Delete }
 procedure ab_Space_Delete(Space: TabSpace);
 var
   Link, Removing: PabSpaceLink;
@@ -692,9 +688,9 @@ begin
   end;
   Space.Free;
 end;
-{ @end $656F40 }
+{ @end $64772C }
 
-{ @routine $656FB0 ab_Space_CreateImages }
+{ @routine $64779C ab_Space_CreateImages }
 procedure ab_Space_CreateImages;
 var
   Space: TabSpace;
@@ -706,9 +702,9 @@ begin
     Space := Space.Next;
   end;
 end;
-{ @end $656FB0 }
+{ @end $64779C }
 
-{ @routine $656FCC ab_Space_ClearImages }
+{ @routine $6477B8 ab_Space_ClearImages }
 procedure ab_Space_ClearImages;
 var
   Space: TabSpace;
@@ -721,9 +717,9 @@ begin
     Space := Space.Next;
   end;
 end;
-{ @end $656FCC }
+{ @end $6477B8 }
 
-{ @routine $656FEC ab_Space_Update }
+{ @routine $6477D8 ab_Space_Update }
 procedure ab_Space_Update;
 var
   Space: TabSpace;
@@ -735,9 +731,9 @@ begin
     Space := Space.Next;
   end;
 end;
-{ @end $656FEC }
+{ @end $6477D8 }
 
-{ @routine $657008 ab_Space_Find }
+{ @routine $6477F4 ab_Space_Find }
 function ab_Space_Find(GridPosition: TPoint): TabSpace;
 var
   Space: TabSpace;
@@ -754,9 +750,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $657008 }
+{ @end $6477F4 }
 
-{ @routine $657044 ab_Space_RecountLinks }
+{ @routine $647830 ab_Space_RecountLinks }
 procedure ab_Space_RecountLinks;
 var
   Space: TabSpace;
@@ -768,9 +764,9 @@ begin
     Space := Space.Next;
   end;
 end;
-{ @end $657044 }
+{ @end $647830 }
 
-{ @routine $657060 TabSpace_RecountLinks }
+{ @routine $64784C TabSpace_RecountLinks }
 procedure TabSpace.RecountLinks;
 var
   Link: PabSpaceLink;
@@ -785,9 +781,9 @@ begin
     Link := Link.Next;
   end;
 end;
-{ @end $657060 }
+{ @end $64784C }
 
-{ @routine $657090 ab_Space_UpdateApproachDanger }
+{ @routine $64787C ab_Space_UpdateApproachDanger }
 procedure ab_Space_UpdateApproachDanger;
 var
   Space: TabSpace;
@@ -805,16 +801,16 @@ begin
     Space := Space.Next;
   end;
 end;
-{ @end $657090 }
+{ @end $64787C }
 
-{ @routine $6570C4 ab_SpaceLink_Clear }
+{ @routine $6478B0 ab_SpaceLink_Clear }
 procedure ab_SpaceLink_Clear;
 begin
   while FirstArcadeSpaceLink <> nil do ab_SpaceLink_Delete(LastArcadeSpaceLink);
 end;
-{ @end $6570C4 }
+{ @end $6478B0 }
 
-{ @routine $6570DC ab_SpaceLink_Add }
+{ @routine $6478C8 ab_SpaceLink_Add }
 function ab_SpaceLink_Add: PabSpaceLink;
 var
   Link: PabSpaceLink;
@@ -827,9 +823,9 @@ begin
   if FirstArcadeSpaceLink = nil then FirstArcadeSpaceLink := Link;
   Result := Link;
 end;
-{ @end $6570DC }
+{ @end $6478C8 }
 
-{ @routine $65711C ab_SpaceLink_Delete }
+{ @routine $647908 ab_SpaceLink_Delete }
 procedure ab_SpaceLink_Delete(Link: PabSpaceLink);
 begin
   if Link.Prev <> nil then Link.Prev.Next := Link.Next;
@@ -838,9 +834,9 @@ begin
   if FirstArcadeSpaceLink = Link then FirstArcadeSpaceLink := Link.Next;
   FreeEC(Link);
 end;
-{ @end $65711C }
+{ @end $647908 }
 
-{ @routine $65715C ab_SpaceLink_Connect }
+{ @routine $647948 ab_SpaceLink_Connect }
 procedure ab_SpaceLink_Connect(First, Last: TabSpace);
 var
   Link: PabSpaceLink;
@@ -849,9 +845,9 @@ begin
   Link.First := First;
   Link.Last := Last;
 end;
-{ @end $65715C }
+{ @end $647948 }
 
-{ @routine $657170 ab_SpaceLink_Find }
+{ @routine $64795C ab_SpaceLink_Find }
 function ab_SpaceLink_Find(First, Last: TabSpace): PabSpaceLink;
 var
   Link: PabSpaceLink;
@@ -869,9 +865,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $657170 }
+{ @end $64795C }
 
-{ @routine $6571A0 ab_SpaceLink_FindExit }
+{ @routine $64798C ab_SpaceLink_FindExit }
 function ab_SpaceLink_FindExit(First: TabSpace; ExitIndex: Integer): PabSpaceLink;
 var
   Link: PabSpaceLink;
@@ -888,9 +884,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $6571A0 }
+{ @end $64798C }
 
-{ @routine $6571C8 ab_SpaceLink_Invalidate }
+{ @routine $6479B4 ab_SpaceLink_Invalidate }
 procedure ab_SpaceLink_Invalidate;
 var
   Offset: TPoint;
@@ -925,9 +921,9 @@ begin
     end;
   end;
 end;
-{ @end $6571C8 }
+{ @end $6479B4 }
 
-{ @routine $6572E8 ab_SpaceLink_BuildGeometry }
+{ @routine $647AD4 ab_SpaceLink_BuildGeometry }
 procedure ab_SpaceLink_BuildGeometry;
 var
   First, Last, Direction, Width: TPointF;
@@ -967,9 +963,9 @@ begin
     Link := Link.Next;
   end;
 end;
-{ @end $6572E8 }
+{ @end $647AD4 }
 
-{ @routine $65775C ab_SpaceLink_ClearImages }
+{ @routine $647F48 ab_SpaceLink_ClearImages }
 procedure ab_SpaceLink_ClearImages;
 var
   Link: PabSpaceLink;
@@ -978,9 +974,9 @@ begin
   Link := FirstArcadeSpaceLink;
   while Link <> nil do Link := Link.Next;
 end;
-{ @end $65775C }
+{ @end $647F48 }
 
-{ @routine $657770 ab_SpaceLink_Draw }
+{ @routine $647F5C ab_SpaceLink_Draw }
 procedure ab_SpaceLink_Draw;
 var
   Link: PabSpaceLink;
@@ -1036,6 +1032,6 @@ begin
     Link := Link.Next;
   end;
 end;
-{ @end $657770 }
+{ @end $647F5C }
 
 end.

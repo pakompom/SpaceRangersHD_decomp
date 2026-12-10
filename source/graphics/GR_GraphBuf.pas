@@ -5,6 +5,10 @@ interface
 uses jpeg, EC_Buf, EC_Struct, Direct3D9, Types;
 
 type
+  PColorRGBA = ^TColorRGBA;
+  PColorBGRA = ^TColorBGRA;
+  PColorRGB = ^TColorRGB;
+  PColorRGBAArray = ^TColorRGBAArray;
   TPixelFormatGR = class(TObject) // @size 0x4C
   public
     RedMask: Cardinal; // @offset 0x04
@@ -25,15 +29,14 @@ type
     AlphaBits: Cardinal; // @offset 0x40
     BytesPerPixel: Integer; // @offset 0x44
     TotalChannelBits: Cardinal; // @offset 0x48
-
-    function InterpolateRgb(First, Second: Cardinal; Amount: Single): Cardinal; // @addr $7B8EC0
-    function UnpackRed(Color: Cardinal): Byte; // @addr $7B8F94
-    function UnpackGreen(Color: Cardinal): Byte; // @addr $7B8FA8
-    function UnpackBlue(Color: Cardinal): Byte; // @addr $7B8FBC
-    procedure RebuildChannelMetrics; // @addr 0x007B8CA0 @note "Ignores disjoint bits after each mask's first contiguous run; BytesPerPixel is unchanged."
-    function PackRgbBytes(Red, Green, Blue: Byte): Cardinal; // @addr 0x007B8D9C
-    function PackRgb(Red, Green, Blue: Integer): Cardinal; // @addr 0x007B8DFC
-    function PackNormalizedRgb(Red, Green, Blue: Double): Cardinal; // @addr 0x007B8E50 @note "Does not clamp inputs or include alpha."
+    procedure RebuildChannelMetrics; // @addr 0x007B9078 @note "Ignores disjoint bits after each mask's first contiguous run; BytesPerPixel is unchanged."
+    function PackRgbBytes(Red: Byte; Green: Byte; Blue: Byte): Cardinal; // @addr 0x007B9174
+    function PackRgb(Red: Integer; Green: Integer; Blue: Integer): Cardinal; // @addr 0x007B91D4
+    function PackNormalizedRgb(Red: Double; Green: Double; Blue: Double): Cardinal; // @addr 0x007B9228 @note "Does not clamp inputs or include alpha."
+    function InterpolateRgb(First: Cardinal; Second: Cardinal; Amount: Single): Cardinal; // @addr $7B9298
+    function UnpackRed(Color: Cardinal): Byte; // @addr $7B936C
+    function UnpackGreen(Color: Cardinal): Byte; // @addr $7B9380
+    function UnpackBlue(Color: Cardinal): Byte; // @addr $7B9394
   end;
 
   TColorRGB = packed record // @size $03
@@ -41,16 +44,13 @@ type
     G: Byte; // @offset $01
     B: Byte; // @offset $02
   end;
-  PColorRGB = ^TColorRGB;
   TColorRGBA = packed record // @size 0x04
     R: Byte; // @offset 0x00
     G: Byte; // @offset 0x01
     B: Byte; // @offset 0x02
     A: Byte; // @offset 0x03
   end;
-  PColorRGBA = ^TColorRGBA;
   TColorRGBAArray = array[0..0] of TColorRGBA;
-  PColorRGBAArray = ^TColorRGBAArray;
   // Screen/texture byte order used by the brightness and grayscale routines.
   TColorBGRA = packed record // @size $04
     B: Byte; // @offset $00
@@ -58,7 +58,6 @@ type
     R: Byte; // @offset $02
     A: Byte; // @offset $03
   end;
-  PColorBGRA = ^TColorBGRA;
   TGraphBufGR = class(TObjectEx) // @size 0x2C
   public
     Width: Cardinal; // @offset 0x04
@@ -76,88 +75,86 @@ type
     Texture: IDirect3DTexture9; // @offset 0x24
     TextureLocked: Boolean; // @offset 0x28
     TextureLockedReadOnly: Boolean; // @offset 0x29
-
-    function GetPixel16(X, Y: Integer): Cardinal; // @addr $7B9A68
-    procedure SetPixel16(X, Y: Integer; Color: Cardinal); // @addr $7B9A90
-    function GetBrightness16(X, Y: Integer): Cardinal; // @addr $7B9AC4
-    function GetPixel32(X, Y: Integer): Cardinal; // @addr $7B9BE4
-    procedure DrawHorizontalLine16(X, Y, Count: Integer; Color: Cardinal); // @addr $7B9C1C
-    procedure DrawVerticalLine16(X, Y, Count: Integer; Color: Cardinal); // @addr $7B9C7C
-    procedure DrawHorizontalLine16Clipped(X, Y, Count: Integer; Color: Cardinal; Clip: TRect); // @addr $7B9CE0
-    procedure DrawVerticalLine16Clipped(X, Y, Count: Integer; Color: Cardinal; Clip: TRect); // @addr $7B9D4C
-    procedure ClearPixels; // @addr $7BA80C
-    procedure FillPixels(Value: Byte); // @addr $7BA82C
-    procedure FillRect32(Rect: TRect; Color: Cardinal); // @addr $7BA878
-    procedure BlendPixel16(X, Y: Integer; Color: Cardinal; Alpha: Byte); // @addr $7B9B48
-    procedure DrawAlphaLine16(X1, Y1, X2, Y2: Integer; Color: Word; Alpha: Byte; Clip: TRect); // @addr $7B9B94
-    procedure DrawLine16(First, Last: TPoint; Color: Cardinal); // @addr $7B9DB8
-    procedure DrawAnimatedLine16(First, Last: TPoint; Color: Cardinal; Phase: Integer; Clip: TRect); // @addr $7B9E40
-    procedure DrawShadowLine16(First, Last: TPoint; Color: Cardinal; Phase: Integer; Clip: TRect; ShadowPixels: Pointer; ShadowPitch: Integer); // @addr $7B9E9C
-    procedure DrawAlphaTrapezium16(X1, Y1, X2, Y2, X3, X4: Integer; Color: Word; Alpha: Byte; Clip: TRect); // @addr $7B9F00
-    procedure DrawLine16Clipped(First, Last: TPoint; Color: Cardinal; Clip: TRect); // @addr $7B9F90
-    procedure FillPixels16(Color: Word); // @addr $7BA850
-    procedure ScaleAlpha(Rect: TRect; Alpha: Byte); // @addr $7BA900 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TRect *Rect@<edx>, unsigned __int8 Alpha@<cl>);"
-    procedure FlipHorizontal16; // @addr $7BA9A0
-    procedure RotateLeft16; // @addr $7BAA24
-    procedure Stretch16(Width, Height: Cardinal); // @addr $7BAB84
-    procedure ConvertRgbTo565; // @addr $7BABF0
-    procedure Convert565ToRgb; // @addr $7BACEC
-    procedure ShiftLight16(Shift: Integer; Rect: TRect); // @addr $7BAD78 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int Shift@<edx>, TRect *Rect@<ecx>);"
-    procedure DrawCircle16(Center: TPoint; Radius: Integer; OutlineColor, FillColor: Cardinal; Clip: TRect); // @addr $7BADD8
-    procedure DrawCircle8(Center: TPoint; Radius: Integer; OutlineColor, FillColor: Cardinal; Clip: TRect); // @addr $7BAE60
-    procedure ApplyOperations(const Operations: WideString); // @addr $7BAEE8
-    procedure RescaleRgb(Width, Height: Integer); // @addr $7BB098
-    procedure RescaleRgba(Width, Height, Filter: Integer); // @addr $7BB11C
-    procedure RescaleBilinearRgba(Width, Height: Integer); // @addr $7BB1B8
-    procedure FillPolygon32(Points: array of TPoint; Color: Cardinal); // @addr $7BB480
-    function GetPixelCentroid: TPoint; // @addr $7BB6F4
-    procedure CopyRect32(Dest: TPoint; Source: TGraphBufGR; Rect: TRect); // @addr $7BB7A8
-    procedure BlendRect32(Dest: TPoint; Source: TGraphBufGR; Rect: TRect); // @addr $7BB878
-    procedure MakeShadow; // @addr $7BB9F8
-    procedure AdjustBrightness(Percent: Integer); // @addr $7BCB40
-    procedure ConvertToGrayscale; // @addr $7BCCB0
-    function GetTexture: IDirect3DTexture9; // @addr $7BCF1C
-    procedure Crop(Rect: TRect); // @addr $7BC95C
-    procedure DrawNinePatch(X, Y, Width, Height: Integer; Source: TGraphBufGR; SourceRect, Borders: TRect); // @addr $7BBEE8
-    procedure RescaleWithAspect(Width, Height: Cardinal; CropToAspect: Boolean; HorizontalAlign, VerticalAlign, Filter: Integer); // @addr $7BC1A4
-    procedure RescaleRGBA_HW(Width, Height: Cardinal; CropToAspect: Boolean; HorizontalAlign, VerticalAlign: Integer); // @addr 0x007BC45C @note "Alignment values: 0=start, 1=center, 2=end."
-    procedure LoadFromScreen(UnusedOption: Byte); // @addr $7BD0E8 @note "The byte-sized option is ignored in this build."
-    procedure ConvertBgraToRgb24; // @addr $7BD704
-    procedure DrawAntialiasedCircle16(Center: TPoint; Radius: Integer; Color: Cardinal; Clip: TRect); // @addr $7BD8C8
-    procedure DrawAntialiasedLine16(X1, Y1, X2, Y2: Integer; Color: Cardinal; Alpha: Integer; Clip: TRect); // @addr $7BDB5C
-
-    constructor Create(AUseTexture: Boolean); // @addr 0x007B8FC8
-    destructor Destroy; override; // @addr 0x007B9044
-    procedure Clear; // @addr 0x007B9070
-    function GetPixels: Pointer; // @addr 0x007B90CC @note "Locks texture storage for writing if necessary."
-    procedure AllocateNativePitch(Width, Height, PitchBytes: Integer); // @addr $7B9204
-    procedure AttachPixels(Width, Height, PitchBytes: Integer; Data: Pointer); // @addr $7B92D0
-    procedure AllocateNative(Width, Height: Integer); // @addr 0x007B90E0 @note "Records 16-bit pixels; software pitch uses CurrentPixelFormat.BytesPerPixel and four-byte alignment."
-    procedure AllocateRgbaTight(Width, Height: Integer); // @addr 0x007B931C @note "Software storage uses Width*4 pitch; texture storage uses the returned surface pitch."
-    procedure AllocateRgba(Width, Height, PitchBytes: Integer); // @addr 0x007B93E8
-    procedure AllocateRgbTight(Width, Height: Integer); // @addr 0x007B94B4
-    procedure AllocateRgb(Width, Height, PitchBytes: Integer); // @addr 0x007B94F0 @note "Always allocates software storage, even when UseTexture is enabled."
-    procedure AllocateGrayscale(Width, Height: Integer); // @addr 0x007B9534 @note "Eight-bit software pixels with four-byte-aligned pitch."
+    constructor Create(AUseTexture: Boolean); // @addr 0x007B93A0
+    destructor Destroy; override; // @addr 0x007B941C
+    procedure Clear; // @addr 0x007B9448
+    function GetPixels: Pointer; // @addr 0x007B94A4 @note "Locks texture storage for writing if necessary."
+    procedure AllocateNative(Width: Integer; Height: Integer); // @addr 0x007B94B8 @note "Records 16-bit pixels; software pitch uses CurrentPixelFormat.BytesPerPixel and four-byte alignment."
+    procedure AllocateNativePitch(Width: Integer; Height: Integer; PitchBytes: Integer); // @addr $7B95DC
+    procedure AttachPixels(Width: Integer; Height: Integer; PitchBytes: Integer; Data: Pointer); // @addr $7B96A8
+    procedure AllocateRgbaTight(Width: Integer; Height: Integer); // @addr 0x007B96F4 @note "Software storage uses Width*4 pitch; texture storage uses the returned surface pitch."
+    procedure AllocateRgba(Width: Integer; Height: Integer; PitchBytes: Integer); // @addr 0x007B97C0
+    procedure AllocateRgbTight(Width: Integer; Height: Integer); // @addr 0x007B988C
+    procedure AllocateRgb(Width: Integer; Height: Integer; PitchBytes: Integer); // @addr 0x007B98C8 @note "Always allocates software storage, even when UseTexture is enabled."
+    procedure AllocateGrayscale(Width: Integer; Height: Integer); // @addr 0x007B990C @note "Eight-bit software pixels with four-byte-aligned pitch."
     // Decode the entire file payload, ignoring Buffer.Position. Failures raise.
-    procedure LoadImage(Buffer: TBufEC); // @addr 0x007B95C4 @note "Uses CurrentPixelFormat masks and byte width."
-    procedure LoadImageRgba(Buffer: TBufEC); // @addr 0x007B9818 @note "Produces BGRA byte order, with alpha in the high byte."
-    procedure LoadImageRgb(Buffer: TBufEC); // @addr 0x007B98E0 @note "Produces RGB byte order."
-    procedure LoadImageGrayscale(Buffer: TBufEC); // @addr 0x007B99A4
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007BBA60 @note "Replaces Buffer with width, height, pitch and raw pixels. Leaves Position at 12, before the pixel data."
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007BBAC4 @note "Accepts zlib-packed or raw buffer data. Allocates software pixels and leaves Position immediately after the 12-byte image header."
-    procedure SavePng(FileName: WideString); // @addr 0x007BBB70 @note "Assumes four-byte BGRA pixels. Converts FileName to ANSI and ignores the writer's status."
-    procedure SaveBmp(FileName: WideString); // @addr 0x007BBBFC @note "Assumes 32-bit BGRA pixels; alpha is excluded. Converts FileName to ANSI and ignores the writer's status."
-    procedure SaveJpeg(FileName: WideString; Quality: Integer); // @addr 0x007BBC98 @note "Writes an intermediate BMP to FileName, then replaces it with JPEG. Quality is truncated to one byte; exceptions after the BMP write are swallowed."
-    procedure DrawAntialiasedLine(FirstPoint, SecondPoint: TPoint; Color: Cardinal); // @addr 0x007BA284 @note "RGBA pixels; coverage replaces the color alpha. Blending preserves an existing pixel's alpha unless coverage is fully opaque."
-    procedure LockTexture(ReadOnly: Boolean); // @addr 0x007BD65C
-    procedure UnlockTexture; // @addr 0x007BD6D8
+    procedure LoadImage(Buffer: TBufEC); // @addr 0x007B999C @note "Uses CurrentPixelFormat masks and byte width."
+    procedure LoadImageRgba(Buffer: TBufEC); // @addr 0x007B9BF0 @note "Produces BGRA byte order, with alpha in the high byte."
+    procedure LoadImageRgb(Buffer: TBufEC); // @addr 0x007B9CB8 @note "Produces RGB byte order."
+    procedure LoadImageGrayscale(Buffer: TBufEC); // @addr 0x007B9D7C
+    function GetPixel16(X: Integer; Y: Integer): Cardinal; // @addr $7B9E40
+    procedure SetPixel16(X: Integer; Y: Integer; Color: Cardinal); // @addr $7B9E68
+    function GetBrightness16(X: Integer; Y: Integer): Cardinal; // @addr $7B9E9C
+    procedure BlendPixel16(X: Integer; Y: Integer; Color: Cardinal; Alpha: Byte); // @addr $7B9F20
+    procedure DrawAlphaLine16(X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Word; Alpha: Byte; Clip: TRect); // @addr $7B9F6C
+    function GetPixel32(X: Integer; Y: Integer): Cardinal; // @addr $7B9FBC
+    procedure DrawHorizontalLine16(X: Integer; Y: Integer; Count: Integer; Color: Cardinal); // @addr $7B9FF4
+    procedure DrawVerticalLine16(X: Integer; Y: Integer; Count: Integer; Color: Cardinal); // @addr $7BA054
+    procedure DrawHorizontalLine16Clipped(X: Integer; Y: Integer; Count: Integer; Color: Cardinal; Clip: TRect); // @addr $7BA0B8
+    procedure DrawVerticalLine16Clipped(X: Integer; Y: Integer; Count: Integer; Color: Cardinal; Clip: TRect); // @addr $7BA124
+    procedure DrawLine16(First: TPoint; Last: TPoint; Color: Cardinal); // @addr $7BA190
+    procedure DrawAnimatedLine16(First: TPoint; Last: TPoint; Color: Cardinal; Phase: Integer; Clip: TRect); // @addr $7BA218
+    procedure DrawShadowLine16(First: TPoint; Last: TPoint; Color: Cardinal; Phase: Integer; Clip: TRect; ShadowPixels: Pointer; ShadowPitch: Integer); // @addr $7BA274
+    procedure DrawAlphaTrapezium16(X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; X3: Integer; X4: Integer; Color: Word; Alpha: Byte; Clip: TRect); // @addr $7BA2D8
+    procedure DrawLine16Clipped(First: TPoint; Last: TPoint; Color: Cardinal; Clip: TRect); // @addr $7BA368
+    procedure DrawAntialiasedLine(FirstPoint: TPoint; SecondPoint: TPoint; Color: Cardinal); // @addr 0x007BA65C @note "RGBA pixels; coverage replaces the color alpha. Blending preserves an existing pixel's alpha unless coverage is fully opaque."
+    procedure ClearPixels; // @addr $7BABE4
+    procedure FillPixels(Value: Byte); // @addr $7BAC04
+    procedure FillPixels16(Color: Word); // @addr $7BAC28
+    procedure FillRect32(Rect: TRect; Color: Cardinal); // @addr $7BAC50
+    procedure ScaleAlpha(Rect: TRect; Alpha: Byte); // @addr $7BACD8 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, TRect *Rect@<edx>, unsigned __int8 Alpha@<cl>);"
+    procedure FlipHorizontal16; // @addr $7BAD78
+    procedure RotateLeft16; // @addr $7BADFC
+    procedure Stretch16(Width: Cardinal; Height: Cardinal); // @addr $7BAF5C
+    procedure ConvertRgbTo565; // @addr $7BAFC8
+    procedure Convert565ToRgb; // @addr $7BB0C4
+    procedure ShiftLight16(Shift: Integer; Rect: TRect); // @addr $7BB150 @ida "void __userpurge $name(TGraphBufGR *Self@<eax>, int Shift@<edx>, TRect *Rect@<ecx>);"
+    procedure DrawCircle16(Center: TPoint; Radius: Integer; OutlineColor: Cardinal; FillColor: Cardinal; Clip: TRect); // @addr $7BB1B0
+    procedure DrawCircle8(Center: TPoint; Radius: Integer; OutlineColor: Cardinal; FillColor: Cardinal; Clip: TRect); // @addr $7BB238
+    procedure ApplyOperations(const Operations: WideString); // @addr $7BB2C0
+    procedure RescaleRgb(Width: Integer; Height: Integer); // @addr $7BB470
+    procedure RescaleRgba(Width: Integer; Height: Integer; Filter: Integer); // @addr $7BB4F4
+    procedure RescaleBilinearRgba(Width: Integer; Height: Integer); // @addr $7BB590
+    procedure FillPolygon32(Points: array of TPoint; Color: Cardinal); // @addr $7BB858
+    function GetPixelCentroid: TPoint; // @addr $7BBACC
+    procedure CopyRect32(Dest: TPoint; Source: TGraphBufGR; Rect: TRect); // @addr $7BBB80
+    procedure BlendRect32(Dest: TPoint; Source: TGraphBufGR; Rect: TRect); // @addr $7BBC50
+    procedure MakeShadow; // @addr $7BBDD0
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007BBE38 @note "Replaces Buffer with width, height, pitch and raw pixels. Leaves Position at 12, before the pixel data."
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007BBE9C @note "Accepts zlib-packed or raw buffer data. Allocates software pixels and leaves Position immediately after the 12-byte image header."
+    procedure SavePng(FileName: WideString); // @addr 0x007BBF48 @note "Assumes four-byte BGRA pixels. Converts FileName to ANSI and ignores the writer's status."
+    procedure SaveBmp(FileName: WideString); // @addr 0x007BBFD4 @note "Assumes 32-bit BGRA pixels; alpha is excluded. Converts FileName to ANSI and ignores the writer's status."
+    procedure SaveJpeg(FileName: WideString; Quality: Integer); // @addr 0x007BC070 @note "Writes an intermediate BMP to FileName, then replaces it with JPEG. Quality is truncated to one byte; exceptions after the BMP write are swallowed."
+    procedure DrawNinePatch(X: Integer; Y: Integer; Width: Integer; Height: Integer; Source: TGraphBufGR; SourceRect: TRect; Borders: TRect); // @addr $7BC2C0
+    procedure RescaleWithAspect(Width: Cardinal; Height: Cardinal; CropToAspect: Boolean; HorizontalAlign: Integer; VerticalAlign: Integer; Filter: Integer); // @addr $7BC57C
+    procedure RescaleRGBA_HW(Width: Cardinal; Height: Cardinal; CropToAspect: Boolean; HorizontalAlign: Integer; VerticalAlign: Integer); // @addr 0x007BC834 @note "Alignment values: 0=start, 1=center, 2=end."
+    procedure Crop(Rect: TRect); // @addr $7BCD34
+    procedure AdjustBrightness(Percent: Integer); // @addr $7BCF18
+    procedure ConvertToGrayscale; // @addr $7BD088
+    function GetTexture: IDirect3DTexture9; // @addr $7BD2F4
+    procedure LoadFromScreen(UnusedOption: Byte); // @addr $7BD4C0 @note "The byte-sized option is ignored in this build."
+    procedure LockTexture(ReadOnly: Boolean); // @addr 0x007BDA34
+    procedure UnlockTexture; // @addr 0x007BDAB0
+    procedure ConvertBgraToRgb24; // @addr $7BDADC
+    procedure DrawAntialiasedCircle16(Center: TPoint; Radius: Integer; Color: Cardinal; Clip: TRect); // @addr $7BDCA0
+    procedure DrawAntialiasedLine16(X1: Integer; Y1: Integer; X2: Integer; Y2: Integer; Color: Cardinal; Alpha: Integer; Clip: TRect); // @addr $7BDF34
   end;
 
 implementation
 
 uses EC_OKGF, EC_Mem, GR_DX, GR_Main, EC_Str, GlobalsV, Math, SysUtils, Classes, Windows, Graphics;
 
-{ @routine $7B8CA0 TPixelFormatGR_RebuildChannelMetrics }
+{ @routine $7B9078 TPixelFormatGR_RebuildChannelMetrics }
 procedure TPixelFormatGR.RebuildChannelMetrics;
 var Mask: Cardinal;
 begin
@@ -195,32 +192,32 @@ begin
   end;
   TotalChannelBits := RedBits + GreenBits + BlueBits + AlphaBits;
 end;
-{ @end $7B8CA0 }
+{ @end $7B9078 }
 
-{ @routine $7B8D9C TPixelFormatGR_PackRgbBytes }
+{ @routine $7B9174 TPixelFormatGR_PackRgbBytes }
 function TPixelFormatGR.PackRgbBytes(Red, Green, Blue: Byte): Cardinal;
 begin
   Result := PackNormalizedRgb(Red / 255, Green / 255, Blue / 255);
 end;
-{ @end $7B8D9C }
+{ @end $7B9174 }
 
-{ @routine $7B8DFC TPixelFormatGR_PackRgb }
+{ @routine $7B91D4 TPixelFormatGR_PackRgb }
 function TPixelFormatGR.PackRgb(Red, Green, Blue: Integer): Cardinal;
 begin
   Result := PackNormalizedRgb(Red / 255, Green / 255, Blue / 255);
 end;
-{ @end $7B8DFC }
+{ @end $7B91D4 }
 
-{ @routine $7B8E50 TPixelFormatGR_PackNormalizedRgb }
+{ @routine $7B9228 TPixelFormatGR_PackNormalizedRgb }
 function TPixelFormatGR.PackNormalizedRgb(Red, Green, Blue: Double): Cardinal;
 begin
   Result := (Cardinal(Trunc(Red * (RedLevels - 1))) shl RedShift) or
     (Cardinal(Trunc(Green * (GreenLevels - 1))) shl GreenShift) or
     (Cardinal(Trunc(Blue * (BlueLevels - 1))) shl BlueShift);
 end;
-{ @end $7B8E50 }
+{ @end $7B9228 }
 
-{ @routine $7B8EC0 TPixelFormatGR_InterpolateRgb }
+{ @routine $7B9298 TPixelFormatGR_InterpolateRgb }
 function TPixelFormatGR.InterpolateRgb(First, Second: Cardinal; Amount: Single): Cardinal;
 var R1, G1, B1, R2, G2, B2: Integer;
 begin
@@ -234,30 +231,30 @@ begin
     (Cardinal(Trunc(G1 + (G2 - G1) * Amount)) shl GreenShift) or
     (Cardinal(Trunc(B1 + (B2 - B1) * Amount)) shl BlueShift);
 end;
-{ @end $7B8EC0 }
+{ @end $7B9298 }
 
-{ @routine $7B8F94 TPixelFormatGR_UnpackRed }
+{ @routine $7B936C TPixelFormatGR_UnpackRed }
 function TPixelFormatGR.UnpackRed(Color: Cardinal): Byte;
 begin
   if TotalChannelBits = 16 then Result := Color shr 8 else Result := Color shr 7;
 end;
-{ @end $7B8F94 }
+{ @end $7B936C }
 
-{ @routine $7B8FA8 TPixelFormatGR_UnpackGreen }
+{ @routine $7B9380 TPixelFormatGR_UnpackGreen }
 function TPixelFormatGR.UnpackGreen(Color: Cardinal): Byte;
 begin
   if TotalChannelBits = 16 then Result := Color shr 3 else Result := Color shr 2;
 end;
-{ @end $7B8FA8 }
+{ @end $7B9380 }
 
-{ @routine $7B8FBC TPixelFormatGR_UnpackBlue }
+{ @routine $7B9394 TPixelFormatGR_UnpackBlue }
 function TPixelFormatGR.UnpackBlue(Color: Cardinal): Byte;
 begin
   Result := Byte(Color) shl 3;
 end;
-{ @end $7B8FBC }
+{ @end $7B9394 }
 
-{ @routine $7B8FC8 TGraphBufGR_Create }
+{ @routine $7B93A0 TGraphBufGR_Create }
 constructor TGraphBufGR.Create(AUseTexture: Boolean);
 begin
   inherited Create;
@@ -266,17 +263,17 @@ begin
   UseTexture := AUseTexture; UsesTextureStorage := False; KeepTextureUntilReplacement := False;
   Texture := nil; TextureLocked := False; TextureLockedReadOnly := False;
 end;
-{ @end $7B8FC8 }
+{ @end $7B93A0 }
 
-{ @routine $7B9044 TGraphBufGR_Destroy }
+{ @routine $7B941C TGraphBufGR_Destroy }
 destructor TGraphBufGR.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $7B9044 }
+{ @end $7B941C }
 
-{ @routine $7B9070 TGraphBufGR_Clear }
+{ @routine $7B9448 TGraphBufGR_Clear }
 procedure TGraphBufGR.Clear;
 begin
   UnlockTexture;
@@ -289,17 +286,17 @@ begin
   Width := 0; Height := 0; PitchBytes := 0; StorageKind := 0;
   BitsPerPixel := 0; BytesPerPixel := 0;
 end;
-{ @end $7B9070 }
+{ @end $7B9448 }
 
-{ @routine $7B90CC TGraphBufGR_GetPixels }
+{ @routine $7B94A4 TGraphBufGR_GetPixels }
 function TGraphBufGR.GetPixels: Pointer;
 begin
   LockTexture(False);
   Result := Pixels;
 end;
-{ @end $7B90CC }
+{ @end $7B94A4 }
 
-{ @routine $7B90E0 TGraphBufGR_AllocateNative }
+{ @routine $7B94B8 TGraphBufGR_AllocateNative }
 procedure TGraphBufGR.AllocateNative(Width, Height: Integer);
 var Locked: TD3DLockedRect;
 begin
@@ -325,9 +322,9 @@ begin
   if (Self.PitchBytes and 3 <> 0) or (Cardinal(Pixels) and 3 <> 0) then raise Exception.Create('TGraphBufGR.CreateN');
   end;
 end;
-{ @end $7B90E0 }
+{ @end $7B94B8 }
 
-{ @routine $7B9204 TGraphBufGR_AllocateNativePitch }
+{ @routine $7B95DC TGraphBufGR_AllocateNativePitch }
 procedure TGraphBufGR.AllocateNativePitch(Width, Height, PitchBytes: Integer);
 var Locked: TD3DLockedRect;
 begin
@@ -351,9 +348,9 @@ begin
   Pixels := AllocEC(Self.PitchBytes * Self.Height);
   end;
 end;
-{ @end $7B9204 }
+{ @end $7B95DC }
 
-{ @routine $7B92D0 TGraphBufGR_AttachPixels }
+{ @routine $7B96A8 TGraphBufGR_AttachPixels }
 procedure TGraphBufGR.AttachPixels(Width, Height, PitchBytes: Integer; Data: Pointer);
 begin
   Clear;
@@ -362,9 +359,9 @@ begin
   BytesPerPixel := Cardinal(Self.PitchBytes) div Self.Width;
   BitsPerPixel := BytesPerPixel * 8;
 end;
-{ @end $7B92D0 }
+{ @end $7B96A8 }
 
-{ @routine $7B931C TGraphBufGR_AllocateRgbaTight }
+{ @routine $7B96F4 TGraphBufGR_AllocateRgbaTight }
 procedure TGraphBufGR.AllocateRgbaTight(Width, Height: Integer);
 var Locked: TD3DLockedRect;
 begin
@@ -388,9 +385,9 @@ begin
   Pixels := AllocEC(Self.PitchBytes * Self.Height);
   end;
 end;
-{ @end $7B931C }
+{ @end $7B96F4 }
 
-{ @routine $7B93E8 TGraphBufGR_AllocateRgba }
+{ @routine $7B97C0 TGraphBufGR_AllocateRgba }
 procedure TGraphBufGR.AllocateRgba(Width, Height, PitchBytes: Integer);
 var Locked: TD3DLockedRect;
 begin
@@ -414,9 +411,9 @@ begin
   Pixels := AllocEC(Self.PitchBytes * Self.Height);
   end;
 end;
-{ @end $7B93E8 }
+{ @end $7B97C0 }
 
-{ @routine $7B94B4 TGraphBufGR_AllocateRgbTight }
+{ @routine $7B988C TGraphBufGR_AllocateRgbTight }
 procedure TGraphBufGR.AllocateRgbTight(Width, Height: Integer);
 begin
   Clear;
@@ -425,9 +422,9 @@ begin
   Self.PitchBytes := Width * 3;
   Pixels := AllocEC(Self.PitchBytes * Self.Height);
 end;
-{ @end $7B94B4 }
+{ @end $7B988C }
 
-{ @routine $7B94F0 TGraphBufGR_AllocateRgb }
+{ @routine $7B98C8 TGraphBufGR_AllocateRgb }
 procedure TGraphBufGR.AllocateRgb(Width, Height, PitchBytes: Integer);
 begin
   Clear;
@@ -436,9 +433,9 @@ begin
   Self.PitchBytes := PitchBytes;
   Pixels := AllocEC(Self.PitchBytes * Self.Height);
 end;
-{ @end $7B94F0 }
+{ @end $7B98C8 }
 
-{ @routine $7B9534 TGraphBufGR_AllocateGrayscale }
+{ @routine $7B990C TGraphBufGR_AllocateGrayscale }
 procedure TGraphBufGR.AllocateGrayscale(Width, Height: Integer);
 begin
   Clear;
@@ -449,9 +446,9 @@ begin
   Pixels := AllocEC(Self.PitchBytes * Self.Height);
   if (Self.PitchBytes and 3 <> 0) or (Cardinal(Pixels) and 3 <> 0) then raise Exception.Create('TGraphBufGR.CreateBYTE');
 end;
-{ @end $7B9534 }
+{ @end $7B990C }
 
-{ @routine $7B95C4 TGraphBufGR_LoadImage }
+{ @routine $7B999C TGraphBufGR_LoadImage }
 procedure TGraphBufGR.LoadImage(Buffer: TBufEC);
 var Context: POkgfReadContext;
 begin
@@ -463,9 +460,9 @@ begin
     CurrentPixelFormat.GreenMask, CurrentPixelFormat.BlueMask, CurrentPixelFormat.AlphaMask, CurrentPixelFormat.BytesPerPixel));
   if Context = nil then raise Exception.Create('TGraphBufGR.LoadFromBuf. Error load file 2 (buf size=' + IntToWideString(Buffer.DataSize) + ')');
 end;
-{ @end $7B95C4 }
+{ @end $7B999C }
 
-{ @routine $7B9818 TGraphBufGR_LoadImageRgba }
+{ @routine $7B9BF0 TGraphBufGR_LoadImageRgba }
 procedure TGraphBufGR.LoadImageRgba(Buffer: TBufEC);
 var Context: POkgfReadContext;
 begin
@@ -476,9 +473,9 @@ begin
   Context := Pointer(ReadImagePixels(Context, GetPixels, PitchBytes, $FF0000, $FF00, $FF, $FF000000, 4));
   if Context = nil then raise Exception.Create('TGraphBufGR.LoadFromBufRGBA. Error load file');
 end;
-{ @end $7B9818 }
+{ @end $7B9BF0 }
 
-{ @routine $7B98E0 TGraphBufGR_LoadImageRgb }
+{ @routine $7B9CB8 TGraphBufGR_LoadImageRgb }
 procedure TGraphBufGR.LoadImageRgb(Buffer: TBufEC);
 var Context: POkgfReadContext;
 begin
@@ -489,9 +486,9 @@ begin
   Context := Pointer(ReadImagePixels(Context, GetPixels, PitchBytes, $FF, $FF00, $FF0000, 0, 3));
   if Context = nil then raise Exception.Create('TGraphBufGR.LoadFromBufRGB. Error load file');
 end;
-{ @end $7B98E0 }
+{ @end $7B9CB8 }
 
-{ @routine $7B99A4 TGraphBufGR_LoadImageGrayscale }
+{ @routine $7B9D7C TGraphBufGR_LoadImageGrayscale }
 procedure TGraphBufGR.LoadImageGrayscale(Buffer: TBufEC);
 var Context: POkgfReadContext;
 begin
@@ -502,9 +499,9 @@ begin
   Context := Pointer(ReadImagePixels(Context, GetPixels, PitchBytes, $FF, 0, 0, 0, 1));
   if Context = nil then raise Exception.Create('TGraphBufGR.LoadFromBufGrayscale. Error load file');
 end;
-{ @end $7B99A4 }
+{ @end $7B9D7C }
 
-{ @routine $7B9A68 TGraphBufGR_GetPixel16 }
+{ @routine $7B9E40 TGraphBufGR_GetPixel16 }
 function TGraphBufGR.GetPixel16(X, Y: Integer): Cardinal;
 var
   Data: PByteArray; Pixel: PWord;
@@ -514,9 +511,9 @@ begin
   Pixel := @Data^[Y * PitchBytes + X * SizeOf(Word)];
   Result := Pixel^;
 end;
-{ @end $7B9A68 }
+{ @end $7B9E40 }
 
-{ @routine $7B9A90 TGraphBufGR_SetPixel16 }
+{ @routine $7B9E68 TGraphBufGR_SetPixel16 }
 procedure TGraphBufGR.SetPixel16(X, Y: Integer; Color: Cardinal);
 var
   Data: PByteArray; Pixel: PWord;
@@ -526,9 +523,9 @@ begin
   Pixel := @Data^[Y * PitchBytes + X * SizeOf(Word)];
   Pixel^ := Color;
 end;
-{ @end $7B9A90 }
+{ @end $7B9E68 }
 
-{ @routine $7B9AC4 TGraphBufGR_GetBrightness16 }
+{ @routine $7B9E9C TGraphBufGR_GetBrightness16 }
 function TGraphBufGR.GetBrightness16(X, Y: Integer): Cardinal;
 var
   Color: Cardinal;
@@ -545,33 +542,33 @@ begin
   else
     Result := (Color and 31) + ((Color shr 5) and 31) + ((Color shr 10) and 31);
 end;
-{ @end $7B9AC4 }
+{ @end $7B9E9C }
 
-{ @routine $7B9B48 TGraphBufGR_BlendPixel16 }
+{ @routine $7B9F20 TGraphBufGR_BlendPixel16 }
 procedure TGraphBufGR.BlendPixel16(X, Y: Integer; Color: Cardinal; Alpha: Byte);
 begin
   LockTexture(False);
   GR_Main.BlendPixel16(AddPointerOffset(Pixels, Y * PitchBytes + X * SizeOf(Word)), Color, Alpha);
 end;
-{ @end $7B9B48 }
+{ @end $7B9F20 }
 
-{ @routine $7B9B94 TGraphBufGR_DrawAlphaLine16 }
+{ @routine $7B9F6C TGraphBufGR_DrawAlphaLine16 }
 procedure TGraphBufGR.DrawAlphaLine16(X1, Y1, X2, Y2: Integer; Color: Word; Alpha: Byte; Clip: TRect);
 begin
   LockTexture(False);
   Ex_OKGR_Line_DrawClip_Alpha_16(Pixels, PitchBytes, X1, Y1, X2, Y2, Color, Alpha, Clip);
 end;
-{ @end $7B9B94 }
+{ @end $7B9F6C }
 
-{ @routine $7B9BE4 TGraphBufGR_GetPixel32 }
+{ @routine $7B9FBC TGraphBufGR_GetPixel32 }
 function TGraphBufGR.GetPixel32(X, Y: Integer): Cardinal;
 begin
   LockTexture(True);
   Result := ReadDWordEC(AddPointerOffset(Pixels, Y * PitchBytes + X * SizeOf(TColorRGBA)));
 end;
-{ @end $7B9BE4 }
+{ @end $7B9FBC }
 
-{ @routine $7B9C1C TGraphBufGR_DrawHorizontalLine16 }
+{ @routine $7B9FF4 TGraphBufGR_DrawHorizontalLine16 }
 procedure TGraphBufGR.DrawHorizontalLine16(X, Y, Count: Integer; Color: Cardinal);
 var Data: Pointer;
 begin
@@ -595,9 +592,9 @@ begin
     REP STOSW
   end;
 end;
-{ @end $7B9C1C }
+{ @end $7B9FF4 }
 
-{ @routine $7B9C7C TGraphBufGR_DrawVerticalLine16 }
+{ @routine $7BA054 TGraphBufGR_DrawVerticalLine16 }
 procedure TGraphBufGR.DrawVerticalLine16(X, Y, Count: Integer; Color: Cardinal);
 var Data: Pointer; Step: Integer;
 begin
@@ -625,9 +622,9 @@ begin
     LOOP @@Next
   end;
 end;
-{ @end $7B9C7C }
+{ @end $7BA054 }
 
-{ @routine $7B9CE0 TGraphBufGR_DrawHorizontalLine16Clipped }
+{ @routine $7BA0B8 TGraphBufGR_DrawHorizontalLine16Clipped }
 procedure TGraphBufGR.DrawHorizontalLine16Clipped(X, Y, Count: Integer; Color: Cardinal; Clip: TRect);
 begin
   if Count = 0 then Exit;
@@ -637,9 +634,9 @@ begin
   if X + Count > Clip.Right then Dec(Count, X + Count - Clip.Right);
   DrawHorizontalLine16(X, Y, Count, Color);
 end;
-{ @end $7B9CE0 }
+{ @end $7BA0B8 }
 
-{ @routine $7B9D4C TGraphBufGR_DrawVerticalLine16Clipped }
+{ @routine $7BA124 TGraphBufGR_DrawVerticalLine16Clipped }
 procedure TGraphBufGR.DrawVerticalLine16Clipped(X, Y, Count: Integer; Color: Cardinal; Clip: TRect);
 begin
   if Count = 0 then Exit;
@@ -649,9 +646,9 @@ begin
   if Y + Count > Clip.Bottom then Dec(Count, Y + Count - Clip.Bottom);
   DrawVerticalLine16(X, Y, Count, Color);
 end;
-{ @end $7B9D4C }
+{ @end $7BA124 }
 
-{ @routine $7B9DB8 TGraphBufGR_DrawLine16 }
+{ @routine $7BA190 TGraphBufGR_DrawLine16 }
 procedure TGraphBufGR.DrawLine16(First, Last: TPoint; Color: Cardinal);
 begin
   if First.Y = Last.Y then
@@ -667,34 +664,34 @@ begin
   LockTexture(False);
   Ex_OKGR_Line_Draw_WORD(Pixels, PitchBytes, First.X, First.Y, Last.X, Last.Y, Color);
 end;
-{ @end $7B9DB8 }
+{ @end $7BA190 }
 
-{ @routine $7B9E40 TGraphBufGR_DrawAnimatedLine16 }
+{ @routine $7BA218 TGraphBufGR_DrawAnimatedLine16 }
 procedure TGraphBufGR.DrawAnimatedLine16(First, Last: TPoint; Color: Cardinal; Phase: Integer; Clip: TRect);
 begin
   LockTexture(False);
   Ex_OKGR_AnimLine_Draw_16(Pixels, PitchBytes, First.X, First.Y, Last.X, Last.Y, Color, Phase, Clip);
 end;
-{ @end $7B9E40 }
+{ @end $7BA218 }
 
-{ @routine $7B9E9C TGraphBufGR_DrawShadowLine16 }
+{ @routine $7BA274 TGraphBufGR_DrawShadowLine16 }
 procedure TGraphBufGR.DrawShadowLine16(First, Last: TPoint; Color: Cardinal; Phase: Integer; Clip: TRect; ShadowPixels: Pointer; ShadowPitch: Integer);
 begin
   LockTexture(False);
   Ex_OKGR_AnimShadowLine_Draw_16(Pixels, PitchBytes, First.X, First.Y, Last.X, Last.Y, Color, Phase, Clip, ShadowPixels, ShadowPitch);
 end;
-{ @end $7B9E9C }
+{ @end $7BA274 }
 
-{ @routine $7B9F00 TGraphBufGR_DrawAlphaTrapezium16 }
+{ @routine $7BA2D8 TGraphBufGR_DrawAlphaTrapezium16 }
 procedure TGraphBufGR.DrawAlphaTrapezium16(X1, Y1, X2, Y2, X3, X4: Integer; Color: Word; Alpha: Byte; Clip: TRect);
 begin
   LockTexture(False);
   if Alpha = 64 then Ex_OKGR_Alpha64Trapezium_16(Pixels, PitchBytes, X1, Y1, X2, Y2, X3, X4, Color, Clip)
   else if Alpha = 128 then Ex_OKGR_Alpha128Trapezium_16(Pixels, PitchBytes, X1, Y1, X2, Y2, X3, X4, Color, Clip);
 end;
-{ @end $7B9F00 }
+{ @end $7BA2D8 }
 
-{ @routine $7B9F90 TGraphBufGR_DrawLine16Clipped }
+{ @routine $7BA368 TGraphBufGR_DrawLine16Clipped }
 procedure TGraphBufGR.DrawLine16Clipped(First, Last: TPoint; Color: Cardinal; Clip: TRect);
 var InclusiveClip: TRect;
 begin
@@ -719,9 +716,9 @@ begin
   LockTexture(False);
   Ex_OKGR_Line_DrawClip_WORD(Pixels, PitchBytes, First.X, First.Y, Last.X, Last.Y, Color, InclusiveClip);
 end;
-{ @end $7B9F90 }
+{ @end $7BA368 }
 
-{ @routine $7BA284 TGraphBufGR_DrawAntialiasedLine }
+{ @routine $7BA65C TGraphBufGR_DrawAntialiasedLine }
 procedure TGraphBufGR.DrawAntialiasedLine(FirstPoint, SecondPoint: TPoint; Color: Cardinal);
 var
   Slope, DX, DY, Gap, EndX, EndY, InterY, Coverage1, Coverage2: Double;
@@ -729,18 +726,18 @@ var
   Steep: Boolean;
   Temp, X1, Y1, X2, Y2: Double;
 
-  // @nested $7BA098 LineFraction
-  function LineFraction(Value: Double): Double; // @addr $7BA098 @calls "0x007BA494,0x007BA4D1,0x007BA4E9,0x007BA5E7,0x007BA62D,0x007BA642,0x007BA735,0x007BA74D"
+  // @nested $7BA470 LineFraction
+  function LineFraction(Value: Double): Double; // @addr $7BA470 @calls "0x007BA86C,0x007BA8A9,0x007BA8C1,0x007BA9BF,0x007BAA05,0x007BAA1A,0x007BAB0D,0x007BAB25"
   begin
     Result := Value - Floor(Value);
   end;
 
-  // @nested $7BA0F4 PlotLinePixel
-  procedure PlotLinePixel(X, Y: Integer; Color: Cardinal; Alpha: Integer); // @addr $7BA0F4 @calls "0x007BA518,0x007BA53C,0x007BA561,0x007BA585,0x007BA67B,0x007BA6AC,0x007BA6E0,0x007BA713,0x007BA77D,0x007BA7A2,0x007BA7C8,0x007BA7ED"
+  // @nested $7BA4CC PlotLinePixel
+  procedure PlotLinePixel(X, Y: Integer; Color: Cardinal; Alpha: Integer); // @addr $7BA4CC @calls "0x007BA8F0,0x007BA914,0x007BA939,0x007BA95D,0x007BAA53,0x007BAA84,0x007BAAB8,0x007BAAEB,0x007BAB55,0x007BAB7A,0x007BABA0,0x007BABC5"
   var Source, Dest: PColorRGBA; Denominator: Cardinal;
 
-    // @nested $7BA0C4 BlendLineChannel
-    function BlendLineChannel(DestColor, DestAlpha, SourceColor, SourceAlpha, Denominator: Cardinal): Cardinal; // @addr $7BA0C4 @calls "0x007BA23F,0x007BA258,0x007BA272"
+    // @nested $7BA49C BlendLineChannel
+    function BlendLineChannel(DestColor, DestAlpha, SourceColor, SourceAlpha, Denominator: Cardinal): Cardinal; // @addr $7BA49C @calls "0x007BA617,0x007BA630,0x007BA64A"
     begin
       Result := ((255 - SourceAlpha) * DestColor * DestAlpha + SourceAlpha * SourceColor * 255) div Denominator;
     end;
@@ -838,33 +835,33 @@ begin
     PlotLinePixel(LastX, LastY + 1, Color, Ceil(Coverage2 * 255));
   end;
 end;
-{ @end $7BA284 }
+{ @end $7BA65C }
 
-{ @routine $7BA80C TGraphBufGR_ClearPixels }
+{ @routine $7BABE4 TGraphBufGR_ClearPixels }
 procedure TGraphBufGR.ClearPixels;
 begin
   LockTexture(False);
   FillChar(Pixels^, PitchBytes * Integer(Height), 0);
 end;
-{ @end $7BA80C }
+{ @end $7BABE4 }
 
-{ @routine $7BA82C TGraphBufGR_FillPixels }
+{ @routine $7BAC04 TGraphBufGR_FillPixels }
 procedure TGraphBufGR.FillPixels(Value: Byte);
 begin
   LockTexture(False);
   FillMemory(Pixels, PitchBytes * Height, Value);
 end;
-{ @end $7BA82C }
+{ @end $7BAC04 }
 
-{ @routine $7BA850 TGraphBufGR_FillPixels16 }
+{ @routine $7BAC28 TGraphBufGR_FillPixels16 }
 procedure TGraphBufGR.FillPixels16(Color: Word);
 begin
   LockTexture(False);
   Ex_OKGR_Fill_WORD(Pixels, PitchBytes, Width, Height, Color);
 end;
-{ @end $7BA850 }
+{ @end $7BAC28 }
 
-{ @routine $7BA878 TGraphBufGR_FillRect32 }
+{ @routine $7BAC50 TGraphBufGR_FillRect32 }
 procedure TGraphBufGR.FillRect32(Rect: TRect; Color: Cardinal);
 var Data: Pointer; Rows, Columns, RowSkip: Integer;
 begin
@@ -905,9 +902,9 @@ begin
     POP ESI
   end;
 end;
-{ @end $7BA878 }
+{ @end $7BAC50 }
 
-{ @routine $7BA900 TGraphBufGR_ScaleAlpha }
+{ @routine $7BACD8 TGraphBufGR_ScaleAlpha }
 procedure TGraphBufGR.ScaleAlpha(Rect: TRect; Alpha: Byte);
 var Data: Pointer; Rows, Columns: Integer; Table: Pointer; RowSkip: Integer;
 begin
@@ -951,9 +948,9 @@ begin
     POP ESI
   end;
 end;
-{ @end $7BA900 }
+{ @end $7BACD8 }
 
-{ @routine $7BA9A0 TGraphBufGR_FlipHorizontal16 }
+{ @routine $7BAD78 TGraphBufGR_FlipHorizontal16 }
 procedure TGraphBufGR.FlipHorizontal16;
 var LeftRow, RightRow, LeftPixel, RightPixel: Pointer; Temp: Word; X, Y: Integer;
 begin
@@ -971,9 +968,9 @@ begin
     Inc(PByte(LeftRow), PitchBytes); Inc(PByte(RightRow), PitchBytes);
   end;
 end;
-{ @end $7BA9A0 }
+{ @end $7BAD78 }
 
-{ @routine $7BAA24 TGraphBufGR_RotateLeft16 }
+{ @routine $7BADFC TGraphBufGR_RotateLeft16 }
 procedure TGraphBufGR.RotateLeft16;
 var X, Y: Integer; Source: Pointer; DestRows: Integer; Dest, NewPixels: Pointer; NewWidth, NewHeight, NewPitch: Integer;
 begin
@@ -1004,9 +1001,9 @@ begin
   FreeEC(Pixels);
   Pixels := NewPixels; Width := NewWidth; Height := NewHeight; PitchBytes := NewPitch;
 end;
-{ @end $7BAA24 }
+{ @end $7BADFC }
 
-{ @routine $7BAB84 TGraphBufGR_Stretch16 }
+{ @routine $7BAF5C TGraphBufGR_Stretch16 }
 procedure TGraphBufGR.Stretch16(Width, Height: Cardinal);
 var Data: Pointer;
 begin
@@ -1017,9 +1014,9 @@ begin
   FreeEC(Pixels);
   Pixels := Data; Self.Width := Width; Self.Height := Height; PitchBytes := Width * SizeOf(Word);
 end;
-{ @end $7BAB84 }
+{ @end $7BAF5C }
 
-{ @routine $7BABF0 TGraphBufGR_ConvertRgbTo565 }
+{ @routine $7BAFC8 TGraphBufGR_ConvertRgbTo565 }
 procedure TGraphBufGR.ConvertRgbTo565;
 var Data: Pointer; NewPitch: Integer; NewTexture: IDirect3DTexture9; Locked: TD3DLockedRect;
 begin
@@ -1043,9 +1040,9 @@ begin
   else Pixels := Data;
   PitchBytes := NewPitch; BitsPerPixel := 16; BytesPerPixel := SizeOf(Word);
 end;
-{ @end $7BABF0 }
+{ @end $7BAFC8 }
 
-{ @routine $7BACEC TGraphBufGR_Convert565ToRgb }
+{ @routine $7BB0C4 TGraphBufGR_Convert565ToRgb }
 procedure TGraphBufGR.Convert565ToRgb;
 var Data: Pointer; NewPitch: Integer;
 begin
@@ -1059,9 +1056,9 @@ begin
   else if (StorageKind = 0) and (Pixels <> nil) then FreeEC(Pixels);
   Pixels := Data; PitchBytes := NewPitch; BitsPerPixel := 24; BytesPerPixel := 3;
 end;
-{ @end $7BACEC }
+{ @end $7BB0C4 }
 
-{ @routine $7BAD78 TGraphBufGR_ShiftLight16 }
+{ @routine $7BB150 TGraphBufGR_ShiftLight16 }
 procedure TGraphBufGR.ShiftLight16(Shift: Integer; Rect: TRect);
 begin
   LockTexture(False);
@@ -1069,9 +1066,9 @@ begin
   Ex_OKGR_ShrLight_16(AddPointerOffset(Pixels, Rect.Left * SizeOf(Word) + Rect.Top * PitchBytes), PitchBytes,
     Rect.Right - Rect.Left, Rect.Bottom - Rect.Top, Shift);
 end;
-{ @end $7BAD78 }
+{ @end $7BB150 }
 
-{ @routine $7BADD8 TGraphBufGR_DrawCircle16 }
+{ @routine $7BB1B0 TGraphBufGR_DrawCircle16 }
 procedure TGraphBufGR.DrawCircle16(Center: TPoint; Radius: Integer; OutlineColor, FillColor: Cardinal; Clip: TRect);
 var InclusiveClip: TRect;
 begin
@@ -1082,9 +1079,9 @@ begin
   if OutlineColor <> FillColor then
     Ex_OKGR_Circle_DrawClip_WORD(Pixels, PitchBytes, Center.X, Center.Y, Radius, OutlineColor, InclusiveClip);
 end;
-{ @end $7BADD8 }
+{ @end $7BB1B0 }
 
-{ @routine $7BAE60 TGraphBufGR_DrawCircle8 }
+{ @routine $7BB238 TGraphBufGR_DrawCircle8 }
 procedure TGraphBufGR.DrawCircle8(Center: TPoint; Radius: Integer; OutlineColor, FillColor: Cardinal; Clip: TRect);
 var InclusiveClip: TRect;
 begin
@@ -1095,9 +1092,9 @@ begin
   if OutlineColor <> FillColor then
     Ex_OKGR_Circle_DrawClip_BYTE(Pixels, PitchBytes, Center.X, Center.Y, Radius, OutlineColor, InclusiveClip);
 end;
-{ @end $7BAE60 }
+{ @end $7BB238 }
 
-{ @routine $7BAEE8 TGraphBufGR_ApplyOperations }
+{ @routine $7BB2C0 TGraphBufGR_ApplyOperations }
 procedure TGraphBufGR.ApplyOperations(const Operations: WideString);
 var Count, i: Integer; Part, Value: WideString;
 begin
@@ -1121,9 +1118,9 @@ begin
     end;
   end;
 end;
-{ @end $7BAEE8 }
+{ @end $7BB2C0 }
 
-{ @routine $7BB098 TGraphBufGR_RescaleRgb }
+{ @routine $7BB470 TGraphBufGR_RescaleRgb }
 procedure TGraphBufGR.RescaleRgb(Width, Height: Integer);
 var Data: Pointer;
 begin
@@ -1135,9 +1132,9 @@ begin
   StorageKind := 0;
   Pixels := Data; Self.Width := Width; Self.Height := Height; PitchBytes := Width * 3;
 end;
-{ @end $7BB098 }
+{ @end $7BB470 }
 
-{ @routine $7BB11C TGraphBufGR_RescaleRgba }
+{ @routine $7BB4F4 TGraphBufGR_RescaleRgba }
 procedure TGraphBufGR.RescaleRgba(Width, Height, Filter: Integer);
 var Data: Pointer;
 begin
@@ -1149,9 +1146,9 @@ begin
   StorageKind := 0;
   Pixels := Data; Self.Width := Width; Self.Height := Height; PitchBytes := Width * SizeOf(TColorRGBA);
 end;
-{ @end $7BB11C }
+{ @end $7BB4F4 }
 
-{ @routine $7BB1B8 TGraphBufGR_RescaleBilinearRgba }
+{ @routine $7BB590 TGraphBufGR_RescaleBilinearRgba }
 procedure TGraphBufGR.RescaleBilinearRgba(Width, Height: Integer);
 var
   X, Y, SourceX, YPosition, YStep, XStep, PixelX, FractionX: Integer;
@@ -1201,9 +1198,9 @@ begin
   StorageKind := 0;
   Pixels := Data; Self.Width := Width; Self.Height := Height; PitchBytes := Width * SizeOf(TColorRGBA);
 end;
-{ @end $7BB1B8 }
+{ @end $7BB590 }
 
-{ @routine $7BB480 TGraphBufGR_FillPolygon32 }
+{ @routine $7BB858 TGraphBufGR_FillPolygon32 }
 procedure TGraphBufGR.FillPolygon32(Points: array of TPoint; Color: Cardinal);
 var
   i, Count, Y, NextY, LeftX, NextLeftX, RightX, NextRightX: Integer;
@@ -1266,9 +1263,9 @@ begin
   if Points[Bottom].Y = Y then Break;
   end;
 end;
-{ @end $7BB480 }
+{ @end $7BB858 }
 
-{ @routine $7BB6F4 TGraphBufGR_GetPixelCentroid }
+{ @routine $7BBACC TGraphBufGR_GetPixelCentroid }
 function TGraphBufGR.GetPixelCentroid: TPoint;
 var X, Y, Count: Integer;
 begin
@@ -1282,9 +1279,9 @@ begin
   if Count < 1 then Result := Classes.Point(0, 0)
   else Result := Classes.Point(Result.X div Count, Result.Y div Count);
 end;
-{ @end $7BB6F4 }
+{ @end $7BBACC }
 
-{ @routine $7BB7A8 TGraphBufGR_CopyRect32 }
+{ @routine $7BBB80 TGraphBufGR_CopyRect32 }
 procedure TGraphBufGR.CopyRect32(Dest: TPoint; Source: TGraphBufGR; Rect: TRect);
 var Src, Dst: Pointer; Columns: Integer; Rows, SrcSkip, DstSkip: Integer;
 begin
@@ -1326,9 +1323,9 @@ begin
     POP EAX
   end;
 end;
-{ @end $7BB7A8 }
+{ @end $7BBB80 }
 
-{ @routine $7BB878 TGraphBufGR_BlendRect32 }
+{ @routine $7BBC50 TGraphBufGR_BlendRect32 }
 procedure TGraphBufGR.BlendRect32(Dest: TPoint; Source: TGraphBufGR; Rect: TRect);
 var Src, Dst: Pointer; Columns: Integer; Table: Pointer; SrcSkip, DstSkip, Rows: Integer;
 begin
@@ -1429,9 +1426,9 @@ begin
     POP EAX
   end;
 end;
-{ @end $7BB878 }
+{ @end $7BBC50 }
 
-{ @routine $7BB9F8 TGraphBufGR_MakeShadow }
+{ @routine $7BBDD0 TGraphBufGR_MakeShadow }
 procedure TGraphBufGR.MakeShadow;
 var Data: Pointer; Columns, RowSkip, Rows: Integer;
 begin
@@ -1469,9 +1466,9 @@ begin
     POP EAX
   end;
 end;
-{ @end $7BB9F8 }
+{ @end $7BBDD0 }
 
-{ @routine $7BBA60 TGraphBufGR_SaveToBuffer }
+{ @routine $7BBE38 TGraphBufGR_SaveToBuffer }
 procedure TGraphBufGR.SaveToBuffer(Buffer: TBufEC);
 var Size: Integer;
 begin
@@ -1481,9 +1478,9 @@ begin
   Buffer.SetSize(Buffer.DataSize + Size);
   CopyMemory(AddPointerOffset(Buffer.Data, Buffer.Position), GetPixels, Size);
 end;
-{ @end $7BBA60 }
+{ @end $7BBE38 }
 
-{ @routine $7BBAC4 TGraphBufGR_LoadFromBuffer }
+{ @routine $7BBE9C TGraphBufGR_LoadFromBuffer }
 procedure TGraphBufGR.LoadFromBuffer(Buffer: TBufEC);
 var Size: Integer;
 begin
@@ -1497,25 +1494,25 @@ begin
   BytesPerPixel := Cardinal(PitchBytes) div Width;
   BitsPerPixel := BytesPerPixel * 8;
 end;
-{ @end $7BBAC4 }
+{ @end $7BBE9C }
 
-{ @routine $7BBB70 TGraphBufGR_SavePng }
+{ @routine $7BBF48 TGraphBufGR_SavePng }
 procedure TGraphBufGR.SavePng(FileName: WideString);
 begin
   LockTexture(True);
   WritePngFile(PAnsiChar(AnsiString(FileName)), GetPixels, PitchBytes, Width, Height, 1, 1);
 end;
-{ @end $7BBB70 }
+{ @end $7BBF48 }
 
-{ @routine $7BBBFC TGraphBufGR_SaveBmp }
+{ @routine $7BBFD4 TGraphBufGR_SaveBmp }
 procedure TGraphBufGR.SaveBmp(FileName: WideString);
 begin
   LockTexture(True);
   WriteBmpFile(PAnsiChar(AnsiString(FileName)), GetPixels, PitchBytes, 32, $FF0000, $FF00, $FF, 0, Width, Height);
 end;
-{ @end $7BBBFC }
+{ @end $7BBFD4 }
 
-{ @routine $7BBC98 TGraphBufGR_SaveJpeg }
+{ @routine $7BC070 TGraphBufGR_SaveJpeg }
 procedure TGraphBufGR.SaveJpeg(FileName: WideString; Quality: Integer);
 var Bitmap: TBitmap; Image: TJPEGImage;
 begin
@@ -1539,14 +1536,14 @@ begin
   except
   end;
 end;
-{ @end $7BBC98 }
+{ @end $7BC070 }
 
-{ @routine $7BBEE8 TGraphBufGR_DrawNinePatch }
+{ @routine $7BC2C0 TGraphBufGR_DrawNinePatch }
 procedure TGraphBufGR.DrawNinePatch(X, Y, Width, Height: Integer; Source: TGraphBufGR; SourceRect, Borders: TRect);
 var TileRect: TRect;
 
-  // @nested $7BBDE4 TilePatch
-  procedure TilePatch(X, Y, Width, Height: Integer; Rect: TRect); // @addr $7BBDE4 @calls "0x007BC086,0x007BC0C9,0x007BC106,0x007BC14A,0x007BC193"
+  // @nested $7BC1BC TilePatch
+  procedure TilePatch(X, Y, Width, Height: Integer; Rect: TRect); // @addr $7BC1BC @calls "0x007BC45E,0x007BC4A1,0x007BC4DE,0x007BC522,0x007BC56B"
   var TileX, TileY, TileWidth, TileHeight: Integer;
   begin
     TileWidth := Rect.Right - Rect.Left;
@@ -1594,9 +1591,9 @@ begin
   TileRect := Classes.Rect(SourceRect.Left + Borders.Left, SourceRect.Top + Borders.Top, SourceRect.Right - Borders.Right, SourceRect.Bottom - Borders.Bottom);
   TilePatch(X + Borders.Left, Y + Borders.Top, Width - Borders.Left - Borders.Right, Height - Borders.Top - Borders.Bottom, TileRect);
 end;
-{ @end $7BBEE8 }
+{ @end $7BC2C0 }
 
-{ @routine $7BC1A4 TGraphBufGR_RescaleWithAspect }
+{ @routine $7BC57C TGraphBufGR_RescaleWithAspect }
 procedure TGraphBufGR.RescaleWithAspect(Width, Height: Cardinal; CropToAspect: Boolean; HorizontalAlign, VerticalAlign, Filter: Integer);
 var
   Left, Top, CropWidth, CropHeight: Cardinal;
@@ -1668,9 +1665,9 @@ begin
   end;
   Self.Width := Width; Self.Height := Height; PitchBytes := DestPitch;
 end;
-{ @end $7BC1A4 }
+{ @end $7BC57C }
 
-{ @routine $7BC45C TGraphBufGR_RescaleRGBA_HW }
+{ @routine $7BC834 TGraphBufGR_RescaleRGBA_HW }
 procedure TGraphBufGR.RescaleRGBA_HW(Width, Height: Cardinal; CropToAspect: Boolean; HorizontalAlign, VerticalAlign: Integer);
 var
   Left, Top, CropWidth, CropHeight: Cardinal;
@@ -1749,9 +1746,9 @@ begin
   end;
   Self.Width := Width; Self.Height := Height; PitchBytes := DestPitch;
 end;
-{ @end $7BC45C }
+{ @end $7BC834 }
 
-{ @routine $7BC95C TGraphBufGR_Crop }
+{ @routine $7BCD34 TGraphBufGR_Crop }
 procedure TGraphBufGR.Crop(Rect: TRect);
 var Y, NewWidth, NewHeight: Integer; Source, Dest: Pointer; NewPitch: Integer;
   NewTexture: IDirect3DTexture9; Locked: TD3DLockedRect;
@@ -1794,9 +1791,9 @@ begin
   end;
   Width := NewWidth; Height := NewHeight; PitchBytes := NewPitch;
 end;
-{ @end $7BC95C }
+{ @end $7BCD34 }
 
-{ @routine $7BCB40 TGraphBufGR_AdjustBrightness }
+{ @routine $7BCF18 TGraphBufGR_AdjustBrightness }
 procedure TGraphBufGR.AdjustBrightness(Percent: Integer);
 var X, Y, C, B, G, R: Integer; Pixel: PAnsiChar; Table: array[0..255] of SmallInt;
 begin
@@ -1836,9 +1833,9 @@ begin
     end;
   end;
 end;
-{ @end $7BCB40 }
+{ @end $7BCF18 }
 
-{ @routine $7BCCB0 TGraphBufGR_ConvertToGrayscale }
+{ @routine $7BD088 TGraphBufGR_ConvertToGrayscale }
 procedure TGraphBufGR.ConvertToGrayscale;
 var X, Y: Integer; Pixel: PAnsiChar; C, R, G, B, RWeight, GWeight, BWeight: Cardinal;
 begin
@@ -1879,14 +1876,14 @@ begin
     end;
   end;
 end;
-{ @end $7BCCB0 }
+{ @end $7BD088 }
 
-{ @routine $7BCF1C TGraphBufGR_GetTexture }
+{ @routine $7BD2F4 TGraphBufGR_GetTexture }
 function TGraphBufGR.GetTexture: IDirect3DTexture9;
 var Locked: TD3DLockedRect; Y: Cardinal; RowBytes: Integer;
 
-  // @nested $7BCE7C CopyRgbToOpaqueRgba
-  procedure CopyRgbToOpaqueRgba(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, Width, Height: Integer); // @addr $7BCE7C @calls "0x007BCFA8"
+  // @nested $7BD254 CopyRgbToOpaqueRgba
+  procedure CopyRgbToOpaqueRgba(Dest: Pointer; DestPitch: Integer; Source: Pointer; SourcePitch, Width, Height: Integer); // @addr $7BD254 @calls "0x007BD380"
   var X, Y: Integer;
   begin
     Y := 0;
@@ -1933,9 +1930,9 @@ begin
   UnlockTexture;
   Result := Texture;
 end;
-{ @end $7BCF1C }
+{ @end $7BD2F4 }
 
-{ @routine $7BD0E8 TGraphBufGR_LoadFromScreen }
+{ @routine $7BD4C0 TGraphBufGR_LoadFromScreen }
 procedure TGraphBufGR.LoadFromScreen(UnusedOption: Byte);
 var
   Offscreen, RenderTarget: IDirect3DSurface9;
@@ -1944,8 +1941,8 @@ var
   ErrorCode: Integer;
   Desc: TD3DSurfaceDesc;
 
-  // @nested $7BD0A8 SetRowAlpha
-  procedure SetRowAlpha(Pixels: Pointer; Count, Alpha: Integer); // @addr $7BD0A8
+  // @nested $7BD480 SetRowAlpha
+  procedure SetRowAlpha(Pixels: Pointer; Count, Alpha: Integer); // @addr $7BD480
   var X: Integer;
   begin
     Alpha := Alpha and $FF;
@@ -2019,9 +2016,9 @@ begin
     AllocateNative(GameScreenWidth, GameScreenHeight);
   end;
 end;
-{ @end $7BD0E8 }
+{ @end $7BD4C0 }
 
-{ @routine $7BD65C TGraphBufGR_LockTexture }
+{ @routine $7BDA34 TGraphBufGR_LockTexture }
 procedure TGraphBufGR.LockTexture(ReadOnly: Boolean);
 var Locked: TD3DLockedRect;
 begin
@@ -2037,9 +2034,9 @@ begin
   Pixels := Locked.Bits; PitchBytes := Locked.Pitch;
   TextureLockedReadOnly := ReadOnly; TextureLocked := True;
 end;
-{ @end $7BD65C }
+{ @end $7BDA34 }
 
-{ @routine $7BD6D8 TGraphBufGR_UnlockTexture }
+{ @routine $7BDAB0 TGraphBufGR_UnlockTexture }
 procedure TGraphBufGR.UnlockTexture;
 begin
   if not TextureLocked then Exit;
@@ -2050,9 +2047,9 @@ begin
     Texture.UnlockRect(0);
   end;
 end;
-{ @end $7BD6D8 }
+{ @end $7BDAB0 }
 
-{ @routine $7BD704 TGraphBufGR_ConvertBgraToRgb24 }
+{ @routine $7BDADC TGraphBufGR_ConvertBgraToRgb24 }
 procedure TGraphBufGR.ConvertBgraToRgb24;
 var NewPixels, Dest, Source: Pointer; NewPitch: Integer; X, Y: Cardinal;
 begin
@@ -2093,14 +2090,14 @@ begin
   BitsPerPixel := 24;
   BytesPerPixel := 3;
 end;
-{ @end $7BD704 }
+{ @end $7BDADC }
 
-{ @routine $7BD8C8 TGraphBufGR_DrawAntialiasedCircle16 }
+{ @routine $7BDCA0 TGraphBufGR_DrawAntialiasedCircle16 }
 procedure TGraphBufGR.DrawAntialiasedCircle16(Center: TPoint; Radius: Integer; Color: Cardinal; Clip: TRect);
 var X, Y, SignX, SignY, Quadrant: Integer; PreviousCoverage, Coverage: Single; PreviousX: Integer;
 
-  // @nested $7BD888 PlotCirclePixel16
-  procedure PlotCirclePixel16(X, Y, Alpha: Integer); // @addr $7BD888 @calls "0x007BD941,0x007BD95F,0x007BDA2F,0x007BDA5E,0x007BDA8F,0x007BDAB9"
+  // @nested $7BDC60 PlotCirclePixel16
+  procedure PlotCirclePixel16(X, Y, Alpha: Integer); // @addr $7BDC60 @calls "0x007BDD19,0x007BDD37,0x007BDE07,0x007BDE36,0x007BDE67,0x007BDE91"
   begin
     if (X >= Clip.Left) and (X < Clip.Right) and (Y >= Clip.Top) and (Y < Clip.Bottom) then
       BlendPixel16(X, Y, Color, Alpha);
@@ -2146,9 +2143,9 @@ begin
     PreviousX := X;
   end;
 end;
-{ @end $7BD8C8 }
+{ @end $7BDCA0 }
 
-{ @routine $7BDB5C TGraphBufGR_DrawAntialiasedLine16 }
+{ @routine $7BDF34 TGraphBufGR_DrawAntialiasedLine16 }
 procedure TGraphBufGR.DrawAntialiasedLine16(X1, Y1, X2, Y2: Integer; Color: Cardinal; Alpha: Integer; Clip: TRect);
 var
   Slope, DX, DY, Gap, EndX, EndY, InterY, Coverage1, Coverage2: Double;
@@ -2156,14 +2153,14 @@ var
   Steep: Boolean;
   Temp, StartX, StartY, FinishX, FinishY: Double;
 
-  // @nested $7BDAEC LineFraction16
-  function LineFraction16(Value: Double): Double; // @addr $7BDAEC @calls "0x007BDD6A,0x007BDDA7,0x007BDDBF,0x007BDED1,0x007BDF17,0x007BDF2C,0x007BE033,0x007BE04B"
+  // @nested $7BDEC4 LineFraction16
+  function LineFraction16(Value: Double): Double; // @addr $7BDEC4 @calls "0x007BE142,0x007BE17F,0x007BE197,0x007BE2A9,0x007BE2EF,0x007BE304,0x007BE40B,0x007BE423"
   begin
     Result := Value - Floor(Value);
   end;
 
-  // @nested $7BDB18 PlotLinePixel16
-  procedure PlotLinePixel16(X, Y, Alpha: Integer); // @addr $7BDB18 @calls "0x007BDDF3,0x007BDE1C,0x007BDE46,0x007BDE6F,0x007BDF6A,0x007BDFA0,0x007BDFD9,0x007BE011,0x007BE080,0x007BE0AA,0x007BE0D5,0x007BE0FF"
+  // @nested $7BDEF0 PlotLinePixel16
+  procedure PlotLinePixel16(X, Y, Alpha: Integer); // @addr $7BDEF0 @calls "0x007BE1CB,0x007BE1F4,0x007BE21E,0x007BE247,0x007BE342,0x007BE378,0x007BE3B1,0x007BE3E9,0x007BE458,0x007BE482,0x007BE4AD,0x007BE4D7"
   begin
     if (X >= Clip.Left) and (X < Clip.Right) and (Y >= Clip.Top) and (Y < Clip.Bottom) and (Alpha > 0) then
       BlendPixel16(X, Y, Color, Alpha);
@@ -2239,6 +2236,6 @@ begin
     PlotLinePixel16(LastX, LastY + 1, Ceil(Alpha * Coverage2));
   end;
 end;
-{ @end $7BDB5C }
+{ @end $7BDF34 }
 
 end.

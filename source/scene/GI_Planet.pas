@@ -39,36 +39,35 @@ type
     TextureCache: TTextureGR; // @offset 0x198
     TextureSize: TPoint; // @offset 0x19C
     AtmosphereTextureSize: TPoint; // @offset 0x1A4
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004A8A80
-    destructor Destroy; override; // @addr 0x004A8C84
-    procedure Clear; override; // @addr 0x004A8DCC @note "Preserves image caches, atmosphere storage and texture cache."
-    procedure SetImage(const MaskPath, ImagePath, LightMapPath: WideString); // @addr 0x004A8E10 @note "Image width must be a power of two from 16 through 2048; height must not exceed half the width. The light map must cover that height on both axes."
-    procedure SetCloud1Image(const Path: WideString); // @addr 0x004A9454 @note "Requires the same dimensions as the surface map."
-    procedure SetCloud2Image(const Path: WideString); // @addr 0x004A9518 @note "Requires the same dimensions as the surface map."
-    procedure SetCloud3Image(const Path: WideString); // @addr 0x004A95DC @note "Requires the same dimensions as the surface map."
-    procedure SetImageWithRadius(const MaskPath, ImagePath, LightMapPath: WideString; Radius: Integer); // @addr 0x004A96A0 @note "Uses a diameter of 2*Radius+1. Applies the surface-map dimension checks but omits the light-map size check."
-    procedure SetImageFromTemplate(const TemplateKey, ImagePath: WideString; Radius: Integer); // @addr 0x004A9C88 @note "Uses a diameter of 2*Radius. Reuses an existing surface image and light buffers; ImagePath is used only when the surface cache key is empty."
-    procedure SetAtmosphere(ImagePath, MaskPath: WideString; Color: Cardinal); // @addr 0x004AA040 @note "Appends ?Gray to both paths; Color is 0x00BBGGRR. Zero suppresses atmosphere drawing."
-    procedure BuildAtmospherePalette; // @addr 0x004AA2A8 @note "Requires space for 256 colors. RGB channels and the alpha ramp are truncated to multiples of eight."
-    procedure RebuildAtmosphereImage; // @addr 0x004AA300
-    procedure SetSurfaceMapOffset(Value: Integer); // @addr 0x004AA58C
-    procedure SetCloud1MapOffset(Value: Integer); // @addr 0x004AA5AC
-    procedure SetCloud2MapOffset(Value: Integer); // @addr 0x004AA5CC
-    procedure SetCloud3MapOffset(Value: Integer); // @addr 0x004AA5EC
-    procedure SetLightAngle(Value: Byte); // @addr 0x004AA60C @note "A full turn has 256 steps; requires initialized light buffers when the angle changes."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004AA6B8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004AA888
-    procedure Draw(ClipRect: TRect); override; // @addr 0x004AAA18 @note "The native routine does not release its third cloud layer's cache acquisitions."
-    procedure RenderSurfaceToBuffer(Buffer: TGraphBufGR); // @addr 0x004AB7FC @note "Resizes and clears Buffer; excludes clouds and atmosphere."
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x004AB984 @note "Queues the template, surface, surface palette and light rotation only."
+    procedure Clear; override; // @addr 0x0049945C @note "Preserves image caches, atmosphere storage and texture cache."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x0049C014 @note "Queues the template, surface, surface palette and light rotation only."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0049AD48
+    procedure Draw(ClipRect: TRect); override; // @addr 0x0049B0A8 @note "The native routine does not release its third cloud layer's cache acquisitions."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0049AF18
+    constructor Create(Owner: TObjectGI); // @addr 0x00499110
+    destructor Destroy; override; // @addr 0x00499314
+    procedure SetImage(const MaskPath: WideString; const ImagePath: WideString; const LightMapPath: WideString); // @addr 0x004994A0 @note "Image width must be a power of two from 16 through 2048; height must not exceed half the width. The light map must cover that height on both axes."
+    procedure SetCloud1Image(const Path: WideString); // @addr 0x00499AE4 @note "Requires the same dimensions as the surface map."
+    procedure SetCloud2Image(const Path: WideString); // @addr 0x00499BA8 @note "Requires the same dimensions as the surface map."
+    procedure SetCloud3Image(const Path: WideString); // @addr 0x00499C6C @note "Requires the same dimensions as the surface map."
+    procedure SetImageWithRadius(const MaskPath: WideString; const ImagePath: WideString; const LightMapPath: WideString; Radius: Integer); // @addr 0x00499D30 @note "Uses a diameter of 2*Radius+1. Applies the surface-map dimension checks but omits the light-map size check."
+    procedure SetImageFromTemplate(const TemplateKey: WideString; const ImagePath: WideString; Radius: Integer); // @addr 0x0049A318 @note "Uses a diameter of 2*Radius. Reuses an existing surface image and light buffers; ImagePath is used only when the surface cache key is empty."
+    procedure SetAtmosphere(ImagePath: WideString; MaskPath: WideString; Color: Cardinal); // @addr 0x0049A6D0 @note "Appends ?Gray to both paths; Color is 0x00BBGGRR. Zero suppresses atmosphere drawing."
+    procedure BuildAtmospherePalette; // @addr 0x0049A938 @note "Requires space for 256 colors. RGB channels and the alpha ramp are truncated to multiples of eight."
+    procedure RebuildAtmosphereImage; // @addr 0x0049A990
+    procedure SetSurfaceMapOffset(Value: Integer); // @addr 0x0049AC1C
+    procedure SetCloud1MapOffset(Value: Integer); // @addr 0x0049AC3C
+    procedure SetCloud2MapOffset(Value: Integer); // @addr 0x0049AC5C
+    procedure SetCloud3MapOffset(Value: Integer); // @addr 0x0049AC7C
+    procedure SetLightAngle(Value: Byte); // @addr 0x0049AC9C @note "A full turn has 256 steps; requires initialized light buffers when the angle changes."
+    procedure RenderSurfaceToBuffer(Buffer: TGraphBufGR); // @addr 0x0049BE8C @note "Resizes and clears Buffer; excludes clouds and atmosphere."
   end;
 
 implementation
 
 uses SysUtils, EC_Cache, EC_Mem, GR_Main, GI_Main, GlobalsV, Direct3D9;
 
-{ @routine $4A8A80 TPlanetGI_Create }
+{ @routine $499110 TPlanetGI_Create }
 constructor TPlanetGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -105,9 +104,9 @@ begin
   RenderedMapOffsets[3] := RenderedMapOffsets[0];
   TextureCache := nil;
 end;
-{ @end $4A8A80 }
+{ @end $499110 }
 
-{ @routine $4A8C84 TPlanetGI_Destroy }
+{ @routine $499314 TPlanetGI_Destroy }
 destructor TPlanetGI.Destroy;
 begin
   TemplateCache.Free;
@@ -145,9 +144,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4A8C84 }
+{ @end $499314 }
 
-{ @routine $4A8DCC TPlanetGI_Clear }
+{ @routine $49945C TPlanetGI_Clear }
 procedure TPlanetGI.Clear;
 begin
   if SourceLightBuffer <> nil then
@@ -163,9 +162,9 @@ begin
   LightAngle := 0;
   inherited Clear;
 end;
-{ @end $4A8DCC }
+{ @end $49945C }
 
-{ @routine $4A8E10 TPlanetGI_SetImage }
+{ @routine $4994A0 TPlanetGI_SetImage }
 procedure TPlanetGI.SetImage(const MaskPath, ImagePath, LightMapPath: WideString);
 var
   Image: TCPalBitmapEC;
@@ -232,9 +231,9 @@ begin
   LightAngle := 1;
   SetLightAngle(0);
 end;
-{ @end $4A8E10 }
+{ @end $4994A0 }
 
-{ @routine $4A9454 TPlanetGI_SetCloud1Image }
+{ @routine $499AE4 TPlanetGI_SetCloud1Image }
 procedure TPlanetGI.SetCloud1Image(const Path: WideString);
 var
   Image: TCPalBitmapEC;
@@ -249,9 +248,9 @@ begin
     Cloud1ImageCache.Release;
   end;
 end;
-{ @end $4A9454 }
+{ @end $499AE4 }
 
-{ @routine $4A9518 TPlanetGI_SetCloud2Image }
+{ @routine $499BA8 TPlanetGI_SetCloud2Image }
 procedure TPlanetGI.SetCloud2Image(const Path: WideString);
 var
   Image: TCPalBitmapEC;
@@ -266,9 +265,9 @@ begin
     Cloud2ImageCache.Release;
   end;
 end;
-{ @end $4A9518 }
+{ @end $499BA8 }
 
-{ @routine $4A95DC TPlanetGI_SetCloud3Image }
+{ @routine $499C6C TPlanetGI_SetCloud3Image }
 procedure TPlanetGI.SetCloud3Image(const Path: WideString);
 var
   Image: TCPalBitmapEC;
@@ -283,9 +282,9 @@ begin
     Cloud3ImageCache.Release;
   end;
 end;
-{ @end $4A95DC }
+{ @end $499C6C }
 
-{ @routine $4A96A0 TPlanetGI_SetImageWithRadius }
+{ @routine $499D30 TPlanetGI_SetImageWithRadius }
 procedure TPlanetGI.SetImageWithRadius(const MaskPath, ImagePath, LightMapPath: WideString; Radius: Integer);
 var
   Image: TCPalBitmapEC;
@@ -350,9 +349,9 @@ begin
   LightAngle := 1;
   SetLightAngle(0);
 end;
-{ @end $4A96A0 }
+{ @end $499D30 }
 
-{ @routine $4A9C88 TPlanetGI_SetImageFromTemplate }
+{ @routine $49A318 TPlanetGI_SetImageFromTemplate }
 procedure TPlanetGI.SetImageFromTemplate(const TemplateKey, ImagePath: WideString; Radius: Integer);
 var
   LightControl: TCPalBitmapControlEC;
@@ -398,9 +397,9 @@ begin
     SetLightAngle(0);
   end;
 end;
-{ @end $4A9C88 }
+{ @end $49A318 }
 
-{ @routine $4AA040 TPlanetGI_SetAtmosphere }
+{ @routine $49A6D0 TPlanetGI_SetAtmosphere }
 procedure TPlanetGI.SetAtmosphere(ImagePath, MaskPath: WideString; Color: Cardinal);
 var
   Image, Mask: TCBitmapEC;
@@ -424,9 +423,9 @@ begin
     if Mask <> nil then AtmosphereMaskCache.Release;
   end;
 end;
-{ @end $4AA040 }
+{ @end $49A6D0 }
 
-{ @routine $4AA2A8 TPlanetGI_BuildAtmospherePalette }
+{ @routine $49A938 TPlanetGI_BuildAtmospherePalette }
 procedure TPlanetGI.BuildAtmospherePalette;
 var
   Index: Integer;
@@ -442,9 +441,9 @@ begin
     Inc(Color);
   end;
 end;
-{ @end $4AA2A8 }
+{ @end $49A938 }
 
-{ @routine $4AA300 TPlanetGI_RebuildAtmosphereImage }
+{ @routine $49A990 TPlanetGI_RebuildAtmosphereImage }
 procedure TPlanetGI.RebuildAtmosphereImage;
 var
   ImagePixels, MaskPixels, DestPixels: PByte;
@@ -532,45 +531,45 @@ begin
     if RotatedMask <> nil then RotatedMask.Free;
   end;
 end;
-{ @end $4AA300 }
+{ @end $49A990 }
 
-{ @routine $4AA58C TPlanetGI_SetSurfaceMapOffset }
+{ @routine $49AC1C TPlanetGI_SetSurfaceMapOffset }
 procedure TPlanetGI.SetSurfaceMapOffset(Value: Integer);
 begin
   if SurfaceMapOffset = Value then Exit;
   SurfaceMapOffset := Value;
   Invalidate;
 end;
-{ @end $4AA58C }
+{ @end $49AC1C }
 
-{ @routine $4AA5AC TPlanetGI_SetCloud1MapOffset }
+{ @routine $49AC3C TPlanetGI_SetCloud1MapOffset }
 procedure TPlanetGI.SetCloud1MapOffset(Value: Integer);
 begin
   if Cloud1MapOffset = Value then Exit;
   Cloud1MapOffset := Value;
   Invalidate;
 end;
-{ @end $4AA5AC }
+{ @end $49AC3C }
 
-{ @routine $4AA5CC TPlanetGI_SetCloud2MapOffset }
+{ @routine $49AC5C TPlanetGI_SetCloud2MapOffset }
 procedure TPlanetGI.SetCloud2MapOffset(Value: Integer);
 begin
   if Cloud2MapOffset = Value then Exit;
   Cloud2MapOffset := Value;
   Invalidate;
 end;
-{ @end $4AA5CC }
+{ @end $49AC5C }
 
-{ @routine $4AA5EC TPlanetGI_SetCloud3MapOffset }
+{ @routine $49AC7C TPlanetGI_SetCloud3MapOffset }
 procedure TPlanetGI.SetCloud3MapOffset(Value: Integer);
 begin
   if Cloud3MapOffset = Value then Exit;
   Cloud3MapOffset := Value;
   Invalidate;
 end;
-{ @end $4AA5EC }
+{ @end $49AC7C }
 
-{ @routine $4AA60C TPlanetGI_SetLightAngle }
+{ @routine $49AC9C TPlanetGI_SetLightAngle }
 procedure TPlanetGI.SetLightAngle(Value: Byte);
 var
   Rotation: TCRotateBufEC;
@@ -589,9 +588,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4AA60C }
+{ @end $49AC9C }
 
-{ @routine $4AA6B8 TPlanetGI_LoadFromConfigPath }
+{ @routine $49AD48 TPlanetGI_LoadFromConfigPath }
 procedure TPlanetGI.LoadFromConfigPath(const Path: WideString);
 var
   Block: TBlockParEC;
@@ -603,9 +602,9 @@ begin
   if Block.CountParams('SmeMap') > 0 then SurfaceMapOffset := StrToInt(Block.GetParam('SmeMap'));
   if Block.CountParams('AngleLight') > 0 then LightAngle := StrToInt(Block.GetParam('AngleLight'));
 end;
-{ @end $4AA6B8 }
+{ @end $49AD48 }
 
-{ @routine $4AA888 TPlanetGI_LoadFromBlock }
+{ @routine $49AF18 TPlanetGI_LoadFromBlock }
 procedure TPlanetGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -613,9 +612,9 @@ begin
   if Block.CountParams('SmeMap') > 0 then SurfaceMapOffset := StrToInt(Block.GetParam('SmeMap'));
   if Block.CountParams('AngleLight') > 0 then LightAngle := StrToInt(Block.GetParam('AngleLight'));
 end;
-{ @end $4AA888 }
+{ @end $49AF18 }
 
-{ @routine $4AAA18 TPlanetGI_Draw }
+{ @routine $49B0A8 TPlanetGI_Draw }
 procedure TPlanetGI.Draw(ClipRect: TRect);
 var
   Image, Cloud1, Cloud2, Cloud3: TCPalBitmapEC;
@@ -816,9 +815,9 @@ begin
     { Native code omits the third cloud layer's two releases. }
   end;
 end;
-{ @end $4AAA18 }
+{ @end $49B0A8 }
 
-{ @routine $4AB7FC TPlanetGI_RenderSurfaceToBuffer }
+{ @routine $49BE8C TPlanetGI_RenderSurfaceToBuffer }
 procedure TPlanetGI.RenderSurfaceToBuffer(Buffer: TGraphBufGR);
 var
   Image: TCPalBitmapEC;
@@ -848,9 +847,9 @@ begin
     if Palette <> nil then SurfacePaletteCache.Release;
   end;
 end;
-{ @end $4AB7FC }
+{ @end $49BE8C }
 
-{ @routine $4AB984 TPlanetGI_QueueImageLoad }
+{ @routine $49C014 TPlanetGI_QueueImageLoad }
 procedure TPlanetGI.QueueImageLoad(PendingLoads: TList);
 begin
   TemplateCache.QueueLoadIfMissing(PendingLoads);
@@ -858,6 +857,6 @@ begin
   SurfacePaletteCache.QueueLoadIfMissing(PendingLoads);
   LightRotationCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $4AB984 }
+{ @end $49C014 }
 
 end.

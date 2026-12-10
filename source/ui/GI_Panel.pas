@@ -16,25 +16,24 @@ type
     LastDragPoint: TPoint; // @offset 0x123
     ScrollChangedCallback: TObjectNotifyEventGI; // @offset $130
     ScrollAxis: TPanelDragAxisGI; // @offset 0x138
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004BE528
-    destructor Destroy; override; // @addr 0x004BE574
-    procedure Clear; override; // @addr 0x004BE59C
-    function GetChildAbsolutePosition(LocalPosition: TPoint; ModeW: Boolean): TPoint; override; // @addr 0x004BE5D0 @note "Only ModeW children are affected by scrolling."
-    function ToLocalPoint(Point: TPoint): TPoint; override; // @addr 0x004BE618
-    function ToAbsolutePoint(Point: TPoint): TPoint; override; // @addr 0x004BE644
-    procedure SetDragScrollingEnabled(Value: Boolean); // @addr 0x004BE670
-    procedure SetScrollOffset(Offset: TPoint); virtual; // @addr 0x004BE69C @slot 0xC8
-    function GetVisibleContentRect: TRect; // @addr 0x004BE974
-    procedure ScrollRectIntoView(Rect: TRect); // @addr 0x004BE998
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4BEA9C
-    procedure ProcessRightButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4BEC18
-    procedure ProcessRightButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4BECA8
-    procedure OnActivate; override; // @addr 0x004BEA88
-    procedure OnMouseEnter; override; // @addr 0x004BEBAC
-    procedure OnMouseLeave; override; // @addr 0x004BEBC0
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004BED10
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004BEE70
+    procedure Clear; override; // @addr 0x004AEC2C
+    function GetChildAbsolutePosition(LocalPosition: TPoint; ModeW: Boolean): TPoint; override; // @addr 0x004AEC60 @note "Only ModeW children are affected by scrolling."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004AF3A0
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4AF12C
+    procedure OnMouseEnter; override; // @addr 0x004AF23C
+    procedure OnMouseLeave; override; // @addr 0x004AF250
+    procedure OnActivate; override; // @addr 0x004AF118
+    procedure ProcessRightButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4AF2A8
+    procedure ProcessRightButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4AF338
+    function ToLocalPoint(Point: TPoint): TPoint; override; // @addr 0x004AECA8
+    function ToAbsolutePoint(Point: TPoint): TPoint; override; // @addr 0x004AECD4
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004AF500
+    procedure SetScrollOffset(Offset: TPoint); virtual; // @addr 0x004AED2C @slot 0xC8
+    constructor Create(Owner: TObjectGI); // @addr 0x004AEBB8
+    destructor Destroy; override; // @addr 0x004AEC04
+    procedure SetDragScrollingEnabled(Value: Boolean); // @addr 0x004AED00
+    function GetVisibleContentRect: TRect; // @addr 0x004AF004
+    procedure ScrollRectIntoView(Rect: TRect); // @addr 0x004AF028
   end;
 
 implementation
@@ -42,7 +41,7 @@ implementation
 uses Classes, EC_Str, GI_Main, GR_Main, SysUtils;
 
 
-{ @routine $4BE528 TPanelGI_Create }
+{ @routine $4AEBB8 TPanelGI_Create }
 constructor TPanelGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -50,16 +49,16 @@ begin
   DragScrollingEnabled := False;
   ScrollType := panel_scroll_redraw_panel;
 end;
-{ @end $4BE528 }
+{ @end $4AEBB8 }
 
-{ @routine $4BE574 TPanelGI_Destroy }
+{ @routine $4AEC04 TPanelGI_Destroy }
 destructor TPanelGI.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $4BE574 }
+{ @end $4AEC04 }
 
-{ @routine $4BE59C TPanelGI_Clear }
+{ @routine $4AEC2C TPanelGI_Clear }
 procedure TPanelGI.Clear;
 begin
   inherited Clear;
@@ -70,9 +69,9 @@ begin
   ScrollType := panel_scroll_redraw_panel;
   ScrollAxis := panel_drag_both;
 end;
-{ @end $4BE59C }
+{ @end $4AEC2C }
 
-{ @routine $4BE5D0 TPanelGI_GetChildAbsolutePosition }
+{ @routine $4AEC60 TPanelGI_GetChildAbsolutePosition }
 function TPanelGI.GetChildAbsolutePosition(LocalPosition: TPoint; ModeW: Boolean): TPoint;
 begin
   if not ModeW then
@@ -86,25 +85,25 @@ begin
     Result.Y := AbsolutePosition.Y + LocalPosition.Y - ScrollOffset.Y;
   end;
 end;
-{ @end $4BE5D0 }
+{ @end $4AEC60 }
 
-{ @routine $4BE618 TPanelGI_ToLocalPoint }
+{ @routine $4AECA8 TPanelGI_ToLocalPoint }
 function TPanelGI.ToLocalPoint(Point: TPoint): TPoint;
 begin
   Result.X := Point.X - AbsolutePosition.X + ScrollOffset.X;
   Result.Y := Point.Y - AbsolutePosition.Y + ScrollOffset.Y;
 end;
-{ @end $4BE618 }
+{ @end $4AECA8 }
 
-{ @routine $4BE644 TPanelGI_ToAbsolutePoint }
+{ @routine $4AECD4 TPanelGI_ToAbsolutePoint }
 function TPanelGI.ToAbsolutePoint(Point: TPoint): TPoint;
 begin
   Result.X := Point.X + AbsolutePosition.X - ScrollOffset.X;
   Result.Y := Point.Y + AbsolutePosition.Y - ScrollOffset.Y;
 end;
-{ @end $4BE644 }
+{ @end $4AECD4 }
 
-{ @routine $4BE670 TPanelGI_SetDragScrollingEnabled }
+{ @routine $4AED00 TPanelGI_SetDragScrollingEnabled }
 procedure TPanelGI.SetDragScrollingEnabled(Value: Boolean);
 begin
   if Value = DragScrollingEnabled then Exit;
@@ -113,9 +112,9 @@ begin
   UpdateSubtreeHitBounds;
   Invalidate;
 end;
-{ @end $4BE670 }
+{ @end $4AED00 }
 
-{ @routine $4BE69C TPanelGI_SetScrollOffset }
+{ @routine $4AED2C TPanelGI_SetScrollOffset }
 procedure TPanelGI.SetScrollOffset(Offset: TPoint);
 var Child: TObjectGI; Delta: TPoint; DestRect, SourceRect: TRect;
 begin
@@ -201,9 +200,9 @@ begin
       SourceRect.Right - SourceRect.Left, SourceRect.Bottom - SourceRect.Top);
   end;
 end;
-{ @end $4BE69C }
+{ @end $4AED2C }
 
-{ @routine $4BE974 TPanelGI_GetVisibleContentRect }
+{ @routine $4AF004 TPanelGI_GetVisibleContentRect }
 function TPanelGI.GetVisibleContentRect: TRect;
 begin
   Result.Left := ScrollOffset.X - OriginPoint.X;
@@ -211,9 +210,9 @@ begin
   Result.Right := Result.Left + ClientSize.X;
   Result.Bottom := Result.Top + ClientSize.Y;
 end;
-{ @end $4BE974 }
+{ @end $4AF004 }
 
-{ @routine $4BE998 TPanelGI_ScrollRectIntoView }
+{ @routine $4AF028 TPanelGI_ScrollRectIntoView }
 procedure TPanelGI.ScrollRectIntoView(Rect: TRect);
 var Offset: TPoint; Visible: TRect;
 begin
@@ -246,17 +245,17 @@ begin
     SetScrollOffset(Offset);
   end;
 end;
-{ @end $4BE998 }
+{ @end $4AF028 }
 
-{ @routine $4BEA88 TPanelGI_OnActivate }
+{ @routine $4AF118 TPanelGI_OnActivate }
 procedure TPanelGI.OnActivate;
 begin
   inherited OnActivate;
   Dragging := False;
 end;
-{ @end $4BEA88 }
+{ @end $4AF118 }
 
-{ @routine $4BEA9C TPanelGI_ProcessMouseMove }
+{ @routine $4AF12C TPanelGI_ProcessMouseMove }
 procedure TPanelGI.ProcessMouseMove(KeyState: Cardinal; Point: TPoint);
 var X, Y: Integer;
 begin
@@ -272,26 +271,26 @@ begin
   LastDragPoint := Point;
   if Assigned(ScrollChangedCallback) then ScrollChangedCallback(Self);
 end;
-{ @end $4BEA9C }
+{ @end $4AF12C }
 
-{ @routine $4BEBAC TPanelGI_OnMouseEnter }
+{ @routine $4AF23C TPanelGI_OnMouseEnter }
 procedure TPanelGI.OnMouseEnter;
 begin
   inherited OnMouseEnter;
   Dragging := False;
 end;
-{ @end $4BEBAC }
+{ @end $4AF23C }
 
-{ @routine $4BEBC0 TPanelGI_OnMouseLeave }
+{ @routine $4AF250 TPanelGI_OnMouseLeave }
 procedure TPanelGI.OnMouseLeave;
 begin
   inherited OnMouseLeave;
   Dragging := False;
   if MessageLoop.IsCursorImageSelected('Scroll') then MessageLoop.SetCursorByName('Main');
 end;
-{ @end $4BEBC0 }
+{ @end $4AF250 }
 
-{ @routine $4BEC18 TPanelGI_ProcessRightButtonDown }
+{ @routine $4AF2A8 TPanelGI_ProcessRightButtonDown }
 procedure TPanelGI.ProcessRightButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessRightButtonDown(KeyState, Point);
@@ -302,18 +301,18 @@ begin
     if MessageLoop.IsCursorImageSelected('Main') then MessageLoop.SetCursorByName('Scroll');
   end;
 end;
-{ @end $4BEC18 }
+{ @end $4AF2A8 }
 
-{ @routine $4BECA8 TPanelGI_ProcessRightButtonUp }
+{ @routine $4AF338 TPanelGI_ProcessRightButtonUp }
 procedure TPanelGI.ProcessRightButtonUp(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessRightButtonUp(KeyState, Point);
   Dragging := False;
   if MessageLoop.IsCursorImageSelected('Scroll') then MessageLoop.SetCursorByName('Main');
 end;
-{ @end $4BECA8 }
+{ @end $4AF338 }
 
-{ @routine $4BED10 TPanelGI_LoadFromConfigPath }
+{ @routine $4AF3A0 TPanelGI_LoadFromConfigPath }
 procedure TPanelGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC; Text: WideString;
 begin
@@ -327,9 +326,9 @@ begin
   end;
   if Block.CountParams('MoveWorld') > 0 then DragScrollingEnabled := ParseEnabledNameGI(Block.GetParam('MoveWorld'));
 end;
-{ @end $4BED10 }
+{ @end $4AF3A0 }
 
-{ @routine $4BEE70 TPanelGI_LoadFromBlock }
+{ @routine $4AF500 TPanelGI_LoadFromBlock }
 procedure TPanelGI.LoadFromBlock(Block: TBlockParEC);
 var Text: WideString;
 begin
@@ -351,6 +350,6 @@ begin
     else if Text = 'View' then ScrollType := panel_scroll_copy_pixels;
   end;
 end;
-{ @end $4BEE70 }
+{ @end $4AF500 }
 
 end.

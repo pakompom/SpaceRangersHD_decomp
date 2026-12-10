@@ -46,47 +46,46 @@ type
     ImageAutoUpdateFlags: Cardinal; // @offset 0x1E8
     UpOnlyDown: Boolean; // @offset 0x1EC
     OnPressCode: TBlockParEC; // @offset 0x1F0
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004AC898
-    destructor Destroy; override; // @addr 0x004AC954
-    procedure Clear; override; // @addr 0x004AC97C
-    procedure SetCaptionFontName(const FontName: WideString); // @addr 0x004ACA48
-    procedure SetCaption(const Text: WideString); // @addr 0x004ACADC
-    procedure SetCaptionColor(Value: Cardinal); // @addr 0x004ACB70 @note "Applies to every button state."
-    procedure SetCaptionShadowOffset(Value: Integer); // @addr 0x004ACC28
-    procedure SetImageNormalPath(const Path: WideString); // @addr 0x004ACCBC
-    procedure SetImageNormalActivePath(const Path: WideString); // @addr 0x004ACD3C
-    procedure SetImageDownPath(const Path: WideString); // @addr 0x004ACDBC
-    procedure SetImageDownActivePath(const Path: WideString); // @addr 0x004ACE3C
-    procedure SetImageDisabledPath(const Path: WideString); // @addr 0x004ACEBC
-    procedure SetImageDisabledActivePath(const Path: WideString); // @addr 0x004ACF3C
-    procedure SetImageHitPath(const Path: WideString); // @addr 0x004ACFBC
-    procedure SetKind(Value: TGraphButtonKindGI); // @addr 0x004AD020
-    function HitTest(Point: TPoint): Boolean; // @addr 0x004AD034 @note "Graph mode accepts a hit on any state image, including inactive states."
-    procedure SetDown(Value: Boolean); // @addr 0x004AD118
-    procedure SetDisabled(Value: Boolean); // @addr 0x004AD12C
-    function IsHovered: Boolean; // @addr 0x004AD140
-    procedure SetHovered(Value: Boolean); // @addr 0x004AD14C @note "Does not change keyboard focus."
-    function GetMaxStateImageSize: TPoint; // @addr 0x004AD170 @note "Native code compares an uninitialized temporary size when the first state image is absent."
-    procedure UpdateStateVisuals; // @addr 0x004AD2D0
-    procedure UpdateStateImagePlacement; // @addr 0x004AD624
-    procedure SetSize(Size: TPoint); override; // @addr 0x004AD6F0
-    procedure SetOrigin(Origin: TPoint); override; // @addr 0x004AD718
-    procedure OnActivate; override; // @addr 0x004AD740
-    procedure OnDeactivate; override; // @addr 0x004AD77C
-    procedure OnMouseEnter; override; // @addr $4AD7B4
-    procedure OnMouseLeave; override; // @addr $4AD7BC
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4AD7D8
-    procedure OnHoverGained; override; // @addr $4AD838
-    procedure OnHoverLost; override; // @addr $4AD888
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4AD950
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4ADABC
-    procedure ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint); override; // @addr $4ADB98
-    procedure UpdateAutoGeometry; override; // @addr $4AED00
-    procedure ExecuteOnPressCode; // @addr 0x004AD910
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004ADBB0
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004ADBDC
-    procedure LoadButtonProperties(Block: TBlockParEC); // @addr 0x004ADBF8 @note "Configured state-image positions are absolute; stored positions are relative to this control."
+    procedure Clear; override; // @addr 0x0049D00C
+    procedure SetSize(Size: TPoint); override; // @addr 0x0049DD80
+    procedure SetOrigin(Origin: TPoint); override; // @addr 0x0049DDA8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0049E240
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $49DE68
+    procedure OnMouseEnter; override; // @addr $49DE44
+    procedure OnMouseLeave; override; // @addr $49DE4C
+    procedure OnActivate; override; // @addr 0x0049DDD0
+    procedure OnDeactivate; override; // @addr 0x0049DE0C
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $49DFE0
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $49E14C
+    procedure ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint); override; // @addr $49E228
+    procedure OnHoverGained; override; // @addr $49DEC8
+    procedure OnHoverLost; override; // @addr $49DF18
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0049E26C
+    procedure UpdateAutoGeometry; override; // @addr $49F390
+    constructor Create(Owner: TObjectGI); // @addr 0x0049CF28
+    destructor Destroy; override; // @addr 0x0049CFE4
+    procedure SetCaptionFontName(const FontName: WideString); // @addr 0x0049D0D8
+    procedure SetCaption(const Text: WideString); // @addr 0x0049D16C
+    procedure SetCaptionColor(Value: Cardinal); // @addr 0x0049D200 @note "Applies to every button state."
+    procedure SetCaptionShadowOffset(Value: Integer); // @addr 0x0049D2B8
+    procedure SetImageNormalPath(const Path: WideString); // @addr 0x0049D34C
+    procedure SetImageNormalActivePath(const Path: WideString); // @addr 0x0049D3CC
+    procedure SetImageDownPath(const Path: WideString); // @addr 0x0049D44C
+    procedure SetImageDownActivePath(const Path: WideString); // @addr 0x0049D4CC
+    procedure SetImageDisabledPath(const Path: WideString); // @addr 0x0049D54C
+    procedure SetImageDisabledActivePath(const Path: WideString); // @addr 0x0049D5CC
+    procedure SetImageHitPath(const Path: WideString); // @addr 0x0049D64C
+    procedure SetKind(Value: TGraphButtonKindGI); // @addr 0x0049D6B0
+    function HitTest(Point: TPoint): Boolean; // @addr 0x0049D6C4 @note "Graph mode accepts a hit on any state image, including inactive states."
+    procedure SetDown(Value: Boolean); // @addr 0x0049D7A8
+    procedure SetDisabled(Value: Boolean); // @addr 0x0049D7BC
+    function IsHovered: Boolean; // @addr 0x0049D7D0
+    procedure SetHovered(Value: Boolean); // @addr 0x0049D7DC @note "Does not change keyboard focus."
+    function GetMaxStateImageSize: TPoint; // @addr 0x0049D800 @note "Native code compares an uninitialized temporary size when the first state image is absent."
+    procedure UpdateStateVisuals; // @addr 0x0049D960
+    procedure UpdateStateImagePlacement; // @addr 0x0049DCB4
+    procedure ExecuteOnPressCode; // @addr 0x0049DFA0
+    procedure LoadButtonProperties(Block: TBlockParEC); // @addr 0x0049E288 @note "Configured state-image positions are absolute; stored positions are relative to this control."
   end;
 
 implementation
@@ -94,7 +93,7 @@ implementation
 uses Classes, EC_Str, EC_Struct, GR_Main, GR_Sound, Math, Windows;
 
 
-{ @routine $4AC898 TGraphButtonGI_Create }
+{ @routine $49CF28 TGraphButtonGI_Create }
 constructor TGraphButtonGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -111,16 +110,16 @@ begin
   CaptionAlignY := text_y_font_center;
   OnPressCode := nil;
 end;
-{ @end $4AC898 }
+{ @end $49CF28 }
 
-{ @routine $4AC954 TGraphButtonGI_Destroy }
+{ @routine $49CFE4 TGraphButtonGI_Destroy }
 destructor TGraphButtonGI.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $4AC954 }
+{ @end $49CFE4 }
 
-{ @routine $4AC97C TGraphButtonGI_Clear }
+{ @routine $49D00C TGraphButtonGI_Clear }
 procedure TGraphButtonGI.Clear;
 begin
   Kind := button_push;
@@ -166,9 +165,9 @@ begin
   end;
   inherited Clear;
 end;
-{ @end $4AC97C }
+{ @end $49D00C }
 
-{ @routine $4ACA48 TGraphButtonGI_SetCaptionFontName }
+{ @routine $49D0D8 TGraphButtonGI_SetCaptionFontName }
 procedure TGraphButtonGI.SetCaptionFontName(const FontName: WideString);
 begin
   if CaptionLabel = nil then
@@ -182,9 +181,9 @@ begin
   end;
   CaptionLabel.SetFontName(FontName);
 end;
-{ @end $4ACA48 }
+{ @end $49D0D8 }
 
-{ @routine $4ACADC TGraphButtonGI_SetCaption }
+{ @routine $49D16C TGraphButtonGI_SetCaption }
 procedure TGraphButtonGI.SetCaption(const Text: WideString);
 begin
   if CaptionLabel = nil then
@@ -198,9 +197,9 @@ begin
   end;
   CaptionLabel.Text := Text;
 end;
-{ @end $4ACADC }
+{ @end $49D16C }
 
-{ @routine $4ACB70 TGraphButtonGI_SetCaptionColor }
+{ @routine $49D200 TGraphButtonGI_SetCaptionColor }
 procedure TGraphButtonGI.SetCaptionColor(Value: Cardinal);
 begin
   CaptionColors[0] := Value;
@@ -220,9 +219,9 @@ begin
   end;
   CaptionLabel.SetTextColor(Value);
 end;
-{ @end $4ACB70 }
+{ @end $49D200 }
 
-{ @routine $4ACC28 TGraphButtonGI_SetCaptionShadowOffset }
+{ @routine $49D2B8 TGraphButtonGI_SetCaptionShadowOffset }
 procedure TGraphButtonGI.SetCaptionShadowOffset(Value: Integer);
 begin
   if CaptionLabel = nil then
@@ -236,9 +235,9 @@ begin
   end;
   CaptionLabel.SetShadowOffset(Value);
 end;
-{ @end $4ACC28 }
+{ @end $49D2B8 }
 
-{ @routine $4ACCBC TGraphButtonGI_SetImageNormalPath }
+{ @routine $49D34C TGraphButtonGI_SetImageNormalPath }
 procedure TGraphButtonGI.SetImageNormalPath(const Path: WideString);
 begin
   if ImageNormal = nil then ImageNormal := TImageGI.Create(Self);
@@ -248,9 +247,9 @@ begin
   ImageNormal.ObjectSize := ImageNormal.GetContentSize;
   ImageNormal.Pos := NormalOffset;
 end;
-{ @end $4ACCBC }
+{ @end $49D34C }
 
-{ @routine $4ACD3C TGraphButtonGI_SetImageNormalActivePath }
+{ @routine $49D3CC TGraphButtonGI_SetImageNormalActivePath }
 procedure TGraphButtonGI.SetImageNormalActivePath(const Path: WideString);
 begin
   if ImageNormalActive = nil then ImageNormalActive := TImageGI.Create(Self);
@@ -260,9 +259,9 @@ begin
   ImageNormalActive.ObjectSize := ImageNormalActive.GetContentSize;
   ImageNormalActive.Pos := NormalActiveOffset;
 end;
-{ @end $4ACD3C }
+{ @end $49D3CC }
 
-{ @routine $4ACDBC TGraphButtonGI_SetImageDownPath }
+{ @routine $49D44C TGraphButtonGI_SetImageDownPath }
 procedure TGraphButtonGI.SetImageDownPath(const Path: WideString);
 begin
   if ImageDown = nil then ImageDown := TImageGI.Create(Self);
@@ -272,9 +271,9 @@ begin
   ImageDown.ObjectSize := ImageDown.GetContentSize;
   ImageDown.Pos := DownOffset;
 end;
-{ @end $4ACDBC }
+{ @end $49D44C }
 
-{ @routine $4ACE3C TGraphButtonGI_SetImageDownActivePath }
+{ @routine $49D4CC TGraphButtonGI_SetImageDownActivePath }
 procedure TGraphButtonGI.SetImageDownActivePath(const Path: WideString);
 begin
   if ImageDownActive = nil then ImageDownActive := TImageGI.Create(Self);
@@ -284,9 +283,9 @@ begin
   ImageDownActive.ObjectSize := ImageDownActive.GetContentSize;
   ImageDownActive.Pos := DownActiveOffset;
 end;
-{ @end $4ACE3C }
+{ @end $49D4CC }
 
-{ @routine $4ACEBC TGraphButtonGI_SetImageDisabledPath }
+{ @routine $49D54C TGraphButtonGI_SetImageDisabledPath }
 procedure TGraphButtonGI.SetImageDisabledPath(const Path: WideString);
 begin
   if ImageDisabled = nil then ImageDisabled := TImageGI.Create(Self);
@@ -296,9 +295,9 @@ begin
   ImageDisabled.ObjectSize := ImageDisabled.GetContentSize;
   ImageDisabled.Pos := DisabledOffset;
 end;
-{ @end $4ACEBC }
+{ @end $49D54C }
 
-{ @routine $4ACF3C TGraphButtonGI_SetImageDisabledActivePath }
+{ @routine $49D5CC TGraphButtonGI_SetImageDisabledActivePath }
 procedure TGraphButtonGI.SetImageDisabledActivePath(const Path: WideString);
 begin
   if ImageDisabledActive = nil then ImageDisabledActive := TImageGI.Create(Self);
@@ -308,9 +307,9 @@ begin
   ImageDisabledActive.ObjectSize := ImageDisabledActive.GetContentSize;
   ImageDisabledActive.Pos := DisabledActiveOffset;
 end;
-{ @end $4ACF3C }
+{ @end $49D5CC }
 
-{ @routine $4ACFBC TGraphButtonGI_SetImageHitPath }
+{ @routine $49D64C TGraphButtonGI_SetImageHitPath }
 procedure TGraphButtonGI.SetImageHitPath(const Path: WideString);
 begin
   if ImageHit = nil then ImageHit := TImageGI.Create(Self);
@@ -318,18 +317,18 @@ begin
   ImageHit.ObjectSize := ImageHit.GetContentSize;
   ImageHit.Pos := HitOffset;
 end;
-{ @end $4ACFBC }
+{ @end $49D64C }
 
-{ @routine $4AD020 TGraphButtonGI_SetKind }
+{ @routine $49D6B0 TGraphButtonGI_SetKind }
 procedure TGraphButtonGI.SetKind(Value: TGraphButtonKindGI);
 begin
   if Kind = Value then Exit;
   Kind := Value;
   UpdateStateVisuals;
 end;
-{ @end $4AD020 }
+{ @end $49D6B0 }
 
-{ @routine $4AD034 TGraphButtonGI_HitTest }
+{ @routine $49D6C4 TGraphButtonGI_HitTest }
 function TGraphButtonGI.HitTest(Point: TPoint): Boolean;
 begin
   Result := False;
@@ -354,42 +353,42 @@ begin
     if ImageHit <> nil then Result := ImageHit.HitTestPixel(Point);
   end;
 end;
-{ @end $4AD034 }
+{ @end $49D6C4 }
 
-{ @routine $4AD118 TGraphButtonGI_SetDown }
+{ @routine $49D7A8 TGraphButtonGI_SetDown }
 procedure TGraphButtonGI.SetDown(Value: Boolean);
 begin
   if Down = Value then Exit;
   Down := Value;
   UpdateStateVisuals;
 end;
-{ @end $4AD118 }
+{ @end $49D7A8 }
 
-{ @routine $4AD12C TGraphButtonGI_SetDisabled }
+{ @routine $49D7BC TGraphButtonGI_SetDisabled }
 procedure TGraphButtonGI.SetDisabled(Value: Boolean);
 begin
   if Disabled = Value then Exit;
   Disabled := Value;
   UpdateStateVisuals;
 end;
-{ @end $4AD12C }
+{ @end $49D7BC }
 
-{ @routine $4AD140 TGraphButtonGI_IsHovered }
+{ @routine $49D7D0 TGraphButtonGI_IsHovered }
 function TGraphButtonGI.IsHovered: Boolean;
 begin
   Result := MessageLoop.HoveredControl = Self;
 end;
-{ @end $4AD140 }
+{ @end $49D7D0 }
 
-{ @routine $4AD14C TGraphButtonGI_SetHovered }
+{ @routine $49D7DC TGraphButtonGI_SetHovered }
 procedure TGraphButtonGI.SetHovered(Value: Boolean);
 begin
   if Value then MessageLoop.SetHoveredControl(Self)
   else if MessageLoop.HoveredControl = Self then MessageLoop.SetHoveredControl(nil);
 end;
-{ @end $4AD14C }
+{ @end $49D7DC }
 
-{ @routine $4AD170 TGraphButtonGI_GetMaxStateImageSize }
+{ @routine $49D800 TGraphButtonGI_GetMaxStateImageSize }
 function TGraphButtonGI.GetMaxStateImageSize: TPoint;
 var Size: TPoint;
 begin
@@ -418,9 +417,9 @@ begin
   Result.X := Max(Result.X, Size.X);
   Result.Y := Max(Result.Y, Size.Y);
 end;
-{ @end $4AD170 }
+{ @end $49D800 }
 
-{ @routine $4AD2D0 TGraphButtonGI_UpdateStateVisuals }
+{ @routine $49D960 TGraphButtonGI_UpdateStateVisuals }
 procedure TGraphButtonGI.UpdateStateVisuals;
 begin
   if ImageNormal <> nil then ImageNormal.IsActive := False;
@@ -522,9 +521,9 @@ begin
   Invalidate;
   if Assigned(StateChangedCallback) then StateChangedCallback(Self);
 end;
-{ @end $4AD2D0 }
+{ @end $49D960 }
 
-{ @routine $4AD624 TGraphButtonGI_UpdateStateImagePlacement }
+{ @routine $49DCB4 TGraphButtonGI_UpdateStateImagePlacement }
 procedure TGraphButtonGI.UpdateStateImagePlacement;
 begin
   if ImageNormal <> nil then ImageNormal.Pos := NormalOffset;
@@ -540,25 +539,25 @@ begin
     CaptionLabel.ObjectSize := ClientSize;
   end;
 end;
-{ @end $4AD624 }
+{ @end $49DCB4 }
 
-{ @routine $4AD6F0 TGraphButtonGI_SetSize }
+{ @routine $49DD80 TGraphButtonGI_SetSize }
 procedure TGraphButtonGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
   UpdateStateImagePlacement;
 end;
-{ @end $4AD6F0 }
+{ @end $49DD80 }
 
-{ @routine $4AD718 TGraphButtonGI_SetOrigin }
+{ @routine $49DDA8 TGraphButtonGI_SetOrigin }
 procedure TGraphButtonGI.SetOrigin(Origin: TPoint);
 begin
   inherited SetOrigin(Origin);
   UpdateStateImagePlacement;
 end;
-{ @end $4AD718 }
+{ @end $49DDA8 }
 
-{ @routine $4AD740 TGraphButtonGI_OnActivate }
+{ @routine $49DDD0 TGraphButtonGI_OnActivate }
 procedure TGraphButtonGI.OnActivate;
 begin
   inherited OnActivate;
@@ -566,9 +565,9 @@ begin
   if (Kind = button_push) or (Kind = button_push_can_disable) then Down := False;
   UpdateStateVisuals;
 end;
-{ @end $4AD740 }
+{ @end $49DDD0 }
 
-{ @routine $4AD77C TGraphButtonGI_OnDeactivate }
+{ @routine $49DE0C TGraphButtonGI_OnDeactivate }
 procedure TGraphButtonGI.OnDeactivate;
 begin
   inherited OnDeactivate;
@@ -576,24 +575,24 @@ begin
   if (Kind = button_push) or (Kind = button_push_can_disable) then Down := False;
   UpdateStateVisuals;
 end;
-{ @end $4AD77C }
+{ @end $49DE0C }
 
-{ @routine $4AD7B4 TGraphButtonGI_OnMouseEnter }
+{ @routine $49DE44 TGraphButtonGI_OnMouseEnter }
 procedure TGraphButtonGI.OnMouseEnter;
 begin
   inherited OnMouseEnter;
 end;
-{ @end $4AD7B4 }
+{ @end $49DE44 }
 
-{ @routine $4AD7BC TGraphButtonGI_OnMouseLeave }
+{ @routine $49DE4C TGraphButtonGI_OnMouseLeave }
 procedure TGraphButtonGI.OnMouseLeave;
 begin
   inherited OnMouseLeave;
   if MessageLoop.HoveredControl = Self then MessageLoop.SetHoveredControl(nil);
 end;
-{ @end $4AD7BC }
+{ @end $49DE4C }
 
-{ @routine $4AD7D8 TGraphButtonGI_ProcessMouseMove }
+{ @routine $49DE68 TGraphButtonGI_ProcessMouseMove }
 procedure TGraphButtonGI.ProcessMouseMove(KeyState: Cardinal; Point: TPoint);
 begin
   if MouseBlockingTest and IsOccludedAtPoint(AbsolutePosition) then Exit;
@@ -603,18 +602,18 @@ begin
   end
   else if MessageLoop.HoveredControl = Self then MessageLoop.SetHoveredControl(nil);
 end;
-{ @end $4AD7D8 }
+{ @end $49DE68 }
 
-{ @routine $4AD838 TGraphButtonGI_OnHoverGained }
+{ @routine $49DEC8 TGraphButtonGI_OnHoverGained }
 procedure TGraphButtonGI.OnHoverGained;
 begin
   if (EnterSound <> '') and not Disabled then SoundManager.PlaySound(EnterSound);
   if Assigned(HelpCallback) then HelpCallback(Self, True);
   UpdateStateVisuals;
 end;
-{ @end $4AD838 }
+{ @end $49DEC8 }
 
-{ @routine $4AD888 TGraphButtonGI_OnHoverLost }
+{ @routine $49DF18 TGraphButtonGI_OnHoverLost }
 procedure TGraphButtonGI.OnHoverLost;
 begin
   if (Kind = button_push) or (Kind = button_push_can_disable) then
@@ -629,9 +628,9 @@ begin
   if Assigned(HelpCallback) then HelpCallback(Self, False);
   UpdateStateVisuals;
 end;
-{ @end $4AD888 }
+{ @end $49DF18 }
 
-{ @routine $4AD910 TGraphButtonGI_ExecuteOnPressCode }
+{ @routine $49DFA0 TGraphButtonGI_ExecuteOnPressCode }
 procedure TGraphButtonGI.ExecuteOnPressCode;
 begin
   if OnPressCode <> nil then
@@ -641,9 +640,9 @@ begin
   end
   else MessageLoop.RefreshMouseDispatch;
 end;
-{ @end $4AD910 }
+{ @end $49DFA0 }
 
-{ @routine $4AD950 TGraphButtonGI_ProcessLeftButtonDown }
+{ @routine $49DFE0 TGraphButtonGI_ProcessLeftButtonDown }
 procedure TGraphButtonGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonDown(KeyState, Point);
@@ -687,9 +686,9 @@ begin
   end;
   UpdateStateVisuals;
 end;
-{ @end $4AD950 }
+{ @end $49DFE0 }
 
-{ @routine $4ADABC TGraphButtonGI_ProcessLeftButtonUp }
+{ @routine $49E14C TGraphButtonGI_ProcessLeftButtonUp }
 procedure TGraphButtonGI.ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint);
 var WasDown: Boolean;
 begin
@@ -711,32 +710,32 @@ begin
     UpdateStateVisuals;
   end;
 end;
-{ @end $4ADABC }
+{ @end $49E14C }
 
-{ @routine $4ADB98 TGraphButtonGI_ProcessLeftButtonDoubleClick }
+{ @routine $49E228 TGraphButtonGI_ProcessLeftButtonDoubleClick }
 procedure TGraphButtonGI.ProcessLeftButtonDoubleClick(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonDoubleClick(KeyState, Point);
 end;
-{ @end $4ADB98 }
+{ @end $49E228 }
 
-{ @routine $4ADBB0 TGraphButtonGI_LoadFromConfigPath }
+{ @routine $49E240 TGraphButtonGI_LoadFromConfigPath }
 procedure TGraphButtonGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadButtonProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4ADBB0 }
+{ @end $49E240 }
 
-{ @routine $4ADBDC TGraphButtonGI_LoadFromBlock }
+{ @routine $49E26C TGraphButtonGI_LoadFromBlock }
 procedure TGraphButtonGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadButtonProperties(Block);
 end;
-{ @end $4ADBDC }
+{ @end $49E26C }
 
-{ @routine $4ADBF8 TGraphButtonGI_LoadButtonProperties }
+{ @routine $49E288 TGraphButtonGI_LoadButtonProperties }
 procedure TGraphButtonGI.LoadButtonProperties(Block: TBlockParEC);
 var Text: WideString;
 begin
@@ -826,9 +825,9 @@ begin
   if Block.CountBlocks('OnPressCode') > 0 then OnPressCode := Block.GetBlock('OnPressCode');
   UpdateStateImagePlacement;
 end;
-{ @end $4ADBF8 }
+{ @end $49E288 }
 
-{ @routine $4AED00 TGraphButtonGI_UpdateAutoGeometry }
+{ @routine $49F390 TGraphButtonGI_UpdateAutoGeometry }
 procedure TGraphButtonGI.UpdateAutoGeometry;
 var Bounds, ImageBounds: TRect;
 begin
@@ -891,6 +890,6 @@ begin
   end;
   inherited UpdateAutoGeometry;
 end;
-{ @end $4AED00 }
+{ @end $49F390 }
 
 end.

@@ -13,22 +13,22 @@ type
     MapImage: TImageGI; // @offset 0x58
     SavedSequenceFrameIndex: Integer; // @offset 0x5C
 
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr 0x00695DC4
-    procedure DetachFromSpace; override; // @addr 0x00695F6C
-    procedure SetPosition(APosition: TPointF); override; // @addr 0x00695FB4
-    function GetSequenceFrameIndex: Integer; // @addr 0x00696038
-    procedure SetSequenceFrameIndex(FrameIndex: Integer); // @addr 0x0069604C
-    function HitTestCursor: Boolean; override; // @addr 0x006960D0
-    procedure DrawMap; override; // @addr 0x00696060 @note "Requires an attached space."
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x006960EC
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x00696194
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x0069619C
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr 0x006865BC
+    procedure DetachFromSpace; override; // @addr 0x00686764
+    procedure SetPosition(APosition: TPointF); override; // @addr 0x006867AC
+    function HitTestCursor: Boolean; override; // @addr 0x006868C8
+    procedure DrawMap; override; // @addr 0x00686858 @note "Requires an attached space."
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x006868E4
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x0068698C
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x00686994
+    function GetSequenceFrameIndex: Integer; // @addr 0x00686830
+    procedure SetSequenceFrameIndex(FrameIndex: Integer); // @addr 0x00686844
   end;
 
 implementation
 
-uses Globals, GR_Main, GI_Main, SE_Process;
-{ @routine $695DC4 TAsteroidSE_AttachToSpace }
+uses aMyFunction, Globals, GR_Main, GI_Main, SE_Process;
+{ @routine $6865BC TAsteroidSE_AttachToSpace }
 procedure TAsteroidSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if IsAttachedToSpace then Exit;
@@ -55,9 +55,9 @@ begin
   MapImage.ObjectSize := MapImage.GetContentSize;
   MapImage.Sme := HalfPoint(MapImage.GetContentSize);
 end;
-{ @end $695DC4 }
+{ @end $6865BC }
 
-{ @routine $695F6C TAsteroidSE_DetachFromSpace }
+{ @routine $686764 TAsteroidSE_DetachFromSpace }
 procedure TAsteroidSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -74,9 +74,9 @@ begin
   end;
   inherited DetachFromSpace;
 end;
-{ @end $695F6C }
+{ @end $686764 }
 
-{ @routine $695FB4 TAsteroidSE_SetPosition }
+{ @routine $6867AC TAsteroidSE_SetPosition }
 procedure TAsteroidSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
@@ -86,58 +86,58 @@ begin
     MapImage.Pos := TruncatePointF(MakePointF(APosition.X * Space.MinimapScale, APosition.Y * Space.MinimapScale));
   end;
 end;
-{ @end $695FB4 }
+{ @end $6867AC }
 
-{ @routine $696038 TAsteroidSE_GetSequenceFrameIndex }
+{ @routine $686830 TAsteroidSE_GetSequenceFrameIndex }
 function TAsteroidSE.GetSequenceFrameIndex: Integer;
 begin
   if Animation = nil then Result := SavedSequenceFrameIndex
   else Result := Animation.SequenceFrame;
 end;
-{ @end $696038 }
+{ @end $686830 }
 
-{ @routine $69604C TAsteroidSE_SetSequenceFrameIndex }
+{ @routine $686844 TAsteroidSE_SetSequenceFrameIndex }
 procedure TAsteroidSE.SetSequenceFrameIndex(FrameIndex: Integer);
 begin
   SavedSequenceFrameIndex := FrameIndex;
   if Animation <> nil then Animation.SetSequenceFrame(FrameIndex);
 end;
-{ @end $69604C }
+{ @end $686844 }
 
-{ @routine $696060 TAsteroidSE_DrawMap }
+{ @routine $686858 TAsteroidSE_DrawMap }
 procedure TAsteroidSE.DrawMap;
 begin
   with Space.Process as TProcessSE do
     if PointDistanceSquared(Self.Position, RadarCenter) < Sqr(RadarRange) then
       MapImage.Draw(Classes.Rect(0, 0, RenderScratchBuffer.Width, RenderScratchBuffer.Height));
 end;
-{ @end $696060 }
+{ @end $686858 }
 
-{ @routine $6960D0 TAsteroidSE_HitTestCursor }
+{ @routine $6868C8 TAsteroidSE_HitTestCursor }
 function TAsteroidSE.HitTestCursor: Boolean;
 begin
   if not IsAttachedToSpace then Result := False
   else Result := Animation.HitTestCursor;
 end;
-{ @end $6960D0 }
+{ @end $6868C8 }
 
-{ @routine $6960EC TAsteroidSE_LoadTemplate }
+{ @routine $6868E4 TAsteroidSE_LoadTemplate }
 procedure TAsteroidSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
   ImagePath := Block.GetParam('Image');
   MapImagePath := Block.GetParam('ImageMap');
 end;
-{ @end $6960EC }
+{ @end $6868E4 }
 
-{ @routine $696194 TAsteroidSE_ApplyConfig }
+{ @routine $68698C TAsteroidSE_ApplyConfig }
 procedure TAsteroidSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
 end;
-{ @end $696194 }
+{ @end $68698C }
 
-{ @routine $69619C TAsteroidSE_QueueImageLoad }
+{ @routine $686994 TAsteroidSE_QueueImageLoad }
 procedure TAsteroidSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
   with TgaiGI.Create(Owner) do
@@ -153,6 +153,6 @@ begin
     Free;
   end;
 end;
-{ @end $69619C }
+{ @end $686994 }
 
 end.

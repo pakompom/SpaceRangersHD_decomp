@@ -5,7 +5,7 @@ interface
 uses Classes, EC_Struct, GI_MessageLoop, GI_Tail, ab_Global, GR_Sound;
 
 type
-  TabObject = class(TObjectEx) // @size $B0 @methodorder source
+  TabObject = class(TObjectEx) // @size $B0
   public
     Prev: TabObject; // @offset $04
     Next: TabObject; // @offset $08
@@ -41,39 +41,38 @@ type
     DamageTakenScale: Single; // @offset $A8
     LuckScale: Single; // @offset $AC Default 1; multiplies the random reward roll. Exposed as luck by SF_ABShipModifiers.
 
-    constructor Create; // @addr $65A6CC
-    destructor Destroy; override; // @addr $65A7A4
-    function GetWorldPosition: TVector3D; // @addr $65A7FC
-    function GetProjectedPosition: TVector3D; // @addr $65A83C
-    function DistanceTo(Other: TabObject): Double; // @addr $65A870
-    function BearingAndDistanceTo(Other: TabObject): TSphericalBearingDistance; // @addr $65A9E0
-    function GetProjectedHeading(Position: TVector3D): Double; // @addr $65A9FC
-    function CollidesWith(Other: TabObject): Boolean; // @addr $65ABE0
-    function FindCollision: TabObject; // @addr $65AC64
-    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); virtual; // @addr $65ACA8 @slot $00
-    procedure UpdateState; virtual; // @addr $65ACB0 @slot $04
-    procedure Advance; virtual; // @addr $65ACB4 @slot $08
-    procedure UpdateVisuals; virtual; // @addr $65B498 @slot $0C
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); virtual; // @addr $65B49C @slot $10
-    function RandomRange(BoundA, BoundB: Integer): Integer; // @addr $65B4A0
-    procedure ChangeSpeed(Delta: Double); // @addr $65AB1C
+    constructor Create; // @addr $64AEB8
+    destructor Destroy; override; // @addr $64AF90
+    function GetWorldPosition: TVector3D; // @addr $64AFE8
+    function GetProjectedPosition: TVector3D; // @addr $64B028
+    function DistanceTo(Other: TabObject): Double; // @addr $64B05C
+    function BearingAndDistanceTo(Other: TabObject): TSphericalBearingDistance; // @addr $64B1CC
+    function GetProjectedHeading(Position: TVector3D): Double; // @addr $64B1E8
+    function CollidesWith(Other: TabObject): Boolean; // @addr $64B3CC
+    function FindCollision: TabObject; // @addr $64B450
+    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); virtual; // @addr $64B494 @slot $00
+    procedure UpdateState; virtual; // @addr $64B49C @slot $04
+    procedure Advance; virtual; // @addr $64B4A0 @slot $08
+    procedure UpdateVisuals; virtual; // @addr $64BC84 @slot $0C
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); virtual; // @addr $64BC88 @slot $10
+    function RandomRange(BoundA: Integer; BoundB: Integer): Integer; // @addr $64BC8C
+    procedure ChangeSpeed(Delta: Double); // @addr $64B308
   end;
 
-procedure ab_Object_Clear; // @addr $65B508
-procedure ab_Object_Add(Obj: TabObject); // @addr $65B520
-procedure ab_Object_Delete(Obj: TabObject); // @addr $65B554
-procedure ab_Object_QueueImageLoads(PendingLoads: TList; Owner: TObjectGI); // @addr $65B598
-procedure ab_Object_UpdateSounds; // @addr $65B5C4
-
 var
-  FirstArcadeObject: TabObject = nil; // @addr $80F758
-  LastArcadeObject: TabObject = nil; // @addr $80F75C
+  FirstArcadeObject: TabObject = nil; // @addr $80F728
+  LastArcadeObject: TabObject = nil; // @addr $80F72C
+procedure ab_Object_Clear; // @addr $64BCF4
+procedure ab_Object_Add(Obj: TabObject); // @addr $64BD0C
+procedure ab_Object_Delete(Obj: TabObject); // @addr $64BD40
+procedure ab_Object_QueueImageLoads(PendingLoads: TList; Owner: TObjectGI); // @addr $64BD84
+procedure ab_Object_UpdateSounds; // @addr $64BDB0
 
 implementation
 
 uses Math, aMyFunction, Globals, GlobalsV, ab_Hit, ab_Ship, ab_ShipAI, ab_Zone, ab_StopLine, EC_Buf;
 
-{ @routine $65A6CC TabObject_Create }
+{ @routine $64AEB8 TabObject_Create }
 constructor TabObject.Create;
 begin
   inherited Create;
@@ -96,9 +95,9 @@ begin
   DamageTakenScale := 1;
   LuckScale := 1;
 end;
-{ @end $65A6CC }
+{ @end $64AEB8 }
 
-{ @routine $65A7A4 TabObject_Destroy }
+{ @routine $64AF90 TabObject_Destroy }
 destructor TabObject.Destroy;
 var
   Obj: TabObject;
@@ -116,24 +115,24 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $65A7A4 }
+{ @end $64AF90 }
 
-{ @routine $65A7FC TabObject_GetWorldPosition }
+{ @routine $64AFE8 TabObject_GetWorldPosition }
 function TabObject.GetWorldPosition: TVector3D;
 begin
   Result := SphericalToVector3D(HeadingDegreesToRadians(State.LongitudeDegrees), HeadingDegreesToRadians(State.PolarAngleDegrees), SphereRadius);
 end;
-{ @end $65A7FC }
+{ @end $64AFE8 }
 
-{ @routine $65A83C TabObject_GetProjectedPosition }
+{ @routine $64B028 TabObject_GetProjectedPosition }
 function TabObject.GetProjectedPosition: TVector3D;
 begin
   Result := GetWorldPosition;
   Result := ProjectPointByMatrix(SphereProjectionMatrix, Result);
 end;
-{ @end $65A83C }
+{ @end $64B028 }
 
-{ @routine $65A870 TabObject_DistanceTo }
+{ @routine $64B05C TabObject_DistanceTo }
 function TabObject.DistanceTo(Other: TabObject): Double;
 var
   ArcAngle, TargetPolar, SourcePolar, LongitudeDelta, Value: Double;
@@ -147,16 +146,16 @@ begin
   ArcAngle := ArcCos(Value);
   Result := ArcAngle / (2 * Pi) * 2 * Pi * SphereRadius;
 end;
-{ @end $65A870 }
+{ @end $64B05C }
 
-{ @routine $65A9E0 TabObject_BearingAndDistanceTo }
+{ @routine $64B1CC TabObject_BearingAndDistanceTo }
 function TabObject.BearingAndDistanceTo(Other: TabObject): TSphericalBearingDistance;
 begin
   Result := GetSphericalBearingAndDistance(State, Other.State);
 end;
-{ @end $65A9E0 }
+{ @end $64B1CC }
 
-{ @routine $65A9FC TabObject_GetProjectedHeading }
+{ @routine $64B1E8 TabObject_GetProjectedHeading }
 function TabObject.GetProjectedHeading(Position: TVector3D): Double;
 var
   ForwardState: TSphericalBearingState;
@@ -173,9 +172,9 @@ begin
   end;
   Result := PointBearingDegrees(MakePointF(Position.X, Position.Y), MakePointF(ForwardPosition.X, ForwardPosition.Y));
 end;
-{ @end $65A9FC }
+{ @end $64B1E8 }
 
-{ @routine $65AB1C TabObject_ChangeSpeed }
+{ @routine $64B308 TabObject_ChangeSpeed }
 procedure TabObject.ChangeSpeed(Delta: Double);
 var
   Speed, Angle: Double;
@@ -187,9 +186,9 @@ begin
   Velocity.X := Sin(Angle) * Speed;
   Velocity.Y := -Cos(Angle) * Speed;
 end;
-{ @end $65AB1C }
+{ @end $64B308 }
 
-{ @routine $65ABE0 TabObject_CollidesWith }
+{ @routine $64B3CC TabObject_CollidesWith }
 function TabObject.CollidesWith(Other: TabObject): Boolean;
 begin
   if (CollisionRadius <= 0) or (Other.CollisionRadius <= 0) then
@@ -201,9 +200,9 @@ begin
   else
     Result := CollisionRadius + Other.CollisionRadius >= DistanceTo(Other);
 end;
-{ @end $65ABE0 }
+{ @end $64B3CC }
 
-{ @routine $65AC64 TabObject_FindCollision }
+{ @routine $64B450 TabObject_FindCollision }
 function TabObject.FindCollision: TabObject;
 var
   Obj: TabObject;
@@ -225,21 +224,21 @@ begin
   end;
   Result := nil;
 end;
-{ @end $65AC64 }
+{ @end $64B450 }
 
-{ @routine $65ACA8 TabObject_ApplyDamage }
+{ @routine $64B494 TabObject_ApplyDamage }
 procedure TabObject.ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean);
 begin
 end;
-{ @end $65ACA8 }
+{ @end $64B494 }
 
-{ @routine $65ACB0 TabObject_UpdateState }
+{ @routine $64B49C TabObject_UpdateState }
 procedure TabObject.UpdateState;
 begin
 end;
-{ @end $65ACB0 }
+{ @end $64B49C }
 
-{ @routine $65ACB4 TabObject_Advance }
+{ @routine $64B4A0 TabObject_Advance }
 procedure TabObject.Advance;
 var
   Force: TPointF;
@@ -350,21 +349,21 @@ begin
     Velocity.Y := 0;
   end;
 end;
-{ @end $65ACB4 }
+{ @end $64B4A0 }
 
-{ @routine $65B498 TabObject_UpdateVisuals }
+{ @routine $64BC84 TabObject_UpdateVisuals }
 procedure TabObject.UpdateVisuals;
 begin
 end;
-{ @end $65B498 }
+{ @end $64BC84 }
 
-{ @routine $65B49C TabObject_QueueImageLoad }
+{ @routine $64BC88 TabObject_QueueImageLoad }
 procedure TabObject.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
 end;
-{ @end $65B49C }
+{ @end $64BC88 }
 
-{ @routine $65B4A0 TabObject_RandomRange }
+{ @routine $64BC8C TabObject_RandomRange }
 function TabObject.RandomRange(BoundA, BoundB: Integer): Integer;
 begin
   RandomState := SeedRngMultiplier * (RandomState mod SeedRngQuotient) - SeedRngRemainder * (RandomState div SeedRngQuotient);
@@ -373,16 +372,16 @@ begin
   if BoundA <= BoundB then Result := BoundA + Result mod (BoundB - BoundA + 1)
   else Result := BoundB + Result mod (BoundA - BoundB + 1);
 end;
-{ @end $65B4A0 }
+{ @end $64BC8C }
 
-{ @routine $65B508 ab_Object_Clear }
+{ @routine $64BCF4 ab_Object_Clear }
 procedure ab_Object_Clear;
 begin
   while FirstArcadeObject <> nil do ab_Object_Delete(LastArcadeObject);
 end;
-{ @end $65B508 }
+{ @end $64BCF4 }
 
-{ @routine $65B520 ab_Object_Add }
+{ @routine $64BD0C ab_Object_Add }
 procedure ab_Object_Add(Obj: TabObject);
 begin
   if LastArcadeObject <> nil then LastArcadeObject.Next := Obj;
@@ -391,9 +390,9 @@ begin
   LastArcadeObject := Obj;
   if FirstArcadeObject = nil then FirstArcadeObject := Obj;
 end;
-{ @end $65B520 }
+{ @end $64BD0C }
 
-{ @routine $65B554 ab_Object_Delete }
+{ @routine $64BD40 ab_Object_Delete }
 procedure ab_Object_Delete(Obj: TabObject);
 begin
   if Obj.Prev <> nil then Obj.Prev.Next := Obj.Next;
@@ -402,9 +401,9 @@ begin
   if FirstArcadeObject = Obj then FirstArcadeObject := Obj.Next;
   Obj.Free;
 end;
-{ @end $65B554 }
+{ @end $64BD40 }
 
-{ @routine $65B598 ab_Object_QueueImageLoads }
+{ @routine $64BD84 ab_Object_QueueImageLoads }
 procedure ab_Object_QueueImageLoads(PendingLoads: TList; Owner: TObjectGI);
 var
   Obj: TabObject;
@@ -416,9 +415,9 @@ begin
     Obj := Obj.Next;
   end;
 end;
-{ @end $65B598 }
+{ @end $64BD84 }
 
-{ @routine $65B5C4 ab_Object_UpdateSounds }
+{ @routine $64BDB0 ab_Object_UpdateSounds }
 procedure ab_Object_UpdateSounds;
 var
   Obj: TabObject;
@@ -481,6 +480,6 @@ begin
     end;
   end;
 end;
-{ @end $65B5C4 }
+{ @end $64BDB0 }
 
 end.

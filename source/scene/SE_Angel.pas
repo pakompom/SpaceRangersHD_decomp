@@ -39,32 +39,32 @@ type
     TargetDelay: Integer; // @offset $B4
     MoveState: Byte; // @offset $B8 0=wander, 1=seek target, 2=turn before seeking.
 
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $77E638
-    procedure DetachFromSpace; override; // @addr $77E6B0
-    procedure SetPosition(APosition: TPointF); override; // @addr $77E6E4
-    procedure SetVelocityFromAngle(Angle: Single); // @addr $77E750
-    procedure StartMotionTimer; // @addr $77E79C
-    procedure StopMotionTimer; // @addr $77E7C4
-    function GetFrameCount(Entry: PAngelEntry): Integer; // @addr $77E7E0
-    procedure ToggleFrameVariants; // @addr $77E800
-    procedure AdvanceMotionTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr $77E824
-    procedure AppendEntry; // @addr $77E830
-    procedure RemoveEntry(Entry: PAngelEntry); // @addr $77E9BC
-    procedure AdvanceEntry(Entry: PAngelEntry); // @addr $77EA00
-    procedure Wander; // @addr $77EBE8
-    procedure SeekTarget; // @addr $77ED90
-    procedure UpdateHeading; // @addr $77EFDC
-    procedure AdvanceSteps(Count: Integer); // @addr $77F044
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $77F0F0
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $77F4A8
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $77F4B0
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $76EED8
+    procedure DetachFromSpace; override; // @addr $76EF50
+    procedure SetPosition(APosition: TPointF); override; // @addr $76EF84
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $76F990
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $76FD48
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $76FD50
+    procedure SetVelocityFromAngle(Angle: Single); // @addr $76EFF0
+    procedure StartMotionTimer; // @addr $76F03C
+    procedure StopMotionTimer; // @addr $76F064
+    function GetFrameCount(Entry: PAngelEntry): Integer; // @addr $76F080
+    procedure ToggleFrameVariants; // @addr $76F0A0
+    procedure AdvanceMotionTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr $76F0C4
+    procedure AppendEntry; // @addr $76F0D0
+    procedure RemoveEntry(Entry: PAngelEntry); // @addr $76F25C
+    procedure AdvanceEntry(Entry: PAngelEntry); // @addr $76F2A0
+    procedure Wander; // @addr $76F488
+    procedure SeekTarget; // @addr $76F630
+    procedure UpdateHeading; // @addr $76F87C
+    procedure AdvanceSteps(Count: Integer); // @addr $76F8E4
   end;
 
 implementation
 
 uses Math, EC_Str, GI_Main, GI_RotateImage5, aMyFunction, SE_Ship2;
 
-{ @routine $77E638 TAngelSE_AttachToSpace }
+{ @routine $76EED8 TAngelSE_AttachToSpace }
 procedure TAngelSE.AttachToSpace(ASpace: TSpaceSE);
 var Index: Integer;
 begin
@@ -78,9 +78,9 @@ begin
   TargetDelay := 500;
   StartMotionTimer;
 end;
-{ @end $77E638 }
+{ @end $76EED8 }
 
-{ @routine $77E6B0 TAngelSE_DetachFromSpace }
+{ @routine $76EF50 TAngelSE_DetachFromSpace }
 procedure TAngelSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -88,9 +88,9 @@ begin
   while FirstEntry <> nil do RemoveEntry(FirstEntry);
   inherited DetachFromSpace;
 end;
-{ @end $77E6B0 }
+{ @end $76EF50 }
 
-{ @routine $77E6E4 TAngelSE_SetPosition }
+{ @routine $76EF84 TAngelSE_SetPosition }
 procedure TAngelSE.SetPosition(APosition: TPointF);
 var Entry: PAngelEntry;
 begin
@@ -106,26 +106,26 @@ begin
     end;
   end;
 end;
-{ @end $77E6E4 }
+{ @end $76EF84 }
 
-{ @routine $77E750 TAngelSE_SetVelocityFromAngle }
+{ @routine $76EFF0 TAngelSE_SetVelocityFromAngle }
 procedure TAngelSE.SetVelocityFromAngle(Angle: Single);
 begin
   Velocity.X := Sin(Angle) * Speed;
   Velocity.Y := Cos(Angle) * Speed;
   AdvanceSteps(0);
 end;
-{ @end $77E750 }
+{ @end $76EFF0 }
 
-{ @routine $77E79C TAngelSE_StartMotionTimer }
+{ @routine $76F03C TAngelSE_StartMotionTimer }
 procedure TAngelSE.StartMotionTimer;
 begin
   StopMotionTimer;
   MoveTimer := Space.CreateTimer(TimerInterval, TimerInterval, AdvanceMotionTimer, 0);
 end;
-{ @end $77E79C }
+{ @end $76F03C }
 
-{ @routine $77E7C4 TAngelSE_StopMotionTimer }
+{ @routine $76F064 TAngelSE_StopMotionTimer }
 procedure TAngelSE.StopMotionTimer;
 begin
   if MoveTimer <> nil then
@@ -134,9 +134,9 @@ begin
     MoveTimer := nil;
   end;
 end;
-{ @end $77E7C4 }
+{ @end $76F064 }
 
-{ @routine $77E7E0 TAngelSE_GetFrameCount }
+{ @routine $76F080 TAngelSE_GetFrameCount }
 function TAngelSE.GetFrameCount(Entry: PAngelEntry): Integer;
 var Animation: TgaiGI;
 begin
@@ -148,9 +148,9 @@ begin
     if Animation <> nil then Result := Animation.GetMainImageFrameCount;
   end;
 end;
-{ @end $77E7E0 }
+{ @end $76F080 }
 
-{ @routine $77E800 TAngelSE_ToggleFrameVariants }
+{ @routine $76F0A0 TAngelSE_ToggleFrameVariants }
 procedure TAngelSE.ToggleFrameVariants;
 var Entry: PAngelEntry;
 begin
@@ -163,16 +163,16 @@ begin
     Entry := Entry.Next;
   end;
 end;
-{ @end $77E800 }
+{ @end $76F0A0 }
 
-{ @routine $77E824 TAngelSE_AdvanceMotionTimer }
+{ @routine $76F0C4 TAngelSE_AdvanceMotionTimer }
 procedure TAngelSE.AdvanceMotionTimer(Timer: PSpaceTimerSE; UserData: Integer);
 begin
   AdvanceSteps(1);
 end;
-{ @end $77E824 }
+{ @end $76F0C4 }
 
-{ @routine $77E830 TAngelSE_AppendEntry }
+{ @routine $76F0D0 TAngelSE_AppendEntry }
 procedure TAngelSE.AppendEntry;
 var Entry: PAngelEntry;
 begin
@@ -200,9 +200,9 @@ begin
   Entry.MovingUp := False;
   Entry.FrameVariant := 0;
 end;
-{ @end $77E830 }
+{ @end $76F0D0 }
 
-{ @routine $77E9BC TAngelSE_RemoveEntry }
+{ @routine $76F25C TAngelSE_RemoveEntry }
 procedure TAngelSE.RemoveEntry(Entry: PAngelEntry);
 begin
   if Entry <> nil then
@@ -214,9 +214,9 @@ begin
     Dispose(Entry);
   end;
 end;
-{ @end $77E9BC }
+{ @end $76F25C }
 
-{ @routine $77EA00 TAngelSE_AdvanceEntry }
+{ @routine $76F2A0 TAngelSE_AdvanceEntry }
 procedure TAngelSE.AdvanceEntry(Entry: PAngelEntry);
 var Movement: TPointF;
 begin
@@ -234,9 +234,9 @@ begin
   if Abs(Movement.X) < 0.1 then Entry.Angle := ArcTan2(Movement.Y, 0.1)
   else Entry.Angle := ArcTan2(Movement.Y, Movement.X);
 end;
-{ @end $77EA00 }
+{ @end $76F2A0 }
 
-{ @routine $77EBE8 TAngelSE_Wander }
+{ @routine $76F488 TAngelSE_Wander }
 procedure TAngelSE.Wander;
 var
   Obj: TObjectSE;
@@ -290,9 +290,9 @@ begin
   if TurnTicks = 0 then
     if MoveState = 2 then MoveState := 1;
 end;
-{ @end $77EBE8 }
+{ @end $76F488 }
 
-{ @routine $77ED90 TAngelSE_SeekTarget }
+{ @routine $76F630 TAngelSE_SeekTarget }
 procedure TAngelSE.SeekTarget;
 var
   Delta: TPointF;
@@ -324,9 +324,9 @@ begin
     MoveState := 2;
   end;
 end;
-{ @end $77ED90 }
+{ @end $76F630 }
 
-{ @routine $77EFDC TAngelSE_UpdateHeading }
+{ @routine $76F87C TAngelSE_UpdateHeading }
 procedure TAngelSE.UpdateHeading;
 begin
   case MoveState of
@@ -337,9 +337,9 @@ begin
   end;
   Velocity := PointFromRadiusAngle(Speed, MoveAngle);
 end;
-{ @end $77EFDC }
+{ @end $76F87C }
 
-{ @routine $77F044 TAngelSE_AdvanceSteps }
+{ @routine $76F8E4 TAngelSE_AdvanceSteps }
 procedure TAngelSE.AdvanceSteps(Count: Integer);
 var Entry: PAngelEntry;
 begin
@@ -360,9 +360,9 @@ begin
     Dec(Count);
   end;
 end;
-{ @end $77F044 }
+{ @end $76F8E4 }
 
-{ @routine $77F0F0 TAngelSE_LoadTemplate }
+{ @routine $76F990 TAngelSE_LoadTemplate }
 procedure TAngelSE.LoadTemplate(Block: TBlockParEC);
 var
   IntRange: TPoint;
@@ -406,16 +406,16 @@ begin
   end;
   SetVelocityFromAngle(MoveAngle);
 end;
-{ @end $77F0F0 }
+{ @end $76F990 }
 
-{ @routine $77F4A8 TAngelSE_ApplyConfig }
+{ @routine $76FD48 TAngelSE_ApplyConfig }
 procedure TAngelSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
 end;
-{ @end $77F4A8 }
+{ @end $76FD48 }
 
-{ @routine $77F4B0 TAngelSE_QueueImageLoad }
+{ @routine $76FD50 TAngelSE_QueueImageLoad }
 procedure TAngelSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 var Control: TRotateImage5GI;
 begin
@@ -423,6 +423,6 @@ begin
   Control.QueueImagePath(PendingLoads, ImagePath);
   Control.Free;
 end;
-{ @end $77F4B0 }
+{ @end $76FD50 }
 
 end.

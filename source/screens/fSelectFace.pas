@@ -2,7 +2,7 @@ unit fSelectFace;
 
 interface
 
-uses GI_MessageLoop, Types;
+uses aGalaxyStruct, GI_MessageLoop, Types;
 
 type
   TfSelectFace = class(TMessageLoopGI) // @size $110
@@ -17,34 +17,32 @@ type
     AvailableMoney: Integer; // @offset $108
     AcceptedCost: Integer; // @offset $10C
 
-    procedure OnOpen; override; // @addr $5D8D48
-    procedure OnClose; override; // @addr $5D8E60
-    procedure ProcessCallbackTimers; override; // @addr $5D99B4
-    procedure SelectMusic; override; // @addr $5D9990
-    procedure PlayerNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5D8E64
-    procedure RefreshPortrait; // @addr $5D8EB4
-    procedure PreviousPortraitClicked(Sender: TObjectGI); // @addr $5D916C
-    procedure NextPortraitClicked(Sender: TObjectGI); // @addr $5D9178
-    procedure SelectRace(Sender: TObjectGI); // @addr $5D9184
-    procedure RaceClicked(Sender: TObjectGI); // @addr $5D92D0
-    procedure ApplyClicked(Sender: TObjectGI); // @addr $5D9354
-    procedure CancelClicked(Sender: TObjectGI); // @addr $5D95D0
-    procedure RefreshPact; // @addr $5D95DC
-    procedure PlayerNameChanged(Sender: TObjectGI); // @addr $5D9700
-    function ValidatePlayerName(ProposedName: WideString): Boolean; // @addr $5D97AC
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5D9910
-    procedure InitializeLayout; override; // @addr $5D88C8
+    procedure OnOpen; override; // @addr $5C93F0
+    procedure OnClose; override; // @addr $5C9508
+    procedure ProcessCallbackTimers; override; // @addr $5CA05C
+    procedure SelectMusic; override; // @addr $5CA038
+    procedure InitializeLayout; override; // @addr $5C8F70
+    procedure PlayerNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5C950C
+    procedure RefreshPortrait; // @addr $5C955C
+    procedure PreviousPortraitClicked(Sender: TObjectGI); // @addr $5C9814
+    procedure NextPortraitClicked(Sender: TObjectGI); // @addr $5C9820
+    procedure SelectRace(Sender: TObjectGI); // @addr $5C982C
+    procedure RaceClicked(Sender: TObjectGI); // @addr $5C9978
+    procedure ApplyClicked(Sender: TObjectGI); // @addr $5C99FC
+    procedure CancelClicked(Sender: TObjectGI); // @addr $5C9C78
+    procedure RefreshPact; // @addr $5C9C84
+    procedure PlayerNameChanged(Sender: TObjectGI); // @addr $5C9DA8
+    function ValidatePlayerName(ProposedName: WideString): Boolean; // @addr $5C9E54
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5C9FB8
   end;
 
-function RunSelectFaceDialog(Parent: TMessageLoopGI): Boolean; // @addr $5D99E0 @note "Borrows the initialized SelectFaceScreen; returns True only for Run result 1. Caller supplies and reads its selection fields."
+function RunSelectFaceDialog(Parent: TMessageLoopGI): Boolean; // @addr $5CA088 @note "Borrows the initialized SelectFaceScreen; returns True only for Run result 1. Caller supplies and reads its selection fields."
 
 implementation
 
-uses Classes, Windows, GR_Main, GR_Music, Globals, GlobalsV, EC_Str, SysUtils,
-  aConst, aMyFunction, GI_Main, GI_Edit, GI_GraphButton, GI_GraphBuf, GI_Image,
-  GI_Label, GI_gai;
+uses GI_MessageBox, Classes, Windows, GR_Main, GR_Music, Globals, GlobalsV, EC_Str, SysUtils, aConst, aMyFunction, GI_Main, GI_Edit, GI_GraphButton, GI_GraphBuf, GI_Image, GI_Label, GI_GAI;
 
-{ @routine $5D88C8 TfSelectFace_InitializeLayout }
+{ @routine $5C8F70 TfSelectFace_InitializeLayout }
 procedure TfSelectFace.InitializeLayout;
 var I: Integer; Face: WideString; Race: TOwnerId; Control: TObjectGI;
 begin
@@ -96,9 +94,9 @@ begin
     MaxLength := 13;
   end;
 end;
-{ @end $5D88C8 }
+{ @end $5C8F70 }
 
-{ @routine $5D8D48 TfSelectFace_OnOpen }
+{ @routine $5C93F0 TfSelectFace_OnOpen }
 procedure TfSelectFace.OnOpen;
 begin
   CaptureScreenBackground(True,0);
@@ -109,22 +107,22 @@ begin
   PlayerNameEdited := False;
   RefreshPortrait;
 end;
-{ @end $5D8D48 }
+{ @end $5C93F0 }
 
-{ @routine $5D8E60 TfSelectFace_OnClose }
+{ @routine $5C9508 TfSelectFace_OnClose }
 procedure TfSelectFace.OnClose;
 begin
 end;
-{ @end $5D8E60 }
+{ @end $5C9508 }
 
-{ @routine $5D8E64 TfSelectFace_PlayerNameMouseDown }
+{ @routine $5C950C TfSelectFace_PlayerNameMouseDown }
 procedure TfSelectFace.PlayerNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   SetFocusedControl(GetByName('PlayerName'));
 end;
-{ @end $5D8E64 }
+{ @end $5C950C }
 
-{ @routine $5D8EB4 TfSelectFace_RefreshPortrait }
+{ @routine $5C955C TfSelectFace_RefreshPortrait }
 procedure TfSelectFace.RefreshPortrait;
 begin
   if CaptainPortraitIndex < 0 then CaptainPortraitIndex := LastPortraitByRace[PlayerRace]
@@ -154,25 +152,25 @@ begin
     else SetActive(False);
   end;
 end;
-{ @end $5D8EB4 }
+{ @end $5C955C }
 
-{ @routine $5D916C TfSelectFace_PreviousPortraitClicked }
+{ @routine $5C9814 TfSelectFace_PreviousPortraitClicked }
 procedure TfSelectFace.PreviousPortraitClicked(Sender: TObjectGI);
 begin
   Dec(CaptainPortraitIndex);
   RefreshPortrait;
 end;
-{ @end $5D916C }
+{ @end $5C9814 }
 
-{ @routine $5D9178 TfSelectFace_NextPortraitClicked }
+{ @routine $5C9820 TfSelectFace_NextPortraitClicked }
 procedure TfSelectFace.NextPortraitClicked(Sender: TObjectGI);
 begin
   Inc(CaptainPortraitIndex);
   RefreshPortrait;
 end;
-{ @end $5D9178 }
+{ @end $5C9820 }
 
-{ @routine $5D9184 TfSelectFace_SelectRace }
+{ @routine $5C982C TfSelectFace_SelectRace }
 procedure TfSelectFace.SelectRace(Sender: TObjectGI);
 begin
   PlayerRace := TOwnerId(Sender.UserValue);
@@ -183,9 +181,9 @@ begin
   (GetByName('RaceGaal') as TGraphButtonGI).SetDown(PlayerRace = owner_gaal);
 
 end;
-{ @end $5D9184 }
+{ @end $5C982C }
 
-{ @routine $5D92D0 TfSelectFace_RaceClicked }
+{ @routine $5C9978 TfSelectFace_RaceClicked }
 procedure TfSelectFace.RaceClicked(Sender: TObjectGI);
 begin
   SelectRace(Sender);
@@ -195,9 +193,9 @@ begin
   with GetByName('PlayerName') as TEditGI do SetCaretPosition(Length(Text));
   PlayerNameChanged(nil);
 end;
-{ @end $5D92D0 }
+{ @end $5C9978 }
 
-{ @routine $5D9354 TfSelectFace_ApplyClicked }
+{ @routine $5C99FC TfSelectFace_ApplyClicked }
 procedure TfSelectFace.ApplyClicked(Sender: TObjectGI);
 var Cost: Integer; Text: WideString;
 begin
@@ -222,16 +220,16 @@ begin
     ShowMessageBoxGI(Self,Text,messagebox_ok or messagebox_warning);
   end;
 end;
-{ @end $5D9354 }
+{ @end $5C99FC }
 
-{ @routine $5D95D0 TfSelectFace_CancelClicked }
+{ @routine $5C9C78 TfSelectFace_CancelClicked }
 procedure TfSelectFace.CancelClicked(Sender: TObjectGI);
 begin
   RequestClose(2);
 end;
-{ @end $5D95D0 }
+{ @end $5C9C78 }
 
-{ @routine $5D95DC TfSelectFace_RefreshPact }
+{ @routine $5C9C84 TfSelectFace_RefreshPact }
 procedure TfSelectFace.RefreshPact;
 var Text: WideString;
 begin
@@ -239,9 +237,9 @@ begin
   ReplaceTextToken(Text,'<CurName>',PlayerName,'<color=247,148,29>');
   (GetByName('Pact') as TLabelGI).Text := Text;
 end;
-{ @end $5D95DC }
+{ @end $5C9C84 }
 
-{ @routine $5D9700 TfSelectFace_PlayerNameChanged }
+{ @routine $5C9DA8 TfSelectFace_PlayerNameChanged }
 procedure TfSelectFace.PlayerNameChanged(Sender: TObjectGI);
 begin
   if Sender <> nil then PlayerNameEdited := True;
@@ -249,9 +247,9 @@ begin
   PlayerName := (GetByName('PlayerName') as TEditGI).Text;
   RefreshPact;
 end;
-{ @end $5D9700 }
+{ @end $5C9DA8 }
 
-{ @routine $5D97AC TfSelectFace_ValidatePlayerName }
+{ @routine $5C9E54 TfSelectFace_ValidatePlayerName }
 function TfSelectFace.ValidatePlayerName(ProposedName: WideString): Boolean;
 var I: Integer;
 begin
@@ -271,9 +269,9 @@ begin
       if not HasGlyph(ProposedName[I + 1]) then Exit;
   Result := True;
 end;
-{ @end $5D97AC }
+{ @end $5C9E54 }
 
-{ @routine $5D9910 TfSelectFace_MainPanelKeyDown }
+{ @routine $5C9FB8 TfSelectFace_MainPanelKeyDown }
 procedure TfSelectFace.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if not IsVirtualKeyDown(VK_CONTROL) and not IsVirtualKeyDown(VK_SHIFT) and not IsVirtualKeyDown(VK_MENU) then
@@ -285,24 +283,24 @@ begin
     else if Key = VK_ESCAPE then CancelClicked(nil);
   end;
 end;
-{ @end $5D9910 }
+{ @end $5C9FB8 }
 
-{ @routine $5D9990 TfSelectFace_SelectMusic }
+{ @routine $5CA038 TfSelectFace_SelectMusic }
 procedure TfSelectFace.SelectMusic;
 begin
   MusicManager.PlayCategory('Base');
 end;
-{ @end $5D9990 }
+{ @end $5CA038 }
 
-{ @routine $5D99B4 TfSelectFace_ProcessCallbackTimers }
+{ @routine $5CA05C TfSelectFace_ProcessCallbackTimers }
 procedure TfSelectFace.ProcessCallbackTimers;
 begin
   inherited;
   if (ParentLoop <> nil) and (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(2);
 end;
-{ @end $5D99B4 }
+{ @end $5CA05C }
 
-{ @routine $5D99E0 RunSelectFaceDialog }
+{ @routine $5CA088 RunSelectFaceDialog }
 function RunSelectFaceDialog(Parent: TMessageLoopGI): Boolean;
 var
   State: TCursorStateGI;
@@ -324,6 +322,6 @@ begin
   Parent.Present;
   PostMouseMoveMessage;
 end;
-{ @end $5D99E0 }
+{ @end $5CA088 }
 
 end.

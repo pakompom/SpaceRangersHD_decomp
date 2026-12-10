@@ -9,7 +9,6 @@ type
     LowerChar: WideChar; // @offset 0x00
     UpperChar: WideChar; // @offset 0x02
   end;
-  TWideCaseTable = array of TWideCasePair;
 
   TStringsElEC = class(TObject) // @size 0x14
   public
@@ -25,116 +24,120 @@ type
     LastElement: TStringsElEC; // @offset 0x08
     CurrentElement: TStringsElEC; // @offset 0x0C
 
-    constructor Create; // @addr 0x007998B4
-    destructor Destroy; override; // @addr 0x007998EC
-    procedure Clear; // @addr 0x00799918
-    function AddEmptyElement: TStringsElEC; // @addr 0x00799934
-    procedure AppendElement(Item: TStringsElEC); // @addr 0x00799954
-    procedure RemoveAndFreeElement(Item: TStringsElEC); // @addr 0x00799978 @note "Does not adjust CurrentElement."
-    function GetElement(Index: Integer): TStringsElEC; // @addr 0x007999B4 @note "Raises when the index is outside the list."
-    function EnsureElement(Index: Integer): TStringsElEC; // @addr 0x00799A5C @note "Creates missing entries; negative indexes raise."
-    function GetCount: Integer; // @addr 0x00799B20
-    function GetTextAt(Index: Integer): WideString; // @addr 0x00799B34 @note "Reading beyond the end extends the list."
-    function GetDataAt(Index: Integer): Pointer; // @addr 0x00799B54 @note "Reading beyond the end extends the list."
-    procedure SetDataAt(Index: Integer; Data: Pointer); // @addr 0x00799B6C @note "Creates missing entries; Data is borrowed."
-    function IndexOf(const Text: WideString): Integer; // @addr 0x00799B88 @note "Case-sensitive comparison; returns -1 when absent."
-    procedure Add(const Text: WideString); // @addr 0x00799BBC
-    procedure AddSlice(Text: PWideChar; CharCount: Integer); // @addr 0x00799BD8 @note "Nonpositive CharCount still appends an empty element."
-    procedure Delete(Index: Integer); // @addr 0x00799C0C @note "If deleting CurrentElement, moves it to the next element or otherwise the previous one."
-    function GetCurrentText: WideString; // @addr 0x00799C38 @note "Raises when CurrentElement is nil."
-    function GetCurrentData: Pointer; // @addr 0x00799C84 @note "Raises when CurrentElement is nil."
-    function IsAtEnd: Boolean; // @addr 0x00799CC4
-    function IsAtLast: Boolean; // @addr 0x00799CD0 @note "Requires nonnil CurrentElement."
-    procedure First; // @addr 0x00799CE0
-    procedure Next; // @addr 0x00799CE8 @note "Requires nonnil CurrentElement."
-    function IsEmpty: Boolean; // @addr 0x00799CF4
-    procedure SetText(const Text: WideString); // @addr 0x00799CFC @note "Splits CR, LF and CRLF lines; does not append an empty line after a trailing separator."
-    function GetText: WideString; // @addr 0x00799D68 @note "Joins elements with CRLF, without a trailing separator."
+    constructor Create; // @addr 0x0078A300
+    destructor Destroy; override; // @addr 0x0078A338
+    procedure Clear; // @addr 0x0078A364
+    function AddEmptyElement: TStringsElEC; // @addr 0x0078A380
+    procedure AppendElement(Item: TStringsElEC); // @addr 0x0078A3A0
+    procedure RemoveAndFreeElement(Item: TStringsElEC); // @addr 0x0078A3C4 @note "Does not adjust CurrentElement."
+    function GetElement(Index: Integer): TStringsElEC; // @addr 0x0078A400 @note "Raises when the index is outside the list."
+    function EnsureElement(Index: Integer): TStringsElEC; // @addr 0x0078A4A8 @note "Creates missing entries; negative indexes raise."
+    function GetCount: Integer; // @addr 0x0078A56C
+    function GetTextAt(Index: Integer): WideString; // @addr 0x0078A580 @note "Reading beyond the end extends the list."
+    function GetDataAt(Index: Integer): Pointer; // @addr 0x0078A5A0 @note "Reading beyond the end extends the list."
+    procedure SetDataAt(Index: Integer; Data: Pointer); // @addr 0x0078A5B8 @note "Creates missing entries; Data is borrowed."
+    function IndexOf(const Text: WideString): Integer; // @addr 0x0078A5D4 @note "Case-sensitive comparison; returns -1 when absent."
+    procedure Add(const Text: WideString); // @addr 0x0078A608
+    procedure AddSlice(Text: PWideChar; CharCount: Integer); // @addr 0x0078A624 @note "Nonpositive CharCount still appends an empty element."
+    procedure Delete(Index: Integer); // @addr 0x0078A658 @note "If deleting CurrentElement, moves it to the next element or otherwise the previous one."
+    function GetCurrentText: WideString; // @addr 0x0078A684 @note "Raises when CurrentElement is nil."
+    function GetCurrentData: Pointer; // @addr 0x0078A6D0 @note "Raises when CurrentElement is nil."
+    function IsAtEnd: Boolean; // @addr 0x0078A710
+    function IsAtLast: Boolean; // @addr 0x0078A71C @note "Requires nonnil CurrentElement."
+    procedure First; // @addr 0x0078A72C
+    procedure Next; // @addr 0x0078A734 @note "Requires nonnil CurrentElement."
+    function IsEmpty: Boolean; // @addr 0x0078A740
+    procedure SetText(const Text: WideString); // @addr 0x0078A748 @note "Splits CR, LF and CRLF lines; does not append an empty line after a trailing separator."
+    function GetText: WideString; // @addr 0x0078A7B4 @note "Joins elements with CRLF, without a trailing separator."
     property Text: WideString read GetText write SetText;
     property Count: Integer read GetCount;
     property Strings[Index: Integer]: WideString read GetTextAt;
     property Data[Index: Integer]: Pointer read GetDataAt write SetDataAt;
-    property Elements[Index: Integer]: TStringsElEC read GetElement;
     property CurrentText: WideString read GetCurrentText;
     property CurrentData: Pointer read GetCurrentData;
+  {$IFDEF DECOMP_METADATA}
+    property Elements[Index: Integer]: TStringsElEC read GetElement;
+  {$ENDIF}
   end;
 
-function CountDelimitedPartsW(const Text: WideString; const Delimiters: WideString): Integer; // @addr 0x00799DC4 @note "Delimiters is a set of separator characters, not a substring. Counts empty parts; empty Text returns zero."
-function GetDelimitedPartStartIndexW(const Text: WideString; PartIndex: Integer; const Delimiters: WideString): Integer; // @addr 0x00799E34 @note "Zero-based part index, one-based character result. Nonpositive PartIndex returns 1; missing positive indexes raise."
-function GetCharDelimitedPartStartIndexW(const Text: WideString; PartIndex: Integer; Delimiter: WideChar): Integer; // @addr 0x00799FA4 @note "One-based character result. Nonpositive PartIndex returns 1; 1 returns the position after the first delimiter or -1. Native early exit makes every PartIndex above 1 return -1."
-function GetDelimitedPartLengthW(const Text: WideString; StartIndex: Integer; const Delimiters: WideString): Integer; // @addr 0x00799FE4 @note "StartIndex is a one-based character position, not a part index."
-function ExtractDelimitedPartW(const Text: WideString; PartIndex: Integer; const Delimiters: WideString): WideString; // @addr 0x0079A054
-function ExtractDelimitedRangeW(const Text: WideString; FirstPart: Integer; LastPart: Integer; const Delimiters: WideString): WideString; // @addr 0x0079A094 @note "Includes both zero-based part indexes and the separators between them."
-function ExtractNextDelimitedPartW(var Text: WideString; Delimiter: WideChar): WideString; // @addr 0x0079A0EC @note "Removes the returned prefix and first delimiter from Text; without a delimiter returns all of Text and clears it."
-function ExtractLineCommentW(const Text: WideString): WideString; // @addr 0x0079A17C @note "Returns the first // and following text, including immediately preceding spaces, tabs, CR and LF. Empty when absent; does not recognize quoting."
-function RemoveLineCommentW(const Text: WideString): WideString; // @addr 0x0079A1F0 @note "Removes the first // and following text, then trims trailing characters <= #32. Without // returns Text unchanged; does not recognize quoting."
-function ReplaceAllWideString(const Text: WideString; const Search: WideString; const Replacement: WideString): WideString; // @addr 0x0079A654 @note "Case-sensitive, non-overlapping replacement; empty Search returns Text unchanged."
-function FindTextOffsetW(const Text: WideString; const Search: WideString; StartIndex: Integer = 0): Integer; // @addr 0x0079AF58 @note "Zero-based start and result; starts at a nonnegative character offset and returns -1 when absent."
-function FindTextPosW(const Search: WideString; const Text: WideString): Integer; // @addr 0x0079B01C @note "One-based result, with Search before Text as in Pos; returns zero when absent."
-function ExtractDigitsToIntW(const Text: WideString): Integer; // @addr 0x0079A2CC @note "Ignores signs and other nondigits; unchecked 32-bit arithmetic."
-function IsIntegerTextW(const Text: WideString): Boolean; // @addr 0x0079A284 @note "True for any nonempty string containing only digits and minus signs, including '-' and '1--2'; does not validate numeric syntax or range."
-function ExtractSignedDigitsToIntW(const Text: WideString): Integer; // @addr 0x0079A360 @note "Ignores nondigits; a minus sign encountered while the accumulated value is zero makes the result negative. Unchecked 32-bit arithmetic."
-function ExtractDecimalToSingleW(const Text: WideString): Single; // @addr 0x0079A414 @note "Accepts '.' or ','; ignores other nondigits and treats any '-' as negative. No exponent syntax."
-function ParseDecimalToSingleW(const Text: WideString): Single; // @addr 0x0079A4FC @note "Same permissive conversion as ExtractDecimalToSingleW; all accumulation and the result use Single precision."
-function FloatToWideString(Value: Double): WideString; // @addr 0x0079A5E4 @ida "void __userpurge $name(unsigned __int16 **Result@<eax>, double Value@<^0>);" @note "Uses a decimal point by temporarily changing the RTL's global separator; not thread-safe, and an exception can leave the separator changed."
-function CardinalToHexWideString(Value: Cardinal): WideString; // @addr 0x0079A76C @note "Lowercase hexadecimal without a prefix or padding; zero becomes '0'."
-function IntToFixedWidthWideString(Value: Integer; Width: Integer): WideString; // @addr 0x0079A80C @note "Left-pads with zeros or keeps only the leftmost Width digits. Nonpositive Value produces zeros; nonpositive Width produces an empty string."
-function IntToWideString(Value: Integer): WideString; // @addr 0x0079A8D0 @note "Low(Integer) incorrectly produces '-0'."
-function BoolToWideString(Value: Boolean): WideString; // @addr 0x0079A98C @ida "void __usercall $name(unsigned __int8 Value@<al>, unsigned __int16 **Result@<edx>);" @note "Returns 'True' or 'False'."
-function TrimWideString(const Text: WideString): WideString; // @addr 0x0079A9D0 @note "Trims only spaces, tabs, CR, LF and NUL characters at both ends."
-function UpperCaseWideString(const Text: WideString): WideString; // @addr 0x0079AA88 @note "Uses the language CaseConv table; characters absent from it remain unchanged."
-function LowerCaseWideString(const Text: WideString): WideString; // @addr 0x0079AB04 @note "Uses the language CaseConv table in reverse; characters absent from it remain unchanged."
-function RemoveWideStringChars(const Text: WideString; Chars: WideString): WideString; // @addr 0x0079AB7C @note "Chars is a set of individual characters, not a substring."
-function GetTextTagLengthW(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0079AC90 @note "Returns the leading <...> token length, 1 for leading <<, or zero when no complete tag is present."
-function MatchTextTagPrefixW(Text: PWideChar; CharCount: Integer; const Pattern: WideString; const AlternatePattern: WideString): Boolean; // @addr 0x0079ACCC @note "Requires leading < and equal-length patterns. Each character may match either pattern; no closing > or name boundary is required."
-function RemoveTextTagsW(const Text: WideString): WideString; // @addr 0x0079AD4C @note "Removes complete <...> tokens; leading << consumes one character and scanning resumes at the second <. Incomplete tags remain."
-function RemoveMatchingTextTagsW(Text: WideString; const Pattern: WideString; const AlternatePattern: WideString): WideString; // @addr 0x0079ADEC @note "Uses MatchTextTagPrefixW; opening and closing tags require separate patterns."
-function CompareWideChars(Left: PWideChar; Right: PWideChar): Integer; cdecl; // @addr 0x0079AF00 @note "Case-sensitive NUL-terminated comparison returning -1, 0 or 1. Nil sorts before every nonnil pointer, including an empty string."
-
+const
+  HexDigits: THexDigits = ('0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'); // @addr $812AC0
+function CountDelimitedPartsW(const Text: WideString; const Delimiters: WideString): Integer; // @addr 0x0078A810 @note "Delimiters is a set of separator characters, not a substring. Counts empty parts; empty Text returns zero."
+function GetDelimitedPartStartIndexW(const Text: WideString; PartIndex: Integer; const Delimiters: WideString): Integer; // @addr 0x0078A880 @note "Zero-based part index, one-based character result. Nonpositive PartIndex returns 1; missing positive indexes raise."
+function GetCharDelimitedPartStartIndexW(const Text: WideString; PartIndex: Integer; Delimiter: WideChar): Integer; // @addr 0x0078A9F0 @note "One-based character result. Nonpositive PartIndex returns 1; 1 returns the position after the first delimiter or -1. Native early exit makes every PartIndex above 1 return -1."
+function GetDelimitedPartLengthW(const Text: WideString; StartIndex: Integer; const Delimiters: WideString): Integer; // @addr 0x0078AA30 @note "StartIndex is a one-based character position, not a part index."
+function ExtractDelimitedPartW(const Text: WideString; PartIndex: Integer; const Delimiters: WideString): WideString; // @addr 0x0078AAA0
+function ExtractDelimitedRangeW(const Text: WideString; FirstPart: Integer; LastPart: Integer; const Delimiters: WideString): WideString; // @addr 0x0078AAE0 @note "Includes both zero-based part indexes and the separators between them."
+function ExtractNextDelimitedPartW(var Text: WideString; Delimiter: WideChar): WideString; // @addr 0x0078AB38 @note "Removes the returned prefix and first delimiter from Text; without a delimiter returns all of Text and clears it."
+function ExtractLineCommentW(const Text: WideString): WideString; // @addr 0x0078ABC8 @note "Returns the first // and following text, including immediately preceding spaces, tabs, CR and LF. Empty when absent; does not recognize quoting."
+function RemoveLineCommentW(const Text: WideString): WideString; // @addr 0x0078AC3C @note "Removes the first // and following text, then trims trailing characters <= #32. Without // returns Text unchanged; does not recognize quoting."
+function IsIntegerTextW(const Text: WideString): Boolean; // @addr 0x0078ACD0 @note "True for any nonempty string containing only digits and minus signs, including '-' and '1--2'; does not validate numeric syntax or range."
+function ExtractDigitsToIntW(const Text: WideString): Integer; // @addr 0x0078AD18 @note "Ignores signs and other nondigits; unchecked 32-bit arithmetic."
+function ExtractSignedDigitsToIntW(const Text: WideString): Integer; // @addr 0x0078ADAC @note "Ignores nondigits; a minus sign encountered while the accumulated value is zero makes the result negative. Unchecked 32-bit arithmetic."
+function ExtractDecimalToSingleW(const Text: WideString): Single; // @addr 0x0078AE60 @note "Accepts '.' or ','; ignores other nondigits and treats any '-' as negative. No exponent syntax."
+function ParseDecimalToSingleW(const Text: WideString): Single; // @addr 0x0078AF48 @note "Same permissive conversion as ExtractDecimalToSingleW; all accumulation and the result use Single precision."
+function FloatToWideString(Value: Double): WideString; // @addr 0x0078B030 @ida "void __userpurge $name(unsigned __int16 **Result@<eax>, double Value@<^0>);" @note "Uses a decimal point by temporarily changing the RTL's global separator; not thread-safe, and an exception can leave the separator changed."
+function ReplaceAllWideString(const Text: WideString; const Search: WideString; const Replacement: WideString): WideString; // @addr 0x0078B0A0 @note "Case-sensitive, non-overlapping replacement; empty Search returns Text unchanged."
+function CardinalToHexWideString(Value: Cardinal): WideString; // @addr 0x0078B1B8 @note "Lowercase hexadecimal without a prefix or padding; zero becomes '0'."
+function IntToFixedWidthWideString(Value: Integer; Width: Integer): WideString; // @addr 0x0078B258 @note "Left-pads with zeros or keeps only the leftmost Width digits. Nonpositive Value produces zeros; nonpositive Width produces an empty string."
+function IntToWideString(Value: Integer): WideString; // @addr 0x0078B31C @note "Low(Integer) incorrectly produces '-0'."
+function BoolToWideString(Value: Boolean): WideString; // @addr 0x0078B3D8 @ida "void __usercall $name(unsigned __int8 Value@<al>, unsigned __int16 **Result@<edx>);" @note "Returns 'True' or 'False'."
+function TrimWideString(const Text: WideString): WideString; // @addr 0x0078B41C @note "Trims only spaces, tabs, CR, LF and NUL characters at both ends."
+function UpperCaseWideString(const Text: WideString): WideString; // @addr 0x0078B4D4 @note "Uses the language CaseConv table; characters absent from it remain unchanged."
+function LowerCaseWideString(const Text: WideString): WideString; // @addr 0x0078B550 @note "Uses the language CaseConv table in reverse; characters absent from it remain unchanged."
+function RemoveWideStringChars(const Text: WideString; Chars: WideString): WideString; // @addr 0x0078B5C8 @note "Chars is a set of individual characters, not a substring."
+function GetTextTagLengthW(Text: PWideChar; CharCount: Integer): Integer; // @addr 0x0078B6DC @note "Returns the leading <...> token length, 1 for leading <<, or zero when no complete tag is present."
+function MatchTextTagPrefixW(Text: PWideChar; CharCount: Integer; const Pattern: WideString; const AlternatePattern: WideString): Boolean; // @addr 0x0078B718 @note "Requires leading < and equal-length patterns. Each character may match either pattern; no closing > or name boundary is required."
+function RemoveTextTagsW(const Text: WideString): WideString; // @addr 0x0078B798 @note "Removes complete <...> tokens; leading << consumes one character and scanning resumes at the second <. Incomplete tags remain."
+function RemoveMatchingTextTagsW(Text: WideString; const Pattern: WideString; const AlternatePattern: WideString): WideString; // @addr 0x0078B838 @note "Uses MatchTextTagPrefixW; opening and closing tags require separate patterns."
+function CompareWideChars(Left: PWideChar; Right: PWideChar): Integer; cdecl; // @addr 0x0078B94C @note "Case-sensitive NUL-terminated comparison returning -1, 0 or 1. Nil sorts before every nonnil pointer, including an empty string."
+function FindTextOffsetW(const Text: WideString; const Search: WideString; StartIndex: Integer = 0): Integer; // @addr 0x0078B9A4 @note "Zero-based start and result; starts at a nonnegative character offset and returns -1 when absent."
+function FindTextPosW(const Search: WideString; const Text: WideString): Integer; // @addr 0x0078BA68 @note "One-based result, with Search before Text as in Pos; returns zero when absent."
 // Original unit ownership of these standalone helpers is unresolved.
-function ExtractFileNameNoExtW(const Path: WideString): WideString; // @addr 0x0079B034 @note "Accepts slash and backslash; strips only the final dot and suffix from the last path component."
-function ExtractFileExtNoDotW(const Path: WideString): WideString; // @addr 0x0079B0D8 @note "Accepts slash and backslash; returns text after the last dot in the final component, or empty when absent."
-function ExtractFileDirW(const Path: WideString): WideString; // @addr 0x0079B180 @note "Accepts slash and backslash; excludes the final separator and component."
+function ExtractFileNameNoExtW(const Path: WideString): WideString; // @addr 0x0078BA80 @note "Accepts slash and backslash; strips only the final dot and suffix from the last path component."
+function ExtractFileExtNoDotW(const Path: WideString): WideString; // @addr 0x0078BB24 @note "Accepts slash and backslash; returns text after the last dot in the final component, or empty when absent."
+function ExtractFileDirW(const Path: WideString): WideString; // @addr 0x0078BBCC @note "Accepts slash and backslash; excludes the final separator and component."
+procedure WriteRegistryStringLegacy(RootKey: Cardinal; KeyPath: WideString; ValueName: WideString; Value: WideString); // @addr $78BC14 @note "Creates with KEY_WRITE. Passes an ANSI-converted buffer and ANSI byte count to RegSetValueExW; preserves this native encoding mismatch."
 // Game text obfuscation: EncodeTextW inserts a random character after each input
 // character; DecodeTextW discards those interleaved characters.
-function DecodeTextW(Text: WideString): WideString; // @addr 0x0079B2B4 @note "Keeps characters 1, 3, 5, ... using Delphi's one-based string indexing."
-function CopyWideStringUnchecked(Text: WideString; Index: Integer; Count: Integer): WideString; // @addr 0x0079C1B8 @note "One-based Index; unlike the RTL Copy helper, does not clamp Index or Count to the source. Requires a valid source span and nonnegative Count."
+function DecodeTextW(Text: WideString): WideString; // @addr 0x0078BD00 @note "Keeps characters 1, 3, 5, ... using Delphi's one-based string indexing."
+function EncodeTextW(Text: WideString): WideString; // @addr $78BD8C @note "Inserts a random language-table character after each input character; requires a nonempty WideCaseTable."
+function TransliterateCyrillicToLatin(Text: WideString): WideString; // @addr $78BE8C @note "Applies the native ordered replacement table, including its unusual letter mappings."
+function CopyWideStringUnchecked(Text: WideString; Index: Integer; Count: Integer): WideString; // @addr 0x0078CC04 @note "One-based Index; unlike the RTL Copy helper, does not clamp Index or Count to the source. Requires a valid source span and nonnegative Count."
 
-procedure WriteRegistryStringLegacy(RootKey: Cardinal; KeyPath, ValueName, Value: WideString); // @addr $79B1C8 @note "Creates with KEY_WRITE. Passes an ANSI-converted buffer and ANSI byte count to RegSetValueExW; preserves this native encoding mismatch."
-function EncodeTextW(Text: WideString): WideString; // @addr $79B340 @note "Inserts a random language-table character after each input character; requires a nonempty WideCaseTable."
-function TransliterateCyrillicToLatin(Text: WideString): WideString; // @addr $79B440 @note "Applies the native ordered replacement table, including its unusual letter mappings."
-
-const
-  HexDigits: THexDigits = ('0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'); // @addr $812AF0
+{$IFDEF DECOMP_METADATA}
+type
+  TWideCaseTable = array of TWideCasePair;
+{$ENDIF}
 
 implementation
 
 uses EC_Mem, GR_Main, SysUtils, Windows;
 
-{ @routine $7998B4 TStringsEC_Create }
+{ @routine $78A300 TStringsEC_Create }
 constructor TStringsEC.Create;
 begin
   inherited Create;
 end;
-{ @end $7998B4 }
+{ @end $78A300 }
 
-{ @routine $7998EC TStringsEC_Destroy }
+{ @routine $78A338 TStringsEC_Destroy }
 destructor TStringsEC.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $7998EC }
+{ @end $78A338 }
 
-{ @routine $799918 TStringsEC_Clear }
+{ @routine $78A364 TStringsEC_Clear }
 procedure TStringsEC.Clear;
 begin
   while FirstElement <> nil do RemoveAndFreeElement(LastElement);
   CurrentElement := nil;
 end;
-{ @end $799918 }
+{ @end $78A364 }
 
-{ @routine $799934 TStringsEC_AddEmptyElement }
+{ @routine $78A380 TStringsEC_AddEmptyElement }
 function TStringsEC.AddEmptyElement: TStringsElEC;
 var Item: TStringsElEC;
 begin
@@ -142,9 +145,9 @@ begin
   AppendElement(Item);
   Result := Item;
 end;
-{ @end $799934 }
+{ @end $78A380 }
 
-{ @routine $799954 TStringsEC_AppendElement }
+{ @routine $78A3A0 TStringsEC_AppendElement }
 procedure TStringsEC.AppendElement(Item: TStringsElEC);
 begin
   if LastElement <> nil then LastElement.Next := Item;
@@ -153,9 +156,9 @@ begin
   LastElement := Item;
   if FirstElement = nil then FirstElement := Item;
 end;
-{ @end $799954 }
+{ @end $78A3A0 }
 
-{ @routine $799978 TStringsEC_RemoveAndFreeElement }
+{ @routine $78A3C4 TStringsEC_RemoveAndFreeElement }
 procedure TStringsEC.RemoveAndFreeElement(Item: TStringsElEC);
 begin
   if Item.Prev <> nil then Item.Prev.Next := Item.Next;
@@ -164,9 +167,9 @@ begin
   if FirstElement = Item then FirstElement := Item.Next;
   Item.Free;
 end;
-{ @end $799978 }
+{ @end $78A3C4 }
 
-{ @routine $7999B4 TStringsEC_GetElement }
+{ @routine $78A400 TStringsEC_GetElement }
 function TStringsEC.GetElement(Index: Integer): TStringsElEC;
 var Item: TStringsElEC;
 begin
@@ -183,9 +186,9 @@ begin
   end;
   raise Exception.Create('TStringsEC.El_Get. i=' + SysUtils.IntToStr(Index));
 end;
-{ @end $7999B4 }
+{ @end $78A400 }
 
-{ @routine $799A5C TStringsEC_EnsureElement }
+{ @routine $78A4A8 TStringsEC_EnsureElement }
 function TStringsEC.EnsureElement(Index: Integer): TStringsElEC;
 var Item: TStringsElEC;
 begin
@@ -208,9 +211,9 @@ begin
   end;
   Result := LastElement;
 end;
-{ @end $799A5C }
+{ @end $78A4A8 }
 
-{ @routine $799B20 TStringsEC_GetCount }
+{ @routine $78A56C TStringsEC_GetCount }
 function TStringsEC.GetCount: Integer;
 var Item: TStringsElEC;
 begin
@@ -222,30 +225,30 @@ begin
     Item := Item.Next;
   end;
 end;
-{ @end $799B20 }
+{ @end $78A56C }
 
-{ @routine $799B34 TStringsEC_GetTextAt }
+{ @routine $78A580 TStringsEC_GetTextAt }
 function TStringsEC.GetTextAt(Index: Integer): WideString;
 begin
   Result := EnsureElement(Index).Text;
 end;
-{ @end $799B34 }
+{ @end $78A580 }
 
-{ @routine $799B54 TStringsEC_GetDataAt }
+{ @routine $78A5A0 TStringsEC_GetDataAt }
 function TStringsEC.GetDataAt(Index: Integer): Pointer;
 begin
   Result := EnsureElement(Index).Data;
 end;
-{ @end $799B54 }
+{ @end $78A5A0 }
 
-{ @routine $799B6C TStringsEC_SetDataAt }
+{ @routine $78A5B8 TStringsEC_SetDataAt }
 procedure TStringsEC.SetDataAt(Index: Integer; Data: Pointer);
 begin
   EnsureElement(Index).Data := Data;
 end;
-{ @end $799B6C }
+{ @end $78A5B8 }
 
-{ @routine $799B88 TStringsEC_IndexOf }
+{ @routine $78A5D4 TStringsEC_IndexOf }
 function TStringsEC.IndexOf(const Text: WideString): Integer;
 var Item: TStringsElEC; i: Integer;
 begin
@@ -263,16 +266,16 @@ begin
   end;
   Result := -1;
 end;
-{ @end $799B88 }
+{ @end $78A5D4 }
 
-{ @routine $799BBC TStringsEC_Add }
+{ @routine $78A608 TStringsEC_Add }
 procedure TStringsEC.Add(const Text: WideString);
 begin
   AddEmptyElement.Text := Text;
 end;
-{ @end $799BBC }
+{ @end $78A608 }
 
-{ @routine $799BD8 TStringsEC_AddSlice }
+{ @routine $78A624 TStringsEC_AddSlice }
 procedure TStringsEC.AddSlice(Text: PWideChar; CharCount: Integer);
 var Item: TStringsElEC;
 begin
@@ -283,9 +286,9 @@ begin
     CopyMemory(PWideChar(Item.Text), Text, CharCount * SizeOf(WideChar));
   end;
 end;
-{ @end $799BD8 }
+{ @end $78A624 }
 
-{ @routine $799C0C TStringsEC_Delete }
+{ @routine $78A658 TStringsEC_Delete }
 procedure TStringsEC.Delete(Index: Integer);
 var Item: TStringsElEC;
 begin
@@ -297,60 +300,60 @@ begin
   end;
   RemoveAndFreeElement(Item);
 end;
-{ @end $799C0C }
+{ @end $78A658 }
 
-{ @routine $799C38 TStringsEC_GetCurrentText }
+{ @routine $78A684 TStringsEC_GetCurrentText }
 function TStringsEC.GetCurrentText: WideString;
 begin
   if CurrentElement = nil then raise Exception.Create('TStringsEC.Get.');
   Result := CurrentElement.Text;
 end;
-{ @end $799C38 }
+{ @end $78A684 }
 
-{ @routine $799C84 TStringsEC_GetCurrentData }
+{ @routine $78A6D0 TStringsEC_GetCurrentData }
 function TStringsEC.GetCurrentData: Pointer;
 begin
   if CurrentElement = nil then raise Exception.Create('TStringsEC.GetData.');
   Result := CurrentElement.Data;
 end;
-{ @end $799C84 }
+{ @end $78A6D0 }
 
-{ @routine $799CC4 TStringsEC_IsAtEnd }
+{ @routine $78A710 TStringsEC_IsAtEnd }
 function TStringsEC.IsAtEnd: Boolean;
 begin
   if CurrentElement <> nil then Result := False else Result := True;
 end;
-{ @end $799CC4 }
+{ @end $78A710 }
 
-{ @routine $799CD0 TStringsEC_IsAtLast }
+{ @routine $78A71C TStringsEC_IsAtLast }
 function TStringsEC.IsAtLast: Boolean;
 begin
   if CurrentElement.Next <> nil then Result := False else Result := True;
 end;
-{ @end $799CD0 }
+{ @end $78A71C }
 
-{ @routine $799CE0 TStringsEC_First }
+{ @routine $78A72C TStringsEC_First }
 procedure TStringsEC.First;
 begin
   CurrentElement := FirstElement;
 end;
-{ @end $799CE0 }
+{ @end $78A72C }
 
-{ @routine $799CE8 TStringsEC_Next }
+{ @routine $78A734 TStringsEC_Next }
 procedure TStringsEC.Next;
 begin
   CurrentElement := CurrentElement.Next;
 end;
-{ @end $799CE8 }
+{ @end $78A734 }
 
-{ @routine $799CF4 TStringsEC_IsEmpty }
+{ @routine $78A740 TStringsEC_IsEmpty }
 function TStringsEC.IsEmpty: Boolean;
 begin
   Result := FirstElement = nil;
 end;
-{ @end $799CF4 }
+{ @end $78A740 }
 
-{ @routine $799CFC TStringsEC_SetText }
+{ @routine $78A748 TStringsEC_SetText }
 procedure TStringsEC.SetText(const Text: WideString);
 var Cursor, Start: PWideChar;
 begin
@@ -366,9 +369,9 @@ begin
     if Cursor^ = #10 then Inc(Cursor);
   end;
 end;
-{ @end $799CFC }
+{ @end $78A748 }
 
-{ @routine $799D68 TStringsEC_GetText }
+{ @routine $78A7B4 TStringsEC_GetText }
 function TStringsEC.GetText: WideString;
 var Item: TStringsElEC;
 begin
@@ -381,9 +384,9 @@ begin
     Item := Item.Next;
   end;
 end;
-{ @end $799D68 }
+{ @end $78A7B4 }
 
-{ @routine $799DC4 CountDelimitedPartsW }
+{ @routine $78A810 CountDelimitedPartsW }
 function CountDelimitedPartsW(const Text: WideString; const Delimiters: WideString): Integer;
 var TextLength, DelimiterCount, i, j, Count: Integer;
 begin
@@ -404,9 +407,9 @@ begin
       end;
   Result := Count;
 end;
-{ @end $799DC4 }
+{ @end $78A810 }
 
-{ @routine $799E34 GetDelimitedPartStartIndexW }
+{ @routine $78A880 GetDelimitedPartStartIndexW }
 function GetDelimitedPartStartIndexW(const Text: WideString; PartIndex: Integer; const Delimiters: WideString): Integer;
 var TextLength, DelimiterCount, i, j: Integer;
 begin
@@ -430,9 +433,9 @@ begin
   end;
   Result := 1;
 end;
-{ @end $799E34 }
+{ @end $78A880 }
 
-{ @routine $799FA4 GetCharDelimitedPartStartIndexW }
+{ @routine $78A9F0 GetCharDelimitedPartStartIndexW }
 function GetCharDelimitedPartStartIndexW(const Text: WideString; PartIndex: Integer; Delimiter: WideChar): Integer;
 var TextLength, i: Integer;
 begin
@@ -455,9 +458,9 @@ begin
   end;
   Result := 1;
 end;
-{ @end $799FA4 }
+{ @end $78A9F0 }
 
-{ @routine $799FE4 GetDelimitedPartLengthW }
+{ @routine $78AA30 GetDelimitedPartLengthW }
 function GetDelimitedPartLengthW(const Text: WideString; StartIndex: Integer; const Delimiters: WideString): Integer;
 var TextLength, DelimiterCount, i, j: Integer;
 begin
@@ -472,18 +475,18 @@ begin
       end;
   Result := TextLength - StartIndex + 1;
 end;
-{ @end $799FE4 }
+{ @end $78AA30 }
 
-{ @routine $79A054 ExtractDelimitedPartW }
+{ @routine $78AAA0 ExtractDelimitedPartW }
 function ExtractDelimitedPartW(const Text: WideString; PartIndex: Integer; const Delimiters: WideString): WideString;
 var StartIndex: Integer;
 begin
   StartIndex := GetDelimitedPartStartIndexW(Text, PartIndex, Delimiters);
   Result := Copy(Text, StartIndex, GetDelimitedPartLengthW(Text, StartIndex, Delimiters));
 end;
-{ @end $79A054 }
+{ @end $78AAA0 }
 
-{ @routine $79A094 ExtractDelimitedRangeW }
+{ @routine $78AAE0 ExtractDelimitedRangeW }
 function ExtractDelimitedRangeW(const Text: WideString; FirstPart: Integer; LastPart: Integer; const Delimiters: WideString): WideString;
 var StartIndex, EndIndex: Integer;
 begin
@@ -492,9 +495,9 @@ begin
   Inc(EndIndex, GetDelimitedPartLengthW(Text, EndIndex, Delimiters));
   Result := Copy(Text, StartIndex, EndIndex - StartIndex);
 end;
-{ @end $79A094 }
+{ @end $78AAE0 }
 
-{ @routine $79A0EC ExtractNextDelimitedPartW }
+{ @routine $78AB38 ExtractNextDelimitedPartW }
 function ExtractNextDelimitedPartW(var Text: WideString; Delimiter: WideChar): WideString;
 var StartIndex, i, TextLength: Integer;
 begin
@@ -511,9 +514,9 @@ begin
   for i := StartIndex to TextLength do Text[i - (StartIndex - 1)] := Text[i];
   SetLength(Text, TextLength - (StartIndex - 1));
 end;
-{ @end $79A0EC }
+{ @end $78AB38 }
 
-{ @routine $79A17C ExtractLineCommentW }
+{ @routine $78ABC8 ExtractLineCommentW }
 function ExtractLineCommentW(const Text: WideString): WideString;
 var Position, i: Integer;
 begin
@@ -531,9 +534,9 @@ begin
   end;
   Result := Copy(Text, i + 1, Length(Text) - i);
 end;
-{ @end $79A17C }
+{ @end $78ABC8 }
 
-{ @routine $79A1F0 RemoveLineCommentW }
+{ @routine $78AC3C RemoveLineCommentW }
 function RemoveLineCommentW(const Text: WideString): WideString;
 var Position: Integer;
 begin
@@ -550,9 +553,9 @@ begin
   end;
   Result := SysUtils.TrimRight(Copy(Text, 1, Position - 1));
 end;
-{ @end $79A1F0 }
+{ @end $78AC3C }
 
-{ @routine $79A284 IsIntegerTextW }
+{ @routine $78ACD0 IsIntegerTextW }
 function IsIntegerTextW(const Text: WideString): Boolean;
 var TextLength, i: Integer;
 begin
@@ -570,9 +573,9 @@ begin
     end;
   Result := True;
 end;
-{ @end $79A284 }
+{ @end $78ACD0 }
 
-{ @routine $79A2CC ExtractDigitsToIntW }
+{ @routine $78AD18 ExtractDigitsToIntW }
 function ExtractDigitsToIntW(const Text: WideString): Integer;
 var TextLength, i: Integer;
 begin
@@ -582,9 +585,9 @@ begin
     if (Integer(Text[i]) >= Ord('0')) and (Integer(Text[i]) <= Ord('9')) then
       Result := SysUtils.StrToInt(Text[i]) + Result * 10;
 end;
-{ @end $79A2CC }
+{ @end $78AD18 }
 
-{ @routine $79A360 ExtractSignedDigitsToIntW }
+{ @routine $78ADAC ExtractSignedDigitsToIntW }
 function ExtractSignedDigitsToIntW(const Text: WideString): Integer;
 var TextLength, i: Integer; Negative: Boolean;
 begin
@@ -597,9 +600,9 @@ begin
     else if (Integer(Text[i]) = Ord('-')) and (Result = 0) then Negative := True;
   if Negative then Result := -Result;
 end;
-{ @end $79A360 }
+{ @end $78ADAC }
 
-{ @routine $79A414 ExtractDecimalToSingleW }
+{ @routine $78AE60 ExtractDecimalToSingleW }
 function ExtractDecimalToSingleW(const Text: WideString): Single;
 var i, TextLength: Integer; Value, Divisor: Single; Code: Integer;
 begin
@@ -636,9 +639,9 @@ begin
     end;
   Result := Value;
 end;
-{ @end $79A414 }
+{ @end $78AE60 }
 
-{ @routine $79A4FC ParseDecimalToSingleW }
+{ @routine $78AF48 ParseDecimalToSingleW }
 function ParseDecimalToSingleW(const Text: WideString): Single;
 var i, TextLength: Integer; Value, Divisor: Single; Code: Integer;
 begin
@@ -675,9 +678,9 @@ begin
     end;
   Result := Value;
 end;
-{ @end $79A4FC }
+{ @end $78AF48 }
 
-{ @routine $79A5E4 FloatToWideString }
+{ @routine $78B030 FloatToWideString }
 function FloatToWideString(Value: Double): WideString;
 var SavedSeparator: AnsiChar;
 begin
@@ -686,9 +689,9 @@ begin
   Result := SysUtils.FloatToStr(Value);
   DecimalSeparator := SavedSeparator;
 end;
-{ @end $79A5E4 }
+{ @end $78B030 }
 
-{ @routine $79A654 ReplaceAllWideString }
+{ @routine $78B0A0 ReplaceAllWideString }
 function ReplaceAllWideString(const Text, Search, Replacement: WideString): WideString;
 var TextLength, SearchLength, i, j: Integer;
 begin
@@ -722,9 +725,9 @@ begin
   end;
   if i < TextLength then Result := Result + Copy(Text, i + 1, TextLength - i);
 end;
-{ @end $79A654 }
+{ @end $78B0A0 }
 
-{ @routine $79A76C CardinalToHexWideString }
+{ @routine $78B1B8 CardinalToHexWideString }
 function CardinalToHexWideString(Value: Cardinal): WideString;
 begin
   Result := '';
@@ -735,9 +738,9 @@ begin
   end;
   if Result = '' then Result := '0';
 end;
-{ @end $79A76C }
+{ @end $78B1B8 }
 
-{ @routine $79A80C IntToFixedWidthWideString }
+{ @routine $78B258 IntToFixedWidthWideString }
 function IntToFixedWidthWideString(Value, Width: Integer): WideString;
 var Digit, i, TextLength: Integer;
 begin
@@ -754,9 +757,9 @@ begin
     for i := 0 to Width - TextLength - 1 do Result := '0' + Result
   else Result := Copy(Result, 0, Width);
 end;
-{ @end $79A80C }
+{ @end $78B258 }
 
-{ @routine $79A8D0 IntToWideString }
+{ @routine $78B31C IntToWideString }
 function IntToWideString(Value: Integer): WideString;
 var Magnitude: Integer;
 begin
@@ -770,16 +773,16 @@ begin
   if Result = '' then Result := '0';
   if Value < 0 then Result := '-' + Result;
 end;
-{ @end $79A8D0 }
+{ @end $78B31C }
 
-{ @routine $79A98C BoolToWideString }
+{ @routine $78B3D8 BoolToWideString }
 function BoolToWideString(Value: Boolean): WideString;
 begin
   if not Value then Result := 'False' else Result := 'True';
 end;
-{ @end $79A98C }
+{ @end $78B3D8 }
 
-{ @routine $79A9D0 TrimWideString }
+{ @routine $78B41C TrimWideString }
 function TrimWideString(const Text: WideString): WideString;
 var Code, TextLength, FirstIndex, LastIndex: Integer;
 begin
@@ -811,9 +814,9 @@ begin
   SetLength(Result, LastIndex - FirstIndex + 1);
   CopyMemory(PWideChar(Result), AddPointerOffset(PWideChar(Text), FirstIndex * SizeOf(WideChar)), (LastIndex - FirstIndex + 1) * SizeOf(WideChar));
 end;
-{ @end $79A9D0 }
+{ @end $78B41C }
 
-{ @routine $79AA88 UpperCaseWideString }
+{ @routine $78B4D4 UpperCaseWideString }
 function UpperCaseWideString(const Text: WideString): WideString;
 var TextLength, PairCount, i, j: Integer;
 begin
@@ -828,9 +831,9 @@ begin
         Break;
       end;
 end;
-{ @end $79AA88 }
+{ @end $78B4D4 }
 
-{ @routine $79AB04 LowerCaseWideString }
+{ @routine $78B550 LowerCaseWideString }
 function LowerCaseWideString(const Text: WideString): WideString;
 var TextLength, PairCount, i, j: Integer;
 begin
@@ -845,9 +848,9 @@ begin
         Break;
       end;
 end;
-{ @end $79AB04 }
+{ @end $78B550 }
 
-{ @routine $79AB7C RemoveWideStringChars }
+{ @routine $78B5C8 RemoveWideStringChars }
 function RemoveWideStringChars(const Text: WideString; Chars: WideString): WideString;
 var TextLength, CharsLength, i, j, Count: Integer;
   Changed, Found: Boolean;
@@ -879,9 +882,9 @@ begin
     if Count > 0 then Result := CopyWideStringUnchecked(Result, 1, Count)
     else Result := '';
 end;
-{ @end $79AB7C }
+{ @end $78B5C8 }
 
-{ @routine $79AC90 GetTextTagLengthW }
+{ @routine $78B6DC GetTextTagLengthW }
 function GetTextTagLengthW(Text: PWideChar; CharCount: Integer): Integer;
 var i: Integer;
 begin
@@ -900,9 +903,9 @@ begin
   end;
   if i < CharCount then Result := i + 1;
 end;
-{ @end $79AC90 }
+{ @end $78B6DC }
 
-{ @routine $79ACCC MatchTextTagPrefixW }
+{ @routine $78B718 MatchTextTagPrefixW }
 function MatchTextTagPrefixW(Text: PWideChar; CharCount: Integer; const Pattern, AlternatePattern: WideString): Boolean;
 var i, PatternLength: Integer;
 begin
@@ -915,9 +918,9 @@ begin
     if (Text[1 + i] <> Pattern[1 + i]) and (Text[1 + i] <> AlternatePattern[1 + i]) then Exit;
   Result := True;
 end;
-{ @end $79ACCC }
+{ @end $78B718 }
 
-{ @routine $79AD4C RemoveTextTagsW }
+{ @routine $78B798 RemoveTextTagsW }
 function RemoveTextTagsW(const Text: WideString): WideString;
 var i, TagLength: Integer;
 begin
@@ -934,9 +937,9 @@ begin
     end;
   end;
 end;
-{ @end $79AD4C }
+{ @end $78B798 }
 
-{ @routine $79ADEC RemoveMatchingTextTagsW }
+{ @routine $78B838 RemoveMatchingTextTagsW }
 function RemoveMatchingTextTagsW(Text: WideString; const Pattern, AlternatePattern: WideString): WideString;
 var i, TagLength: Integer;
 begin
@@ -961,9 +964,9 @@ begin
     end;
   end;
 end;
-{ @end $79ADEC }
+{ @end $78B838 }
 
-{ @routine $79AF00 CompareWideChars }
+{ @routine $78B94C CompareWideChars }
 function CompareWideChars(Left, Right: PWideChar): Integer; cdecl;
 asm
   PUSH ESI
@@ -1005,9 +1008,9 @@ asm
   POP EDI
   POP ESI
 end;
-{ @end $79AF00 }
+{ @end $78B94C }
 
-{ @routine $79AF58 FindTextOffsetW }
+{ @routine $78B9A4 FindTextOffsetW }
 function FindTextOffsetW(const Text, Search: WideString; StartIndex: Integer): Integer;
 var TextLength, SearchLength: Integer; TextPtr, SearchPtr: PWideChar;
 begin
@@ -1049,16 +1052,16 @@ begin
     end;
   Result := -1;
 end;
-{ @end $79AF58 }
+{ @end $78B9A4 }
 
-{ @routine $79B01C FindTextPosW }
+{ @routine $78BA68 FindTextPosW }
 function FindTextPosW(const Search, Text: WideString): Integer;
 begin
   Result := FindTextOffsetW(Text, Search) + 1;
 end;
-{ @end $79B01C }
+{ @end $78BA68 }
 
-{ @routine $79B034 ExtractFileNameNoExtW }
+{ @routine $78BA80 ExtractFileNameNoExtW }
 function ExtractFileNameNoExtW(const Path: WideString): WideString;
 var Count: Integer;
 begin
@@ -1067,9 +1070,9 @@ begin
   Count := CountDelimitedPartsW(Result, '.');
   if Count > 1 then Result := ExtractDelimitedRangeW(Result, 0, Count - 2, '.');
 end;
-{ @end $79B034 }
+{ @end $78BA80 }
 
-{ @routine $79B0D8 ExtractFileExtNoDotW }
+{ @routine $78BB24 ExtractFileExtNoDotW }
 function ExtractFileExtNoDotW(const Path: WideString): WideString;
 var Count: Integer;
 begin
@@ -1079,9 +1082,9 @@ begin
   if Count > 1 then Result := ExtractDelimitedPartW(Result, Count - 1, '.')
   else Result := '';
 end;
-{ @end $79B0D8 }
+{ @end $78BB24 }
 
-{ @routine $79B180 ExtractFileDirW }
+{ @routine $78BBCC ExtractFileDirW }
 function ExtractFileDirW(const Path: WideString): WideString;
 var Count: Integer;
 begin
@@ -1093,9 +1096,9 @@ begin
   end;
   Result := ExtractDelimitedRangeW(Path, 0, Count - 2, '\/');
 end;
-{ @end $79B180 }
+{ @end $78BBCC }
 
-{ @routine $79B1C8 WriteRegistryStringLegacy }
+{ @routine $78BC14 WriteRegistryStringLegacy }
 procedure WriteRegistryStringLegacy(RootKey: Cardinal; KeyPath, ValueName, Value: WideString);
 var Key: HKEY;
     Disposition: Cardinal;
@@ -1110,9 +1113,9 @@ begin
   end;
   Windows.RegCloseKey(Key);
 end;
-{ @end $79B1C8 }
+{ @end $78BC14 }
 
-{ @routine $79B2B4 DecodeTextW }
+{ @routine $78BD00 DecodeTextW }
 function DecodeTextW(Text: WideString): WideString;
 var i, TextLength: Integer;
 begin
@@ -1125,9 +1128,9 @@ begin
     Inc(i, 2);
   end;
 end;
-{ @end $79B2B4 }
+{ @end $78BD00 }
 
-{ @routine $79B340 EncodeTextW }
+{ @routine $78BD8C EncodeTextW }
 function EncodeTextW(Text: WideString): WideString;
 var i, TextLength, LastPair: Integer;
 begin
@@ -1143,9 +1146,9 @@ begin
     Inc(i);
   end;
 end;
-{ @end $79B340 }
+{ @end $78BD8C }
 
-{ @routine $79B440 TransliterateCyrillicToLatin }
+{ @routine $78BE8C TransliterateCyrillicToLatin }
 function TransliterateCyrillicToLatin(Text: WideString): WideString;
 begin
   Result := Text;
@@ -1216,14 +1219,14 @@ begin
   Result := ReplaceAllWideString(Result, 'Я', 'Ya');
   Result := ReplaceAllWideString(Result, 'я', 'ya');
 end;
-{ @end $79B440 }
+{ @end $78BE8C }
 
-{ @routine $79C1B8 CopyWideStringUnchecked }
+{ @routine $78CC04 CopyWideStringUnchecked }
 function CopyWideStringUnchecked(Text: WideString; Index, Count: Integer): WideString;
 begin
   SetLength(Result, Count);
   CopyMemory(PWideChar(Result), AddPointerOffset(PWideChar(Text), Index * SizeOf(WideChar) - SizeOf(WideChar)), Count * SizeOf(WideChar));
 end;
-{ @end $79C1B8 }
+{ @end $78CC04 }
 
 end.

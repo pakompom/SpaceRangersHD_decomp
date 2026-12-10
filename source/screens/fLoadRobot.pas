@@ -28,46 +28,44 @@ type
     UnlockedAccess: Integer; // @offset $EC
     KeyHistory: WideString; // @offset $F0
     Difficulty: Integer; // @offset $F4 Dif1/Dif2/Dif3 controls.
-
-    procedure CloseClick(Sender: TObjectGI); // @addr $5DD5E8
-    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5DD610
-    function InsertEntry(Access: Integer): Integer; // @addr $5DDBD4
-    procedure RebuildEntries; // @addr $5DDC8C
-    procedure BuildEntryPanel(Panel: TObjectGI); // @addr $5DE2F0
-    procedure SelectEntry(Index: Integer); // @addr $5DF088
-    procedure UpdateEntryImage(Index: Integer); // @addr $5DF18C
-    procedure EntryMouseEnter(Sender: TObjectGI); // @addr $5DF390
-    procedure EntryMouseLeave(Sender: TObjectGI); // @addr $5DF3CC
-    procedure EntryMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DF408
-    procedure EntryDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DF478
-    procedure CategoryClick(Sender: TObjectGI); // @addr $5DF498
-    procedure DifficultyClick(Sender: TObjectGI); // @addr $5DF5D8
-    procedure StartClick(Sender: TObjectGI); // @addr $5DF690
-    procedure UpdateSelectionDetails; // @addr $5DF6F4
-    function GetUnlockedAccess: Integer; // @addr $5E0264
-
-    constructor Create; // @addr $5DC890
-    destructor Destroy; override; // @addr $5DC8F4
-    procedure OnOpen; override; // @addr $5DCDAC
-    procedure OnClose; override; // @addr $5DD5B4
-    procedure SelectMusic; override; // @addr $5E051C
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5DDAC0
-    procedure InitializeLayout; override; // @addr $5DC930
-    procedure SaveCompletionData; // @addr $5E0024
-    procedure RecordCompletion(MapId, Score, Level: Integer); // @addr $5E0170
-    procedure LoadCompletionData; // @addr $5DFEA4
-    function GetCompletionCounts: TPoint; // @addr $5E039C @note "X completed, Y eligible; groups greater than -1 are eligible."
-    function GetCompletionSummary: WideString; // @addr $5E044C @note "Menu summary; displayed total includes groups 0..2."
+    procedure OnOpen; override; // @addr $5CD454
+    procedure OnClose; override; // @addr $5CDC5C
+    procedure SelectMusic; override; // @addr $5D0BC4
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5CE168
+    procedure InitializeLayout; override; // @addr $5CCFD8
+    constructor Create; // @addr $5CCF38
+    destructor Destroy; override; // @addr $5CCF9C
+    procedure CloseClick(Sender: TObjectGI); // @addr $5CDC90
+    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5CDCB8
+    function InsertEntry(Access: Integer): Integer; // @addr $5CE27C
+    procedure RebuildEntries; // @addr $5CE334
+    procedure BuildEntryPanel(Panel: TObjectGI); // @addr $5CE998
+    procedure SelectEntry(Index: Integer); // @addr $5CF730
+    procedure UpdateEntryImage(Index: Integer); // @addr $5CF834
+    procedure EntryMouseEnter(Sender: TObjectGI); // @addr $5CFA38
+    procedure EntryMouseLeave(Sender: TObjectGI); // @addr $5CFA74
+    procedure EntryMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5CFAB0
+    procedure EntryDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5CFB20
+    procedure CategoryClick(Sender: TObjectGI); // @addr $5CFB40
+    procedure DifficultyClick(Sender: TObjectGI); // @addr $5CFC80
+    procedure StartClick(Sender: TObjectGI); // @addr $5CFD38
+    procedure UpdateSelectionDetails; // @addr $5CFD9C
+    procedure LoadCompletionData; // @addr $5D054C
+    procedure SaveCompletionData; // @addr $5D06CC
+    procedure RecordCompletion(MapId: Integer; Score: Integer; Level: Integer); // @addr $5D0818
+    function GetUnlockedAccess: Integer; // @addr $5D090C
+    function GetCompletionCounts: TPoint; // @addr $5D0A44 @note "X completed, Y eligible; groups greater than -1 are eligible."
+    function GetCompletionSummary: WideString; // @addr $5D0AF4 @note "Menu summary; displayed total includes groups 0..2."
   end;
 
 var
-  RobotMapNameColor: Cardinal; // @addr $81B800
+  RobotMapNameColor: Cardinal; // @addr $81B7B0
 
 implementation
 
 uses Globals, GR_Main, EC_Buf, SysUtils, EC_File, Math, EC_Str, Classes, GI_Main, GI_Panel, GI_PanelScrollBar, GI_GraphButton, GlobalsV, Robot, GI_GraphBuf, aConst, aMyFunction, Windows, GI_Label;
 
-{ @routine $5DC890 TfLoadRobot_Create }
+{ @routine $5CCF38 TfLoadRobot_Create }
 constructor TfLoadRobot.Create;
 begin
   inherited Create;
@@ -76,9 +74,9 @@ begin
   Difficulty := 1;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $5DC890 }
+{ @end $5CCF38 }
 
-{ @routine $5DC8F4 TfLoadRobot_Destroy }
+{ @routine $5CCF9C TfLoadRobot_Destroy }
 destructor TfLoadRobot.Destroy;
 begin
   if LoadPanel <> nil then
@@ -88,9 +86,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $5DC8F4 }
+{ @end $5CCF9C }
 
-{ @routine $5DC930 TfLoadRobot_InitializeLayout }
+{ @routine $5CCFD8 TfLoadRobot_InitializeLayout }
 procedure TfLoadRobot.InitializeLayout;
 var Root, Panel: TObjectGI;
 begin
@@ -124,9 +122,9 @@ begin
   begin UpCallback := DifficultyClick; DownCallback := DifficultyClick; end;
   RobotMapNameColor := GetStyleColorGI('LoadRobot.MapsNameColor', 88, 229, 255);
 end;
-{ @end $5DC930 }
+{ @end $5CCFD8 }
 
-{ @routine $5DCDAC TfLoadRobot_OnOpen }
+{ @routine $5CD454 TfLoadRobot_OnOpen }
 procedure TfLoadRobot.OnOpen;
 var StartText, WinText, LossText, TerronName: WideString;
 begin
@@ -199,27 +197,27 @@ begin
   (GetByName('Dif3') as TGraphButtonGI).SetDown(Difficulty = 3);
   SelectEntry(0);
 end;
-{ @end $5DCDAC }
+{ @end $5CD454 }
 
-{ @routine $5DD5B4 TfLoadRobot_OnClose }
+{ @routine $5CDC5C TfLoadRobot_OnClose }
 procedure TfLoadRobot.OnClose;
 begin
   if BattleResult = 0 then Entries := nil;
   LoadPanel.OnClose;
   inherited OnClose;
 end;
-{ @end $5DD5B4 }
+{ @end $5CDC5C }
 
-{ @routine $5DD5E8 TfLoadRobot_CloseClick }
+{ @routine $5CDC90 TfLoadRobot_CloseClick }
 procedure TfLoadRobot.CloseClick(Sender: TObjectGI);
 begin
   AuxRenderBuffer.Clear;
   RequestedScreenId := screen_main_menu;
   RequestClose(1);
 end;
-{ @end $5DD5E8 }
+{ @end $5CDC90 }
 
-{ @routine $5DD610 TfLoadRobot_KeyDown }
+{ @routine $5CDCB8 TfLoadRobot_KeyDown }
 procedure TfLoadRobot.KeyDown(Sender: TObjectGI; Key: Cardinal);
 var CheatKeys: Boolean;
     I, MapId: Integer;
@@ -295,9 +293,9 @@ begin
     else if Category = 2 then CategoryClick(GetByName('ButGroup0'));
   end;
 end;
-{ @end $5DD610 }
+{ @end $5CDCB8 }
 
-{ @routine $5DDAC0 TfLoadRobot_ProcessMouseWheel }
+{ @routine $5CE168 TfLoadRobot_ProcessMouseWheel }
 procedure TfLoadRobot.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 var Panel: TPanelScrollBarGI;
     Bounds: TRect;
@@ -320,9 +318,9 @@ begin
     PostMouseMoveMessage;
   end;
 end;
-{ @end $5DDAC0 }
+{ @end $5CE168 }
 
-{ @routine $5DDBD4 TfLoadRobot_InsertEntry }
+{ @routine $5CE27C TfLoadRobot_InsertEntry }
 function TfLoadRobot.InsertEntry(Access: Integer): Integer;
 var I, J: Integer;
 begin
@@ -333,9 +331,9 @@ begin
   Entries[I].Access := Access;
   Result := I;
 end;
-{ @end $5DDBD4 }
+{ @end $5CE27C }
 
-{ @routine $5DDC8C TfLoadRobot_RebuildEntries }
+{ @routine $5CE334 TfLoadRobot_RebuildEntries }
 procedure TfLoadRobot.RebuildEntries;
 var
   I, EntryIndex, Y: Integer;
@@ -439,9 +437,9 @@ begin
   SelectEntry(SelectedIndex);
   Panel.Invalidate;
 end;
-{ @end $5DDC8C }
+{ @end $5CE334 }
 
-{ @routine $5DE2F0 TfLoadRobot_BuildEntryPanel }
+{ @routine $5CE998 TfLoadRobot_BuildEntryPanel }
 procedure TfLoadRobot.BuildEntryPanel(Panel: TObjectGI);
 var Index, MapIndex, RightEdge, MapId, Hours, Minutes, Seconds: Integer;
     TimeText: WideString;
@@ -592,9 +590,9 @@ begin
     else SetTextColor(CurrentPixelFormat.PackRgbBytes(112, 112, 112));
   end;
 end;
-{ @end $5DE2F0 }
+{ @end $5CE998 }
 
-{ @routine $5DF088 TfLoadRobot_SelectEntry }
+{ @routine $5CF730 TfLoadRobot_SelectEntry }
 procedure TfLoadRobot.SelectEntry(Index: Integer);
 var Previous: Integer;
     Panel: TPanelScrollBarGI;
@@ -619,9 +617,9 @@ begin
   end;
   UpdateSelectionDetails;
 end;
-{ @end $5DF088 }
+{ @end $5CF730 }
 
-{ @routine $5DF18C TfLoadRobot_UpdateEntryImage }
+{ @routine $5CF834 TfLoadRobot_UpdateEntryImage }
 procedure TfLoadRobot.UpdateEntryImage(Index: Integer);
 var Image: TImageGI;
 begin
@@ -637,9 +635,9 @@ begin
   else
     Image.SetImagePath('GI,Bm.FormLoadRobot.' + GiResourceSuffix + 'SlotNormal2');
 end;
-{ @end $5DF18C }
+{ @end $5CF834 }
 
-{ @routine $5DF390 TfLoadRobot_EntryMouseEnter }
+{ @routine $5CFA38 TfLoadRobot_EntryMouseEnter }
 procedure TfLoadRobot.EntryMouseEnter(Sender: TObjectGI);
 var Previous: Integer;
 begin
@@ -650,9 +648,9 @@ begin
   UpdateEntryImage(Previous);
   UpdateEntryImage(HoveredIndex);
 end;
-{ @end $5DF390 }
+{ @end $5CFA38 }
 
-{ @routine $5DF3CC TfLoadRobot_EntryMouseLeave }
+{ @routine $5CFA74 TfLoadRobot_EntryMouseLeave }
 procedure TfLoadRobot.EntryMouseLeave(Sender: TObjectGI);
 var Previous: Integer;
 begin
@@ -663,25 +661,25 @@ begin
   UpdateEntryImage(Previous);
   UpdateEntryImage(HoveredIndex);
 end;
-{ @end $5DF3CC }
+{ @end $5CFA74 }
 
-{ @routine $5DF408 TfLoadRobot_EntryMouseDown }
+{ @routine $5CFAB0 TfLoadRobot_EntryMouseDown }
 procedure TfLoadRobot.EntryMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if BattleResult <> 0 then Exit;
   SoundManager.PlaySound('Sound.ButtonClick');
   SelectEntry(Sender.UserValue);
 end;
-{ @end $5DF408 }
+{ @end $5CFAB0 }
 
-{ @routine $5DF478 TfLoadRobot_EntryDoubleClick }
+{ @routine $5CFB20 TfLoadRobot_EntryDoubleClick }
 procedure TfLoadRobot.EntryDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   StartClick(nil);
 end;
-{ @end $5DF478 }
+{ @end $5CFB20 }
 
-{ @routine $5DF498 TfLoadRobot_CategoryClick }
+{ @routine $5CFB40 TfLoadRobot_CategoryClick }
 procedure TfLoadRobot.CategoryClick(Sender: TObjectGI);
 var NewCategory: Integer;
     Panel: TPanelScrollBarGI;
@@ -698,9 +696,9 @@ begin
   RebuildEntries;
   SelectEntry(0);
 end;
-{ @end $5DF498 }
+{ @end $5CFB40 }
 
-{ @routine $5DF5D8 TfLoadRobot_DifficultyClick }
+{ @routine $5CFC80 TfLoadRobot_DifficultyClick }
 procedure TfLoadRobot.DifficultyClick(Sender: TObjectGI);
 var NewDifficulty: Integer;
 begin
@@ -710,9 +708,9 @@ begin
   (GetByName('Dif3') as TGraphButtonGI).SetDown(NewDifficulty = 3);
   if Difficulty <> NewDifficulty then Difficulty := NewDifficulty;
 end;
-{ @end $5DF5D8 }
+{ @end $5CFC80 }
 
-{ @routine $5DF690 TfLoadRobot_StartClick }
+{ @routine $5CFD38 TfLoadRobot_StartClick }
 procedure TfLoadRobot.StartClick(Sender: TObjectGI);
 begin
   if BattleResult <> 0 then Exit;
@@ -723,9 +721,9 @@ begin
   LoadPanel.RefreshBackgroundImages;
   LoadPanel.StartClosingShutters;
 end;
-{ @end $5DF690 }
+{ @end $5CFD38 }
 
-{ @routine $5DF6F4 TfLoadRobot_UpdateSelectionDetails }
+{ @routine $5CFD9C TfLoadRobot_UpdateSelectionDetails }
 procedure TfLoadRobot.UpdateSelectionDetails;
 var CaptionText, MapName, Extension: WideString;
     F: TFileEC;
@@ -816,9 +814,9 @@ begin
   end;
   if Success then (GetByName('Dif1') as TGraphButtonGI).SetDown(True);
 end;
-{ @end $5DF6F4 }
+{ @end $5CFD9C }
 
-{ @routine $5DFEA4 TfLoadRobot_LoadCompletionData }
+{ @routine $5D054C TfLoadRobot_LoadCompletionData }
 procedure TfLoadRobot.LoadCompletionData;
 var
   Buffer: TBufEC;
@@ -840,9 +838,9 @@ begin
     CompletionData := nil;
   end;
 end;
-{ @end $5DFEA4 }
+{ @end $5D054C }
 
-{ @routine $5E0024 TfLoadRobot_SaveCompletionData }
+{ @routine $5D06CC TfLoadRobot_SaveCompletionData }
 procedure TfLoadRobot.SaveCompletionData;
 var
   Buffer: TBufEC;
@@ -863,9 +861,9 @@ begin
   F.Free;
   Buffer.Free;
 end;
-{ @end $5E0024 }
+{ @end $5D06CC }
 
-{ @routine $5E0170 TfLoadRobot_RecordCompletion }
+{ @routine $5D0818 TfLoadRobot_RecordCompletion }
 procedure TfLoadRobot.RecordCompletion(MapId, Score, Level: Integer);
 var
   Count, Index: Integer;
@@ -882,9 +880,9 @@ begin
   else CompletionData[2 * MapId] := Min(CompletionData[2 * MapId], Score);
   CompletionData[2 * MapId + 1] := Level;
 end;
-{ @end $5E0170 }
+{ @end $5D0818 }
 
-{ @routine $5E0264 TfLoadRobot_GetUnlockedAccess }
+{ @routine $5D090C TfLoadRobot_GetUnlockedAccess }
 function TfLoadRobot.GetUnlockedAccess: Integer;
 var I, MapIndex, Access, Count, Completed, MapId: Integer;
 begin
@@ -913,9 +911,9 @@ begin
   end;
   if Result = 0 then Result := 1;
 end;
-{ @end $5E0264 }
+{ @end $5D090C }
 
-{ @routine $5E039C TfLoadRobot_GetCompletionCounts }
+{ @routine $5D0A44 TfLoadRobot_GetCompletionCounts }
 function TfLoadRobot.GetCompletionCounts: TPoint;
 var I, CompletionIndex: Integer;
 begin
@@ -931,9 +929,9 @@ begin
         if CompletionData[CompletionIndex * 2 + 1] <> 0 then Inc(Result.X);
   end;
 end;
-{ @end $5E039C }
+{ @end $5D0A44 }
 
-{ @routine $5E044C TfLoadRobot_GetCompletionSummary }
+{ @routine $5D0AF4 TfLoadRobot_GetCompletionSummary }
 function TfLoadRobot.GetCompletionSummary: WideString;
 var Counts: TPoint;
     I, Total: Integer;
@@ -944,12 +942,12 @@ begin
     if RobotMapDefinitions[I].Group in [0, 1, 2] then Inc(Total);
   Result := IntToStr(Counts.X) + '/' + IntToStr(Total);
 end;
-{ @end $5E044C }
+{ @end $5D0AF4 }
 
-{ @routine $5E051C TfLoadRobot_SelectMusic }
+{ @routine $5D0BC4 TfLoadRobot_SelectMusic }
 procedure TfLoadRobot.SelectMusic;
 begin
 end;
-{ @end $5E051C }
+{ @end $5D0BC4 }
 
 end.
