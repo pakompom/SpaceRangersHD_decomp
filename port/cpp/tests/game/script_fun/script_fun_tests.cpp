@@ -29,6 +29,7 @@ using srhd::game::script_fun::k_hull_type_special;
 using srhd::game::script_fun::k_item_type_hull;
 using srhd::game::script_fun::k_owner_pirate;
 using srhd::game::script_fun::k_order_follow_ship;
+using srhd::game::script_fun::k_order_jump;
 using srhd::game::script_fun::k_order_jump_hole;
 using srhd::game::script_fun::k_order_move;
 using srhd::game::script_fun::k_order_takeoff;
@@ -5043,6 +5044,61 @@ void test_advance_turn() {
         "a second turn rotates the planet again");
 }
 
+void test_takeoff_and_enter_star() {
+  ScriptFunState state;
+  const std::uint32_t star = state.AddStar(u"Sol", 0, 0);
+  const std::uint32_t planet = state.AddPlanet(u"P");
+  PlanetInfo* orbit = state.PlanetFor(planet);
+  orbit->star = static_cast<std::int32_t>(star);
+  orbit->orbit_radius = 100.0;
+  orbit->orbit_angle_degrees = 0.0;
+  orbit->random_state = 13;
+  const std::uint32_t ship_handle = state.AddShip(u"Taker");
+  ShipInfo* ship = state.ShipFor(ship_handle);
+  ship->speed = 100;
+  ship->seed = 7;
+  ship->planet = static_cast<std::int32_t>(planet);
+
+  Program takeoff = make_program("OrderTakeOff(ship);", state);
+  declare(takeoff, {"ship"});
+  takeoff.variables()["ship"] = Value::from_dword(ship_handle);
+  takeoff.run();
+  check_equal(ship->order, k_order_takeoff, "OrderTakeOff sets the takeoff order");
+  check_equal(ship->last_docked_planet, planet,
+              "OrderTakeOff records the planet it left");
+  check(ship->movement_direction >= 0.0 && ship->movement_direction < 360.0,
+        "OrderTakeOff keeps the heading in range");
+  const double dx = ship->order_destination_x + 0.0;
+  const double dy = ship->order_destination_y + 100.0;
+  const double distance = std::sqrt(dx * dx + dy * dy);
+  check(distance > 395.0 && distance < 405.0,
+        "OrderTakeOff aims about 400 units from the planet");
+
+  const std::uint32_t dest = state.AddStar(u"Dest", 30, 40);
+  const std::uint32_t origin = state.AddStar(u"Origin", 0, 0);
+  const std::uint32_t mover_handle = state.AddShip(u"Mover");
+  ShipInfo* mover = state.ShipFor(mover_handle);
+  mover->home_planet = planet;
+  Program enter = make_program("MakeShipEnterStar(ship, dest, origin, 77);", state);
+  declare(enter, {"ship", "dest", "origin"});
+  enter.variables()["ship"] = Value::from_dword(mover_handle);
+  enter.variables()["dest"] = Value::from_dword(dest);
+  enter.variables()["origin"] = Value::from_dword(origin);
+  enter.run();
+  check_equal(mover->order, k_order_jump, "MakeShipEnterStar sets the jump order");
+  check(mover->in_hyperspace, "MakeShipEnterStar enters hyperspace");
+  check_equal(mover->star, static_cast<int>(dest),
+              "MakeShipEnterStar moves the ship to the destination star");
+  check_equal(mover->transit_origin_star, static_cast<int>(origin),
+              "MakeShipEnterStar records the origin star");
+  check_equal(mover->order_data, 77u, "MakeShipEnterStar stores the state word");
+  check_equal(mover->planet, -1, "MakeShipEnterStar clears the planet");
+  check_equal(mover->last_docked_planet, planet,
+              "MakeShipEnterStar falls back to the home planet");
+  check(mover->movement_direction >= 0.0 && mover->movement_direction < 360.0,
+        "MakeShipEnterStar keeps the heading in range");
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -5087,6 +5143,7 @@ int main() {
   test_buy_ship_builtins();
   test_buy_ranger();
   test_advance_turn();
+  test_takeoff_and_enter_star();
   test_planet_shop_storage();
   test_item_state_builtins();
   test_micro_module_builtins();

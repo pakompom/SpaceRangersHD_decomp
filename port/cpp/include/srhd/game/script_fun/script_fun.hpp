@@ -504,6 +504,11 @@ struct ShipInfo {
   std::uint32_t seed = 0;            // TNormalShip.Seed (T2)
   std::int32_t engine = 0;           // TShip.GetEngine tech (T2)
   std::int32_t jump_range = 0;       // TShip.JumpRange cache (T2)
+  // T3: TShip.LastDockedPlanet, TransitOriginStar and MovementDirection, read by
+  // OrderTakeoff/MakeShipEnterStar.
+  std::uint32_t last_docked_planet = 0;  // TNormalShip.LastDockedPlanet
+  std::int32_t transit_origin_star = -1; // TShip.TransitOriginStar
+  double movement_direction = 0.0;       // TShip.MovementDirection (degrees)
 
   // D30: TShip.StatBonuses, the flat per-kind bonuses SetStatBonus stores.
   // TEquipmentBonusKind is 0..42; SetStatBonus keeps at most one entry per

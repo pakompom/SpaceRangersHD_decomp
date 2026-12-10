@@ -48,8 +48,8 @@ Delphi `System.Random` (с тем же порядком вызовов, поме
 Срезы: (T1) ✅ `ScriptFunState::advance_turn` (ход: ордера + орбиты) —
 `docs/t1-turn-cycle-status.md`;
 (T2) ✅ поля `StarInfo::map_diameter`/`generation_seed`, `ShipInfo::seed`/
-`engine`/`jump_range`, `PlanetInfo::radius` (`docs/t2-turn-fields-status.md`); (T3) `OrderTakeOff`/`MakeShipEnterStar`
-(геометрия/RNG); (T4) `ShipCanJump`/`ShipFreeFlight` (двигатель/AI).
+`engine`/`jump_range`, `PlanetInfo::radius` (`docs/t2-turn-fields-status.md`); (T3) ✅ `OrderTakeOff`/`MakeShipEnterStar` (геометрия) —
+`docs/t3-takeoff-enter-star-status.md`; (T4) `ShipCanJump`/`ShipFreeFlight` (двигатель/AI).
 Разблокирует ~79 вызовов.
 
 ## 4. UI, экраны, аркада (приоритет 4, вне ядра)

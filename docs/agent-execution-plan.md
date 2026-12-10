@@ -384,7 +384,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 ходовой цикл, срез T1 —
 [`docs/t1-turn-cycle-status.md`](t1-turn-cycle-status.md),
 ходовой цикл, срез T2 (поля) —
-[`docs/t2-turn-fields-status.md`](t2-turn-fields-status.md):
+[`docs/t2-turn-fields-status.md`](t2-turn-fields-status.md),
+ходовой цикл, срез T3 (takeoff/enter star) —
+[`docs/t3-takeoff-enter-star-status.md`](t3-takeoff-enter-star-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

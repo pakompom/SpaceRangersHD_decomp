@@ -2928,6 +2928,82 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_dword(handle);
   });
 
+  // T3: SF_OrderTakeOff (aScriptFun.pas:8219).  The conflict loop and the
+  // GenerationSeed*Seed*Turn roll are simplified to one deterministic roll from
+  // the planet's random state and the ship seed; documented as a divergence.
+  registry.add("OrderTakeOff", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "OrderTakeOff");
+    record_call(state, "OrderTakeOff");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    if (ship->speed <= 0) {
+      order_none(*ship);
+      return;
+    }
+    order_none(*ship);
+    if (ship->planet < 0) {
+      return;
+    }
+    PlanetInfo* planet =
+        state.PlanetFor(static_cast<std::uint32_t>(ship->planet));
+    if (planet == nullptr) {
+      return;
+    }
+    ship->order = k_order_takeoff;
+    ship->last_docked_planet = static_cast<std::uint32_t>(ship->planet);
+    const space::PointF planet_position = space::planet_orbit_position(
+        planet->orbit_radius, planet->orbit_angle_degrees);
+    ship->x = delphi_round(planet_position.x);
+    ship->y = delphi_round(planet_position.y);
+    const std::uint32_t key =
+        planet->random_state * ship->seed *
+        static_cast<std::uint32_t>(state.current_turn + 1);
+    const int angle_degrees = seeded_int_range(0, 360, key);
+    const space::PointF offset =
+        space::polar_to_point(static_cast<double>(angle_degrees), 400.0);
+    ship->order_destination_x = std::trunc(planet_position.x + offset.x);
+    ship->order_destination_y = std::trunc(planet_position.y + offset.y);
+    ship->movement_direction = space::point_bearing_degrees(
+        planet_position,
+        space::PointF{ship->order_destination_x, ship->order_destination_y});
+  });
+
+  // T3: SF_MakeShipEnterStar (aScriptFun.pas:10117).  Puts the ship in transit to
+  // `star` from `origin`: jump order, hyperspace flag, origin star, bearing and
+  // the jump state word; the ship leaves its planet/dock.
+  registry.add("MakeShipEnterStar", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "MakeShipEnterStar");
+    record_call(state, "MakeShipEnterStar");
+    ShipInfo& ship = require_ship(state, av[1], "MakeShipEnterStar");
+    const std::uint32_t star = arg_dword(av[2]);
+    const std::uint32_t origin = arg_dword(av[3]);
+    const std::uint32_t jump_state = arg_dword(av[4]);
+    order_none(ship);
+    ship.star = static_cast<std::int32_t>(star);
+    ship.order = k_order_jump;
+    ship.order_data = jump_state;
+    ship.in_hyperspace = true;
+    ship.transit_origin_star = static_cast<std::int32_t>(origin);
+    const StarInfo* origin_star = state.StarFor(origin);
+    const StarInfo* target_star = state.StarFor(star);
+    if (origin_star != nullptr && target_star != nullptr) {
+      ship.movement_direction = space::point_bearing_degrees(
+          space::PointF{static_cast<float>(origin_star->x),
+                        static_cast<float>(origin_star->y)},
+          space::PointF{static_cast<float>(target_star->x),
+                        static_cast<float>(target_star->y)});
+    }
+    ship.planet = -1;
+    ship.docked_to = 0;
+    ship.in_space = true;
+    if (ship.last_docked_planet == 0) {
+      ship.last_docked_planet = ship.home_planet;
+    }
+    av[0] = Value::from_int(1);
+  });
+
   registry.add("ShipStar", [&state](BuiltinArgumentList& av) {
     require_argc(argument_count(av), 1, "ShipStar");
     av[0] = Value::from_dword(static_cast<std::uint32_t>(

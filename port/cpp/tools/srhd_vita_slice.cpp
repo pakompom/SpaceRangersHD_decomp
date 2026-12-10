@@ -730,6 +730,52 @@ int main() {
   }
   sample_memory("turn_cycle");
 
+  // T3: OrderTakeOff launches a docked ship and MakeShipEnterStar puts a ship in
+  // transit to another star.
+  log_message("running takeoff and enter star");
+  {
+    srhd::game::script_fun::ScriptFunState order_state;
+    const std::uint32_t order_star = order_state.AddStar(u"Sol", 0, 0);
+    const std::uint32_t order_planet = order_state.AddPlanet(u"P");
+    srhd::game::script_fun::PlanetInfo* order_orbit =
+        order_state.PlanetFor(order_planet);
+    order_orbit->star = static_cast<std::int32_t>(order_star);
+    order_orbit->orbit_radius = 100.0;
+    order_orbit->orbit_angle_degrees = 0.0;
+    order_orbit->random_state = 13;
+    const std::uint32_t taker = order_state.AddShip(u"Taker");
+    srhd::game::script_fun::ShipInfo* taker_info = order_state.ShipFor(taker);
+    taker_info->speed = 100;
+    taker_info->seed = 7;
+    taker_info->planet = static_cast<std::int32_t>(order_planet);
+    const std::uint32_t enter_dest = order_state.AddStar(u"Dest", 30, 40);
+    const std::uint32_t enter_origin = order_state.AddStar(u"Origin", 0, 0);
+    const std::uint32_t mover = order_state.AddShip(u"Mover");
+    const auto order_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(order_state);
+    srhd::script::Program order(
+        "OrderTakeOff(taker);\n"
+        "MakeShipEnterStar(mover, dest, origin, 77);\n",
+        order_builtins);
+    for (const char* name : {"taker", "mover", "dest", "origin"}) {
+      order.variables()[name] = srhd::script::Value{};
+    }
+    order.variables()["taker"] = srhd::script::Value::from_dword(taker);
+    order.variables()["mover"] = srhd::script::Value::from_dword(mover);
+    order.variables()["dest"] = srhd::script::Value::from_dword(enter_dest);
+    order.variables()["origin"] = srhd::script::Value::from_dword(enter_origin);
+    order.run();
+    const srhd::game::script_fun::ShipInfo* taker_after =
+        order_state.ShipFor(taker);
+    const srhd::game::script_fun::ShipInfo* mover_info =
+        order_state.ShipFor(mover);
+    log_printf("order t3: takeoff %d enter %d hyper %d",
+               taker_after != nullptr ? taker_after->order : -1,
+               mover_info != nullptr ? mover_info->order : -1,
+               mover_info != nullptr && mover_info->in_hyperspace ? 1 : 0);
+  }
+  sample_memory("takeoff_enter");
+
   // D28: the pair the plot scripts call.  PC_part1.scr, PC_part3.scr and
   // PC_fem_rangers.scr write BuildListOfMMByPriority(rewards, low, high) as a
   // statement, drop the count it answers and read rewards[i] back through

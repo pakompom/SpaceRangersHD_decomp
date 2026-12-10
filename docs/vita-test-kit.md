@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 095 959 B | `13446cf504ed7057ab932e20035f511f80b085402ffaf03770ecb4b85801e13f` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 098 643 B | `978440e3bdbc81939474abaad026a7f7a169a60402778ca4d017be6421863855` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -177,6 +177,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
   `buy ranger: type 1 careers 1`.
 - Срез T1 (`advancing turn cycle`) делает ход: сдвиг приказа и поворот
   орбиты — `turn cycle: x 2 angle 30 turn 2`.
+- Срез T3 (`running takeoff and enter star`): `order t3: takeoff 5 enter 3
+  hyper 1`.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.
