@@ -87,6 +87,9 @@ HOLE_SUMMARY = "holes: count 1 touching 1 x 1065 turn 10 map arc"
 # D39 gave the slice the order builtins.
 ORDER_MARKER = "running ship orders"
 ORDER_SUMMARY = "ship orders: takeoff 1 follow 6 target 2 move 1 x 30 turn 6"
+# D40 gave the slice the skill/status/statistic/end-game builtins.
+SKILL_MARKER = "running skills and stats"
+SKILL_SUMMARY = "skills: acc 6 career 2 kills 5 battle 2 end 4 screen 27"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -132,6 +135,8 @@ EXPECTED_HEAD = [
     HOLE_SUMMARY,
     ORDER_MARKER,
     ORDER_SUMMARY,
+    SKILL_MARKER,
+    SKILL_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

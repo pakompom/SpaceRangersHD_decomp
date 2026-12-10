@@ -29,6 +29,7 @@ using srhd::game::script_fun::k_hull_type_special;
 using srhd::game::script_fun::k_item_type_hull;
 using srhd::game::script_fun::k_owner_pirate;
 using srhd::game::script_fun::k_ship_type_pirate;
+using srhd::game::script_fun::k_screen_game_end;
 using srhd::game::script_fun::k_star_faction_dominators;
 using srhd::game::script_fun::PlanetGoodsSlot;
 using srhd::game::script_fun::ScriptFunState;
@@ -3947,6 +3948,58 @@ void test_ship_orders() {
   check_equal(program.variable("o4").as_int(), 0, "OrderNone clears the order");
 }
 
+// D40 skills, career status, statistics and end-game state.
+void test_skills_status_stats() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  const std::uint32_t star = state.AddStar(u"BattleStar", 0, 0);
+  state.stars[0].battle = 2;
+
+  Program program = make_program(
+      "ShipSkill(pl, 'Accuracy', 8);\n"
+      "acc = ShipSkill(pl, 'Accuracy');\n"
+      "ShipSkill(pl, 3, -2);\n"
+      "tr = ShipSkill(pl, 3);\n"
+      "ShipStatus(pl, 0, 2);\n"
+      "cs = ShipStatus(pl, 0);\n"
+      "ShipStatistic(pl, 0, 5);\n"
+      "k0 = ShipStatistic(pl, 0);\n"
+      "ShipStatistic(pl, 9, 7);\n"
+      "tl = ShipStatistic(pl, 9);\n"
+      "ShipStatistic(pl, 11, 42);\n"
+      "ct = ShipStatistic(pl, 11);\n"
+      "ShipStatistic(pl, 13, 3);\n"
+      "cp = ShipStatistic(pl, 13);\n"
+      "ShipStatistic(pl, 7, 4);\n"
+      "bhole = ShipStatistic(pl, 7);\n"
+      "sb = StarBattle(st);\n"
+      "AutoBattle(pl);\n"
+      "EndGame(5);\n",
+      state);
+  declare(program, {"acc", "tr", "cs", "k0", "tl", "ct", "cp", "bhole", "sb"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.variables()["st"] = Value::from_dword(star);
+  program.run();
+
+  check_equal(program.variable("acc").as_int(), 6,
+              "ShipSkill clamps a base skill to 6");
+  check_equal(program.variable("tr").as_int(), 0,
+              "ShipSkill clamps a base skill to 0");
+  check_equal(program.variable("cs").as_int(), 2, "ShipStatus round-trips");
+  check_equal(program.variable("k0").as_int(), 5, "ShipStatistic total kills round-trips");
+  check_equal(program.variable("tl").as_int(), 7, "ShipStatistic trade loss round-trips");
+  check_equal(program.variable("ct").as_int(), 42, "ShipStatistic creation turn round-trips");
+  check_equal(program.variable("cp").as_int(), 3, "ShipStatistic contraband round-trips");
+  check_equal(program.variable("bhole").as_int(), 4,
+              "ShipStatistic black-hole kills work for the player");
+  check_equal(program.variable("sb").as_int(), 2, "StarBattle reads the battle flag");
+  check_equal(state.pending_player_follow_target, player,
+              "AutoBattle stores the pending follow target");
+  check_equal(state.game_end_reason, 5, "EndGame records the reason");
+  check_equal(state.requested_screen, k_screen_game_end,
+              "EndGame requests the game-end screen");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4246,6 +4299,7 @@ int main() {
   test_star_neighbourhood();
   test_ship_service();
   test_ship_orders();
+  test_skills_status_stats();
   test_pirate_status_and_tags();
   test_galaxy_planet_queries();
   test_space_distances();

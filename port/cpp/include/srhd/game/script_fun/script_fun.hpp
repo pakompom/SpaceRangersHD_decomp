@@ -250,6 +250,10 @@ inline constexpr std::int32_t k_order_jump_hole = 4;
 inline constexpr std::int32_t k_order_takeoff = 5;
 inline constexpr std::int32_t k_order_follow_ship = 6;
 inline constexpr std::int32_t k_order_teleport = 7;
+
+// D40: screen ids EndGame requests (GlobalsV.pas); 0 means no request.
+inline constexpr std::int32_t k_screen_game_end = 27;
+inline constexpr std::int32_t k_screen_about = 31;
 // CoalitionRankPointThresholds and PirateRankPointThresholds of
 // source/game/aConst.pas:1076, the point totals ShipNextRankPoints and
 // ShipNextPirateRankPoints look up by rank; index 7 is the maximum rank's zero.
@@ -435,6 +439,22 @@ struct ShipInfo {
   std::uint32_t pirate_rank_points = 0;  // TNormalShip.PirateRankPoints
   std::int32_t pirate_type = 0;          // TPirate.PirateType
   std::int32_t prison_term_remaining = 0; // TRanger/TPirate.PrisonTermRemaining
+  // D40: TShip.BaseSkills (six pilot skills) and TRanger.CareerStatus (three
+  // careers), plus the TNormalShip kill/trade counters and TShip.CreationTurn/
+  // HomePlanet the ShipSkill/ShipStatus/ShipStatistic bindings read.
+  std::array<std::uint8_t, 6> base_skills{};    // TShip.BaseSkills
+  std::array<std::uint8_t, 3> career_status{};  // TRanger.CareerStatus
+  std::int32_t total_ship_kill_count = 0;
+  std::int32_t pirate_kill_count = 0;
+  std::int32_t dominator_kill_count = 0;
+  std::int32_t liberated_system_count = 0;
+  std::int32_t civilian_kill_count = 0;
+  std::int32_t military_kill_count = 0;
+  std::int32_t ranger_kill_count = 0;
+  std::int32_t trade_loss_balance = 0;
+  std::int32_t contraband_profit = 0;
+  std::int32_t creation_turn = 0;         // TShip.CreationTurn
+  std::uint32_t home_planet = 0;          // TShip.HomePlanet, handle, 0 = nil
   bool no_drop = false;             // Ship.NoDrop
   bool no_scan = false;             // Ship.NoScan
   bool no_talk = false;             // Ship.NoTalk
@@ -568,6 +588,7 @@ struct StarInfo {
   // keeps a planet that changes star from leaving a stale entry behind.
   std::int32_t control_faction = 0;  // TStar.ControlFaction
   bool no_come_kling = false;        // TStar.NoComeKling
+  std::int32_t battle = 0;            // TStar.Status.Battle (D40)
   // D32: TStar.Status.CustomFaction.  StarCustomFaction reads and writes it, and
   // DistToNearestEnemySystem treats a star with one as an enemy system.  Clearing
   // it does not recompute ControlFaction, whose ResetControlFaction reads ship
@@ -757,6 +778,16 @@ class ScriptFunState {
   bool in_prison = false;
   std::int32_t pirate_win_type = 0;
   std::int32_t pirate_win_turn = 0;
+  // D40: end-game and auto-battle state.  EndGame sets the reason and the
+  // requested screen; AutoBattle stores the pending follow target.  The screen is
+  // 27 (gameEnd) or 31 (about); 0 means none.
+  std::int32_t game_end_reason = 0;
+  std::int32_t requested_screen = 0;
+  bool about_return_to_scores = false;
+  std::uint32_t pending_player_follow_target = 0;
+  // TPlayer.BlackHoleKillCount/HyperspaceKillCount, kinds 7 and 8 of ShipStatistic.
+  std::int32_t black_hole_kill_count = 0;
+  std::int32_t hyperspace_kill_count = 0;
 
   // D21 mission flags.  The Blazer/Keller/Terron sequences are driven by the
   // turn each SF_* stamps, exactly like the Galaxy fields of the original;

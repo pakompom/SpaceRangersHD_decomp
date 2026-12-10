@@ -31,6 +31,12 @@
 
 namespace {
 
+// Reserve a read-only gap at the end of the text segment. vita-elf-create
+// appends its SCE module data there, and a build that ends within ~2 KiB of the
+// next 64 KiB boundary makes it report "segment 1 overlaps". The size is not a
+// page multiple, so it pushes the data segment to the next 64 KiB boundary.
+[[gnu::used]] const unsigned char kSceModuleDataGap[0x400] = {};
+
 void log_message(const char* message) {
   std::printf("srhd_vita_slice: %s\n", message);
   if (FILE* file = std::fopen("ux0:data/srhd/srhd-slice.log", "a")) {
@@ -1085,6 +1091,39 @@ int main() {
                orders.variable("move").as_int(),
                static_cast<int>(orders.variable("x").as_float()),
                orders.variable("turn").as_int());
+  }
+
+  // D40: skills, career status, statistics and the end-game state.
+  log_message("running skills and stats");
+  {
+    srhd::game::script_fun::ScriptFunState stat_state;
+    const std::uint32_t player = stat_state.AddShip(u"StatPlayer");
+    stat_state.player_ship = player;
+    const std::uint32_t star = stat_state.AddStar(u"StatStar", 0, 0);
+    stat_state.stars[0].battle = 2;
+    const auto stat_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(stat_state);
+    srhd::script::Program stats(
+        "ShipSkill(pl, 'Accuracy', 8);\n"
+        "acc = ShipSkill(pl, 'Accuracy');\n"
+        "ShipStatus(pl, 0, 2);\n"
+        "cs = ShipStatus(pl, 0);\n"
+        "ShipStatistic(pl, 0, 5);\n"
+        "kills = ShipStatistic(pl, 0);\n"
+        "battle = StarBattle(st);\n"
+        "EndGame(4);\n",
+        stat_builtins);
+    for (const char* name : {"acc", "cs", "kills", "battle", "pl", "st"}) {
+      stats.variables()[name] = srhd::script::Value{};
+    }
+    stats.variables()["pl"] = srhd::script::Value::from_dword(player);
+    stats.variables()["st"] = srhd::script::Value::from_dword(star);
+    stats.run();
+    log_printf("skills: acc %d career %d kills %d battle %d end %d screen %d",
+               stats.variable("acc").as_int(), stats.variable("cs").as_int(),
+               stats.variable("kills").as_int(),
+               stats.variable("battle").as_int(), stat_state.game_end_reason,
+               stat_state.requested_screen);
   }
 
   log_message("running game script");

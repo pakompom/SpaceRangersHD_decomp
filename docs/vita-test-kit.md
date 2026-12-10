@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 029 479 B | `f95998fe80eded0ce24905a31892a5096bc7a28edac2e2368f74e86511a01500` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 032 231 B | `e3bbc69b0a0ca0133480b6ee320a1e73800478394bb7ba82950b0b8856e3c00e` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -75,6 +75,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    holes: count 1 touching 1 x 1065 turn 10 map arc
    running ship orders
    ship orders: takeoff 1 follow 6 target 2 move 1 x 30 turn 6
+   running skills and stats
+   skills: acc 6 career 2 kills 5 battle 2 end 4 screen 27
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

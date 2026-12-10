@@ -332,7 +332,10 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/d38-holes-status.md`](d38-holes-status.md),
 приказы корабля (`ShipIsTakeoff`, `OrderFollowShip`, `ShipOrder`,
 `ShipOrderData1/2`, `ShipOrderObj`, `OrderMove`, `ShipTurnBeforeEndOrder`) —
-[`docs/d39-orders-status.md`](d39-orders-status.md):
+[`docs/d39-orders-status.md`](d39-orders-status.md),
+навыки/статус/статистика/концовка (`ShipSkill`, `ShipStatus`, `ShipStatistic`,
+`StarBattle`, `AutoBattle`, `EndGame`) —
+[`docs/d40-skills-stats-status.md`](d40-skills-stats-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

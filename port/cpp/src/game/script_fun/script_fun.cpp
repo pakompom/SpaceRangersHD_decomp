@@ -3877,6 +3877,195 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_int(estimate_order_travel_turns(state, ship));
   });
 
+  // D40 skill, status, statistic and end-game builtins.  These read and write
+  // stored fields; the port has no skill effects, career simulation or screen
+  // engine, so *Cur and EndGame/AutoBattle are state only.
+
+  // SF_ShipSkill(ship, skill[, value]): the base skill, or the reduced effective
+  // level for a 'Cur' key.
+  registry.add("ShipSkill", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipSkill");
+    record_call(state, "ShipSkill");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    int index = 0;
+    bool current = false;
+    if (av[2].kind() == ValueKind::String) {
+      const std::string key = av[2].as_string();
+      if (key == "Accuracy") {
+        index = 0;
+      } else if (key == "AccuracyCur") {
+        index = 0;
+        current = true;
+      } else if (key == "Mobility") {
+        index = 1;
+      } else if (key == "MobilityCur") {
+        index = 1;
+        current = true;
+      } else if (key == "Technical") {
+        index = 2;
+      } else if (key == "TechnicalCur") {
+        index = 2;
+        current = true;
+      } else if (key == "Trader") {
+        index = 3;
+      } else if (key == "TraderCur") {
+        index = 3;
+        current = true;
+      } else if (key == "Charm") {
+        index = 4;
+      } else if (key == "CharmCur") {
+        index = 4;
+        current = true;
+      } else if (key == "Leadership") {
+        index = 5;
+      } else if (key == "LeadershipCur") {
+        index = 5;
+        current = true;
+      } else {
+        throw ScriptError("Error.Script ShipSkill unknown query " + key);
+      }
+    } else {
+      index = arg_int(av[2]);
+      if (index < 0 || index > 5) {
+        throw ScriptError("Error.Script ShipSkill - invalid skill index");
+      }
+    }
+    if (current) {
+      // GetEffectiveSkillLevel also folds in health and the magnetic status the
+      // port does not model, so the reduced form is base + total stat bonus.
+      int value = ship->base_skills[static_cast<std::size_t>(index)] +
+                  ship_total_stat_bonus(
+                      state, *ship,
+                      static_cast<int>(bonus_index(EquipmentBonusKind::kSkill1)) +
+                          index);
+      if (value < 0) {
+        value = 0;
+      } else if (value > 6) {
+        value = 6;
+      }
+      av[0] = Value::from_int(value);
+    } else {
+      av[0] = Value::from_int(ship->base_skills[static_cast<std::size_t>(index)]);
+    }
+    if (argument_count(av) > 2) {
+      int value = arg_int(av[3]);
+      if (value < 0) {
+        value = 0;
+      } else if (value > 6) {
+        value = 6;
+      }
+      ship->base_skills[static_cast<std::size_t>(index)] =
+          static_cast<std::uint8_t>(value);
+    }
+  });
+
+  // SF_ShipStatus(ship, index[, value]): TRanger.CareerStatus.
+  registry.add("ShipStatus", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipStatus");
+    record_call(state, "ShipStatus");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index < 0 || index > 2) {
+      return;
+    }
+    av[0] = Value::from_int(ship->career_status[static_cast<std::size_t>(index)]);
+    if (argument_count(av) > 2) {
+      ship->career_status[static_cast<std::size_t>(index)] =
+          static_cast<std::uint8_t>(arg_int(av[3]));
+    }
+  });
+
+  // SF_ShipStatistic(ship, kind[, value]): the TNormalShip kill/trade counters,
+  // HomePlanet (10), CreationTurn (11) and ContrabandProfit (13); 7/8 are the
+  // player's black-hole/hyperspace kills.  CalculateMass (12) is not modelled.
+  registry.add("ShipStatistic", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipStatistic");
+    record_call(state, "ShipStatistic");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const int kind = arg_int(av[2]);
+    const bool is_player = arg_dword(av[1]) == state.player_ship;
+    std::int32_t* field = nullptr;
+    switch (kind) {
+    case 0: field = &ship->total_ship_kill_count; break;
+    case 1: field = &ship->pirate_kill_count; break;
+    case 2: field = &ship->dominator_kill_count; break;
+    case 3: field = &ship->liberated_system_count; break;
+    case 4: field = &ship->civilian_kill_count; break;
+    case 5: field = &ship->military_kill_count; break;
+    case 6: field = &ship->ranger_kill_count; break;
+    case 7:
+      if (is_player) {
+        field = &state.black_hole_kill_count;
+      }
+      break;
+    case 8:
+      if (is_player) {
+        field = &state.hyperspace_kill_count;
+      }
+      break;
+    case 9: field = &ship->trade_loss_balance; break;
+    case 10:
+      av[0] = Value::from_dword(ship->home_planet);
+      if (argument_count(av) > 2) {
+        ship->home_planet = arg_dword(av[3]);
+      }
+      return;
+    case 11: field = &ship->creation_turn; break;
+    case 12: return;  // CalculateMass is not modelled
+    case 13: field = &ship->contraband_profit; break;
+    default: throw ScriptError("Error.Script ShipStatistic");
+    }
+    if (field != nullptr) {
+      av[0] = Value::from_int(*field);
+      if (argument_count(av) > 2) {
+        *field = arg_int(av[3]);
+      }
+    }
+  });
+
+  // SF_StarBattle(star): TStar.Status.Battle, 0 for a nil star.
+  registry.add("StarBattle", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarBattle");
+    record_call(state, "StarBattle");
+    av[0] = Value::from_int(0);
+    const StarInfo* star = resolve_star(state, av[1]);
+    if (star != nullptr) {
+      av[0] = Value::from_int(star->battle);
+    }
+  });
+
+  // SF_AutoBattle(ship): stores PendingPlayerFollowTarget; the engine's follow
+  // targeting is not modelled.
+  registry.add("AutoBattle", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "AutoBattle");
+    record_call(state, "AutoBattle");
+    state.pending_player_follow_target = arg_dword(av[1]);
+  });
+
+  // SF_EndGame([reason]): records the end reason and the screen to open.  The
+  // score/about screens and RequestClose are not modelled.
+  registry.add("EndGame", [&state](BuiltinArgumentList& av) {
+    record_call(state, "EndGame");
+    if (argument_count(av) > 0) {
+      state.game_end_reason = arg_int(av[1]);
+      state.requested_screen = k_screen_game_end;
+    } else {
+      state.about_return_to_scores = true;
+      state.requested_screen = k_screen_about;
+    }
+  });
+
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is
   // round-half-to-even, so std::nearbyint matches it.  A hull without weight
   // data reports no damage.

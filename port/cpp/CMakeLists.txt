@@ -473,6 +473,11 @@ if(VITA)
   target_include_directories(srhd_vita_slice PRIVATE include)
   target_compile_features(srhd_vita_slice PRIVATE cxx_std_17)
   target_compile_options(srhd_vita_slice PRIVATE -Wall -Wextra -Wpedantic -fexceptions)
+  # Align the load segments to 64 KiB: vita-elf-create appends SCE module data to
+  # the end of the read/execute segment, and with 4 KiB pages the next read/write
+  # segment can land within that data once the binary grows, which it reports as
+  # "segment 1 overlaps".
+  target_link_options(srhd_vita_slice PRIVATE -Wl,-z,max-page-size=0x10000)
   target_link_libraries(srhd_vita_slice PRIVATE
     srhd_assets
     srhd_game_script_host
