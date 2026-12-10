@@ -81,6 +81,9 @@ RANK_MARKER = "running rank and pirate status"
 RANK_SUMMARY = (
     "rank pirate: rank 0 next 100 ptype 2 onside 1 clan 1 prison 0 win 3"
 )
+# D38 gave the slice the hole cluster.
+HOLE_MARKER = "running holes"
+HOLE_SUMMARY = "holes: count 1 touching 1 x 1065 turn 10 map arc"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -122,6 +125,8 @@ EXPECTED_HEAD = [
     DISTANCE_SUMMARY,
     RANK_MARKER,
     RANK_SUMMARY,
+    HOLE_MARKER,
+    HOLE_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

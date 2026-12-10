@@ -3847,6 +3847,52 @@ void test_rank_and_pirate_status() {
   check_equal(program.variable("pw1").as_int(), 3, "PirateWin writes the type");
 }
 
+// D38 holes: create, count, index and per-field access.
+void test_holes() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t s1 = state.AddStar(u"HoleA", 0, 0);
+  const std::uint32_t s2 = state.AddStar(u"HoleB", 100, 0);
+  state.turn = 7;
+
+  Program program = make_program(
+      "h = HoleCreate2(s1, s2, 'map1');\n"
+      "n = GalaxyHoles();\n"
+      "h0 = GalaxyHoles(0);\n"
+      "cnt = StarHoles(s1);\n"
+      "hs = StarHoles(s1, 0);\n"
+      "a1 = HoleStar1(h);\n"
+      "a2 = HoleStar2(h);\n"
+      "x1 = HoleX1(h);\n"
+      "x2 = HoleX2(h);\n"
+      "y1 = HoleY1(h);\n"
+      "t = HoleTurnCreate(h);\n"
+      "m = HoleMap(h);\n"
+      "HoleMap(h, 'map2');\n"
+      "m2 = HoleMap(h);\n",
+      state);
+  declare(program, {"h", "n", "h0", "cnt", "hs", "a1", "a2", "x1", "x2", "y1",
+                    "t", "m", "m2"});
+  program.variables()["s1"] = Value::from_dword(s1);
+  program.variables()["s2"] = Value::from_dword(s2);
+  program.run();
+
+  const std::uint32_t hole = program.variable("h").as_dword();
+  check_equal(program.variable("n").as_int(), 1, "GalaxyHoles counts the hole");
+  check_equal(program.variable("h0").as_dword(), hole,
+              "GalaxyHoles(0) returns the hole handle");
+  check_equal(program.variable("cnt").as_int(), 1, "StarHoles counts one hole");
+  check_equal(program.variable("hs").as_dword(), hole,
+              "StarHoles(star, 0) returns the hole");
+  check_equal(program.variable("a1").as_dword(), s1, "HoleStar1 is the entry star");
+  check_equal(program.variable("a2").as_dword(), s2, "HoleStar2 is the exit star");
+  check_equal(program.variable("x1").as_int(), program.variable("x2").as_int(),
+              "both endpoints use the same RandomState, so X1 equals X2");
+  check_equal(program.variable("t").as_int(), 7, "HoleTurnCreate is the creation turn");
+  check_text(program.variable("m").as_string(), "map1", "HoleMap reads the arcade map");
+  check_text(program.variable("m2").as_string(), "map2", "HoleMap writes the arcade map");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4149,6 +4195,7 @@ int main() {
   test_galaxy_planet_queries();
   test_space_distances();
   test_rank_and_pirate_status();
+  test_holes();
   test_array_builtins();
 
   if (failures != 0) {

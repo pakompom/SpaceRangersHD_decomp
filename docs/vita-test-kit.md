@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 020 038 B | `5701efd0f45e846f0abf3e0a03f89b57db38f14a313e494de7bf057e96a92d49` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 025 262 B | `f7b747966e212ad37c54facebf6cc278f3ed8b701a7976727cdf08f59265394d` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -71,6 +71,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    space distances: ship 50 planet 100 stars 2500
    running rank and pirate status
    rank pirate: rank 0 next 100 ptype 2 onside 1 clan 1 prison 0 win 3
+   running holes
+   holes: count 1 touching 1 x 1065 turn 10 map arc
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

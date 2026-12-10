@@ -1015,6 +1015,37 @@ int main() {
                ranks.variable("win").as_int());
   }
 
+  // D38: holes.  HoleCreate2 seeds both endpoints from the unchanged
+  // Galaxy.RandomState, so the positions match the original and both ends share
+  // them.
+  log_message("running holes");
+  {
+    srhd::game::script_fun::ScriptFunState holes_state;
+    const std::uint32_t s1 = holes_state.AddStar(u"HoleA", 0, 0);
+    const std::uint32_t s2 = holes_state.AddStar(u"HoleB", 100, 0);
+    holes_state.turn = 10;
+    const auto holes_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(holes_state);
+    srhd::script::Program holes(
+        "h = HoleCreate2(s1, s2, 'arc');\n"
+        "n = GalaxyHoles();\n"
+        "cnt = StarHoles(s1);\n"
+        "x = HoleX1(h);\n"
+        "t = HoleTurnCreate(h);\n"
+        "m = HoleMap(h);\n",
+        holes_builtins);
+    for (const char* name : {"h", "n", "cnt", "x", "t", "m", "s1", "s2"}) {
+      holes.variables()[name] = srhd::script::Value{};
+    }
+    holes.variables()["s1"] = srhd::script::Value::from_dword(s1);
+    holes.variables()["s2"] = srhd::script::Value::from_dword(s2);
+    holes.run();
+    log_printf("holes: count %d touching %d x %d turn %d map %s",
+               holes.variable("n").as_int(), holes.variable("cnt").as_int(),
+               holes.variable("x").as_int(), holes.variable("t").as_int(),
+               holes.variable("m").as_string().c_str());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

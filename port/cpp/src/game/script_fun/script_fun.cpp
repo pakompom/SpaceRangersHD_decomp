@@ -186,6 +186,9 @@ std::u16string object_full_name(const ScriptFunState& state,
     const ScriptItemInfo* item = state.ItemFor(handle);
     return item == nullptr ? u"NameError" : item->name;
   }
+  if (info->kind == ScriptObjectKind::kHole) {
+    return u"NameError";
+  }
   return info->name;
 }
 
@@ -196,6 +199,9 @@ std::u16string object_short_name(const ScriptFunState& state,
   const std::uint32_t handle = arg_dword(object);
   const ScriptObject* info = state.ObjectAt(handle);
   if (info == nullptr) {
+    return u"NameError";
+  }
+  if (info->kind == ScriptObjectKind::kHole) {
     return u"NameError";
   }
   return info->short_name.empty() ? info->name : info->short_name;
@@ -2254,6 +2260,45 @@ const StarInfo* ScriptFunState::StarFor(std::uint32_t handle) const {
              : nullptr;
 }
 
+std::uint32_t ScriptFunState::AddHole(std::uint32_t star1, std::uint32_t star2) {
+  HoleInfo hole;
+  hole.id = static_cast<std::uint32_t>(holes.size()) + 1;
+  hole.star1 = star1;
+  hole.star2 = star2;
+  holes.push_back(hole);
+  holes.back().handle = RegisterObject(ScriptObjectKind::kHole,
+                                       holes.back().id, std::u16string{});
+  return holes.back().handle;
+}
+
+HoleInfo* ScriptFunState::FindHole(std::uint32_t id) {
+  if (id == 0 || id > holes.size()) {
+    return nullptr;
+  }
+  return &holes[id - 1];
+}
+
+const HoleInfo* ScriptFunState::FindHole(std::uint32_t id) const {
+  if (id == 0 || id > holes.size()) {
+    return nullptr;
+  }
+  return &holes[id - 1];
+}
+
+HoleInfo* ScriptFunState::HoleFor(std::uint32_t handle) {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kHole
+             ? FindHole(object->id)
+             : nullptr;
+}
+
+const HoleInfo* ScriptFunState::HoleFor(std::uint32_t handle) const {
+  const ScriptObject* object = ObjectAt(handle);
+  return object != nullptr && object->kind == ScriptObjectKind::kHole
+             ? FindHole(object->id)
+             : nullptr;
+}
+
 ScriptItemInfo* ScriptFunState::ItemFor(std::uint32_t handle) {
   const ScriptObject* object = ObjectAt(handle);
   return object != nullptr && object->kind == ScriptObjectKind::kItem
@@ -3485,6 +3530,166 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
         state.pirate_win_turn = state.current_turn;
         state.pirate_win_type = kind;
       }
+    }
+  });
+
+  // D38 holes.  TGalaxy.Holes is a creation-order list; each hole keeps two star
+  // handles (0 = nil) and two in-system positions.  HoleCreate2 seeds both
+  // positions from the unchanged Galaxy.RandomState, so the four draws reuse one
+  // value and both positions come out equal, exactly like the original.
+
+  // SF_GalaxyHoles([index]): the hole count, or the handle at the index.
+  registry.add("GalaxyHoles", [&state](BuiltinArgumentList& av) {
+    record_call(state, "GalaxyHoles");
+    if (argument_count(av) == 0) {
+      av[0] = Value::from_int(static_cast<int>(state.holes.size()));
+      return;
+    }
+    av[0] = Value::from_dword(0);
+    const int index = arg_int(av[1]);
+    if (index >= 0 && static_cast<std::size_t>(index) < state.holes.size()) {
+      av[0] =
+          Value::from_dword(state.holes[static_cast<std::size_t>(index)].handle);
+    }
+  });
+
+  // SF_HoleCreate2(star1, star2[, arcade_map]): a normal hole at CreatedTurn.
+  registry.add("HoleCreate2", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "HoleCreate2");
+    record_call(state, "HoleCreate2");
+    const std::uint32_t handle = state.AddHole(arg_dword(av[1]), arg_dword(av[2]));
+    HoleInfo* hole = state.HoleFor(handle);
+    const std::uint32_t seed = static_cast<std::uint32_t>(state.random_state);
+    const float angle1 = static_cast<float>(space::heading_degrees_to_radians(
+        seeded_int_range(0, 359, seed)));
+    const float radius1 = static_cast<float>(seeded_int_range(1000, 2000, seed));
+    hole->position1_x =
+        static_cast<float>(std::sin(static_cast<double>(angle1)) * radius1);
+    hole->position1_y =
+        static_cast<float>(std::cos(static_cast<double>(angle1)) * -radius1);
+    const float angle2 = static_cast<float>(space::heading_degrees_to_radians(
+        seeded_int_range(0, 359, seed)));
+    const float radius2 = static_cast<float>(seeded_int_range(1000, 2000, seed));
+    hole->position2_x =
+        static_cast<float>(std::sin(static_cast<double>(angle2)) * radius2);
+    hole->position2_y =
+        static_cast<float>(std::cos(static_cast<double>(angle2)) * -radius2);
+    hole->created_turn = state.turn;
+    hole->hole_type = 1;
+    if (argument_count(av) > 2) {
+      hole->arcade_map_name = ToUtf16(arg_text(av[3]));
+    }
+    av[0] = Value::from_dword(handle);
+  });
+
+  // SF_StarHoles(star[, index]): the count of holes touching a star, or the hole
+  // handle at the zero-based index.
+  registry.add("StarHoles", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarHoles");
+    record_call(state, "StarHoles");
+    av[0] = Value::from_dword(0);
+    const std::uint32_t star = arg_dword(av[1]);
+    const bool want_index = argument_count(av) > 1;
+    const int wanted = want_index ? arg_int(av[2]) : -1;
+    int found = -1;
+    for (const HoleInfo& hole : state.holes) {
+      if (hole.star1 == star || hole.star2 == star) {
+        ++found;
+        if (found == wanted) {
+          av[0] = Value::from_dword(hole.handle);
+          return;
+        }
+      }
+    }
+    if (!want_index) {
+      av[0] = Value::from_int(found + 1);
+    }
+  });
+
+  // SF_HoleStar1/HoleStar2(hole[, star]): the endpoint star handles.
+  registry.add("HoleStar1", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "HoleStar1");
+    record_call(state, "HoleStar1");
+    av[0] = Value::from_dword(0);
+    HoleInfo* hole = state.HoleFor(arg_dword(av[1]));
+    if (hole == nullptr) {
+      return;
+    }
+    av[0] = Value::from_dword(hole->star1);
+    if (argument_count(av) > 1) {
+      hole->star1 = arg_dword(av[2]);
+    }
+  });
+
+  registry.add("HoleStar2", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "HoleStar2");
+    record_call(state, "HoleStar2");
+    av[0] = Value::from_dword(0);
+    HoleInfo* hole = state.HoleFor(arg_dword(av[1]));
+    if (hole == nullptr) {
+      return;
+    }
+    av[0] = Value::from_dword(hole->star2);
+    if (argument_count(av) > 1) {
+      hole->star2 = arg_dword(av[2]);
+    }
+  });
+
+  // SF_HoleX1/HoleY1/HoleX2/HoleY2(hole[, value]): the rounded in-system point.
+  const auto hole_coordinate = [&state](BuiltinArgumentList& av,
+                                        const std::string& name, float HoleInfo::*x) {
+    require_min_argc(argument_count(av), 1, name.c_str());
+    record_call(state, name);
+    av[0] = Value::from_int(0);
+    HoleInfo* hole = state.HoleFor(arg_dword(av[1]));
+    if (hole == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(delphi_round(hole->*x));
+    if (argument_count(av) > 1) {
+      hole->*x = static_cast<float>(arg_int(av[2]));
+    }
+  };
+  registry.add("HoleX1", [hole_coordinate](BuiltinArgumentList& av) {
+    hole_coordinate(av, "HoleX1", &HoleInfo::position1_x);
+  });
+  registry.add("HoleY1", [hole_coordinate](BuiltinArgumentList& av) {
+    hole_coordinate(av, "HoleY1", &HoleInfo::position1_y);
+  });
+  registry.add("HoleX2", [hole_coordinate](BuiltinArgumentList& av) {
+    hole_coordinate(av, "HoleX2", &HoleInfo::position2_x);
+  });
+  registry.add("HoleY2", [hole_coordinate](BuiltinArgumentList& av) {
+    hole_coordinate(av, "HoleY2", &HoleInfo::position2_y);
+  });
+
+  // SF_HoleTurnCreate(hole[, turn]): the creation turn.
+  registry.add("HoleTurnCreate", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "HoleTurnCreate");
+    record_call(state, "HoleTurnCreate");
+    av[0] = Value::from_int(0);
+    HoleInfo* hole = state.HoleFor(arg_dword(av[1]));
+    if (hole == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(hole->created_turn);
+    if (argument_count(av) > 1) {
+      hole->created_turn = arg_int(av[2]);
+    }
+  });
+
+  // SF_HoleMap(hole[, name]): the arcade map name, empty for a nil hole.
+  registry.add("HoleMap", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "HoleMap");
+    record_call(state, "HoleMap");
+    av[0] = Value::from_string(std::string{});
+    HoleInfo* hole = state.HoleFor(arg_dword(av[1]));
+    if (hole == nullptr) {
+      return;
+    }
+    av[0] = Value::from_string(ToUtf8(hole->arcade_map_name));
+    if (argument_count(av) > 1) {
+      hole->arcade_map_name = ToUtf16(arg_text(av[2]));
     }
   });
 

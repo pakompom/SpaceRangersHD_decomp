@@ -71,6 +71,7 @@ enum class ScriptObjectKind {
   kShip,
   kItem,          // TScriptItem: the quest-engine binding of an item
   kPhysicalItem,  // TItem: what the Create* bindings of D24 hand back
+  kHole,          // THole: the tunneling points of D38
 };
 
 struct ScriptObject {
@@ -557,6 +558,24 @@ struct StarInfo {
   std::uint32_t random_state = 0;    // TStar.RandomState
 };
 
+// THole (source/game/aGalaxy.pas:576), the tunneling points of D38.  The two
+// stars are script handles (0 = nil), matching the TStar pointers the original
+// compares.  Positions are in-system points (Single in the original), and
+// HoleCreate2 seeds both from the same Galaxy.RandomState value.
+struct HoleInfo {
+  std::uint32_t id = 0;        // 1-based
+  std::uint32_t handle = 0;    // ScriptFunState::objects index + 1 (kHole)
+  std::uint32_t star1 = 0;     // TStar handle, 0 = nil
+  std::uint32_t star2 = 0;
+  float position1_x = 0.0f;    // TPointF Position1
+  float position1_y = 0.0f;
+  float position2_x = 0.0f;    // TPointF Position2
+  float position2_y = 0.0f;
+  std::int32_t created_turn = 0;  // TGalaxy.CurrentTurn when created
+  std::int32_t hole_type = 1;     // 1 normal, 2 Blazer, 4 Keller
+  std::u16string arcade_map_name; // THole.ArcadeMapName
+};
+
 // Ether (player bubble) record.  Mirrors the TMessagePlayer subset that
 // SF_Ether/SF_EtherState/SF_EtherIdDelete read and write.
 struct EtherEntry {
@@ -597,6 +616,8 @@ class ScriptFunState {
   std::vector<ShipInfo> ships;          // id = index + 1, 0 = nil
   std::vector<PlanetInfo> planets;      // id = index + 1, 0 = nil
   std::vector<StarInfo> stars;          // id = index + 1, 0 = nil (D21)
+  // D38: TGalaxy.Holes, in creation order; id = index + 1, handle = objects + 1.
+  std::vector<HoleInfo> holes;
   // D22 object model: one record per star/planet/ship/item, in creation
   // order.  Script handles are indices into this vector (handle = index + 1),
   // which is what makes SF_Name/SF_ShortName/SF_SetName/Dialog able to tell a
@@ -773,6 +794,12 @@ class ScriptFunState {
   PlanetInfo* FindPlanet(std::uint32_t id);
   const StarInfo* FindStar(std::uint32_t id) const;
   StarInfo* FindStar(std::uint32_t id);
+  // D38: adds a hole (star1/star2 are star handles, 0 = nil); returns its handle.
+  std::uint32_t AddHole(std::uint32_t star1, std::uint32_t star2);
+  HoleInfo* HoleFor(std::uint32_t handle);
+  const HoleInfo* HoleFor(std::uint32_t handle) const;
+  HoleInfo* FindHole(std::uint32_t id);
+  const HoleInfo* FindHole(std::uint32_t id) const;
   // `ship` is a script handle; group_ships stores handles too.
   void SetGroupShip(std::int32_t group, std::uint32_t ship);
   void Tip(std::size_t index, bool shown);
