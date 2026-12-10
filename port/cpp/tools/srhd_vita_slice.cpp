@@ -751,6 +751,7 @@ int main() {
     if (equipment_config.has_value()) {
       shop_state.equipment = *equipment_config;
     }
+    shop_state.weapon_templates = weapon_infos;
     const std::uint32_t shop_star = shop_state.AddStar(u"ShopStar", 10, 20);
     const std::uint32_t shop_planet = shop_state.AddPlanet(u"ShopPlanet");
     srhd::game::script_fun::PlanetInfo* shop_info =
@@ -771,6 +772,7 @@ int main() {
     const std::uint32_t shop_buyer = shop_state.AddShip(u"ShopBuyer");
     srhd::game::script_fun::ShipInfo* shop_buyer_info =
         shop_state.ShipFor(shop_buyer);
+    shop_buyer_info->slot_counts = shop_state.equipment.k_default_hull_slot_counts;
     shop_buyer_info->money = 1000000;
     const int bought =
         shop_state.buy_equipment_at_planet(*shop_buyer_info, *shop_info);

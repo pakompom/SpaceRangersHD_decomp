@@ -2719,10 +2719,6 @@ void ScriptFunState::generate_equipment_shop(PlanetInfo& planet) {
       {k_item_type_def_generator, 7, 1, 2, equipment.def_generator_base_size,
        false},
   };
-  const int low_factor = static_cast<int>(
-      std::lround(equipment.k_size_factors[4]));
-  const int high_factor = static_cast<int>(
-      std::lround(equipment.k_size_factors[0]));
   for (const KindSpec& kind : kinds) {
     if (kind.base_size <= 0) {
       continue;
@@ -2731,7 +2727,10 @@ void ScriptFunState::generate_equipment_shop(PlanetInfo& planet) {
                                             planet.random_state);
     for (int i = 0; i < count; ++i) {
       int weight = next_random_int_range(
-          kind.base_size * low_factor, kind.base_size * high_factor,
+          static_cast<int>(std::lround(kind.base_size *
+                                       equipment.k_size_factors[4])),
+          static_cast<int>(std::lround(kind.base_size *
+                                       equipment.k_size_factors[0])),
           planet.random_state);
       if (weight < 1) {
         weight = 1;
@@ -2784,6 +2783,47 @@ void ScriptFunState::generate_equipment_shop(PlanetInfo& planet) {
       planet.equipment_shop.push_back(handle);
     }
   }
+  // C8d: weapons from the free templates, sized/levelled/priced like the source.
+  const int weapon_count = static_cast<int>(weapon_templates.size());
+  if (weapon_count > 0) {
+    int invention = planet.invention_levels[7];
+    if (invention < 1) {
+      invention = 1;
+    }
+    const int count = next_random_int_range(2, std::max(2, invention + 2),
+                                            planet.random_state);
+    for (int i = 0; i < count; ++i) {
+      const int slot = next_random_int_range(0, weapon_count - 1,
+                                             planet.random_state);
+      const srhd::game::config::WeaponInfoTemplate& info =
+          weapon_templates[static_cast<std::size_t>(slot)];
+      if (info.availability != srhd::game::config::k_availability_free ||
+          info.average_size <= 0) {
+        continue;
+      }
+      int weight = next_random_int_range(
+          static_cast<int>(std::lround(info.average_size * 0.5)),
+          static_cast<int>(std::lround(info.average_size * 2.0)),
+          planet.random_state);
+      if (weight < 1) {
+        weight = 1;
+      }
+      const int level = next_random_int_range(1, invention, planet.random_state);
+      const std::uint32_t handle = AddItemObject(
+          ScriptItemClass::kWeapon,
+          static_cast<std::uint32_t>(
+              srhd::game::config::k_weapon_info_first_item_type + slot));
+      if (ScriptItemObject* item = ItemObjectFor(handle)) {
+        item->weight = weight;
+        item->level = level;
+        item->owner = planet.owner;
+        item->cost = srhd::game::economy::weapon_generated_cost(
+            weight, level, info.average_size, info.cost_factor,
+            static_cast<int>(planet.owner));
+      }
+      planet.equipment_shop.push_back(handle);
+    }
+  }
 }
 
 int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
@@ -2797,31 +2837,42 @@ int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
           planet.equipment_shop.begin() + static_cast<std::ptrdiff_t>(index));
       continue;
     }
+    const bool weapon =
+        item->item_type >= static_cast<std::uint32_t>(
+                               srhd::game::config::k_weapon_info_first_item_type) &&
+        item->item_type < static_cast<std::uint32_t>(
+                              srhd::game::config::k_weapon_info_first_item_type) +
+                              srhd::game::config::k_weapon_info_count;
     int slot = -1;
-    switch (static_cast<std::int32_t>(item->item_type)) {
-      case k_item_type_fuel_tanks: slot = 0; break;
-      case k_item_type_engine: slot = 1; break;
-      case k_item_type_radar: slot = 2; break;
-      case k_item_type_scaner: slot = 3; break;
-      case k_item_type_repair_robot: slot = 4; break;
-      case k_item_type_cargo_hook: slot = 5; break;
-      case k_item_type_def_generator: slot = 6; break;
-      default: slot = -1; break;
+    if (weapon) {
+      slot = 7;
+    } else {
+      switch (static_cast<std::int32_t>(item->item_type)) {
+        case k_item_type_fuel_tanks: slot = 0; break;
+        case k_item_type_engine: slot = 1; break;
+        case k_item_type_radar: slot = 2; break;
+        case k_item_type_scaner: slot = 3; break;
+        case k_item_type_repair_robot: slot = 4; break;
+        case k_item_type_cargo_hook: slot = 5; break;
+        case k_item_type_def_generator: slot = 6; break;
+        default: slot = -1; break;
+      }
     }
     if (slot < 0) {
       ++index;
       continue;
     }
-    bool occupied = false;
+    int equipped_in_slot = 0;
     for (const std::uint32_t owned : ship.inventory) {
       const ScriptItemObject* equipped = ItemObjectFor(owned);
       if (equipped != nullptr && equipped->equipped_flag &&
           equipped->assigned_slot == slot) {
-        occupied = true;
-        break;
+        ++equipped_in_slot;
       }
     }
-    if (occupied || ship.money < item->cost) {
+    const int capacity = weapon ? ship.slot_counts[7] : 1;
+    if (capacity <= 0 || equipped_in_slot >= capacity ||
+        ship.money < item->cost) {
       ++index;
       continue;
     }

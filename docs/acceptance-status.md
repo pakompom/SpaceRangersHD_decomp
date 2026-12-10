@@ -87,6 +87,7 @@
 | C8a (сток магазина планеты) | выполнено | `docs/c8a-planet-shop-status.md`, `script_fun_tests`, Vita3K-прогон |
 | C8b (покупка оборудования) | выполнено (упрощённо) | `docs/c8b-buy-equipment-status.md`, `script_fun_tests`, Vita3K-прогон |
 | C8c (ремонт-робот/крюк/деф) | выполнено | `docs/c8c-shop-extra-status.md`, `economy_tests`, `script_fun_tests`, Vita3K-прогон |
+| C8d (оружие) | выполнено | `docs/c8d-weapons-status.md`, `economy_tests`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

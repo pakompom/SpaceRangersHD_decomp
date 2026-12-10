@@ -408,7 +408,9 @@ C8a (сток магазина планеты) —
 C8b (покупка оборудования) —
 [`docs/c8b-buy-equipment-status.md`](c8b-buy-equipment-status.md),
 C8c (ремонт-робот/крюк/деф) —
-[`docs/c8c-shop-extra-status.md`](c8c-shop-extra-status.md):
+[`docs/c8c-shop-extra-status.md`](c8c-shop-extra-status.md),
+C8d (оружие) —
+[`docs/c8d-weapons-status.md`](c8d-weapons-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

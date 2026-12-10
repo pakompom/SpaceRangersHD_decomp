@@ -56,6 +56,8 @@ struct WeaponInfoTemplate {
   std::int32_t availability = k_availability_free;
   std::int32_t max_damage = 0;     // Info.MaxDamage, the improvement base.
   std::int32_t average_range = 0;  // Info.AverageRange, from AverageRadius.
+  std::int32_t average_size = 0;   // Info.AverageSize, the generated weight base.
+  double cost_factor = 0.0;        // Info.CostFactor, from kCost.
   // Info.ShotCount: one except in the chain/missile/rocket band, which takes
   // the digit run of the ShotType parameter.
   std::int32_t shot_count = 1;

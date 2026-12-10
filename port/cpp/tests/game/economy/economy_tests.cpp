@@ -112,6 +112,8 @@ void test_equipment_costs() {
         "cargo hook cost");
   check(srhd::game::economy::def_generator_generated_cost(40, 1, 40, 0) == 460,
         "def generator cost");
+  check(srhd::game::economy::weapon_generated_cost(40, 1, 40, 1.0, 0) == 230,
+        "weapon cost");
 }
 
 void test_faction_control() {

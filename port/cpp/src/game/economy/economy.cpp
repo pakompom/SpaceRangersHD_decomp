@@ -149,6 +149,19 @@ std::int32_t def_generator_generated_cost(int weight, int level, int base_size,
   return engine_generated_cost(weight, level, base_size, owner);
 }
 
+std::int32_t weapon_generated_cost(int weight, int level, int average_size,
+                                   double cost_factor, int owner) {
+  if (weight <= 0 || average_size <= 0) {
+    return 0;
+  }
+  const double level_cost =
+      remap_clamped(level, 1.0, 8.0, 1.0, 4.0) * cost_factor;
+  return round_and_truncate_to_tens(
+      remap_clamped(static_cast<double>(average_size) / weight, 0.5, 2.0, 1.0,
+                    2.0) *
+      level_cost * 250.0 * owner_fuel_price_factor(owner));
+}
+
 std::int32_t faction_control_percent(int held, int total) {
   if (total <= 0) {
     return 0;

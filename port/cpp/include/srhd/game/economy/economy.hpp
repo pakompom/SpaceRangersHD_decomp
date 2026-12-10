@@ -56,6 +56,8 @@ std::int32_t cargo_hook_generated_cost(int weight, int level, int base_size,
                                        int owner);
 std::int32_t def_generator_generated_cost(int weight, int level, int base_size,
                                           int owner);
+std::int32_t weapon_generated_cost(int weight, int level, int average_size,
+                                   double cost_factor, int owner);
 
 // The four Buy* budgets (aPlanet.pas:3742-3852).  Each advances `seed` exactly as
 // the original's NextRandomUnitFloat/NextRandomIntRange calls do, in order.

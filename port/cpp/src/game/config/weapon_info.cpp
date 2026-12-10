@@ -28,6 +28,36 @@ std::int32_t extract_digits(std::string_view text) noexcept {
   return static_cast<std::int32_t>(value);
 }
 
+// ExtractDecimalToSingleW of source/core/EC_Str.pas:565.
+double extract_decimal(std::string_view text) {
+  std::size_t index = 0;
+  double value = 0.0;
+  for (; index < text.size(); ++index) {
+    const char character = text[index];
+    if (character >= '0' && character <= '9') {
+      value = value * 10.0 + (character - '0');
+    } else if (character == '.' || character == ',') {
+      ++index;
+      break;
+    }
+  }
+  double divisor = 10.0;
+  for (; index < text.size(); ++index) {
+    const char character = text[index];
+    if (character >= '0' && character <= '9') {
+      value += (character - '0') / divisor;
+      divisor *= 10.0;
+    }
+  }
+  for (const char character : text) {
+    if (character == '-') {
+      value = -value;
+      break;
+    }
+  }
+  return value;
+}
+
 // SysUtils.StrToInt, which raises rather than answering zero.  The shipped
 // configuration always carries the four parameters below, so the throw is a
 // malformed-configuration guard rather than a data path.
@@ -141,6 +171,11 @@ std::vector<WeaponInfoTemplate> load_weapon_templates(
     if (!average_radius.empty()) {
       info.average_range = parse_int(average_radius, "AverageRadius");
     }
+    const std::string average_size = block->get_param_or("AverageSize", "");
+    if (!average_size.empty()) {
+      info.average_size = parse_int(average_size, "AverageSize");
+    }
+    info.cost_factor = extract_decimal(block->get_param_or("kCost", "0"));
     result[slot] = std::move(info);
   }
 
