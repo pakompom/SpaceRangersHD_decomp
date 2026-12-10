@@ -11,6 +11,7 @@
 namespace {
 
 using srhd::game::config::EquipmentBonusKind;
+using srhd::game::config::item_type_in_selection;
 using srhd::game::config::kEquipmentBonusNames;
 using srhd::game::config::load_micro_module_templates;
 using srhd::game::config::localized_color_text;
@@ -266,6 +267,97 @@ void test_micro_module_bonus_text() {
         "the ExText path expands <Player> too");
 }
 
+// D30: the Owner/Equipments/Ruins/Cost/Size/BlockMM/BlockImp fields the
+// equipment bindings read.  The Items.Weapon.Stats block lets the WEnergy token
+// expand against the weapon damage classes.
+ConfigTree make_equipment_language() {
+  ConfigTree tree;
+  tree.parse_text(
+      "Items {\n"
+      "  Weapon {\n"
+      "    Stats {\n"
+      "      1~ {\n"
+      "        DamageSet = Energy\n"
+      "        MaxDamage = 015\n"
+      "        AverageRadius = 0300\n"
+      "      }\n"
+      "      2~ {\n"
+      "        DamageSet = Splinter\n"
+      "      }\n"
+      "      3~ {\n"
+      "        DamageSet = Missile\n"
+      "      }\n"
+      "    }\n"
+      "  }\n"
+      "}\n"
+      "MicroModuls {\n"
+      "  1~ {\n"
+      "    Name = EnergyMod\n"
+      "    Equipments = W01, WEnergy\n"
+      "    Owner = Maloc, People\n"
+      "    Ruins = Any\n"
+      "    Cost = 150\n"
+      "    Size = 120\n"
+      "    BlockMM = 1\n"
+      "    OnPlanets = 1\n"
+      "    CustomFaction = Pirates\n"
+      "  }\n"
+      "  2~ {\n"
+      "    Name = HullMod\n"
+      "    Special = 1\n"
+      "    Equipments = Hull\n"
+      "    Owner = Any\n"
+      "    Ruins = RC, SB\n"
+      "  }\n"
+      "}\n");
+  return tree;
+}
+
+void test_d30_equipment_fields() {
+  const std::vector<MicroModuleTemplate> templates =
+      load_micro_module_templates(make_equipment_language());
+  if (templates.size() != 2) {
+    check(false, "the equipment fixture has two blocks");
+    return;
+  }
+  const MicroModuleTemplate& energy = templates[0];
+  check(energy.name == "EnergyMod", "block 1 sorts first");
+  check(energy.cost_percent == 150, "Cost is read");
+  check(energy.size_percent == 120, "Size is read");
+  check(energy.blocks_micro_module_slot, "BlockMM = 1 blocks the module slot");
+  check(!energy.blocks_special_slot, "an absent BlockImp does not block it");
+  check(energy.on_planets, "OnPlanets = 1 is read");
+  check(energy.custom_faction == "Pirates", "CustomFaction is read");
+  check(energy.allowed_hull_owner_mask == 0x25u,
+        "Owner Maloc, People sets bits 0 and 2, and a missing NonKling adds bit 5");
+  check(energy.allowed_dominator_series_mask == 0x07u,
+        "an Owner list without a series accepts them all");
+  check(energy.allowed_custom_hull_factions.empty(),
+        "a fully consumed Owner leaves no custom faction");
+  check(energy.offer_station_types == 0x3FC0u,
+        "Ruins = Any sets the eight station bits 6..13");
+  check(energy.offer_station_names == "<Any>", "OfferStationNames wraps Any");
+  check(item_type_in_selection(energy.allowed_item_types, 50),
+        "the explicit W01 token selects t_Weapon1");
+  check(!item_type_in_selection(energy.allowed_item_types, 51),
+        "WEnergy does not select the splinter W02");
+  check(energy.allowed_custom_weapon_types == "<WEnergy>",
+        "the WEnergy token survives into AllowedCustomWeaponTypes");
+
+  const MicroModuleTemplate& hull = templates[1];
+  check(hull.special_only, "block 2 is special");
+  check(item_type_in_selection(hull.allowed_item_types, 42),
+        "Equipments = Hull selects t_Hull only");
+  check(!item_type_in_selection(hull.allowed_item_types, 50),
+        "Equipments = Hull does not select a weapon");
+  check(hull.allowed_hull_owner_mask == 0x9Fu,
+        "Owner = Any on a special block accepts the four races and pirates");
+  check(hull.offer_station_types == 0x0240u,
+        "Ruins = RC, SB sets the station bits 6 and 9");
+  check(hull.offer_station_names == "<RC>,<SB>",
+        "OfferStationNames keeps the two tokens");
+}
+
 void test_bonus_names() {
   check(kEquipmentBonusNames.size() == 43, "EquipmentBonusNames has 43 rows");
   check(kEquipmentBonusNames[bonus_index(EquipmentBonusKind::kHull)] ==
@@ -386,6 +478,7 @@ int main() {
   test_micro_module_text_color_tag();
   test_micro_module_bonus_text();
   test_bonus_names();
+  test_d30_equipment_fields();
   test_real_language_dat();
 
   if (failures == 0) {

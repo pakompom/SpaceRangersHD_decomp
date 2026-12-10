@@ -303,7 +303,11 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 `ShipGetBad`, `ShipSetBad`, `ShipSpeed`, `ShipOwner`, `GetOwner`, `PlanetOwner`,
 `PlanetRace`, `StarOwner`, `NoComeKlingToStar`, `StarPlanets`, `GalaxyTechLevel`,
 `GotoGov`) —
-[`docs/d29-galaxy-accessors-status.md`](d29-galaxy-accessors-status.md):
+[`docs/d29-galaxy-accessors-status.md`](d29-galaxy-accessors-status.md),
+модель `TEquipment` и биндинги специальных модулей (`ShipSpecialBonuses`,
+`CreateEquipmentWithSpecial`, `SpecialToEquipment`, `ModuleToEquipment`,
+`ItemImprovement`) —
+[`docs/d30-equipment-status.md`](d30-equipment-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

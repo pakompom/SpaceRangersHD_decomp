@@ -564,6 +564,38 @@ double next_random_float_range(double low, double high, std::uint32_t& seed) {
   return seeded_int_range(from, to, seed) / k_resolution;
 }
 
+// SeededRandomUnitFloat of source/core/aMyFunction.pas:162.
+double seeded_random_unit_float(std::uint32_t seed) {
+  return seeded_int_range(1, 1000, seed) / 1000.0;
+}
+
+// SeededRandomFloatRange of aMyFunction.pas:176.  The port models the
+// non-chaotic branch of the seeded helpers throughout.
+double seeded_random_float_range(std::uint32_t seed, double low, double high) {
+  const int from = static_cast<int>(std::trunc(low * 1000.0 + 1.0));
+  const int to = static_cast<int>(std::trunc(high * 1000.0 + 1.0));
+  return seeded_int_range(from, to, seed) / 1000.0;
+}
+
+// RoundAndTruncateToTens of aMyFunction.pas:264: Round, integer-divide by ten,
+// multiply back.
+int round_and_truncate_to_tens(double value) {
+  return (delphi_round(value) / 10) * 10;
+}
+
+// RemapClamped of aMyFunction.pas:737: the linear remap, clamped to the output
+// range at both ends.
+double remap_clamped(double value, double in_min, double in_max, double out_min,
+                     double out_max) {
+  if (!(value > in_min)) {
+    return out_min;
+  }
+  if (!(value < in_max)) {
+    return out_max;
+  }
+  return ((value - in_min) / (in_max - in_min)) * (out_max - out_min) + out_min;
+}
+
 void refresh_goods_prices(PlanetGoodsSlot& goods, float price_state) {
   goods.price_state = price_state;
   goods.purchase_price = delphi_round(price_state);
@@ -676,8 +708,990 @@ std::string run_format(const ScriptFunState& state,
   return text;
 }
 
-} // namespace
+// ---------------------------------------------------------------------------
+// D30 equipment model.  These helpers port the TEquipment/TWeapon/THull side of
+// source/game/aItem.pas and aShip.pas that SF_ShipSpecialBonuses,
+// SF_CreateEquipmentWithSpecial, SF_SpecialToEquipment, SF_ModuleToEquipment and
+// SF_ItemImprovement drive.  The per-class stats live on ScriptItemObject and
+// the weapon rows on ScriptFunState::weapon_templates.
+// ---------------------------------------------------------------------------
 
+using game::config::EquipmentBonusKind;
+
+constexpr std::size_t bonus_index(EquipmentBonusKind kind) noexcept {
+  return static_cast<std::size_t>(kind);
+}
+
+// TItemType in [t_Weapon1..t_CustomWeapon].
+bool item_is_weapon_type(const ScriptItemObject& item) {
+  return item.item_type >= static_cast<std::uint32_t>(k_item_type_weapon_first) &&
+         item.item_type <= static_cast<std::uint32_t>(k_item_type_custom_weapon);
+}
+
+const game::config::WeaponInfoTemplate* weapon_info_at(
+    const ScriptFunState& state, std::uint32_t item_type) {
+  if (item_type < game::config::k_weapon_info_first_item_type) {
+    return nullptr;
+  }
+  const std::size_t slot =
+      item_type - game::config::k_weapon_info_first_item_type;
+  if (slot >= state.weapon_templates.size()) {
+    return nullptr;
+  }
+  return &state.weapon_templates[slot];
+}
+
+// TWeapon.GetWeaponInfo.DamageFlags and .ShotType.  A custom weapon would look
+// its row up by ConfigName, which the port does not index, so it reads back as
+// an energy weapon with a normal single shot.
+std::uint32_t weapon_damage_flags(const ScriptFunState& state,
+                                  const ScriptItemObject& item) {
+  const auto* info = weapon_info_at(state, item.item_type);
+  return info != nullptr ? info->damage_flags : 0;
+}
+
+std::uint8_t weapon_shot_type(const ScriptFunState& state,
+                              const ScriptItemObject& item) {
+  const auto* info = weapon_info_at(state, item.item_type);
+  return info != nullptr ? info->shot_type : game::config::k_shot_type_normal;
+}
+
+// TWeaponInfo.ShotType in [wstTorpedo..wstRocket], the band an ammo bonus grows.
+bool weapon_shot_uses_ammo(std::uint8_t shot_type) {
+  return shot_type >= game::config::k_shot_type_torpedo &&
+         shot_type <= game::config::k_shot_type_rocket;
+}
+
+// The TEquipmentBonusKind a weapon feeds: bonWEnergy, bonWSplinter or
+// bonWMissile through ClassifyWeaponDamageFlags.
+std::size_t weapon_damage_bonus(const ScriptFunState& state,
+                                const ScriptItemObject& item) {
+  return game::config::weapon_damage_bonus_kind(
+      weapon_damage_flags(state, item));
+}
+
+// TWeapon.GetShotCount.
+int weapon_shot_count(const ScriptFunState& state,
+                      const ScriptItemObject& item) {
+  const auto* info = weapon_info_at(state, item.item_type);
+  int result = info != nullptr ? info->shot_count : 1;
+  const std::uint8_t shot = weapon_shot_type(state, item);
+  // Only the chain, missile and rocket kinds add module shots.
+  if (shot != 1 && shot != 6 && shot != 7) {
+    return result;
+  }
+  if (item.special_module_index != 0) {
+    result += micro_module_at(state, item.special_module_index - 1,
+                              "ShipSpecialBonuses")
+                  ->stat_bonus[bonus_index(EquipmentBonusKind::kShots)];
+  }
+  if (item.micro_module_index != 0) {
+    result += micro_module_at(state, item.micro_module_index - 1,
+                              "ShipSpecialBonuses")
+                  ->stat_bonus[bonus_index(EquipmentBonusKind::kShots)];
+  }
+  for (const ScriptItemObject::ExtraSpecial& entry : item.extra_specials) {
+    if (entry.module_index_plus_one > 0) {
+      result += micro_module_at(state, entry.module_index_plus_one - 1,
+                                "ShipSpecialBonuses")
+                    ->stat_bonus[bonus_index(EquipmentBonusKind::kShots)] *
+                entry.count;
+    }
+  }
+  return std::max(result, 1);
+}
+
+// TShip.IsEquipmentUsable.  Galaxy.IsEquipmentKnowledgeUnrestricted reads
+// false (the port has no CustomRules), but CanUseEquipmentTech then answers
+// true for every non-Dominator item, and the port models no tech knowledge, so
+// the test reduces to the broken-flag check on the equipment types.
+bool equipment_usable(const ScriptItemObject& item) {
+  const bool damageable =
+      (item.item_type >= static_cast<std::uint32_t>(k_item_type_equipment_first) &&
+       item.item_type <= static_cast<std::uint32_t>(k_item_type_custom_weapon)) ||
+      item.item_type == static_cast<std::uint32_t>(k_item_type_satellite);
+  return !damageable || !item.broken;
+}
+
+// TShip.GetOwnStatBonus.
+int ship_own_stat_bonus(const ShipInfo& ship, int kind) {
+  if (kind < 0 ||
+      static_cast<std::size_t>(kind) >= game::config::kEquipmentBonusKindCount) {
+    return 0;
+  }
+  return ship.stat_bonus[static_cast<std::size_t>(kind)];
+}
+
+// TShip.SetStatBonus: the dense array drops the entry a zero would remove, which
+// storing zero reproduces for every reader.
+void ship_set_stat_bonus(ShipInfo& ship, int kind, int value) {
+  if (kind < 0 ||
+      static_cast<std::size_t>(kind) >= game::config::kEquipmentBonusKindCount) {
+    return;
+  }
+  ship.stat_bonus[static_cast<std::size_t>(kind)] = value;
+}
+
+// TEquipment.GetStatBonus.  TEquipment.HasStandardStats is always true in the
+// port, so the caller-side special handling of a non-standard item never fires.
+int equipment_stat_bonus(const ScriptFunState& state,
+                         const ScriptItemObject& item, std::size_t kind) {
+  const game::config::MicroModuleTemplate* module =
+      item.micro_module_index != 0
+          ? micro_module_at(state, item.micro_module_index - 1,
+                            "ShipSpecialBonuses")
+          : nullptr;
+  int result = 0;
+  const bool skill_kind =
+      (kind >= bonus_index(EquipmentBonusKind::kSkill1) &&
+       kind <= bonus_index(EquipmentBonusKind::kSkill6)) ||
+      kind == bonus_index(EquipmentBonusKind::kStimCapacity);
+  if (skill_kind && module != nullptr) {
+    result = module->stat_bonus[kind];
+  }
+  const bool weapon_kind =
+      kind >= bonus_index(EquipmentBonusKind::kWeaponEnergy) &&
+      kind <= bonus_index(EquipmentBonusKind::kWeaponRadius);
+  if (item_is_weapon_type(item) &&
+      (weapon_kind ||
+       kind == bonus_index(EquipmentBonusKind::kMissileSpeed))) {
+    return result;
+  }
+  int special = 0;
+  if (item.special_module_index != 0) {
+    special = micro_module_at(state, item.special_module_index - 1,
+                              "ShipSpecialBonuses")
+                  ->stat_bonus[kind];
+  }
+  for (const ScriptItemObject::ExtraSpecial& entry : item.extra_specials) {
+    if (entry.module_index_plus_one > 0) {
+      special += micro_module_at(state, entry.module_index_plus_one - 1,
+                                 "ShipSpecialBonuses")
+                     ->stat_bonus[kind] *
+                 entry.count;
+    }
+  }
+  if (special != 0 && module != nullptr &&
+      kind != bonus_index(EquipmentBonusKind::kExtraAkrinEff) &&
+      kind != bonus_index(EquipmentBonusKind::kExtraAkrinPenalty)) {
+    const int effect =
+        module->stat_bonus[bonus_index(EquipmentBonusKind::kExtraAkrinEff)];
+    const int penalty =
+        module->stat_bonus[bonus_index(EquipmentBonusKind::kExtraAkrinPenalty)];
+    if ((kind == bonus_index(EquipmentBonusKind::kMass)) == (special > 0)) {
+      special += delphi_round(penalty * special * 0.0001);
+    } else {
+      special += delphi_round(effect * special * 0.0001);
+    }
+  }
+  return result + special;
+}
+
+// The three IsBonusCompatibleWith* of aItem.pas:5552..5607.  They only feed the
+// random branches of SF_SpecialToEquipment/SF_ModuleToEquipment, but they read
+// the same template masks the loader fills, so they are ported in full.
+bool bonus_compatible_with_equipment(const ScriptFunState& state, int index,
+                                     const ScriptItemObject& item) {
+  const auto* tpl = micro_module_at(state, index, "SpecialToEquipment");
+  if (!game::config::item_type_in_selection(tpl->allowed_item_types,
+                                            item.item_type)) {
+    return false;
+  }
+  if (!item.custom_faction.empty()) {
+    if (tpl->allowed_custom_hull_factions.find("<" + item.custom_faction + ">") !=
+        std::string::npos) {
+      return true;
+    }
+    const bool dominator_unrestricted =
+        tpl->allowed_dominator_series_mask == 0x07u;
+    if (item.owner == k_owner_uninhabited ||
+        (item.owner == k_owner_dominator && !dominator_unrestricted)) {
+      return false;
+    }
+  }
+  bool result =
+      game::config::owner_in_mask(tpl->allowed_hull_owner_mask, item.owner);
+  if (item.owner == k_owner_dominator &&
+      !game::config::owner_in_mask(tpl->allowed_dominator_series_mask,
+                                   item.subrace)) {
+    result = false;
+  }
+  return result;
+}
+
+bool bonus_compatible_with_hull(const ScriptFunState& state, int index,
+                                const ScriptItemObject& hull) {
+  const auto* tpl = micro_module_at(state, index, "SpecialToEquipment");
+  if (!game::config::item_type_in_selection(
+          tpl->allowed_item_types,
+          static_cast<std::size_t>(k_item_type_hull))) {
+    return false;
+  }
+  if (!hull.custom_faction.empty()) {
+    if (tpl->allowed_custom_hull_factions.find("<" + hull.custom_faction + ">") !=
+        std::string::npos) {
+      return true;
+    }
+    const bool dominator_unrestricted =
+        tpl->allowed_dominator_series_mask == 0x07u;
+    if (hull.owner == k_owner_uninhabited ||
+        (hull.owner == k_owner_dominator && !dominator_unrestricted)) {
+      return false;
+    }
+  }
+  const bool owner_ok =
+      game::config::owner_in_mask(tpl->allowed_hull_owner_mask, hull.owner) ||
+      (hull.pirate_built &&
+       game::config::owner_in_mask(tpl->allowed_hull_owner_mask,
+                                   k_owner_pirate));
+  const bool series_ok =
+      hull.owner != k_owner_dominator ||
+      game::config::owner_in_mask(tpl->allowed_dominator_series_mask,
+                                  hull.subrace);
+  return owner_ok && series_ok;
+}
+
+bool bonus_compatible_with_weapon(const ScriptFunState& state, int index,
+                                  const ScriptItemObject& weapon) {
+  const auto* tpl = micro_module_at(state, index, "SpecialToEquipment");
+  const bool custom_match =
+      !weapon.custom_faction.empty() &&
+      tpl->allowed_custom_hull_factions.find("<" + weapon.custom_faction +
+                                             ">") != std::string::npos;
+  const bool owner_ok =
+      game::config::owner_in_mask(tpl->allowed_hull_owner_mask, weapon.owner) &&
+      (weapon.owner != k_owner_dominator ||
+       game::config::owner_in_mask(tpl->allowed_dominator_series_mask,
+                                   weapon.subrace)) &&
+      (weapon.custom_faction.empty() ||
+       (weapon.owner != k_owner_uninhabited &&
+        (weapon.owner != k_owner_dominator ||
+         tpl->allowed_dominator_series_mask == 0x07u)));
+  if (!custom_match && !owner_ok) {
+    return false;
+  }
+  if (weapon.item_type >= static_cast<std::uint32_t>(k_item_type_weapon_first) &&
+      weapon.item_type <= static_cast<std::uint32_t>(k_item_type_weapon_last)) {
+    return game::config::item_type_in_selection(tpl->allowed_item_types,
+                                                weapon.item_type);
+  }
+  if (weapon.item_type ==
+      static_cast<std::uint32_t>(k_item_type_custom_weapon)) {
+    const std::string& allowed = tpl->allowed_custom_weapon_types;
+    if (allowed == "Any") {
+      return true;
+    }
+    const std::uint32_t flags = weapon_damage_flags(state, weapon);
+    if ((flags & game::config::k_damage_flag_missile) != 0 &&
+        allowed.find("<WMissile>") != std::string::npos) {
+      return true;
+    }
+    if ((flags & game::config::k_damage_flag_splinter) != 0 &&
+        allowed.find("<WSplinter>") != std::string::npos) {
+      return true;
+    }
+    if ((flags & game::config::k_damage_flag_energy) != 0 &&
+        allowed.find("<WEnergy>") != std::string::npos) {
+      return true;
+    }
+    // Info.ConfigName would match a '<Name>' entry; the port keeps no custom
+    // weapon rows, so it cannot.
+    return false;
+  }
+  return true;
+}
+
+// CanInstallMicroModule of aItem.pas:5532.
+bool can_install_micro_module(const ScriptFunState& state, int index,
+                              const ScriptItemObject& item) {
+  if (index < 0) {
+    return false;
+  }
+  const auto* tpl = micro_module_at(state, index, "ModuleToEquipment");
+  if (item.micro_module_index != 0) {
+    return false;
+  }
+  if (item.special_module_index != 0 &&
+      micro_module_at(state, item.special_module_index - 1, "ModuleToEquipment")
+          ->blocks_micro_module_slot) {
+    return false;
+  }
+  if (tpl->stat_bonus[bonus_index(EquipmentBonusKind::kExtraAkrinEff)] != 0 &&
+      item.special_module_index == 0) {
+    return false;
+  }
+  if (tpl->stat_bonus[bonus_index(EquipmentBonusKind::kExtraAkrinPenalty)] != 0 &&
+      item.special_module_index == 0) {
+    return false;
+  }
+  if (tpl->special_only) {
+    return false;
+  }
+  if (item_is_weapon_type(item)) {
+    return bonus_compatible_with_weapon(state, index, item);
+  }
+  if (item.item_type == static_cast<std::uint32_t>(k_item_type_hull)) {
+    return bonus_compatible_with_hull(state, index, item);
+  }
+  return bonus_compatible_with_equipment(state, index, item);
+}
+
+// The stat half of ApplyMicroModule/RemoveMicroModule/ApplySpecialMicroModule/
+// RemoveSpecialMicroModule, sign +1 to add the module's bonuses and -1 to take
+// them back.  The port keeps DamageFactor a double instead of the native Single.
+// The weapon half of a module shift: the damage-class bonus, the radius bonus
+// and, in the torpedo..rocket band, the ammo bonus.
+void shift_weapon_stats(const ScriptFunState& state, ScriptItemObject& item,
+                        const game::config::MicroModuleTemplate& tpl, int sign) {
+  item.max_damage += sign * tpl.stat_bonus[weapon_damage_bonus(state, item)];
+  item.weapon_range +=
+      sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kWeaponRadius)];
+  if (weapon_shot_uses_ammo(weapon_shot_type(state, item))) {
+    item.ammo_capacity +=
+        sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kAmmo)];
+  }
+}
+
+void shift_item_stats(const ScriptFunState& state, ScriptItemObject& item,
+                      const game::config::MicroModuleTemplate& tpl, int sign) {
+  const std::int32_t type = static_cast<std::int32_t>(item.item_type);
+  if (type == k_item_type_hull) {
+    item.armor += sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kHull)];
+    item.hull_points = std::min(item.weight, item.hull_points);
+  } else if (type == k_item_type_fuel_tanks) {
+    item.capacity += sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kFuel)];
+  } else if (type == k_item_type_engine) {
+    item.engine_speed +=
+        sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kSpeed)];
+    item.jump_range += sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kJump)];
+  } else if (type == k_item_type_radar) {
+    item.radar_range += sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kRadar)];
+  } else if (type == k_item_type_scaner) {
+    item.scan_power += sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kScan)];
+  } else if (type == k_item_type_repair_robot) {
+    item.repair_points +=
+        sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kDroid)];
+  } else if (type == k_item_type_cargo_hook) {
+    item.pickup_power += sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kHook)];
+    item.hook_range +=
+        sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kHookRadius)];
+    item.min_pull_speed +=
+        sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kHookMinSpeed)];
+    item.max_pull_speed +=
+        sign * tpl.stat_bonus[bonus_index(EquipmentBonusKind::kHookMaxSpeed)];
+  } else if (type == k_item_type_def_generator) {
+    const int def = tpl.stat_bonus[bonus_index(EquipmentBonusKind::kDef)];
+    if (def != 0) {
+      // DamageFactor -/+ (1 - DefensePercentToDamageFactor(def)), which is
+      // DamageFactor -/+ def * 0.01.
+      item.damage_factor -= sign * (def * 0.01);
+    }
+  } else if (item_is_weapon_type(item)) {
+    shift_weapon_stats(state, item, tpl, sign);
+  }
+}
+
+// ApplyMicroModule of aItem.pas:5334.
+void apply_micro_module(ScriptFunState& state, int index, ScriptItemObject& item) {
+  if (index < 0) {
+    return;
+  }
+  const auto* tpl = micro_module_at(state, index, "ModuleToEquipment");
+  item.micro_module_index = index + 1;
+  item.weight =
+      delphi_round(std::max(1.0, item.weight / 100.0 * tpl->size_percent));
+  item.cost = std::min(
+      100000000,
+      delphi_round(std::max(1.0, item.cost / 100.0 * tpl->cost_percent)));
+  shift_item_stats(state, item, *tpl, +1);
+}
+
+// RemoveMicroModule of aItem.pas:5387.
+void remove_micro_module(ScriptFunState& state, ScriptItemObject& item) {
+  if (item.micro_module_index == 0) {
+    return;
+  }
+  const auto* tpl =
+      micro_module_at(state, item.micro_module_index - 1, "ModuleToEquipment");
+  item.weight =
+      delphi_round(std::max(1.0, item.weight * 100.0 / tpl->size_percent));
+  item.cost =
+      delphi_round(std::max(1.0, item.cost * 100.0 / tpl->cost_percent));
+  shift_item_stats(state, item, *tpl, -1);
+  item.micro_module_index = 0;
+}
+
+// ApplySpecialMicroModule of aItem.pas:5434.  Unlike ApplyMicroModule it never
+// touches Armor or the non-hull equipment stats; a special module only turns a
+// hull special and shifts a weapon.
+void apply_special_micro_module(ScriptFunState& state, int index,
+                                ScriptItemObject& item) {
+  if (index < 0 || item.special_module_index != 0) {
+    // RaiseWideMessage('SpecialToEquipment') in the original; the port has no
+    // message box, so it simply leaves the item unchanged.
+    return;
+  }
+  const auto* tpl = micro_module_at(state, index, "CreateEquipmentWithSpecial");
+  item.special_module_index = index + 1;
+  item.weight =
+      delphi_round(std::max(1.0, item.weight / 100.0 * tpl->size_percent));
+  item.cost = std::min(
+      100000000,
+      round_and_truncate_to_tens(
+          std::max(10.0, item.cost / 100.0 * tpl->cost_percent)));
+  if (static_cast<std::int32_t>(item.item_type) == k_item_type_hull) {
+    item.hull_type = k_hull_type_special;
+    item.hull_points = item.weight;
+    if (item.cost < 0 || item.cost > 100000000) {
+      item.cost = 100000000;
+    }
+  }
+  if (item_is_weapon_type(item)) {
+    shift_weapon_stats(state, item, *tpl, +1);
+  }
+  if (!tpl->custom_faction.empty()) {
+    item.custom_faction = tpl->custom_faction;
+  }
+}
+
+// RemoveSpecialMicroModule of aItem.pas:5464.
+void remove_special_micro_module(ScriptFunState& state, ScriptItemObject& item) {
+  if (item.special_module_index == 0) {
+    return;
+  }
+  const auto* tpl = micro_module_at(state, item.special_module_index - 1,
+                                    "CreateEquipmentWithSpecial");
+  item.weight =
+      delphi_round(std::max(1.0, item.weight * 100.0 / tpl->size_percent));
+  item.cost =
+      delphi_round(std::max(1.0, item.cost * 100.0 / tpl->cost_percent));
+  if (static_cast<std::int32_t>(item.item_type) == k_item_type_hull) {
+    item.hull_points = std::min(item.weight, item.hull_points);
+    if (item.cost < 0 || item.cost > 100000000) {
+      item.cost = 100000000;
+    }
+  }
+  if (item_is_weapon_type(item)) {
+    shift_weapon_stats(state, item, *tpl, -1);
+  }
+  if (!item.custom_faction.empty() &&
+      tpl->custom_faction == item.custom_faction) {
+    item.custom_faction.clear();
+  }
+  item.special_module_index = 0;
+}
+
+// TShip.GetTotalStatBonus.  IsMicroModuleRaciallyRestricted reads ship fields
+// the port keeps no copy of (ScriptShip.StateText, HasIndependentScriptFaction,
+// TKling/TTranclucator, PilotRace, DominatorSeries), so it answers false and
+// GetEquipmentStatBonus reduces to TEquipment.GetStatBonus.  The magnetic
+// combat-status adjustment has nothing to subtract because
+// GetCombatStatusStrength(cseMagnetic) is zero in the port.
+int ship_total_stat_bonus(const ScriptFunState& state, const ShipInfo& ship,
+                          int kind) {
+  int result = ship_own_stat_bonus(ship, kind);
+  if (kind < 0 ||
+      static_cast<std::size_t>(kind) >= game::config::kEquipmentBonusKindCount) {
+    return result;
+  }
+  const std::size_t slot = static_cast<std::size_t>(kind);
+  for (std::size_t i = 0; i < ship.inventory.size(); ++i) {
+    const ScriptItemObject* item = state.ItemObjectFor(ship.inventory[i]);
+    if (item == nullptr || item->freed) {
+      continue;
+    }
+    if ((i == 0 || item->equipped_flag) && equipment_usable(*item)) {
+      result += equipment_stat_bonus(state, *item, slot);
+    }
+  }
+  for (const std::uint32_t handle : ship.artefacts) {
+    const ScriptItemObject* item = state.ItemObjectFor(handle);
+    if (item == nullptr || item->freed) {
+      continue;
+    }
+    if (item->equipped_flag && !item->broken) {
+      result += equipment_stat_bonus(state, *item, slot);
+    }
+  }
+  return result;
+}
+
+// TEquipment.CalculateImprovementCost of aItem.pas:1638.
+int improvement_cost(const ScriptItemObject& item, int kind) {
+  if (kind == 0) {  // ikMinor
+    return round_and_truncate_to_tens(item.cost * 0.3);
+  }
+  if (kind == 1) {  // ikMedium
+    return round_and_truncate_to_tens(item.cost * 0.6);
+  }
+  if (kind == 2) {  // ikMajor
+    return round_and_truncate_to_tens(item.cost * 1.2);
+  }
+  return 0;
+}
+
+// ikAny resolves to SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id).
+int resolve_improvement_kind(const ScriptFunState& state,
+                             const ScriptItemObject& item, int kind) {
+  if (kind != 3) {  // not ikAny
+    return kind;
+  }
+  return seeded_int_range(
+      0, 2, static_cast<std::uint32_t>(state.current_turn) * item.id);
+}
+
+// The nine per-class Improve overrides of aItem.pas.  Each grows the class
+// stats and then adds half the improvement cost; engines, cargo hooks and
+// weapons also run the DetailImprovement branch and reset it to zero.
+void improve_equipment(const ScriptFunState& state, ScriptItemObject& item,
+                       int kind) {
+  const std::int32_t type = static_cast<std::int32_t>(item.item_type);
+  const std::uint32_t id = item.id;
+  const std::uint32_t turn = static_cast<std::uint32_t>(state.current_turn);
+  if (type == k_item_type_hull) {
+    if (kind == 0) {
+      item.armor += seeded_int_range(1, 2, id * 254571u);
+    } else if (kind == 1) {
+      item.armor += seeded_int_range(2, 3, id * 254571u);
+    } else if (kind == 2) {
+      item.armor += seeded_int_range(3, 4, id * 254571u);
+    }
+    if (item.hull_type == k_hull_type_tranclucator) {
+      const int base = std::max(item.weight, 500);
+      int extra = 0;
+      if (kind == 0) {
+        extra = delphi_round(seeded_int_range(3, 7, id * 214571u) * base * 0.01);
+      } else if (kind == 1) {
+        extra =
+            delphi_round(seeded_int_range(8, 12, id * 214571u) * base * 0.01);
+      } else if (kind == 2) {
+        extra =
+            delphi_round(seeded_int_range(13, 17, id * 214571u) * base * 0.01);
+      }
+      item.weight += extra;
+      item.hull_points += extra;
+    }
+    item.cost += improvement_cost(item, kind) / 2;
+  } else if (type == k_item_type_fuel_tanks) {
+    if (kind == 0) {
+      item.capacity = delphi_round(item.capacity *
+                                   seeded_random_float_range(id * 254571u, 0.05, 0.1)) +
+                      item.capacity + 1;
+    } else if (kind == 1) {
+      item.capacity = delphi_round(item.capacity *
+                                   seeded_random_float_range(id * 254571u, 0.1, 0.15)) +
+                      item.capacity + 3;
+    } else if (kind == 2) {
+      item.capacity = delphi_round(item.capacity *
+                                   seeded_random_float_range(id * 254571u, 0.15, 0.2)) +
+                      item.capacity + 5;
+    }
+    item.cost += improvement_cost(item, kind) / 2;
+  } else if (type == k_item_type_engine) {
+    if (item.detail_improvement == 0) {
+      item.detail_improvement =
+          seeded_random_unit_float(turn * static_cast<std::uint32_t>(kind + 1) *
+                                   id) < 0.5
+              ? 1
+              : 2;
+    }
+    if (item.detail_improvement == 1) {
+      if (kind == 0) {
+        item.engine_speed += round_and_truncate_to_tens(
+            item.engine_speed * seeded_random_float_range(id * 374571u, 0.01, 0.05) +
+            seeded_int_range(10, 30, id * 254571u));
+        item.jump_range += seeded_int_range(1, 2, id * 354571u);
+      } else if (kind == 1) {
+        item.engine_speed += round_and_truncate_to_tens(
+            item.engine_speed * seeded_random_float_range(id * 374571u, 0.02, 0.06) +
+            seeded_int_range(30, 60, id * 254571u));
+        item.jump_range += seeded_int_range(2, 4, id * 354571u);
+      } else if (kind == 2) {
+        item.engine_speed += round_and_truncate_to_tens(
+            item.engine_speed * seeded_random_float_range(id * 374571u, 0.03, 0.07) +
+            seeded_int_range(50, 80, id * 254571u));
+        item.jump_range += seeded_int_range(3, 7, id * 354571u);
+      }
+    } else if (item.detail_improvement == 2) {
+      if (kind == 0) {
+        item.jump_range += seeded_int_range(2, 5, id * 354571u);
+        item.engine_speed += round_and_truncate_to_tens(
+            item.engine_speed * seeded_random_float_range(id * 374571u, 0.01, 0.03) +
+            seeded_int_range(10, 20, id * 254571u));
+      } else if (kind == 1) {
+        item.jump_range += seeded_int_range(5, 7, id * 354571u);
+        item.engine_speed += round_and_truncate_to_tens(
+            item.engine_speed * seeded_random_float_range(id * 374571u, 0.01, 0.04) +
+            seeded_int_range(20, 40, id * 254571u));
+      } else if (kind == 2) {
+        item.jump_range += seeded_int_range(7, 12, id * 354571u);
+        item.engine_speed += round_and_truncate_to_tens(
+            item.engine_speed * seeded_random_float_range(id * 374571u, 0.01, 0.05) +
+            seeded_int_range(30, 50, id * 254571u));
+      }
+    }
+    item.cost += improvement_cost(item, kind) / 2;
+    item.detail_improvement = 0;
+  } else if (type == k_item_type_radar) {
+    if (kind == 0) {
+      item.radar_range += round_and_truncate_to_tens(
+          item.radar_range * seeded_random_float_range(id * 354571u, 0.05, 0.1) +
+          seeded_int_range(100, 200, id * 254571u));
+    } else if (kind == 1) {
+      item.radar_range += round_and_truncate_to_tens(
+          item.radar_range * seeded_random_float_range(id * 354571u, 0.05, 0.1) +
+          seeded_int_range(300, 400, id * 254571u));
+    } else if (kind == 2) {
+      item.radar_range += round_and_truncate_to_tens(
+          item.radar_range * seeded_random_float_range(id * 354571u, 0.05, 0.1) +
+          seeded_int_range(400, 500, id * 254571u));
+    }
+    item.cost += improvement_cost(item, kind) / 2;
+  } else if (type == k_item_type_scaner) {
+    if (kind == 0) {
+      item.scan_power +=
+          delphi_round(item.scan_power *
+                       seeded_random_float_range(id * 254571u, 0.05, 0.1)) +
+          seeded_int_range(1, 3, id * 354571u);
+    } else if (kind == 1) {
+      item.scan_power +=
+          delphi_round(item.scan_power *
+                       seeded_random_float_range(id * 254571u, 0.05, 0.1)) +
+          seeded_int_range(3, 5, id * 354571u);
+    } else if (kind == 2) {
+      item.scan_power +=
+          delphi_round(item.scan_power *
+                       seeded_random_float_range(id * 254571u, 0.05, 0.1)) +
+          seeded_int_range(5, 7, id * 354571u);
+    }
+    item.cost += improvement_cost(item, kind) / 2;
+  } else if (type == k_item_type_repair_robot) {
+    if (kind == 0) {
+      item.repair_points +=
+          delphi_round(item.repair_points *
+                       seeded_random_float_range(id * 254571u, 0.07, 0.12)) +
+          seeded_int_range(1, 4, id * 354571u);
+    } else if (kind == 1) {
+      item.repair_points +=
+          delphi_round(item.repair_points *
+                       seeded_random_float_range(id * 254571u, 0.07, 0.12)) +
+          seeded_int_range(4, 7, id * 354571u);
+    } else if (kind == 2) {
+      item.repair_points +=
+          delphi_round(item.repair_points *
+                       seeded_random_float_range(id * 254571u, 0.07, 0.12)) +
+          seeded_int_range(7, 10, id * 354571u);
+    }
+    item.cost += improvement_cost(item, kind) / 2;
+  } else if (type == k_item_type_cargo_hook) {
+    if (item.detail_improvement == 0) {
+      item.detail_improvement =
+          seeded_random_unit_float(turn * static_cast<std::uint32_t>(kind + 1) *
+                                   id) < 0.5
+              ? 1
+              : 2;
+    }
+    if (item.detail_improvement == 1) {
+      if (kind == 0) {
+        item.pickup_power +=
+            delphi_round(item.pickup_power *
+                         seeded_random_float_range(id * 374571u, 0.07, 0.12)) +
+            seeded_int_range(5, 10, id * 254571u);
+        item.hook_range += seeded_int_range(2, 4, id * 354571u);
+      } else if (kind == 1) {
+        item.pickup_power +=
+            delphi_round(item.pickup_power *
+                         seeded_random_float_range(id * 374571u, 0.07, 0.12)) +
+            seeded_int_range(10, 15, id * 254571u);
+        item.hook_range += seeded_int_range(5, 7, id * 354571u);
+      } else if (kind == 2) {
+        item.pickup_power +=
+            delphi_round(item.pickup_power *
+                         seeded_random_float_range(id * 374571u, 0.07, 0.12)) +
+            seeded_int_range(15, 20, id * 254571u);
+        item.hook_range += seeded_int_range(8, 10, id * 354571u);
+      }
+    } else if (item.detail_improvement == 2) {
+      if (kind == 0) {
+        item.hook_range += seeded_int_range(10, 15, id * 354571u);
+        item.pickup_power +=
+            delphi_round(item.pickup_power *
+                         seeded_random_float_range(id * 374571u, 0.01, 0.05)) +
+            seeded_int_range(2, 3, id * 254571u);
+      } else if (kind == 1) {
+        item.hook_range += seeded_int_range(15, 20, id * 354571u);
+        item.pickup_power +=
+            delphi_round(item.pickup_power *
+                         seeded_random_float_range(id * 374571u, 0.01, 0.05)) +
+            seeded_int_range(3, 4, id * 254571u);
+      } else if (kind == 2) {
+        item.hook_range += seeded_int_range(20, 25, id * 354571u);
+        item.pickup_power +=
+            delphi_round(item.pickup_power *
+                         seeded_random_float_range(id * 374571u, 0.01, 0.05)) +
+            seeded_int_range(4, 5, id * 254571u);
+      }
+    }
+    item.cost += improvement_cost(item, kind) / 2;
+    item.detail_improvement = 0;
+  } else if (type == k_item_type_def_generator) {
+    if (kind == 0) {
+      item.damage_factor -= seeded_random_float_range(id * 254573u, 0.01, 0.03);
+    } else if (kind == 1) {
+      item.damage_factor -= seeded_random_float_range(id * 254572u, 0.02, 0.04);
+    } else if (kind == 2) {
+      item.damage_factor -= seeded_random_float_range(id * 254571u, 0.03, 0.05);
+    }
+    item.cost += improvement_cost(item, kind) / 2;
+  } else if (item_is_weapon_type(item)) {
+    const game::config::WeaponInfoTemplate* info =
+        weapon_info_at(state, item.item_type);
+    const int base_damage = info != nullptr ? info->max_damage : 0;
+    const int average_range = info != nullptr ? info->average_range : 0;
+    const std::uint8_t shot = weapon_shot_type(state, item);
+    if (item.detail_improvement == 0) {
+      if (weapon_shot_uses_ammo(shot)) {
+        item.detail_improvement = 1;
+      } else {
+        item.detail_improvement =
+            seeded_random_unit_float(turn * static_cast<std::uint32_t>(kind + 1) *
+                                     id) < 0.5
+                ? 1
+                : 2;
+      }
+    }
+    int current_damage = item.max_damage;
+    if (shot >= 6 && shot <= 7 && item.micro_module_index != 0) {
+      // Galaxy.AreOldMissileBonusesEnabled reads false (no CustomRules), so the
+      // old-missile correction runs: take off the share of the module damage
+      // the shot count multiplies.
+      const int module_damage =
+          micro_module_at(state, item.micro_module_index - 1, "ItemImprovement")
+              ->stat_bonus[weapon_damage_bonus(state, item)];
+      current_damage = static_cast<int>(std::ceil(
+          current_damage -
+          (1.0 - 1.0 / weapon_shot_count(state, item)) * module_damage));
+    }
+    const int detail = item.detail_improvement;
+    if (detail == 1) {
+      if (kind == 0) {
+        item.max_damage +=
+            delphi_round(current_damage *
+                             seeded_random_float_range(id * 276247u, 0.07, 0.12) +
+                         base_damage *
+                             seeded_random_float_range(id * 976247u, 0.1, 0.2)) +
+            1;
+        item.weapon_range += round_and_truncate_to_tens(
+            item.weapon_range *
+                seeded_random_float_range(id * 354571u, 0.02, 0.05) +
+            average_range * seeded_random_float_range(id * 976247u, 0.02, 0.04));
+      } else if (kind == 1) {
+        item.max_damage +=
+            delphi_round(current_damage *
+                             seeded_random_float_range(id * 276247u, 0.07, 0.12) +
+                         base_damage *
+                             seeded_random_float_range(id * 976247u, 0.2, 0.3)) +
+            2;
+        item.weapon_range += round_and_truncate_to_tens(
+            item.weapon_range *
+                seeded_random_float_range(id * 354571u, 0.02, 0.05) +
+            average_range * seeded_random_float_range(id * 976247u, 0.03, 0.04));
+      } else if (kind == 2) {
+        item.max_damage +=
+            delphi_round(current_damage *
+                             seeded_random_float_range(id * 276247u, 0.07, 0.12) +
+                         base_damage *
+                             seeded_random_float_range(id * 976247u, 0.3, 0.4)) +
+            3;
+        item.weapon_range += round_and_truncate_to_tens(
+            item.weapon_range *
+                seeded_random_float_range(id * 354571u, 0.02, 0.05) +
+            average_range * seeded_random_float_range(id * 976247u, 0.04, 0.06));
+      }
+    } else if (detail == 2) {
+      if (kind == 0) {
+        item.weapon_range += round_and_truncate_to_tens(
+            item.weapon_range *
+                seeded_random_float_range(id * 354571u, 0.04, 0.07) +
+            average_range * seeded_random_float_range(id * 976247u, 0.03, 0.06));
+        item.max_damage +=
+            delphi_round(current_damage *
+                             seeded_random_float_range(id * 276247u, 0.03, 0.06) +
+                         base_damage *
+                             seeded_random_float_range(id * 976247u, 0.05, 0.1)) +
+            1;
+      } else if (kind == 1) {
+        item.weapon_range += round_and_truncate_to_tens(
+            item.weapon_range *
+                seeded_random_float_range(id * 354571u, 0.04, 0.07) +
+            average_range * seeded_random_float_range(id * 976247u, 0.06, 0.08));
+        item.max_damage +=
+            delphi_round(current_damage *
+                             seeded_random_float_range(id * 276247u, 0.03, 0.06) +
+                         base_damage *
+                             seeded_random_float_range(id * 976247u, 0.1, 0.15)) +
+            2;
+      } else if (kind == 2) {
+        item.weapon_range += round_and_truncate_to_tens(
+            item.weapon_range *
+                seeded_random_float_range(id * 354571u, 0.04, 0.07) +
+            average_range * seeded_random_float_range(id * 976247u, 0.08, 0.11));
+        item.max_damage +=
+            delphi_round(current_damage *
+                             seeded_random_float_range(id * 276247u, 0.03, 0.06) +
+                         base_damage *
+                             seeded_random_float_range(id * 976247u, 0.15, 0.2)) +
+            3;
+      }
+    } else if (detail == 3) {
+      item.weapon_range += round_and_truncate_to_tens(
+          item.weapon_range *
+              seeded_random_float_range(id * 976247u, 0.12, 0.18) +
+          (std::sqrt(static_cast<double>(average_range) * average_range +
+                     90000.0) -
+           average_range));
+    }
+    item.cost += improvement_cost(item, kind) / 2;
+    item.detail_improvement = 0;
+  }
+}
+
+// CreateGeneratedEquipment of aItem.pas:6540 for the equipment types, the
+// shared body of CreateEquipment and CreateEquipmentWithSpecial.  A custom
+// weapon goes through CreateItemByType but its Init case raises only a message,
+// so the instance keeps its constructor defaults.
+std::uint32_t create_generated_equipment(ScriptFunState& state,
+                                         std::uint32_t item_type, int weight,
+                                         int level, std::uint32_t owner) {
+  if (item_type < static_cast<std::uint32_t>(k_item_type_hull) ||
+      item_type > static_cast<std::uint32_t>(k_item_type_custom_weapon)) {
+    return 0;
+  }
+  const ScriptItemClass cls = item_class_of_type(item_type);
+  const std::uint32_t handle = state.AddItemObject(cls, item_type);
+  ScriptItemObject& item = *state.ItemObjectFor(handle);
+  if (cls == ScriptItemClass::kCustomWeapon) {
+    return handle;
+  }
+  const int actual_level = level < 1 ? 1 : (level > 8 ? 8 : level);
+  item.weight = weight;
+  item.level = actual_level;
+  item.owner = owner;
+  if (cls == ScriptItemClass::kHull) {
+    item.hull_points = weight;
+  }
+  return handle;
+}
+
+// CreateDefaultItemByType of aItem.pas:6497 for the types a module mask can
+// select: a hull starts at 250 capacity in the player's race, every other
+// equipment type at weight 20, level 1, owner oiUninhabited.  A custom weapon
+// answers nil.
+std::uint32_t create_default_item_by_type(ScriptFunState& state,
+                                          std::uint32_t item_type) {
+  if (item_type == static_cast<std::uint32_t>(k_item_type_hull)) {
+    const std::uint32_t handle =
+        state.AddItemObject(ScriptItemClass::kHull, item_type);
+    ScriptItemObject& item = *state.ItemObjectFor(handle);
+    item.weight = 250;
+    item.hull_points = 250;
+    item.level = 1;
+    item.owner = state.player_race;
+    return handle;
+  }
+  if (item_type == static_cast<std::uint32_t>(k_item_type_custom_weapon)) {
+    return 0;
+  }
+  if (item_type >= static_cast<std::uint32_t>(k_item_type_hull) &&
+      item_type <= static_cast<std::uint32_t>(k_item_type_custom_weapon)) {
+    return create_generated_equipment(state, item_type, 20, 1, 6);
+  }
+  return 0;
+}
+
+// PickRandomItemTypeFromSeed of aConst.pas:3261.  An empty mask runs the loop
+// to its end and answers 76.
+std::uint32_t pick_random_item_type_from_seed(
+    const game::config::ItemTypeSelection& mask, std::uint32_t& seed) {
+  int count = game::config::count_item_types_in_mask(mask);
+  count = next_random_int_range(1, count, seed);
+  for (std::uint32_t type = 0; type < game::config::k_item_type_none; ++type) {
+    if (!game::config::item_type_in_selection(mask, type)) {
+      continue;
+    }
+    --count;
+    if (count == 0) {
+      return type;
+    }
+  }
+  return static_cast<std::uint32_t>(game::config::k_item_type_none);
+}
+
+// TGalaxy.SelectMicroModuleForEquipment of aGalaxy.pas:8547, reduced to the
+// shape the scripts reach: the priority window, CanInstallMicroModule and the
+// attempt-limit ladder.  The Context gates (planet/ruins/Kling racial owners)
+// read ship and station state the port keeps no copy of, so they are left out.
+// A nil context is the only case that skips racially restricted modules.
+int select_micro_module_for_equipment(const ScriptFunState& state,
+                                      int minimum_priority, int maximum_priority,
+                                      std::uint32_t& seed,
+                                      const ScriptItemObject* item,
+                                      bool context_nil) {
+  const int count = static_cast<int>(state.micro_module_templates.size());
+  if (count == 0) {
+    return -1;
+  }
+  int best_index = -1;
+  int best_priority = 100;
+  for (int attempts = 1;; ++attempts) {
+    const int index = next_random_int_range(0, count - 1, seed);
+    const game::config::MicroModuleTemplate& tpl =
+        state.micro_module_templates[static_cast<std::size_t>(index)];
+    if (tpl.special_only) {
+      continue;
+    }
+    if (context_nil && tpl.racial_restriction) {
+      continue;
+    }
+    if (tpl.priority >= minimum_priority && tpl.priority <= maximum_priority &&
+        (item == nullptr || can_install_micro_module(state, index, *item))) {
+      return index;
+    }
+    if (attempts > 1000 && best_index >= 0 &&
+        (item == nullptr || can_install_micro_module(state, best_index, *item))) {
+      return best_index;
+    }
+    if (attempts > 2000) {
+      return index;
+    }
+    if (tpl.priority > maximum_priority &&
+        (best_index < 0 || tpl.priority < best_priority) &&
+        (item == nullptr || can_install_micro_module(state, index, *item))) {
+      best_index = index;
+      best_priority = tpl.priority;
+    }
+    if (attempts % 99 == 0) {
+      minimum_priority = std::max(0, minimum_priority - 10);
+      maximum_priority = std::min(100, maximum_priority + 10);
+      if (best_index >= 0 && maximum_priority >= best_priority) {
+        return best_index;
+      }
+    }
+  }
+}
+
+// The item unwrap SF_SpecialToEquipment/SF_ModuleToEquipment share: the
+// argument must resolve to a TEquipment, or the original raises.
+ScriptItemObject& require_equipment(ScriptFunState& state, const Value& value,
+                                    const std::string& name) {
+  ScriptItemObject* item = resolve_item(state, value);
+  if (item == nullptr || !item_is_equipment(item->cls)) {
+    throw ScriptError("Error.Script " + name + " - not eq");
+  }
+  return *item;
+}
+
+} // namespace
 std::string ToUtf8(const std::u16string& text) {
   std::string output;
   output.reserve(text.size());
@@ -4138,6 +5152,229 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
         game::config::micro_module_bonus_text(template_info, arg_int(av[2]),
                                               player_name),
         game::config::micro_module_text_color_tag(template_info)));
+  });
+
+  // D30 equipment/special bindings.  These port SF_ShipSpecialBonuses,
+  // SF_CreateEquipmentWithSpecial, SF_SpecialToEquipment, SF_ModuleToEquipment
+  // and SF_ItemImprovement of source/script/aScriptFun.pas.  SF_ShipImproveItems
+  // belongs to the next group: its improvement path needs
+  // GenerateAndApplyMicroModule, which needs EvaluateItem and
+  // SelectMicroModuleForEquipment.
+
+  // SF_ShipSpecialBonuses(ship, kind[, value | 'Total']).  A third argument that
+  // is the string 'Total' reads the total across the ship's equipment; any other
+  // third argument writes the ship's own bonus after answering the old value.
+  registry.add("ShipSpecialBonuses", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipSpecialBonuses");
+    record_call(state, "ShipSpecialBonuses");
+    ShipInfo& ship = require_ship(state, av[1], "ShipSpecialBonuses");
+    const int kind = arg_int(av[2]);
+    if (argument_count(av) > 2 && av[3].kind() == ValueKind::String &&
+        av[3].as_string() == "Total") {
+      av[0] = Value::from_int(ship_total_stat_bonus(state, ship, kind));
+      return;
+    }
+    av[0] = Value::from_int(ship_own_stat_bonus(ship, kind));
+    if (argument_count(av) > 2) {
+      ship_set_stat_bonus(ship, kind, arg_int(av[3]));
+    }
+  });
+
+  // SF_CreateEquipmentWithSpecial(index[, weight, level, owner]).  The first
+  // argument is a SpecialOnly template; the item type comes from its Equipments
+  // mask, the item is default-built (short form) or generated (long form), and
+  // the template becomes its special module.
+  registry.add("CreateEquipmentWithSpecial", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CreateEquipmentWithSpecial");
+    record_call(state, "CreateEquipmentWithSpecial");
+    const int index = arg_int(av[1]);
+    const auto* template_info =
+        micro_module_at(state, index, "CreateEquipmentWithSpecial");
+    if (!template_info->special_only) {
+      throw ScriptError("Error.Script CreateEquipmentWithSpecial - not special");
+    }
+    std::uint32_t seed = static_cast<std::uint32_t>(state.random_state);
+    const std::uint32_t kind =
+        pick_random_item_type_from_seed(template_info->allowed_item_types, seed);
+    state.random_state = static_cast<std::int32_t>(seed);
+    std::uint32_t handle = 0;
+    if (argument_count(av) > 3) {
+      handle = create_generated_equipment(state, kind, arg_int(av[2]),
+                                          arg_int(av[3]), arg_dword(av[4]));
+    } else {
+      handle = create_default_item_by_type(state, kind);
+    }
+    ScriptItemObject* item = state.ItemObjectFor(handle);
+    if (item == nullptr || item->freed) {
+      av[0] = Value::from_dword(0);
+      return;
+    }
+    apply_special_micro_module(state, index, *item);
+    av[0] = Value::from_dword(handle);
+  });
+
+  // SF_SpecialToEquipment(special[, item[, level]]).  The corpus calls the
+  // deterministic form with an explicit index; a negative index removes the
+  // current special module.  The random form (a bare item argument) picks a
+  // compatible special module whose priority fits the tech level.
+  registry.add("SpecialToEquipment", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "SpecialToEquipment");
+    record_call(state, "SpecialToEquipment");
+    const bool random_mode =
+        argument_count(av) == 1 ||
+        (av[1].kind() == ValueKind::Dword && av[1].as_dword() > 0xFFFFu);
+    ScriptItemObject* item = &require_equipment(
+        state, random_mode ? av[1] : av[2], "SpecialToEquipment");
+    if (!random_mode) {
+      const int special = arg_int(av[1]);
+      if (special >= 0) {
+        item->special_module_index = 0;
+        apply_special_micro_module(state, special, *item);
+      } else {
+        remove_special_micro_module(state, *item);
+      }
+      return;
+    }
+    const ScriptItemObject& equipment = *item;
+    const bool is_weapon = item_is_weapon_type(equipment);
+    const bool is_hull =
+        !is_weapon &&
+        static_cast<std::int32_t>(equipment.item_type) == k_item_type_hull;
+    const bool is_other = !is_hull && !is_weapon;
+    const int level = argument_count(av) > 1 ? arg_int(av[2])
+                                             : state.galaxy_tech_level;
+    const int priority_limit =
+        delphi_round(100.0 * level / 8.0);
+    std::vector<int> candidates;
+    int best_priority = -1;
+    for (std::size_t i = 0; i < state.micro_module_templates.size(); ++i) {
+      const auto& tpl = state.micro_module_templates[i];
+      if (!tpl.special_only) {
+        continue;
+      }
+      if (!(tpl.offer_station_types != 0 || tpl.offer_station_names != "<>" ||
+            tpl.on_planets)) {
+        continue;
+      }
+      const int candidate = static_cast<int>(i);
+      if (is_weapon && !bonus_compatible_with_weapon(state, candidate, equipment)) {
+        continue;
+      }
+      if (is_hull && !bonus_compatible_with_hull(state, candidate, equipment)) {
+        continue;
+      }
+      if (is_other &&
+          !bonus_compatible_with_equipment(state, candidate, equipment)) {
+        continue;
+      }
+      if (tpl.priority > priority_limit) {
+        continue;
+      }
+      best_priority =
+          best_priority < 0 ? tpl.priority : std::max(best_priority, tpl.priority);
+      candidates.push_back(candidate);
+    }
+    if (candidates.empty()) {
+      av[0] = Value::from_int(-1);
+      return;
+    }
+    const int minimum_priority = std::max(0, best_priority - 40);
+    std::uint32_t seed = static_cast<std::uint32_t>(state.random_state);
+    int chosen = candidates.front();
+    for (int attempt = 0; attempt <= 100; ++attempt) {
+      chosen = candidates[static_cast<std::size_t>(next_random_int_range(
+          0, static_cast<int>(candidates.size()) - 1, seed))];
+      if (state.micro_module_templates[static_cast<std::size_t>(chosen)]
+              .priority >= minimum_priority) {
+        break;
+      }
+    }
+    state.random_state = static_cast<std::int32_t>(seed);
+    item->special_module_index = 0;
+    apply_special_micro_module(state, chosen, *item);
+    av[0] = Value::from_int(chosen);
+  });
+
+  // SF_ModuleToEquipment(module[, item[, level]]).  The deterministic form puts
+  // the indexed micro module on the item, or removes it when the index is
+  // negative.  The random form walks SelectMicroModuleForEquipment.
+  registry.add("ModuleToEquipment", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ModuleToEquipment");
+    record_call(state, "ModuleToEquipment");
+    const bool random_mode =
+        argument_count(av) == 1 ||
+        (av[1].kind() == ValueKind::Dword && av[1].as_dword() > 0xFFFFu);
+    ScriptItemObject* item =
+        &require_equipment(state, random_mode ? av[1] : av[2], "ModuleToEquipment");
+    if (!random_mode) {
+      const int module = arg_int(av[1]);
+      if (module >= 0) {
+        item->micro_module_index = 0;
+        apply_micro_module(state, module, *item);
+      } else {
+        remove_micro_module(state, *item);
+      }
+      return;
+    }
+    const bool context_nil =
+        argument_count(av) <= 1 || arg_dword(av[2]) == 0;
+    const int level = argument_count(av) > 2 ? arg_int(av[3])
+                                             : state.galaxy_tech_level;
+    const int base_priority = delphi_round(remap_clamped(level, 3, 7, 70, 0));
+    int attempts = 0;
+    int step = 0;
+    std::uint32_t seed = static_cast<std::uint32_t>(state.random_state);
+    int result = -1;
+    do {
+      seed = advance_integer_seed(seed);
+      const int index = select_micro_module_for_equipment(
+          state, base_priority + 5 * step,
+          std::min(base_priority + 40 + 20 * step, 100), seed, item, context_nil);
+      if (can_install_micro_module(state, index, *item)) {
+        item->micro_module_index = 0;
+        apply_micro_module(state, index, *item);
+        result = index;
+        break;
+      }
+      ++attempts;
+      if (attempts % 10 == 0) {
+        ++step;
+      }
+    } while (attempts <= 50);
+    state.random_state = static_cast<std::int32_t>(seed);
+    av[0] = Value::from_int(result);
+  });
+
+  // SF_ItemImprovement(item[, kind[, detail[, id]]]).  Improves the item's class
+  // stats and answers 0 or, when the item has no standard stats, 1.  The port
+  // always reports standard stats, so the answer is 0.
+  registry.add("ItemImprovement", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemImprovement");
+    record_call(state, "ItemImprovement");
+    av[0] = Value::from_int(0);
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr) {
+      return;
+    }
+    const std::int32_t type = static_cast<std::int32_t>(item->item_type);
+    if (type < k_item_type_hull || type > k_item_type_custom_weapon) {
+      return;
+    }
+    // TEquipment.HasStandardStats is always true in the port, so the second
+    // value never leaves 0.
+    if (argument_count(av) > 1) {
+      int kind = arg_int(av[2]);
+      if (kind < 0 || kind > 3) {
+        kind = 3;  // ikAny
+      }
+      item->detail_improvement = argument_count(av) > 2 ? arg_int(av[3]) : 0;
+      const std::uint32_t saved_id = item->id;
+      if (argument_count(av) > 3) {
+        item->id = arg_dword(av[4]);
+      }
+      improve_equipment(state, *item, resolve_improvement_kind(state, *item, kind));
+      item->id = saved_id;
+    }
   });
 
   return registry;

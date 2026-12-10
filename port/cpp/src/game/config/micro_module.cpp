@@ -1,6 +1,8 @@
 #include "srhd/game/config/micro_module.hpp"
 
 #include "srhd/core/text.hpp"
+#include "srhd/game/config/names.hpp"
+#include "srhd/game/config/weapon_info.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -129,6 +131,60 @@ struct OrderedBlock {
   const resources::ConfigTree* block = nullptr;
 };
 
+// ReplaceAllWideString(Value, ' ', '') for the Owner, Equipments and Ruins
+// parameters: only the ASCII space is removed.
+std::string remove_spaces(std::string_view text) {
+  std::string result;
+  result.reserve(text.size());
+  for (const char character : text) {
+    if (character != ' ') {
+      result += character;
+    }
+  }
+  return result;
+}
+
+// The '<' + ReplaceAll(tokens, ',', '>,<') + '>' wrap both the Owner/Equipments
+// and the Ruins parsing apply before consuming tokens.
+std::string wrap_tokens(const std::string& tokens) {
+  return "<" + core::replace_all(tokens, ",", ">,<") + ">";
+}
+
+// ConsumeMicroModuleToken of aConst.pas:2605: removes every occurrence of the
+// token and answers whether it was there at all.
+bool consume_token(std::string& tokens, std::string_view token) {
+  if (tokens.find(token) == std::string::npos) {
+    return false;
+  }
+  tokens = core::replace_all(tokens, token, "");
+  return true;
+}
+
+// The leftover tokens of Owner/Equipments: split by ',', trim each, drop the
+// empty parts and join the rest with ','.  This is the
+// CountDelimitedPartsW/TrimWideString loop that fills AllowedCustomHullFactions
+// and AllowedCustomWeaponTypes.
+std::string custom_names(const std::string& tokens) {
+  std::string result;
+  std::size_t start = 0;
+  for (;;) {
+    const std::size_t comma = tokens.find(',', start);
+    const std::size_t end = comma == std::string::npos ? tokens.size() : comma;
+    const std::string part = trimmed(tokens.substr(start, end - start));
+    if (!part.empty()) {
+      if (!result.empty()) {
+        result += ',';
+      }
+      result += part;
+    }
+    if (comma == std::string::npos) {
+      break;
+    }
+    start = comma + 1;
+  }
+  return result;
+}
+
 } // namespace
 
 const std::array<std::string_view, kEquipmentBonusKindCount>
@@ -149,6 +205,33 @@ const std::array<std::string_view, kEquipmentBonusKindCount>
         "bonAttacks",      "bonResistAsteroid", "bonAIValue",
         "bonNull"};
 
+std::int32_t count_item_types_in_mask(const ItemTypeSelection& mask) {
+  std::int32_t count = 0;
+  for (std::size_t type = 0; type < k_item_type_none; ++type) {
+    if (item_type_in_selection(mask, type)) {
+      ++count;
+    }
+  }
+  return count;
+}
+
+std::size_t item_type_at_mask_index(const ItemTypeSelection& mask,
+                                    std::int32_t index) {
+  // GetItemTypeFromMask of aConst.pas:3294 answers 0 when no selected bit
+  // reaches the requested one-based index, which both an index of zero and one
+  // past the end do.
+  std::int32_t count = 0;
+  for (std::size_t type = 0; type < k_item_type_none; ++type) {
+    if (item_type_in_selection(mask, type)) {
+      ++count;
+    }
+    if (count == index) {
+      return type;
+    }
+  }
+  return 0;
+}
+
 std::vector<MicroModuleTemplate> load_micro_module_templates(
     const resources::ConfigTree& language) {
   const resources::ConfigTree* micro = language.find_block("MicroModuls");
@@ -156,6 +239,11 @@ std::vector<MicroModuleTemplate> load_micro_module_templates(
   if (micro == nullptr) {
     return result;
   }
+
+  // LoadWeaponConfiguration of aConst.pas:2478 gives the DamageFlags the
+  // <WEnergy>/<WSplinter>/<WMissile> Equipments tokens expand against.
+  const std::vector<WeaponInfoTemplate> weapon_infos =
+      load_weapon_templates(language);
 
   std::vector<OrderedBlock> ordered;
   ordered.reserve(micro->block_count());
@@ -212,6 +300,162 @@ std::vector<MicroModuleTemplate> load_micro_module_templates(
             parse_int(value, kEquipmentBonusNames[kind]);
       }
     }
+
+    // Cost and Size: 100 leaves the base value unchanged.
+    const std::string cost = read_param(block, "Cost");
+    if (!cost.empty()) {
+      template_info.cost_percent = parse_int(cost, "Cost");
+    }
+    const std::string size = read_param(block, "Size");
+    if (!size.empty()) {
+      template_info.size_percent = parse_int(size, "Size");
+    }
+
+    // BlockMM / BlockImp: the two slots a module can lock.
+    template_info.blocks_micro_module_slot =
+        extract_digits_to_int(read_param(block, "BlockMM")) != 0;
+    template_info.blocks_special_slot =
+        extract_digits_to_int(read_param(block, "BlockImp")) != 0;
+
+    // Owner: a TOwnerMask plus a Dominator-series mask, with the leftover
+    // tokens naming custom hull factions.
+    const std::string owner = read_param(block, "Owner");
+    if (owner.empty() || owner == "Any") {
+      // SpecialOnly limits the owners to the four Coalition races and the
+      // pirate clan; every other block also accepts the Dominators.
+      template_info.allowed_hull_owner_mask =
+          template_info.special_only ? 0x9Fu : 0xBFu;
+      template_info.allowed_dominator_series_mask = 0x07u;
+      template_info.allowed_custom_hull_factions.clear();
+    } else {
+      std::uint8_t owners = 0;
+      std::uint8_t series = 0;
+      std::string tokens = wrap_tokens(remove_spaces(owner));
+      if (consume_token(tokens, "<Maloc>")) owners |= 1u << 0;       // oiMaloc
+      if (consume_token(tokens, "<Peleng>")) owners |= 1u << 1;      // oiPeleng
+      if (consume_token(tokens, "<People>")) owners |= 1u << 2;      // oiHuman
+      if (consume_token(tokens, "<Fei>")) owners |= 1u << 3;         // oiFeyan
+      if (consume_token(tokens, "<Gaal>")) owners |= 1u << 4;        // oiGaal
+      if (consume_token(tokens, "<PirateClan>")) owners |= 1u << 7;  // oiPirate
+      if (consume_token(tokens, "<None>")) owners |= 1u << 6;        // oiUninhabited
+      if (template_info.special_only) {
+        if (consume_token(tokens, "<Kling>")) owners |= 1u << 5;  // oiDominator
+        consume_token(tokens, "<NonKling>");
+      } else {
+        if (!consume_token(tokens, "<NonKling>")) owners |= 1u << 5;
+        consume_token(tokens, "<Kling>");
+      }
+      if (consume_token(tokens, "<Blazer>")) {
+        series |= 1u << 0;  // dsBlazer
+        if (template_info.special_only) owners |= 1u << 5;
+      }
+      if (consume_token(tokens, "<Keller>")) {
+        series |= 1u << 1;  // dsKeller
+        if (template_info.special_only) owners |= 1u << 5;
+      }
+      if (consume_token(tokens, "<Terron>")) {
+        series |= 1u << 2;  // dsTerron
+        if (template_info.special_only) owners |= 1u << 5;
+      }
+      if (series == 0) {
+        series = 0x07u;  // [dsBlazer..dsTerron]
+      }
+      template_info.allowed_hull_owner_mask = owners;
+      template_info.allowed_dominator_series_mask = series;
+      template_info.allowed_custom_hull_factions = custom_names(tokens);
+    }
+    template_info.custom_faction = read_param(block, "CustomFaction");
+
+    // Equipments: the item types a module fits, as a TItemTypeSelection.
+    const std::string equipments = read_param(block, "Equipments");
+    if (equipments.empty() || equipments == "Any") {
+      // [t_Hull..t_CustomWeapon], types 42..68.
+      ItemTypeSelection items{};
+      for (std::size_t type = 42; type <= 68; ++type) {
+        items[type / 8] |= static_cast<std::uint8_t>(1u << (type % 8));
+      }
+      template_info.allowed_item_types = items;
+      template_info.allowed_custom_weapon_types = "Any";
+    } else {
+      ItemTypeSelection items{};
+      std::string tokens = wrap_tokens(remove_spaces(equipments));
+      const std::pair<std::string_view, std::size_t> fixed[] = {
+          {"<Hull>", 42},   {"<FuelTank>", 43}, {"<Engine>", 44},
+          {"<Radar>", 45},  {"<Scaner>", 46},   {"<Droid>", 47},
+          {"<Hook>", 48},   {"<DefGenerator>", 49}};
+      for (const auto& entry : fixed) {
+        if (consume_token(tokens, entry.first)) {
+          items[entry.second / 8] |=
+              static_cast<std::uint8_t>(1u << (entry.second % 8));
+        }
+      }
+      // W01..W18: an explicit token wins, otherwise a damage-class token pulls
+      // in every weapon whose WeaponInfos row carries that class.
+      for (std::size_t type = 50; type <= 67; ++type) {
+        const std::string token =
+            "<" + std::string(k_item_type_names[type]) + ">";
+        if (consume_token(tokens, token)) {
+          items[type / 8] |= static_cast<std::uint8_t>(1u << (type % 8));
+          continue;
+        }
+        const std::size_t slot = type - k_weapon_info_first_item_type;
+        if (slot >= weapon_infos.size()) {
+          continue;
+        }
+        const std::uint32_t flags = weapon_infos[slot].damage_flags;
+        const bool wants_missile =
+            tokens.find("<WMissile>") != std::string::npos;
+        const bool wants_splinter =
+            tokens.find("<WSplinter>") != std::string::npos;
+        const bool wants_energy = tokens.find("<WEnergy>") != std::string::npos;
+        if ((wants_missile && (flags & k_damage_flag_missile) != 0) ||
+            (wants_splinter && (flags & k_damage_flag_splinter) != 0) ||
+            (wants_energy && (flags & k_damage_flag_energy) != 0)) {
+          items[type / 8] |= static_cast<std::uint8_t>(1u << (type % 8));
+        }
+      }
+      template_info.allowed_item_types = items;
+      template_info.allowed_custom_weapon_types = custom_names(tokens);
+    }
+
+    // Ruins: a TShipTypeMask over the station types rstRangerCenter..rstDominion
+    // (ship types 6..13), plus the wrapped token string SpecialToEquipment
+    // tests against '<>'.
+    const std::string ruins = read_param(block, "Ruins");
+    std::uint16_t stations = 0;
+    template_info.offer_station_names = wrap_tokens(remove_spaces(ruins));
+    if (ruins == "Any") {
+      for (std::size_t type = 6; type <= 13; ++type) {
+        stations = static_cast<std::uint16_t>(stations | (1u << type));
+      }
+    } else if (!ruins.empty()) {
+      for (std::size_t type = 6; type <= 13; ++type) {
+        if (ruins.find(k_ship_type_names[type]) != std::string::npos) {
+          stations = static_cast<std::uint16_t>(stations | (1u << type));
+        }
+      }
+    }
+    template_info.offer_station_types = stations;
+    template_info.on_planets =
+        extract_digits_to_int(read_param(block, "OnPlanets")) != 0;
+
+    // WeaponMods: the damage kinds the module adds to a weapon.
+    const std::string weapon_mods = read_param(block, "WeaponMods");
+    std::uint32_t damage_flags = 0;
+    if (!weapon_mods.empty()) {
+      for (std::size_t kind = 0; kind < k_damage_flag_count; ++kind) {
+        // dkEnergy..dkMissile (0..2) and DecelerateA/DecelerateAEx/NonLethal
+        // (9, 10, 12) are the kinds the loop of aConst.pas:2754 skips.
+        if (kind <= 2 || kind == 9 || kind == 10 || kind == 12) {
+          continue;
+        }
+        if (weapon_mods.find(k_damage_flag_names[kind]) != std::string::npos) {
+          damage_flags |= 1u << kind;
+        }
+      }
+    }
+    template_info.weapon_damage_flags = damage_flags;
+
     result.push_back(std::move(template_info));
   }
   return result;

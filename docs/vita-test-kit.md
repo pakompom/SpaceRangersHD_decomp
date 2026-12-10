@@ -1,6 +1,6 @@
 # Комплект для теста вертикального среза на PS Vita
 
-Дата: 2026-12-09. Комплект состоит из VPK приложения и ZIP с **тремя**
+Дата: 2026-12-10. Комплект состоит из VPK приложения и ZIP с **тремя**
 лицензионными ресурсами из локальной GOG-установки. Игровые данные не включаются
 ни в VPK, ни в Git.
 
@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 934 352 B | `ecf0bf6706b2f74071d432aef0058264f24a5bfe0288f5a16dabde1b5db70bd3` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 980 911 B | `a1502547e4e552a56689c46b75c842534980b1c23e0dff4f6859318704e8f176` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -48,12 +48,15 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    decoding resource
    decode: 40x704 stride 160 bytes 112640 checksum 4023632054_3519354986
    loading language configuration
-   language configuration: checksum 1 blocks 74 micro modules 274
-   language configuration us 476212
+   language configuration: checksum 1 blocks 74 micro modules 274 weapons 18
+   language configuration us 580705
    building reward list
    reward list: count 79 text Level three micromodule. Builds up engine and radar power via enhancements to energy conversion.\r\n
    reading galaxy accessors
    galaxy accessors: group 1 2 bad 1 speed 42 owner 0 planet 1 race 0 faction 0 nokling 0 planets 1 tech 7
+   running equipment bindings
+   equipment bindings: own 7 total 7 armor 4 weight 100 micro 1 special 0
+   equipment special: type 42 special 80 weight 22 hull type 9
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

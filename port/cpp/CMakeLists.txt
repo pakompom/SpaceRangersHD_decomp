@@ -183,6 +183,8 @@ target_compile_options(srhd_game_script_scr PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_config STATIC
   src/game/config/micro_module.cpp
+  src/game/config/names.cpp
+  src/game/config/weapon_info.cpp
 )
 target_include_directories(srhd_game_config PUBLIC include)
 target_compile_features(srhd_game_config PUBLIC cxx_std_17)

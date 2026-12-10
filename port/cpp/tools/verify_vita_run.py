@@ -14,7 +14,9 @@ MISSION_MARKER = "running mission scripts"
 # CFG/<Lang>/Lang.dat and LoadMicroModuleConfiguration (aConst.pas:2582) turns
 # its MicroModuls block into the TMicroModuleInfo table.
 CONFIG_MARKER = "loading language configuration"
-CONFIG_SUMMARY = "language configuration: checksum 1 blocks 74 micro modules 274"
+CONFIG_SUMMARY = (
+    "language configuration: checksum 1 blocks 74 micro modules 274 weapons 18"
+)
 # The configuration cost moves with the emulator, so the verifier checks its
 # shape rather than its value; load_us in the perf report carries the total.
 CONFIG_US_LINE = re.compile(r"^language configuration us [0-9]+$")
@@ -34,6 +36,16 @@ REWARD_SUMMARY = ("reward list: count 79 text Level three micromodule. "
 GALAXY_MARKER = "reading galaxy accessors"
 GALAXY_SUMMARY = ("galaxy accessors: group 1 2 bad 1 speed 42 owner 0 planet 1 "
                   "race 0 faction 0 nokling 0 planets 1 tech 7")
+# D30 gave the slice the equipment/special bindings.  The corpus calls
+# SpecialToEquipment(FindBonusByName(...), ShipItems(...)) and
+# CreateEquipmentWithSpecial(template, size, level, owner), so the slice runs
+# the deterministic form against the real MicroModuls table and a fresh hull.
+EQUIPMENT_MARKER = "running equipment bindings"
+EQUIPMENT_SUMMARY = ("equipment bindings: own 7 total 7 armor 4 weight 100 "
+                     "micro 1 special 0")
+EQUIPMENT_SPECIAL_SUMMARY = (
+    "equipment special: type 42 special 80 weight 22 hull type 9"
+)
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -58,6 +70,9 @@ EXPECTED_HEAD = [
     REWARD_SUMMARY,
     GALAXY_MARKER,
     GALAXY_SUMMARY,
+    EQUIPMENT_MARKER,
+    EQUIPMENT_SUMMARY,
+    EQUIPMENT_SPECIAL_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

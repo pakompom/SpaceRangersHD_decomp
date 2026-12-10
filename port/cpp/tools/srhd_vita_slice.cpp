@@ -4,6 +4,7 @@
 
 #include "srhd/assets/gi_decoder.hpp"
 #include "srhd/game/config/micro_module.hpp"
+#include "srhd/game/config/weapon_info.hpp"
 #include "srhd/game/runtime/galaxy_runtime.hpp"
 #include "srhd/game/script/scr.hpp"
 #include "srhd/game/script_fun/script_fun.hpp"
@@ -123,6 +124,8 @@ bool run_container_scripts(const srhd::PackageReader& scripts,
                            std::uint32_t turn,
                            const std::vector<srhd::game::config::MicroModuleTemplate>&
                                micro_modules,
+                           const std::vector<srhd::game::config::WeaponInfoTemplate>&
+                               weapon_infos,
                            MissionRunStats& stats) {
   static const char* const kQuestFlags[] = {
       "dFlyQuestBegin", "dJumpQuestBegin", "dKillQuestBegin",
@@ -138,6 +141,7 @@ bool run_container_scripts(const srhd::PackageReader& scripts,
   // Bonus* builtin, so this is state the slice ships rather than state a
   // mission reads.
   fun.micro_module_templates = micro_modules;
+  fun.weapon_templates = weapon_infos;
   for (std::size_t index = 0; index < definition.groups.size(); ++index) {
     const auto ship = fun.AddShip(definition.groups[index].name,
                                   static_cast<std::int32_t>(index));
@@ -456,6 +460,7 @@ int main() {
   // a missing or broken file leaves the table empty rather than failing the run,
   // which is what a script without any Bonus* call sees anyway.
   std::vector<srhd::game::config::MicroModuleTemplate> micro_modules;
+  std::vector<srhd::game::config::WeaponInfoTemplate> weapon_infos;
   {
     log_message("loading language configuration");
     const std::uint64_t config_start_us = sceKernelGetProcessTimeWide();
@@ -464,10 +469,14 @@ int main() {
       language.load_from_encrypted_dat_file(data_root + "/CFG/Eng/Lang.dat");
       micro_modules =
           srhd::game::config::load_micro_module_templates(language);
-      log_printf("language configuration: checksum %d blocks %u micro modules %u",
-                 language.checksum_ok() ? 1 : 0,
-                 static_cast<unsigned int>(language.block_count()),
-                 static_cast<unsigned int>(micro_modules.size()));
+      weapon_infos = srhd::game::config::load_weapon_templates(language);
+      log_printf(
+          "language configuration: checksum %d blocks %u micro modules %u "
+          "weapons %u",
+          language.checksum_ok() ? 1 : 0,
+          static_cast<unsigned int>(language.block_count()),
+          static_cast<unsigned int>(micro_modules.size()),
+          static_cast<unsigned int>(weapon_infos.size()));
     } catch (const std::exception& error) {
       log_printf("language configuration failed: %s", error.what());
     }
@@ -568,6 +577,71 @@ int main() {
         galaxy.variable("r").as_int(), galaxy.variable("f").as_int(),
         galaxy.variable("n").as_int(), galaxy.variable("c").as_int(),
         galaxy.variable("t").as_int());
+  }
+
+  // D30: the equipment/special bindings.  The corpus calls
+  // SpecialToEquipment(FindBonusByName(...), ShipItems(...)) and
+  // CreateEquipmentWithSpecial(template, size, level, owner) to give out
+  // special-module equipment.  Running the deterministic form keeps the two
+  // module slots, the stat array and the hull rescale honest on the device.
+  log_message("running equipment bindings");
+  {
+    int special_index = -1;
+    for (std::size_t i = 0; i < micro_modules.size(); ++i) {
+      if (micro_modules[i].special_only) {
+        special_index = static_cast<int>(i);
+        break;
+      }
+    }
+    srhd::game::script_fun::ScriptFunState equipment_state;
+    equipment_state.micro_module_templates = micro_modules;
+    equipment_state.weapon_templates = weapon_infos;
+    equipment_state.AddShip(u"SlicePlayer");
+    equipment_state.player_ship = 1;
+    equipment_state.galaxy_tech_level = 7;
+    equipment_state.current_turn = 10;
+    const auto equipment_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(equipment_state);
+    std::string source =
+        "h = CreateHull(2, 100, 3, 2);\n"
+        "ItemImprovement(h, 2);\n"
+        "ModuleToEquipment(0, h);\n"
+        "ShipSpecialBonuses(1, 0, 7);\n"
+        "o = ShipSpecialBonuses(1, 0);\n"
+        "t = ShipSpecialBonuses(1, 0, 'Total');\n";
+    if (special_index >= 0) {
+      source += "SpecialToEquipment(si, h);\n";
+      source += "SpecialToEquipment(-1, h);\n";
+      source += "e = CreateEquipmentWithSpecial(si, 20, 1, 2);\n";
+    }
+    srhd::script::Program equipment(
+        source, equipment_builtins);
+    for (const char* name : {"h", "o", "t", "e", "si"}) {
+      equipment.variables()[name] = srhd::script::Value{};
+    }
+    equipment.variables()["si"] =
+        srhd::script::Value::from_int(special_index);
+    equipment.run();
+    const auto* hull =
+        equipment_state.ItemObjectFor(equipment.variable("h").as_dword());
+    log_printf(
+        "equipment bindings: own %d total %d armor %d weight %d micro %d "
+        "special %d",
+        equipment.variable("o").as_int(), equipment.variable("t").as_int(),
+        hull != nullptr ? hull->armor : -1, hull != nullptr ? hull->weight : -1,
+        hull != nullptr ? hull->micro_module_index : -1,
+        hull != nullptr ? hull->special_module_index : -1);
+    if (special_index >= 0) {
+      const auto* special =
+          equipment_state.ItemObjectFor(equipment.variable("e").as_dword());
+      log_printf("equipment special: type %d special %d weight %d hull type %d",
+                 special != nullptr
+                     ? static_cast<int>(special->item_type)
+                     : -1,
+                 special != nullptr ? special->special_module_index : -1,
+                 special != nullptr ? special->weight : -1,
+                 special != nullptr ? special->hull_type : -1);
+    }
   }
 
   log_message("running game script");
@@ -745,7 +819,7 @@ int main() {
         try {
           run_container_scripts(scripts, name,
                                 runtime.turn_state.current_turn, micro_modules,
-                                stats);
+                                weapon_infos, stats);
         } catch (const srhd::script::ScriptError& error) {
           ++failed;
           log_printf("mission script failed: %s %s", name.c_str(),

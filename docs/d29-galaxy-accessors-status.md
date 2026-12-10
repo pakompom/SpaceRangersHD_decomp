@@ -260,3 +260,8 @@ galaxy accessors: group 1 2 bad 1 speed 42 owner 0 planet 1 race 0 faction 0 nok
   `GameDateTxtByTurn` 35 и `TruceBetweenShips` 32, а среди неизвестных
   переменных — `CurShip` 965, `array_quest_statuses` 124, `khan_counter` 120 и
   `reward_eq_size` 100.
+> **Пометка после D30.** D30 закрыл пять из этих шести функций
+> (`ShipSpecialBonuses`, `CreateEquipmentWithSpecial`, `SpecialToEquipment`,
+> `ModuleToEquipment`, `ItemImprovement`); `ShipImproveItems` переехал в D31
+> вместе с `GenerateAndApplyMicroModule`/`EvaluateItem`/
+> `SelectMicroModuleForEquipment`. См. `docs/d30-equipment-status.md`.

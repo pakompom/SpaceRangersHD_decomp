@@ -25,6 +25,8 @@ using srhd::game::script::ScriptVariable;
 using srhd::game::script::ScriptVariableKind;
 using srhd::game::script_fun::EtherEntry;
 using srhd::game::script_fun::GalaxyEventEntry;
+using srhd::game::script_fun::k_hull_type_special;
+using srhd::game::script_fun::k_item_type_hull;
 using srhd::game::script_fun::PlanetGoodsSlot;
 using srhd::game::script_fun::ScriptFunState;
 using srhd::game::script_fun::ScriptItemClass;
@@ -3334,6 +3336,90 @@ void test_micro_module_text_builtins() {
              "BonusText answers nothing without a configuration");
 }
 
+// D30 equipment bindings.  A Normal and a Special template, both fitting a
+// hull, so SpecialToEquipment and ModuleToEquipment move the item's two module
+// slots and CreateEquipmentWithSpecial builds a special hull.
+void test_equipment_special_builtins() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  srhd::resources::ConfigTree language;
+  language.parse_text(
+      "MicroModuls {\n"
+      "  1~ {\n"
+      "    Name = Normal\n"
+      "    Size = 150\n"
+      "    Cost = 200\n"
+      "    bonHull = 30\n"
+      "    Equipments = Hull\n"
+      "  }\n"
+      "  2~ {\n"
+      "    Name = Special\n"
+      "    Special = 1\n"
+      "    Size = 200\n"
+      "    Cost = 400\n"
+      "    bonHull = 50\n"
+      "    Equipments = Hull\n"
+      "  }\n"
+      "}\n");
+  state.micro_module_templates =
+      srhd::game::config::load_micro_module_templates(language);
+  Program program = make_program(
+      "hull = CreateHull(2, 100, 3, 2);\n"
+      "own0 = ShipSpecialBonuses(pl, 0);\n"
+      "ShipSpecialBonuses(pl, 0, 7);\n"
+      "own1 = ShipSpecialBonuses(pl, 0);\n"
+      "total = ShipSpecialBonuses(pl, 0, 'Total');\n"
+      "ItemImprovement(hull, 2);\n"
+      "SpecialToEquipment(1, hull);\n"
+      "SpecialToEquipment(-1, hull);\n"
+      "ModuleToEquipment(0, hull);\n"
+      "eq = CreateEquipmentWithSpecial(1, 20, 1, 2);\n",
+      state);
+  declare(program, {"hull", "own0", "own1", "total", "eq"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.run();
+
+  check_equal(program.variable("own0").as_int(), 0,
+              "ShipSpecialBonuses reads a zero own bonus before any write");
+  check_equal(program.variable("own1").as_int(), 7,
+              "ShipSpecialBonuses stores the written value");
+  check_equal(program.variable("total").as_int(), 7,
+              "ShipSpecialBonuses 'Total' with an empty inventory equals the own bonus");
+
+  const std::uint32_t hull_handle = program.variable("hull").as_dword();
+  const ScriptItemObject* hull = state.ItemObjectFor(hull_handle);
+  if (hull == nullptr) {
+    check(false, "CreateHull produced an item");
+    return;
+  }
+  // ItemImprovement ikMajor adds SeededRandomIntRange(3, 4, id * 254571) armor
+  // with id = 1, i.e. 4; ModuleToEquipment then adds the Normal template's
+  // bonHull of 30 and rescales the weight by its Size of 150.
+  check_equal(hull->armor, 34, "ItemImprovement and ModuleToEquipment grow Armor");
+  check_equal(hull->weight, 150, "ModuleToEquipment rescales the weight by Size");
+  check_equal(hull->micro_module_index, 1,
+              "ModuleToEquipment stores the zero-based index one-based");
+  check_equal(hull->special_module_index, 0,
+              "SpecialToEquipment(-1) removes the special module");
+
+  const std::uint32_t eq_handle = program.variable("eq").as_dword();
+  const ScriptItemObject* eq = state.ItemObjectFor(eq_handle);
+  if (eq == nullptr) {
+    check(false, "CreateEquipmentWithSpecial produced an item");
+    return;
+  }
+  check_equal(eq->item_type, k_item_type_hull,
+              "CreateEquipmentWithSpecial picks t_Hull from the Equipments mask");
+  check_equal(eq->special_module_index, 2,
+              "CreateEquipmentWithSpecial applies the template one-based");
+  check_equal(eq->hull_type, k_hull_type_special,
+              "a special hull becomes htSpecial");
+  check_equal(eq->weight, 40,
+              "a special hull takes the template Size into its weight");
+  check_equal(eq->hull_points, 40,
+              "a special hull resets HullPoints to its weight");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -3627,6 +3713,7 @@ int main() {
   test_item_state_builtins();
   test_micro_module_builtins();
   test_micro_module_text_builtins();
+  test_equipment_special_builtins();
   test_array_builtins();
 
   if (failures != 0) {

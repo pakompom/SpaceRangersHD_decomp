@@ -67,14 +67,43 @@ enum class EquipmentBonusKind : std::uint8_t {
 extern const std::array<std::string_view, kEquipmentBonusKindCount>
     kEquipmentBonusNames;
 
+// TItemTypeSelection of source/game/aConst.pas:292, a Delphi `set of 0..79`:
+// ten bytes whose bits 76..79 are storage only and carry no TItemType.
+inline constexpr std::size_t k_item_type_selection_bytes = 10;
+inline constexpr std::size_t k_item_type_selection_last = 79;
+
+using ItemTypeSelection = std::array<std::uint8_t, k_item_type_selection_bytes>;
+
+// `ItemType in Mask` for the set above.
+inline constexpr bool item_type_in_selection(const ItemTypeSelection& mask,
+                                             std::size_t item_type) noexcept {
+  if (item_type > k_item_type_selection_last) {
+    return false;
+  }
+  return (mask[item_type / 8] & (1u << (item_type % 8))) != 0;
+}
+
+// `Owner in TOwnerMask`, a `set of 0..7`.
+inline constexpr bool owner_in_mask(std::uint8_t mask, std::size_t owner) noexcept {
+  return owner < 8 && (mask & (1u << owner)) != 0;
+}
+
+// CountItemTypesInMask of aConst.pas:3281: bits 0..75 only.
+std::int32_t count_item_types_in_mask(const ItemTypeSelection& mask);
+
+// GetItemTypeFromMask of aConst.pas:3294: a one-based selected-bit index among
+// types 0..75, or k_item_type_none when the index is past the end.
+inline constexpr std::size_t k_item_type_none = 76;
+std::size_t item_type_at_mask_index(const ItemTypeSelection& mask,
+                                    std::int32_t index);
+
 // One entry of MicroModuleTemplates, the dynamic array of TMicroModuleInfo
 // declared at source/game/aConst.pas:1216.  The native record is 0x124 bytes
-// and also carries the graphics, fragility, ownership and offer-station fields;
-// this is the script-visible subset the D27 builtins read, and the remaining
-// fields land with equipment creation.
+// and also carries the graphics and fragility fields; this is the script-visible
+// subset the D27 builtins and the D30 equipment bindings read.
 //
 // Text is UTF-8.  The native record is WideString, so ConfigNameHash would
-// need the UTF-16LE form of config_name; nothing in the D27 subset reads it,
+// need the UTF-16LE form of config_name; nothing in the ported subset reads it,
 // and the port adds it when a save has to resolve a stored template index.
 struct MicroModuleTemplate {
   std::int32_t config_number = 0; // ExtractDigitsToIntW of the block name.
@@ -94,6 +123,29 @@ struct MicroModuleTemplate {
   bool separated_numbers = false; // SeparatedNumbers parameter.
   bool racial_restriction = false; // RacialRestriction parameter.
   std::string color;              // Color parameter, empty when absent.
+
+  // D30: the configuration half of the TMicroModuleInfo fields the equipment
+  // bindings read.  The native record also carries the graphic and fragility
+  // fields (KindGraph, MissileGraph, ShotVisual, HullGraphSizePercent,
+  // FragilityFactor...), which stay out of this subset.
+  ItemTypeSelection allowed_item_types{}; // Equipments, the item types a module fits.
+  std::uint16_t offer_station_types = 0;  // Ruins, a TShipTypeMask (`set of 0..15`).
+  // OfferStationNames, the Ruins tokens wrapped as the original stores them:
+  // '<' + join(tokens, '>,<') + '>', which is '<>' when the block names none.
+  // The SpecialToEquipment filter tests it against '<>' to mean "offered
+  // somewhere at all".
+  std::string offer_station_names;
+  std::uint8_t allowed_hull_owner_mask = 0;      // Owner, a TOwnerMask (`set of 0..7`).
+  std::uint8_t allowed_dominator_series_mask = 0; // Blazer/Keller/Terron mask.
+  std::string allowed_custom_hull_factions;       // Owner leftovers, comma-joined.
+  std::string allowed_custom_weapon_types;        // Equipments leftovers, or "Any".
+  std::string custom_faction;                     // CustomFaction parameter.
+  bool on_planets = false;                        // OnPlanets parameter.
+  bool blocks_micro_module_slot = false;          // BlockMM parameter.
+  bool blocks_special_slot = false;               // BlockImp parameter.
+  std::int32_t cost_percent = 100;                // Cost parameter.
+  std::int32_t size_percent = 100;                // Size parameter.
+  std::uint32_t weapon_damage_flags = 0;          // WeaponMods, a TDamageFlagSet.
 };
 
 // LoadMicroModuleConfiguration of source/game/aConst.pas:2582, restricted to

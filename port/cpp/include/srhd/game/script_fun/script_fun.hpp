@@ -1,6 +1,7 @@
 #pragma once
 
 #include "srhd/game/config/micro_module.hpp"
+#include "srhd/game/config/weapon_info.hpp"
 #include "srhd/script/builtins.hpp"
 
 #include <array>
@@ -183,6 +184,13 @@ inline constexpr std::int32_t k_item_type_artefact_last = 41;   // t_ArtFastRack
 inline constexpr std::int32_t k_item_type_hull = 42;
 inline constexpr std::int32_t k_item_type_equipment_first = 43;  // t_FuelTanks
 inline constexpr std::int32_t k_item_type_equipment_last = 49;   // t_DefGenerator
+inline constexpr std::int32_t k_item_type_fuel_tanks = 43;
+inline constexpr std::int32_t k_item_type_engine = 44;
+inline constexpr std::int32_t k_item_type_radar = 45;
+inline constexpr std::int32_t k_item_type_scaner = 46;
+inline constexpr std::int32_t k_item_type_repair_robot = 47;
+inline constexpr std::int32_t k_item_type_cargo_hook = 48;
+inline constexpr std::int32_t k_item_type_def_generator = 49;
 inline constexpr std::int32_t k_item_type_weapon_first = 50;     // t_Weapon1
 inline constexpr std::int32_t k_item_type_weapon_last = 67;      // t_Weapon18
 inline constexpr std::int32_t k_item_type_custom_weapon = 68;
@@ -194,6 +202,11 @@ inline constexpr std::int32_t k_item_type_satellite = 73;
 inline constexpr std::int32_t k_item_type_treasure_map = 74;
 inline constexpr std::int32_t k_item_type_useless_countable = 75;
 
+// THullType (source/game/aConst.pas), the two values the improvement and
+// special-module code tests.
+inline constexpr std::int32_t k_hull_type_tranclucator = 7;  // htTranclucator
+inline constexpr std::int32_t k_hull_type_special = 9;       // htSpecial
+
 // OwnerInfo (source/game/aGalaxyStruct.pas); the two owners the creators
 // default to.  PlanetInfo::owner starts at oiUninhabited for the same reason.
 inline constexpr std::uint32_t k_owner_uninhabited = 6;  // oiUninhabited
@@ -204,6 +217,13 @@ inline constexpr std::uint32_t k_owner_dominator = 5;    // oiDominator
 // creator or LoadFromBuffer overwrites it.
 inline constexpr std::uint32_t k_owner_maloc = 0;   // oiMaloc
 inline constexpr std::uint32_t k_owner_pirate = 7;  // oiPirate
+
+// The other Coalition owners TOwnerMask and the Owner parameter of a
+// MicroModuls block name, filled in for the D30 equipment bindings.
+inline constexpr std::uint32_t k_owner_peleng = 1;  // oiPeleng
+inline constexpr std::uint32_t k_owner_human = 2;   // oiHuman
+inline constexpr std::uint32_t k_owner_feyan = 3;   // oiFeyan
+inline constexpr std::uint32_t k_owner_gaal = 4;    // oiGaal
 
 // TShip.TypeId constants (source/game/aGalaxyStruct.pas:11), which name the
 // ShipTypeNames table of source/game/aConst.pas:396.
@@ -254,6 +274,37 @@ struct ScriptItemObject {
   // it installs and GetItemFromShip lowers it again.
   bool equipped_flag = false;
   std::int32_t assigned_slot = 0;
+  // D30: the TEquipment stat model the special/micro-module bindings read and
+  // write.  Each class keeps its own generated stats; ApplyMicroModule and
+  // RemoveMicroModule move them, and the Improve overrides grow them.  A field
+  // belongs to the class its comment names and stays zero elsewhere.
+  std::int32_t special_module_index = 0;  // TEquipment.SpecialModuleIndex, 1-based
+  std::int32_t detail_improvement = 0;    // TEquipment.DetailImprovement
+  std::int32_t armor = 0;                 // THull.Armor
+  std::int32_t capacity = 0;              // TFuelTanks.Capacity
+  std::int32_t engine_speed = 0;          // TEngine.Speed
+  std::int32_t jump_range = 0;            // TEngine.JumpRange
+  std::int32_t radar_range = 0;           // TRadar.Range
+  std::int32_t scan_power = 0;            // TScaner.ScanPower
+  std::int32_t repair_points = 0;         // TRepairRobot.RepairPoints
+  std::int32_t pickup_power = 0;          // TCargoHook.PickupPower
+  std::int32_t hook_range = 0;            // TCargoHook.Range
+  std::int32_t min_pull_speed = 0;        // TCargoHook.MinPullSpeed
+  std::int32_t max_pull_speed = 0;        // TCargoHook.MaxPullSpeed
+  double damage_factor = 0.0;             // TDefGenerator.DamageFactor
+  std::int32_t max_damage = 0;            // TWeapon.MaxDamage
+  std::int32_t weapon_range = 0;          // TWeapon.Range
+  std::int32_t ammo_capacity = 0;         // TWeapon.AmmoCapacity
+  // TEquipment.CustomFaction.  Unlike config_name this is UTF-8 because the
+  // only reader, IsBonusCompatibleWith*, compares it against the UTF-8
+  // AllowedCustomHullFactions string of a template.
+  std::string custom_faction;
+  // TEquipment.ExtraSpecials, the extra special modules a stack carries.
+  struct ExtraSpecial {
+    std::int32_t module_index_plus_one = 0;
+    std::int32_t count = 0;
+  };
+  std::vector<ExtraSpecial> extra_specials;
   // TItem.Free: the record stays so its handle keeps resolving, but every
   // reader treats it as nil, which is what the dangling pointer of the
   // original behaves like in practice.
@@ -354,6 +405,12 @@ struct ShipInfo {
   std::uint32_t enemy_ship = 0;      // Ship.EnemyShip, 0 = nil
   std::uint32_t owner = k_owner_maloc;  // Ship.OwnerId
   std::int32_t speed = 0;            // Ship.Speed
+
+  // D30: TShip.StatBonuses, the flat per-kind bonuses SetStatBonus stores.
+  // TEquipmentBonusKind is 0..42; SetStatBonus keeps at most one entry per
+  // kind, removes it when the value reaches zero and GetOwnStatBonus reads the
+  // last one written, so a dense array matches the entry list exactly.
+  std::array<std::int32_t, config::kEquipmentBonusKindCount> stat_bonus{};
 
   // D25: the ship's item containers, which AddItemToShip/GetItemFromShip/
   // ShipItems/FindItemInShip/ItemIn read and write.  TShip keeps three lists
@@ -556,6 +613,12 @@ class ScriptFunState {
   // answers -1.  game::config::load_micro_module_templates fills it.
   std::vector<game::config::MicroModuleTemplate> micro_module_templates;
 
+  // D30: WeaponInfos of source/game/aConst.pas, the Items.Weapon.Stats rows
+  // load_weapon_templates reads.  Empty until a caller loads them, which is
+  // what a run without CFG gives; ApplyMicroModule and the weapon improvement
+  // then read a zero damage class and a normal shot type.
+  std::vector<game::config::WeaponInfoTemplate> weapon_templates;
+
   // GetPlayer.RuinsProxy / GetPlayer.RuinsSavedDockedTo; both ship ids,
   // 0 = nil.  GetShipRuins answers with the saved docking for the proxy.
   std::uint32_t ruins_proxy = 0;
@@ -572,6 +635,11 @@ class ScriptFunState {
   std::uint32_t main_pirate_planet = 0;
   std::int32_t coalition_defeated_turn = 0;
   std::int32_t random_state = 1234567;
+  // D30: TGalaxy.CurrentTurn, which the improvement paths seed their stat
+  // rolls from, and GetPlayer.PilotRace, the owner id CreateDefaultItemByType
+  // hands a fresh hull.  A new Ranger starts as oiHuman.
+  std::int32_t current_turn = 0;
+  std::uint32_t player_race = k_owner_human;
   bool robot_support = false;   // RobotInterface.Support() == 0
   bool scan_locked = false;     // GetPlayer.ScanLocked
   bool talk_locked = false;     // GetPlayer.TalkLocked
