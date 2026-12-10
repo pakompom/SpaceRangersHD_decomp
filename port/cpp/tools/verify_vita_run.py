@@ -118,6 +118,9 @@ QUESTS_SUMMARY = "quest locations: count 2 first 1"
 # D51 gave the slice the hull fragility binding over loaded tables.
 HULLFRAG_MARKER = "running hull fragility"
 HULLFRAG_SUMMARY = "hull fragility: suspect 94 loaded 1"
+# D52 gave the slice the inert achievements and small ship accessors.
+MISC_MARKER = "running achievements and misc"
+MISC_SUMMARY = "misc: talk 0 home 7 group 1 inscript 1"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -183,6 +186,8 @@ EXPECTED_HEAD = [
     QUESTS_SUMMARY,
     HULLFRAG_MARKER,
     HULLFRAG_SUMMARY,
+    MISC_MARKER,
+    MISC_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

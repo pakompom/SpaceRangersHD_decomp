@@ -359,7 +359,10 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 модуль хрупкости корпуса (`srhd_game_item`, `hull_fragility`) —
 [`docs/d50-hull-fragility-module-status.md`](d50-hull-fragility-module-status.md),
 подключение хрупкости (`HullDamageSuspectibility`, загрузчик таблиц) —
-[`docs/d51-hull-fragility-wiring-status.md`](d51-hull-fragility-wiring-status.md):
+[`docs/d51-hull-fragility-wiring-status.md`](d51-hull-fragility-wiring-status.md),
+достижения-заглушки и аксессоры (`GetAchievement*`, `TalkByAI`,
+`GetShipHomePlanet`, `ShipGroup`, `ShipInCurScript`) —
+[`docs/d52-achievements-misc-status.md`](d52-achievements-misc-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

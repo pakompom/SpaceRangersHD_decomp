@@ -1388,6 +1388,34 @@ int main() {
                frag.variable("f").as_int(), hull_tables.has_value() ? 1 : 0);
   }
 
+  // D52: achievements (inert), TalkByAI and the small ship accessors.
+  log_message("running achievements and misc");
+  {
+    srhd::game::script_fun::ScriptFunState misc_state;
+    const std::uint32_t player = misc_state.AddShip(u"MiscPlayer");
+    misc_state.player_ship = player;
+    misc_state.ShipFor(player)->home_planet = 7;
+    misc_state.ShipFor(player)->group = 1;
+    misc_state.ShipFor(player)->in_script = true;
+    const auto misc_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(misc_state);
+    srhd::script::Program misc(
+        "GetAchievementHULL();\n"
+        "a = TalkByAI();\n"
+        "hp = GetShipHomePlanet(pl);\n"
+        "g = ShipGroup(pl);\n"
+        "ins = ShipInCurScript(pl);\n",
+        misc_builtins);
+    for (const char* name : {"a", "hp", "g", "ins", "pl"}) {
+      misc.variables()[name] = srhd::script::Value{};
+    }
+    misc.variables()["pl"] = srhd::script::Value::from_dword(player);
+    misc.run();
+    log_printf("misc: talk %d home %d group %d inscript %d",
+               misc.variable("a").as_int(), misc.variable("hp").as_dword(),
+               misc.variable("g").as_int(), misc.variable("ins").as_int());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

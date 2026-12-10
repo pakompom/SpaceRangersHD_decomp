@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 070 092 B | `8ced094307d222793d2c4e9248c86b84718edd7a008564ef4a2a91f0c115dcad` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 074 011 B | `19a02bd7c70d38eff5267adfb5f8ef6c9f021f7a8325073b3abd8e5697dbf262` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -95,6 +95,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    quest locations: count 2 first 1
    running hull fragility
    hull fragility: suspect 94 loaded 1
+   running achievements and misc
+   misc: talk 0 home 7 group 1 inscript 1
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

@@ -735,6 +735,7 @@ class ScriptFunState {
   // talk engine, so they stay 0 unless a host sets them.
   std::uint32_t talk_ship = 0;     // TalkShip, handle, 0 = nil
   std::int32_t talk_type = 0;      // TalkType
+  bool talk_scripted = false;      // TalkScripted (D52)
   // D47: Month.NN localization for GameDateTxtByTurn, English by default (the
   // shipped CFG/Eng data).  A host may override it from the Lang.dat Month block.
   std::array<std::u16string, 12> month_names{

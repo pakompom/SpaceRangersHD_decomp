@@ -4387,6 +4387,37 @@ void test_hull_fragility() {
               "without loaded tables the answer is 0");
 }
 
+// D52 achievements, TalkByAI and the small ship accessors.
+void test_achievements_and_misc() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  ShipInfo* ship = state.ShipFor(player);
+  ship->home_planet = 123;
+  ship->group = 2;
+  ship->in_script = true;
+  state.talk_scripted = true;
+
+  Program program = make_program(
+      "a = TalkByAI();\n"
+      "hp = GetShipHomePlanet(pl);\n"
+      "g = ShipGroup(pl);\n"
+      "ins = ShipInCurScript(pl);\n"
+      "GetAchievementHULL();\n",
+      state);
+  declare(program, {"a", "hp", "g", "ins"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.run();
+
+  check_equal(program.variable("a").as_int(), 1, "TalkByAI reads TalkScripted");
+  check_equal(program.variable("hp").as_dword(), 123u,
+              "GetShipHomePlanet reads the field");
+  check_equal(program.variable("g").as_int(), 2, "ShipGroup reads the group");
+  check_equal(program.variable("ins").as_int(), 1,
+              "ShipInCurScript reads the binding flag");
+  check(state.CallCount("GetAchievementHULL") == 1,
+        "the achievement call is recorded as an inert no-op");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4701,6 +4732,7 @@ int main() {
   test_text_quest_and_state();
   test_quest_locations();
   test_hull_fragility();
+  test_achievements_and_misc();
   test_array_builtins();
 
   if (failures != 0) {

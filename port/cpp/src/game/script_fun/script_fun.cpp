@@ -4749,6 +4749,58 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_int(delphi_round(factor * 100.0));
   });
 
+  // D52 achievements (inert: the port has no achievement system), TalkByAI and
+  // the small ship accessors.
+  for (const char* achievement :
+       {"GetAchievementCOALLITION", "GetAchievementGIRLSHIRE",
+        "GetAchievementGIRLSQUEST", "GetAchievementHULL",
+        "GetAchievementPIRATEWIN", "GetAchievementSHU"}) {
+    const std::string name = achievement;
+    registry.add(name, [&state, name](BuiltinArgumentList& av) {
+      record_call(state, name);
+      (void)av;
+    });
+  }
+
+  // SF_TalkByAI: TalkScripted.
+  registry.add("TalkByAI", [&state](BuiltinArgumentList& av) {
+    record_call(state, "TalkByAI");
+    av[0] = Value::from_int(state.talk_scripted ? 1 : 0);
+  });
+
+  // SF_GetShipHomePlanet(ship): TShip.HomePlanet.
+  registry.add("GetShipHomePlanet", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GetShipHomePlanet");
+    record_call(state, "GetShipHomePlanet");
+    av[0] = Value::from_dword(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship != nullptr) {
+      av[0] = Value::from_dword(ship->home_planet);
+    }
+  });
+
+  // SF_ShipGroup(ship): the ship's group index, -1 when it has no binding.
+  registry.add("ShipGroup", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipGroup");
+    record_call(state, "ShipGroup");
+    av[0] = Value::from_int(-1);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship != nullptr) {
+      av[0] = Value::from_int(ship->group);
+    }
+  });
+
+  // SF_ShipInCurScript(ship): HasScriptBindings.
+  registry.add("ShipInCurScript", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipInCurScript");
+    record_call(state, "ShipInCurScript");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship != nullptr) {
+      av[0] = Value::from_int(ship->in_script ? 1 : 0);
+    }
+  });
+
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is
   // round-half-to-even, so std::nearbyint matches it.  A hull without weight
   // data reports no damage.
