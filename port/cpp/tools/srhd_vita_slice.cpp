@@ -704,11 +704,14 @@ int main() {
                         .size_percent;
     }
     log_printf("hull series pick: index %d size %d", picked_series, picked_size);
-    log_printf("hull slots: fuel %d radar %d weapon %d art %d",
+    log_printf("hull slots: fuel %d radar %d weapon %d art %d cost %d",
                buy_transport != nullptr ? buy_transport->slot_counts[0] : 0,
                buy_transport != nullptr ? buy_transport->slot_counts[2] : 0,
                buy_transport != nullptr ? buy_transport->slot_counts[7] : 0,
-               buy_transport != nullptr ? buy_transport->slot_counts[8] : 0);
+               buy_transport != nullptr ? buy_transport->slot_counts[8] : 0,
+               buy_transport != nullptr && buy_transport->equipped_hull != 0
+                   ? buy_state.ItemObjectFor(buy_transport->equipped_hull)->cost
+                   : 0);
     log_printf("buy ships: pirate type %u ptype %d transport type %u ttype %d "
                "warrior type %u wtype %d",
                buy_pirate != nullptr ? buy_pirate->type_id : 0u,

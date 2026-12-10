@@ -370,8 +370,6 @@ std::uint32_t create_buy_ship(ScriptFunState& state, const PlanetInfo& planet,
           ship.hull_weight = scaled;
           ship.hull_points = scaled;
         }
-        hull_object->cost = static_cast<int>(
-            std::lround(hull_object->cost * definition.cost_percent / 100.0));
       }
     }
     for (std::size_t kind = 0; kind < ship.slot_counts.size(); ++kind) {
@@ -388,6 +386,21 @@ std::uint32_t create_buy_ship(ScriptFunState& state, const PlanetInfo& planet,
       const int minimum =
           equipment.k_minimum_hull_slot_counts[kind];
       ship.slot_counts[kind] = std::max(minimum, std::min(value, base));
+    }
+    const int hull_level =
+        std::max(1, std::min(state.galaxy_tech_level, 8));
+    hull_object->level = hull_level;
+    hull_object->cost =
+        srhd::game::economy::hull_generated_cost(hull_object->weight, hull_level,
+                                                 ship.slot_counts);
+    if (hull_object->hull_series >= 0 &&
+        static_cast<std::size_t>(hull_object->hull_series) <
+            state.hull_series.series.size()) {
+      const auto& definition =
+          state.hull_series.series[static_cast<std::size_t>(
+              hull_object->hull_series)];
+      hull_object->cost = srhd::game::economy::round_and_truncate_to_tens(
+          hull_object->cost / 100.0 * definition.cost_percent);
     }
   }
   const int fuel_size = static_cast<int>(

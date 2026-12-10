@@ -29,6 +29,15 @@ struct WarriorBudget {
 // total returns 0 instead of the original's division by zero.
 std::int32_t faction_control_percent(int held, int total);
 
+// RoundAndTruncateToTens of aMyFunction.pas:264: Round, divide by ten, multiply.
+std::int32_t round_and_truncate_to_tens(double value);
+
+// CalculateGeneratedHullCost (aItem.pas:2110): the capacity/level/slot cost
+// polynomial.  The slot factor uses the ship's final slot counts as a proxy for
+// GetBaseHullSlotCount; the flagship 0.05 case is not applied here.
+std::int32_t hull_generated_cost(int capacity, int level,
+                                 const std::array<int, 11>& slot_counts);
+
 // The four Buy* budgets (aPlanet.pas:3742-3852).  Each advances `seed` exactly as
 // the original's NextRandomUnitFloat/NextRandomIntRange calls do, in order.
 std::int32_t ranger_budget(const EconomyConfig& config, std::uint32_t& seed,

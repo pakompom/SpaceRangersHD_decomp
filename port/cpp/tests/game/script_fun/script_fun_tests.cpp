@@ -4855,6 +4855,8 @@ void test_buy_ship_builtins() {
   check_equal(pirate_ship->fuel_capacity, 20, "the fuel tank is FuelBaseSize * 0.5");
   check_equal(pirate_ship->jump_range, 10, "the engine level sets the jump range");
   check_equal(pirate_ship->engine, 1, "the engine level is one");
+  check(state.ItemObjectFor(pirate_ship->equipped_hull)->cost > 0,
+        "the hull carries a generated cost");
 
   Program nil_pirate = make_program("h = BuyPirate(0);", state);
   declare(nil_pirate, {"h"});

@@ -44,7 +44,8 @@ EQUIPMENT_SPAWN_SUMMARY = re.compile(
     r"^equipment spawn: hull 350 fuel 20 engine 1 jump [0-9]+$"
 )
 HULL_SLOTS_SUMMARY = re.compile(
-    r"^hull slots: fuel [0-9]+ radar [0-9]+ weapon [0-9]+ art [0-9]+$"
+    r"^hull slots: fuel [0-9]+ radar [0-9]+ weapon [0-9]+ art [0-9]+ "
+    r"cost [0-9]+$"
 )
 HULL_SERIES_PICK = re.compile(
     r"^hull series pick: index -?[0-9]+ size [0-9]+$"

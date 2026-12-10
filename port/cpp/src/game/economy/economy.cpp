@@ -60,6 +60,33 @@ std::int32_t scale_money(std::int32_t budget, std::int32_t money_percent) {
 
 } // namespace
 
+std::int32_t round_and_truncate_to_tens(double value) {
+  return (delphi_round(value) / 10) * 10;
+}
+
+std::int32_t hull_generated_cost(int capacity, int level,
+                                 const std::array<int, 11>& slot_counts) {
+  double factor = 1.0;
+  auto at = [&slot_counts](std::size_t index) {
+    return index < slot_counts.size() ? slot_counts[index] : 0;
+  };
+  if (at(2) == 0) factor *= 0.7;   // radar
+  if (at(3) == 0) factor *= 0.9;   // scanner
+  if (at(4) == 0) factor *= 0.7;   // repair
+  if (at(5) == 0) factor *= 0.6;   // cargo hook
+  if (at(6) == 0) factor *= 0.7;   // def generator
+  factor *= remap_clamped(static_cast<double>(at(7)), 2.0, 5.0, 0.5, 1.0);
+  factor *= remap_clamped(static_cast<double>(at(8)), 0.0, 4.0, 0.7, 1.0);
+  if (at(9) == 0) factor *= 0.85;  // afterburner
+  if (factor < 0.2) factor = 0.2;
+  const double value =
+      remap_clamped(level, 1.0, 8.0, 1.0, 8.0) * 2000.0 * factor *
+      (std::max(capacity, 250) * 0.01 - 0.006) *
+      (std::max(capacity, 1000) * 0.002 - 0.001) *
+      (std::max(capacity, 2000) * 0.0005);
+  return round_and_truncate_to_tens(value);
+}
+
 std::int32_t faction_control_percent(int held, int total) {
   if (total <= 0) {
     return 0;

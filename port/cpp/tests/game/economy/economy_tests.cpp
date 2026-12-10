@@ -1,6 +1,7 @@
 #include "srhd/game/economy/economy.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -75,6 +76,20 @@ void test_defaults() {
   check(config.war_delta_win[0] == 0 && config.war_delta_win[1] == 0 &&
             config.war_delta_win[2] == 0,
         "default war delta win");
+}
+
+void test_hull_cost() {
+  using srhd::game::economy::hull_generated_cost;
+  using srhd::game::economy::round_and_truncate_to_tens;
+  check(round_and_truncate_to_tens(1237.0) == 1230,
+        "truncate to tens");
+  const std::array<int, 11> slots{1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0};
+  check(hull_generated_cost(500, 1, slots) == 19960, "hull cost level 1");
+  check(hull_generated_cost(500, 8, slots) == 159720, "hull cost level 8");
+  check(hull_generated_cost(250, 1, slots) == 9970, "hull cost at capacity 250");
+  check(hull_generated_cost(1000, 1, slots) >
+            hull_generated_cost(500, 1, slots),
+        "hull cost grows with capacity");
 }
 
 void test_faction_control() {
@@ -241,6 +256,7 @@ void test_warrior() {
 int main() {
   test_defaults();
   test_faction_control();
+  test_hull_cost();
   test_ranger();
   test_caps_and_money();
   test_transport_pirate_reference();
