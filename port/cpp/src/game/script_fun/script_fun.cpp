@@ -283,6 +283,22 @@ std::vector<std::uint32_t> star_planet_handles(const ScriptFunState& state,
   return handles;
 }
 
+// CalcValue of SF_FindPlanetByAdvancement (aScriptFun.pas:11587): the weighted
+// sum of a planet's invention levels.  Weights fold the three loops into one:
+// 1 each, +2 for levels 0..7, +8 for 7, +4 for 0 and +2 for 5.
+int planet_advancement_score(const PlanetInfo& planet) {
+  int score = 0;
+  for (std::size_t level = 0; level < planet.invention_levels.size(); ++level) {
+    score += planet.invention_levels[level];
+  }
+  for (std::size_t level = 0; level < 8; ++level) {
+    score += 2 * planet.invention_levels[level];
+  }
+  score += 8 * planet.invention_levels[7] + 4 * planet.invention_levels[0] +
+           2 * planet.invention_levels[5];
+  return score;
+}
+
 // MicroModuleTemplates[index] behind the range check every SF_Bonus* applies.
 // The original indexes the dynamic array unguarded in SF_BonusCustomTag and
 // SF_BonusValue, which reads past its end; the port raises instead.
@@ -4063,6 +4079,77 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     } else {
       state.about_return_to_scores = true;
       state.requested_screen = k_screen_about;
+    }
+  });
+
+  // D42 planet science.  FindPlanetByAdvancement scores every owned planet of a
+  // faction and returns the one closest to the requested advancement percentile.
+
+  registry.add("FindPlanetByAdvancement", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "FindPlanetByAdvancement");
+    record_call(state, "FindPlanetByAdvancement");
+    av[0] = Value::from_dword(0);
+    const int percent = std::max(0, std::min(arg_int(av[1]), 100));
+    const int faction = argument_count(av) > 1 ? arg_int(av[2]) : 0;
+    const auto in_faction = [faction](const StarInfo& star) {
+      return faction < 0 ||
+             (star.control_faction == faction && star.custom_faction.empty());
+    };
+    int min_score = 1000;
+    int max_score = 0;
+    for (const StarInfo& star : state.stars) {
+      if (!in_faction(star)) {
+        continue;
+      }
+      for (const std::uint32_t handle : star_planet_handles(state, star)) {
+        const PlanetInfo* planet = state.PlanetFor(handle);
+        if (planet == nullptr || planet->owner == k_owner_uninhabited) {
+          continue;
+        }
+        const int score = planet_advancement_score(*planet);
+        min_score = std::min(min_score, score);
+        max_score = std::max(max_score, score);
+      }
+    }
+    const int target =
+        min_score + delphi_round(static_cast<double>(percent) *
+                                 (max_score - min_score) / 100.0);
+    std::uint32_t best_handle = 0;
+    int best_distance = 0;
+    for (const StarInfo& star : state.stars) {
+      if (!in_faction(star)) {
+        continue;
+      }
+      for (const std::uint32_t handle : star_planet_handles(state, star)) {
+        const PlanetInfo* planet = state.PlanetFor(handle);
+        if (planet == nullptr || planet->owner == k_owner_uninhabited) {
+          continue;
+        }
+        int distance = planet_advancement_score(*planet) - target;
+        if (distance < 0) {
+          distance = -distance;
+        }
+        if (best_handle == 0 || distance < best_distance) {
+          best_handle = handle;
+          best_distance = distance;
+        }
+      }
+    }
+    av[0] = Value::from_dword(best_handle);
+  });
+
+  // SF_PlanetEco(planet[, eco]): TPlanet.Economy.
+  registry.add("PlanetEco", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetEco");
+    record_call(state, "PlanetEco");
+    av[0] = Value::from_int(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(planet->economy);
+    if (argument_count(av) > 1) {
+      planet->economy = arg_int(av[2]);
     }
   });
 

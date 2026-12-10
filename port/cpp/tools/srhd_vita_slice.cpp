@@ -1126,6 +1126,36 @@ int main() {
                stat_state.requested_screen);
   }
 
+  // D42: planet advancement and economy.
+  log_message("running planet advancement");
+  {
+    srhd::game::script_fun::ScriptFunState planet_state;
+    const std::uint32_t star = planet_state.AddStar(u"AdvStar", 0, 0);
+    planet_state.stars[0].control_faction = 0;
+    const std::uint32_t low = planet_state.AddPlanet(u"AdvLow");
+    planet_state.PlanetFor(low)->star = static_cast<std::int32_t>(star);
+    planet_state.PlanetFor(low)->owner = 0;
+    const std::uint32_t high = planet_state.AddPlanet(u"AdvHigh");
+    planet_state.PlanetFor(high)->star = static_cast<std::int32_t>(star);
+    planet_state.PlanetFor(high)->owner = 0;
+    planet_state.PlanetFor(high)->invention_levels[0] = 10;  // score 70
+    const auto planet_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(planet_state);
+    srhd::script::Program planets(
+        "adv = FindPlanetByAdvancement(100, 0);\n"
+        "PlanetEco(pa, 2);\n"
+        "eco = PlanetEco(pa);\n",
+        planet_builtins);
+    for (const char* name : {"adv", "eco", "pa"}) {
+      planets.variables()[name] = srhd::script::Value{};
+    }
+    planets.variables()["pa"] = srhd::script::Value::from_dword(low);
+    planets.run();
+    log_printf("planet advancement: high %d eco %d",
+               planets.variable("adv").as_dword() == high ? 1 : 0,
+               planets.variable("eco").as_int());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

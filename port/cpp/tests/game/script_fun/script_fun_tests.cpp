@@ -4000,6 +4000,45 @@ void test_skills_status_stats() {
               "EndGame requests the game-end screen");
 }
 
+// D42 planet advancement and economy.
+void test_planet_advancement() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t coalition = state.AddStar(u"Home", 0, 0);
+  const std::uint32_t dominion = state.AddStar(u"Kling", 100, 0);
+  state.stars[0].control_faction = 0;  // sfCoalition
+  state.stars[1].control_faction = k_star_faction_dominators;
+  const std::uint32_t planet_a = state.AddPlanet(u"Low");
+  state.PlanetFor(planet_a)->star = static_cast<std::int32_t>(coalition);
+  state.PlanetFor(planet_a)->owner = 0;
+  const std::uint32_t planet_b = state.AddPlanet(u"High");
+  state.PlanetFor(planet_b)->star = static_cast<std::int32_t>(coalition);
+  state.PlanetFor(planet_b)->owner = 0;
+  state.PlanetFor(planet_b)->invention_levels[0] = 10;  // weight 7 -> score 70
+  const std::uint32_t planet_c = state.AddPlanet(u"Far");
+  state.PlanetFor(planet_c)->star = static_cast<std::int32_t>(dominion);
+  state.PlanetFor(planet_c)->owner = 0;
+
+  Program program = make_program(
+      "fa100 = FindPlanetByAdvancement(100, 0);\n"
+      "fa0 = FindPlanetByAdvancement(0, 0);\n"
+      "fb = FindPlanetByAdvancement(100, 1);\n"
+      "PlanetEco(pa, 3);\n"
+      "eco = PlanetEco(pa);\n",
+      state);
+  declare(program, {"fa100", "fa0", "fb", "eco"});
+  program.variables()["pa"] = Value::from_dword(planet_a);
+  program.run();
+
+  check_equal(program.variable("fa100").as_dword(), planet_b,
+              "advancement 100 picks the higher-scored planet");
+  check_equal(program.variable("fa0").as_dword(), planet_a,
+              "advancement 0 picks the lower-scored planet");
+  check_equal(program.variable("fb").as_dword(), planet_c,
+              "the faction filter keeps its own system");
+  check_equal(program.variable("eco").as_int(), 3, "PlanetEco round-trips");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4305,6 +4344,7 @@ int main() {
   test_space_distances();
   test_rank_and_pirate_status();
   test_holes();
+  test_planet_advancement();
   test_array_builtins();
 
   if (failures != 0) {

@@ -535,6 +535,10 @@ struct PlanetInfo {
   std::int32_t race = 0;               // TPlanet.RaceId
   bool coalition_owned = false;        // TPlanet.IsCoalitionOwned
   bool no_landing = false;             // TPlanet.NoLanding (D35)
+  // D42: TPlanet.InventionLevels[0..19] and Economy, which FindPlanetByAdvancement
+  // scores and PlanetEco reads.  A planet without generation data keeps zeros.
+  std::array<std::int32_t, 20> invention_levels{};  // TPlanet.InventionLevels
+  std::int32_t economy = 0;            // TPlanet.Economy (TPlanetEconomy)
   // D36: TPlanet.Orbit and OrbitalVelocity.  GetPosition is PolarToPoint(Orbit)
   // in the star system's local frame (star at the origin); the port has no turn
   // simulation, so the angle stays where a save or creator left it.
