@@ -4343,6 +4343,50 @@ void test_quest_locations() {
   }
 }
 
+// D51 HullDamageSuspectibility over loaded tables.
+void test_hull_fragility() {
+  srhd::game::item::HullFragilityTables tables;
+  for (float& value : tables.by_hull_type) {
+    value = 1.0f;
+  }
+  tables.by_hull_type[3] = 2.0f;
+  tables.by_level[0][2] = 0.5f;  // energy, tech 3
+  tables.by_owner[0][0] = 1.5f;  // owner 0
+
+  ScriptFunState state;
+  make_state(state);
+  state.hull_fragility_tables = tables;
+  const std::uint32_t hull =
+      state.AddItemObject(ScriptItemClass::kHull, k_item_type_hull);
+  state.ItemObjectFor(hull)->hull_type = 3;
+  state.ItemObjectFor(hull)->level = 3;
+  state.ItemObjectFor(hull)->owner = 0;
+
+  Program program = make_program(
+      "energy = HullDamageSuspectibility(hull, 0);\n"
+      "missile = HullDamageSuspectibility(hull, 2);\n",
+      state);
+  declare(program, {"energy", "missile"});
+  program.variables()["hull"] = Value::from_dword(hull);
+  program.run();
+  check_equal(program.variable("energy").as_int(), 150,
+              "energy fragility is 2*0.5*1.5*100");
+  check_equal(program.variable("missile").as_int(), 0,
+              "a class with a zero level factor answers 0");
+
+  ScriptFunState no_tables;
+  make_state(no_tables);
+  const std::uint32_t hull2 =
+      no_tables.AddItemObject(ScriptItemClass::kHull, k_item_type_hull);
+  Program empty = make_program(
+      "f = HullDamageSuspectibility(hull, 0);\n", no_tables);
+  declare(empty, {"f"});
+  empty.variables()["hull"] = Value::from_dword(hull2);
+  empty.run();
+  check_equal(empty.variable("f").as_int(), 0,
+              "without loaded tables the answer is 0");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4656,6 +4700,7 @@ int main() {
   test_game_date();
   test_text_quest_and_state();
   test_quest_locations();
+  test_hull_fragility();
   test_array_builtins();
 
   if (failures != 0) {

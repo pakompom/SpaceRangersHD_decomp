@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 058 942 B | `4a7cb8d0fee8841912ee5e7c3ecd87f2b75be4a014ca56281a85ae51fe3ef5dd` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 070 092 B | `8ced094307d222793d2c4e9248c86b84718edd7a008564ef4a2a91f0c115dcad` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -48,7 +48,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    decoding resource
    decode: 40x704 stride 160 bytes 112640 checksum 4023632054_3519354986
    loading language configuration
-   language configuration: checksum 1 blocks 74 micro modules 274 weapons 18
+   language configuration: checksum 1 blocks 74 micro modules 274 weapons 18 hull fragility 1
    language configuration us 580705
    building reward list
    reward list: count 79 text Level three micromodule. Builds up engine and radar power via enhancements to energy conversion.\r\n
@@ -93,6 +93,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    text quest: count 1 state 1
    running quest locations
    quest locations: count 2 first 1
+   running hull fragility
+   hull fragility: suspect 94 loaded 1
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

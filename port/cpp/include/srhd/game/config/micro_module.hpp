@@ -123,6 +123,10 @@ struct MicroModuleTemplate {
   bool separated_numbers = false; // SeparatedNumbers parameter.
   bool racial_restriction = false; // RacialRestriction parameter.
   std::string color;              // Color parameter, empty when absent.
+  // D51: the fragility fields THull.GetFragilityFactor reads.  Fragility is the
+  // configured percent over 100; Fragility<Class> falls back to it when absent.
+  float fragility_factor = 1.0f;
+  std::array<float, 3> fragility_by_damage_class{1.0f, 1.0f, 1.0f};
 
   // D30: the configuration half of the TMicroModuleInfo fields the equipment
   // bindings read.  The native record also carries the graphic and fragility

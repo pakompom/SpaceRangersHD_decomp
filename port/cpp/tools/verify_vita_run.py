@@ -15,7 +15,8 @@ MISSION_MARKER = "running mission scripts"
 # its MicroModuls block into the TMicroModuleInfo table.
 CONFIG_MARKER = "loading language configuration"
 CONFIG_SUMMARY = (
-    "language configuration: checksum 1 blocks 74 micro modules 274 weapons 18"
+    "language configuration: checksum 1 blocks 74 micro modules 274 weapons 18 "
+    "hull fragility 1"
 )
 # The configuration cost moves with the emulator, so the verifier checks its
 # shape rather than its value; load_us in the perf report carries the total.
@@ -114,6 +115,9 @@ TEXTQUEST_SUMMARY = "text quest: count 1 state 1"
 # D49 gave the slice the quest-location builder.
 QUESTS_MARKER = "running quest locations"
 QUESTS_SUMMARY = "quest locations: count 2 first 1"
+# D51 gave the slice the hull fragility binding over loaded tables.
+HULLFRAG_MARKER = "running hull fragility"
+HULLFRAG_SUMMARY = "hull fragility: suspect 94 loaded 1"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -177,6 +181,8 @@ EXPECTED_HEAD = [
     TEXTQUEST_SUMMARY,
     QUESTS_MARKER,
     QUESTS_SUMMARY,
+    HULLFRAG_MARKER,
+    HULLFRAG_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

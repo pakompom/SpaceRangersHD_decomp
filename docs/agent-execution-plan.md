@@ -357,7 +357,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 список целей квеста (`BuildListOfQuestPossibleLocations`) —
 [`docs/d49-quest-locations-status.md`](d49-quest-locations-status.md),
 модуль хрупкости корпуса (`srhd_game_item`, `hull_fragility`) —
-[`docs/d50-hull-fragility-module-status.md`](d50-hull-fragility-module-status.md):
+[`docs/d50-hull-fragility-module-status.md`](d50-hull-fragility-module-status.md),
+подключение хрупкости (`HullDamageSuspectibility`, загрузчик таблиц) —
+[`docs/d51-hull-fragility-wiring-status.md`](d51-hull-fragility-wiring-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

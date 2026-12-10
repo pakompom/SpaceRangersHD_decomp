@@ -4703,6 +4703,52 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
   });
 
+  // D51 SF_HullDamageSuspectibility(ship|hull, damageKind): Round(GetFragilityFactor
+  // of one damage kind * 100), 0 when the tables are not loaded or the hull is nil.
+  registry.add("HullDamageSuspectibility", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "HullDamageSuspectibility");
+    record_call(state, "HullDamageSuspectibility");
+    av[0] = Value::from_int(0);
+    if (!state.hull_fragility_tables.has_value()) {
+      return;
+    }
+    const std::uint32_t handle = arg_dword(av[1]);
+    ScriptItemObject* hull = nullptr;
+    if (const ShipInfo* ship = state.ShipFor(handle)) {
+      hull = state.ItemObjectFor(ship->equipped_hull);
+    } else if (ScriptItemObject* item = resolve_item(state, av[1]);
+               item != nullptr &&
+               static_cast<std::int32_t>(item->item_type) == k_item_type_hull) {
+      hull = item;
+    }
+    if (hull == nullptr || hull->freed) {
+      return;
+    }
+    const int kind = arg_int(av[2]);
+    if (kind < 0 || kind > 31) {
+      return;
+    }
+    item::HullFragilityFields fields;
+    fields.hull_type = hull->hull_type;
+    fields.tech_level = hull->level;
+    fields.owner = static_cast<std::int32_t>(hull->owner);
+    fields.pirate_built = hull->pirate_built;
+    fields.hull_series = hull->hull_series;
+    fields.micro_module_index = hull->micro_module_index;
+    fields.special_module_index = hull->special_module_index;
+    std::vector<item::ExtraSpecialCount> extras;
+    extras.reserve(hull->extra_specials.size());
+    for (const ScriptItemObject::ExtraSpecial& entry : hull->extra_specials) {
+      extras.push_back(
+          item::ExtraSpecialCount{entry.module_index_plus_one, entry.count});
+    }
+    fields.extra_specials = extras.empty() ? nullptr : extras.data();
+    fields.extra_special_count = extras.size();
+    const double factor = item::hull_fragility(
+        fields, 1u << kind, *state.hull_fragility_tables);
+    av[0] = Value::from_int(delphi_round(factor * 100.0));
+  });
+
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is
   // round-half-to-even, so std::nearbyint matches it.  A hull without weight
   // data reports no damage.

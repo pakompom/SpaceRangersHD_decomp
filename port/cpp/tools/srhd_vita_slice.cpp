@@ -4,6 +4,7 @@
 
 #include "srhd/assets/gi_decoder.hpp"
 #include "srhd/game/config/micro_module.hpp"
+#include "srhd/game/config/hull_fragility.hpp"
 #include "srhd/game/config/weapon_info.hpp"
 #include "srhd/game/runtime/galaxy_runtime.hpp"
 #include "srhd/game/script/scr.hpp"
@@ -513,6 +514,7 @@ int main() {
   // which is what a script without any Bonus* call sees anyway.
   std::vector<srhd::game::config::MicroModuleTemplate> micro_modules;
   std::vector<srhd::game::config::WeaponInfoTemplate> weapon_infos;
+  std::optional<srhd::game::item::HullFragilityTables> hull_tables;
   {
     log_message("loading language configuration");
     const std::uint64_t config_start_us = sceKernelGetProcessTimeWide();
@@ -522,14 +524,25 @@ int main() {
       micro_modules =
           srhd::game::config::load_micro_module_templates(language);
       weapon_infos = srhd::game::config::load_weapon_templates(language);
+      std::vector<srhd::game::item::ModuleFragility> fragility_modules;
+      fragility_modules.reserve(micro_modules.size());
+      for (const auto& module : micro_modules) {
+        srhd::game::item::ModuleFragility module_fragility;
+        module_fragility.factor = module.fragility_factor;
+        module_fragility.by_class = module.fragility_by_damage_class;
+        fragility_modules.push_back(module_fragility);
+      }
+      hull_tables = srhd::game::config::load_hull_fragility(
+          language, fragility_modules);
       sample_memory("configuration_tree_live");
       log_printf(
           "language configuration: checksum %d blocks %u micro modules %u "
-          "weapons %u",
+          "weapons %u hull fragility %d",
           language.checksum_ok() ? 1 : 0,
           static_cast<unsigned int>(language.block_count()),
           static_cast<unsigned int>(micro_modules.size()),
-          static_cast<unsigned int>(weapon_infos.size()));
+          static_cast<unsigned int>(weapon_infos.size()),
+          hull_tables.has_value() ? 1 : 0);
     } catch (const std::exception& error) {
       log_printf("language configuration failed: %s", error.what());
     }
@@ -1351,6 +1364,28 @@ int main() {
     ql.run();
     log_printf("quest locations: count %d first %d", ql.variable("n").as_int(),
                ql.variable("first").as_dword() == c1 ? 1 : 0);
+  }
+
+  // D51: hull fragility over the tables loaded from Lang.dat.
+  log_message("running hull fragility");
+  {
+    srhd::game::script_fun::ScriptFunState frag_state;
+    frag_state.hull_fragility_tables = hull_tables;
+    const std::uint32_t hull = frag_state.AddItemObject(
+        srhd::game::script_fun::ScriptItemClass::kHull,
+        static_cast<std::uint32_t>(srhd::game::script_fun::k_item_type_hull));
+    frag_state.ItemObjectFor(hull)->hull_type = 1;
+    frag_state.ItemObjectFor(hull)->level = 1;
+    frag_state.ItemObjectFor(hull)->owner = 1;
+    const auto frag_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(frag_state);
+    srhd::script::Program frag("f = HullDamageSuspectibility(hull, 0);\n",
+                               frag_builtins);
+    frag.variables()["f"] = srhd::script::Value{};
+    frag.variables()["hull"] = srhd::script::Value::from_dword(hull);
+    frag.run();
+    log_printf("hull fragility: suspect %d loaded %d",
+               frag.variable("f").as_int(), hull_tables.has_value() ? 1 : 0);
   }
 
   log_message("running game script");

@@ -2,11 +2,13 @@
 
 #include "srhd/game/config/micro_module.hpp"
 #include "srhd/game/config/weapon_info.hpp"
+#include "srhd/game/item/fragility.hpp"
 #include "srhd/script/builtins.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -775,6 +777,10 @@ class ScriptFunState {
   // what a run without CFG gives; ApplyMicroModule and the weapon improvement
   // then read a zero damage class and a normal shot type.
   std::vector<game::config::WeaponInfoTemplate> weapon_templates;
+
+  // D51: the hull-fragility tables HullDamageSuspectibility reads, from
+  // game::config::load_hull_fragility.  Empty until a caller loads them.
+  std::optional<game::item::HullFragilityTables> hull_fragility_tables;
 
   // GetPlayer.RuinsProxy / GetPlayer.RuinsSavedDockedTo; both ship ids,
   // 0 = nil.  GetShipRuins answers with the saved docking for the proxy.

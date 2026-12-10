@@ -182,13 +182,14 @@ target_compile_features(srhd_game_script_scr PUBLIC cxx_std_17)
 target_compile_options(srhd_game_script_scr PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_config STATIC
+  src/game/config/hull_fragility.cpp
   src/game/config/micro_module.cpp
   src/game/config/names.cpp
   src/game/config/weapon_info.cpp
 )
 target_include_directories(srhd_game_config PUBLIC include)
 target_compile_features(srhd_game_config PUBLIC cxx_std_17)
-target_link_libraries(srhd_game_config PUBLIC srhd_resources)
+target_link_libraries(srhd_game_config PUBLIC srhd_resources srhd_game_item)
 target_compile_options(srhd_game_config PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_space STATIC
@@ -322,6 +323,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(micro_module_tests PRIVATE srhd_game_config)
   target_compile_options(micro_module_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME micro_module_tests COMMAND micro_module_tests)
+
+  add_executable(hull_fragility_tests tests/game/config/hull_fragility_tests.cpp)
+  target_link_libraries(hull_fragility_tests PRIVATE srhd_game_config)
+  target_compile_options(hull_fragility_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME hull_fragility_tests COMMAND hull_fragility_tests)
 
   add_executable(galaxy_tests tests/game/galaxy/galaxy_tests.cpp)
   target_link_libraries(galaxy_tests PRIVATE srhd_game_galaxy)

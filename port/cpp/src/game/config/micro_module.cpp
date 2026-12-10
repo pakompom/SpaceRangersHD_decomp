@@ -283,6 +283,23 @@ std::vector<MicroModuleTemplate> load_micro_module_templates(
     template_info.racial_restriction =
         extract_digits_to_int(read_param(block, "RacialRestriction")) != 0;
     template_info.color = read_param(block, "Color");
+    // D51: Fragility is a percent; Fragility<Class> falls back to it.
+    const std::string fragility = read_param(block, "Fragility");
+    template_info.fragility_factor =
+        fragility.empty()
+            ? 1.0f
+            : static_cast<float>(parse_int(fragility, "Fragility")) * 0.01f;
+    static constexpr const char* const k_damage_class_names[3] = {
+        "Energy", "Splinter", "Missile"};
+    for (std::size_t class_index = 0; class_index < 3; ++class_index) {
+      const std::string value =
+          read_param(block, std::string("Fragility") +
+                                k_damage_class_names[class_index]);
+      template_info.fragility_by_damage_class[class_index] =
+          value.empty()
+              ? template_info.fragility_factor
+              : static_cast<float>(parse_int(value, "Fragility")) * 0.01f;
+    }
     const std::string priority = read_param(block, "Priority");
     if (!priority.empty()) {
       template_info.priority = parse_int(priority, "Priority");
