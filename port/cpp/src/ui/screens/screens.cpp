@@ -1,5 +1,6 @@
 #include "srhd/ui/screens/screens.hpp"
 
+#include "srhd/ui/text/compose.hpp"
 #include "srhd/ui/text/font.hpp"
 
 #include <algorithm>
@@ -7,6 +8,7 @@
 namespace srhd::ui {
 namespace {
 constexpr Color kText{255, 255, 255, 255};
+constexpr Color kHighlight{40, 80, 140, 255};
 constexpr int kTitleScale = 2;
 constexpr int kRowScale = 1;
 constexpr int kRowPitch = 14;
@@ -35,11 +37,15 @@ int step_selection(int selected, int delta, int count) {
   return value;
 }
 
-void draw_screen(slice::Image& frame, const Screen& screen, int x, int y) {
+void draw_screen(slice::Image& frame, const Screen& screen, int selected,
+                 int x, int y) {
   draw_text(frame, screen.title, x, y, kTitleScale, kText);
   int row_y = y + kFirstRowY;
-  for (const std::string& row : screen.rows) {
-    draw_text(frame, row, x, row_y, kRowScale, kText);
+  for (std::size_t i = 0; i < screen.rows.size(); ++i) {
+    if (static_cast<int>(i) == selected) {
+      fill_rect(frame, x - 4, row_y - 2, 320, kRowPitch, kHighlight);
+    }
+    draw_text(frame, screen.rows[i], x, row_y, kRowScale, kText);
     row_y += kRowPitch;
   }
 }

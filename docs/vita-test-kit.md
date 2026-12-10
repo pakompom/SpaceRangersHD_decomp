@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 130 973 B | `307864d5d14a5706531ffc8f88da9d2e7bb90c0fb922989a2c78837ad8064cbc` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 131 887 B | `76af6cb9af345394df4efc85bb5b1df87a0e09b0b9bad7fe6b4603261eb7d3ac` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -207,6 +207,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез U2/U3: битмап-текст и CPU-кадр 960×544 — `ui frame: 960x544 hud`.
 - Срез U4: экраны инвентарь/магазин/карта — `ui screens: 3 inventory 8 shop 8
   map 3`.
+- Срез U5: выделение строк и управление UP/DOWN/LEFT/RIGHT.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

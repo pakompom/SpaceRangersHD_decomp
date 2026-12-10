@@ -1,4 +1,5 @@
 #include "srhd/ui/screens/screens.hpp"
+#include "srhd/ui/text/compose.hpp"
 
 #include <cstdio>
 #include <string>
@@ -32,6 +33,22 @@ void run() {
   check(step_selection(2, 1, 3) == 0, "selection wraps forward");
   check(step_selection(0, -1, 3) == 2, "selection wraps backward");
   check(step_selection(5, 2, 0) == 0, "an empty list selects zero");
+
+  srhd::slice::Image frame;
+  frame.width = 200;
+  frame.height = 100;
+  frame.stride_bytes = 200 * 4;
+  frame.format = srhd::slice::PixelFormat::kBgra8888;
+  frame.pixels.assign(200u * 100u * 4u, 0);
+  const auto list = make_list_screen("LIST",
+                                     {"ROW A", "ROW B", "ROW C"});
+  draw_screen(frame, list, 1, 20, 10);
+  // The highlight sits behind row B at y = 10 + 24 + 14 - 2 = 46.
+  const std::size_t offset =
+      static_cast<std::size_t>(46) * frame.stride_bytes + 16u * 4u;
+  check(frame.pixels[offset] == 140 && frame.pixels[offset + 1] == 80 &&
+            frame.pixels[offset + 2] == 40,
+        "the selected row is highlighted");
 }
 
 } // namespace

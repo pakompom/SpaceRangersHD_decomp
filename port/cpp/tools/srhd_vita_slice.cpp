@@ -2137,20 +2137,27 @@ int main() {
         srhd::ui::make_list_screen("SHOP", shop_rows),
         srhd::ui::make_list_screen("MAP", map_rows),
     };
-    std::vector<srhd::slice::TextureHandle> screen_textures;
-    for (const srhd::ui::Screen& screen : screens) {
-      srhd::slice::Image frame = srhd::ui::compose_screen(image);
-      srhd::ui::draw_overlay(frame, overlay);
+    std::vector<srhd::slice::Image> screen_bases;
+    for (std::size_t index = 0; index < 3; ++index) {
+      srhd::slice::Image base = srhd::ui::compose_screen(image);
+      srhd::ui::draw_overlay(base, overlay);
       const srhd::ui::Color white{255, 255, 255, 255};
-      srhd::ui::draw_text(frame, "TURN 33  CR 12345  STARS 73", 16, 12, 2,
+      srhd::ui::draw_text(base, "TURN 33  CR 12345  STARS 73", 16, 12, 2,
                           white);
-      srhd::ui::draw_screen(frame, screen, 16, 84);
-      const auto handle = renderer.upload(frame);
+      screen_bases.push_back(std::move(base));
+    }
+    std::size_t ui_screen = 0;
+    int ui_selected = 0;
+    const auto render_screen = [&](std::size_t index, int selected) {
+      srhd::slice::Image frame = screen_bases[index];
+      srhd::ui::draw_screen(frame, screens[index], selected, 16, 84);
+      const srhd::slice::TextureHandle handle = renderer.upload(frame);
       if (handle == srhd::slice::kInvalidTexture) {
         throw std::runtime_error("texture upload failed");
       }
-      screen_textures.push_back(handle);
-    }
+      return handle;
+    };
+    srhd::slice::TextureHandle ui_texture = render_screen(0, 0);
     const unsigned int inventory_count =
         static_cast<unsigned int>(screens[0].rows.size());
     const unsigned int shop_count =
@@ -2168,7 +2175,6 @@ int main() {
 
     std::uint64_t min_frame_us = 0;
     std::uint64_t max_frame_us = 0;
-    std::size_t ui_screen = 0;
     while (true) {
       sceCtrlReadBufferPositive(0, &pad, 1);
       if ((pad.buttons & SCE_CTRL_START) != 0 ||
@@ -2176,14 +2182,30 @@ int main() {
         break;
       }
       const std::uint64_t frame_start_us = sceKernelGetProcessTimeWide();
-      if ((pad.buttons & SCE_CTRL_RIGHT) != 0 &&
-          ui_screen + 1 < screen_textures.size()) {
+      bool ui_changed = false;
+      if ((pad.buttons & SCE_CTRL_RIGHT) != 0 && ui_screen + 1 < 3) {
         ++ui_screen;
+        ui_selected = 0;
+        ui_changed = true;
       } else if ((pad.buttons & SCE_CTRL_LEFT) != 0 && ui_screen > 0) {
         --ui_screen;
+        ui_selected = 0;
+        ui_changed = true;
+      }
+      const int row_count =
+          static_cast<int>(screens[ui_screen].rows.size());
+      if ((pad.buttons & SCE_CTRL_DOWN) != 0) {
+        ui_selected = srhd::ui::step_selection(ui_selected, 1, row_count);
+        ui_changed = true;
+      } else if ((pad.buttons & SCE_CTRL_UP) != 0) {
+        ui_selected = srhd::ui::step_selection(ui_selected, -1, row_count);
+        ui_changed = true;
+      }
+      if (ui_changed) {
+        ui_texture = render_screen(ui_screen, ui_selected);
       }
       renderer.begin_frame();
-      renderer.draw(screen_textures[ui_screen], 0.0f, 0.0f, 960.0f, 544.0f);
+      renderer.draw(ui_texture, 0.0f, 0.0f, 960.0f, 544.0f);
       renderer.end_frame();
       const std::uint64_t frame_end_us = sceKernelGetProcessTimeWide();
       const std::uint64_t frame_interval_us =

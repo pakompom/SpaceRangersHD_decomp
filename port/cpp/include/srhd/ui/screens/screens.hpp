@@ -21,7 +21,9 @@ Screen make_list_screen(std::string title, std::vector<std::string> rows,
 // Wraps a selection index by `delta` into [0, count); count <= 0 gives 0.
 int step_selection(int selected, int delta, int count);
 
-// Draws the title and rows into a BGRA8888 frame at (x, y).
-void draw_screen(slice::Image& frame, const Screen& screen, int x, int y);
+// Draws the title and rows into a BGRA8888 frame at (x, y), highlighting the
+// row at `selected`.
+void draw_screen(slice::Image& frame, const Screen& screen, int selected, int x,
+                 int y);
 
 } // namespace srhd::ui
