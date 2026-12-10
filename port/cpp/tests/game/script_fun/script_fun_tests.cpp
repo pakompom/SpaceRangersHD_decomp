@@ -42,7 +42,18 @@ using srhd::game::script_fun::ScriptItemClass;
 using srhd::game::script_fun::ScriptItemObject;
 using srhd::game::script_fun::ScriptObjectKind;
 using srhd::game::script_fun::ShipInfo;
+using srhd::game::script_fun::PlanetInfo;
 using srhd::game::script_fun::StarInfo;
+using srhd::game::script_fun::k_owner_feyan;
+using srhd::game::script_fun::k_owner_human;
+using srhd::game::script_fun::k_owner_pirate;
+using srhd::game::script_fun::k_ship_type_pirate;
+using srhd::game::script_fun::k_ship_type_transport;
+using srhd::game::script_fun::k_ship_type_warrior;
+using srhd::game::script_fun::k_transport_type_diplomat;
+using srhd::game::script_fun::k_transport_type_liner;
+using srhd::game::script_fun::k_transport_type_transport;
+using srhd::game::script_fun::k_warrior_type_regular;
 using srhd::game::script_fun::ToUtf8;
 using srhd::game::script_fun::ToUtf16;
 using srhd::game::script_fun::make_script_fun_builtins;
@@ -4782,6 +4793,155 @@ void test_ship_refit() {
   check(throws_script_error(nil_ship), "ShipRefit raises on a nil ship");
 }
 
+void test_buy_ship_builtins() {
+  namespace economy = srhd::game::economy;
+  ScriptFunState state;
+  const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
+  const auto add_planet = [&state, star](std::uint32_t owner, int race,
+                                         std::uint32_t seed) {
+    const std::uint32_t handle = state.AddPlanet(u"P");
+    PlanetInfo* planet = state.PlanetFor(handle);
+    planet->star = static_cast<std::int32_t>(star);
+    planet->owner = owner;
+    planet->race = race;
+    planet->random_state = seed;
+    return handle;
+  };
+
+  // BuyPirate on a pirate planet: stPirate, PirateType 0, owner pirate, exact
+  // budget and the clan counter.
+  const std::uint32_t pirate_planet = add_planet(k_owner_pirate, 2, 12345);
+  std::uint32_t pirate_seed = state.PlanetFor(pirate_planet)->random_state;
+  const int pirate_budget_expected =
+      economy::pirate_budget(state.economy, pirate_seed, 100);
+  Program pirate = make_program("h = BuyPirate(planet);", state);
+  declare(pirate, {"h", "planet"});
+  pirate.variables()["planet"] = Value::from_dword(pirate_planet);
+  pirate.run();
+  const std::uint32_t pirate_handle = pirate.variable("h").as_dword();
+  check(pirate_handle != 0, "BuyPirate returns a ship");
+  const ShipInfo* pirate_ship = state.ShipFor(pirate_handle);
+  check(pirate_ship != nullptr, "BuyPirate ship resolves");
+  check(pirate_ship->type_id == k_ship_type_pirate,
+        "BuyPirate sets stPirate");
+  check(pirate_ship->pirate_type == 0, "BuyPirate sets PirateType 0");
+  check_equal(pirate_ship->money, pirate_budget_expected,
+              "BuyPirate uses the pirate budget");
+  check_equal(pirate_ship->star, static_cast<int>(star),
+              "BuyPirate links the planet's star");
+  check_equal(pirate_ship->planet, static_cast<int>(pirate_planet),
+              "BuyPirate links the planet");
+  check(pirate_ship->owner == k_owner_pirate, "BuyPirate keeps the pirate owner");
+  check_equal(pirate_ship->pilot_race, 2, "BuyPirate takes the planet race");
+  check_equal(state.PlanetFor(pirate_planet)->random_state, pirate_seed,
+              "BuyPirate advances the planet RNG once");
+  check_equal(state.pirate_clan_count, 1, "BuyPirate counts a clan pirate");
+
+  Program nil_pirate = make_program("h = BuyPirate(0);", state);
+  declare(nil_pirate, {"h"});
+  nil_pirate.run();
+  check_equal(nil_pirate.variable("h").as_dword(), 0u,
+              "BuyPirate on a nil planet answers 0");
+  check_equal(state.pirate_clan_count, 1,
+              "a nil planet does not change the counters");
+
+  // BuyTransport kind mapping and counters.
+  const std::uint32_t transport_planet = add_planet(k_owner_human, 2, 777);
+  std::uint32_t transport_seed = state.PlanetFor(transport_planet)->random_state;
+  const int transport_budget_expected =
+      economy::transport_budget(state.economy, transport_seed, 100);
+  Program transport = make_program(
+      "a = BuyTransport(planet);\n"
+      "b = BuyTransport(planet, 1);\n"
+      "c = BuyTransport(planet, 2);\n"
+      "d = BuyTransport(planet, 3);\n",
+      state);
+  declare(transport, {"a", "b", "c", "d", "planet"});
+  transport.variables()["planet"] = Value::from_dword(transport_planet);
+  transport.run();
+  const ShipInfo* ta = state.ShipFor(transport.variable("a").as_dword());
+  const ShipInfo* tb = state.ShipFor(transport.variable("b").as_dword());
+  const ShipInfo* tc = state.ShipFor(transport.variable("c").as_dword());
+  const ShipInfo* td = state.ShipFor(transport.variable("d").as_dword());
+  check(ta != nullptr && tb != nullptr && tc != nullptr && td != nullptr,
+        "BuyTransport returns four ships");
+  check(ta->type_id == k_ship_type_transport, "BuyTransport sets stTransport");
+  check_equal(ta->transport_type, k_transport_type_transport,
+              "BuyTransport defaults to ttTransport");
+  check_equal(tb->transport_type, k_transport_type_liner,
+              "kind 1 gives ttLiner");
+  check_equal(tc->transport_type, k_transport_type_diplomat,
+              "kind 2 gives ttDiplomat");
+  check_equal(td->transport_type, k_transport_type_transport,
+              "an unknown kind falls back to ttTransport");
+  check_equal(ta->money, transport_budget_expected,
+              "BuyTransport uses the transport budget");
+  check_equal(ta->owner, k_owner_human, "BuyTransport takes the owner race");
+  check_equal(state.transport_count, 4u, "BuyTransport counts four ships");
+  check_equal(state.PlanetFor(transport_planet)->home_transport_count, 4,
+              "BuyTransport counts home transports");
+
+  // MoneyPercent doubles the budget at the third argument.
+  const std::uint32_t money_planet = add_planet(k_owner_human, 2, 555);
+  state.PlanetFor(money_planet)->random_state = 555;
+  Program money100 = make_program("h = BuyTransport(planet, 1, 100);", state);
+  declare(money100, {"h", "planet"});
+  money100.variables()["planet"] = Value::from_dword(money_planet);
+  money100.run();
+  const int money_100 = state.ShipFor(money100.variable("h").as_dword())->money;
+  state.PlanetFor(money_planet)->random_state = 555;
+  Program money200 = make_program("h = BuyTransport(planet, 1, 200);", state);
+  declare(money200, {"h", "planet"});
+  money200.variables()["planet"] = Value::from_dword(money_planet);
+  money200.run();
+  const int money_200 = state.ShipFor(money200.variable("h").as_dword())->money;
+  check(money_100 > 0 && money_200 == money_100 * 2,
+        "MoneyPercent 200 doubles the transport budget");
+
+  // BuyWarrior: coalition branch builds stWarrior; pirate branch builds a
+  // stPirate with PirateType 1..3.
+  const std::uint32_t warrior_planet = add_planet(k_owner_human, 3, 4242);
+  std::uint32_t warrior_seed = state.PlanetFor(warrior_planet)->random_state;
+  const int coalition_percent = economy::faction_control_percent(
+      1, static_cast<int>(state.stars.size()));
+  const auto coalition_budget = economy::warrior_budget(
+      state.economy, false, coalition_percent, 0, warrior_seed, 100);
+  Program warrior = make_program("h = BuyWarrior(planet);", state);
+  declare(warrior, {"h", "planet"});
+  warrior.variables()["planet"] = Value::from_dword(warrior_planet);
+  warrior.run();
+  const ShipInfo* warrior_ship = state.ShipFor(warrior.variable("h").as_dword());
+  check(warrior_ship != nullptr, "BuyWarrior returns a ship");
+  check(warrior_ship->type_id == k_ship_type_warrior,
+        "the coalition branch sets stWarrior");
+  check_equal(warrior_ship->warrior_type, k_warrior_type_regular,
+              "the coalition branch is a regular warrior");
+  check_equal(warrior_ship->owner, k_owner_feyan,
+              "the coalition warrior takes the planet race as owner");
+  check_equal(warrior_ship->money, coalition_budget.budget,
+              "BuyWarrior uses the coalition budget");
+
+  state.PlanetFor(warrior_planet)->owner = k_owner_pirate;
+  state.PlanetFor(warrior_planet)->random_state = 4343;
+  std::uint32_t pirate_warrior_seed = 4343;
+  const auto pirate_warrior_budget = economy::warrior_budget(
+      state.economy, true, coalition_percent, 0, pirate_warrior_seed, 100);
+  Program pirate_warrior = make_program("h = BuyWarrior(planet);", state);
+  declare(pirate_warrior, {"h", "planet"});
+  pirate_warrior.variables()["planet"] = Value::from_dword(warrior_planet);
+  pirate_warrior.run();
+  const ShipInfo* pw =
+      state.ShipFor(pirate_warrior.variable("h").as_dword());
+  check(pw != nullptr, "the pirate warrior resolves");
+  check(pw->type_id == k_ship_type_pirate,
+        "the pirate branch sets stPirate");
+  check(pw->pirate_type >= 1 && pw->pirate_type <= 3,
+        "the pirate warrior rolls PirateType 1..3");
+  check(pw->owner == k_owner_pirate, "the pirate warrior keeps the pirate owner");
+  check_equal(pw->money, pirate_warrior_budget.budget,
+              "BuyWarrior uses the pirate budget");
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -4823,6 +4983,7 @@ int main() {
   test_item_builtins();
   test_ship_containers();
   test_ship_refit();
+  test_buy_ship_builtins();
   test_planet_shop_storage();
   test_item_state_builtins();
   test_micro_module_builtins();

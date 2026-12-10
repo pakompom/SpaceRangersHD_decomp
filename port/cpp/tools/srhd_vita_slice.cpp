@@ -625,6 +625,48 @@ int main() {
   }
   sample_memory("ship_refit");
 
+  // B3: BuyPirate/BuyTransport/BuyWarrior spawn skeleton ships from a planet with
+  // the economy budget and the right type/subtype.
+  log_message("running buy ship creators");
+  {
+    srhd::game::script_fun::ScriptFunState buy_state;
+    const std::uint32_t buy_star = buy_state.AddStar(u"BuyStar", 10, 20);
+    const std::uint32_t buy_planet = buy_state.AddPlanet(u"BuyPlanet");
+    srhd::game::script_fun::PlanetInfo* buy_planet_info =
+        buy_state.PlanetFor(buy_planet);
+    buy_planet_info->star = static_cast<std::int32_t>(buy_star);
+    buy_planet_info->owner = srhd::game::script_fun::k_owner_human;
+    buy_planet_info->race = 2;
+    buy_planet_info->random_state = 1234;
+    const auto buy_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(buy_state);
+    srhd::script::Program buy(
+        "pi = BuyPirate(planet);\n"
+        "tr = BuyTransport(planet, 1);\n"
+        "wa = BuyWarrior(planet);\n",
+        buy_builtins);
+    for (const char* name : {"pi", "tr", "wa", "planet"}) {
+      buy.variables()[name] = srhd::script::Value{};
+    }
+    buy.variables()["planet"] = srhd::script::Value::from_dword(buy_planet);
+    buy.run();
+    const srhd::game::script_fun::ShipInfo* buy_pirate =
+        buy_state.ShipFor(buy.variable("pi").as_dword());
+    const srhd::game::script_fun::ShipInfo* buy_transport =
+        buy_state.ShipFor(buy.variable("tr").as_dword());
+    const srhd::game::script_fun::ShipInfo* buy_warrior =
+        buy_state.ShipFor(buy.variable("wa").as_dword());
+    log_printf("buy ships: pirate type %u ptype %d transport type %u ttype %d "
+               "warrior type %u wtype %d",
+               buy_pirate != nullptr ? buy_pirate->type_id : 0u,
+               buy_pirate != nullptr ? buy_pirate->pirate_type : -1,
+               buy_transport != nullptr ? buy_transport->type_id : 0u,
+               buy_transport != nullptr ? buy_transport->transport_type : -1,
+               buy_warrior != nullptr ? buy_warrior->type_id : 0u,
+               buy_warrior != nullptr ? buy_warrior->warrior_type : -1);
+  }
+  sample_memory("buy_ships");
+
   // D28: the pair the plot scripts call.  PC_part1.scr, PC_part3.scr and
   // PC_fem_rangers.scr write BuildListOfMMByPriority(rewards, low, high) as a
   // statement, drop the count it answers and read rewards[i] back through

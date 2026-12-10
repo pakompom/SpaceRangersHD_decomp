@@ -297,6 +297,38 @@ std::vector<std::uint32_t> ships_in_star(const ScriptFunState& state,
   return handles;
 }
 
+int faction_control_percent(const ScriptFunState& state,
+                             std::int32_t faction) {
+  int held = 0;
+  for (const StarInfo& star : state.stars) {
+    if (star.custom_faction.empty() && star.control_faction == faction) {
+      ++held;
+    }
+  }
+  return srhd::game::economy::faction_control_percent(
+      held, static_cast<int>(state.stars.size()));
+}
+
+// Skeleton ship spawner shared by BuyPirate/BuyWarrior/BuyTransport: identity,
+// budget and planet link only.  Equipment, hull series and derived stats wait on
+// the Main.dat loaders, a documented divergence.
+std::uint32_t create_buy_ship(ScriptFunState& state, const PlanetInfo& planet,
+                              std::uint32_t type_id, std::int32_t budget,
+                              std::uint32_t owner, std::uint8_t pilot_race,
+                              const char16_t* name) {
+  const std::uint32_t handle = state.AddShip(name);
+  ShipInfo& ship = state.ships.back();
+  ship.type_id = type_id;
+  ship.owner = owner;
+  ship.pilot_race = pilot_race;
+  ship.money = budget;
+  ship.star = planet.star;
+  ship.planet = static_cast<std::int32_t>(planet.handle);
+  ship.home_planet = planet.handle;
+  ship.creation_turn = state.current_turn;
+  return handle;
+}
+
 // CalcValue of SF_FindPlanetByAdvancement (aScriptFun.pas:11587): the weighted
 // sum of a planet's invention levels.  Weights fold the three loops into one:
 // 1 each, +2 for levels 0..7, +8 for 7, +4 for 0 and +2 for 5.
@@ -2731,6 +2763,115 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
       }
     }
     av[0] = Value::from_int(1);
+  });
+
+  // B3: the three Buy* creators, ported skeleton-first: identity, budget from
+  // the economy module and planet link.  Equipment, hull series and derived
+  // stats need the Main.dat loaders and the shop model, so they are left out and
+  // documented as a divergence; BuyEquipmentAtLocation is then a no-op.
+  registry.add("BuyPirate", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BuyPirate");
+    record_call(state, "BuyPirate");
+    av[0] = Value::from_dword(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    const std::int32_t money_percent =
+        argument_count(av) > 1 ? arg_int(av[2]) : 100;
+    const bool was_main = planet->is_main_pirate_planet;
+    planet->is_main_pirate_planet = false;
+    const std::int32_t budget = srhd::game::economy::pirate_budget(
+        state.economy, planet->random_state, money_percent);
+    planet->is_main_pirate_planet = was_main;
+    const std::uint8_t pilot_race = static_cast<std::uint8_t>(planet->race);
+    const std::uint32_t owner =
+        planet->owner == k_owner_pirate ? k_owner_pirate : pilot_race;
+    const std::uint32_t handle = create_buy_ship(
+        state, *planet, k_ship_type_pirate, budget, owner, pilot_race,
+        u"Pirate");
+    ShipInfo& ship = state.ships.back();
+    ship.pirate_type = 0;
+    if (const ShipInfo* player = state.ShipFor(state.player_ship)) {
+      ship.rank = std::min(3, player->rank);
+      ship.pirate_rank = std::min(3, player->pirate_rank);
+    }
+    if (planet->owner == k_owner_pirate) {
+      ++state.pirate_clan_count;
+    } else {
+      ++state.pirate_count;
+    }
+    av[0] = Value::from_dword(handle);
+  });
+
+  registry.add("BuyTransport", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BuyTransport");
+    record_call(state, "BuyTransport");
+    av[0] = Value::from_dword(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    int transport_type = k_transport_type_transport;
+    if (argument_count(av) > 1) {
+      switch (arg_int(av[2])) {
+        case 1:
+          transport_type = k_transport_type_liner;
+          break;
+        case 2:
+          transport_type = k_transport_type_diplomat;
+          break;
+        default:
+          transport_type = k_transport_type_transport;
+          break;
+      }
+    }
+    const std::int32_t money_percent =
+        argument_count(av) > 2 ? arg_int(av[3]) : 100;
+    const std::int32_t budget = srhd::game::economy::transport_budget(
+        state.economy, planet->random_state, money_percent);
+    const std::uint8_t pilot_race = static_cast<std::uint8_t>(planet->race);
+    const std::uint32_t handle = create_buy_ship(
+        state, *planet, k_ship_type_transport, budget, pilot_race, pilot_race,
+        u"Transport");
+    state.ships.back().transport_type = transport_type;
+    ++state.transport_count;
+    ++planet->home_transport_count;
+    av[0] = Value::from_dword(handle);
+  });
+
+  registry.add("BuyWarrior", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BuyWarrior");
+    record_call(state, "BuyWarrior");
+    av[0] = Value::from_dword(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    const std::int32_t money_percent =
+        argument_count(av) > 1 ? arg_int(av[2]) : 100;
+    const bool pirate = planet->owner == k_owner_pirate;
+    const srhd::game::economy::WarriorBudget budget =
+        srhd::game::economy::warrior_budget(
+            state.economy, pirate, faction_control_percent(state, 0),
+            faction_control_percent(state, 1), planet->random_state,
+            money_percent);
+    const std::uint8_t pilot_race = static_cast<std::uint8_t>(planet->race);
+    if (pirate) {
+      const std::uint32_t handle = create_buy_ship(
+          state, *planet, k_ship_type_pirate, budget.budget, k_owner_pirate,
+          pilot_race, u"PirateWarrior");
+      ShipInfo& ship = state.ships.back();
+      ship.pirate_type = budget.pirate_kind;
+      ++state.pirate_clan_count;
+      av[0] = Value::from_dword(handle);
+      return;
+    }
+    const std::uint32_t handle = create_buy_ship(
+        state, *planet, k_ship_type_warrior, budget.budget, pilot_race,
+        pilot_race, u"Warrior");
+    state.ships.back().warrior_type = k_warrior_type_regular;
+    av[0] = Value::from_dword(handle);
   });
 
   registry.add("ShipStar", [&state](BuiltinArgumentList& av) {

@@ -455,6 +455,8 @@ struct ShipInfo {
   std::int32_t rank_points = 0;          // TNormalShip.RankPoints
   std::uint32_t pirate_rank_points = 0;  // TNormalShip.PirateRankPoints
   std::int32_t pirate_type = 0;          // TPirate.PirateType
+  std::int32_t transport_type = -1;      // TTransport.TransportType (D-B3)
+  std::int32_t warrior_type = -1;        // TWarrior.WarriorType (D-B3)
   std::int32_t prison_term_remaining = 0; // TRanger/TPirate.PrisonTermRemaining
   // D40: TShip.BaseSkills (six pilot skills) and TRanger.CareerStatus (three
   // careers), plus the TNormalShip kill/trade counters and TShip.CreationTurn/
@@ -563,6 +565,7 @@ struct PlanetInfo {
   std::int32_t home_ranger_count = 0;      // TPlanet.HomeRangerCount
   std::int32_t home_transport_count = 0;   // TPlanet.HomeTransportCount
   bool is_main_pirate_planet = false;      // TPlanet.IsMainPiratePlanet
+  std::uint32_t random_state = 0;          // TPlanet.RandomState (spawn budget)
   // D36: TPlanet.Orbit and OrbitalVelocity.  GetPosition is PolarToPoint(Orbit)
   // in the star system's local frame (star at the origin); the port has no turn
   // simulation, so the angle stays where a save or creator left it.
