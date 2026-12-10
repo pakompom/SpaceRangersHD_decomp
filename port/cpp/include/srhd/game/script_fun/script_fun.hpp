@@ -370,6 +370,7 @@ struct ShipInfo {
   std::u16string name;
   std::int32_t group = -1;
   std::int32_t money = 0;
+  std::int32_t wealth = 0;          // TShip.Wealth (D46)
   std::int32_t star = -1;
   std::int32_t planet = -1;
   bool in_space = true;
@@ -716,6 +717,10 @@ class ScriptFunState {
   std::int32_t current_dialog = -1;  // last Dialog(id, ...) (D22)
   std::int32_t current_state = -1; // last ChangeState(state[, ship])
   bool skip_greeting = false;      // last SkipGreeting()
+  // D46: the talk-session globals GetTalkShip/GetTalkType read.  The port has no
+  // talk engine, so they stay 0 unless a host sets them.
+  std::uint32_t talk_ship = 0;     // TalkShip, handle, 0 = nil
+  std::int32_t talk_type = 0;      // TalkType
 
   // D19 tabular tables.  The port ships no localization or difficulty data, so
   // goods_market carries the eight GoodsMarket rows of source/game/aConst.pas

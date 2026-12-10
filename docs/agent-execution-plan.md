@@ -346,7 +346,10 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 `SectorVisible`, `ConNear`) —
 [`docs/d44-constellations-status.md`](d44-constellations-status.md),
 перемирие (`TruceBetweenShips`) —
-[`docs/d45-truce-status.md`](d45-truce-status.md):
+[`docs/d45-truce-status.md`](d45-truce-status.md),
+диалог/богатство/партнёры (`GetTalkShip`, `GetTalkType`, `ShipWealth`,
+`ShipPartners`) —
+[`docs/d46-talk-status.md`](d46-talk-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

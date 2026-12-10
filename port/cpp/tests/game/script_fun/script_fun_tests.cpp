@@ -4192,6 +4192,34 @@ void test_truce() {
   check_equal(s_p1->truce_ship, p2, "the partners truce with each other");
 }
 
+// D46 talk globals, wealth and partner listing.
+void test_talk_wealth_partners() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  const std::uint32_t ally = state.AddShip(u"Ally");
+  state.ShipFor(ally)->partner = player;
+  state.ShipFor(player)->wealth = 100;
+  state.talk_ship = ally;
+  state.talk_type = 3;
+
+  Program program = make_program(
+      "ts = GetTalkShip();\n"
+      "tt = GetTalkType();\n"
+      "w = ShipWealth(pl);\n"
+      "n = ShipPartners(pl);\n"
+      "p0 = ShipPartners(pl, 0);\n",
+      state);
+  declare(program, {"ts", "tt", "w", "n", "p0"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.run();
+
+  check_equal(program.variable("ts").as_dword(), ally, "GetTalkShip reads the global");
+  check_equal(program.variable("tt").as_int(), 3, "GetTalkType reads the global");
+  check_equal(program.variable("w").as_int(), 100, "ShipWealth reads the value");
+  check_equal(program.variable("n").as_int(), 1, "ShipPartners counts the partner");
+  check_equal(program.variable("p0").as_dword(), ally, "ShipPartners(0) is the ally");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4501,6 +4529,7 @@ int main() {
   test_star_transit_list();
   test_constellations();
   test_truce();
+  test_talk_wealth_partners();
   test_array_builtins();
 
   if (failures != 0) {

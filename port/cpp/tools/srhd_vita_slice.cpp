@@ -1255,6 +1255,36 @@ int main() {
                a != nullptr && a->truce_ship == e2 ? 1 : 0);
   }
 
+  // D46: talk globals, wealth and partner listing.
+  log_message("running talk and partners");
+  {
+    srhd::game::script_fun::ScriptFunState talk_state;
+    const std::uint32_t player = talk_state.AddShip(u"TalkPlayer");
+    talk_state.player_ship = player;
+    const std::uint32_t ally = talk_state.AddShip(u"TalkAlly");
+    talk_state.ShipFor(ally)->partner = player;
+    talk_state.ShipFor(player)->wealth = 100;
+    talk_state.talk_ship = ally;
+    talk_state.talk_type = 3;
+    const auto talk_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(talk_state);
+    srhd::script::Program talk(
+        "ts = GetTalkShip();\n"
+        "tt = GetTalkType();\n"
+        "w = ShipWealth(pl);\n"
+        "n = ShipPartners(pl);\n",
+        talk_builtins);
+    for (const char* name : {"ts", "tt", "w", "n", "pl"}) {
+      talk.variables()[name] = srhd::script::Value{};
+    }
+    talk.variables()["pl"] = srhd::script::Value::from_dword(player);
+    talk.run();
+    log_printf("talk partners: type %d wealth %d partners %d talk %d",
+               talk.variable("tt").as_int(), talk.variable("w").as_int(),
+               talk.variable("n").as_int(),
+               talk.variable("ts").as_dword() == ally ? 1 : 0);
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

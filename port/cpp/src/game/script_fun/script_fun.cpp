@@ -4455,6 +4455,54 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     truce_with_ship(state, h1, h2);
   });
 
+  // D46 talk, wealth and partner accessors.  The talk globals and Wealth are
+  // plain stored values; partners come from ShipInfo::partner.
+
+  registry.add("GetTalkShip", [&state](BuiltinArgumentList& av) {
+    record_call(state, "GetTalkShip");
+    av[0] = Value::from_dword(state.talk_ship);
+  });
+
+  registry.add("GetTalkType", [&state](BuiltinArgumentList& av) {
+    record_call(state, "GetTalkType");
+    av[0] = Value::from_int(state.talk_type);
+  });
+
+  registry.add("ShipWealth", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipWealth");
+    record_call(state, "ShipWealth");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship != nullptr) {
+      av[0] = Value::from_int(ship->wealth);
+    }
+  });
+
+  registry.add("ShipPartners", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipPartners");
+    record_call(state, "ShipPartners");
+    av[0] = Value::from_dword(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const bool want_index = argument_count(av) > 1;
+    const int wanted = want_index ? arg_int(av[2]) : -1;
+    int found = -1;
+    for (const ShipInfo& other : state.ships) {
+      if (other.partner == ship->handle) {
+        ++found;
+        if (found == wanted) {
+          av[0] = Value::from_dword(other.handle);
+          return;
+        }
+      }
+    }
+    if (!want_index) {
+      av[0] = Value::from_int(found + 1);
+    }
+  });
+
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is
   // round-half-to-even, so std::nearbyint matches it.  A hull without weight
   // data reports no damage.
