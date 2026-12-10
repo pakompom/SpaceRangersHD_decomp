@@ -61,6 +61,7 @@
 | D47 (игровая дата) | выполнено | `docs/d47-game-date-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D48 (текстовый квест, состояние) | выполнено | `docs/d48-text-quest-state-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D49 (список целей квеста) | выполнено | `docs/d49-quest-locations-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D50 (модуль хрупкости корпуса) | выполнено (модуль) | `docs/d50-hull-fragility-module-status.md`, `fragility_tests` (VPK не менялся) |
 
 ## Приёмка по логам Vita3K
 

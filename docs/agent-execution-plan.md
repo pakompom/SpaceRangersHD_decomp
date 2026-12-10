@@ -355,7 +355,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 текстовый квест и состояние (`StartTextQuest`, `StateIs`) —
 [`docs/d48-text-quest-state-status.md`](d48-text-quest-state-status.md),
 список целей квеста (`BuildListOfQuestPossibleLocations`) —
-[`docs/d49-quest-locations-status.md`](d49-quest-locations-status.md):
+[`docs/d49-quest-locations-status.md`](d49-quest-locations-status.md),
+модуль хрупкости корпуса (`srhd_game_item`, `hull_fragility`) —
+[`docs/d50-hull-fragility-module-status.md`](d50-hull-fragility-module-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
