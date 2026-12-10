@@ -766,6 +766,34 @@ int estimate_order_travel_turns(const ScriptFunState& state,
   }
 }
 
+// TShip.TruceWithShip, reduced to the modelable part: clear the pending follow
+// target, clear the mutual EnemyShip link, set the caller's TruceShip (and the
+// player's reverse when the other ship is the player).  Weapon/missile targets,
+// orders, the star roster recursion and the ranger relation bump need the combat
+// engine and are left out.
+void truce_with_ship(ScriptFunState& state, std::uint32_t self_handle,
+                     std::uint32_t other_handle) {
+  ShipInfo* self = state.ShipFor(self_handle);
+  ShipInfo* other = state.ShipFor(other_handle);
+  if (self == nullptr || other == nullptr) {
+    return;
+  }
+  if (state.pending_player_follow_target == self_handle ||
+      state.pending_player_follow_target == other_handle) {
+    state.pending_player_follow_target = 0;
+  }
+  if (self->enemy_ship == other_handle) {
+    self->enemy_ship = 0;
+  }
+  if (other->enemy_ship == self_handle) {
+    other->enemy_ship = 0;
+  }
+  self->truce_ship = other_handle;
+  if (other_handle == state.player_ship) {
+    other->truce_ship = self_handle;
+  }
+}
+
 void refresh_goods_prices(PlanetGoodsSlot& goods, float price_state) {
   goods.price_state = price_state;
   goods.purchase_price = delphi_round(price_state);
@@ -4396,6 +4424,35 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
         }
       }
     }
+  });
+
+  // D45 SF_TruceBetweenShips(ship1, ship2): truces the pair plus the partner
+  // pairs that were fighting, using the reduced truce.
+  registry.add("TruceBetweenShips", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "TruceBetweenShips");
+    record_call(state, "TruceBetweenShips");
+    const std::uint32_t h1 = arg_dword(av[1]);
+    const std::uint32_t h2 = arg_dword(av[2]);
+    ShipInfo* ship1 = state.ShipFor(h1);
+    ShipInfo* ship2 = state.ShipFor(h2);
+    if (h1 == 0 || h2 == 0 || ship1 == nullptr || ship2 == nullptr) {
+      return;
+    }
+    const std::uint32_t p1 = ship1->partner;
+    const std::uint32_t p2 = ship2->partner;
+    const ShipInfo* ps1 = state.ShipFor(p1);
+    const ShipInfo* ps2 = state.ShipFor(p2);
+    if (ps1 != nullptr && ps2 != nullptr &&
+        (ps1->enemy_ship == p2 || ps2->enemy_ship == p1)) {
+      truce_with_ship(state, p1, p2);
+    }
+    if (ps1 != nullptr && (ps1->enemy_ship == h2 || ship2->enemy_ship == p1)) {
+      truce_with_ship(state, p1, h2);
+    }
+    if (ps2 != nullptr && (ship1->enemy_ship == p2 || ps2->enemy_ship == h1)) {
+      truce_with_ship(state, h1, p2);
+    }
+    truce_with_ship(state, h1, h2);
   });
 
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is

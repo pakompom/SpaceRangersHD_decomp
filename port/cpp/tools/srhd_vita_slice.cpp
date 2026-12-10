@@ -1231,6 +1231,30 @@ int main() {
                cons.variable("near").as_int());
   }
 
+  // D45: TruceBetweenShips clears the mutual enemy link and records the truce.
+  log_message("running truce");
+  {
+    srhd::game::script_fun::ScriptFunState truce_state;
+    const std::uint32_t player = truce_state.AddShip(u"TrucePlayer");
+    truce_state.player_ship = player;
+    const std::uint32_t e1 = truce_state.AddShip(u"TruceE1");
+    const std::uint32_t e2 = truce_state.AddShip(u"TruceE2");
+    truce_state.ShipFor(e1)->enemy_ship = e2;
+    truce_state.ShipFor(e2)->enemy_ship = e1;
+    const auto truce_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(truce_state);
+    srhd::script::Program truce("TruceBetweenShips(a, b);\n", truce_builtins);
+    truce.variables()["a"] = srhd::script::Value::from_dword(e1);
+    truce.variables()["b"] = srhd::script::Value::from_dword(e2);
+    truce.run();
+    const auto* a = truce_state.ShipFor(e1);
+    const auto* b = truce_state.ShipFor(e2);
+    log_printf("truce: first %d second %d link %d",
+               a != nullptr ? static_cast<int>(a->enemy_ship) : -1,
+               b != nullptr ? static_cast<int>(b->enemy_ship) : -1,
+               a != nullptr && a->truce_ship == e2 ? 1 : 0);
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

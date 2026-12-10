@@ -344,7 +344,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/d43-star-transit-status.md`](d43-star-transit-status.md),
 созвездия и сектора (`GalaxySectors`, `StarToCon`, `ConStars`, `ConStar`,
 `SectorVisible`, `ConNear`) —
-[`docs/d44-constellations-status.md`](d44-constellations-status.md):
+[`docs/d44-constellations-status.md`](d44-constellations-status.md),
+перемирие (`TruceBetweenShips`) —
+[`docs/d45-truce-status.md`](d45-truce-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -99,6 +99,9 @@ TRANSIT_SUMMARY = "star transit: count 2 bestlow 1"
 # D44 gave the slice the constellation/sector bindings.
 CONSTELLATION_MARKER = "running constellations"
 CONSTELLATION_SUMMARY = "constellations: count 2 members 2 same 1 near 1"
+# D45 gave the slice the reduced TruceBetweenShips.
+TRUCE_MARKER = "running truce"
+TRUCE_SUMMARY = "truce: first 0 second 0 link 1"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -152,6 +155,8 @@ EXPECTED_HEAD = [
     TRANSIT_SUMMARY,
     CONSTELLATION_MARKER,
     CONSTELLATION_SUMMARY,
+    TRUCE_MARKER,
+    TRUCE_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

@@ -431,6 +431,7 @@ struct ShipInfo {
   bool in_script = false;           // Ship.HasScriptBindings
   std::int32_t absolute_script_order = 0;  // Ship.AbsoluteScriptOrder
   std::uint32_t partner = 0;        // Ship.PartnerShip, 0 = nil
+  std::uint32_t truce_ship = 0;     // Ship.TruceShip, 0 = nil (D45)
   std::int32_t partnership_days = 0;  // Ship.PartnershipDaysRemaining
   std::int32_t pirate_rank = 0;     // TNormalShip.PirateRank
   std::vector<std::int32_t> ranger_relations;  // per ranger, 0 = neutral

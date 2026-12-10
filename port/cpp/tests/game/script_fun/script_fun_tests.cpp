@@ -4139,6 +4139,59 @@ void test_constellations() {
              "Name answers the constellation name");
 }
 
+// D45 TruceBetweenShips: mutual enemy clear, truce link, player reverse, partners.
+void test_truce() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  const std::uint32_t e1 = state.AddShip(u"E1");
+  const std::uint32_t e2 = state.AddShip(u"E2");
+  const std::uint32_t p1 = state.AddShip(u"P1");
+  const std::uint32_t p2 = state.AddShip(u"P2");
+  ShipInfo* s_e1 = state.ShipFor(e1);
+  ShipInfo* s_e2 = state.ShipFor(e2);
+  ShipInfo* s_p1 = state.ShipFor(p1);
+  ShipInfo* s_p2 = state.ShipFor(p2);
+  ShipInfo* s_player = state.ShipFor(player);
+
+  // Pair truce: enemies clear, TruceShip is set on the caller only.
+  s_e1->enemy_ship = e2;
+  s_e2->enemy_ship = e1;
+  state.pending_player_follow_target = e1;
+  Program pair = make_program("TruceBetweenShips(a, b);\n", state);
+  pair.variables()["a"] = Value::from_dword(e1);
+  pair.variables()["b"] = Value::from_dword(e2);
+  pair.run();
+  check_equal(s_e1->enemy_ship, 0u, "the caller's enemy link clears");
+  check_equal(s_e2->enemy_ship, 0u, "the other's enemy link clears");
+  check_equal(s_e1->truce_ship, e2, "the caller records the truce");
+  check_equal(s_e2->truce_ship, 0u, "a non-player other does not");
+  check_equal(state.pending_player_follow_target, 0u,
+              "a pending follow target clears");
+
+  // Player reverse: when the other ship is the player, both directions are set.
+  s_e1->truce_ship = 0;
+  s_player->truce_ship = 0;
+  Program with_player = make_program("TruceBetweenShips(a, p);\n", state);
+  with_player.variables()["a"] = Value::from_dword(e1);
+  with_player.variables()["p"] = Value::from_dword(player);
+  with_player.run();
+  check_equal(s_e1->truce_ship, player, "the caller truces with the player");
+  check_equal(s_player->truce_ship, e1, "the player's truce is set back");
+
+  // Partner pair: a fighting partner pair is truced too.
+  s_e1->partner = p1;
+  s_e2->partner = p2;
+  s_p1->enemy_ship = p2;
+  s_p2->enemy_ship = p1;
+  Program partners = make_program("TruceBetweenShips(a, b);\n", state);
+  partners.variables()["a"] = Value::from_dword(e1);
+  partners.variables()["b"] = Value::from_dword(e2);
+  partners.run();
+  check_equal(s_p1->enemy_ship, 0u, "the first partner's enemy clears");
+  check_equal(s_p2->enemy_ship, 0u, "the second partner's enemy clears");
+  check_equal(s_p1->truce_ship, p2, "the partners truce with each other");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4447,6 +4500,7 @@ int main() {
   test_planet_advancement();
   test_star_transit_list();
   test_constellations();
+  test_truce();
   test_array_builtins();
 
   if (failures != 0) {
