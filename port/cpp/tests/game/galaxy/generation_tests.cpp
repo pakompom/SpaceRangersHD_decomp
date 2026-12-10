@@ -1,5 +1,6 @@
 #include "srhd/game/galaxy/generation.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -50,11 +51,11 @@ void test_layout() {
     bounds_ok = bounds_ok && star.x >= x0 && star.x <= x1 && star.y >= y0 &&
                 star.y <= y1;
     random_ok = random_ok && star.random_state != 0 &&
-                star.control_faction == 0 && star.constellation == -1;
+                star.control_faction == 0;
   }
   check(ids_ok, "ids are 1-based without gaps");
   check(bounds_ok, "coordinates sit inside the map margins");
-  check(random_ok, "random state is non-zero, coalition, no constellation");
+  check(random_ok, "random state is non-zero and coalition-owned");
 
   bool spacing_ok = true;
   bool forbidden_ok = true;
@@ -74,6 +75,67 @@ void test_layout() {
   check(forbidden_ok, "no |dx|<7 && |dy|<2 pairs");
 }
 
+void test_constellations() {
+  const GenerationConfig config;
+  const GeneratedGalaxy galaxy = generate_galaxy(12345, config);
+  check(galaxy.constellations.size() == config.constellation_count,
+        "twenty constellations");
+
+  bool partition_ok = true;
+  std::vector<int> seen(galaxy.stars.size(), 0);
+  for (std::size_t c = 0; c < galaxy.constellations.size(); ++c) {
+    for (const int star : galaxy.constellations[c].stars) {
+      if (star < 0 || static_cast<std::size_t>(star) >= galaxy.stars.size()) {
+        partition_ok = false;
+        continue;
+      }
+      ++seen[static_cast<std::size_t>(star)];
+      if (galaxy.stars[static_cast<std::size_t>(star)].constellation !=
+          static_cast<int>(c)) {
+        partition_ok = false;
+      }
+    }
+  }
+  for (const int count : seen) {
+    if (count != 1) {
+      partition_ok = false;
+    }
+  }
+  check(partition_ok, "every star belongs to exactly one constellation");
+
+  bool adjacency_ok = true;
+  for (std::size_t c = 0; c < galaxy.constellations.size(); ++c) {
+    for (const int other : galaxy.constellations[c].adjacent) {
+      if (other < 0 ||
+          static_cast<std::size_t>(other) >= galaxy.constellations.size() ||
+          other == static_cast<int>(c)) {
+        adjacency_ok = false;
+        continue;
+      }
+      const auto& back = galaxy.constellations[static_cast<std::size_t>(other)].adjacent;
+      if (std::find(back.begin(), back.end(), static_cast<int>(c)) == back.end()) {
+        adjacency_ok = false;
+      }
+    }
+  }
+  check(adjacency_ok, "adjacency is symmetric and excludes self");
+
+  bool tier_ok = true;
+  for (const auto& constellation : galaxy.constellations) {
+    if (constellation.home_distance_tier > 3) {
+      tier_ok = false;
+    }
+    if (constellation.visible != (constellation.home_distance_tier == 0)) {
+      tier_ok = false;
+    }
+  }
+  check(tier_ok, "tiers are 0..3 and visibility follows tier 0");
+
+  check(!galaxy.stars.empty() && galaxy.stars[70].constellation == 19 &&
+            galaxy.stars[71].constellation == 19,
+        "stars 70 and 71 land in the hidden constellation 19");
+}
+
 void test_determinism() {
   const GenerationConfig config;
   const GeneratedGalaxy first = generate_galaxy(777, config);
@@ -88,6 +150,7 @@ void test_determinism() {
 
 int main() {
   test_layout();
+  test_constellations();
   test_determinism();
   if (failures == 0) {
     std::printf("generation_tests: all checks passed\n");

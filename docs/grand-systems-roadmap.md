@@ -15,7 +15,8 @@
 - **G1** — ✅ `srhd_game_generation`: 73 звезды, координаты, минимальные
   дистанции, фракции; чистая `generate_galaxy(seed, config)` + тесты
   (`docs/g1-galaxy-layout-status.md`).
-- **G2** — 20 созвездий: центры, членство, упрощённое соседство, `visible`/tier.
+- **G2** — ✅ 20 созвездий: центры, членство, упрощённое соседство, `visible`/tier
+  (`docs/g2-constellations-status.md`).
 - **G3** — планеты: количество/исключения, владелец/раса, орбиты, наука/экономика.
 - **G4** — мост `apply_generated_galaxy` → `ScriptFunState` + подключение в слайс,
   `verify_vita_run.py`.

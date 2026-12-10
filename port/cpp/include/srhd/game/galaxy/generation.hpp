@@ -18,10 +18,24 @@ struct GeneratedStar {
   std::int32_t constellation = -1;   // index into constellations, -1 = none
 };
 
+// A generated constellation (TConstellation subset).  G2 fills the center,
+// membership and a simplified symmetric adjacency; the outline geometry is not
+// modelled, so area-based reassignment and the real visibility use proxies.
+struct GeneratedConstellation {
+  std::uint32_t id = 0;            // 1..constellation_count
+  float center_x = 0.0f;
+  float center_y = 0.0f;
+  bool visible = false;
+  std::uint8_t home_distance_tier = 3;
+  std::vector<int> stars;          // star indices, AddStar order
+  std::vector<int> adjacent;       // constellation indices, symmetric
+};
+
 struct GeneratedGalaxy {
   std::uint32_t generation_seed = 0;
   std::uint32_t galaxy_random_state = 0;  // final value of stream A
   std::vector<GeneratedStar> stars;
+  std::vector<GeneratedConstellation> constellations;
 };
 
 // The constants `LoadConstellationsConfiguration` reads, with the shipped defaults.
