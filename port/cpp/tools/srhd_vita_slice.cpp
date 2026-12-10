@@ -667,6 +667,45 @@ int main() {
   }
   sample_memory("buy_ships");
 
+  // B4: BuyRanger spawns a skeleton ranger with a career and skills.
+  log_message("running buy ranger");
+  {
+    srhd::game::script_fun::ScriptFunState ranger_state;
+    const std::uint32_t ranger_star =
+        ranger_state.AddStar(u"RangerStar", 10, 20);
+    const std::uint32_t ranger_planet = ranger_state.AddPlanet(u"RangerPlanet");
+    srhd::game::script_fun::PlanetInfo* ranger_planet_info =
+        ranger_state.PlanetFor(ranger_planet);
+    ranger_planet_info->star = static_cast<std::int32_t>(ranger_star);
+    ranger_planet_info->owner = srhd::game::script_fun::k_owner_human;
+    ranger_planet_info->race = 2;
+    ranger_planet_info->random_state = 333;
+    const auto ranger_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(ranger_state);
+    srhd::script::Program ranger(
+        "h = BuyRanger(planet);\n", ranger_builtins);
+    for (const char* name : {"h", "planet"}) {
+      ranger.variables()[name] = srhd::script::Value{};
+    }
+    ranger.variables()["planet"] =
+        srhd::script::Value::from_dword(ranger_planet);
+    ranger.run();
+    const srhd::game::script_fun::ShipInfo* ranger_ship =
+        ranger_state.ShipFor(ranger.variable("h").as_dword());
+    int ranger_careers = 0;
+    if (ranger_ship != nullptr) {
+      for (const auto status : ranger_ship->career_status) {
+        if (status != 0) {
+          ++ranger_careers;
+        }
+      }
+    }
+    log_printf("buy ranger: type %u careers %d",
+               ranger_ship != nullptr ? ranger_ship->type_id : 0u,
+               ranger_careers);
+  }
+  sample_memory("buy_ranger");
+
   // D28: the pair the plot scripts call.  PC_part1.scr, PC_part3.scr and
   // PC_fem_rangers.scr write BuildListOfMMByPriority(rewards, low, high) as a
   // statement, drop the count it answers and read rewards[i] back through

@@ -2874,6 +2874,42 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_dword(handle);
   });
 
+  // B4: BuyRanger (aScriptFun.pas:7890) skeleton: career, skills, budget and
+  // planet link.  Name uniqueness, equipment, derived stats and the roster
+  // relations need models the port does not have yet, documented as divergence.
+  registry.add("BuyRanger", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BuyRanger");
+    record_call(state, "BuyRanger");
+    av[0] = Value::from_dword(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    const std::int32_t money_percent =
+        argument_count(av) > 1 ? arg_int(av[2]) : 100;
+    ++planet->home_ranger_count;
+    ++state.ranger_count;
+    const std::int32_t budget = srhd::game::economy::ranger_budget(
+        state.economy, planet->random_state, money_percent);
+    const std::uint8_t pilot_race = static_cast<std::uint8_t>(planet->race);
+    const std::uint32_t handle = create_buy_ship(
+        state, *planet, static_cast<std::uint32_t>(k_ship_type_ranger), budget,
+        pilot_race, pilot_race, u"Ranger");
+    ShipInfo& ship = state.ships.back();
+    const int career_roll =
+        next_random_int_range(0, 100, planet->random_state);
+    const int career =
+        career_roll < 40 ? 0 : (career_roll < 50 ? 1 : 2);
+    ship.career_status[static_cast<std::size_t>(career)] = 1;
+    for (std::size_t skill = 0; skill < ship.base_skills.size(); ++skill) {
+      if (next_random_unit_float(planet->random_state) < 0.5 &&
+          ship.base_skills[skill] < 255) {
+        ++ship.base_skills[skill];
+      }
+    }
+    av[0] = Value::from_dword(handle);
+  });
+
   registry.add("ShipStar", [&state](BuiltinArgumentList& av) {
     require_argc(argument_count(av), 1, "ShipStar");
     av[0] = Value::from_dword(static_cast<std::uint32_t>(

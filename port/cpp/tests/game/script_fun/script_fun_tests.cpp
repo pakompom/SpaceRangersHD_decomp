@@ -33,6 +33,7 @@ using srhd::game::script_fun::k_order_jump_hole;
 using srhd::game::script_fun::k_order_move;
 using srhd::game::script_fun::k_order_takeoff;
 using srhd::game::script_fun::k_ship_type_pirate;
+using srhd::game::script_fun::k_ship_type_ranger;
 using srhd::game::script_fun::k_screen_game_end;
 using srhd::game::script_fun::k_star_faction_coalition;
 using srhd::game::script_fun::k_star_faction_dominators;
@@ -48,6 +49,7 @@ using srhd::game::script_fun::k_owner_feyan;
 using srhd::game::script_fun::k_owner_human;
 using srhd::game::script_fun::k_owner_pirate;
 using srhd::game::script_fun::k_ship_type_pirate;
+using srhd::game::script_fun::k_ship_type_ranger;
 using srhd::game::script_fun::k_ship_type_transport;
 using srhd::game::script_fun::k_ship_type_warrior;
 using srhd::game::script_fun::k_transport_type_diplomat;
@@ -4942,6 +4944,73 @@ void test_buy_ship_builtins() {
               "BuyWarrior uses the pirate budget");
 }
 
+void test_buy_ranger() {
+  namespace economy = srhd::game::economy;
+  ScriptFunState state;
+  const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
+  const std::uint32_t planet = state.AddPlanet(u"P");
+  PlanetInfo* info = state.PlanetFor(planet);
+  info->star = static_cast<std::int32_t>(star);
+  info->owner = k_owner_human;
+  info->race = 2;
+  info->random_state = 333;
+
+  std::uint32_t seed = info->random_state;
+  const int expected = economy::ranger_budget(state.economy, seed, 100);
+  Program ranger = make_program("h = BuyRanger(planet);", state);
+  declare(ranger, {"h", "planet"});
+  ranger.variables()["planet"] = Value::from_dword(planet);
+  ranger.run();
+  const ShipInfo* ship = state.ShipFor(ranger.variable("h").as_dword());
+  check(ship != nullptr, "BuyRanger returns a ship");
+  check(ship->type_id == static_cast<std::uint32_t>(k_ship_type_ranger),
+        "BuyRanger sets stRanger");
+  check_equal(ship->money, expected, "BuyRanger uses the ranger budget");
+  check_equal(ship->home_planet, planet, "BuyRanger links the home planet");
+  check_equal(ship->planet, static_cast<int>(planet), "BuyRanger links the planet");
+  check_equal(info->home_ranger_count, 1, "BuyRanger counts a home ranger");
+  check_equal(state.ranger_count, 1u, "BuyRanger counts a ranger");
+  int careers = 0;
+  for (const auto status : ship->career_status) {
+    if (status != 0) {
+      ++careers;
+    }
+  }
+  check_equal(careers, 1, "BuyRanger marks exactly one career");
+
+  const std::array<std::uint8_t, 3> first_career = ship->career_status;
+  const std::array<std::uint8_t, 6> first_skills = ship->base_skills;
+  info->random_state = 333;
+  Program rerun = make_program("h = BuyRanger(planet);", state);
+  declare(rerun, {"h", "planet"});
+  rerun.variables()["planet"] = Value::from_dword(planet);
+  rerun.run();
+  const ShipInfo* second = state.ShipFor(rerun.variable("h").as_dword());
+  check(second != nullptr && second->career_status == first_career &&
+            second->base_skills == first_skills,
+        "BuyRanger is deterministic for a fixed seed");
+
+  // current_turn >= 300 draws one unit float in the budget.
+  state.economy.current_turn = 400;
+  const std::uint32_t late_planet = state.AddPlanet(u"P2");
+  PlanetInfo* late = state.PlanetFor(late_planet);
+  late->star = static_cast<std::int32_t>(star);
+  late->owner = k_owner_human;
+  late->race = 2;
+  late->random_state = 900;
+  std::uint32_t late_seed = 900;
+  const int late_expected =
+      economy::ranger_budget(state.economy, late_seed, 100);
+  Program late_ranger = make_program("h = BuyRanger(planet);", state);
+  declare(late_ranger, {"h", "planet"});
+  late_ranger.variables()["planet"] = Value::from_dword(late_planet);
+  late_ranger.run();
+  const ShipInfo* late_ship =
+      state.ShipFor(late_ranger.variable("h").as_dword());
+  check(late_ship != nullptr && late_ship->money == late_expected,
+        "BuyRanger late turn uses the drawing ranger budget");
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -4984,6 +5053,7 @@ int main() {
   test_ship_containers();
   test_ship_refit();
   test_buy_ship_builtins();
+  test_buy_ranger();
   test_planet_shop_storage();
   test_item_state_builtins();
   test_micro_module_builtins();

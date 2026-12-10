@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 092 870 B | `f2feee7a87d0c97692709ba54b6e5fa8b61e05e0016eb3fcd703f2d549f9c154` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 094 218 B | `22690de09e642ce04fadd2f8169c2179bce2f2244791357fb30549422820713e` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -173,6 +173,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез B3 (`running buy ship creators`) создаёт пирата/транспорт/воина от
   планеты: `buy ships: pirate type 3 ptype 0 transport type 2 ttype 1
   warrior type 4 wtype 0`.
+- Срез B4 (`running buy ranger`) создаёт рейнджера с карьерой:
+  `buy ranger: type 1 careers 1`.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.
