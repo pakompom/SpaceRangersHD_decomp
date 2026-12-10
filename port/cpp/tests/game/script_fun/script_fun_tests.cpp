@@ -5099,6 +5099,55 @@ void test_takeoff_and_enter_star() {
         "MakeShipEnterStar keeps the heading in range");
 }
 
+void test_can_jump_and_free_flight() {
+  ScriptFunState state;
+  const std::uint32_t s1 = state.AddStar(u"A", 0, 0);
+  const std::uint32_t s2 = state.AddStar(u"B", 10, 0);
+  const std::uint32_t s3 = state.AddStar(u"C", 30, 0);
+  const std::uint32_t ship_handle = state.AddShip(u"Jumper");
+  ShipInfo* ship = state.ShipFor(ship_handle);
+  ship->jump_range = 15;
+  ship->fuel = 12;
+
+  Program jump = make_program(
+      "a = ShipCanJump(ship, s1, s2);\n"
+      "b = ShipCanJump(ship, s1, s3);\n"
+      "c = ShipCanJump(ship, s1, s2, 1);\n"
+      "d = ShipCanJump(ship, s1, s3, 1);\n",
+      state);
+  declare(jump, {"a", "b", "c", "d", "ship", "s1", "s2", "s3"});
+  jump.variables()["ship"] = Value::from_dword(ship_handle);
+  jump.variables()["s1"] = Value::from_dword(s1);
+  jump.variables()["s2"] = Value::from_dword(s2);
+  jump.variables()["s3"] = Value::from_dword(s3);
+  jump.run();
+  check_equal(jump.variable("a").as_int(), 1, "a reachable pair can jump");
+  check_equal(jump.variable("b").as_int(), 0, "an out-of-range pair cannot jump");
+  check_equal(jump.variable("c").as_int(), 1, "fuel above the distance allows it");
+  check_equal(jump.variable("d").as_int(), 0, "fuel below the distance blocks it");
+
+  ship->fuel = 5;
+  Program low_fuel = make_program("e = ShipCanJump(ship, s1, s2, 1);", state);
+  declare(low_fuel, {"e", "ship", "s1", "s2"});
+  low_fuel.variables()["ship"] = Value::from_dword(ship_handle);
+  low_fuel.variables()["s1"] = Value::from_dword(s1);
+  low_fuel.variables()["s2"] = Value::from_dword(s2);
+  low_fuel.run();
+  check_equal(low_fuel.variable("e").as_int(), 0,
+              "low fuel blocks the jump even in range");
+
+  const std::uint32_t before = state.CallCount("ShipFreeFlight");
+  Program free_flight = make_program(
+      "ShipFreeFlight(ship);\n"
+      "ShipFreeFlight(ship, 0);\n",
+      state);
+  declare(free_flight, {"ship"});
+  free_flight.variables()["ship"] = Value::from_dword(ship_handle);
+  free_flight.run();
+  check_equal(state.CallCount("ShipFreeFlight") - before, 2u,
+              "ShipFreeFlight records the calls");
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -5144,6 +5193,7 @@ int main() {
   test_buy_ranger();
   test_advance_turn();
   test_takeoff_and_enter_star();
+  test_can_jump_and_free_flight();
   test_planet_shop_storage();
   test_item_state_builtins();
   test_micro_module_builtins();

@@ -76,6 +76,7 @@
 | T1 (ходовой тик script-галактики) | выполнено | `docs/t1-turn-cycle-status.md`, `script_fun_tests`, Vita3K-прогон |
 | T2 (поля ходового цикла) | выполнено | `docs/t2-turn-fields-status.md`, `generation_tests`, `galaxy_bridge_tests`, Vita3K-прогон |
 | T3 (OrderTakeOff/MakeShipEnterStar) | выполнено | `docs/t3-takeoff-enter-star-status.md`, `script_fun_tests`, Vita3K-прогон |
+| T4 (ShipCanJump/ShipFreeFlight) | выполнено | `docs/t4-can-jump-free-flight-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

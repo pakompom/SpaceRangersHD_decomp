@@ -26,6 +26,8 @@ CONFIG_US_LINE = re.compile(r"^language configuration us [0-9]+$")
 # ConNear.  Star and sector handles are implementation-defined, so only the
 # counts and the boolean answers are pinned.
 GENERATION_MARKER = "generating galaxy"
+JUMP_MARKER = "running jump check and free flight"
+JUMP_SUMMARY = "jump t4: a 1 b 0 c 1 d 0"
 TAKEOFF_MARKER = "running takeoff and enter star"
 TAKEOFF_SUMMARY = "order t3: takeoff 5 enter 3 hyper 1"
 TURN_MARKER = "advancing turn cycle"
@@ -177,6 +179,8 @@ EXPECTED_HEAD = [
     TURN_SUMMARY,
     TAKEOFF_MARKER,
     TAKEOFF_SUMMARY,
+    JUMP_MARKER,
+    JUMP_SUMMARY,
     REWARD_MARKER,
     REWARD_SUMMARY,
     GALAXY_MARKER,

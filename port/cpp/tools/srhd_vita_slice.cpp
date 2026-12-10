@@ -776,6 +776,41 @@ int main() {
   }
   sample_memory("takeoff_enter");
 
+  // T4: ShipCanJump checks every star pair against the jump range and the
+  // optional fuel; ShipFreeFlight is a recorded no-op (AI not modelled).
+  log_message("running jump check and free flight");
+  {
+    srhd::game::script_fun::ScriptFunState jump_state;
+    const std::uint32_t js1 = jump_state.AddStar(u"A", 0, 0);
+    const std::uint32_t js2 = jump_state.AddStar(u"B", 10, 0);
+    const std::uint32_t js3 = jump_state.AddStar(u"C", 30, 0);
+    const std::uint32_t jumper = jump_state.AddShip(u"Jumper");
+    srhd::game::script_fun::ShipInfo* jumper_info = jump_state.ShipFor(jumper);
+    jumper_info->jump_range = 15;
+    jumper_info->fuel = 12;
+    const auto jump_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(jump_state);
+    srhd::script::Program jump(
+        "a = ShipCanJump(jumper, s1, s2);\n"
+        "b = ShipCanJump(jumper, s1, s3);\n"
+        "c = ShipCanJump(jumper, s1, s2, 1);\n"
+        "d = ShipCanJump(jumper, s1, s3, 1);\n"
+        "ShipFreeFlight(jumper);\n",
+        jump_builtins);
+    for (const char* name : {"a", "b", "c", "d", "jumper", "s1", "s2", "s3"}) {
+      jump.variables()[name] = srhd::script::Value{};
+    }
+    jump.variables()["jumper"] = srhd::script::Value::from_dword(jumper);
+    jump.variables()["s1"] = srhd::script::Value::from_dword(js1);
+    jump.variables()["s2"] = srhd::script::Value::from_dword(js2);
+    jump.variables()["s3"] = srhd::script::Value::from_dword(js3);
+    jump.run();
+    log_printf("jump t4: a %d b %d c %d d %d", jump.variable("a").as_int(),
+               jump.variable("b").as_int(), jump.variable("c").as_int(),
+               jump.variable("d").as_int());
+  }
+  sample_memory("jump_free_flight");
+
   // D28: the pair the plot scripts call.  PC_part1.scr, PC_part3.scr and
   // PC_fem_rangers.scr write BuildListOfMMByPriority(rewards, low, high) as a
   // statement, drop the count it answers and read rewards[i] back through

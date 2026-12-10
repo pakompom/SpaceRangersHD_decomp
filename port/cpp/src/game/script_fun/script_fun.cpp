@@ -3004,6 +3004,52 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_int(1);
   });
 
+  // T4: SF_ShipCanJump (aScriptFun.pas:1841).  The optional trailing 1 turns on
+  // the fuel check; every consecutive star pair must fit the jump range.  The
+  // range comes from the cached ShipInfo::jump_range (engine model deferred).
+  registry.add("ShipCanJump", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ShipCanJump");
+    record_call(state, "ShipCanJump");
+    av[0] = Value::from_int(0);
+    ShipInfo& ship = require_ship(state, av[1], "ShipCanJump");
+    int high = static_cast<int>(argument_count(av));
+    int count = high - 1;
+    bool check_fuel = false;
+    int fuel = 0;
+    if (high >= 4 && arg_int(av[high]) == 1) {
+      check_fuel = true;
+      fuel = ship.fuel;
+      --count;
+    }
+    int jump_range = ship.jump_range;
+    if (check_fuel) {
+      jump_range = std::min(jump_range, fuel);
+    }
+    for (int i = 2; i <= count; ++i) {
+      const StarInfo* from = state.StarFor(arg_dword(av[i]));
+      const StarInfo* to = state.StarFor(arg_dword(av[i + 1]));
+      if (from == nullptr || to == nullptr) {
+        return;
+      }
+      const double dx = static_cast<double>(to->x) - from->x;
+      const double dy = static_cast<double>(to->y) - from->y;
+      const int distance = delphi_round(std::sqrt(dx * dx + dy * dy));
+      if (distance > jump_range) {
+        return;
+      }
+    }
+    av[0] = Value::from_int(1);
+  });
+
+  // T4: SF_ShipFreeFlight (aScriptFun.pas:12743).  NextDayLogic and the six
+  // AI helpers it dispatches to are not modelled; the call is recorded and left
+  // as a no-op, documented as a divergence.
+  registry.add("ShipFreeFlight", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipFreeFlight");
+    record_call(state, "ShipFreeFlight");
+    require_ship(state, av[1], "ShipFreeFlight");
+  });
+
   registry.add("ShipStar", [&state](BuiltinArgumentList& av) {
     require_argc(argument_count(av), 1, "ShipStar");
     av[0] = Value::from_dword(static_cast<std::uint32_t>(
