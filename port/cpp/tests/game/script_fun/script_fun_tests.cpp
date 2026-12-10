@@ -5318,6 +5318,44 @@ void test_buy_equipment_at_planet() {
   check_equal(poor_bought, 0, "a buyer without money takes nothing");
 }
 
+void test_buy_replacement() {
+  ScriptFunState state;
+  const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
+  const std::uint32_t planet = state.AddPlanet(u"Shop");
+  PlanetInfo* info = state.PlanetFor(planet);
+  info->star = static_cast<std::int32_t>(star);
+  info->owner = k_owner_human;
+  info->race = 2;
+  const std::uint32_t offer =
+      state.AddItemObject(ScriptItemClass::kEquipment, k_item_type_engine);
+  state.ItemObjectFor(offer)->weight = 80;
+  state.ItemObjectFor(offer)->level = 2;
+  state.ItemObjectFor(offer)->cost = 1000;
+  info->equipment_shop.push_back(offer);
+
+  const std::uint32_t ship_handle = state.AddShip(u"Upgrader");
+  ShipInfo* ship = state.ShipFor(ship_handle);
+  ship->money = 2000;
+  const std::uint32_t owned =
+      state.AddItemObject(ScriptItemClass::kEquipment, k_item_type_engine);
+  state.ItemObjectFor(owned)->weight = 80;
+  state.ItemObjectFor(owned)->level = 1;
+  state.ItemObjectFor(owned)->cost = 100;
+  state.ItemObjectFor(owned)->equipped_flag = true;
+  state.ItemObjectFor(owned)->assigned_slot = 1;
+  ship->inventory.push_back(owned);
+
+  const int bought = state.buy_equipment_at_planet(*ship, *info);
+  check_equal(bought, 1, "the buyer replaces the engine with the better offer");
+  check_equal(ship->money, 1050,
+              "the replacement resells the old engine at half price");
+  check_equal(ship->inventory.size(), 1u, "the old engine leaves the inventory");
+  const ScriptItemObject* replaced = state.ItemObjectFor(ship->inventory[0]);
+  check(replaced != nullptr && replaced->cost == 1000 && replaced->assigned_slot == 1,
+        "the new engine is equipped");
+  check(state.ItemObjectFor(owned)->freed, "the old engine is freed");
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -5364,6 +5402,7 @@ int main() {
   test_buy_ranger();
   test_generate_equipment_shop();
   test_buy_equipment_at_planet();
+  test_buy_replacement();
   test_advance_turn();
   test_takeoff_and_enter_star();
   test_can_jump_and_free_flight();

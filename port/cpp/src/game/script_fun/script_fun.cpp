@@ -2828,61 +2828,119 @@ void ScriptFunState::generate_equipment_shop(PlanetInfo& planet) {
 
 int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
                                              PlanetInfo& planet) {
-  int bought = 0;
-  for (std::size_t index = 0; index < planet.equipment_shop.size();) {
-    const std::uint32_t handle = planet.equipment_shop[index];
-    const ScriptItemObject* item = ItemObjectFor(handle);
-    if (item == nullptr) {
-      planet.equipment_shop.erase(
-          planet.equipment_shop.begin() + static_cast<std::ptrdiff_t>(index));
-      continue;
+  const auto slot_for = [](const ScriptItemObject& item) -> int {
+    if (item.item_type >= static_cast<std::uint32_t>(
+                             srhd::game::config::k_weapon_info_first_item_type) &&
+        item.item_type < static_cast<std::uint32_t>(
+                             srhd::game::config::k_weapon_info_first_item_type) +
+                             srhd::game::config::k_weapon_info_count) {
+      return 7;
     }
-    const bool weapon =
-        item->item_type >= static_cast<std::uint32_t>(
-                               srhd::game::config::k_weapon_info_first_item_type) &&
-        item->item_type < static_cast<std::uint32_t>(
-                              srhd::game::config::k_weapon_info_first_item_type) +
-                              srhd::game::config::k_weapon_info_count;
-    int slot = -1;
-    if (weapon) {
-      slot = 7;
-    } else {
-      switch (static_cast<std::int32_t>(item->item_type)) {
-        case k_item_type_fuel_tanks: slot = 0; break;
-        case k_item_type_engine: slot = 1; break;
-        case k_item_type_radar: slot = 2; break;
-        case k_item_type_scaner: slot = 3; break;
-        case k_item_type_repair_robot: slot = 4; break;
-        case k_item_type_cargo_hook: slot = 5; break;
-        case k_item_type_def_generator: slot = 6; break;
-        default: slot = -1; break;
+    switch (static_cast<std::int32_t>(item.item_type)) {
+      case k_item_type_fuel_tanks: return 0;
+      case k_item_type_engine: return 1;
+      case k_item_type_radar: return 2;
+      case k_item_type_scaner: return 3;
+      case k_item_type_repair_robot: return 4;
+      case k_item_type_cargo_hook: return 5;
+      case k_item_type_def_generator: return 6;
+      default: return -1;
+    }
+  };
+  const auto take_offer = [&](std::size_t index, int slot) {
+    const std::uint32_t handle = planet.equipment_shop[index];
+    if (ScriptItemObject* item = ItemObjectFor(handle)) {
+      item->equipped_flag = true;
+      item->assigned_slot = slot;
+      ship.inventory.push_back(handle);
+    }
+    planet.equipment_shop.erase(
+        planet.equipment_shop.begin() + static_cast<std::ptrdiff_t>(index));
+  };
+
+  int bought = 0;
+  // Non-weapon slots: take the best (highest-cost) offer, replacing the current
+  // item when the offer is dearer and resale (50%) plus money covers it.
+  for (int slot = 0; slot <= 6; ++slot) {
+    std::size_t best_index = planet.equipment_shop.size();
+    int best_cost = -1;
+    for (std::size_t i = 0; i < planet.equipment_shop.size(); ++i) {
+      const ScriptItemObject* item = ItemObjectFor(planet.equipment_shop[i]);
+      if (item == nullptr || slot_for(*item) != slot) {
+        continue;
+      }
+      if (item->cost > best_cost) {
+        best_cost = item->cost;
+        best_index = i;
       }
     }
-    if (slot < 0) {
-      ++index;
+    if (best_index >= planet.equipment_shop.size()) {
       continue;
     }
-    int equipped_in_slot = 0;
+    std::uint32_t current_handle = 0;
     for (const std::uint32_t owned : ship.inventory) {
       const ScriptItemObject* equipped = ItemObjectFor(owned);
       if (equipped != nullptr && equipped->equipped_flag &&
           equipped->assigned_slot == slot) {
-        ++equipped_in_slot;
+        current_handle = owned;
+        break;
       }
     }
-    const int capacity = weapon ? ship.slot_counts[7] : 1;
-    if (capacity <= 0 || equipped_in_slot >= capacity ||
-        ship.money < item->cost) {
-      ++index;
+    if (current_handle == 0) {
+      if (ship.money < best_cost) {
+        continue;
+      }
+      ship.money -= best_cost;
+      take_offer(best_index, slot);
+      ++bought;
       continue;
     }
-    ScriptItemObject* moved = ItemObjectFor(handle);
-    moved->equipped_flag = true;
-    moved->assigned_slot = slot;
+    ScriptItemObject* current = ItemObjectFor(current_handle);
+    if (current == nullptr) {
+      continue;
+    }
+    const int resale = std::max(1, current->cost / 2);
+    if (best_cost <= current->cost || ship.money + resale < best_cost) {
+      continue;
+    }
+    ship.money += resale - best_cost;
+    current->freed = true;
+    for (std::size_t k = 0; k < ship.inventory.size(); ++k) {
+      if (ship.inventory[k] == current_handle) {
+        ship.inventory.erase(
+            ship.inventory.begin() + static_cast<std::ptrdiff_t>(k));
+        break;
+      }
+    }
+    take_offer(best_index, slot);
+    ++bought;
+  }
+
+  // Weapons fill up to the hull's weapon slot count.
+  const int weapon_capacity = ship.slot_counts[7];
+  int equipped_weapons = 0;
+  for (const std::uint32_t owned : ship.inventory) {
+    const ScriptItemObject* equipped = ItemObjectFor(owned);
+    if (equipped != nullptr && equipped->equipped_flag &&
+        equipped->assigned_slot == 7) {
+      ++equipped_weapons;
+    }
+  }
+  for (std::size_t i = 0;
+       i < planet.equipment_shop.size() && equipped_weapons < weapon_capacity;) {
+    const ScriptItemObject* item = ItemObjectFor(planet.equipment_shop[i]);
+    if (item == nullptr) {
+      planet.equipment_shop.erase(
+          planet.equipment_shop.begin() + static_cast<std::ptrdiff_t>(i));
+      continue;
+    }
+    if (slot_for(*item) != 7 || ship.money < item->cost) {
+      ++i;
+      continue;
+    }
     ship.money -= item->cost;
-    ship.inventory.push_back(handle);
-    planet.equipment_shop.erase(
-        planet.equipment_shop.begin() + static_cast<std::ptrdiff_t>(index));
+    take_offer(i, 7);
+    ++equipped_weapons;
     ++bought;
   }
   return bought;
