@@ -4,6 +4,7 @@
 
 #include "srhd/assets/gi_decoder.hpp"
 #include "srhd/game/config/micro_module.hpp"
+#include "srhd/game/config/equipment_config.hpp"
 #include "srhd/game/config/hull_fragility.hpp"
 #include "srhd/game/config/weapon_info.hpp"
 #include "srhd/game/galaxy/generation.hpp"
@@ -517,6 +518,7 @@ int main() {
   std::vector<srhd::game::config::MicroModuleTemplate> micro_modules;
   std::vector<srhd::game::config::WeaponInfoTemplate> weapon_infos;
   std::optional<srhd::game::item::HullFragilityTables> hull_tables;
+  std::optional<srhd::game::config::EquipmentConfig> equipment_config;
   {
     log_message("loading language configuration");
     const std::uint64_t config_start_us = sceKernelGetProcessTimeWide();
@@ -536,6 +538,8 @@ int main() {
       }
       hull_tables = srhd::game::config::load_hull_fragility(
           language, fragility_modules);
+      equipment_config =
+          srhd::game::config::load_equipment_config(language);
       sample_memory("configuration_tree_live");
       log_printf(
           "language configuration: checksum %d blocks %u micro modules %u "
@@ -545,6 +549,17 @@ int main() {
           static_cast<unsigned int>(micro_modules.size()),
           static_cast<unsigned int>(weapon_infos.size()),
           hull_tables.has_value() ? 1 : 0);
+      log_printf(
+          "equipment configuration: hull %d fuel %d engine %d radar %d "
+          "scanner %d hook %d",
+          equipment_config.has_value() ? equipment_config->hull_base_size : 0,
+          equipment_config.has_value() ? equipment_config->fuel_tanks_base_size
+                                       : 0,
+          equipment_config.has_value() ? equipment_config->engine_base_size : 0,
+          equipment_config.has_value() ? equipment_config->radar_base_size : 0,
+          equipment_config.has_value() ? equipment_config->scanner_base_size : 0,
+          equipment_config.has_value() ? equipment_config->cargo_hook_base_size
+                                       : 0);
     } catch (const std::exception& error) {
       log_printf("language configuration failed: %s", error.what());
     }

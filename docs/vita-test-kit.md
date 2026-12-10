@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 100 913 B | `58703c294b6df9b7ace99838fde0399b2204176263c5748c1fa8cfc3acb7fd3e` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 102 470 B | `5900ba7b70127d4cdb31a8cf7e89d44717e048abac79a03bf09b0e42857a99d1` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -180,6 +180,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез T3 (`running takeoff and enter star`): `order t3: takeoff 5 enter 3
   hyper 1`.
 - Срез T4 (`running jump check and free flight`): `jump t4: a 1 b 0 c 1 d 0`.
+- Загрузчик `Items.*` (`equipment configuration: hull 500 fuel 40 engine 40
+  radar 30 scanner 30 hook 40`).
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

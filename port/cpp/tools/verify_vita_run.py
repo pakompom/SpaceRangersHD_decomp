@@ -21,6 +21,11 @@ CONFIG_SUMMARY = (
 # The configuration cost moves with the emulator, so the verifier checks its
 # shape rather than its value; load_us in the perf report carries the total.
 CONFIG_US_LINE = re.compile(r"^language configuration us [0-9]+$")
+# Equipment sizing read from Items.* in the same configuration tree.
+EQUIPMENT_CONFIG_SUMMARY = re.compile(
+    r"^equipment configuration: hull [0-9]+ fuel [0-9]+ engine [0-9]+ "
+    r"radar [0-9]+ scanner [0-9]+ hook [0-9]+$"
+)
 # G4 generates the galaxy once and applies it through the bridge, then reads the
 # graph back through GalaxySectors/GalaxyStar/StarToCon/ConStars/SectorVisible/
 # ConNear.  Star and sector handles are implementation-defined, so only the
@@ -166,6 +171,7 @@ EXPECTED_HEAD = [
     "decode: 40x704 stride 160 bytes 112640 checksum " + EXPECTED_CHECKSUM,
     CONFIG_MARKER,
     CONFIG_SUMMARY,
+    EQUIPMENT_CONFIG_SUMMARY,
     CONFIG_US_LINE,
     GENERATION_MARKER,
     GENERATION_SUMMARY,
