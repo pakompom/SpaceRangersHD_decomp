@@ -414,7 +414,9 @@ C8d (оружие) —
 C8e (замена/перепродажа) —
 [`docs/c8e-buy-value-status.md`](c8e-buy-value-status.md),
 C8f (оценка по статам) —
-[`docs/c8f-effectiveness-status.md`](c8f-effectiveness-status.md):
+[`docs/c8f-effectiveness-status.md`](c8f-effectiveness-status.md),
+UI U1 (HUD-оверлей) —
+[`docs/u1-hud-overlay-status.md`](u1-hud-overlay-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

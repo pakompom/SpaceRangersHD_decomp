@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 124 286 B | `0c677b847b74f5c2543f2bf5a6486d2fb601bd130575962a264ed4c7780ed0de` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 126 211 B | `c65b0a0c150b20a915ece186e030eff16a960ab7d4187f1b87a59a92556f015f` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -203,6 +203,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез C8e: выбор лучшего предложения и замена с перепродажей —
   `equipment buy: count 11 money 922670`.
 - Срез C8f: оценка по статам — `equipment buy: count 11 money 922670`.
+- Срез U1: HUD-оверлей — `building hud overlay`, `ui overlay: panels 4`.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

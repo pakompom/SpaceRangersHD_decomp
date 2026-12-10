@@ -271,6 +271,8 @@ EXPECTED_HEAD = [
     MISSION_MARKER,
 ]
 EXPECTED_TAIL = [
+    "building hud overlay",
+    "ui overlay: panels 4",
     "entering frame loop",
     "exited cleanly",
 ]

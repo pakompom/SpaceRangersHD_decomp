@@ -16,6 +16,7 @@
 #include "srhd/package_reader.hpp"
 #include "srhd/resources/config_tree.hpp"
 #include "srhd/render/gxm_renderer.hpp"
+#include "srhd/ui/overlay/overlay.hpp"
 #include "srhd/script/error.hpp"
 #include "srhd/script/lexer.hpp"
 #include "srhd/script/program.hpp"
@@ -2070,6 +2071,41 @@ int main() {
     const float y = (544.0f - height) / 2.0f;
 
     sample_memory("renderer_ready");
+
+    // U1: a small HUD overlay of solid panels drawn over the decoded frame.
+    srhd::ui::HudModel hud;
+    hud.turn = 33;
+    hud.money = 12345;
+    hud.stars = 73;
+    hud.alert = true;
+    const srhd::ui::Overlay overlay = srhd::ui::build_hud(hud);
+    std::vector<std::pair<srhd::ui::Color, srhd::slice::TextureHandle>>
+        overlay_textures;
+    const auto solid_texture =
+        [&](const srhd::ui::Color& color) -> srhd::slice::TextureHandle {
+      for (const auto& entry : overlay_textures) {
+        if (entry.first.r == color.r && entry.first.g == color.g &&
+            entry.first.b == color.b && entry.first.a == color.a) {
+          return entry.second;
+        }
+      }
+      srhd::slice::Image solid;
+      solid.width = 1;
+      solid.height = 1;
+      solid.stride_bytes = 4;
+      solid.format = srhd::slice::PixelFormat::kBgra8888;
+      solid.pixels = {color.b, color.g, color.r, color.a};
+      const auto handle = renderer.upload(solid);
+      overlay_textures.push_back({color, handle});
+      return handle;
+    };
+    for (const auto& panel : overlay.panels) {
+      solid_texture(panel.color);
+    }
+    log_message("building hud overlay");
+    log_printf("ui overlay: panels %u",
+               static_cast<unsigned int>(overlay.panels.size()));
+
     const std::uint64_t load_us = sceKernelGetProcessTimeWide() - start_us;
     log_message("entering frame loop");
     SceCtrlData pad{};
@@ -2088,6 +2124,10 @@ int main() {
       const std::uint64_t frame_start_us = sceKernelGetProcessTimeWide();
       renderer.begin_frame();
       renderer.draw(texture, x, y, width, height);
+      for (const auto& panel : overlay.panels) {
+        renderer.draw(solid_texture(panel.color), panel.x, panel.y, panel.w,
+                      panel.h);
+      }
       renderer.end_frame();
       const std::uint64_t frame_end_us = sceKernelGetProcessTimeWide();
       const std::uint64_t frame_interval_us =

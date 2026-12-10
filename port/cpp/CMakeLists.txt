@@ -127,6 +127,13 @@ target_compile_features(srhd_ui_config PUBLIC cxx_std_17)
 target_link_libraries(srhd_ui_config PUBLIC srhd_resources)
 target_compile_options(srhd_ui_config PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(srhd_ui_overlay STATIC
+  src/ui/overlay/overlay.cpp
+)
+target_include_directories(srhd_ui_overlay PUBLIC include)
+target_compile_features(srhd_ui_overlay PUBLIC cxx_std_17)
+target_compile_options(srhd_ui_overlay PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_ui_input STATIC
   src/ui/input/control.cpp
   src/ui/input/events.cpp
@@ -340,6 +347,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(micro_module_tests PRIVATE srhd_game_config)
   target_compile_options(micro_module_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME micro_module_tests COMMAND micro_module_tests)
+
+  add_executable(overlay_tests tests/ui/overlay_tests.cpp)
+  target_link_libraries(overlay_tests PRIVATE srhd_ui_overlay)
+  target_compile_options(overlay_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME overlay_tests COMMAND overlay_tests)
 
   add_executable(hull_series_tests tests/game/config/hull_series_tests.cpp)
   target_link_libraries(hull_series_tests PRIVATE srhd_game_config)
@@ -555,6 +567,7 @@ if(VITA)
   target_link_options(srhd_vita_slice PRIVATE -Wl,-z,max-page-size=0x10000)
   target_link_libraries(srhd_vita_slice PRIVATE
     srhd_assets
+    srhd_ui_overlay
     srhd_game_script_host
     srhd_game_script_scr
     srhd_game_script_fun

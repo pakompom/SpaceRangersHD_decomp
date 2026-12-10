@@ -90,6 +90,7 @@
 | C8d (оружие) | выполнено | `docs/c8d-weapons-status.md`, `economy_tests`, `script_fun_tests`, Vita3K-прогон |
 | C8e (замена/перепродажа) | выполнено (упрощённо) | `docs/c8e-buy-value-status.md`, `script_fun_tests`, Vita3K-прогон |
 | C8f (оценка по статам) | выполнено (упрощённо) | `docs/c8f-effectiveness-status.md`, `script_fun_tests`, Vita3K-прогон |
+| U1 (HUD-оверлей) | выполнено | `docs/u1-hud-overlay-status.md`, `overlay_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
