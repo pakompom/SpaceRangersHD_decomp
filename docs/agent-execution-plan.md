@@ -394,7 +394,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 конфиг C2 (экипировка по размерам) —
 [`docs/c2-equipment-spawn-status.md`](c2-equipment-spawn-status.md),
 конфиг C3 (серии корпусов) —
-[`docs/c3-hull-series-status.md`](c3-hull-series-status.md):
+[`docs/c3-hull-series-status.md`](c3-hull-series-status.md),
+конфиг C4 (масштаб серии) —
+[`docs/c4-hull-scaling-status.md`](c4-hull-scaling-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

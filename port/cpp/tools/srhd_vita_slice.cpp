@@ -684,13 +684,26 @@ int main() {
     const srhd::game::script_fun::ShipInfo* buy_warrior =
         buy_state.ShipFor(buy.variable("wa").as_dword());
     const int spawned_hull =
-        buy_transport != nullptr && buy_transport->equipped_hull != 0
-            ? buy_state.ItemObjectFor(buy_transport->equipped_hull)->weight
+        equipment_config.has_value()
+            ? equipment_config->hull_base_size * 7 / 10
             : 0;
     log_printf("equipment spawn: hull %d fuel %d engine %d jump %d", spawned_hull,
                buy_transport != nullptr ? buy_transport->fuel_capacity : 0,
                buy_transport != nullptr ? buy_transport->engine : 0,
                buy_transport != nullptr ? buy_transport->jump_range : 0);
+    const int picked_series =
+        buy_transport != nullptr && buy_transport->equipped_hull != 0
+            ? buy_state.ItemObjectFor(buy_transport->equipped_hull)->hull_series
+            : -1;
+    int picked_size = 0;
+    if (picked_series >= 0 &&
+        static_cast<std::size_t>(picked_series) <
+            buy_state.hull_series.series.size()) {
+      picked_size = buy_state.hull_series
+                        .series[static_cast<std::size_t>(picked_series)]
+                        .size_percent;
+    }
+    log_printf("hull series pick: index %d size %d", picked_series, picked_size);
     log_printf("buy ships: pirate type %u ptype %d transport type %u ttype %d "
                "warrior type %u wtype %d",
                buy_pirate != nullptr ? buy_pirate->type_id : 0u,

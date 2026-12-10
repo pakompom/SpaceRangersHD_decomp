@@ -358,6 +358,21 @@ std::uint32_t create_buy_ship(ScriptFunState& state, const PlanetInfo& planet,
           state.galaxy_tech_level, series_seed);
       state.random_state = static_cast<std::int32_t>(series_seed);
       hull_object->hull_series = chosen;
+      if (chosen >= 0 &&
+          static_cast<std::size_t>(chosen) < state.hull_series.series.size()) {
+        const auto& definition =
+            state.hull_series.series[static_cast<std::size_t>(chosen)];
+        if (definition.size_percent > 0 && definition.size_percent != 100) {
+          const int scaled = static_cast<int>(
+              std::lround(hull_size * definition.size_percent / 100.0));
+          hull_object->weight = scaled;
+          hull_object->hull_points = scaled;
+          ship.hull_weight = scaled;
+          ship.hull_points = scaled;
+        }
+        hull_object->cost = static_cast<int>(
+            std::lround(hull_object->cost * definition.cost_percent / 100.0));
+      }
     }
   }
   const int fuel_size = static_cast<int>(

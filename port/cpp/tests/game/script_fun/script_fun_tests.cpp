@@ -5170,6 +5170,37 @@ void test_can_jump_and_free_flight() {
               "ShipFreeFlight records the calls");
 }
 
+void test_hull_series_scaling() {
+  ScriptFunState state;
+  state.equipment.hull_base_size = 500;
+  srhd::game::config::HullSeriesDefinition series;
+  series.system_name = "Scaled";
+  series.allowed_owners = 0x1F;
+  series.allowed_ship_types = 0x3FF;
+  series.size_percent = 80;
+  series.cost_percent = 150;
+  series.probability_weight = 1;
+  state.hull_series.series.push_back(series);
+  const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
+  const std::uint32_t planet = state.AddPlanet(u"P");
+  PlanetInfo* info = state.PlanetFor(planet);
+  info->star = static_cast<std::int32_t>(star);
+  info->owner = k_owner_human;
+  info->race = 2;
+  info->random_state = 1;
+  Program buy = make_program("h = BuyTransport(planet, 0);", state);
+  declare(buy, {"h", "planet"});
+  buy.variables()["planet"] = Value::from_dword(planet);
+  buy.run();
+  const ShipInfo* ship = state.ShipFor(buy.variable("h").as_dword());
+  check(ship != nullptr && ship->equipped_hull != 0,
+        "the scaled transport has a hull");
+  if (ship != nullptr && ship->equipped_hull != 0) {
+    check_equal(state.ItemObjectFor(ship->equipped_hull)->weight, 400,
+                "SizePercent scales the hull weight (500 * 0.8)");
+  }
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -5212,6 +5243,7 @@ int main() {
   test_ship_containers();
   test_ship_refit();
   test_buy_ship_builtins();
+  test_hull_series_scaling();
   test_buy_ranger();
   test_advance_turn();
   test_takeoff_and_enter_star();
