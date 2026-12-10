@@ -2,6 +2,7 @@
 
 #include "srhd/core/text.hpp"
 #include "srhd/game/config/micro_module.hpp"
+#include "srhd/game/space/position.hpp"
 #include "srhd/script/builtins.hpp"
 #include "srhd/script/error.hpp"
 #include "srhd/script/value.hpp"
@@ -10,6 +11,7 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -635,6 +637,69 @@ std::vector<StarDistanceEntry> star_distances(const ScriptFunState& state,
                      return left.distance < right.distance;
                    });
   return entries;
+}
+
+// The world position SF_Dist/SF_Angle read for a handle, or nullopt when the
+// handle is nil or names an object the port has no position for.  Stars and ships
+// keep integer coordinates; a planet sits on its orbit (PolarToPoint, no star
+// offset); a physical item or the item a TScriptItem wraps reads its own stored
+// position.  A place handle is not a TObject in the port, so it answers nullopt,
+// which is the 0 answer the mission scripts would see.
+std::optional<space::PointF> object_position(const ScriptFunState& state,
+                                             std::uint32_t handle) {
+  if (handle == 0) {
+    return std::nullopt;
+  }
+  const ScriptObject* object = state.ObjectAt(handle);
+  if (object == nullptr) {
+    return std::nullopt;
+  }
+  switch (object->kind) {
+  case ScriptObjectKind::kShip: {
+    const ShipInfo* ship = state.ShipFor(handle);
+    if (ship == nullptr) {
+      return std::nullopt;
+    }
+    return space::PointF{static_cast<float>(ship->x),
+                         static_cast<float>(ship->y)};
+  }
+  case ScriptObjectKind::kStar: {
+    const StarInfo* star = state.StarFor(handle);
+    if (star == nullptr) {
+      return std::nullopt;
+    }
+    return space::PointF{static_cast<float>(star->x),
+                         static_cast<float>(star->y)};
+  }
+  case ScriptObjectKind::kPlanet: {
+    const PlanetInfo* planet = state.PlanetFor(handle);
+    if (planet == nullptr) {
+      return std::nullopt;
+    }
+    return space::planet_orbit_position(planet->orbit_radius,
+                                        planet->orbit_angle_degrees);
+  }
+  case ScriptObjectKind::kPhysicalItem: {
+    const ScriptItemObject* item = state.ItemObjectFor(handle);
+    if (item == nullptr || item->freed) {
+      return std::nullopt;
+    }
+    return space::PointF{item->position_x, item->position_y};
+  }
+  case ScriptObjectKind::kItem: {
+    const ScriptItemInfo* binding = state.ItemFor(handle);
+    if (binding == nullptr || binding->item == 0) {
+      return std::nullopt;
+    }
+    const ScriptItemObject* item = state.ItemObjectFor(binding->item);
+    if (item == nullptr || item->freed) {
+      return std::nullopt;
+    }
+    return space::PointF{item->position_x, item->position_y};
+  }
+  default:
+    return std::nullopt;
+  }
 }
 
 void refresh_goods_prices(PlanetGoodsSlot& goods, float price_state) {
@@ -3230,6 +3295,57 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_int(ship->pilot_race);
     if (argument_count(av) > 1) {
       ship->pilot_race = static_cast<std::uint8_t>(arg_int(av[2]));
+    }
+  });
+
+  // D36 space geometry.  Dist, Angle and Dist2Star read object positions through
+  // the srhd_game_space helpers.  Ships and stars keep integer coordinates; a
+  // planet sits on its orbit in the star system's local frame; an object the port
+  // has no position for (or a nil handle) leaves the answer at 0.
+
+  // SF_Dist(a, b): Round(PointDistance), 0 when either object is nil.
+  registry.add("Dist", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "Dist");
+    record_call(state, "Dist");
+    av[0] = Value::from_int(0);
+    const std::optional<space::PointF> first =
+        object_position(state, arg_dword(av[1]));
+    const std::optional<space::PointF> second =
+        object_position(state, arg_dword(av[2]));
+    if (first && second) {
+      av[0] =
+          Value::from_int(delphi_round(space::point_distance(*first, *second)));
+    }
+  });
+
+  // SF_Angle(a, b): Round(PointBearingDegrees(b, a)), the bearing from b to a.
+  registry.add("Angle", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "Angle");
+    record_call(state, "Angle");
+    av[0] = Value::from_int(0);
+    const std::optional<space::PointF> first =
+        object_position(state, arg_dword(av[1]));
+    const std::optional<space::PointF> second =
+        object_position(state, arg_dword(av[2]));
+    if (first && second) {
+      av[0] = Value::from_int(
+          delphi_round(space::point_bearing_degrees(*second, *first)));
+    }
+  });
+
+  // SF_Dist2Star(a, b): the float squared distance between two stars.
+  registry.add("Dist2Star", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "Dist2Star");
+    record_call(state, "Dist2Star");
+    av[0] = Value::from_float(0.0);
+    const StarInfo* first = resolve_star(state, av[1]);
+    const StarInfo* second = resolve_star(state, av[2]);
+    if (first != nullptr && second != nullptr) {
+      av[0] = Value::from_float(space::point_distance_squared(
+          space::PointF{static_cast<float>(first->x),
+                        static_cast<float>(first->y)},
+          space::PointF{static_cast<float>(second->x),
+                        static_cast<float>(second->y)}));
     }
   });
 

@@ -73,6 +73,9 @@ QUERY_SUMMARY = (
     "galaxy queries: find 1 coalition 1 dominator 1 noland 1 nojump 1 hull 3 "
     "pilot 3"
 )
+# D36 gave the slice the space-geometry bindings.
+DISTANCE_MARKER = "running space distances"
+DISTANCE_SUMMARY = "space distances: ship 50 planet 100 stars 2500"
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -110,6 +113,8 @@ EXPECTED_HEAD = [
     PIRATE_SUMMARY,
     QUERY_MARKER,
     QUERY_SUMMARY,
+    DISTANCE_MARKER,
+    DISTANCE_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

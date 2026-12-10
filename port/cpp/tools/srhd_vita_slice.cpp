@@ -887,6 +887,44 @@ int main() {
         queries.variable("ht").as_int(), queries.variable("pr").as_int());
   }
 
+  // D36: space geometry.  Dist and Dist2Star over two ships, a planet on its
+  // orbit and two stars.
+  log_message("running space distances");
+  {
+    srhd::game::script_fun::ScriptFunState space_state;
+    const std::uint32_t a = space_state.AddShip(u"SliceA");
+    const std::uint32_t b = space_state.AddShip(u"SliceB");
+    const std::uint32_t st0 = space_state.AddStar(u"DistA", 0, 0);
+    const std::uint32_t st1 = space_state.AddStar(u"DistB", 30, 40);
+    const std::uint32_t planet = space_state.AddPlanet(u"OrbitPlanet");
+    space_state.PlanetFor(planet)->star = static_cast<std::int32_t>(st0);
+    space_state.PlanetFor(planet)->orbit_radius = 100.0;
+    space_state.PlanetFor(planet)->orbit_angle_degrees = 90.0;
+    space_state.ShipFor(a)->x = 0;
+    space_state.ShipFor(a)->y = 0;
+    space_state.ShipFor(b)->x = 30;
+    space_state.ShipFor(b)->y = 40;
+    const auto space_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(space_state);
+    srhd::script::Program dists(
+        "d = Dist(a, b);\n"
+        "dp = Dist(a, orb);\n"
+        "dsq = Dist2Star(s0, s1);\n",
+        space_builtins);
+    for (const char* name : {"d", "dp", "dsq", "a", "b", "orb", "s0", "s1"}) {
+      dists.variables()[name] = srhd::script::Value{};
+    }
+    dists.variables()["a"] = srhd::script::Value::from_dword(a);
+    dists.variables()["b"] = srhd::script::Value::from_dword(b);
+    dists.variables()["orb"] = srhd::script::Value::from_dword(planet);
+    dists.variables()["s0"] = srhd::script::Value::from_dword(st0);
+    dists.variables()["s1"] = srhd::script::Value::from_dword(st1);
+    dists.run();
+    log_printf("space distances: ship %d planet %d stars %d",
+               dists.variable("d").as_int(), dists.variable("dp").as_int(),
+               static_cast<int>(dists.variable("dsq").as_float()));
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

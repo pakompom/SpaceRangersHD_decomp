@@ -316,6 +316,9 @@ struct ScriptItemObject {
     std::int32_t count = 0;
   };
   std::vector<ExtraSpecial> extra_specials;
+  // D36: TItem.Position, which SF_Dist/SF_Angle read for a dropped item.
+  float position_x = 0.0f;  // TItem.Position.X
+  float position_y = 0.0f;  // TItem.Position.Y
   // TItem.Free: the record stays so its handle keeps resolving, but every
   // reader treats it as nil, which is what the dangling pointer of the
   // original behaves like in practice.
@@ -475,6 +478,12 @@ struct PlanetInfo {
   std::int32_t race = 0;               // TPlanet.RaceId
   bool coalition_owned = false;        // TPlanet.IsCoalitionOwned
   bool no_landing = false;             // TPlanet.NoLanding (D35)
+  // D36: TPlanet.Orbit and OrbitalVelocity.  GetPosition is PolarToPoint(Orbit)
+  // in the star system's local frame (star at the origin); the port has no turn
+  // simulation, so the angle stays where a save or creator left it.
+  double orbit_radius = 0.0;           // TPlanet.Orbit.Radius
+  double orbit_angle_degrees = 0.0;    // TPlanet.Orbit.AngleDegrees
+  double orbital_velocity = 0.0;       // TPlanet.OrbitalVelocity, degrees per turn
 
   // D26: TPlanet.SurfaceLootEntries and TPlanet.EquipmentShop.  A surface loot
   // entry also carries the tile the item was dropped on: AddSurfaceLootEntry

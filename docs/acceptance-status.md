@@ -47,6 +47,7 @@
 | D33 (обслуживание корабля) | выполнено | `docs/d33-ship-service-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D34 (пиратский статус и теги) | выполнено | `docs/d34-pirate-and-tags-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D35 (запросы по галактике и флаги) | выполнено | `docs/d35-galaxy-queries-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D36 (космическая геометрия) | выполнено | `docs/d36-space-geometry-status.md`, `space_position_tests`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
@@ -65,6 +66,7 @@
     running ship service → ship service: free 65 fuel 5 refuel 50 … →
     running pirate status and tags → pirate status: rank 2 clan 1 fear 0 … →
     running galaxy planet queries → galaxy queries: find 1 coalition 1 … →
+    running space distances → space distances: ship 50 planet 100 … →
     running game script → script: … → loading script definition →
     script definition: … → scanning script containers → 40 × script container →
     script containers: files 40 ok 40 → running mission scripts →
@@ -72,7 +74,7 @@
     mission scripts: files 7 ok 7 failed 0 → entering frame loop →
     exited cleanly`;
   - decode `40x704`, stride 160, 112 640 байт, FNV-1a `4023632054_3519354986` — совпадает с host/Vita3K;
-  - 60 кадров, frame p50/p95 16 674/16 783 мкс, heap peak 425 240 байт;
+  - 60 кадров, frame p50/p95 16 664/16 803 мкс, heap peak 425 240 байт;
   - число строк CSV совпадает с `frames`.
 - Комплект для физической Vita: `docs/vita-test-kit.md`, VPK и ZIP в `.local/vita-test/`.
 

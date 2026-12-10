@@ -3737,6 +3737,52 @@ void test_galaxy_planet_queries() {
   check_equal(program.variable("pr1").as_int(), 3, "ShipPilotRace writes the race");
 }
 
+// D36 space geometry: Dist, Angle and Dist2Star over ships, stars and a planet.
+void test_space_distances() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t s0 = state.AddStar(u"S0", 0, 0);
+  const std::uint32_t s1 = state.AddStar(u"S1", 30, 40);
+  const std::uint32_t planet = state.AddPlanet(u"Orbiting");
+  state.PlanetFor(planet)->star = static_cast<std::int32_t>(s0);
+  state.PlanetFor(planet)->orbit_radius = 100.0;
+  state.PlanetFor(planet)->orbit_angle_degrees = 90.0;
+  // Ship handles 1..3 exist from make_state.
+  state.ShipFor(1)->x = 0;
+  state.ShipFor(1)->y = 0;
+  state.ShipFor(2)->x = 30;
+  state.ShipFor(2)->y = 40;
+  state.ShipFor(3)->x = 10;
+  state.ShipFor(3)->y = 0;
+
+  Program program = make_program(
+      "d12 = Dist(a, b);\n"
+      "bear = Angle(c, a);\n"
+      "dsq = Dist2Star(s0, s1);\n"
+      "dp = Dist(a, orb);\n"
+      "dnil = Dist(0, a);\n",
+      state);
+  declare(program, {"d12", "bear", "dsq", "dp", "dnil"});
+  program.variables()["a"] = Value::from_dword(1);
+  program.variables()["b"] = Value::from_dword(2);
+  program.variables()["c"] = Value::from_dword(3);
+  program.variables()["s0"] = Value::from_dword(s0);
+  program.variables()["s1"] = Value::from_dword(s1);
+  program.variables()["orb"] = Value::from_dword(planet);
+  program.run();
+
+  check_equal(program.variable("d12").as_int(), 50,
+              "Dist of a 3-4-5 ship pair is 50");
+  check_equal(program.variable("bear").as_int(), 90,
+              "Angle reads the bearing from the second object to the first");
+  check_equal(static_cast<std::int64_t>(program.variable("dsq").as_float()), 2500,
+              "Dist2Star is the squared star distance");
+  check_equal(program.variable("dp").as_int(), 100,
+              "Dist to a planet on its orbit is the orbit radius at 90 degrees");
+  check_equal(program.variable("dnil").as_int(), 0,
+              "Dist with a nil object answers 0");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4037,6 +4083,7 @@ int main() {
   test_ship_service();
   test_pirate_status_and_tags();
   test_galaxy_planet_queries();
+  test_space_distances();
   test_array_builtins();
 
   if (failures != 0) {

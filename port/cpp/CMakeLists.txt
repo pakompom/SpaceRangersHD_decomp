@@ -191,12 +191,19 @@ target_compile_features(srhd_game_config PUBLIC cxx_std_17)
 target_link_libraries(srhd_game_config PUBLIC srhd_resources)
 target_compile_options(srhd_game_config PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(srhd_game_space STATIC
+  src/game/space/position.cpp
+)
+target_include_directories(srhd_game_space PUBLIC include)
+target_compile_features(srhd_game_space PUBLIC cxx_std_17)
+target_compile_options(srhd_game_space PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_game_script_fun STATIC
   src/game/script_fun/script_fun.cpp
 )
 target_include_directories(srhd_game_script_fun PUBLIC include)
 target_compile_features(srhd_game_script_fun PUBLIC cxx_std_17)
-target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config)
+target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config srhd_game_space)
 target_compile_options(srhd_game_script_fun PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_script_host STATIC
@@ -263,6 +270,12 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(core_tests PRIVATE srhd_core)
   target_compile_options(core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME core_tests COMMAND core_tests)
+
+  add_executable(space_position_tests
+    tests/game/space/space_position_tests.cpp)
+  target_link_libraries(space_position_tests PRIVATE srhd_game_space)
+  target_compile_options(space_position_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME space_position_tests COMMAND space_position_tests)
 
   add_executable(resources_tests tests/resources/resources_tests.cpp)
   target_link_libraries(resources_tests PRIVATE srhd_resources)
