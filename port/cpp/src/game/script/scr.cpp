@@ -59,11 +59,12 @@ public:
   // TBufEC.ReadWideString: NUL-terminated UTF-16 without an explicit length.
   std::u16string read_wide_string() {
     std::size_t count = 0;
-    while (position_ + 2 <= data_.size() &&
+    const std::size_t available = (data_.size() - position_) / 2;
+    while (count < available &&
            load_u16(data_.data(), position_ + count * 2) != 0) {
       ++count;
     }
-    if (position_ + count * 2 + 2 > data_.size()) {
+    if (count == available) {
       throw ScrError("scr: truncated wide string");
     }
     std::u16string result;

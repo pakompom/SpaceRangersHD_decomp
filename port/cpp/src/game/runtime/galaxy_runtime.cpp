@@ -10,6 +10,8 @@
 
 #include <stdexcept>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 namespace srhd::game::runtime {
 namespace {
@@ -215,8 +217,9 @@ void GalaxyRuntime::load(const std::vector<std::uint8_t>& bytes) {
   srhd::resources::ByteBuffer reader(raw_state.data(), raw_state.size());
   const auto block =
       save_state::read_game_state(reader, kCurrentSaveVersion);
-  galaxy = galaxy::read_galaxy(block.galaxy_bytes.data(),
-                               block.galaxy_bytes.size(), kCurrentSaveVersion);
+  GalaxyRuntime pending;
+  pending.galaxy = galaxy::read_galaxy(
+      block.galaxy_bytes.data(), block.galaxy_bytes.size(), kCurrentSaveVersion);
 
   const auto films = decode_film_block(document.film_block.data(),
                                        document.film_block.size());
@@ -225,24 +228,31 @@ void GalaxyRuntime::load(const std::vector<std::uint8_t>& bytes) {
   }
   srhd::core::ByteReader tail(films.front().payload.data(),
                               films.front().payload.size());
-  read_scalars(tail, turn_state);
-  turn_state.groups.clear();
+  pending.turn_state = turn_state;
+  read_scalars(tail, pending.turn_state);
+  pending.turn_state.groups.clear();
   const auto group_count = tail.read_u32();
   for (std::uint32_t index = 0; index < group_count; ++index) {
     turn::TurnGroup group;
     group.created_turn = tail.read_i32();
     group.ship_count = tail.read_u32();
-    turn_state.groups.push_back(group);
+    pending.turn_state.groups.push_back(group);
   }
-  stars.clear();
   const auto star_count = tail.read_u32();
-  stars.reserve(star_count);
+  pending.stars.reserve(star_count);
   for (std::uint32_t index = 0; index < star_count; ++index) {
     turn::StarTurnState star;
     read_star(tail, star);
-    stars.push_back(star);
+    pending.stars.push_back(std::move(star));
   }
-  sync_from_galaxy();
+  pending.sync_from_galaxy();
+  // Commit only after every parser and allocation has succeeded.
+  static_assert(std::is_nothrow_move_assignable_v<decltype(galaxy)>);
+  static_assert(std::is_nothrow_move_assignable_v<decltype(turn_state)>);
+  static_assert(std::is_nothrow_move_assignable_v<decltype(stars)>);
+  galaxy = std::move(pending.galaxy);
+  turn_state = std::move(pending.turn_state);
+  stars = std::move(pending.stars);
 }
 
 std::uint64_t GalaxyRuntime::state_hash() const {

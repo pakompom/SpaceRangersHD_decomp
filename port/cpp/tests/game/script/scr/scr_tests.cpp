@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -152,6 +153,23 @@ void test_ms_pb() {
   }
 }
 
+void test_unterminated_variable_name() {
+  // Version 6, payload at 6, one variable with an unterminated UTF-16 name.
+  const std::vector<std::uint8_t> header = {6, 0, 0, 0, 6, 0, 1, 0, 0, 0};
+  for (const std::size_t length : {0u, 1u, 2u, 3u, 4u}) {
+    auto bytes = header;
+    bytes.insert(bytes.end(), length, 0x41);
+    bool threw = false;
+    try {
+      LoadScriptDefinition(std::move(bytes));
+    } catch (const ScrError&) {
+      threw = true;
+    }
+    check(threw, "unterminated variable name raises ScrError, length " +
+                     std::to_string(length));
+  }
+}
+
 void test_ms_begin() {
   auto bytes = read_fixture("MS_Begin.scr");
   if (bytes.empty()) return;
@@ -201,6 +219,7 @@ void test_ms_begin() {
 
 int main() {
   test_ms_pb();
+  test_unterminated_variable_name();
   test_ms_begin();
 
   if (failures != 0) {

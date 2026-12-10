@@ -40,6 +40,8 @@ constexpr std::uint16_t kQuadIndices[6] = {0, 1, 2, 0, 2, 3};
 
 constexpr std::size_t kClearIndexOffset = sizeof kClearPositions;
 constexpr std::size_t kQuadIndexOffset = 4 * 4 * sizeof(float);
+constexpr std::size_t kQuadBytes = kQuadIndexOffset + sizeof kQuadIndices;
+constexpr std::size_t kQuadsPerBlock = kBlockBytes / kQuadBytes;
 
 std::size_t align_up(std::size_t value, std::size_t alignment) {
   return (value + alignment - 1) / alignment * alignment;
@@ -137,7 +139,8 @@ struct GxmRenderer::Impl {
   SceGxmFragmentProgram* clear_fragment = nullptr;
   const SceGxmProgramParameter* screen_parameter = nullptr;
   void* clear_block = nullptr;
-  void* quad_block[kBufferCount]{};
+  std::vector<void*> quad_blocks[kBufferCount];
+  std::size_t quad_count = 0;
   std::unordered_map<slice::TextureHandle, Texture> textures;
   slice::TextureHandle next_handle = 1;
 
@@ -427,7 +430,7 @@ struct GxmRenderer::Impl {
                 kClearIndices, sizeof kClearIndices);
     for (unsigned int i = 0; i < kBufferCount; ++i) {
       const Block quads = user(kBlockBytes);
-      quad_block[i] = quads.base;
+      quad_blocks[i].push_back(quads.base);
     }
 
     initialized = true;
@@ -510,8 +513,9 @@ struct GxmRenderer::Impl {
       sync[i] = nullptr;
       framebuffer[i] = nullptr;
       display[i].address = nullptr;
-      quad_block[i] = nullptr;
+      quad_blocks[i].clear();
     }
+    quad_count = 0;
     front = 0;
     back = 0;
     frame_id = 0;
@@ -589,6 +593,7 @@ struct GxmRenderer::Impl {
           sceGxmBeginScene(context, 0, target, nullptr, nullptr, sync[back],
                            &color[back], &depth));
     frame_open = true;
+    quad_count = 0;
     clear();
   }
 
@@ -628,7 +633,15 @@ struct GxmRenderer::Impl {
     const float vertices[4][4] = {
         {x, y, 0.0f, 0.0f},       {x + w, y, 1.0f, 0.0f},
         {x + w, y + h, 1.0f, 1.0f}, {x, y + h, 0.0f, 1.0f}};
-    std::uint8_t* quad = static_cast<std::uint8_t*>(quad_block[back]);
+    const std::size_t block_index = quad_count / kQuadsPerBlock;
+    if (block_index == quad_blocks[back].size()) {
+      quad_blocks[back].push_back(user(kBlockBytes).base);
+    }
+    // Keep vertices referenced by earlier GPU commands intact until completion.
+    std::uint8_t* quad =
+        static_cast<std::uint8_t*>(quad_blocks[back][block_index]) +
+        (quad_count % kQuadsPerBlock) * kQuadBytes;
+    ++quad_count;
     std::memcpy(quad, vertices, sizeof vertices);
     std::memcpy(quad + kQuadIndexOffset, kQuadIndices, sizeof kQuadIndices);
 

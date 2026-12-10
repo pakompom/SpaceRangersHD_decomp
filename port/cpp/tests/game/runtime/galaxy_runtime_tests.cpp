@@ -86,6 +86,29 @@ int main() {
     }
     check(threw, "corrupted save was accepted");
 
+    // Fail both before and after the runtime tail has started overwriting fields.
+    for (const bool missing_metadata : {true, false}) {
+      auto document = srhd::game::parse_save(bytes);
+      auto films = srhd::game::decode_film_block(
+          document.film_block.data(), document.film_block.size());
+      if (missing_metadata) {
+        films.clear();
+      } else {
+        films.front().payload.pop_back();
+      }
+      document.film_block = srhd::game::encode_film_block(films);
+      const auto malformed = srhd::game::serialize_save(document);
+      const auto before = restored.save();
+      bool rejected = false;
+      try {
+        restored.load(malformed);
+      } catch (const std::exception&) {
+        rejected = true;
+      }
+      check(rejected, "incomplete runtime metadata was accepted");
+      check(restored.save() == before, "failed load changed the active runtime");
+    }
+
     std::cout << "galaxy_runtime_tests: OK hash=" << expected_hash << "\n";
     return 0;
   } catch (const std::exception& error) {
