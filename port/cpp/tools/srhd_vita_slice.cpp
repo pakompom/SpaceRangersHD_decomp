@@ -768,6 +768,14 @@ int main() {
     log_printf("planet shop: items %u first_cost %d",
                static_cast<unsigned int>(shop_info->equipment_shop.size()),
                first_cost);
+    const std::uint32_t shop_buyer = shop_state.AddShip(u"ShopBuyer");
+    srhd::game::script_fun::ShipInfo* shop_buyer_info =
+        shop_state.ShipFor(shop_buyer);
+    shop_buyer_info->money = 1000000;
+    const int bought =
+        shop_state.buy_equipment_at_planet(*shop_buyer_info, *shop_info);
+    log_printf("equipment buy: count %d money %d", bought,
+               shop_buyer_info->money);
   }
   sample_memory("planet_shop");
 

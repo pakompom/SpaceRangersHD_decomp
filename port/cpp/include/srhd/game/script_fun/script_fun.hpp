@@ -969,6 +969,11 @@ class ScriptFunState {
   // the Items.* sizing table and the planet's invention levels, seeded by its
   // random state.  Buying/equipping (BuyEquipmentAtLocation) is later.
   void generate_equipment_shop(PlanetInfo& planet);
+  // C8b: simplified BuyEquipmentAtLocation.  Buys the first affordable offer for
+  // each empty equipment slot (fuel/engine/radar/scanner only; no evaluation,
+  // resale or weapon replacement), moving it from the planet shop into the ship.
+  // Returns the number of items bought.
+  int buy_equipment_at_planet(ShipInfo& ship, PlanetInfo& planet);
   // `ship` is a script handle; group_ships stores handles too.
   void SetGroupShip(std::int32_t group, std::uint32_t ship);
   void Tip(std::size_t index, bool shown);

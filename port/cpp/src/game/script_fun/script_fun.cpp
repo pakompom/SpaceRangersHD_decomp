@@ -2772,6 +2772,54 @@ void ScriptFunState::generate_equipment_shop(PlanetInfo& planet) {
   }
 }
 
+int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
+                                             PlanetInfo& planet) {
+  int bought = 0;
+  for (std::size_t index = 0; index < planet.equipment_shop.size();) {
+    const std::uint32_t handle = planet.equipment_shop[index];
+    const ScriptItemObject* item = ItemObjectFor(handle);
+    if (item == nullptr) {
+      planet.equipment_shop.erase(
+          planet.equipment_shop.begin() + static_cast<std::ptrdiff_t>(index));
+      continue;
+    }
+    int slot = -1;
+    switch (static_cast<std::int32_t>(item->item_type)) {
+      case k_item_type_fuel_tanks: slot = 0; break;
+      case k_item_type_engine: slot = 1; break;
+      case k_item_type_radar: slot = 2; break;
+      case k_item_type_scaner: slot = 3; break;
+      default: slot = -1; break;
+    }
+    if (slot < 0) {
+      ++index;
+      continue;
+    }
+    bool occupied = false;
+    for (const std::uint32_t owned : ship.inventory) {
+      const ScriptItemObject* equipped = ItemObjectFor(owned);
+      if (equipped != nullptr && equipped->equipped_flag &&
+          equipped->assigned_slot == slot) {
+        occupied = true;
+        break;
+      }
+    }
+    if (occupied || ship.money < item->cost) {
+      ++index;
+      continue;
+    }
+    ScriptItemObject* moved = ItemObjectFor(handle);
+    moved->equipped_flag = true;
+    moved->assigned_slot = slot;
+    ship.money -= item->cost;
+    ship.inventory.push_back(handle);
+    planet.equipment_shop.erase(
+        planet.equipment_shop.begin() + static_cast<std::ptrdiff_t>(index));
+    ++bought;
+  }
+  return bought;
+}
+
 void ScriptFunState::advance_turn() {
   ++turn;
   ++current_turn;

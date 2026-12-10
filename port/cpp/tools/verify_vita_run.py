@@ -40,6 +40,7 @@ TURN_MARKER = "advancing turn cycle"
 TURN_SUMMARY = "turn cycle: x 2 angle 30 turn 2"
 SHOP_MARKER = "generating planet shop"
 SHOP_SUMMARY = re.compile(r"^planet shop: items [0-9]+ first_cost [0-9]+$")
+EQUIP_BUY_SUMMARY = re.compile(r"^equipment buy: count [0-9]+ money [0-9]+$")
 BUY_RANGER_MARKER = "running buy ranger"
 BUY_RANGER_SUMMARY = "buy ranger: type 1 careers 1"
 EQUIPMENT_SPAWN_SUMMARY = re.compile(
@@ -202,6 +203,7 @@ EXPECTED_HEAD = [
     BUY_SUMMARY,
     SHOP_MARKER,
     SHOP_SUMMARY,
+    EQUIP_BUY_SUMMARY,
     BUY_RANGER_MARKER,
     BUY_RANGER_SUMMARY,
     TURN_MARKER,

@@ -85,6 +85,7 @@
 | C6 (цена корпуса) | выполнено | `docs/c6-hull-cost-status.md`, `economy_tests`, `script_fun_tests`, Vita3K-прогон |
 | C7 (цены оборудования) | выполнено | `docs/c7-equipment-costs-status.md`, `economy_tests`, `script_fun_tests`, Vita3K-прогон |
 | C8a (сток магазина планеты) | выполнено | `docs/c8a-planet-shop-status.md`, `script_fun_tests`, Vita3K-прогон |
+| C8b (покупка оборудования) | выполнено (упрощённо) | `docs/c8b-buy-equipment-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
