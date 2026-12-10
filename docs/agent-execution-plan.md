@@ -382,7 +382,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 экономика, срез B4 (BuyRanger) —
 [`docs/b4-buy-ranger-status.md`](b4-buy-ranger-status.md),
 ходовой цикл, срез T1 —
-[`docs/t1-turn-cycle-status.md`](t1-turn-cycle-status.md):
+[`docs/t1-turn-cycle-status.md`](t1-turn-cycle-status.md),
+ходовой цикл, срез T2 (поля) —
+[`docs/t2-turn-fields-status.md`](t2-turn-fields-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

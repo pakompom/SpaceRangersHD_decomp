@@ -30,6 +30,8 @@ void apply_generated_galaxy(ScriptFunState& state,
                       static_cast<std::int32_t>(std::lround(star.y)));
     StarInfo& info = state.stars.back();
     info.random_state = star.random_state;
+    info.generation_seed = star.generation_seed;
+    info.map_diameter = star.map_diameter;
     info.control_faction = star.control_faction;
     star_handles.push_back(handle);
   }
@@ -48,6 +50,7 @@ void apply_generated_galaxy(ScriptFunState& state,
     info.orbit_angle_degrees = planet.orbit_angle_degrees;
     info.orbital_velocity = planet.orbital_velocity;
     info.economy = planet.economy;
+    info.radius = static_cast<std::int32_t>(planet.radius);
     for (std::size_t i = 0; i < info.invention_levels.size(); ++i) {
       info.invention_levels[i] =
           static_cast<std::int32_t>(planet.invention_levels[i]);

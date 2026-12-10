@@ -133,7 +133,8 @@ void run() {
     if (info.owner != static_cast<std::uint32_t>(galaxy.planets[i].owner) ||
         info.race != galaxy.planets[i].race ||
         std::fabs(info.orbit_radius - galaxy.planets[i].orbit_radius) > 1e-3 ||
-        info.economy != galaxy.planets[i].economy) {
+        info.economy != galaxy.planets[i].economy ||
+        static_cast<float>(info.radius) != galaxy.planets[i].radius) {
       fields_ok = false;
     }
   }
@@ -142,7 +143,9 @@ void run() {
   bool star_fields_ok = true;
   for (std::size_t i = 0; i < galaxy.stars.size(); ++i) {
     if (state.stars[i].random_state != galaxy.stars[i].random_state ||
-        state.stars[i].control_faction != galaxy.stars[i].control_faction) {
+        state.stars[i].control_faction != galaxy.stars[i].control_faction ||
+        state.stars[i].generation_seed != galaxy.stars[i].generation_seed ||
+        state.stars[i].map_diameter != galaxy.stars[i].map_diameter) {
       star_fields_ok = false;
     }
   }

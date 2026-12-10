@@ -16,6 +16,8 @@ struct GeneratedStar {
   float y = 0.0f;
   std::int32_t control_faction = 0;  // TStar.ControlFaction (sfCoalition at gen)
   std::uint32_t random_state = 0;    // TStar.RandomState
+  std::uint32_t generation_seed = 0;  // TStar.GenerationSeed (RNG seed proxy)
+  std::int32_t map_diameter = 0;     // TStar.MapDiameter (ComputeMapDiameter)
   std::int32_t constellation = -1;   // index into constellations, -1 = none
   float system_radius = 0.0f;        // TStar.SystemRadius (fallback template)
 };

@@ -74,6 +74,7 @@
 | B3 (BuyPirate/BuyTransport/BuyWarrior) | выполнено (скелет) | `docs/b3-buy-ships-status.md`, `script_fun_tests`, Vita3K-прогон |
 | B4 (BuyRanger) | выполнено (скелет) | `docs/b4-buy-ranger-status.md`, `script_fun_tests`, Vita3K-прогон |
 | T1 (ходовой тик script-галактики) | выполнено | `docs/t1-turn-cycle-status.md`, `script_fun_tests`, Vita3K-прогон |
+| T2 (поля ходового цикла) | выполнено | `docs/t2-turn-fields-status.md`, `generation_tests`, `galaxy_bridge_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

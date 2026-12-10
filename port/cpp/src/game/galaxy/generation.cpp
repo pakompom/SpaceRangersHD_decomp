@@ -112,6 +112,7 @@ GeneratedGalaxy generate_galaxy(std::uint32_t seed,
     star.control_faction = 0; // sfCoalition at generation
     star.random_state = static_cast<std::uint32_t>(
         stream_a.next_int(100000, 0x7FFFFFFF));
+    star.generation_seed = star.random_state;
     star.constellation = -1;
     galaxy.stars.push_back(std::move(star));
   }
@@ -352,6 +353,15 @@ GeneratedGalaxy generate_galaxy(std::uint32_t seed,
         max_diameter = diameter;
       }
       galaxy.planets.push_back(planet);
+    }
+
+    if (total_planets > 0) {
+      const GeneratedPlanet& last = galaxy.planets.back();
+      star.map_diameter = static_cast<std::int32_t>(
+          round_half_even(last.orbit_radius + last.radius + 800.0) * 2);
+    } else {
+      star.map_diameter = static_cast<std::int32_t>(
+          round_half_even(star.system_radius + 800.0) * 2);
     }
   }
   galaxy.map_diameter = max_diameter;

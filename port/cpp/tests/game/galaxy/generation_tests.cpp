@@ -282,6 +282,32 @@ void test_planets() {
   }
   check(std::fabs(galaxy.map_diameter - expected_diameter) < 1e-3f,
         "map diameter follows ComputeMapDiameter");
+
+  bool per_star_diameter_ok = true;
+  for (std::size_t s = 0; s < galaxy.stars.size(); ++s) {
+    const GeneratedPlanet* last = nullptr;
+    for (const auto& planet : galaxy.planets) {
+      if (planet.star == static_cast<int>(s)) {
+        last = &planet;
+      }
+    }
+    int expected = 0;
+    if (last != nullptr) {
+      expected = static_cast<int>(
+          std::nearbyint(last->orbit_radius + last->radius + 800.0) * 2);
+    } else {
+      expected = static_cast<int>(
+          std::nearbyint(galaxy.stars[s].system_radius + 800.0) * 2);
+    }
+    if (galaxy.stars[s].map_diameter != expected) {
+      per_star_diameter_ok = false;
+    }
+    if (galaxy.stars[s].generation_seed != galaxy.stars[s].random_state) {
+      per_star_diameter_ok = false;
+    }
+  }
+  check(per_star_diameter_ok,
+        "each star's map diameter and generation seed are filled");
 }
 
 void test_determinism() {

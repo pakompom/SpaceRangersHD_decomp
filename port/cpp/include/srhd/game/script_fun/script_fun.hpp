@@ -501,6 +501,9 @@ struct ShipInfo {
   std::uint32_t enemy_ship = 0;      // Ship.EnemyShip, 0 = nil
   std::uint32_t owner = k_owner_maloc;  // Ship.OwnerId
   std::int32_t speed = 0;            // Ship.Speed
+  std::uint32_t seed = 0;            // TNormalShip.Seed (T2)
+  std::int32_t engine = 0;           // TShip.GetEngine tech (T2)
+  std::int32_t jump_range = 0;       // TShip.JumpRange cache (T2)
 
   // D30: TShip.StatBonuses, the flat per-kind bonuses SetStatBonus stores.
   // TEquipmentBonusKind is 0..42; SetStatBonus keeps at most one entry per
@@ -566,6 +569,7 @@ struct PlanetInfo {
   std::int32_t home_transport_count = 0;   // TPlanet.HomeTransportCount
   bool is_main_pirate_planet = false;      // TPlanet.IsMainPiratePlanet
   std::uint32_t random_state = 0;          // TPlanet.RandomState (spawn budget)
+  std::int32_t radius = 0;                 // TPlanet.Radius (T2)
   // D36: TPlanet.Orbit and OrbitalVelocity.  GetPosition is PolarToPoint(Orbit)
   // in the star system's local frame (star at the origin); the port has no turn
   // simulation, so the angle stays where a save or creator left it.
@@ -627,6 +631,8 @@ struct StarInfo {
   std::u16string custom_faction;     // TStar.Status.CustomFaction
   // D35: TStar.RandomState, advanced by FindPlanet's neighbour pick.
   std::uint32_t random_state = 0;    // TStar.RandomState
+  std::uint32_t generation_seed = 0; // TStar.GenerationSeed (T2)
+  std::int32_t map_diameter = 0;     // TStar.MapDiameter (T2)
   std::uint32_t constellation = 0;   // TStar.Constellation handle (D44), 0 = none
 };
 
