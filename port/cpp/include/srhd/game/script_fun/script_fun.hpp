@@ -965,6 +965,10 @@ class ScriptFunState {
   // D-T1: one turn tick over the script galaxy: bump the turn counters, advance
   // ship orders and rotate the planet orbits.
   void advance_turn();
+  // C8a: fills a planet's equipment shop (hull/fuel/engine/radar/scanner) from
+  // the Items.* sizing table and the planet's invention levels, seeded by its
+  // random state.  Buying/equipping (BuyEquipmentAtLocation) is later.
+  void generate_equipment_shop(PlanetInfo& planet);
   // `ship` is a script handle; group_ships stores handles too.
   void SetGroupShip(std::int32_t group, std::uint32_t ship);
   void Tip(std::size_t index, bool shown);

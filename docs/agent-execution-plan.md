@@ -402,7 +402,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 конфиг C6 (цена корпуса) —
 [`docs/c6-hull-cost-status.md`](c6-hull-cost-status.md),
 конфиг C7 (цены оборудования) —
-[`docs/c7-equipment-costs-status.md`](c7-equipment-costs-status.md):
+[`docs/c7-equipment-costs-status.md`](c7-equipment-costs-status.md),
+C8a (сток магазина планеты) —
+[`docs/c8a-planet-shop-status.md`](c8a-planet-shop-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

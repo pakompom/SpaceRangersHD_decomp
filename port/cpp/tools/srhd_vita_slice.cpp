@@ -39,7 +39,7 @@ namespace {
 // appends its SCE module data there, and a build that ends within ~2 KiB of the
 // next 64 KiB boundary makes it report "segment 1 overlaps". The size is not a
 // page multiple, so it pushes the data segment to the next 64 KiB boundary.
-[[gnu::used]] const unsigned char kSceModuleDataGap[0x400] = {};
+[[gnu::used]] const unsigned char kSceModuleDataGap[0x1000] = {};
 
 void log_message(const char* message) {
   std::printf("srhd_vita_slice: %s\n", message);
@@ -743,6 +743,33 @@ int main() {
                buy_warrior != nullptr ? buy_warrior->warrior_type : -1);
   }
   sample_memory("buy_ships");
+
+  // C8a: a planet equipment shop (hull/fuel/engine/radar/scanner) with prices.
+  log_message("generating planet shop");
+  {
+    srhd::game::script_fun::ScriptFunState shop_state;
+    if (equipment_config.has_value()) {
+      shop_state.equipment = *equipment_config;
+    }
+    const std::uint32_t shop_star = shop_state.AddStar(u"ShopStar", 10, 20);
+    const std::uint32_t shop_planet = shop_state.AddPlanet(u"ShopPlanet");
+    srhd::game::script_fun::PlanetInfo* shop_info =
+        shop_state.PlanetFor(shop_planet);
+    shop_info->star = static_cast<std::int32_t>(shop_star);
+    shop_info->owner = srhd::game::script_fun::k_owner_human;
+    shop_info->race = 2;
+    shop_info->random_state = 424242;
+    shop_info->invention_levels.fill(3);
+    shop_state.generate_equipment_shop(*shop_info);
+    const int first_cost =
+        shop_info->equipment_shop.empty()
+            ? 0
+            : shop_state.ItemObjectFor(shop_info->equipment_shop.front())->cost;
+    log_printf("planet shop: items %u first_cost %d",
+               static_cast<unsigned int>(shop_info->equipment_shop.size()),
+               first_cost);
+  }
+  sample_memory("planet_shop");
 
   // B4: BuyRanger spawns a skeleton ranger with a career and skills.
   log_message("running buy ranger");

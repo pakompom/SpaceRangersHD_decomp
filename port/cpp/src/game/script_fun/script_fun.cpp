@@ -2694,6 +2694,84 @@ void ScriptFunState::advance_ship_orders() {
   }
 }
 
+void ScriptFunState::generate_equipment_shop(PlanetInfo& planet) {
+  if (planet.owner == k_owner_uninhabited ||
+      equipment.hull_base_size <= 0) {
+    return;
+  }
+  struct KindSpec {
+    std::int32_t item_type;
+    int invention_slot;
+    int count_low;
+    int count_high;
+    int base_size;
+    bool hull;
+  };
+  const KindSpec kinds[] = {
+      {k_item_type_hull, 0, 1, 5, equipment.hull_base_size, true},
+      {k_item_type_fuel_tanks, 1, 1, 2, equipment.fuel_tanks_base_size, false},
+      {k_item_type_engine, 2, 1, 3, equipment.engine_base_size, false},
+      {k_item_type_radar, 3, 1, 2, equipment.radar_base_size, false},
+      {k_item_type_scaner, 4, 1, 2, equipment.scanner_base_size, false},
+  };
+  const int low_factor = static_cast<int>(
+      std::lround(equipment.k_size_factors[4]));
+  const int high_factor = static_cast<int>(
+      std::lround(equipment.k_size_factors[0]));
+  for (const KindSpec& kind : kinds) {
+    if (kind.base_size <= 0) {
+      continue;
+    }
+    const int count = next_random_int_range(kind.count_low, kind.count_high,
+                                            planet.random_state);
+    for (int i = 0; i < count; ++i) {
+      int weight = next_random_int_range(
+          kind.base_size * low_factor, kind.base_size * high_factor,
+          planet.random_state);
+      if (weight < 1) {
+        weight = 1;
+      }
+      int invention = planet.invention_levels[static_cast<std::size_t>(
+          kind.invention_slot)];
+      if (invention < 1) {
+        invention = 1;
+      }
+      const int level =
+          next_random_int_range(1, invention, planet.random_state);
+      const ScriptItemClass cls =
+          kind.hull ? ScriptItemClass::kHull : ScriptItemClass::kEquipment;
+      const std::uint32_t handle = AddItemObject(
+          cls, static_cast<std::uint32_t>(kind.item_type));
+      if (ScriptItemObject* item = ItemObjectFor(handle)) {
+        item->weight = weight;
+        item->level = level;
+        item->owner = planet.owner;
+        if (kind.hull) {
+          item->hull_points = weight;
+          item->cost = srhd::game::economy::hull_generated_cost(
+              weight, level, equipment.k_default_hull_slot_counts);
+        } else {
+          const int owner_index = static_cast<int>(planet.owner);
+          if (kind.item_type == k_item_type_fuel_tanks) {
+            item->cost = srhd::game::economy::fuel_tanks_generated_cost(
+                weight, level, kind.base_size, owner_index);
+          } else if (kind.item_type == k_item_type_engine) {
+            item->cost = srhd::game::economy::engine_generated_cost(
+                weight, level, kind.base_size, owner_index);
+          } else if (kind.item_type == k_item_type_radar) {
+            item->cost = srhd::game::economy::radar_generated_cost(
+                weight, level, kind.base_size, owner_index);
+          } else {
+            item->cost = srhd::game::economy::scanner_generated_cost(
+                weight, level, kind.base_size, owner_index);
+          }
+        }
+      }
+      planet.equipment_shop.push_back(handle);
+    }
+  }
+}
+
 void ScriptFunState::advance_turn() {
   ++turn;
   ++current_turn;

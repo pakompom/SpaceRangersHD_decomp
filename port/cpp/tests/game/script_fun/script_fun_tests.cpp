@@ -28,6 +28,7 @@ using srhd::game::script_fun::GalaxyEventEntry;
 using srhd::game::script_fun::k_hull_type_special;
 using srhd::game::script_fun::k_item_type_hull;
 using srhd::game::script_fun::k_owner_pirate;
+using srhd::game::script_fun::k_owner_uninhabited;
 using srhd::game::script_fun::k_order_follow_ship;
 using srhd::game::script_fun::k_item_type_engine;
 using srhd::game::script_fun::k_order_jump;
@@ -50,6 +51,7 @@ using srhd::game::script_fun::StarInfo;
 using srhd::game::script_fun::k_owner_feyan;
 using srhd::game::script_fun::k_owner_human;
 using srhd::game::script_fun::k_owner_pirate;
+using srhd::game::script_fun::k_owner_uninhabited;
 using srhd::game::script_fun::k_ship_type_pirate;
 using srhd::game::script_fun::k_ship_type_ranger;
 using srhd::game::script_fun::k_ship_type_transport;
@@ -5225,6 +5227,44 @@ void test_hull_series_scaling() {
   }
 }
 
+void test_generate_equipment_shop() {
+  ScriptFunState state;
+  state.equipment.hull_base_size = 500;
+  state.equipment.fuel_tanks_base_size = 40;
+  state.equipment.engine_base_size = 40;
+  state.equipment.radar_base_size = 30;
+  state.equipment.scanner_base_size = 30;
+  const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
+  const std::uint32_t planet = state.AddPlanet(u"Shop");
+  PlanetInfo* info = state.PlanetFor(planet);
+  info->star = static_cast<std::int32_t>(star);
+  info->owner = k_owner_human;
+  info->race = 2;
+  info->random_state = 424242;
+  info->invention_levels.fill(3);
+  state.generate_equipment_shop(*info);
+  check(info->equipment_shop.size() >= 5 && info->equipment_shop.size() <= 14,
+        "the shop holds five kinds within their count ranges");
+  bool items_ok = true;
+  for (const std::uint32_t handle : info->equipment_shop) {
+    const ScriptItemObject* item = state.ItemObjectFor(handle);
+    if (item == nullptr || item->cost <= 0 || item->weight < 1 ||
+        item->level < 1 || item->level > 3 ||
+        (item->cls != ScriptItemClass::kHull &&
+         item->cls != ScriptItemClass::kEquipment)) {
+      items_ok = false;
+    }
+  }
+  check(items_ok, "every shop item is priced, sized and levelled");
+
+  const std::uint32_t empty_planet = state.AddPlanet(u"Empty");
+  PlanetInfo* empty = state.PlanetFor(empty_planet);
+  empty->owner = k_owner_uninhabited;
+  empty->random_state = 1;
+  state.generate_equipment_shop(*empty);
+  check(empty->equipment_shop.empty(), "an uninhabited planet has no shop");
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -5269,6 +5309,7 @@ int main() {
   test_buy_ship_builtins();
   test_hull_series_scaling();
   test_buy_ranger();
+  test_generate_equipment_shop();
   test_advance_turn();
   test_takeoff_and_enter_star();
   test_can_jump_and_free_flight();
