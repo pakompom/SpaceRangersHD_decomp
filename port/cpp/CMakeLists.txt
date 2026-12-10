@@ -127,6 +127,15 @@ target_compile_features(srhd_ui_config PUBLIC cxx_std_17)
 target_link_libraries(srhd_ui_config PUBLIC srhd_resources)
 target_compile_options(srhd_ui_config PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(srhd_ui_text STATIC
+  src/ui/text/compose.cpp
+  src/ui/text/font.cpp
+)
+target_include_directories(srhd_ui_text PUBLIC include)
+target_compile_features(srhd_ui_text PUBLIC cxx_std_17)
+target_link_libraries(srhd_ui_text PUBLIC srhd_ui_overlay)
+target_compile_options(srhd_ui_text PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_ui_overlay STATIC
   src/ui/overlay/overlay.cpp
 )
@@ -348,6 +357,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_compile_options(micro_module_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME micro_module_tests COMMAND micro_module_tests)
 
+  add_executable(font_tests tests/ui/font_tests.cpp)
+  target_link_libraries(font_tests PRIVATE srhd_ui_text)
+  target_compile_options(font_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME font_tests COMMAND font_tests)
+
   add_executable(overlay_tests tests/ui/overlay_tests.cpp)
   target_link_libraries(overlay_tests PRIVATE srhd_ui_overlay)
   target_compile_options(overlay_tests PRIVATE -Wall -Wextra -Wpedantic)
@@ -568,6 +582,7 @@ if(VITA)
   target_link_libraries(srhd_vita_slice PRIVATE
     srhd_assets
     srhd_ui_overlay
+    srhd_ui_text
     srhd_game_script_host
     srhd_game_script_scr
     srhd_game_script_fun

@@ -17,6 +17,8 @@
 #include "srhd/resources/config_tree.hpp"
 #include "srhd/render/gxm_renderer.hpp"
 #include "srhd/ui/overlay/overlay.hpp"
+#include "srhd/ui/text/compose.hpp"
+#include "srhd/ui/text/font.hpp"
 #include "srhd/script/error.hpp"
 #include "srhd/script/lexer.hpp"
 #include "srhd/script/program.hpp"
@@ -2057,54 +2059,32 @@ int main() {
 
     sample_memory("missions_complete");
     srhd::render::GxmRenderer renderer;
-    const auto texture = renderer.upload(image);
-    if (texture == srhd::slice::kInvalidTexture) {
-      throw std::runtime_error("texture upload failed");
-    }
-
-    const auto scale =
-        std::min(960.0f / static_cast<float>(image.width),
-                 544.0f / static_cast<float>(image.height));
-    const float width = static_cast<float>(image.width) * scale;
-    const float height = static_cast<float>(image.height) * scale;
-    const float x = (960.0f - width) / 2.0f;
-    const float y = (544.0f - height) / 2.0f;
-
     sample_memory("renderer_ready");
 
-    // U1: a small HUD overlay of solid panels drawn over the decoded frame.
+    // U1/U3: compose a 960x544 frame on the CPU with HUD panels and bitmap text.
     srhd::ui::HudModel hud;
     hud.turn = 33;
     hud.money = 12345;
     hud.stars = 73;
     hud.alert = true;
     const srhd::ui::Overlay overlay = srhd::ui::build_hud(hud);
-    std::vector<std::pair<srhd::ui::Color, srhd::slice::TextureHandle>>
-        overlay_textures;
-    const auto solid_texture =
-        [&](const srhd::ui::Color& color) -> srhd::slice::TextureHandle {
-      for (const auto& entry : overlay_textures) {
-        if (entry.first.r == color.r && entry.first.g == color.g &&
-            entry.first.b == color.b && entry.first.a == color.a) {
-          return entry.second;
-        }
-      }
-      srhd::slice::Image solid;
-      solid.width = 1;
-      solid.height = 1;
-      solid.stride_bytes = 4;
-      solid.format = srhd::slice::PixelFormat::kBgra8888;
-      solid.pixels = {color.b, color.g, color.r, color.a};
-      const auto handle = renderer.upload(solid);
-      overlay_textures.push_back({color, handle});
-      return handle;
-    };
-    for (const auto& panel : overlay.panels) {
-      solid_texture(panel.color);
-    }
     log_message("building hud overlay");
     log_printf("ui overlay: panels %u",
                static_cast<unsigned int>(overlay.panels.size()));
+
+    srhd::slice::Image frame = srhd::ui::compose_screen(image);
+    srhd::ui::draw_overlay(frame, overlay);
+    const srhd::ui::Color white{255, 255, 255, 255};
+    srhd::ui::draw_text(frame, "TURN 33  CR 12345  STARS 73", 16, 12, 2, white);
+    srhd::ui::draw_text(frame, "INVENTORY", 16, 84, 2, white);
+    srhd::ui::draw_text(frame, "HULL 250", 20, 108, 1, white);
+    srhd::ui::draw_text(frame, "ENGINE 80", 20, 124, 1, white);
+    srhd::ui::draw_text(frame, "WEAPON 45", 20, 140, 1, white);
+    const auto frame_texture = renderer.upload(frame);
+    if (frame_texture == srhd::slice::kInvalidTexture) {
+      throw std::runtime_error("texture upload failed");
+    }
+    log_printf("ui frame: 960x544 hud");
 
     const std::uint64_t load_us = sceKernelGetProcessTimeWide() - start_us;
     log_message("entering frame loop");
@@ -2123,11 +2103,7 @@ int main() {
       }
       const std::uint64_t frame_start_us = sceKernelGetProcessTimeWide();
       renderer.begin_frame();
-      renderer.draw(texture, x, y, width, height);
-      for (const auto& panel : overlay.panels) {
-        renderer.draw(solid_texture(panel.color), panel.x, panel.y, panel.w,
-                      panel.h);
-      }
+      renderer.draw(frame_texture, 0.0f, 0.0f, 960.0f, 544.0f);
       renderer.end_frame();
       const std::uint64_t frame_end_us = sceKernelGetProcessTimeWide();
       const std::uint64_t frame_interval_us =

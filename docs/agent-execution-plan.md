@@ -416,7 +416,9 @@ C8e (замена/перепродажа) —
 C8f (оценка по статам) —
 [`docs/c8f-effectiveness-status.md`](c8f-effectiveness-status.md),
 UI U1 (HUD-оверлей) —
-[`docs/u1-hud-overlay-status.md`](u1-hud-overlay-status.md):
+[`docs/u1-hud-overlay-status.md`](u1-hud-overlay-status.md),
+UI U2/U3 (текст, CPU-кадр) —
+[`docs/u2u3-text-frame-status.md`](u2u3-text-frame-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
