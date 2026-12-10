@@ -240,6 +240,7 @@ inline constexpr std::uint32_t k_ship_type_pirate = 3;  // stPirate
 
 // D37: the ship types ShipInPrison branches on.
 inline constexpr std::int32_t k_ship_type_ranger = 1;  // stRanger
+inline constexpr std::int32_t k_ship_type_kling = 0;   // stKling (D49)
 
 // D39: TShipOrder, matching simulation::ShipOrder.  ShipInfo::order stores the
 // raw value so ShipOrder can write any byte, as the original does.
@@ -843,6 +844,9 @@ class ScriptFunState {
   bool keller_finish_requested = false;
   std::int32_t keller_leave_turn = 0;
   std::uint32_t keller_research_star = 0;
+  // D49: TGalaxy.KellerTargetStar, the star the Keller dominators head for;
+  // BuildListOfQuestPossibleLocations excludes it.
+  std::uint32_t keller_target_star = 0;
   std::int32_t terron_weapon_lock_turn = 0;
   std::int32_t terron_grow_lock_turn = 0;
   std::int32_t terron_landing_lock_turn = 0;

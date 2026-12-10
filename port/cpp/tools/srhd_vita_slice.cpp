@@ -1320,6 +1320,39 @@ int main() {
                tq.variable("s").as_int());
   }
 
+  // D49: BuildListOfQuestPossibleLocations over host-seeded constellations.
+  log_message("running quest locations");
+  {
+    srhd::game::script_fun::ScriptFunState ql_state;
+    const std::uint32_t origin = ql_state.AddStar(u"QLOrigin", 0, 0);
+    const std::uint32_t c1 = ql_state.AddStar(u"QLC1", 10, 0);
+    const std::uint32_t c2 = ql_state.AddStar(u"QLC2", 20, 0);
+    ql_state.stars[1].control_faction =
+        srhd::game::script_fun::k_star_faction_coalition;
+    ql_state.stars[2].control_faction =
+        srhd::game::script_fun::k_star_faction_coalition;
+    const std::uint32_t con_a = ql_state.AddConstellation(u"QCA");
+    const std::uint32_t con_b = ql_state.AddConstellation(u"QCB");
+    ql_state.AssignStarToConstellation(con_a, c1);
+    ql_state.AssignStarToConstellation(con_b, c2);
+    ql_state.ConstellationFor(con_a)->visible = true;
+    ql_state.ConstellationFor(con_b)->visible = true;
+    const auto ql_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(ql_state);
+    srhd::script::Program ql(
+        "list = newarray();\n"
+        "n = BuildListOfQuestPossibleLocations(list, s0, 0, 100);\n"
+        "first = list[0];\n",
+        ql_builtins);
+    for (const char* name : {"list", "n", "first", "s0"}) {
+      ql.variables()[name] = srhd::script::Value{};
+    }
+    ql.variables()["s0"] = srhd::script::Value::from_dword(origin);
+    ql.run();
+    log_printf("quest locations: count %d first %d", ql.variable("n").as_int(),
+               ql.variable("first").as_dword() == c1 ? 1 : 0);
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

@@ -30,6 +30,7 @@ using srhd::game::script_fun::k_item_type_hull;
 using srhd::game::script_fun::k_owner_pirate;
 using srhd::game::script_fun::k_ship_type_pirate;
 using srhd::game::script_fun::k_screen_game_end;
+using srhd::game::script_fun::k_star_faction_coalition;
 using srhd::game::script_fun::k_star_faction_dominators;
 using srhd::game::script_fun::PlanetGoodsSlot;
 using srhd::game::script_fun::ScriptFunState;
@@ -4277,6 +4278,71 @@ void test_text_quest_and_state() {
               "StateIs answers 0 when none matches");
 }
 
+// D49 BuildListOfQuestPossibleLocations over host-seeded constellations.
+void test_quest_locations() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t origin = state.AddStar(u"QLOrigin", 0, 0);
+  const std::uint32_t c1 = state.AddStar(u"QLC1", 10, 0);
+  const std::uint32_t c2 = state.AddStar(u"QLC2", 20, 0);
+  state.stars[1].control_faction = k_star_faction_coalition;
+  state.stars[2].control_faction = k_star_faction_coalition;
+  const std::uint32_t con_a = state.AddConstellation(u"QA");
+  const std::uint32_t con_b = state.AddConstellation(u"QB");
+  state.AssignStarToConstellation(con_a, c1);
+  state.AssignStarToConstellation(con_b, c2);
+  state.ConstellationFor(con_a)->visible = true;
+  state.ConstellationFor(con_b)->visible = true;
+
+  const auto run_list = [&](const char* body) {
+    Program program = make_program(body, state);
+    declare(program, {"list", "n", "a0", "a1"});
+    program.variables()["s0"] = Value::from_dword(origin);
+    program.variables()["c2"] = Value::from_dword(c2);
+    program.run();
+    return program;
+  };
+
+  {
+    Program p = run_list(
+        "list = newarray();\n"
+        "n = BuildListOfQuestPossibleLocations(list, s0, 0, 100);\n"
+        "a0 = list[0];\n"
+        "a1 = list[1];\n");
+    check_equal(p.variable("n").as_int(), 2, "both coalition stars are listed");
+    check_equal(p.variable("a0").as_dword(), c1, "the nearer star is first");
+    check_equal(p.variable("a1").as_dword(), c2, "the farther star is second");
+  }
+  {
+    Program p = run_list(
+        "list = newarray();\n"
+        "n = BuildListOfQuestPossibleLocations(list, s0, 0, 100, c2);\n"
+        "a0 = list[0];\n");
+    check_equal(p.variable("n").as_int(), 1, "an excluded star drops out");
+    check_equal(p.variable("a0").as_dword(), c1, "the remaining star is c1");
+  }
+  state.stars[2].battle = 1;
+  {
+    Program p = run_list(
+        "list = newarray();\n"
+        "n = BuildListOfQuestPossibleLocations(list, s0, 0, 100);\n"
+        "a0 = list[0];\n");
+    check_equal(p.variable("n").as_int(), 1, "a star in battle drops out");
+    check_equal(p.variable("a0").as_dword(), c1, "the battle-free star remains");
+  }
+  state.stars[2].battle = 0;
+  state.ConstellationFor(con_b)->visible = false;
+  {
+    Program p = run_list(
+        "list = newarray();\n"
+        "n = BuildListOfQuestPossibleLocations(list, s0, 0, 100);\n"
+        "a0 = list[0];\n");
+    check_equal(p.variable("n").as_int(), 1,
+                "a star in a hidden constellation drops out");
+    check_equal(p.variable("a0").as_dword(), c1, "the visible star remains");
+  }
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4589,6 +4655,7 @@ int main() {
   test_talk_wealth_partners();
   test_game_date();
   test_text_quest_and_state();
+  test_quest_locations();
   test_array_builtins();
 
   if (failures != 0) {

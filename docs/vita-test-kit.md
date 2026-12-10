@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 056 481 B | `54828193a75556734a9c80f658c0a2abf28737cfb85a9a1f73ebeb9fdd00918a` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 058 942 B | `4a7cb8d0fee8841912ee5e7c3ecd87f2b75be4a014ca56281a85ae51fe3ef5dd` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -91,6 +91,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    game date: 1 December 3301
    running text quest and state
    text quest: count 1 state 1
+   running quest locations
+   quest locations: count 2 first 1
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition

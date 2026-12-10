@@ -60,6 +60,7 @@
 | D46 (диалог, богатство, партнёры) | выполнено | `docs/d46-talk-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D47 (игровая дата) | выполнено | `docs/d47-game-date-status.md`, `script_fun_tests`, Vita3K-прогон |
 | D48 (текстовый квест, состояние) | выполнено | `docs/d48-text-quest-state-status.md`, `script_fun_tests`, Vita3K-прогон |
+| D49 (список целей квеста) | выполнено | `docs/d49-quest-locations-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
@@ -104,6 +105,7 @@ Frame p50/p95 — 16 665/16 896 мкс. Наблюдаемый пик heap пр�
     running talk and partners → talk partners: type 3 … →
     running game date → game date: 1 December 3301 →
     running text quest and state → text quest: count 1 state 1 →
+    running quest locations → quest locations: count 2 first 1 →
     running game script → script: … → loading script definition →
     script definition: … → scanning script containers → 40 × script container →
     script containers: files 40 ok 40 → running mission scripts →
@@ -111,7 +113,7 @@ Frame p50/p95 — 16 665/16 896 мкс. Наблюдаемый пик heap пр�
     mission scripts: files 7 ok 7 failed 0 → entering frame loop →
     exited cleanly`;
   - decode `40x704`, stride 160, 112 640 байт, FNV-1a `4023632054_3519354986` — совпадает с host/Vita3K;
-  - 60 кадров, frame p50/p95 16 673/19 343 мкс, heap peak 6.94 МБ (пик разбора `Lang.dat`; кадровый heap 426 336 байт);
+  - 60 кадров, frame p50/p95 16 664/17 044 мкс, heap peak 6.94 МБ (пик разбора `Lang.dat`; кадровый heap 426 336 байт);
   - число строк CSV совпадает с `frames`.
 - Комплект для физической Vita: `docs/vita-test-kit.md`, VPK и ZIP в `.local/vita-test/`.
 

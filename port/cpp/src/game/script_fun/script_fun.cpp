@@ -283,6 +283,19 @@ std::vector<std::uint32_t> star_planet_handles(const ScriptFunState& state,
   return handles;
 }
 
+// The ships whose Star points at `star_handle`, in creation order, the port's
+// analogue of TStar.Ships for the roster scans.
+std::vector<std::uint32_t> ships_in_star(const ScriptFunState& state,
+                                         std::uint32_t star_handle) {
+  std::vector<std::uint32_t> handles;
+  for (const ShipInfo& ship : state.ships) {
+    if (ship.star == static_cast<std::int32_t>(star_handle)) {
+      handles.push_back(ship.handle);
+    }
+  }
+  return handles;
+}
+
 // CalcValue of SF_FindPlanetByAdvancement (aScriptFun.pas:11587): the weighted
 // sum of a planet's invention levels.  Weights fold the three loops into one:
 // 1 each, +2 for levels 0..7, +8 for 7, +4 for 0 and +2 for 5.
@@ -4588,6 +4601,105 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
         av[0] = Value::from_int(1);
         return;
       }
+    }
+  });
+
+  // D49 SF_BuildListOfQuestPossibleLocations(list, star, min, max[, exclude...]):
+  // rewrites the array to the coalition stars in the distance band that are not
+  // in battle, not the Keller target, constellation-visible, not excluded, host no
+  // Kling and are not the order target of a Kling in a Dominator star.
+  registry.add("BuildListOfQuestPossibleLocations",
+               [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4,
+                     "BuildListOfQuestPossibleLocations");
+    record_call(state, "BuildListOfQuestPossibleLocations");
+    std::shared_ptr<srhd::script::ArrayData> list;
+    if (av[1].kind() == ValueKind::Empty) {
+      list = std::make_shared<srhd::script::ArrayData>();
+    } else {
+      list = array_argument(av[1], "BuildListOfQuestPossibleLocations");
+    }
+    list->clear();
+    av[0] = Value::from_int(0);
+    const StarInfo* star = resolve_star(state, av[2]);
+    if (star == nullptr) {
+      return;
+    }
+    const int min_distance = arg_int(av[3]);
+    const int max_distance = arg_int(av[4]);
+    const int argc = static_cast<int>(argument_count(av));
+    const std::vector<StarDistanceEntry> distances =
+        star_distances(state, *star);
+    for (std::size_t i = 1; i < distances.size(); ++i) {
+      if (distances[i].distance > max_distance) {
+        break;
+      }
+      if (distances[i].distance < min_distance) {
+        continue;
+      }
+      const StarInfo* candidate = state.StarFor(distances[i].handle);
+      if (candidate == nullptr ||
+          candidate->control_faction != k_star_faction_coalition ||
+          !candidate->custom_faction.empty() || candidate->battle != 0 ||
+          state.keller_target_star == distances[i].handle) {
+        continue;
+      }
+      const ConstellationInfo* constellation =
+          state.ConstellationFor(candidate->constellation);
+      if (constellation == nullptr || !constellation->visible) {
+        continue;
+      }
+      bool allowed = true;
+      for (int j = 5; j <= argc; ++j) {
+        if (arg_dword(av[j]) == distances[i].handle) {
+          allowed = false;
+          break;
+        }
+      }
+      if (allowed) {
+        list->items.push_back(Value::from_dword(distances[i].handle));
+      }
+    }
+    // Drop stars that host any Kling.
+    for (std::size_t i = list->items.size(); i-- > 0;) {
+      const std::uint32_t handle = arg_dword(list->items[i]);
+      for (const std::uint32_t ship_handle : ships_in_star(state, handle)) {
+        const ShipInfo* ship = state.ShipFor(ship_handle);
+        if (ship != nullptr &&
+            ship->type_id == static_cast<std::uint32_t>(k_ship_type_kling)) {
+          list->items.erase(list->items.begin() +
+                            static_cast<std::ptrdiff_t>(i));
+          break;
+        }
+      }
+    }
+    // Drop stars targeted by a Kling sitting in a Dominator star.
+    for (const StarInfo& source : state.stars) {
+      if (source.control_faction != k_star_faction_dominators) {
+        continue;
+      }
+      for (const std::uint32_t ship_handle : ships_in_star(state, source.handle)) {
+        const ShipInfo* ship = state.ShipFor(ship_handle);
+        if (ship == nullptr ||
+            ship->type_id != static_cast<std::uint32_t>(k_ship_type_kling)) {
+          continue;
+        }
+        const StarInfo* target = state.StarFor(ship->order_target);
+        if (target == nullptr) {
+          continue;
+        }
+        for (std::size_t k = list->items.size(); k-- > 0;) {
+          if (arg_dword(list->items[k]) == target->handle) {
+            list->items.erase(list->items.begin() +
+                              static_cast<std::ptrdiff_t>(k));
+          }
+        }
+      }
+    }
+    const int count = static_cast<int>(list->items.size());
+    av[0] = Value::from_int(count);
+    if (count == 0) {
+      list->items.push_back(Value());
     }
   });
 

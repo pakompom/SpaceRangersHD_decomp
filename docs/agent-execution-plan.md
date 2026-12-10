@@ -353,7 +353,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 игровая дата (`GameDateTxtByTurn`) —
 [`docs/d47-game-date-status.md`](d47-game-date-status.md),
 текстовый квест и состояние (`StartTextQuest`, `StateIs`) —
-[`docs/d48-text-quest-state-status.md`](d48-text-quest-state-status.md):
+[`docs/d48-text-quest-state-status.md`](d48-text-quest-state-status.md),
+список целей квеста (`BuildListOfQuestPossibleLocations`) —
+[`docs/d49-quest-locations-status.md`](d49-quest-locations-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
