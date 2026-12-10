@@ -4,13 +4,17 @@
 #include <psp2/gxm.h>
 #include <psp2/kernel/processmgr.h>
 #include <psp2/kernel/sysmem.h>
+#include <psp2/kernel/threadmgr.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <limits>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -23,6 +27,8 @@ namespace {
 constexpr std::uint32_t kWidth = 960;
 constexpr std::uint32_t kHeight = 544;
 constexpr unsigned int kBufferCount = 3;
+constexpr std::size_t kGpuTimingRecords = 16;
+constexpr unsigned int kGpuPollIntervalUs = 100;
 constexpr std::size_t kCdramAlign = 0x40000;
 constexpr std::size_t kUserAlign = 0x1000;
 constexpr std::size_t kFramebufferAlign = 0x100000;
@@ -68,6 +74,30 @@ void check(const char* step, int rc) {
   }
 }
 
+// Vita's default libstdc++ link leaves the pthread mutex hooks unresolved.
+class GpuTimingMutex {
+ public:
+  GpuTimingMutex() {
+    check("sceKernelCreateLwMutex",
+          sceKernelCreateLwMutex(&work_, "srhd_gpu_time", 0, 0, nullptr));
+  }
+  ~GpuTimingMutex() { sceKernelDeleteLwMutex(&work_); }
+
+  void lock() noexcept {
+    if (sceKernelLockLwMutex(&work_, 1, nullptr) < 0) {
+      std::terminate();
+    }
+  }
+  void unlock() noexcept {
+    if (sceKernelUnlockLwMutex(&work_, 1) < 0) {
+      std::terminate();
+    }
+  }
+
+ private:
+  SceKernelLwMutexWork work_{};
+};
+
 struct DisplayData {
   void* address = nullptr;
 };
@@ -111,6 +141,14 @@ struct GxmRenderer::Impl {
     SceGxmTexture descriptor{};
   };
 
+  struct GpuTiming {
+    std::uint32_t id = 0;
+    unsigned int buffer = 0;
+    std::uint64_t submitted_us = 0;
+    std::uint32_t elapsed_us = 0;
+    GpuTimeStatus status = GpuTimeStatus::lost;
+  };
+
   GxmConfig config;
   bool gxm_initialized = false;
   bool initialized = false;
@@ -125,8 +163,16 @@ struct GxmRenderer::Impl {
   DisplayData display[kBufferCount]{};
   unsigned int front = 0;
   unsigned int back = 0;
-  unsigned int frame_id = 0;
-  std::uint64_t last_gpu_us = 0;
+  volatile unsigned int* gpu_notifications = nullptr;
+  std::uint32_t buffer_frame[kBufferCount]{};
+  std::uint32_t observed_frame[kBufferCount]{};
+  SceUID gpu_poller = -1;
+  std::atomic<bool> stop_gpu_poller{false};
+  GpuTimingMutex gpu_timing_mutex;
+  GpuTiming gpu_timing[kGpuTimingRecords]{};
+  std::uint32_t submitted_frame = 0;
+  std::uint32_t last_timed_frame = 0;
+  std::uint32_t last_gpu_us = 0;
   void* host_mem = nullptr;
   std::vector<Block> blocks;
   Program sprite_v;
@@ -143,6 +189,81 @@ struct GxmRenderer::Impl {
   std::size_t quad_count = 0;
   std::unordered_map<slice::TextureHandle, Texture> textures;
   slice::TextureHandle next_handle = 1;
+
+  void observe_gpu_completions() {
+    for (unsigned int buffer = 0; buffer < kBufferCount; ++buffer) {
+      const std::uint32_t id = gpu_notifications[buffer];
+      if (id == observed_frame[buffer]) {
+        continue;
+      }
+      const std::uint64_t completed_us = sceKernelGetProcessTimeWide();
+      observed_frame[buffer] = id;
+      std::lock_guard lock(gpu_timing_mutex);
+      for (GpuTiming& sample : gpu_timing) {
+        if (sample.buffer == buffer && sample.status == GpuTimeStatus::pending &&
+            static_cast<std::int32_t>(id - sample.id) > 0) {
+          sample.status = GpuTimeStatus::lost;
+        }
+      }
+      GpuTiming& sample = gpu_timing[id % kGpuTimingRecords];
+      if (sample.id == id && sample.status == GpuTimeStatus::pending) {
+        const auto elapsed_us = completed_us - sample.submitted_us;
+        sample.elapsed_us = static_cast<std::uint32_t>(std::min<std::uint64_t>(
+            elapsed_us, std::numeric_limits<std::uint32_t>::max()));
+        sample.status = GpuTimeStatus::ready;
+        if (last_timed_frame == 0 ||
+            static_cast<std::int32_t>(id - last_timed_frame) > 0) {
+          last_timed_frame = id;
+          last_gpu_us = sample.elapsed_us;
+        }
+      }
+    }
+  }
+
+  static int poll_gpu(SceSize, void* arg) {
+    Impl& self = **static_cast<Impl**>(arg);
+    while (!self.stop_gpu_poller.load(std::memory_order_relaxed)) {
+      self.observe_gpu_completions();
+      sceKernelDelayThread(kGpuPollIntervalUs);
+    }
+    return 0;
+  }
+
+  void start_gpu_timing() {
+    gpu_notifications = sceGxmGetNotificationRegion();
+    if (!gpu_notifications) {
+      return;
+    }
+    for (unsigned int i = 0; i < kBufferCount; ++i) {
+      gpu_notifications[i] = 0;
+    }
+    gpu_poller = sceKernelCreateThread("srhd_gpu", poll_gpu, 0x10000100, 4096,
+                                      0, SCE_KERNEL_CPU_MASK_USER_2, nullptr);
+    if (gpu_poller >= 0) {
+      Impl* self = this;
+      if (sceKernelStartThread(gpu_poller, sizeof self, &self) < 0) {
+        sceKernelDeleteThread(gpu_poller);
+        gpu_poller = -1;
+      }
+    }
+  }
+
+  void stop_gpu_timing() {
+    if (gpu_poller >= 0) {
+      stop_gpu_poller.store(true, std::memory_order_relaxed);
+      sceKernelWaitThreadEnd(gpu_poller, nullptr, nullptr);
+      sceKernelDeleteThread(gpu_poller);
+      gpu_poller = -1;
+      observe_gpu_completions();
+      std::lock_guard lock(gpu_timing_mutex);
+      for (GpuTiming& sample : gpu_timing) {
+        if (sample.status == GpuTimeStatus::pending) {
+          sample.status = GpuTimeStatus::lost;
+        }
+      }
+    }
+    gpu_notifications = nullptr;
+  }
 
   Block allocate(SceKernelMemBlockType type, std::size_t size,
                  std::size_t alignment, MapKind map,
@@ -433,6 +554,7 @@ struct GxmRenderer::Impl {
       quad_blocks[i].push_back(quads.base);
     }
 
+    start_gpu_timing();
     initialized = true;
   }
 
@@ -441,6 +563,7 @@ struct GxmRenderer::Impl {
       sceGxmDisplayQueueFinish();
       sceGxmFinish(context);
     }
+    stop_gpu_timing();
     if (patcher) {
       if (clear_fragment) {
         sceGxmShaderPatcherReleaseFragmentProgram(patcher, clear_fragment);
@@ -518,7 +641,6 @@ struct GxmRenderer::Impl {
     quad_count = 0;
     front = 0;
     back = 0;
-    frame_id = 0;
     next_handle = 1;
     frame_open = false;
     initialized = false;
@@ -588,6 +710,16 @@ struct GxmRenderer::Impl {
     }
     if (frame_open) {
       fail("begin_frame", "a frame is already in progress");
+    }
+    // The CPU writes the quad vertices before the next scene can read them.
+    if (buffer_frame[back] != 0) {
+      if (!gpu_notifications) {
+        sceGxmFinish(context);
+      } else if (gpu_notifications[back] != buffer_frame[back]) {
+        const SceGxmNotification previous{
+            &gpu_notifications[back], buffer_frame[back]};
+        check("sceGxmNotificationWait", sceGxmNotificationWait(&previous));
+      }
     }
     check("sceGxmBeginScene",
           sceGxmBeginScene(context, 0, target, nullptr, nullptr, sync[back],
@@ -676,26 +808,29 @@ struct GxmRenderer::Impl {
     if (!initialized || !frame_open) {
       fail("end_frame", "no frame in progress");
     }
-    static volatile unsigned int fallback_notification = 0;
-    SceGxmNotification notification{};
-    notification.address = sceGxmGetNotificationRegion();
-    if (!notification.address) {
-      notification.address = &fallback_notification;
+    const std::uint32_t next_id = submitted_frame == UINT32_MAX
+                                      ? 1
+                                      : submitted_frame + 1;
+    if (gpu_poller >= 0) {
+      std::lock_guard lock(gpu_timing_mutex);
+      gpu_timing[next_id % kGpuTimingRecords] = {
+          next_id, back, sceKernelGetProcessTimeWide(), 0, GpuTimeStatus::pending};
     }
-    *notification.address = 0;
-    notification.value = ++frame_id;
-    const std::uint64_t submit_us = sceKernelGetProcessTimeWide();
-    check("sceGxmEndScene", sceGxmEndScene(context, nullptr, &notification));
+    SceGxmNotification notification{
+        gpu_notifications ? &gpu_notifications[back] : nullptr, next_id};
+    check("sceGxmEndScene",
+          sceGxmEndScene(context, nullptr,
+                         gpu_notifications ? &notification : nullptr));
+    frame_open = false;
+    buffer_frame[back] = next_id;
+    {
+      std::lock_guard lock(gpu_timing_mutex);
+      submitted_frame = next_id;
+    }
     check("sceGxmDisplayQueueAddEntry",
           sceGxmDisplayQueueAddEntry(sync[front], sync[back], &display[back]));
-    if (sceGxmNotificationWait(&notification) == 0) {
-      last_gpu_us = sceKernelGetProcessTimeWide() - submit_us;
-    } else {
-      last_gpu_us = 0;
-    }
     front = back;
     back = (back + 1) % kBufferCount;
-    frame_open = false;
   }
 };
 
@@ -731,7 +866,29 @@ void GxmRenderer::draw(slice::TextureHandle texture, float x, float y,
 
 void GxmRenderer::end_frame() { impl_->end_frame(); }
 
-std::uint64_t GxmRenderer::gpu_time_us() const { return impl_->last_gpu_us; }
+std::uint32_t GxmRenderer::frame_id() const noexcept {
+  std::lock_guard lock(impl_->gpu_timing_mutex);
+  return impl_->submitted_frame;
+}
+
+GpuTimeStatus GxmRenderer::read_gpu_time(std::uint32_t id,
+                                        std::uint32_t& time_us) const noexcept {
+  std::lock_guard lock(impl_->gpu_timing_mutex);
+  const auto& sample = impl_->gpu_timing[id % kGpuTimingRecords];
+  if (sample.id != id || id == 0 ||
+      static_cast<std::int32_t>(id - impl_->submitted_frame) > 0) {
+    return GpuTimeStatus::lost;
+  }
+  if (sample.status == GpuTimeStatus::ready) {
+    time_us = sample.elapsed_us;
+  }
+  return sample.status;
+}
+
+std::uint64_t GxmRenderer::gpu_time_us() const {
+  std::lock_guard lock(impl_->gpu_timing_mutex);
+  return impl_->last_gpu_us;
+}
 
 void GxmRenderer::shutdown() { impl_->shutdown(); }
 

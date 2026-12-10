@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 002 182 B | `89786c0f359d2b22d47f94191763948057c33ebc88863f4a5ba2960896b7118e` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 015 755 B | `cfc3b54d36997b549d6353b6d408f587100bf14d0a8f67778ae548cf0d9f5957` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -95,6 +95,14 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
      BGRA→RGB); на ПК можно сконвертировать в PNG;
    - `ux0:data/srhd/srhd-slice-perf.txt` и `.csv` — метрики загрузки, decode,
      frame p50/p95, CPU-времени и heap (см. `docs/c2-performance-baseline.md`).
+   - `ux0:data/srhd/srhd-slice-memory.csv` — снимки памяти по этапам загрузки
+     и до/после завершения renderer-а.
+
+В актуальном отчёте `frames` содержит общее число кадров, `sampled_frames` —
+число записей последнего окна, максимум 1024. CSV сохраняет исходные ID кадров
+и статус GPU-замера. GPU-процентили вычисляются по готовым записям. Метрика
+`submit_to_observed_completion` включает очередь GPU и задержку опроса.
+Поле `sampled_heap_peak_bytes` содержит максимум наблюдений этапов и кадров.
 
 ### Автоматический прогон
 

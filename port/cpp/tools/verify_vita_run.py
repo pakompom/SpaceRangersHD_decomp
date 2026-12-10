@@ -271,7 +271,30 @@ def check_perf(report_path, csv_path):
             errors.append("missing metric: " + key)
     with csv_path.open(newline="", encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
-    if len(rows) != frames:
+    if "sampled_frames" in values:
+        sampled = int(values["sampled_frames"])
+        if sampled != min(frames, 1024) or len(rows) != sampled:
+            errors.append("csv rows do not match sampled frames")
+        if rows and not {"frame", "gpu_us", "gpu_status"} <= rows[0].keys():
+            errors.append("csv missing frame or GPU status columns")
+        else:
+            for index, row in enumerate(rows):
+                try:
+                    frame_id = int(row["frame"])
+                    valid_id = frame_id == frames - sampled + index + 1
+                    status = row["gpu_status"]
+                    gpu = row["gpu_us"]
+                    valid_gpu = (status == "ready" and gpu.isdigit()) or (
+                        status in ("pending", "lost") and gpu == "")
+                except (KeyError, TypeError, ValueError):
+                    valid_id = valid_gpu = False
+                if not valid_id or not valid_gpu:
+                    errors.append("invalid frame ID or GPU status in csv")
+                    break
+            if "gpu_ready_frames" in values and int(values["gpu_ready_frames"]) != sum(
+                    row.get("gpu_status") == "ready" for row in rows):
+                errors.append("gpu_ready_frames does not match csv")
+    elif len(rows) != frames:
         errors.append("csv rows do not match frames")
     if rows and "gpu_us" not in rows[0]:
         errors.append("csv has no gpu_us column")

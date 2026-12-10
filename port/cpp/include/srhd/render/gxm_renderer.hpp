@@ -15,6 +15,8 @@ struct GxmConfig {
   std::string clear_fragment = "app0:shaders/srhd_clear_f.gxp";
 };
 
+enum class GpuTimeStatus { pending, ready, lost };
+
 class GxmRenderer final : public slice::Renderer {
  public:
   explicit GxmRenderer(const GxmConfig& config = {});
@@ -29,6 +31,14 @@ class GxmRenderer final : public slice::Renderer {
             float height) override;
   void end_frame() override;
   void shutdown() override;
+  // ID of the last submitted frame, or zero before the first submission.
+  std::uint32_t frame_id() const noexcept;
+  // Time from scene submission to observed fragment completion. Includes GPU
+  // queue time and the poller's nominal 100 us interval plus scheduling delay.
+  // Sets time_us only when ready. Missed and expired samples are lost.
+  GpuTimeStatus read_gpu_time(std::uint32_t id,
+                             std::uint32_t& time_us) const noexcept;
+  // Most recent available sample, or zero before the first observation.
   std::uint64_t gpu_time_us() const;
 
  private:

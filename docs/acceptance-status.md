@@ -51,6 +51,14 @@
 
 ## Приёмка по логам Vita3K
 
+После исправлений строк `.scr`, транзакционной загрузки runtime и буфера вершин
+(`deea1f8`) добавлена асинхронная телеметрия. Итоговый прогон — 1200 кадров,
+окно 1024 записи, GPU-статусы готовы после shutdown, verifier `PASS`.
+Frame p50/p95 — 16 665/16 896 мкс. Наблюдаемый пик heap при живом дереве
+конфигурации — 6 940 224 байта. Методика, хеш VPK и результаты находятся
+в `docs/c2-performance-baseline.md`. На ПК прошли 39/39 тестов Release и ASan.
+Физическая Vita недоступна на момент проверки.
+
 - Источник: `ux0:data/srhd/srhd-slice.log` и `srhd-slice-perf.{txt,csv}` из профиля
   `local/vita-tools/vita3k-wsl/profile/`.
 - Проверка `port/cpp/tools/verify_vita_run.py --data-root ...` → `PASS`:

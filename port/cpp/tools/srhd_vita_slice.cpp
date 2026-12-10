@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <deque>
 #include <malloc.h>
 #include <set>
 #include <stdexcept>
@@ -100,6 +101,8 @@ void seed_program_variables(srhd::script::Program& program,
     program.variables()[srhd::game::script_fun::ToUtf8(variable.name)] = value;
   }
 }
+
+void sample_memory(const char* stage);
 
 struct MissionRunStats {
   std::size_t states_total = 0;
@@ -203,6 +206,7 @@ bool run_container_scripts(const srhd::PackageReader& scripts,
     // slice copies them onto the ships so the turn code has a branch to take.
     if (!init.has_variable("playerStar") ||
         !init.has_variable("playerPlanet") || !init.has_variable("Star2")) {
+      sample_memory(name.c_str());
       return true;
     }
     const auto player_star = init.variable("playerStar");
@@ -292,6 +296,7 @@ bool run_container_scripts(const srhd::PackageReader& scripts,
   stats.sounds = fun.sounds.size();
   stats.dialog = fun.dialog_log.size();
   stats.calls = fun.calls.size() - calls_before;
+  sample_memory(name.c_str());
   return true;
 }
 
@@ -339,7 +344,27 @@ std::string u64_string(std::uint64_t value) {
   return result;
 }
 
+std::size_t sampled_heap_peak = 0;
+
+void sample_memory(const char* stage) {
+  const struct mallinfo heap = mallinfo();
+  sampled_heap_peak = std::max(sampled_heap_peak,
+                               static_cast<std::size_t>(heap.uordblks));
+  SceKernelFreeMemorySizeInfo memory{};
+  memory.size = sizeof(memory);
+  const int result = sceKernelGetFreeMemorySize(&memory);
+  if (FILE* csv = std::fopen("ux0:data/srhd/srhd-slice-memory.csv", "a")) {
+    std::fprintf(csv, "%s,%u,%u,%d,%d,%d,%d\n", stage,
+                 static_cast<unsigned int>(heap.uordblks),
+                 static_cast<unsigned int>(heap.fordblks), result,
+                 memory.size_user, memory.size_cdram, memory.size_phycont);
+    std::fclose(csv);
+  }
+}
+
 struct PerfSample {
+  std::uint32_t id;
+  srhd::render::GpuTimeStatus gpu_status;
   std::uint64_t frame_us;
   std::uint64_t cpu_us;
   std::uint64_t gpu_us;
@@ -356,18 +381,24 @@ std::uint64_t nearest_rank(const std::vector<std::uint64_t>& sorted,
 }
 
 void write_perf_report(std::uint64_t load_us, std::uint64_t decode_us,
-                       const std::vector<PerfSample>& samples,
+                       const std::deque<PerfSample>& samples,
+                       std::uint64_t frame_count,
                        std::uint64_t total_us, std::size_t heap_used,
                        std::size_t peak_heap_used, std::size_t heap_free,
                        std::uint64_t min_frame_us, std::uint64_t max_frame_us,
                        const SceKernelFreeMemorySizeInfo& memory) {
   if (FILE* csv = std::fopen("ux0:data/srhd/srhd-slice-perf.csv", "w")) {
-    std::fprintf(csv, "frame,cpu_us,frame_us,gpu_us\n");
-    for (std::size_t index = 0; index < samples.size(); ++index) {
-      std::fprintf(csv, "%u,%s,%s,%s\n", static_cast<unsigned int>(index),
-                   u64_string(samples[index].cpu_us).c_str(),
-                   u64_string(samples[index].frame_us).c_str(),
-                   u64_string(samples[index].gpu_us).c_str());
+    std::fprintf(csv, "frame,cpu_us,frame_us,gpu_us,gpu_status\n");
+    for (const auto& sample : samples) {
+      const char* status = sample.gpu_status == srhd::render::GpuTimeStatus::ready
+                               ? "ready"
+                               : sample.gpu_status == srhd::render::GpuTimeStatus::pending
+                                     ? "pending" : "lost";
+      const std::string gpu = sample.gpu_status == srhd::render::GpuTimeStatus::ready
+                                  ? u64_string(sample.gpu_us) : "";
+      std::fprintf(csv, "%u,%s,%s,%s,%s\n", sample.id,
+                   u64_string(sample.cpu_us).c_str(),
+                   u64_string(sample.frame_us).c_str(), gpu.c_str(), status);
     }
     std::fclose(csv);
   }
@@ -381,17 +412,23 @@ void write_perf_report(std::uint64_t load_us, std::uint64_t decode_us,
   for (const auto& sample : samples) {
     frames.push_back(sample.frame_us);
     cpu_times.push_back(sample.cpu_us);
-    gpu_times.push_back(sample.gpu_us);
+    if (sample.gpu_status == srhd::render::GpuTimeStatus::ready) {
+      gpu_times.push_back(sample.gpu_us);
+    }
   }
   std::sort(frames.begin(), frames.end());
   std::sort(cpu_times.begin(), cpu_times.end());
   std::sort(gpu_times.begin(), gpu_times.end());
 
   if (FILE* report = std::fopen("ux0:data/srhd/srhd-slice-perf.txt", "w")) {
+    std::fprintf(report, "gpu_metric submit_to_observed_completion\n");
     std::fprintf(report, "load_us %s\n", u64_string(load_us).c_str());
     std::fprintf(report, "decode_us %s\n", u64_string(decode_us).c_str());
-    std::fprintf(report, "frames %u\n",
+    std::fprintf(report, "frames %s\n", u64_string(frame_count).c_str());
+    std::fprintf(report, "sampled_frames %u\n",
                  static_cast<unsigned int>(samples.size()));
+    std::fprintf(report, "gpu_ready_frames %u\n",
+                 static_cast<unsigned int>(gpu_times.size()));
     std::fprintf(report, "frame_p50_us %s\n",
                  u64_string(nearest_rank(frames, 50)).c_str());
     std::fprintf(report, "frame_p95_us %s\n",
@@ -409,6 +446,8 @@ void write_perf_report(std::uint64_t load_us, std::uint64_t decode_us,
                  static_cast<unsigned int>(heap_used));
     std::fprintf(report, "heap_peak_bytes %u\n",
                  static_cast<unsigned int>(peak_heap_used));
+    std::fprintf(report, "sampled_heap_peak_bytes %u\n",
+                 static_cast<unsigned int>(peak_heap_used));
     std::fprintf(report, "frame_min_us %s\n", u64_string(min_frame_us).c_str());
     std::fprintf(report, "frame_max_us %s\n", u64_string(max_frame_us).c_str());
     std::fprintf(report, "heap_free_bytes %u\n",
@@ -425,6 +464,11 @@ void write_perf_report(std::uint64_t load_us, std::uint64_t decode_us,
 int main() {
   try {
     const std::uint64_t start_us = sceKernelGetProcessTimeWide();
+    if (FILE* csv = std::fopen("ux0:data/srhd/srhd-slice-memory.csv", "w")) {
+      std::fprintf(csv, "stage,heap_used_bytes,heap_free_bytes,query_result,user_free_bytes,cdram_free_bytes,phycont_free_bytes\n");
+      std::fclose(csv);
+    }
+    sample_memory("start");
     const char* perf_limit_env = std::getenv("SRHD_PERF_FRAMES");
     std::size_t perf_limit =
         perf_limit_env != nullptr
@@ -447,11 +491,13 @@ int main() {
     log_message("reading package");
     const srhd::PackageReader reader(package);
     const auto bytes = reader.read_file(entry);
+    sample_memory("package_read");
     log_message("decoding resource");
     const std::uint64_t decode_start_us = sceKernelGetProcessTimeWide();
     const auto image = srhd::assets::decode_gi(bytes);
     const std::uint64_t decode_us = sceKernelGetProcessTimeWide() - decode_start_us;
     dump_decoded_image(image);
+    sample_memory("decoded");
 
   // D27: the localization data the game loads at startup.  GR_Main.pas:2590
   // reads CFG/<Lang>/Lang.dat into LanguageDataConfig and
@@ -470,6 +516,7 @@ int main() {
       micro_modules =
           srhd::game::config::load_micro_module_templates(language);
       weapon_infos = srhd::game::config::load_weapon_templates(language);
+      sample_memory("configuration_tree_live");
       log_printf(
           "language configuration: checksum %d blocks %u micro modules %u "
           "weapons %u",
@@ -484,6 +531,8 @@ int main() {
                u64_string(sceKernelGetProcessTimeWide() - config_start_us)
                    .c_str());
    }
+
+  sample_memory("configuration_loaded");
 
   // D28: the pair the plot scripts call.  PC_part1.scr, PC_part3.scr and
   // PC_fem_rangers.scr write BuildListOfMMByPriority(rewards, low, high) as a
@@ -1018,6 +1067,7 @@ int main() {
           const auto bytes = scripts.read_file("DATA/Script/" + file->name);
           const auto definition =
               srhd::game::script::LoadScriptDefinition(bytes);
+          sample_memory(file->name.c_str());
           ++ok;
           totals[0] += definition.local_variables.size();
           totals[1] += definition.stars.size();
@@ -1079,6 +1129,7 @@ int main() {
                  static_cast<unsigned int>(code_bytes));
     }
 
+    sample_memory("containers_scanned");
     log_message("running mission scripts");
     {
       const srhd::PackageReader scripts(data_root + "/DATA/scripts.pkg");
@@ -1154,6 +1205,7 @@ int main() {
     }
   }
 
+    sample_memory("missions_complete");
     srhd::render::GxmRenderer renderer;
     const auto texture = renderer.upload(image);
     if (texture == srhd::slice::kInvalidTexture) {
@@ -1168,18 +1220,20 @@ int main() {
     const float x = (960.0f - width) / 2.0f;
     const float y = (544.0f - height) / 2.0f;
 
+    sample_memory("renderer_ready");
     const std::uint64_t load_us = sceKernelGetProcessTimeWide() - start_us;
     log_message("entering frame loop");
     SceCtrlData pad{};
-    std::vector<PerfSample> samples;
+    std::deque<PerfSample> samples;
+    std::uint64_t frame_count = 0;
     std::uint64_t previous_frame_start_us = 0;
-    std::size_t peak_heap_used = static_cast<std::size_t>(mallinfo().uordblks);
+
     std::uint64_t min_frame_us = 0;
     std::uint64_t max_frame_us = 0;
     while (true) {
       sceCtrlReadBufferPositive(0, &pad, 1);
       if ((pad.buttons & SCE_CTRL_START) != 0 ||
-          (perf_limit != 0 && samples.size() >= perf_limit)) {
+          (perf_limit != 0 && frame_count >= perf_limit)) {
         break;
       }
       const std::uint64_t frame_start_us = sceKernelGetProcessTimeWide();
@@ -1191,9 +1245,22 @@ int main() {
           previous_frame_start_us == 0 ? 0
                                        : frame_start_us - previous_frame_start_us;
       previous_frame_start_us = frame_start_us;
-      const std::uint64_t gpu_us = renderer.gpu_time_us();
-      samples.push_back({frame_interval_us, frame_end_us - frame_start_us,
-                         gpu_us});
+      ++frame_count;
+      if (samples.size() == 1024) {
+        samples.pop_front();
+      }
+      samples.push_back({renderer.frame_id(), srhd::render::GpuTimeStatus::pending,
+                         frame_interval_us, frame_end_us - frame_start_us, 0});
+      for (auto it = samples.rbegin(); it != samples.rend(); ++it) {
+        if (it->gpu_status != srhd::render::GpuTimeStatus::pending) {
+          continue;
+        }
+        std::uint32_t gpu_us = 0;
+        it->gpu_status = renderer.read_gpu_time(it->id, gpu_us);
+        if (it->gpu_status == srhd::render::GpuTimeStatus::ready) {
+          it->gpu_us = gpu_us;
+        }
+      }
       if (frame_interval_us != 0) {
         if (min_frame_us == 0 || frame_interval_us < min_frame_us) {
           min_frame_us = frame_interval_us;
@@ -1203,19 +1270,27 @@ int main() {
         }
       }
       const std::size_t heap_now = static_cast<std::size_t>(mallinfo().uordblks);
-      if (heap_now > peak_heap_used) {
-        peak_heap_used = heap_now;
-      }
+      sampled_heap_peak = std::max(sampled_heap_peak, heap_now);
     }
     const std::uint64_t total_us = sceKernelGetProcessTimeWide() - start_us;
-    renderer.shutdown();
-
+    sample_memory("before_shutdown");
     const struct mallinfo heap = mallinfo();
     SceKernelFreeMemorySizeInfo memory{};
     memory.size = sizeof(memory);
     sceKernelGetFreeMemorySize(&memory);
-    write_perf_report(load_us, decode_us, samples, total_us,
-                      static_cast<std::size_t>(heap.uordblks), peak_heap_used,
+    renderer.shutdown();
+    for (auto& sample : samples) {
+      if (sample.gpu_status == srhd::render::GpuTimeStatus::pending) {
+        std::uint32_t gpu_us = 0;
+        sample.gpu_status = renderer.read_gpu_time(sample.id, gpu_us);
+        if (sample.gpu_status == srhd::render::GpuTimeStatus::ready) {
+          sample.gpu_us = gpu_us;
+        }
+      }
+    }
+    sample_memory("after_shutdown");
+    write_perf_report(load_us, decode_us, samples, frame_count, total_us,
+                      static_cast<std::size_t>(heap.uordblks), sampled_heap_peak,
                       static_cast<std::size_t>(heap.fordblks), min_frame_us,
                       max_frame_us, memory);
     log_message("exited cleanly");
