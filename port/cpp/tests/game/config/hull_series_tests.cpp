@@ -35,6 +35,8 @@ ConfigTree make_tree() {
       "    Race = Maloc\n"
       "    ShipType = Transport\n"
       "    Size = 100\n"
+      "    Weapon = -2\n"
+      "    Radar = -1\n"
       "    Year = 0\n"
       "    Probability = 1\n"
       "  }\n"
@@ -58,6 +60,8 @@ void run() {
   check(loaded->series[0].allowed_owners == 0x01, "Maloc owner mask");
   check(loaded->series[0].allowed_ship_types == (1u << ht_transport),
         "Transport ship-type mask");
+  check(loaded->series[0].slot_bonuses[7] == -2, "weapon slot bonus");
+  check(loaded->series[0].slot_bonuses[2] == -1, "radar slot bonus");
   check(loaded->series[1].size_percent == 80, "size percent");
   check(loaded->series[1].cost_percent == 120, "cost percent");
   check(loaded->series[1].year == 5, "year");

@@ -17,6 +17,9 @@ struct EquipmentConfig {
   // aConst.pas:1111, DefaultHullSlotCounts (kind 0..10).
   static constexpr std::array<int, 11> k_default_hull_slot_counts{
       1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0};
+  // aConst.pas, MinimumHullSlotCounts.
+  static constexpr std::array<int, 11> k_minimum_hull_slot_counts{
+      1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0};
 
   int hull_base_size = 0;         // Items.Hull.AverageSize
   int fuel_tanks_base_size = 0;   // Items.FuelTanks.AverageSize

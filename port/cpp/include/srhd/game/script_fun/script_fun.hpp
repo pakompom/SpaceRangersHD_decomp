@@ -404,6 +404,10 @@ struct ShipInfo {
   std::int32_t fuel_capacity = 0;     // ShipFuelLow(ship)
   std::int32_t hull_points = 0;
   std::int32_t hull_weight = 0;       // HullDamage(ship)
+  // C5: TEquipment.GetSlotCount per TShipSlotKind, from DefaultHullSlotCounts plus
+  // the hull series SlotBonuses (clamped).  Hull-type/owner bases and micro
+  // modules are not modelled yet.
+  std::array<int, 11> slot_counts{};  // ssk fuel..unsupported
   std::int32_t landing_target = -1;   // OrderLanding/OrderNone(ship[, ...])
   bool landing_absolute = false;
   // D39: the general TShip order fields the Order*/ShipOrder* bindings read and

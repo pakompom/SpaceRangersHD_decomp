@@ -5179,6 +5179,8 @@ void test_hull_series_scaling() {
   series.allowed_ship_types = 0x3FF;
   series.size_percent = 80;
   series.cost_percent = 150;
+  series.slot_bonuses[7] = -2;
+  series.slot_bonuses[2] = -1;
   series.probability_weight = 1;
   state.hull_series.series.push_back(series);
   const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
@@ -5198,6 +5200,10 @@ void test_hull_series_scaling() {
   if (ship != nullptr && ship->equipped_hull != 0) {
     check_equal(state.ItemObjectFor(ship->equipped_hull)->weight, 400,
                 "SizePercent scales the hull weight (500 * 0.8)");
+    check_equal(ship->slot_counts[7], 3, "the series weapon bonus lowers the slots");
+    check_equal(ship->slot_counts[2], 0,
+                "the radar slot clamps to its minimum");
+    check_equal(ship->slot_counts[0], 1, "the fuel slot keeps its default");
   }
 }
 

@@ -81,6 +81,7 @@
 | C2 (экипировка по размерам) | выполнено | `docs/c2-equipment-spawn-status.md`, `script_fun_tests`, Vita3K-прогон |
 | C3 (серии корпусов) | выполнено | `docs/c3-hull-series-status.md`, `hull_series_tests`, `script_fun_tests`, Vita3K-прогон |
 | C4 (масштаб серии корпуса) | выполнено | `docs/c4-hull-scaling-status.md`, `script_fun_tests`, Vita3K-прогон |
+| C5 (слоты корпуса) | выполнено | `docs/c5-hull-slots-status.md`, `hull_series_tests`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

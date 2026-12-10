@@ -374,6 +374,21 @@ std::uint32_t create_buy_ship(ScriptFunState& state, const PlanetInfo& planet,
             std::lround(hull_object->cost * definition.cost_percent / 100.0));
       }
     }
+    for (std::size_t kind = 0; kind < ship.slot_counts.size(); ++kind) {
+      const int base =
+          equipment.k_default_hull_slot_counts[kind];
+      int value = base;
+      if (hull_object->hull_series >= 0 &&
+          static_cast<std::size_t>(hull_object->hull_series) <
+              state.hull_series.series.size()) {
+        value += state.hull_series.series[static_cast<std::size_t>(
+                     hull_object->hull_series)]
+                     .slot_bonuses[kind];
+      }
+      const int minimum =
+          equipment.k_minimum_hull_slot_counts[kind];
+      ship.slot_counts[kind] = std::max(minimum, std::min(value, base));
+    }
   }
   const int fuel_size = static_cast<int>(
       std::lround(equipment.fuel_tanks_base_size *

@@ -124,6 +124,14 @@ std::optional<HullSeriesTable> load_hull_series(
     definition.allowed_owners = owner_mask(series.get_param_or("Race", ""));
     definition.allowed_ship_types =
         ship_type_mask(series.get_param_or("ShipType", ""));
+    definition.slot_bonuses[2] = int_param(series, "Radar", 0);
+    definition.slot_bonuses[3] = int_param(series, "Scaner", 0);
+    definition.slot_bonuses[4] = int_param(series, "Droid", 0);
+    definition.slot_bonuses[5] = int_param(series, "Hook", 0);
+    definition.slot_bonuses[6] = int_param(series, "Def", 0);
+    definition.slot_bonuses[7] = int_param(series, "Weapon", 0);
+    definition.slot_bonuses[8] = int_param(series, "Artefact", 0);
+    definition.slot_bonuses[9] = int_param(series, "Forsage", 0);
     definition.size_percent = int_param(series, "Size", 100);
     definition.cost_percent = int_param(series, "Cost", 100);
     definition.fragility_factor = int_param(series, "Fragility", 100) * 0.01;
