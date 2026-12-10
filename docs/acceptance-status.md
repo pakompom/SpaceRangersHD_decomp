@@ -59,6 +59,12 @@ Frame p50/p95 — 16 665/16 896 мкс. Наблюдаемый пик heap пр�
 в `docs/c2-performance-baseline.md`. На ПК прошли 39/39 тестов Release и ASan.
 Физическая Vita недоступна на момент проверки.
 
+Дополнительные прогоны Vita3K подтвердили 3600 кадров и выход по START.
+Стресс-тест 120×120 спрайтов выявил перестановку цветовых каналов текстуры.
+Исправление формата на `A8R8G8B8` прошло строгую сверку RGBA framebuffer-а
+и отдельный production-прогон 1200 кадров с verifier `PASS`.
+Подробности находятся в `docs/vita3k-slice-test.md`.
+
 - Источник: `ux0:data/srhd/srhd-slice.log` и `srhd-slice-perf.{txt,csv}` из профиля
   `local/vita-tools/vita3k-wsl/profile/`.
 - Проверка `port/cpp/tools/verify_vita_run.py --data-root ...` → `PASS`:

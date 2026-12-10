@@ -688,7 +688,8 @@ struct GxmRenderer::Impl {
     SceGxmTexture descriptor{};
     check("sceGxmTextureInitLinear",
           sceGxmTextureInitLinear(
-              &descriptor, block.base, SCE_GXM_TEXTURE_FORMAT_U8U8U8U8_BGRA,
+              // BGRA bytes form an A8R8G8B8 word on little-endian ARM.
+              &descriptor, block.base, SCE_GXM_TEXTURE_FORMAT_A8R8G8B8,
               image.width, image.height, 1));
     sceGxmTextureSetMinFilter(&descriptor, SCE_GXM_TEXTURE_FILTER_LINEAR);
     sceGxmTextureSetMagFilter(&descriptor, SCE_GXM_TEXTURE_FILTER_LINEAR);

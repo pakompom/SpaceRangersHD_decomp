@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 015 755 B | `cfc3b54d36997b549d6353b6d408f587100bf14d0a8f67778ae548cf0d9f5957` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 015 790 B | `669b10851925069445a0d3bd46ce16f0981a226c98dcd22f122e6934a38bda07` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
