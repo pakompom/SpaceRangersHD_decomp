@@ -78,6 +78,7 @@
 | T3 (OrderTakeOff/MakeShipEnterStar) | выполнено | `docs/t3-takeoff-enter-star-status.md`, `script_fun_tests`, Vita3K-прогон |
 | T4 (ShipCanJump/ShipFreeFlight) | выполнено | `docs/t4-can-jump-free-flight-status.md`, `script_fun_tests`, Vita3K-прогон |
 | C1 (конфиг оборудования `Items.*`) | выполнено | `docs/c1-equipment-config-status.md`, `equipment_config_tests`, Vita3K-прогон |
+| C2 (экипировка по размерам) | выполнено | `docs/c2-equipment-spawn-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

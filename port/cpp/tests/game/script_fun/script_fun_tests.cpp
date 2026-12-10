@@ -4799,6 +4799,10 @@ void test_ship_refit() {
 void test_buy_ship_builtins() {
   namespace economy = srhd::game::economy;
   ScriptFunState state;
+  state.equipment.hull_base_size = 500;
+  state.equipment.fuel_tanks_base_size = 40;
+  state.equipment.engine_jump[1] = 10;
+  state.equipment.engine_speed[1] = 7;
   const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
   const auto add_planet = [&state, star](std::uint32_t owner, int race,
                                          std::uint32_t seed) {
@@ -4839,6 +4843,12 @@ void test_buy_ship_builtins() {
   check_equal(state.PlanetFor(pirate_planet)->random_state, pirate_seed,
               "BuyPirate advances the planet RNG once");
   check_equal(state.pirate_clan_count, 1, "BuyPirate counts a clan pirate");
+  check(pirate_ship->equipped_hull != 0, "BuyPirate equips a hull");
+  check_equal(state.ItemObjectFor(pirate_ship->equipped_hull)->weight, 250,
+              "the pirate hull is HullBaseSize * 0.5");
+  check_equal(pirate_ship->fuel_capacity, 20, "the fuel tank is FuelBaseSize * 0.5");
+  check_equal(pirate_ship->jump_range, 10, "the engine level sets the jump range");
+  check_equal(pirate_ship->engine, 1, "the engine level is one");
 
   Program nil_pirate = make_program("h = BuyPirate(0);", state);
   declare(nil_pirate, {"h"});
@@ -4880,6 +4890,10 @@ void test_buy_ship_builtins() {
   check_equal(ta->money, transport_budget_expected,
               "BuyTransport uses the transport budget");
   check_equal(ta->owner, k_owner_human, "BuyTransport takes the owner race");
+  check_equal(state.ItemObjectFor(ta->equipped_hull)->weight, 500,
+              "a transport hull uses HullBaseSize * 1.0");
+  check_equal(state.ItemObjectFor(tb->equipped_hull)->weight, 350,
+              "a liner hull uses HullBaseSize * 0.7");
   check_equal(state.transport_count, 4u, "BuyTransport counts four ships");
   check_equal(state.PlanetFor(transport_planet)->home_transport_count, 4,
               "BuyTransport counts home transports");

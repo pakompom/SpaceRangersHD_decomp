@@ -315,7 +315,7 @@ int faction_control_percent(const ScriptFunState& state,
 std::uint32_t create_buy_ship(ScriptFunState& state, const PlanetInfo& planet,
                               std::uint32_t type_id, std::int32_t budget,
                               std::uint32_t owner, std::uint8_t pilot_race,
-                              const char16_t* name) {
+                              const char16_t* name, int hull_size_index) {
   const std::uint32_t handle = state.AddShip(name);
   ShipInfo& ship = state.ships.back();
   ship.type_id = type_id;
@@ -326,6 +326,44 @@ std::uint32_t create_buy_ship(ScriptFunState& state, const PlanetInfo& planet,
   ship.planet = static_cast<std::int32_t>(planet.handle);
   ship.home_planet = planet.handle;
   ship.creation_turn = state.current_turn;
+
+  // C2: a real hull/fuel/engine from the Items.* sizing table.  Hull series,
+  // prices and radar are deferred, so the hull is a plain kHull item sized by
+  // EquipmentSizeFactors at the requested index.
+  const srhd::game::config::EquipmentConfig& equipment = state.equipment;
+  const double factor =
+      hull_size_index >= 0 && hull_size_index < 5
+          ? equipment.k_size_factors[static_cast<std::size_t>(hull_size_index)]
+          : 1.0;
+  const int hull_size =
+      static_cast<int>(std::lround(equipment.hull_base_size * factor));
+  if (hull_size > 0) {
+    const std::uint32_t hull =
+        state.AddItemObject(ScriptItemClass::kHull, 42, u"Hull");
+    ScriptItemObject* hull_object = state.ItemObjectFor(hull);
+    if (hull_object != nullptr) {
+      hull_object->weight = hull_size;
+      hull_object->hull_points = hull_size;
+    }
+    ship.inventory.insert(ship.inventory.begin(), hull);
+    ship.equipped_hull = hull;
+    ship.hull_weight = hull_size;
+    ship.hull_points = hull_size;
+  }
+  const int fuel_size = static_cast<int>(
+      std::lround(equipment.fuel_tanks_base_size *
+                  equipment.k_size_factors[4]));
+  if (fuel_size > 0) {
+    ship.fuel = fuel_size;
+    ship.fuel_capacity = fuel_size;
+  }
+  ship.engine = 1;
+  if (equipment.engine_jump[1] > 0) {
+    ship.jump_range = equipment.engine_jump[1];
+  }
+  if (equipment.engine_speed[1] > 0) {
+    ship.speed = equipment.engine_speed[1];
+  }
   return handle;
 }
 
@@ -2807,7 +2845,7 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
         planet->owner == k_owner_pirate ? k_owner_pirate : pilot_race;
     const std::uint32_t handle = create_buy_ship(
         state, *planet, k_ship_type_pirate, budget, owner, pilot_race,
-        u"Pirate");
+        u"Pirate", 4);
     ShipInfo& ship = state.ships.back();
     ship.pirate_type = 0;
     if (const ShipInfo* player = state.ShipFor(state.player_ship)) {
@@ -2851,7 +2889,7 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     const std::uint8_t pilot_race = static_cast<std::uint8_t>(planet->race);
     const std::uint32_t handle = create_buy_ship(
         state, *planet, k_ship_type_transport, budget, pilot_race, pilot_race,
-        u"Transport");
+        u"Transport", 2 + transport_type);
     state.ships.back().transport_type = transport_type;
     ++state.transport_count;
     ++planet->home_transport_count;
@@ -2878,7 +2916,7 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     if (pirate) {
       const std::uint32_t handle = create_buy_ship(
           state, *planet, k_ship_type_pirate, budget.budget, k_owner_pirate,
-          pilot_race, u"PirateWarrior");
+          pilot_race, u"PirateWarrior", 4);
       ShipInfo& ship = state.ships.back();
       ship.pirate_type = budget.pirate_kind;
       ++state.pirate_clan_count;
@@ -2887,7 +2925,7 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
     const std::uint32_t handle = create_buy_ship(
         state, *planet, k_ship_type_warrior, budget.budget, pilot_race,
-        pilot_race, u"Warrior");
+        pilot_race, u"Warrior", 4);
     state.ships.back().warrior_type = k_warrior_type_regular;
     av[0] = Value::from_dword(handle);
   });
@@ -2912,7 +2950,7 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     const std::uint8_t pilot_race = static_cast<std::uint8_t>(planet->race);
     const std::uint32_t handle = create_buy_ship(
         state, *planet, static_cast<std::uint32_t>(k_ship_type_ranger), budget,
-        pilot_race, pilot_race, u"Ranger");
+        pilot_race, pilot_race, u"Ranger", 4);
     ShipInfo& ship = state.ships.back();
     const int career_roll =
         next_random_int_range(0, 100, planet->random_state);

@@ -646,6 +646,9 @@ int main() {
   {
     srhd::game::script_fun::ScriptFunState buy_state;
     const std::uint32_t buy_star = buy_state.AddStar(u"BuyStar", 10, 20);
+    if (equipment_config.has_value()) {
+      buy_state.equipment = *equipment_config;
+    }
     const std::uint32_t buy_planet = buy_state.AddPlanet(u"BuyPlanet");
     srhd::game::script_fun::PlanetInfo* buy_planet_info =
         buy_state.PlanetFor(buy_planet);
@@ -671,6 +674,14 @@ int main() {
         buy_state.ShipFor(buy.variable("tr").as_dword());
     const srhd::game::script_fun::ShipInfo* buy_warrior =
         buy_state.ShipFor(buy.variable("wa").as_dword());
+    const int spawned_hull =
+        buy_transport != nullptr && buy_transport->equipped_hull != 0
+            ? buy_state.ItemObjectFor(buy_transport->equipped_hull)->weight
+            : 0;
+    log_printf("equipment spawn: hull %d fuel %d engine %d jump %d", spawned_hull,
+               buy_transport != nullptr ? buy_transport->fuel_capacity : 0,
+               buy_transport != nullptr ? buy_transport->engine : 0,
+               buy_transport != nullptr ? buy_transport->jump_range : 0);
     log_printf("buy ships: pirate type %u ptype %d transport type %u ttype %d "
                "warrior type %u wtype %d",
                buy_pirate != nullptr ? buy_pirate->type_id : 0u,
