@@ -721,6 +721,11 @@ class ScriptFunState {
   // talk engine, so they stay 0 unless a host sets them.
   std::uint32_t talk_ship = 0;     // TalkShip, handle, 0 = nil
   std::int32_t talk_type = 0;      // TalkType
+  // D47: Month.NN localization for GameDateTxtByTurn, English by default (the
+  // shipped CFG/Eng data).  A host may override it from the Lang.dat Month block.
+  std::array<std::u16string, 12> month_names{
+      u"January", u"February", u"March",     u"April",   u"May",      u"June",
+      u"July",    u"August",   u"September", u"October", u"November", u"December"};
 
   // D19 tabular tables.  The port ships no localization or difficulty data, so
   // goods_market carries the eight GoodsMarket rows of source/game/aConst.pas

@@ -1285,6 +1285,18 @@ int main() {
                talk.variable("ts").as_dword() == ally ? 1 : 0);
   }
 
+  // D47: GameDateTxtByTurn formats the game calendar.
+  log_message("running game date");
+  {
+    srhd::game::script_fun::ScriptFunState date_state;
+    const auto date_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(date_state);
+    srhd::script::Program dates("d = GameDateTxtByTurn(1000);\n", date_builtins);
+    dates.variables()["d"] = srhd::script::Value{};
+    dates.run();
+    log_printf("game date: %s", dates.variable("d").as_string().c_str());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

@@ -794,6 +794,42 @@ void truce_with_ship(ScriptFunState& state, std::uint32_t self_handle,
   }
 }
 
+// The Delphi TDateTime serial of 1970-01-01 (the epoch civil_from_days expects).
+constexpr long k_unix_epoch_serial = 25569;
+
+// Howard Hinnant's civil_from_days: days since 1970-01-01 to a calendar date.
+void civil_from_days(long z, long& year, int& month, int& day) noexcept {
+  z += 719468;
+  const long era = (z >= 0 ? z : z - 146096) / 146097;
+  const unsigned doe = static_cast<unsigned>(z - era * 146097);
+  const unsigned yoe =
+      (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+  year = static_cast<long>(yoe) + era * 400;
+  const unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  const unsigned mp = (5 * doy + 2) / 153;
+  day = static_cast<int>(doy - (153 * mp + 2) / 5 + 1);
+  month = static_cast<int>(mp < 10 ? mp + 3 : mp - 9);
+  if (month <= 2) {
+    ++year;
+  }
+}
+
+// FormatGameTurnDate (aGalaxy.pas:5873): the day, the Month.NN name and the year
+// of GameTurnToDateTime(Turn - 300) = Turn + 511041.5.
+std::string format_game_turn_date(const ScriptFunState& state, int turn) {
+  const long serial = static_cast<long>(turn) + 511041;
+  long year = 0;
+  int month = 0;
+  int day = 0;
+  civil_from_days(serial - k_unix_epoch_serial, year, month, day);
+  std::string result = std::to_string(day);
+  result += ' ';
+  result += ToUtf8(state.month_names[static_cast<std::size_t>(month - 1)]);
+  result += ' ';
+  result += std::to_string(year);
+  return result;
+}
+
 void refresh_goods_prices(PlanetGoodsSlot& goods, float price_state) {
   goods.price_state = price_state;
   goods.purchase_price = delphi_round(price_state);
@@ -4501,6 +4537,13 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     if (!want_index) {
       av[0] = Value::from_int(found + 1);
     }
+  });
+
+  // D47 SF_GameDateTxtByTurn(turn): FormatGameTurnDate, exactly one argument.
+  registry.add("GameDateTxtByTurn", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "GameDateTxtByTurn");
+    record_call(state, "GameDateTxtByTurn");
+    av[0] = Value::from_string(format_game_turn_date(state, arg_int(av[1])));
   });
 
   // SF_HullDamage: 100 - Round(HullPoints / Weight * 100); Delphi Round is

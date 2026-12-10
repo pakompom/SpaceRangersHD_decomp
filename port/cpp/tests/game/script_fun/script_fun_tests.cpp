@@ -4220,6 +4220,28 @@ void test_talk_wealth_partners() {
   check_equal(program.variable("p0").as_dword(), ally, "ShipPartners(0) is the ally");
 }
 
+// D47 GameDateTxtByTurn over the GameTurnToDateTime epoch.
+void test_game_date() {
+  ScriptFunState state;
+  make_state(state);
+  Program program = make_program(
+      "d0 = GameDateTxtByTurn(0);\n"
+      "d1000 = GameDateTxtByTurn(1000);\n"
+      "d1500 = GameDateTxtByTurn(1500);\n"
+      "d4000 = GameDateTxtByTurn(4000);\n",
+      state);
+  declare(program, {"d0", "d1000", "d1500", "d4000"});
+  program.run();
+  check_text(program.variable("d0").as_string(), "6 March 3299",
+             "turn 0 is 6 March 3299");
+  check_text(program.variable("d1000").as_string(), "1 December 3301",
+             "turn 1000 is 1 December 3301");
+  check_text(program.variable("d1500").as_string(), "15 April 3303",
+             "turn 1500 is 15 April 3303");
+  check_text(program.variable("d4000").as_string(), "17 February 3310",
+             "turn 4000 is 17 February 3310");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4530,6 +4552,7 @@ int main() {
   test_constellations();
   test_truce();
   test_talk_wealth_partners();
+  test_game_date();
   test_array_builtins();
 
   if (failures != 0) {
