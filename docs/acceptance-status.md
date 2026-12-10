@@ -89,6 +89,7 @@
 | C8c (ремонт-робот/крюк/деф) | выполнено | `docs/c8c-shop-extra-status.md`, `economy_tests`, `script_fun_tests`, Vita3K-прогон |
 | C8d (оружие) | выполнено | `docs/c8d-weapons-status.md`, `economy_tests`, `script_fun_tests`, Vita3K-прогон |
 | C8e (замена/перепродажа) | выполнено (упрощённо) | `docs/c8e-buy-value-status.md`, `script_fun_tests`, Vita3K-прогон |
+| C8f (оценка по статам) | выполнено (упрощённо) | `docs/c8f-effectiveness-status.md`, `script_fun_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

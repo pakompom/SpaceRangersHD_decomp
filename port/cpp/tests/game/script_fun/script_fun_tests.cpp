@@ -5354,6 +5354,37 @@ void test_buy_replacement() {
   check(replaced != nullptr && replaced->cost == 1000 && replaced->assigned_slot == 1,
         "the new engine is equipped");
   check(state.ItemObjectFor(owned)->freed, "the old engine is freed");
+  // A cheaper offer with a stronger stat still replaces the current item.
+  ScriptFunState stat_state;
+  const std::uint32_t star2 = stat_state.AddStar(u"Sol", 10, 20);
+  const std::uint32_t planet2 = stat_state.AddPlanet(u"Shop");
+  PlanetInfo* info2 = stat_state.PlanetFor(planet2);
+  info2->star = static_cast<std::int32_t>(star2);
+  info2->owner = k_owner_human;
+  info2->race = 2;
+  const std::uint32_t better =
+      stat_state.AddItemObject(ScriptItemClass::kEquipment, k_item_type_engine);
+  stat_state.ItemObjectFor(better)->weight = 80;
+  stat_state.ItemObjectFor(better)->cost = 500;
+  stat_state.ItemObjectFor(better)->engine_speed = 300;
+  info2->equipment_shop.push_back(better);
+  const std::uint32_t stat_ship_handle = stat_state.AddShip(u"Upgrader2");
+  ShipInfo* stat_ship = stat_state.ShipFor(stat_ship_handle);
+  stat_ship->money = 100;
+  const std::uint32_t slower =
+      stat_state.AddItemObject(ScriptItemClass::kEquipment, k_item_type_engine);
+  stat_state.ItemObjectFor(slower)->weight = 80;
+  stat_state.ItemObjectFor(slower)->cost = 1000;
+  stat_state.ItemObjectFor(slower)->engine_speed = 200;
+  stat_state.ItemObjectFor(slower)->equipped_flag = true;
+  stat_state.ItemObjectFor(slower)->assigned_slot = 1;
+  stat_ship->inventory.push_back(slower);
+  const int stat_bought = stat_state.buy_equipment_at_planet(*stat_ship, *info2);
+  check_equal(stat_bought, 1, "a stronger stat replaces a dearer item");
+  check_equal(stat_ship->money, 100,
+              "the stronger-but-cheaper engine leaves money unchanged");
+  check_equal(stat_state.ItemObjectFor(stat_ship->inventory[0])->engine_speed,
+              300, "the stronger engine is equipped");
 }
 
 int main() {

@@ -849,6 +849,57 @@ std::vector<StarDistanceEntry> star_distances(const ScriptFunState& state,
 // offset); a physical item or the item a TScriptItem wraps reads its own stored
 // position.  A place handle is not a TObject in the port, so it answers nullopt,
 // which is the 0 answer the mission scripts would see.
+// C8f: a stat-aware stand-in for CalculateItemEffectiveness.  It prefers the
+// item's primary stat and falls back to Cost / max(1, Weight) when the stat is
+// not populated, matching the simple half of the original.
+int item_effectiveness(const ScriptItemObject& item) {
+  if (item.item_type >= static_cast<std::uint32_t>(
+                           srhd::game::config::k_weapon_info_first_item_type) &&
+      item.item_type < static_cast<std::uint32_t>(
+                           srhd::game::config::k_weapon_info_first_item_type) +
+                           srhd::game::config::k_weapon_info_count) {
+    if (item.max_damage > 0 || item.weapon_range > 0) {
+      return item.max_damage + item.weapon_range;
+    }
+  } else {
+    switch (static_cast<std::int32_t>(item.item_type)) {
+      case k_item_type_hull:
+        if (item.weight > 0) return item.weight + item.armor * 10;
+        break;
+      case k_item_type_fuel_tanks:
+        if (item.capacity > 0) return item.capacity;
+        break;
+      case k_item_type_engine:
+        if (item.engine_speed > 0 || item.jump_range > 0) {
+          return item.engine_speed + item.jump_range;
+        }
+        break;
+      case k_item_type_radar:
+        if (item.radar_range > 0) return item.radar_range;
+        break;
+      case k_item_type_scaner:
+        if (item.scan_power > 0) return item.scan_power;
+        break;
+      case k_item_type_repair_robot:
+        if (item.repair_points > 0) return item.repair_points;
+        break;
+      case k_item_type_cargo_hook:
+        if (item.pickup_power > 0 || item.hook_range > 0) {
+          return item.pickup_power + item.hook_range;
+        }
+        break;
+      case k_item_type_def_generator:
+        if (item.damage_factor != 0.0) {
+          return static_cast<int>(std::lround((1.0 - item.damage_factor) * 1000.0));
+        }
+        break;
+      default:
+        break;
+    }
+  }
+  return item.cost / std::max(1, item.weight);
+}
+
 std::optional<space::PointF> object_position(const ScriptFunState& state,
                                              std::uint32_t handle) {
   if (handle == 0) {
@@ -2755,6 +2806,14 @@ void ScriptFunState::generate_equipment_shop(PlanetInfo& planet) {
           item->cost = srhd::game::economy::hull_generated_cost(
               weight, level, equipment.k_default_hull_slot_counts);
         } else {
+          if (kind.item_type == k_item_type_fuel_tanks) {
+            item->capacity = equipment.fuel_capacity[static_cast<std::size_t>(level)];
+          } else if (kind.item_type == k_item_type_engine) {
+            item->engine_speed =
+                equipment.engine_speed[static_cast<std::size_t>(level)];
+            item->jump_range =
+                equipment.engine_jump[static_cast<std::size_t>(level)];
+          }
           const int owner_index = static_cast<int>(planet.owner);
           if (kind.item_type == k_item_type_fuel_tanks) {
             item->cost = srhd::game::economy::fuel_tanks_generated_cost(
@@ -2864,12 +2923,16 @@ int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
   for (int slot = 0; slot <= 6; ++slot) {
     std::size_t best_index = planet.equipment_shop.size();
     int best_cost = -1;
+    int best_effectiveness = -1;
     for (std::size_t i = 0; i < planet.equipment_shop.size(); ++i) {
       const ScriptItemObject* item = ItemObjectFor(planet.equipment_shop[i]);
       if (item == nullptr || slot_for(*item) != slot) {
         continue;
       }
-      if (item->cost > best_cost) {
+      const int effectiveness = item_effectiveness(*item);
+      if (effectiveness > best_effectiveness ||
+          (effectiveness == best_effectiveness && item->cost > best_cost)) {
+        best_effectiveness = effectiveness;
         best_cost = item->cost;
         best_index = i;
       }
@@ -2900,7 +2963,9 @@ int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
       continue;
     }
     const int resale = std::max(1, current->cost / 2);
-    if (best_cost <= current->cost || ship.money + resale < best_cost) {
+    const int current_effectiveness = item_effectiveness(*current);
+    if (best_effectiveness <= current_effectiveness ||
+        ship.money + resale < best_cost) {
       continue;
     }
     ship.money += resale - best_cost;

@@ -412,7 +412,9 @@ C8c (ремонт-робот/крюк/деф) —
 C8d (оружие) —
 [`docs/c8d-weapons-status.md`](c8d-weapons-status.md),
 C8e (замена/перепродажа) —
-[`docs/c8e-buy-value-status.md`](c8e-buy-value-status.md):
+[`docs/c8e-buy-value-status.md`](c8e-buy-value-status.md),
+C8f (оценка по статам) —
+[`docs/c8f-effectiveness-status.md`](c8f-effectiveness-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
