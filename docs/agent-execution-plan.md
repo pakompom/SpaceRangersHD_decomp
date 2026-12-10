@@ -323,7 +323,10 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 `NoJump`, `HullType`, `ShipPilotRace`) —
 [`docs/d35-galaxy-queries-status.md`](d35-galaxy-queries-status.md),
 космическая геометрия (`Dist`, `Angle`, `Dist2Star`) —
-[`docs/d36-space-geometry-status.md`](d36-space-geometry-status.md):
+[`docs/d36-space-geometry-status.md`](d36-space-geometry-status.md),
+ранги, пиратский статус и тюрьма (`ShipRank`, `ShipPirateRankPoints`,
+`PirateType`, `ShipJoinsClan`, `ShipInPrison`, `PirateWin`, …) —
+[`docs/d37-pirate-ranks-status.md`](d37-pirate-ranks-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

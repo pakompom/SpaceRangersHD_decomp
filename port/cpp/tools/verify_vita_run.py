@@ -76,6 +76,11 @@ QUERY_SUMMARY = (
 # D36 gave the slice the space-geometry bindings.
 DISTANCE_MARKER = "running space distances"
 DISTANCE_SUMMARY = "space distances: ship 50 planet 100 stars 2500"
+# D37 gave the slice the rank/pirate/prisoner status.
+RANK_MARKER = "running rank and pirate status"
+RANK_SUMMARY = (
+    "rank pirate: rank 0 next 100 ptype 2 onside 1 clan 1 prison 0 win 3"
+)
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -115,6 +120,8 @@ EXPECTED_HEAD = [
     QUERY_SUMMARY,
     DISTANCE_MARKER,
     DISTANCE_SUMMARY,
+    RANK_MARKER,
+    RANK_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

@@ -3125,7 +3125,7 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     record_call(state, "ShipInPirateClan");
     const std::uint32_t handle = arg_dword(av[1]);
     if (handle == state.player_ship) {
-      av[0] = Value::from_dword(state.pirate_clan_real);
+      av[0] = Value::from_dword(state.pirate_clan_real ? 1u : 0u);
       return;
     }
     const ShipInfo* ship = resolve_ship(state, av[1]);
@@ -3346,6 +3346,145 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
                         static_cast<float>(first->y)},
           space::PointF{static_cast<float>(second->x),
                         static_cast<float>(second->y)}));
+    }
+  });
+
+  // D37 pirate and rank bindings.  These read and write the TNormalShip rank and
+  // pirate-rank fields, TPirate.PirateType, the pirate owner flag, the prison
+  // term and the galaxy PirateWinType.  ShipJoinsClan is the one that moves the
+  // pirate/clan counters and sets the player's PirateClanReal flag.
+
+  // SF_PirateType(ship): TPirate.PirateType, or 0 for a ship that is not a pirate.
+  registry.add("PirateType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PirateType");
+    record_call(state, "PirateType");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship != nullptr && ship->type_id == k_ship_type_pirate) {
+      av[0] = Value::from_int(ship->pirate_type);
+    }
+  });
+
+  // SF_ShipPirateRankPoints(ship[, points]): TNormalShip.PirateRankPoints.
+  registry.add("ShipPirateRankPoints", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipPirateRankPoints");
+    record_call(state, "ShipPirateRankPoints");
+    ShipInfo& ship = require_ship(state, av[1], "ShipPirateRankPoints");
+    av[0] = Value::from_dword(ship.pirate_rank_points);
+    if (argument_count(av) > 1) {
+      ship.pirate_rank_points = arg_dword(av[2]);
+    }
+  });
+
+  // SF_ShipNextPirateRankPoints(ship): PirateRankPointThresholds[PirateRank].
+  registry.add("ShipNextPirateRankPoints", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipNextPirateRankPoints");
+    record_call(state, "ShipNextPirateRankPoints");
+    ShipInfo& ship = require_ship(state, av[1], "ShipNextPirateRankPoints");
+    int rank = ship.pirate_rank;
+    if (rank < 0 || rank > 7) {
+      rank = 7;
+    }
+    av[0] = Value::from_int(
+        k_pirate_rank_thresholds[static_cast<std::size_t>(rank)]);
+  });
+
+  // SF_ShipRank(ship): TNormalShip.Rank, exactly one argument.
+  registry.add("ShipRank", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipRank");
+    record_call(state, "ShipRank");
+    ShipInfo& ship = require_ship(state, av[1], "ShipRank");
+    av[0] = Value::from_int(ship.rank);
+  });
+
+  // SF_ShipRankPoints(ship[, points]): TNormalShip.RankPoints.
+  registry.add("ShipRankPoints", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipRankPoints");
+    record_call(state, "ShipRankPoints");
+    ShipInfo& ship = require_ship(state, av[1], "ShipRankPoints");
+    av[0] = Value::from_int(ship.rank_points);
+    if (argument_count(av) > 1) {
+      ship.rank_points = arg_int(av[2]);
+    }
+  });
+
+  // SF_ShipNextRankPoints(ship): CoalitionRankPointThresholds[Rank].
+  registry.add("ShipNextRankPoints", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipNextRankPoints");
+    record_call(state, "ShipNextRankPoints");
+    ShipInfo& ship = require_ship(state, av[1], "ShipNextRankPoints");
+    int rank = ship.rank;
+    if (rank < 0 || rank > 7) {
+      rank = 7;
+    }
+    av[0] = Value::from_int(
+        k_coalition_rank_thresholds[static_cast<std::size_t>(rank)]);
+  });
+
+  // SF_ShipOnSidePirateClan(ship): OwnerId = oiPirate.
+  registry.add("ShipOnSidePirateClan", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipOnSidePirateClan");
+    record_call(state, "ShipOnSidePirateClan");
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_dword(
+        ship != nullptr && ship->owner == k_owner_pirate ? 1u : 0u);
+  });
+
+  // SF_ShipJoinsClan(ship): a pirate ship that is not owned by the clan moves
+  // from the pirate count to the clan count; the ship turns pirate-owned, and the
+  // player also sets PirateClanReal.
+  registry.add("ShipJoinsClan", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipJoinsClan");
+    record_call(state, "ShipJoinsClan");
+    const std::uint32_t handle = arg_dword(av[1]);
+    ShipInfo& ship = require_ship(state, av[1], "ShipJoinsClan");
+    if (ship.type_id == k_ship_type_pirate && ship.owner != k_owner_pirate) {
+      ++state.pirate_clan_count;
+      --state.pirate_count;
+    }
+    ship.owner = k_owner_pirate;
+    if (handle == state.player_ship) {
+      state.pirate_clan_real = true;
+    }
+  });
+
+  // SF_ShipInPrison(ship[, term]): the player's InPrison flag, or a Ranger/Pirate
+  // ship's PrisonTermRemaining while it sits on a planet.
+  registry.add("ShipInPrison", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipInPrison");
+    record_call(state, "ShipInPrison");
+    av[0] = Value::from_int(0);
+    const std::uint32_t handle = arg_dword(av[1]);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr || ship->planet < 0) {
+      return;
+    }
+    if (handle == state.player_ship) {
+      if (state.in_prison) {
+        av[0] = Value::from_int(1);
+      }
+      return;
+    }
+    if (ship->type_id == static_cast<std::uint32_t>(k_ship_type_ranger) ||
+        ship->type_id == k_ship_type_pirate) {
+      av[0] = Value::from_int(ship->prison_term_remaining);
+      if (argument_count(av) > 1) {
+        ship->prison_term_remaining = arg_int(av[2]);
+      }
+    }
+  });
+
+  // SF_PirateWin([type]): Galaxy.PirateWinType; writing a type in 1..5 also
+  // stamps PirateWinTurn with the current turn.
+  registry.add("PirateWin", [&state](BuiltinArgumentList& av) {
+    record_call(state, "PirateWin");
+    av[0] = Value::from_int(state.pirate_win_type);
+    if (argument_count(av) > 0) {
+      const int kind = arg_int(av[1]);
+      if (kind >= 1 && kind <= 5) {
+        state.pirate_win_turn = state.current_turn;
+        state.pirate_win_type = kind;
+      }
     }
   });
 

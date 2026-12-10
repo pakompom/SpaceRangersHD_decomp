@@ -28,6 +28,7 @@ using srhd::game::script_fun::GalaxyEventEntry;
 using srhd::game::script_fun::k_hull_type_special;
 using srhd::game::script_fun::k_item_type_hull;
 using srhd::game::script_fun::k_owner_pirate;
+using srhd::game::script_fun::k_ship_type_pirate;
 using srhd::game::script_fun::k_star_faction_dominators;
 using srhd::game::script_fun::PlanetGoodsSlot;
 using srhd::game::script_fun::ScriptFunState;
@@ -3783,6 +3784,69 @@ void test_space_distances() {
               "Dist with a nil object answers 0");
 }
 
+// D37 rank, pirate and prisoner status.
+void test_rank_and_pirate_status() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  const std::uint32_t pirate = state.AddShip(u"Raider");
+  ShipInfo* raider = state.ShipFor(pirate);
+  raider->type_id = k_ship_type_pirate;
+  raider->owner = k_owner_pirate;
+  raider->pirate_type = 2;
+  raider->planet = 1;
+
+  Program program = make_program(
+      "clan0 = ShipInPirateClan(pl);\n"
+      "ShipJoinsClan(pl);\n"
+      "clan1 = ShipInPirateClan(pl);\n"
+      "rk = ShipRank(pl);\n"
+      "ShipRankPoints(pl, 300);\n"
+      "rp = ShipRankPoints(pl);\n"
+      "nrp = ShipNextRankPoints(pl);\n"
+      "prp = ShipPirateRankPoints(px);\n"
+      "ShipPirateRankPoints(px, 250);\n"
+      "prp2 = ShipPirateRankPoints(px);\n"
+      "nprp = ShipNextPirateRankPoints(px);\n"
+      "pt = PirateType(px);\n"
+      "onside = ShipOnSidePirateClan(px);\n"
+      "term = ShipInPrison(px);\n"
+      "ShipInPrison(px, 5);\n"
+      "term2 = ShipInPrison(px);\n"
+      "pw0 = PirateWin();\n"
+      "PirateWin(3);\n"
+      "pw1 = PirateWin();\n",
+      state);
+  declare(program, {"clan0", "clan1", "rk", "rp", "nrp", "prp", "prp2",
+                    "nprp", "pt", "onside", "term", "term2", "pw0", "pw1"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.variables()["px"] = Value::from_dword(pirate);
+  program.run();
+
+  check_equal(program.variable("clan0").as_dword(), 0,
+              "the player starts outside a pirate clan");
+  check_equal(program.variable("clan1").as_dword(), 1,
+              "ShipJoinsClan sets the player's PirateClanReal");
+  check_equal(program.variable("rk").as_int(), 0, "ShipRank reads the rank");
+  check_equal(program.variable("rp").as_int(), 300, "ShipRankPoints round-trips");
+  check_equal(program.variable("nrp").as_int(), 100,
+              "ShipNextRankPoints at rank 0 is 100");
+  check_equal(program.variable("prp").as_dword(), 0u,
+              "ShipPirateRankPoints starts at 0");
+  check_equal(program.variable("prp2").as_dword(), 250u,
+              "ShipPirateRankPoints round-trips");
+  check_equal(program.variable("nprp").as_int(), 100,
+              "ShipNextPirateRankPoints at rank 0 is 100");
+  check_equal(program.variable("pt").as_int(), 2, "PirateType reads PirateType");
+  check_equal(program.variable("onside").as_dword(), 1u,
+              "ShipOnSidePirateClan sees the pirate owner");
+  check_equal(program.variable("term").as_int(), 0,
+              "ShipInPrison starts at 0");
+  check_equal(program.variable("term2").as_int(), 5,
+              "ShipInPrison writes the prison term");
+  check_equal(program.variable("pw0").as_int(), 0, "PirateWin starts at 0");
+  check_equal(program.variable("pw1").as_int(), 3, "PirateWin writes the type");
+}
+
 void test_array_builtins() {
   ScriptFunState state;
   make_state(state);
@@ -4084,6 +4148,7 @@ int main() {
   test_pirate_status_and_tags();
   test_galaxy_planet_queries();
   test_space_distances();
+  test_rank_and_pirate_status();
   test_array_builtins();
 
   if (failures != 0) {

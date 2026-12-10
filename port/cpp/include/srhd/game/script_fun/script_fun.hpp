@@ -236,6 +236,17 @@ inline constexpr std::int32_t k_star_faction_pirates = 2;     // sfPirates
 // ShipTypeNames table of source/game/aConst.pas:396.
 inline constexpr std::uint32_t k_ship_type_pirate = 3;  // stPirate
 
+// D37: the ship types ShipInPrison branches on.
+inline constexpr std::int32_t k_ship_type_ranger = 1;  // stRanger
+
+// CoalitionRankPointThresholds and PirateRankPointThresholds of
+// source/game/aConst.pas:1076, the point totals ShipNextRankPoints and
+// ShipNextPirateRankPoints look up by rank; index 7 is the maximum rank's zero.
+inline constexpr std::array<std::int32_t, 8> k_coalition_rank_thresholds = {
+    100, 250, 450, 700, 1000, 1500, 2000, 0};
+inline constexpr std::array<std::int32_t, 8> k_pirate_rank_thresholds = {
+    100, 250, 450, 700, 1000, 1500, 3000, 0};
+
 // PlanetOwnerMasks of source/game/aConst.pas:867.  TOwnerMask is a Delphi
 // `set of 0..7`, so the test TPlanet.UpdateOwnerFlags applies is membership
 // rather than a bitwise and: the Coalition mask $1F covers bits 0..4, i.e.
@@ -398,6 +409,12 @@ struct ShipInfo {
   std::int32_t partnership_days = 0;  // Ship.PartnershipDaysRemaining
   std::int32_t pirate_rank = 0;     // TNormalShip.PirateRank
   std::vector<std::int32_t> ranger_relations;  // per ranger, 0 = neutral
+  // D37: the rank, pirate-rank and prisoner fields the pirate/rank bindings read.
+  std::int32_t rank = 0;                 // TNormalShip.Rank
+  std::int32_t rank_points = 0;          // TNormalShip.RankPoints
+  std::uint32_t pirate_rank_points = 0;  // TNormalShip.PirateRankPoints
+  std::int32_t pirate_type = 0;          // TPirate.PirateType
+  std::int32_t prison_term_remaining = 0; // TRanger/TPirate.PrisonTermRemaining
   bool no_drop = false;             // Ship.NoDrop
   bool no_scan = false;             // Ship.NoScan
   bool no_talk = false;             // Ship.NoTalk
@@ -691,11 +708,15 @@ class ScriptFunState {
   std::int32_t pirate_clan_count = 0;
   std::int32_t pirate_count = 0;
 
-  // D34: TPlayer.PirateClanReal, the pirate clan the player belongs to (0 = none
-  // beyond the ordinary pirate owner).  ShipInPirateClan reads it for the player
-  // ship; nothing in the port sets it yet, so it answers oiMaloc's 0 until a clan
-  // binding writes it.
-  std::uint32_t pirate_clan_real = 0;
+  // D34/D37: TPlayer.PirateClanReal, a Boolean that says whether the player
+  // belongs to a pirate clan.  ShipInPirateClan reads it for the player ship and
+  // ShipJoinsClan sets it; it starts false.
+  bool pirate_clan_real = false;
+  // D37: TPlayer.InPrison and TGalaxy.PirateWinType/PirateWinTurn, which
+  // ShipInPrison and PirateWin read and write.
+  bool in_prison = false;
+  std::int32_t pirate_win_type = 0;
+  std::int32_t pirate_win_turn = 0;
 
   // D21 mission flags.  The Blazer/Keller/Terron sequences are driven by the
   // turn each SF_* stamps, exactly like the Galaxy fields of the original;

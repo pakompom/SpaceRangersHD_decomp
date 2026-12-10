@@ -974,6 +974,47 @@ int main() {
                static_cast<int>(dists.variable("dsq").as_float()));
   }
 
+  // D37: rank, pirate and prisoner status.
+  log_message("running rank and pirate status");
+  {
+    srhd::game::script_fun::ScriptFunState rank_state;
+    const std::uint32_t player = rank_state.AddShip(u"SliceRankPlayer");
+    rank_state.player_ship = player;
+    const std::uint32_t raider = rank_state.AddShip(u"SliceRaider");
+    auto* raider_info = rank_state.ShipFor(raider);
+    raider_info->type_id = srhd::game::script_fun::k_ship_type_pirate;
+    raider_info->owner = srhd::game::script_fun::k_owner_pirate;
+    raider_info->pirate_type = 2;
+    raider_info->planet = 1;
+    const auto rank_builtins =
+        srhd::game::script_fun::make_script_fun_builtins(rank_state);
+    srhd::script::Program ranks(
+        "rk = ShipRank(pl);\n"
+        "nrp = ShipNextRankPoints(pl);\n"
+        "pt = PirateType(px);\n"
+        "onside = ShipOnSidePirateClan(px);\n"
+        "ShipJoinsClan(pl);\n"
+        "clan = ShipInPirateClan(pl);\n"
+        "term = ShipInPrison(px);\n"
+        "PirateWin(3);\n"
+        "win = PirateWin();\n",
+        rank_builtins);
+    for (const char* name :
+         {"rk", "nrp", "pt", "onside", "clan", "term", "win", "pl", "px"}) {
+      ranks.variables()[name] = srhd::script::Value{};
+    }
+    ranks.variables()["pl"] = srhd::script::Value::from_dword(player);
+    ranks.variables()["px"] = srhd::script::Value::from_dword(raider);
+    ranks.run();
+    log_printf("rank pirate: rank %d next %d ptype %d onside %d clan %d prison %d win %d",
+               ranks.variable("rk").as_int(), ranks.variable("nrp").as_int(),
+               ranks.variable("pt").as_int(),
+               ranks.variable("onside").as_dword(),
+               ranks.variable("clan").as_dword(),
+               ranks.variable("term").as_int(),
+               ranks.variable("win").as_int());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;
