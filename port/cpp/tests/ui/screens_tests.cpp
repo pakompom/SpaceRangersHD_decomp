@@ -33,6 +33,10 @@ void run() {
   check(step_selection(2, 1, 3) == 0, "selection wraps forward");
   check(step_selection(0, -1, 3) == 2, "selection wraps backward");
   check(step_selection(5, 2, 0) == 0, "an empty list selects zero");
+  using srhd::ui::scroll_offset;
+  check(scroll_offset(0, 20, 8) == 0, "a selection inside the window does not scroll");
+  check(scroll_offset(10, 20, 8) == 3, "the window follows the selection");
+  check(scroll_offset(19, 20, 8) == 12, "the window stops at the last page");
 
   srhd::slice::Image frame;
   frame.width = 200;

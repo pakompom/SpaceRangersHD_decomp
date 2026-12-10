@@ -26,6 +26,18 @@ Screen make_list_screen(std::string title, std::vector<std::string> rows,
   return screen;
 }
 
+int scroll_offset(int selected, int count, int visible) {
+  if (visible <= 0 || count <= 0 || selected < visible) {
+    return 0;
+  }
+  int offset = selected - visible + 1;
+  const int maximum = count - visible;
+  if (offset > maximum) {
+    offset = maximum;
+  }
+  return offset < 0 ? 0 : offset;
+}
+
 int step_selection(int selected, int delta, int count) {
   if (count <= 0) {
     return 0;
@@ -38,14 +50,18 @@ int step_selection(int selected, int delta, int count) {
 }
 
 void draw_screen(slice::Image& frame, const Screen& screen, int selected,
-                 int x, int y) {
+                 int x, int y, int visible_rows) {
   draw_text(frame, screen.title, x, y, kTitleScale, kText);
+  const int count = static_cast<int>(screen.rows.size());
+  const int offset = scroll_offset(selected, count, visible_rows);
   int row_y = y + kFirstRowY;
-  for (std::size_t i = 0; i < screen.rows.size(); ++i) {
-    if (static_cast<int>(i) == selected) {
+  const int last = count < offset + visible_rows ? count : offset + visible_rows;
+  for (int i = offset; i < last; ++i) {
+    if (i == selected) {
       fill_rect(frame, x - 4, row_y - 2, 320, kRowPitch, kHighlight);
     }
-    draw_text(frame, screen.rows[i], x, row_y, kRowScale, kText);
+    draw_text(frame, screen.rows[static_cast<std::size_t>(i)], x, row_y,
+              kRowScale, kText);
     row_y += kRowPitch;
   }
 }

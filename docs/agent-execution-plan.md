@@ -422,7 +422,9 @@ UI U2/U3 (текст, CPU-кадр) —
 UI U4 (экраны) —
 [`docs/u4-screens-status.md`](u4-screens-status.md),
 UI U5 (выделение и управление) —
-[`docs/u5-selection-input-status.md`](u5-selection-input-status.md):
+[`docs/u5-selection-input-status.md`](u5-selection-input-status.md),
+UI U6 (Return/скролл/ввод) —
+[`docs/u6-actions-scroll-status.md`](u6-actions-scroll-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

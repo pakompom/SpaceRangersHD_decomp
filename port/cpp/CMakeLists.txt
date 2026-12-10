@@ -589,6 +589,7 @@ if(VITA)
     srhd_assets
     srhd_ui_overlay
     srhd_ui_text
+    srhd_ui_input
     srhd_game_script_host
     srhd_game_script_scr
     srhd_game_script_fun

@@ -974,6 +974,9 @@ class ScriptFunState {
   // resale or weapon replacement), moving it from the planet shop into the ship.
   // Returns the number of items bought.
   int buy_equipment_at_planet(ShipInfo& ship, PlanetInfo& planet);
+  // C8/U6: buys one specific shop offer into a free slot if affordable.
+  bool buy_one_offer(ShipInfo& ship, PlanetInfo& planet,
+                     std::uint32_t offer_handle);
   // `ship` is a script handle; group_ships stores handles too.
   void SetGroupShip(std::int32_t group, std::uint32_t ship);
   void Tip(std::size_t index, bool shown);

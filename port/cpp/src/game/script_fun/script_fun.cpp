@@ -2885,27 +2885,28 @@ void ScriptFunState::generate_equipment_shop(PlanetInfo& planet) {
   }
 }
 
+int equipment_slot_for(const ScriptItemObject& item) {
+  if (item.item_type >= static_cast<std::uint32_t>(
+                           srhd::game::config::k_weapon_info_first_item_type) &&
+      item.item_type < static_cast<std::uint32_t>(
+                           srhd::game::config::k_weapon_info_first_item_type) +
+                           srhd::game::config::k_weapon_info_count) {
+    return 7;
+  }
+  switch (static_cast<std::int32_t>(item.item_type)) {
+    case k_item_type_fuel_tanks: return 0;
+    case k_item_type_engine: return 1;
+    case k_item_type_radar: return 2;
+    case k_item_type_scaner: return 3;
+    case k_item_type_repair_robot: return 4;
+    case k_item_type_cargo_hook: return 5;
+    case k_item_type_def_generator: return 6;
+    default: return -1;
+  }
+}
+
 int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
                                              PlanetInfo& planet) {
-  const auto slot_for = [](const ScriptItemObject& item) -> int {
-    if (item.item_type >= static_cast<std::uint32_t>(
-                             srhd::game::config::k_weapon_info_first_item_type) &&
-        item.item_type < static_cast<std::uint32_t>(
-                             srhd::game::config::k_weapon_info_first_item_type) +
-                             srhd::game::config::k_weapon_info_count) {
-      return 7;
-    }
-    switch (static_cast<std::int32_t>(item.item_type)) {
-      case k_item_type_fuel_tanks: return 0;
-      case k_item_type_engine: return 1;
-      case k_item_type_radar: return 2;
-      case k_item_type_scaner: return 3;
-      case k_item_type_repair_robot: return 4;
-      case k_item_type_cargo_hook: return 5;
-      case k_item_type_def_generator: return 6;
-      default: return -1;
-    }
-  };
   const auto take_offer = [&](std::size_t index, int slot) {
     const std::uint32_t handle = planet.equipment_shop[index];
     if (ScriptItemObject* item = ItemObjectFor(handle)) {
@@ -2926,7 +2927,7 @@ int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
     int best_effectiveness = -1;
     for (std::size_t i = 0; i < planet.equipment_shop.size(); ++i) {
       const ScriptItemObject* item = ItemObjectFor(planet.equipment_shop[i]);
-      if (item == nullptr || slot_for(*item) != slot) {
+      if (item == nullptr || equipment_slot_for(*item) != slot) {
         continue;
       }
       const int effectiveness = item_effectiveness(*item);
@@ -2999,7 +3000,7 @@ int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
           planet.equipment_shop.begin() + static_cast<std::ptrdiff_t>(i));
       continue;
     }
-    if (slot_for(*item) != 7 || ship.money < item->cost) {
+    if (equipment_slot_for(*item) != 7 || ship.money < item->cost) {
       ++i;
       continue;
     }
@@ -3009,6 +3010,47 @@ int ScriptFunState::buy_equipment_at_planet(ShipInfo& ship,
     ++bought;
   }
   return bought;
+}
+
+bool ScriptFunState::buy_one_offer(ShipInfo& ship, PlanetInfo& planet,
+                                   std::uint32_t offer_handle) {
+  std::size_t index = planet.equipment_shop.size();
+  for (std::size_t i = 0; i < planet.equipment_shop.size(); ++i) {
+    if (planet.equipment_shop[i] == offer_handle) {
+      index = i;
+      break;
+    }
+  }
+  if (index >= planet.equipment_shop.size()) {
+    return false;
+  }
+  ScriptItemObject* item = ItemObjectFor(offer_handle);
+  if (item == nullptr) {
+    return false;
+  }
+  const int slot = equipment_slot_for(*item);
+  if (slot < 0) {
+    return false;
+  }
+  const int capacity = slot == 7 ? ship.slot_counts[7] : 1;
+  int equipped = 0;
+  for (const std::uint32_t owned : ship.inventory) {
+    const ScriptItemObject* other = ItemObjectFor(owned);
+    if (other != nullptr && other->equipped_flag &&
+        other->assigned_slot == slot) {
+      ++equipped;
+    }
+  }
+  if (equipped >= capacity || ship.money < item->cost) {
+    return false;
+  }
+  item->equipped_flag = true;
+  item->assigned_slot = slot;
+  ship.money -= item->cost;
+  ship.inventory.push_back(offer_handle);
+  planet.equipment_shop.erase(
+      planet.equipment_shop.begin() + static_cast<std::ptrdiff_t>(index));
+  return true;
 }
 
 void ScriptFunState::advance_turn() {

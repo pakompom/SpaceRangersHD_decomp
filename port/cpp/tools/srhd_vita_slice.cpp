@@ -17,6 +17,7 @@
 #include "srhd/resources/config_tree.hpp"
 #include "srhd/render/gxm_renderer.hpp"
 #include "srhd/ui/overlay/overlay.hpp"
+#include "srhd/ui/input/events.hpp"
 #include "srhd/ui/screens/screens.hpp"
 #include "srhd/ui/text/compose.hpp"
 #include "srhd/ui/text/font.hpp"
@@ -2121,9 +2122,11 @@ int main() {
       }
     }
     std::vector<std::string> shop_rows;
+    std::vector<std::uint32_t> shop_handles;
     for (const std::uint32_t handle : ui_info->equipment_shop) {
       if (const auto* item = ui_state.ItemObjectFor(handle)) {
         shop_rows.push_back(item_label(*item));
+        shop_handles.push_back(handle);
       }
     }
     std::vector<std::string> map_rows;
@@ -2132,7 +2135,7 @@ int main() {
                          std::to_string(star.x) + "," +
                          std::to_string(star.y));
     }
-    const srhd::ui::Screen screens[] = {
+    std::vector<srhd::ui::Screen> screens{
         srhd::ui::make_list_screen("INVENTORY", inventory_rows),
         srhd::ui::make_list_screen("SHOP", shop_rows),
         srhd::ui::make_list_screen("MAP", map_rows),
@@ -2175,6 +2178,7 @@ int main() {
 
     std::uint64_t min_frame_us = 0;
     std::uint64_t max_frame_us = 0;
+    bool cross_was_down = false;
     while (true) {
       sceCtrlReadBufferPositive(0, &pad, 1);
       if ((pad.buttons & SCE_CTRL_START) != 0 ||
@@ -2201,6 +2205,29 @@ int main() {
         ui_selected = srhd::ui::step_selection(ui_selected, -1, row_count);
         ui_changed = true;
       }
+      const bool cross_down = (pad.buttons & SCE_CTRL_CROSS) != 0;
+      if (cross_down && !cross_was_down && ui_screen == 1 &&
+          ui_selected >= 0 &&
+          static_cast<std::size_t>(ui_selected) < shop_handles.size()) {
+        const auto confirm = srhd::ui::input::TranslateVitaButton(
+            srhd::ui::input::VitaButton::kCross);
+        if (confirm == srhd::ui::input::VirtualKey::kReturn) {
+          const std::uint32_t offer = shop_handles[static_cast<std::size_t>(
+              ui_selected)];
+          if (ui_state.buy_one_offer(*ui_ship, *ui_info, offer)) {
+            shop_handles.erase(shop_handles.begin() + ui_selected);
+            shop_rows.erase(shop_rows.begin() + ui_selected);
+            screens[1] = srhd::ui::make_list_screen("SHOP", shop_rows);
+            if (ui_selected >= static_cast<int>(screens[1].rows.size())) {
+              ui_selected = screens[1].rows.empty()
+                                ? 0
+                                : static_cast<int>(screens[1].rows.size()) - 1;
+            }
+            ui_changed = true;
+          }
+        }
+      }
+      cross_was_down = cross_down;
       if (ui_changed) {
         ui_texture = render_screen(ui_screen, ui_selected);
       }

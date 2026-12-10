@@ -5387,6 +5387,42 @@ void test_buy_replacement() {
               300, "the stronger engine is equipped");
 }
 
+void test_buy_one_offer() {
+  ScriptFunState state;
+  const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
+  const std::uint32_t planet = state.AddPlanet(u"Shop");
+  PlanetInfo* info = state.PlanetFor(planet);
+  info->star = static_cast<std::int32_t>(star);
+  info->owner = k_owner_human;
+  info->race = 2;
+  const std::uint32_t offer =
+      state.AddItemObject(ScriptItemClass::kEquipment, k_item_type_engine);
+  state.ItemObjectFor(offer)->weight = 80;
+  state.ItemObjectFor(offer)->cost = 100;
+  info->equipment_shop.push_back(offer);
+  const std::uint32_t ship_handle = state.AddShip(u"Buyer");
+  ShipInfo* ship = state.ShipFor(ship_handle);
+  ship->money = 1000;
+  check(state.buy_one_offer(*ship, *info, offer), "the offer is bought");
+  check_equal(ship->money, 900, "the cost is deducted");
+  check_equal(ship->inventory.size(), 1u, "the item enters the inventory");
+  check(info->equipment_shop.empty(), "the offer leaves the shop");
+  check(!state.buy_one_offer(*ship, *info, offer),
+        "a missing offer cannot be bought again");
+
+  const std::uint32_t second_planet = state.AddPlanet(u"Shop2");
+  PlanetInfo* info2 = state.PlanetFor(second_planet);
+  info2->owner = k_owner_human;
+  const std::uint32_t pricey =
+      state.AddItemObject(ScriptItemClass::kEquipment, k_item_type_engine);
+  state.ItemObjectFor(pricey)->cost = 5000;
+  info2->equipment_shop.push_back(pricey);
+  ShipInfo* poor = state.ShipFor(state.AddShip(u"Poor"));
+  poor->money = 10;
+  check(!state.buy_one_offer(*poor, *info2, pricey),
+        "an unaffordable offer is refused");
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -5434,6 +5470,7 @@ int main() {
   test_generate_equipment_shop();
   test_buy_equipment_at_planet();
   test_buy_replacement();
+  test_buy_one_offer();
   test_advance_turn();
   test_takeoff_and_enter_star();
   test_can_jump_and_free_flight();
