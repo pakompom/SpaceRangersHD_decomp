@@ -26,6 +26,8 @@ CONFIG_US_LINE = re.compile(r"^language configuration us [0-9]+$")
 # ConNear.  Star and sector handles are implementation-defined, so only the
 # counts and the boolean answers are pinned.
 GENERATION_MARKER = "generating galaxy"
+TURN_MARKER = "advancing turn cycle"
+TURN_SUMMARY = "turn cycle: x 2 angle 30 turn 2"
 BUY_RANGER_MARKER = "running buy ranger"
 BUY_RANGER_SUMMARY = "buy ranger: type 1 careers 1"
 BUY_MARKER = "running buy ship creators"
@@ -169,6 +171,8 @@ EXPECTED_HEAD = [
     BUY_SUMMARY,
     BUY_RANGER_MARKER,
     BUY_RANGER_SUMMARY,
+    TURN_MARKER,
+    TURN_SUMMARY,
     REWARD_MARKER,
     REWARD_SUMMARY,
     GALAXY_MARKER,

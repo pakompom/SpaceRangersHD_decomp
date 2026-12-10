@@ -943,6 +943,9 @@ class ScriptFunState {
   // D53: advances every ship's order one turn through srhd_game_travel (move,
   // takeoff, land, follow); jump/hole/teleport stay put until the engine model.
   void advance_ship_orders();
+  // D-T1: one turn tick over the script galaxy: bump the turn counters, advance
+  // ship orders and rotate the planet orbits.
+  void advance_turn();
   // `ship` is a script handle; group_ships stores handles too.
   void SetGroupShip(std::int32_t group, std::uint32_t ship);
   void Tip(std::size_t index, bool shown);

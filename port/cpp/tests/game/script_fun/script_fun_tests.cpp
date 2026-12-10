@@ -5011,6 +5011,38 @@ void test_buy_ranger() {
         "BuyRanger late turn uses the drawing ranger budget");
 }
 
+void test_advance_turn() {
+  ScriptFunState state;
+  state.AddStar(u"Dest", 10, 0);
+  const std::uint32_t ship_handle = state.AddShip(u"Mover");
+  ShipInfo* ship = state.ShipFor(ship_handle);
+  ship->speed = 1;
+  ship->order = k_order_move;
+  ship->order_destination_x = 10.0f;
+  ship->order_destination_y = 0.0f;
+  ship->x = 0;
+  ship->y = 0;
+  const std::uint32_t planet = state.AddPlanet(u"Orb");
+  PlanetInfo* orbit = state.PlanetFor(planet);
+  orbit->orbit_angle_degrees = 350.0;
+  orbit->orbital_velocity = 20.0;
+
+  check_equal(state.turn, 0, "the turn starts at zero");
+  state.advance_turn();
+  check_equal(ship->x, 1, "advance_turn moves the ordered ship one unit");
+  check(std::fabs(orbit->orbit_angle_degrees - 10.0) < 1e-9,
+        "advance_turn rotates the planet orbit and wraps at 360");
+  check_equal(state.turn, 1, "advance_turn bumps GameTurn");
+  check_equal(state.current_turn, 1, "advance_turn bumps CurrentTurn");
+  check_equal(state.economy.current_turn, 1,
+              "advance_turn mirrors CurrentTurn into the economy");
+
+  state.advance_turn();
+  check_equal(ship->x, 2, "a second turn moves the ship again");
+  check(std::fabs(orbit->orbit_angle_degrees - 30.0) < 1e-9,
+        "a second turn rotates the planet again");
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -5054,6 +5086,7 @@ int main() {
   test_ship_refit();
   test_buy_ship_builtins();
   test_buy_ranger();
+  test_advance_turn();
   test_planet_shop_storage();
   test_item_state_builtins();
   test_micro_module_builtins();

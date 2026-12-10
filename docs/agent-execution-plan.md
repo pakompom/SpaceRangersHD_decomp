@@ -380,7 +380,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 экономика, срез B3 (BuyPirate/BuyTransport/BuyWarrior) —
 [`docs/b3-buy-ships-status.md`](b3-buy-ships-status.md),
 экономика, срез B4 (BuyRanger) —
-[`docs/b4-buy-ranger-status.md`](b4-buy-ranger-status.md):
+[`docs/b4-buy-ranger-status.md`](b4-buy-ranger-status.md),
+ходовой цикл, срез T1 —
+[`docs/t1-turn-cycle-status.md`](t1-turn-cycle-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

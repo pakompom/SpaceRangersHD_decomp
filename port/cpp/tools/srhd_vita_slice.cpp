@@ -706,6 +706,30 @@ int main() {
   }
   sample_memory("buy_ranger");
 
+  // T1: one turn advances ship orders and planet orbits on the script galaxy.
+  log_message("advancing turn cycle");
+  {
+    srhd::game::script_fun::ScriptFunState turn_state;
+    turn_state.AddStar(u"Dest", 10, 0);
+    const std::uint32_t turn_ship_handle = turn_state.AddShip(u"Mover");
+    srhd::game::script_fun::ShipInfo* turn_ship =
+        turn_state.ShipFor(turn_ship_handle);
+    turn_ship->speed = 1;
+    turn_ship->order = srhd::game::script_fun::k_order_move;
+    turn_ship->order_destination_x = 10.0f;
+    turn_ship->order_destination_y = 0.0f;
+    const std::uint32_t turn_planet = turn_state.AddPlanet(u"Orb");
+    srhd::game::script_fun::PlanetInfo* turn_orbit =
+        turn_state.PlanetFor(turn_planet);
+    turn_orbit->orbit_angle_degrees = 350.0;
+    turn_orbit->orbital_velocity = 20.0;
+    turn_state.advance_turn();
+    turn_state.advance_turn();
+    log_printf("turn cycle: x %d angle %d turn %d", turn_ship->x,
+               static_cast<int>(turn_orbit->orbit_angle_degrees), turn_state.turn);
+  }
+  sample_memory("turn_cycle");
+
   // D28: the pair the plot scripts call.  PC_part1.scr, PC_part3.scr and
   // PC_fem_rangers.scr write BuildListOfMMByPriority(rewards, low, high) as a
   // statement, drop the count it answers and read rewards[i] back through

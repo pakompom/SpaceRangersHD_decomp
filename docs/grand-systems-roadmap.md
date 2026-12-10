@@ -45,7 +45,8 @@ Delphi `System.Random` (с тем же порядком вызовов, поме
 План: [`docs/travel-bridge-plan.md`](travel-bridge-plan.md). Модуль
 `srhd_game_travel` и `ScriptFunState::advance_ship_orders` уже есть (D41/D53).
 
-Срезы: (T1) вызывать `advance_ship_orders` из `turn`/`galaxy_runtime` по звёздам;
+Срезы: (T1) ✅ `ScriptFunState::advance_turn` (ход: ордера + орбиты) —
+`docs/t1-turn-cycle-status.md`;
 (T2) поля `StarInfo::map_diameter`/`generation_seed`, `ShipInfo::seed`/engine/
 `jump_range`, `PlanetInfo::radius`; (T3) `OrderTakeOff`/`MakeShipEnterStar`
 (геометрия/RNG); (T4) `ShipCanJump`/`ShipFreeFlight` (двигатель/AI).

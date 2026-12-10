@@ -2558,6 +2558,24 @@ void ScriptFunState::advance_ship_orders() {
   }
 }
 
+void ScriptFunState::advance_turn() {
+  ++turn;
+  ++current_turn;
+  economy.current_turn = current_turn;
+  advance_ship_orders();
+  for (PlanetInfo& planet : planets) {
+    if (planet.orbital_velocity == 0.0) {
+      continue;
+    }
+    double angle = std::fmod(planet.orbit_angle_degrees + planet.orbital_velocity,
+                             360.0);
+    if (angle < 0.0) {
+      angle += 360.0;
+    }
+    planet.orbit_angle_degrees = angle;
+  }
+}
+
 ScriptItemInfo* ScriptFunState::ItemFor(std::uint32_t handle) {
   const ScriptObject* object = ObjectAt(handle);
   return object != nullptr && object->kind == ScriptObjectKind::kItem
