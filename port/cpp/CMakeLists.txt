@@ -214,6 +214,13 @@ target_include_directories(srhd_game_item PUBLIC include)
 target_compile_features(srhd_game_item PUBLIC cxx_std_17)
 target_compile_options(srhd_game_item PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(srhd_game_generation STATIC
+  src/game/galaxy/generation.cpp
+)
+target_include_directories(srhd_game_generation PUBLIC include)
+target_compile_features(srhd_game_generation PUBLIC cxx_std_17)
+target_compile_options(srhd_game_generation PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_game_script_fun STATIC
   src/game/script_fun/script_fun.cpp
 )
@@ -328,6 +335,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(hull_fragility_tests PRIVATE srhd_game_config)
   target_compile_options(hull_fragility_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME hull_fragility_tests COMMAND hull_fragility_tests)
+
+  add_executable(generation_tests tests/game/galaxy/generation_tests.cpp)
+  target_link_libraries(generation_tests PRIVATE srhd_game_generation)
+  target_compile_options(generation_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME generation_tests COMMAND generation_tests)
 
   add_executable(galaxy_tests tests/game/galaxy/galaxy_tests.cpp)
   target_link_libraries(galaxy_tests PRIVATE srhd_game_galaxy)

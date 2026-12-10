@@ -364,7 +364,9 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 `GetShipHomePlanet`, `ShipGroup`, `ShipInCurScript`) —
 [`docs/d52-achievements-misc-status.md`](d52-achievements-misc-status.md),
 мост перелётов и `OrderJumpHole` (`advance_ship_orders`) —
-[`docs/d53-travel-bridge-status.md`](d53-travel-bridge-status.md):
+[`docs/d53-travel-bridge-status.md`](d53-travel-bridge-status.md),
+генерация галактики, срез G1 (раскладка звёзд, `srhd_game_generation`) —
+[`docs/g1-galaxy-layout-status.md`](g1-galaxy-layout-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
