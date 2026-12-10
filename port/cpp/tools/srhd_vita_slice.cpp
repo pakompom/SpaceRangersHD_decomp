@@ -515,6 +515,61 @@ int main() {
                escaped.c_str());
   }
 
+  // D29: the galaxy, planet, star and ship accessors the plot scripts read
+  // instead of computing the values themselves.  PC_fem_rangers.scr feeds
+  // ShipGetBad(CurShip) and ShipSpeed(Player()) straight into an `if`, and
+  // PC_pla15.scr indexes StarPlanets(quest_star, Rnd(1,1000) %
+  // StarPlanets(quest_star)), so answering all three on the device keeps the
+  // group table and the planet-to-star link honest.
+  log_message("reading galaxy accessors");
+  {
+    srhd::game::script_fun::ScriptFunState galaxy_state;
+    galaxy_state.AddShip(u"SliceShip");
+    galaxy_state.AddShip(u"SliceWing");
+    galaxy_state.player_ship = 1;
+    const std::uint32_t star = galaxy_state.AddStar(u"SliceStar", 10, 20);
+    const std::uint32_t planet = galaxy_state.AddPlanet(u"SlicePlanet");
+    galaxy_state.PlanetFor(planet)->star = static_cast<std::int32_t>(star);
+    galaxy_state.PlanetFor(planet)->owner = 1;
+    galaxy_state.SetGroupShip(0, 1);
+    galaxy_state.SetGroupShip(0, 2);
+    galaxy_state.ships[1].speed = 42;
+    galaxy_state.galaxy_tech_level = 7;
+    const auto builtins =
+        srhd::game::script_fun::make_script_fun_builtins(galaxy_state);
+    srhd::script::Program galaxy(
+        "g = GroupShip(0, 0);\n"
+        "w = GroupShip(0, 1);\n"
+        "GroupSetBad(0, 1);\n"
+        "b = ShipGetBad(1);\n"
+        "s = ShipSpeed(2);\n"
+        "o = ShipOwner(2);\n"
+        "p = PlanetOwner(planet);\n"
+        "r = PlanetRace(planet);\n"
+        "f = StarOwner(star);\n"
+        "n = NoComeKlingToStar(star);\n"
+        "c = StarPlanets(star);\n"
+        "t = GalaxyTechLevel();\n",
+        builtins);
+    for (const char* name :
+         {"g", "w", "b", "s", "o", "p", "r", "f", "n", "c", "t", "planet",
+          "star"}) {
+      galaxy.variables()[name] = srhd::script::Value{};
+    }
+    galaxy.variables()["planet"] = srhd::script::Value::from_dword(planet);
+    galaxy.variables()["star"] = srhd::script::Value::from_dword(star);
+    galaxy.run();
+    log_printf(
+        "galaxy accessors: group %d %d bad %d speed %d owner %d planet %d "
+        "race %d faction %d nokling %d planets %d tech %d",
+        galaxy.variable("g").as_int(), galaxy.variable("w").as_int(),
+        galaxy.variable("b").as_int(), galaxy.variable("s").as_int(),
+        galaxy.variable("o").as_int(), galaxy.variable("p").as_int(),
+        galaxy.variable("r").as_int(), galaxy.variable("f").as_int(),
+        galaxy.variable("n").as_int(), galaxy.variable("c").as_int(),
+        galaxy.variable("t").as_int());
+  }
+
   log_message("running game script");
   {
     srhd::game::runtime::GalaxyRuntime runtime;

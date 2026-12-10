@@ -52,6 +52,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
    language configuration us 476212
    building reward list
    reward list: count 79 text Level three micromodule. Builds up engine and radar power via enhancements to energy conversion.\r\n
+   reading galaxy accessors
+   galaxy accessors: group 1 2 bad 1 speed 42 owner 0 planet 1 race 0 faction 0 nokling 0 planets 1 tech 7
    running game script
    script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1
    loading script definition
@@ -102,7 +104,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
   текст первого из них — `Level three micromodule. Builds up engine and radar
   power via enhancements to energy conversion.` с развёрнутым
   `<bonSpeed>` → `+20` в `<color=255,240,100>`. Строка обрывается на 100
-  символах, ``/`
+  символах, `
+`/`
 ` печатаются escape-ами, чтобы лог остался построчным.
 - Время строки `language configuration us …` в логе плавает от запуска к
   запуску; `verify_vita_run.py` сверяет только её форму, а суммарная цена

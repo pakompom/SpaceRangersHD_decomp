@@ -250,6 +250,31 @@ int container_index(const std::vector<std::uint32_t>& items,
                               : static_cast<int>(found - items.begin());
 }
 
+// TPlanet.UpdateOwnerFlags (source/game/aPlanet.pas $7775D8): the one flag the
+// planet derives from its owner.  TOwnerMask is a Delphi `set of 0..7`, so the
+// test is membership, not a bitwise and: PlanetOwnerMasks.Coalition is $1F,
+// bits 0..4, i.e. oiMaloc..oiGaal.  oiDominator, oiUninhabited and oiPirate
+// therefore leave the planet unowned, and oiMaloc owns it.
+void update_planet_owner_flags(PlanetInfo& planet) {
+  planet.coalition_owned =
+      ((k_planet_owner_mask_coalition >> planet.owner) & 1U) != 0;
+}
+
+// SF_StarPlanets: TStar.Planets.  The port stores the link the other way
+// round, on PlanetInfo::star, so the list is the planets whose star handle is
+// `star.handle`, in creation order - the order the original's galaxy appends
+// them in, and one that cannot leave a stale entry behind when a planet moves.
+std::vector<std::uint32_t> star_planet_handles(const ScriptFunState& state,
+                                               const StarInfo& star) {
+  std::vector<std::uint32_t> handles;
+  for (const PlanetInfo& planet : state.planets) {
+    if (planet.star == static_cast<std::int32_t>(star.handle)) {
+      handles.push_back(planet.handle);
+    }
+  }
+  return handles;
+}
+
 // MicroModuleTemplates[index] behind the range check every SF_Bonus* applies.
 // The original indexes the dynamic array unguarded in SF_BonusCustomTag and
 // SF_BonusValue, which reads past its end; the port raises instead.
@@ -753,6 +778,11 @@ std::uint32_t ScriptFunState::AddPlanet(const std::u16string& name) {
   planet.name = name;
   planet.galaxy_id = next_planet_id;
   ++next_planet_id;
+  // TPlanet runs UpdateOwnerFlags once its generator has settled OwnerId
+  // (source/game/aPlanet.pas:980), so a fresh planet carries the flag its
+  // default owner implies: oiUninhabited is 6, outside the $1F Coalition
+  // membership test, and a fresh planet is therefore not coalition owned.
+  update_planet_owner_flags(planet);
   planets.push_back(planet);
   planets.back().handle =
       RegisterObject(ScriptObjectKind::kPlanet, planets.back().id, name);
@@ -1000,6 +1030,40 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_int(count);
   });
 
+  // SF_GroupShip: the ship a group holds at the given position.  The original
+  // walks CurrentScript.Ships and counts the bindings whose GroupIndex matches;
+  // the port keeps one group per ship (ShipInfo::group, written by AddShip and
+  // SetGroupShip), which is how GroupCount and CountIn already read it.  The
+  // position is 1-based, like the index GroupSetBad uses on the same list.
+  registry.add("GroupShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GroupShip");
+    const std::int32_t group = arg_int(av[1]);
+    const std::int32_t wanted = arg_int(av[2]) + 1;
+    std::int32_t found = 0;
+    av[0] = Value::from_dword(0);
+    for (const ShipInfo& ship : state.ships) {
+      if (ship.group != group) {
+        continue;
+      }
+      ++found;
+      if (found == wanted) {
+        av[0] = Value::from_dword(ship.handle);
+      }
+    }
+  });
+
+  // SF_GroupSetBad: points every ship of the group at the same enemy, the way
+  // the original assigns Binding.Ship.EnemyShip for each matching binding.
+  registry.add("GroupSetBad", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "GroupSetBad");
+    const std::int32_t group = arg_int(av[1]);
+    for (ShipInfo& ship : state.ships) {
+      if (ship.group == group) {
+        ship.enemy_ship = arg_dword(av[2]);
+      }
+    }
+  });
+
   registry.add("CountIn", [&state](BuiltinArgumentList& av) {
     require_min_argc(argument_count(av), 1, "CountIn");
     const std::int32_t group = arg_int(av[1]);
@@ -1037,6 +1101,73 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     require_argc(argument_count(av), 1, "ShipStar");
     av[0] = Value::from_dword(static_cast<std::uint32_t>(
         require_ship(state, av[1], "ShipStar").star));
+  });
+
+  // SF_ShipGetBad: Ship.EnemyShip.  A nil ship leaves the result untouched,
+  // which is what the original's `if av[1].GetDword <> 0` guard does.
+  registry.add("ShipGetBad", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipGetBad");
+    if (arg_dword(av[1]) == 0) {
+      return;
+    }
+    av[0] = Value::from_dword(resolve_ship(state, av[1])->enemy_ship);
+  });
+
+  // SF_ShipSetBad: the setter.  It needs both arguments and checks the first
+  // one for nil but not the second, so ShipSetBad(ship, 0) clears the enemy.
+  registry.add("ShipSetBad", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "ShipSetBad");
+    if (arg_dword(av[1]) == 0) {
+      return;
+    }
+    resolve_ship(state, av[1])->enemy_ship = arg_dword(av[2]);
+  });
+
+  // SF_ShipSpeed: Ship.Speed, the derived value RefreshDerivedStats computes
+  // from the engine.  The original dereferences its argument without a nil
+  // check, so the port raises "nil ship" instead of reading through a nil
+  // pointer.
+  registry.add("ShipSpeed", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipSpeed");
+    av[0] = Value::from_int(require_ship(state, av[1], "ShipSpeed").speed);
+  });
+
+  // SF_ShipOwner: Ship.OwnerId, plus the pirate-clan bookkeeping a write
+  // carries.  WasPirateClan and IsPirateClan can only differ for a ship of
+  // type stPirate, so the counters move when such a ship crosses between
+  // oiPirate and another owner; a ship of any other type never touches them.
+  // The original answers -1 for a nil ship instead of raising.
+  registry.add("ShipOwner", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipOwner");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      av[0] = Value::from_int(-1);
+      return;
+    }
+    av[0] = Value::from_int(static_cast<std::int32_t>(ship->owner));
+    if (argument_count(av) <= 1) {
+      return;
+    }
+    const bool was_pirate_clan =
+        ship->type_id == k_ship_type_pirate && ship->owner == k_owner_pirate;
+    ship->owner = static_cast<std::uint32_t>(arg_int(av[2]));
+    const bool is_pirate_clan =
+        ship->type_id == k_ship_type_pirate && ship->owner == k_owner_pirate;
+    if (was_pirate_clan && !is_pirate_clan) {
+      --state.pirate_clan_count;
+      ++state.pirate_count;
+    } else if (is_pirate_clan && !was_pirate_clan) {
+      ++state.pirate_clan_count;
+      --state.pirate_count;
+    }
+  });
+
+  // SF_GetOwner: the same field without the bookkeeping and without a setter.
+  // It has no nil check in the original either; the port raises "nil ship".
+  registry.add("GetOwner", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "GetOwner");
+    av[0] = Value::from_int(static_cast<std::int32_t>(
+        require_ship(state, av[1], "GetOwner").owner));
   });
 
   registry.add("GetShipPlanet", [&state](BuiltinArgumentList& av) {
@@ -1929,6 +2060,25 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_int(static_cast<int>(state.next_ship_id));
   });
 
+  // SF_GalaxyTechLevel: TGalaxy.TechLevel, the galaxy-wide technology level the
+  // equipment generators clamp their results against.  Read-only: the original
+  // recomputes it in RefreshTechLevel (source/game/aGalaxy.pas:8273) during the
+  // turn, and the port has no turn simulation to drive that, so a script reads
+  // back what the save state or an earlier turn left there.
+  registry.add("GalaxyTechLevel", [&state](BuiltinArgumentList& av) {
+    av[0] = Value::from_int(state.galaxy_tech_level);
+  });
+
+  // SF_GotoGov: GetPlayer.PendingDockDialogue, the ruins/government dialogue the
+  // game opens for the current docking target after a turn.  The original checks
+  // no argument at all, so GotoGov() with none still answers.
+  registry.add("GotoGov", [&state](BuiltinArgumentList& av) {
+    av[0] = Value::from_int(state.pending_dock_dialogue);
+    if (argument_count(av) >= 1) {
+      state.pending_dock_dialogue = arg_int(av[1]);
+    }
+  });
+
   // SF_StarShips(star[, index]): the ship count of a star, or the handle of
   // its index-th ship.
   registry.add("StarShips", [&state](BuiltinArgumentList& av) {
@@ -1986,8 +2136,90 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
   });
 
-  // SF_IdToShip/SF_IdToPlanet: Galaxy.IdToShip/IdToPlanet lookups by the
-  // object's own Id.
+  // SF_PlanetOwner: TPlanet.OwnerId.  A write also runs TPlanet.UpdateOwnerFlags,
+  // the one flag the planet derives from its owner, so the port keeps
+  // coalition_owned in step with owner.
+  registry.add("PlanetOwner", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetOwner");
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(static_cast<std::int32_t>(planet->owner));
+    if (argument_count(av) > 1) {
+      planet->owner = static_cast<std::uint32_t>(arg_int(av[2]));
+      update_planet_owner_flags(*planet);
+    }
+  });
+
+  // SF_PlanetRace: TPlanet.RaceId, which the scripts read to pick race-specific
+  // dialogue.  Nothing in the port recomputes it, so it answers whatever a
+  // creator or a script wrote.
+  registry.add("PlanetRace", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetRace");
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(planet->race);
+    if (argument_count(av) > 1) {
+      planet->race = arg_int(av[2]);
+    }
+  });
+
+  // SF_StarOwner: TStar.ControlFaction (TStarFaction: sfCoalition 0,
+  // sfDominators 1, sfPirates 2).  The original resets the result to 0 before
+  // resolving the star, so a nil argument answers 0 rather than raising.
+  registry.add("StarOwner", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarOwner");
+    av[0] = Value::from_int(0);
+    StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(star->control_faction);
+    if (argument_count(av) > 1) {
+      star->control_faction = arg_int(av[2]);
+    }
+  });
+
+  // SF_NoComeKlingToStar: TStar.NoComeKling, the flag that keeps a star out of
+  // the Kling travel network.
+  registry.add("NoComeKlingToStar", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "NoComeKlingToStar");
+    StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(star->no_come_kling ? 1 : 0);
+    if (argument_count(av) > 1) {
+      star->no_come_kling = arg_int(av[2]) != 0;
+    }
+  });
+
+  // SF_StarPlanets: the planets of a star.  One argument gives the count, two
+  // give the handle of the planet at the index and answer nil when it is out of
+  // range.  A nil star leaves the result untouched, like the original.
+  registry.add("StarPlanets", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarPlanets");
+    const StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    const std::vector<std::uint32_t> planets = star_planet_handles(state, *star);
+    if (argument_count(av) == 1) {
+      av[0] =
+          Value::from_int(static_cast<std::int32_t>(planets.size()));
+      return;
+    }
+    const std::int32_t index = arg_int(av[2]);
+    if (index >= 0 && static_cast<std::size_t>(index) < planets.size()) {
+      av[0] = Value::from_dword(planets[static_cast<std::size_t>(index)]);
+    } else {
+      av[0] = Value::from_dword(0);
+    }
+  });
+
   registry.add("IdToShip", [&state](BuiltinArgumentList& av) {
     require_min_argc(argument_count(av), 1, "IdToShip");
     record_call(state, "IdToShip");

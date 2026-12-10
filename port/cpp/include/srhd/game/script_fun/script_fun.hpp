@@ -198,6 +198,23 @@ inline constexpr std::int32_t k_item_type_useless_countable = 75;
 // default to.  PlanetInfo::owner starts at oiUninhabited for the same reason.
 inline constexpr std::uint32_t k_owner_uninhabited = 6;  // oiUninhabited
 inline constexpr std::uint32_t k_owner_dominator = 5;    // oiDominator
+// The two owners the D29 ship accessors compare against.  oiMaloc is also the
+// value a freshly created ship carries: TShip.Create (source/game/aShip.pas:747)
+// never assigns OwnerId, so the Delphi field default survives until a subclass
+// creator or LoadFromBuffer overwrites it.
+inline constexpr std::uint32_t k_owner_maloc = 0;   // oiMaloc
+inline constexpr std::uint32_t k_owner_pirate = 7;  // oiPirate
+
+// TShip.TypeId constants (source/game/aGalaxyStruct.pas:11), which name the
+// ShipTypeNames table of source/game/aConst.pas:396.
+inline constexpr std::uint32_t k_ship_type_pirate = 3;  // stPirate
+
+// PlanetOwnerMasks of source/game/aConst.pas:867.  TOwnerMask is a Delphi
+// `set of 0..7`, so the test TPlanet.UpdateOwnerFlags applies is membership
+// rather than a bitwise and: the Coalition mask $1F covers bits 0..4, i.e.
+// oiMaloc..oiGaal.  PlanetInfo::coalition_owned is that flag, and the other
+// two masks belong to bindings that are not ported yet.
+inline constexpr std::uint32_t k_planet_owner_mask_coalition = 0x1F;
 
 // TItem: the physical object the Create* bindings return and the SF_Item*
 // builtins read.  Handles live in ScriptFunState::objects like every other
@@ -326,6 +343,18 @@ struct ShipInfo {
   std::u16string graph_name;        // Ship.GraphName, Chameleon
   bool script_chameleon = false;    // Ship.ScriptChameleon
 
+  // D29: the three TShip fields the ship accessors read and write
+  // (ShipGetBad/ShipSetBad/GroupSetBad, ShipOwner/GetOwner, ShipSpeed).
+  //
+  // enemy_ship is a ship handle, so 0 is the nil pointer of Ship.EnemyShip.
+  // owner is OwnerId and stays at oiMaloc for a ship nobody assigned a race
+  // to, which is what TShip.Create leaves it at.  speed is the derived value
+  // TShip.RefreshDerivedStats computes from the engine; nothing in the port
+  // recomputes it, so it stays whatever a script wrote.
+  std::uint32_t enemy_ship = 0;      // Ship.EnemyShip, 0 = nil
+  std::uint32_t owner = k_owner_maloc;  // Ship.OwnerId
+  std::int32_t speed = 0;            // Ship.Speed
+
   // D25: the ship's item containers, which AddItemToShip/GetItemFromShip/
   // ShipItems/FindItemInShip/ItemIn read and write.  TShip keeps three lists
   // (source/ship/aShip.pas): Inventory, Artefacts and the equipped slots.  The
@@ -366,6 +395,14 @@ struct PlanetInfo {
   std::uint32_t galaxy_id = 0;  // Galaxy.IdToPlanet
   std::vector<std::int32_t> ranger_relations;  // per ranger, 0 = neutral
 
+  // D29: TPlanet.RaceId and TPlanet.IsCoalitionOwned.  RaceId is the race the
+  // planet belongs to, which the scripts read to pick race-specific dialogue;
+  // it is a Byte in the original and stays 0 (Maloc) until a creator assigns
+  // one.  coalition_owned is the single flag TPlanet.UpdateOwnerFlags derives
+  // from OwnerId, so PlanetOwner keeps it in step with owner.
+  std::int32_t race = 0;               // TPlanet.RaceId
+  bool coalition_owned = false;        // TPlanet.IsCoalitionOwned
+
   // D26: TPlanet.SurfaceLootEntries and TPlanet.EquipmentShop.  A surface loot
   // entry also carries the tile the item was dropped on: AddSurfaceLootEntry
   // draws one from the planet's random state and NormalizeSurfaceLootEntries
@@ -400,6 +437,18 @@ struct StarInfo {
   std::vector<std::uint32_t> items;
   // D26: TStar.MovingDropItems, see MovingDropItem above.
   std::vector<MovingDropItem> moving_items;
+  // D29: TStar.ControlFaction and TStar.NoComeKling.  ControlFaction is
+  // TStarFaction (sfCoalition 0, sfDominators 1, sfPirates 2) and stays at
+  // sfCoalition until a creator assigns one.  NoComeKling is the flag
+  // NoComeKlingToStar reads and writes.
+  //
+  // TStar.Planets is deliberately not a field: the port keeps the link the
+  // other way round, on PlanetInfo::star, so StarPlanets walks
+  // ScriptFunState::planets and collects the planets of this star in creation
+  // order.  That is the order the original's galaxy appends them in, and it
+  // keeps a planet that changes star from leaving a stale entry behind.
+  std::int32_t control_faction = 0;  // TStar.ControlFaction
+  bool no_come_kling = false;        // TStar.NoComeKling
 };
 
 // Ether (player bubble) record.  Mirrors the TMessagePlayer subset that
@@ -526,6 +575,20 @@ class ScriptFunState {
   bool robot_support = false;   // RobotInterface.Support() == 0
   bool scan_locked = false;     // GetPlayer.ScanLocked
   bool talk_locked = false;     // GetPlayer.TalkLocked
+
+  // D29 galaxy/player state for the accessors of source/script/aScriptFun.pas
+  // that the corpus calls most often.  The port has no TGalaxy object, so the
+  // fields live here the way the D21 mission flags do.
+  std::int32_t galaxy_tech_level = 0;    // TGalaxy.TechLevel, 0..8
+  // TPlayer.PendingDockDialogue: the ruins/government dialogue the game opens
+  // after a turn.  GotoGov reads and writes it.
+  std::int32_t pending_dock_dialogue = 0;
+  // TGalaxy.PirateClanCount and TGalaxy.PirateCount.  ShipOwner keeps the pair
+  // in step when a ship crosses between the pirate clan and another owner; no
+  // ported binding reads them yet, so the counters are the observable part of
+  // that bookkeeping and stay here for the clan bindings to come.
+  std::int32_t pirate_clan_count = 0;
+  std::int32_t pirate_count = 0;
 
   // D21 mission flags.  The Blazer/Keller/Terron sequences are driven by the
   // turn each SF_* stamps, exactly like the Galaxy fields of the original;

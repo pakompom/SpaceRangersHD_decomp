@@ -26,6 +26,14 @@ REWARD_MARKER = "building reward list"
 REWARD_SUMMARY = ("reward list: count 79 text Level three micromodule. "
                   "Builds up engine and radar power via enhancements to "
                   "energy conversion.\\r\\n")
+# D29 gave the slice the galaxy, planet, star and ship accessors.
+# PC_fem_rangers.scr feeds ShipGetBad(CurShip) and ShipSpeed(Player()) into an
+# `if`, and PC_pla15.scr indexes StarPlanets(quest_star, Rnd(1,1000) %
+# StarPlanets(quest_star)), so the slice answers all three against a two-ship
+# group and a single orbiting planet.
+GALAXY_MARKER = "reading galaxy accessors"
+GALAXY_SUMMARY = ("galaxy accessors: group 1 2 bad 1 speed 42 owner 0 planet 1 "
+                  "race 0 faction 0 nokling 0 planets 1 tech 7")
 # D22 gave the port the object-model builtins (Name/ShortName/SetName/Dialog/
 # UselessItemCreate), so all seven mission containers now run to the end.
 EXPECTED_MISSIONS = 7
@@ -48,6 +56,8 @@ EXPECTED_HEAD = [
     CONFIG_US_LINE,
     REWARD_MARKER,
     REWARD_SUMMARY,
+    GALAXY_MARKER,
+    GALAXY_SUMMARY,
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",

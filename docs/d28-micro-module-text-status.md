@@ -10,6 +10,14 @@ D27 перенёс таблицу `MicroModuleTemplates` и десять бин�
 `SpecialToEquipment` 14, `ModuleToEquipment` 1, `ItemImprovement` 1) упираются в
 `TEquipment`, которого у порта нет, — это D29.
 
+> **Уточнение (D29).** D29 перескоуплен: шесть функций группы
+> (`ShipSpecialBonuses`, `CreateEquipmentWithSpecial`, `ShipImproveItems`,
+> `SpecialToEquipment`, `ModuleToEquipment`, `ItemImprovement`) уехали в **D30** —
+> им всё равно нужна рантайм-модель `TItem`/`TEquipment`, а D29 закрывался без
+> неё. D29 стал пакетом аксессоров галактики/планеты/звезды/корабля
+> (`docs/d29-galaxy-accessors-status.md`), который разблокировал 913 живых вызовов
+> и оставил D30 следующим.
+
 ### Хелперы текста: `srhd::core::text`
 
 `ReplaceTextToken`, `WrapTextInColor` и `ReplaceAllWideString`
@@ -247,9 +255,11 @@ radar power via enhancements to energy conversion.\r\n
 - `BuildListOfMMByPriority` в оригинале не проверяет тип `av[1]` до
   `ConvertToKind` — он бросает только, если переменная уже не-Empty и не-Array.
   Порт повторяет это через `as_array()` + создание при `nullptr`.
-- Дальше по плану — **D29**: шесть оставшихся функций группы и рантайм-модель
-  `TItem`/`TEquipment` (`CreateGeneratedEquipment`, `ApplySpecialMicroModule`,
-  `CreateDefaultItemByType`, `AllowedItemTypes`, `PickRandomItemTypeFromSeed`,
-  `SizePercent`/`CostPercent`). Параллельно по убыванию вызовов остаются
-  `CurShip` 965, `ShipGetBad` 157, `GalaxyTechLevel` 135, `PlanetRace` 85,
-  `Dist` 83 и `PlanetOwner` 80.
+- Дальше по плану — **D29** (аксессоры галактики/планеты/звезды/корабля, см.
+  `docs/d29-galaxy-accessors-status.md`), а за ним **D30**: шесть оставшихся
+  функций группы и рантайм-модель `TItem`/`TEquipment`
+  (`CreateGeneratedEquipment`, `ApplySpecialMicroModule`, `CreateDefaultItemByType`,
+  `AllowedItemTypes`, `PickRandomItemTypeFromSeed`,
+  `SizePercent`/`CostPercent`). Параллельно по убыванию вызовов после D29
+  остаются `CurShip` 965, `Dist` 83, `StarNearbyStars` 51, `RaisePirateRank` 45
+  и `GalaxyStars` 44.

@@ -298,7 +298,12 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/d27-micro-module-config-status.md`](d27-micro-module-config-status.md),
 текст микро-модулей (`BonusText`, `BuildListOfMMByPriority`) и запись
 аргумента билтинга обратно в переменную —
-[`docs/d28-micro-module-text-status.md`](d28-micro-module-text-status.md):
+[`docs/d28-micro-module-text-status.md`](d28-micro-module-text-status.md),
+аксессоры галактики/планеты/звезды/корабля (`GroupShip`, `GroupSetBad`,
+`ShipGetBad`, `ShipSetBad`, `ShipSpeed`, `ShipOwner`, `GetOwner`, `PlanetOwner`,
+`PlanetRace`, `StarOwner`, `NoComeKlingToStar`, `StarPlanets`, `GalaxyTechLevel`,
+`GotoGov`) —
+[`docs/d29-galaxy-accessors-status.md`](d29-galaxy-accessors-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -1532,6 +1532,252 @@ void test_galaxy_lookup_builtins() {
   check(!state.ships[1].destroy_queued, "ShipDestroyType skips other types");
 }
 
+// D29: the galaxy, planet, star and ship accessors the mission scripts read
+// instead of computing the values themselves.  Every binding here answers from
+// a field the port keeps, so the test drives each one through a read, a write
+// and the nil-argument path the original takes.
+void test_galaxy_accessor_builtins() {
+  ScriptFunState state;
+  make_state(state);
+  const std::uint32_t star = state.AddStar(u"Altair", 10, 20);
+  state.AddStar(u"Zeta", 30, 40);
+  const std::uint32_t home = state.AddPlanet(u"Home");
+  state.PlanetFor(home)->star = static_cast<std::int32_t>(star);
+  state.PlanetFor(home)->owner = 1;
+  const std::uint32_t rock = state.AddPlanet(u"Rock");
+  // Ship 4 joins group 0 so the group holds two ships, and ship 3 becomes a
+  // pirate whose OwnerId the clan counters have to follow.
+  state.SetGroupShip(0, 4);
+  state.ships[2].type_id = 3;  // stPirate
+  state.ships[2].speed = 42;
+  state.galaxy_tech_level = 7;
+  state.pending_dock_dialogue = 2;
+
+  Program program = make_program(
+      "vG0 = GroupShip(0, 0);\n"
+      "vG1 = GroupShip(0, 1);\n"
+      "vG2 = GroupShip(0, 2);\n"
+      "GroupSetBad(0, 5);\n"
+      "vBad1 = ShipGetBad(1);\n"
+      "vBad4 = ShipGetBad(4);\n"
+      "ShipSetBad(1, 0);\n"
+      "vBadCleared = ShipGetBad(1);\n"
+      "vNilBad = ShipGetBad(0);\n"
+      "vSpeed = ShipSpeed(3);\n"
+      "vOwner = ShipOwner(1);\n"
+      "ShipOwner(1, 7);\n"
+      "vOwner2 = ShipOwner(1);\n"
+      "vNilOwner = ShipOwner(0);\n"
+      "vGetOwner = GetOwner(1);\n"
+      "vClan0 = ShipOwner(3);\n"
+      "ShipOwner(3, 7);\n"
+      "vClan1 = ShipOwner(3);\n"
+      "ShipOwner(3, 0);\n"
+      "vClan2 = ShipOwner(3);\n"
+      "vPlanetOwner = PlanetOwner(home);\n"
+      "PlanetOwner(home, 7);\n"
+      "vPlanetOwner2 = PlanetOwner(home);\n"
+      "vPlanetRace = PlanetRace(rock);\n"
+      "PlanetRace(rock, 3);\n"
+      "vPlanetRace2 = PlanetRace(rock);\n"
+      "vStarOwner = StarOwner(star);\n"
+      "StarOwner(star, 2);\n"
+      "vStarOwner2 = StarOwner(star);\n"
+      "vNilStarOwner = StarOwner(0);\n"
+      "vNoKling = NoComeKlingToStar(star);\n"
+      "NoComeKlingToStar(star, 1);\n"
+      "vNoKling2 = NoComeKlingToStar(star);\n"
+      "vNilKling = NoComeKlingToStar(0);\n"
+      "vPlanets = StarPlanets(star);\n"
+      "vPlanetAt = StarPlanets(star, 0);\n"
+      "vPlanetOut = StarPlanets(star, 5);\n"
+      "vNilPlanets = StarPlanets(0);\n"
+      "vTech = GalaxyTechLevel();\n"
+      "vGov = GotoGov();\n"
+      "GotoGov(9);\n"
+      "vGov2 = GotoGov();\n",
+      state);
+  declare(program, {"vG0", "vG1", "vG2", "vBad1", "vBad4", "vBadCleared",
+                    "vNilBad", "vSpeed", "vOwner", "vOwner2", "vNilOwner",
+                    "vGetOwner", "vClan0", "vClan1", "vClan2", "vPlanetOwner",
+                    "vPlanetOwner2", "vPlanetRace", "vPlanetRace2", "vStarOwner",
+                    "vStarOwner2", "vNilStarOwner", "vNoKling", "vNoKling2",
+                    "vNilKling", "vPlanets", "vPlanetAt", "vPlanetOut",
+                    "vNilPlanets", "vTech", "vGov", "vGov2", "home", "rock",
+                    "star"});
+  program.variables()["home"] = Value::from_dword(home);
+  program.variables()["rock"] = Value::from_dword(rock);
+  program.variables()["star"] = Value::from_dword(star);
+  program.run();
+
+  check_equal(program.variable("vG0").as_int(), 1,
+              "GroupShip returns the first ship of a group");
+  check_equal(program.variable("vG1").as_int(), 4,
+              "GroupShip returns the second ship of a group");
+  check_equal(program.variable("vG2").as_int(), 0,
+              "GroupShip returns nil past the end of a group");
+  check_equal(program.variable("vBad1").as_int(), 5,
+              "GroupSetBad points every ship of the group at the enemy");
+  check_equal(program.variable("vBad4").as_int(), 5,
+              "GroupSetBad reaches the ship that joined the group");
+  check_equal(program.variable("vBadCleared").as_int(), 0,
+              "ShipSetBad clears the enemy with a zero handle");
+  check_equal(program.variable("vNilBad").as_int(), 0,
+              "ShipGetBad leaves a nil ship's result empty");
+  check_equal(program.variable("vSpeed").as_int(), 42,
+              "ShipSpeed reports the derived engine speed");
+  check_equal(program.variable("vOwner").as_int(), 0,
+              "ShipOwner reports oiMaloc for a ship nobody assigned a race to");
+  check_equal(program.variable("vOwner2").as_int(), 7,
+              "ShipOwner writes the new owner");
+  check_equal(program.variable("vNilOwner").as_int(), -1,
+              "ShipOwner answers -1 for a nil ship");
+  check_equal(program.variable("vGetOwner").as_int(), 7,
+              "GetOwner reads the same owner without the clan bookkeeping");
+  check_equal(program.variable("vClan0").as_int(), 0,
+              "ShipOwner reports the owner of a pirate before it joins a clan");
+  check_equal(program.variable("vClan1").as_int(), 7,
+              "ShipOwner reports the owner a pirate clan took");
+  check_equal(program.variable("vClan2").as_int(), 0,
+              "ShipOwner writes the owner back");
+  check_equal(program.variable("vPlanetOwner").as_int(), 1,
+              "PlanetOwner reports the planet owner");
+  check_equal(program.variable("vPlanetOwner2").as_int(), 7,
+              "PlanetOwner writes the new owner");
+  check(!state.PlanetFor(home)->coalition_owned,
+      "PlanetOwner clears the coalition flag for a pirate planet");
+  check_equal(program.variable("vPlanetRace").as_int(), 0,
+              "PlanetRace reports the unset race");
+  check_equal(program.variable("vPlanetRace2").as_int(), 3,
+              "PlanetRace writes the new race");
+  check_equal(program.variable("vStarOwner").as_int(), 0,
+              "StarOwner reports the coalition by default");
+  check_equal(program.variable("vStarOwner2").as_int(), 2,
+              "StarOwner writes the controlling faction");
+  check_equal(program.variable("vNilStarOwner").as_int(), 0,
+              "StarOwner answers 0 for a nil star");
+  check_equal(program.variable("vNoKling").as_int(), 0,
+              "NoComeKlingToStar is false by default");
+  check_equal(program.variable("vNoKling2").as_int(), 1,
+              "NoComeKlingToStar writes the flag");
+  check_equal(program.variable("vNilKling").as_int(), 0,
+              "NoComeKlingToStar leaves a nil star's result empty");
+  check_equal(program.variable("vPlanets").as_int(), 1,
+              "StarPlanets counts only the orbiting planets");
+  check_equal(program.variable("vPlanetAt").as_int(), static_cast<int>(home),
+              "StarPlanets(index) returns the planet handle");
+  check_equal(program.variable("vPlanetOut").as_int(), 0,
+              "StarPlanets returns nil past the end");
+  check_equal(program.variable("vNilPlanets").as_int(), 0,
+              "StarPlanets leaves a nil star's result empty");
+  check_equal(program.variable("vTech").as_int(), 7,
+              "GalaxyTechLevel reports the galaxy technology level");
+  check_equal(program.variable("vGov").as_int(), 2,
+              "GotoGov reports the pending docking dialogue");
+  check_equal(program.variable("vGov2").as_int(), 9,
+              "GotoGov writes the pending docking dialogue");
+  // Galaxy.PirateClanCount and Galaxy.PirateCount only move for a ship of type
+  // stPirate crossing between oiPirate and another owner, and they move in
+  // opposite directions, so a round trip leaves both where they started.
+  ScriptFunState clan;
+  clan.AddShip(u"Flat");
+  clan.AddShip(u"Pirate");
+  clan.ships[1].type_id = 3;  // stPirate
+  Program joins = make_program("ShipOwner(2, 7);\nShipOwner(1, 7);\n", clan);
+  declare(joins, {});
+  joins.run();
+  check_equal(clan.pirate_clan_count, 1,
+              "a pirate ship joining oiPirate raises the clan count");
+  check_equal(clan.pirate_count, -1,
+              "the pirate count drops by one");
+  check_equal(clan.ships[0].owner, 7,
+              "a ship of another type still takes the owner it was given");
+  Program leaves = make_program("ShipOwner(2, 0);\n", clan);
+  declare(leaves, {});
+  leaves.run();
+  check_equal(clan.pirate_clan_count, 0,
+              "leaving oiPirate returns the ship to the pirate count");
+  check_equal(clan.pirate_count, 0,
+              "the two counters return to where they started");
+
+  // The coalition flag is a set membership test, not a bitwise and: oiMaloc
+  // (0) owns a planet and oiDominator (5) and oiUninhabited (6) do not, which
+  // an `and` gets backwards on all three.
+  ScriptFunState coalition;
+  const std::uint32_t maloc = coalition.AddPlanet(u"Maloc");
+  const std::uint32_t dominator = coalition.AddPlanet(u"Dominator");
+  const std::uint32_t uninhabited = coalition.AddPlanet(u"Void");
+  check(!coalition.PlanetFor(maloc)->coalition_owned,
+      "a freshly created planet is uninhabited and not coalition owned");
+  Program flags = make_program(
+      "PlanetOwner(maloc, 0);\n"
+      "PlanetOwner(dominator, 5);\n"
+      "PlanetOwner(uninhabited, 6);\n",
+      coalition);
+  declare(flags, {"maloc", "dominator", "uninhabited"});
+  flags.variables()["maloc"] = Value::from_dword(maloc);
+  flags.variables()["dominator"] = Value::from_dword(dominator);
+  flags.variables()["uninhabited"] = Value::from_dword(uninhabited);
+  flags.run();
+  check(coalition.PlanetFor(maloc)->coalition_owned,
+      "a planet of oiMaloc is coalition owned");
+  check(!coalition.PlanetFor(dominator)->coalition_owned,
+      "a planet of oiDominator is not coalition owned");
+  check(!coalition.PlanetFor(uninhabited)->coalition_owned,
+      "an uninhabited planet is not coalition owned");
+}
+
+void test_galaxy_accessor_errors() {
+  ScriptFunState state;
+  make_state(state);
+
+  const struct {
+    const char* source;
+    const char* description;
+  } cases[] = {
+      {"v = GroupShip(0);", "GroupShip raises without an index"},
+      {"v = GroupSetBad(0);", "GroupSetBad raises without an enemy"},
+      {"v = GroupSetBad(0, 1, 2);", "GroupSetBad raises on a third argument"},
+      {"v = ShipSetBad(1);", "ShipSetBad raises without an enemy"},
+      {"v = ShipSpeed();", "ShipSpeed raises without a ship"},
+      {"v = ShipSpeed(1, 2);", "ShipSpeed raises on a second argument"},
+      {"v = GetOwner();", "GetOwner raises without a ship"},
+      {"v = GetOwner(0);", "GetOwner raises on a nil ship"},
+  };
+  for (const auto& test : cases) {
+    Program program = make_program(test.source, state);
+    declare(program, {"v"});
+    check(throws_script_error(program), test.description);
+  }
+
+  // GotoGov checks no argument at all: it answers the field it reads and then
+  // writes the first argument, so a bare call leaves the field alone.
+  Program bare = make_program("v = GotoGov();", state);
+  declare(bare, {"v"});
+  bare.run();
+  check_equal(bare.variable("v").as_int(), 0,
+              "GotoGov answers with no argument at all");
+  check_equal(state.pending_dock_dialogue, 0,
+              "GotoGov without an argument writes nothing");
+
+  state.pending_dock_dialogue = 5;
+  Program extra = make_program("v = GotoGov(3, 4);", state);
+  declare(extra, {"v"});
+  extra.run();
+  check_equal(extra.variable("v").as_int(), 5,
+              "GotoGov reads before it writes");
+  check_equal(state.pending_dock_dialogue, 3,
+              "GotoGov keeps the first argument and ignores the rest");
+
+  // SF_GalaxyTechLevel checks nothing at all, so an extra argument is ignored.
+  state.galaxy_tech_level = 4;
+  Program tolerant = make_program("v = GalaxyTechLevel(1);", state);
+  declare(tolerant, {"v"});
+  tolerant.run();
+  check_equal(tolerant.variable("v").as_int(), 4,
+              "GalaxyTechLevel reads the field and ignores any argument");
+}
+
 void test_galaxy_builtins_errors() {
   ScriptFunState state;
   make_state(state);
@@ -3370,6 +3616,8 @@ int main() {
   test_program_and_hyperspace_builtins();
   test_partner_relation_and_lock_builtins();
   test_galaxy_lookup_builtins();
+  test_galaxy_accessor_builtins();
+  test_galaxy_accessor_errors();
   test_galaxy_builtins_errors();
   test_mission_flag_builtins();
   test_object_model_builtins();
