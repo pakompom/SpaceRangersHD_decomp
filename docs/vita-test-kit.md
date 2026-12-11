@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 241 205 B | `b85d3cbb51eb564586cb2c2f16308b762e2d3ba25c83b624860f8f155d97d138` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 242 004 B | `ded62b8bcc200096d77fd729aff7cb19fbe9a106d8e1fac6509e8a3de3349b80` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 246356675 B | см. `SHA256SUMS` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -307,9 +307,10 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез A9b64 аркады: реген патронов (`ammo recharge 6`).
 - Срез A9b65 аркады: реген патронов вне боя (`ammo calm 6`).
 - Срез A9b66 аркады: HUD-заряд оружия (`weapon hud 100%`).
-- Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
-  холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
-  baseline, а не норма.
+- Срез A9b67 аркады: живой HUD-текст игрока (`hud text: HP 200  HOSTILES 3`).
+- Emulator-only ориентир: frame p50/p95 ≈ 16 658/16 771 мкс, холодный decode
+  ≈ 4.2 мс. На физической Vita значения будут другими — это baseline, а не
+  норма.
 
 ## Диагностика
 

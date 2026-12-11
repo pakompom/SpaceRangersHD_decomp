@@ -598,7 +598,9 @@ UI U18 (действие на карте) —
 аркада A9b65 (патроны вне боя) —
 [`docs/a9b65-ammo-out-of-combat-status.md`](a9b65-ammo-out-of-combat-status.md),
 аркада A9b66 (HUD оружия) —
-[`docs/a9b66-weapon-hud-status.md`](a9b66-weapon-hud-status.md):
+[`docs/a9b66-weapon-hud-status.md`](a9b66-weapon-hud-status.md),
+аркада A9b67 (живой HUD-текст) —
+[`docs/a9b67-hud-text-status.md`](a9b67-hud-text-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
