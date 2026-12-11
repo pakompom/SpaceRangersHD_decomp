@@ -2631,16 +2631,22 @@ int main() {
               if (srhd::game::arcade::project_point(
                       sprite_camera, ship.state.longitude, ship.state.polar,
                       world_config.sphere_radius, sx, sy)) {
-                srhd::ui::blit_sprite(screen_bases[2], sprite,
-                                      static_cast<int>(std::lround(sx)),
-                                      static_cast<int>(std::lround(sy)), 1.0,
-                                      1.0);
+                const auto placement =
+                    srhd::game::arcade::centered_sprite(
+                        static_cast<int>(std::lround(sx)),
+                        static_cast<int>(std::lround(sy)),
+                        static_cast<int>(sprite.width),
+                        static_cast<int>(sprite.height), 1.0);
+                srhd::ui::blit_sprite(screen_bases[2], sprite, placement.x,
+                                      placement.y, 1.0, 1.0);
                 ++drawn;
               }
             }
           }
           log_printf("arcade ship sprites: drawn %d frame %d", drawn,
                      last_frame);
+          const auto pivot = srhd::game::arcade::centered_sprite(0, 0, 128, 128);
+          log_printf("arcade sprite pivot: %d %d", pivot.x, pivot.y);
         }
         log_printf("arcade world: tick %d lon %d polar %d speed %d hp %d shots %u",
                    world.tick(),

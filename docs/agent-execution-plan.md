@@ -550,7 +550,9 @@ UI U18 (действие на карте) —
 аркада A9b41 (ship-клипы) —
 [`docs/a9b41-ship-sprites-status.md`](a9b41-ship-sprites-status.md),
 аркада A9b42 (кэш base) —
-[`docs/a9b42-base-cache-status.md`](a9b42-base-cache-status.md):
+[`docs/a9b42-base-cache-status.md`](a9b42-base-cache-status.md),
+аркада A9b43 (pivot) —
+[`docs/a9b43-sprite-pivot-status.md`](a9b43-sprite-pivot-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -1,5 +1,7 @@
 #include "srhd/game/arcade/ship_animation.hpp"
 
+#include <cmath>
+
 namespace srhd::game::arcade {
 
 ShipAnimRange ship_anim_range(ShipVisualState state) {
@@ -14,6 +16,19 @@ ShipAnimRange ship_anim_range(ShipVisualState state) {
       return {48, 16, false};
   }
   return {0, 16, true};
+}
+
+SpritePlacement centered_sprite(int anchor_x, int anchor_y, int width,
+                                int height, double scale) {
+  SpritePlacement placement;
+  if (scale < 0.0) {
+    scale = 0.0;
+  }
+  placement.x =
+      anchor_x - static_cast<int>(std::floor(width * scale / 2.0));
+  placement.y =
+      anchor_y - static_cast<int>(std::floor(height * scale / 2.0));
+  return placement;
 }
 
 ShipVisualState ship_visual_state(bool alive, bool attacking, bool disrupted,

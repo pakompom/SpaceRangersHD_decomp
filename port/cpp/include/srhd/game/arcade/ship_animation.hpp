@@ -25,6 +25,15 @@ ShipVisualState ship_visual_state(bool alive, bool attacking, bool disrupted,
 int ship_sprite_frame(ShipVisualState state, int tick, int start_tick = 0,
                       int frame_ms = 40, int tick_ms = 16);
 
+struct SpritePlacement {
+  int x = 0;
+  int y = 0;
+};
+
+// Top-left corner that centres a scaled sprite on its projected anchor.
+SpritePlacement centered_sprite(int anchor_x, int anchor_y, int width,
+                                int height, double scale = 1.0);
+
 // Builds the clip for a state; non-looping states use kOnce playback.
 HsaiAnimClip make_ship_hsai_clip(const HsaiFile& file, ShipVisualState state,
                                  int frame_ms = 40, int tick_ms = 16);

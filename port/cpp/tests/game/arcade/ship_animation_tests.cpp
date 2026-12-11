@@ -72,6 +72,18 @@ void builds_state_clips() {
         "attack stops at the block end");
 }
 
+void centres_sprites() {
+  const SpritePlacement unit = centered_sprite(100, 50, 128, 64);
+  check(unit.x == 36 && unit.y == 18, "the sprite is centred on the anchor");
+  const SpritePlacement scaled = centered_sprite(100, 50, 10, 10, 2.0);
+  check(scaled.x == 90 && scaled.y == 40, "scaling doubles the half extent");
+  const SpritePlacement empty = centered_sprite(5, 7, 0, 0);
+  check(empty.x == 5 && empty.y == 7, "a zero sprite keeps the anchor");
+  const SpritePlacement negative = centered_sprite(10, 10, 4, 4, -1.0);
+  check(negative.x == 10 && negative.y == 10, "a negative scale is clamped");
+  check(centered_sprite(0, 0, 3, 3).x == -1, "odd extents round the half size");
+}
+
 void selects_sprite_frames() {
   check(ship_sprite_frame(ShipVisualState::kIdle, 0) == 0,
         "idle starts at its first frame");
@@ -105,6 +117,7 @@ void clamps_ranges() {
 int main() {
   lays_out_states();
   derives_visual_state();
+  centres_sprites();
   builds_state_clips();
   selects_sprite_frames();
   clamps_ranges();

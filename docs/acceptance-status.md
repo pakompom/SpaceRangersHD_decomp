@@ -158,6 +158,7 @@
 | A9b40 (аркада: depth линий) | выполнено | `docs/a9b40-line-depth-status.md`, `map_raster_tests`, Vita3K-прогон |
 | A9b41 (аркада: ship-клипы) | выполнено | `docs/a9b41-ship-sprites-status.md`, `ship_animation_tests`, Vita3K-прогон |
 | A9b42 (аркада: кэш base) | выполнено | `docs/a9b42-base-cache-status.md`, `gai_base_cache_tests`, Vita3K-прогон |
+| A9b43 (аркада: pivot) | выполнено | `docs/a9b43-sprite-pivot-status.md`, `ship_animation_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
