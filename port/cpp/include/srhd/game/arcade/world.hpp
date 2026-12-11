@@ -28,6 +28,7 @@ struct Weapon {
   int kind = 0;             // 0 straight, 1 W01, 2 W02, 3 W05
   int arm_ticks = 25;       // W02 arming delay
   double turn_delta = 0.0;  // W05 offset/5
+  int max_ammo = 800;       // used by the weapon charge display
 };
 
 enum class ObjectiveKind { kActive, kVictory, kDefeat, kReachedExit };
@@ -105,6 +106,9 @@ struct Ship {
 // Applies damage to shields first, then health; returns health damage taken.
 // A tick >= 0 records shield_hit_tick for delayed regeneration.
 double apply_ship_damage(Ship& ship, double damage, int tick = -1);
+
+// Weapon charge in [0, 1] for the UI (Ammo/MaxAmmo), 0 without capacity.
+double weapon_charge(int ammo, int max_ammo);
 
 // True when the shield may regenerate on `tick`.
 bool shield_regen_ready(const Ship& ship, int tick);

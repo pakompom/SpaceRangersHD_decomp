@@ -783,6 +783,16 @@ double apply_ship_damage(Ship& ship, double damage, int tick) {
   return health_damage;
 }
 
+double weapon_charge(int ammo, int max_ammo) {
+  if (max_ammo <= 0 || ammo <= 0) {
+    return 0.0;
+  }
+  if (ammo >= max_ammo) {
+    return 1.0;
+  }
+  return static_cast<double>(ammo) / max_ammo;
+}
+
 bool shield_regen_ready(const Ship& ship, int tick) {
   return tick - ship.shield_hit_tick >= ship.shield_regen_delay;
 }

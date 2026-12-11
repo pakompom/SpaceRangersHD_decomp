@@ -2614,6 +2614,7 @@ int main() {
         ship.thrust = 2.5;
         srhd::game::arcade::Weapon weapon;
         weapon.ammo = 10;
+        weapon.max_ammo = 10;
         weapon.last_fire_tick = -weapon.fire_interval_ticks;
         weapon.projectile_speed = 1.0;
         weapon.turn_speed = 4.0;
@@ -2730,6 +2731,15 @@ int main() {
                    static_cast<int>(std::lround(ticked.health)),
                    static_cast<unsigned int>(world.projectiles().size()));
 
+        if (!world.ships().empty() && !world.ships()[0].weapons.empty()) {
+          const auto& weapon = world.ships()[0].weapons[0];
+          const int percent = static_cast<int>(
+              srhd::game::arcade::weapon_charge(weapon.ammo,
+                                                weapon.max_ammo) *
+              100.0);
+          log_printf("arcade weapon charge: %d%% ammo %d/%d", percent,
+                     weapon.ammo, weapon.max_ammo);
+        }
         // A9a: spawn player + three AI and run a short playable loop.
         srhd::game::arcade::World loop_world(world_config);
         loop_world.spawn_demo(arcade_map.zones, 42u);

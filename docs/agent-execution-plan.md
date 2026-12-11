@@ -590,7 +590,9 @@ UI U18 (действие на карте) —
 аркада A9b61 (щит вне боя) —
 [`docs/a9b61-shield-out-of-combat-status.md`](a9b61-shield-out-of-combat-status.md),
 аркада A9b62 (зоны и щит) —
-[`docs/a9b62-zone-damage-shield-status.md`](a9b62-zone-damage-shield-status.md):
+[`docs/a9b62-zone-damage-shield-status.md`](a9b62-zone-damage-shield-status.md),
+аркада A9b63 (заряд оружия) —
+[`docs/a9b63-weapon-charge-status.md`](a9b63-weapon-charge-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -178,6 +178,7 @@
 | A9b60 (аркада: задержка щита) | выполнено | `docs/a9b60-shield-regen-delay-status.md`, `shield_tests`, Vita3K-прогон |
 | A9b61 (аркада: щит вне боя) | выполнено | `docs/a9b61-shield-out-of-combat-status.md`, `shield_tests`, Vita3K-прогон |
 | A9b62 (аркада: зоны и щит) | выполнено | `docs/a9b62-zone-damage-shield-status.md`, `shield_tests`, Vita3K-прогон |
+| A9b63 (аркада: заряд оружия) | выполнено | `docs/a9b63-weapon-charge-status.md`, `weapon_charge_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

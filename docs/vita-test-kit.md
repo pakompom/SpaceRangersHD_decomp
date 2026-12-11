@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 239 852 B | `0ede14b2420487ddd485ea62179b995a4e35d7a2c5bb8e66a159cae6916860c0` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 239 953 B | `8703720a4f61a37107145d66c78cc8cee2a1eb176ecfd8a8eab00added1de55c` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 246356675 B | см. `SHA256SUMS` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -303,6 +303,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез A9b60 аркады: задержка регенерации щита (`delay 5`).
 - Срез A9b61 аркады: щит только вне боя (`calm 20`).
 - Срез A9b62 аркады: зональный урон через щит (`zone 25`).
+- Срез A9b63 аркады: заряд оружия (`90% ammo 9/10`).
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.
