@@ -2397,6 +2397,58 @@ int main() {
             static_cast<unsigned int>(arcade_map.zones.size()),
             static_cast<unsigned int>(arcade_map.zone_links.size()),
             static_cast<unsigned int>(arcade_map.polygons.size()));
+        // A3: draw the visible stop lines on the map screen (equirectangular).
+        srhd::slice::Image& map_base = screen_bases[2];
+        const auto& colors = arcade_map.color_buffer;
+        const auto project = [](const srhd::game::arcade::ArcadePoint& point,
+                                int& x, int& y) {
+          double u = point.longitude / 360.0;
+          double v = point.polar_angle / 180.0;
+          u = u < 0.0 ? 0.0 : (u > 1.0 ? 1.0 : u);
+          v = v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
+          x = static_cast<int>(u * 959.0);
+          y = static_cast<int>(v * 543.0);
+        };
+        int arcade_lines = 0;
+        for (const srhd::game::arcade::ArcadeLine& line : arcade_map.lines) {
+          if (!line.visible) {
+            continue;
+          }
+          int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+          project(arcade_map.points[static_cast<std::size_t>(line.first)], x1,
+                  y1);
+          project(arcade_map.points[static_cast<std::size_t>(line.last)], x2,
+                  y2);
+          srhd::ui::Color color{200, 220, 120, 255};
+          const std::size_t offset =
+              static_cast<std::size_t>(line.first_color);
+          if (line.first_color >= 0 && offset + 4 <= colors.size()) {
+            color = srhd::ui::Color{colors[offset], colors[offset + 1],
+                                    colors[offset + 2], colors[offset + 3]};
+          }
+          int dx = x2 > x1 ? x2 - x1 : x1 - x2;
+          int sx = x1 < x2 ? 1 : -1;
+          int dy = y2 > y1 ? y1 - y2 : y2 - y1;
+          const int sy = y1 < y2 ? 1 : -1;
+          int err = dx + dy;
+          while (true) {
+            srhd::ui::fill_rect(map_base, x1, y1, 1, 1, color);
+            if (x1 == x2 && y1 == y2) {
+              break;
+            }
+            const int e2 = 2 * err;
+            if (e2 >= dy) {
+              err += dy;
+              x1 += sx;
+            }
+            if (e2 <= dx) {
+              err += dx;
+              y1 += sy;
+            }
+          }
+          ++arcade_lines;
+        }
+        log_printf("arcade render: lines %d", arcade_lines);
       } else {
         log_printf("arcade map: parse failed");
       }
