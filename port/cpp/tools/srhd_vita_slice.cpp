@@ -9,6 +9,7 @@
 #include "srhd/game/config/weapon_info.hpp"
 #include "srhd/game/arcade/camera.hpp"
 #include "srhd/game/arcade/gai.hpp"
+#include "srhd/game/arcade/gai_cache.hpp"
 #include "srhd/game/arcade/journey.hpp"
 #include "srhd/game/arcade/reward.hpp"
 #include "srhd/game/arcade/session.hpp"
@@ -2751,10 +2752,20 @@ int main() {
             log_printf("arcade gai: frames %u seq %u",
                        static_cast<unsigned int>(gai.frames.size()),
                        static_cast<unsigned int>(gai.sequences.size()));
+            srhd::game::arcade::GaiFrameCache gai_cache;
+            gai_cache.set_loader(
+                [&](const std::string&, int index,
+                    srhd::game::arcade::GaiFrameImage& frame) {
+                  return srhd::game::arcade::decode_gai_frame(
+                      gai_bytes, gai, index, frame);
+                });
             srhd::game::arcade::GaiFrameImage gai_frame;
-            if (srhd::game::arcade::decode_gai_frame(gai_bytes, gai, 1,
-                                                     gai_frame) &&
-                gai_frame.present) {
+            gai_cache.get("EXPL0_F.GAI", 1, gai_frame);
+            gai_cache.get("EXPL0_F.GAI", 1, gai_frame);
+            log_printf("arcade gai cache: hits %d misses %d evict %d",
+                       gai_cache.stats().hits, gai_cache.stats().misses,
+                       gai_cache.stats().evictions);
+            if (gai_frame.present) {
               log_printf("arcade gai frame: %u x %u",
                          gai_frame.image.width, gai_frame.image.height);
               log_printf("arcade gai origin: %d,%d", gai_frame.origin_x,

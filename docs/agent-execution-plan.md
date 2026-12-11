@@ -504,7 +504,9 @@ UI U18 (действие на карте) —
 аркада A9b18 (session) —
 [`docs/a9b18-session-status.md`](a9b18-session-status.md),
 аркада A9b19 (награды) —
-[`docs/a9b19-reward-status.md`](a9b19-reward-status.md):
+[`docs/a9b19-reward-status.md`](a9b19-reward-status.md),
+аркада A9b20 (GAI LRU) —
+[`docs/a9b20-gai-cache-status.md`](a9b20-gai-cache-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
