@@ -12,6 +12,12 @@ struct HsaiAnimClip {
   int total_ticks = 0;
 };
 
+// Builds a clip over a contiguous frame range of the file.  `first_frame` is
+// clamped into the file and `frame_count` is clamped to the remaining frames.
+HsaiAnimClip make_hsai_range_clip(const HsaiFile& file, int first_frame,
+                                  int frame_count, int frame_ms = 40,
+                                  int tick_ms = 16);
+
 // Builds a uniform playback clip; each frame lasts at least one tick.
 HsaiAnimClip make_hsai_anim_clip(const HsaiFile& file, int frame_ms = 40,
                                  int tick_ms = 16);

@@ -23,6 +23,7 @@
 #include "srhd/game/arcade/hsai.hpp"
 #include "srhd/game/arcade/hsai_anim.hpp"
 #include "srhd/game/arcade/hsai_cache.hpp"
+#include "srhd/game/arcade/ship_animation.hpp"
 #include "srhd/game/arcade/nav.hpp"
 #include "srhd/game/arcade/transition.hpp"
 #include "srhd/game/arcade/world.hpp"
@@ -2970,6 +2971,26 @@ int main() {
               hsai_cache.get("x0.hai", 1, cached_frame);
               log_printf("arcade hsai cache: hits %d misses %d",
                          hsai_cache.stats().hits, hsai_cache.stats().misses);
+              const auto idle_range = srhd::game::arcade::ship_anim_range(
+                  srhd::game::arcade::ShipVisualState::kIdle);
+              const auto thrust_range = srhd::game::arcade::ship_anim_range(
+                  srhd::game::arcade::ShipVisualState::kThrust);
+              const auto attack_range = srhd::game::arcade::ship_anim_range(
+                  srhd::game::arcade::ShipVisualState::kAttack);
+              const auto hit_range = srhd::game::arcade::ship_anim_range(
+                  srhd::game::arcade::ShipVisualState::kHit);
+              const auto attack_clip =
+                  srhd::game::arcade::make_ship_hsai_clip(
+                      hsai, srhd::game::arcade::ShipVisualState::kAttack, 40,
+                      16);
+              log_printf(
+                  "arcade ship states: idle %d thrust %d attack %d hit %d "
+                  "once %d",
+                  idle_range.first_frame, thrust_range.first_frame,
+                  attack_range.first_frame, hit_range.first_frame,
+                  srhd::game::arcade::hsai_anim_source_frame(
+                      attack_clip, srhd::game::arcade::HsaiAnimMode::kOnce,
+                      attack_clip.total_ticks));
             } else {
               log_printf("arcade hsai: none");
             }

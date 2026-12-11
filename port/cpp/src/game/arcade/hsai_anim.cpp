@@ -2,6 +2,34 @@
 
 namespace srhd::game::arcade {
 
+HsaiAnimClip make_hsai_range_clip(const HsaiFile& file, int first_frame,
+                                  int frame_count, int frame_ms,
+                                  int tick_ms) {
+  const int total = static_cast<int>(file.frame_count);
+  HsaiAnimClip clip;
+  if (total <= 0 || frame_count <= 0) {
+    return clip;
+  }
+  if (first_frame < 0) {
+    first_frame = 0;
+  }
+  if (first_frame >= total) {
+    return clip;
+  }
+  const int remaining = total - first_frame;
+  clip.frame_count = frame_count < remaining ? frame_count : remaining;
+  if (tick_ms <= 0) {
+    clip.ticks_per_frame = 1;
+  } else {
+    clip.ticks_per_frame = (frame_ms + tick_ms - 1) / tick_ms;
+    if (clip.ticks_per_frame < 1) {
+      clip.ticks_per_frame = 1;
+    }
+  }
+  clip.total_ticks = clip.frame_count * clip.ticks_per_frame;
+  return clip;
+}
+
 HsaiAnimClip make_hsai_anim_clip(const HsaiFile& file, int frame_ms,
                                  int tick_ms) {
   HsaiAnimClip clip;

@@ -1,0 +1,22 @@
+#pragma once
+
+#include "srhd/game/arcade/hsai_anim.hpp"
+
+namespace srhd::game::arcade {
+
+enum class ShipVisualState { kIdle, kThrust, kAttack, kHit };
+
+struct ShipAnimRange {
+  int first_frame = 0;
+  int frame_count = 0;
+  bool loop = true;
+};
+
+// Frame layout inside the 64-frame HSAI ship sheet: four blocks of 16 frames.
+ShipAnimRange ship_anim_range(ShipVisualState state);
+
+// Builds the clip for a state; non-looping states use kOnce playback.
+HsaiAnimClip make_ship_hsai_clip(const HsaiFile& file, ShipVisualState state,
+                                 int frame_ms = 40, int tick_ms = 16);
+
+} // namespace srhd::game::arcade

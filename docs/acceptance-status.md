@@ -151,6 +151,7 @@
 | A9b33 (аркада: HSAI) | выполнено | `docs/a9b33-hsai-status.md`, `hsai_tests`, Vita3K-прогон |
 | A9b34 (аркада: painter) | выполнено | `docs/a9b34-painter-sort-status.md`, `map_raster_tests`, Vita3K-прогон |
 | A9b35 (аркада: HSAI-анимация) | выполнено | `docs/a9b35-hsai-anim-status.md`, `hsai_anim_tests`/`hsai_cache_tests`, Vita3K-прогон |
+| A9b36 (аркада: ship-состояния) | выполнено | `docs/a9b36-ship-states-status.md`, `ship_animation_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

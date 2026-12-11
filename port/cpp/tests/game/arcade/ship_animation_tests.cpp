@@ -1,0 +1,79 @@
+#include "srhd/game/arcade/ship_animation.hpp"
+
+#include <cstdio>
+
+namespace {
+int failures = 0;
+void check(bool condition, const char* what) {
+  if (!condition) {
+    ++failures;
+    std::fprintf(stderr, "FAIL: %s\n", what);
+  }
+}
+using namespace srhd::game::arcade;
+
+HsaiFile make_file(int frames) {
+  HsaiFile file;
+  file.width = 2;
+  file.height = 2;
+  file.frame_count = static_cast<std::uint32_t>(frames);
+  file.frame_size = 1024 + 4;
+  return file;
+}
+
+void lays_out_states() {
+  const ShipAnimRange idle = ship_anim_range(ShipVisualState::kIdle);
+  const ShipAnimRange thrust = ship_anim_range(ShipVisualState::kThrust);
+  const ShipAnimRange attack = ship_anim_range(ShipVisualState::kAttack);
+  const ShipAnimRange hit = ship_anim_range(ShipVisualState::kHit);
+  check(idle.first_frame == 0 && idle.frame_count == 16 && idle.loop,
+        "idle is the first looping block");
+  check(thrust.first_frame == 16 && thrust.loop, "thrust is the second block");
+  check(attack.first_frame == 32 && !attack.loop,
+        "attack is a one-shot block");
+  check(hit.first_frame == 48 && hit.frame_count == 16,
+        "hit is the last block");
+  check(thrust.first_frame == idle.first_frame + idle.frame_count,
+        "the blocks are contiguous");
+  check(hit.first_frame + hit.frame_count == 64, "the blocks cover 64 frames");
+}
+
+void builds_state_clips() {
+  const HsaiFile file = make_file(64);
+  const HsaiAnimClip idle =
+      make_ship_hsai_clip(file, ShipVisualState::kIdle, 40, 16);
+  check(idle.frame_count == 16 && idle.ticks_per_frame == 3,
+        "idle spans sixteen frames of three ticks");
+  check(hsai_anim_source_frame(idle, HsaiAnimMode::kLoop, 0) == 0,
+        "idle starts at frame zero");
+  const HsaiAnimClip attack =
+      make_ship_hsai_clip(file, ShipVisualState::kAttack, 40, 16);
+  check(attack.frame_count == 16 && attack.total_ticks == 48,
+        "attack is a one-shot block");
+  check(hsai_anim_source_frame(attack, HsaiAnimMode::kOnce, 48) == -1,
+        "attack stops at the block end");
+}
+
+void clamps_ranges() {
+  const HsaiFile file = make_file(4);
+  const HsaiAnimClip clip = make_hsai_range_clip(file, 2, 16, 40, 16);
+  check(clip.frame_count == 2, "the range is clamped to the file");
+  check(make_hsai_range_clip(file, -5, 4, 40, 16).frame_count == 4,
+        "a negative start clamps to zero");
+  check(make_hsai_range_clip(file, 8, 4, 40, 16).frame_count == 0,
+        "a start past the end yields an empty clip");
+  check(make_hsai_range_clip(file, 0, 0, 40, 16).frame_count == 0,
+        "a zero count yields an empty clip");
+}
+} // namespace
+
+int main() {
+  lays_out_states();
+  builds_state_clips();
+  clamps_ranges();
+  if (failures == 0) {
+    std::puts("ship_animation_tests: all checks passed");
+    return 0;
+  }
+  return 1;
+}
