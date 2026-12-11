@@ -120,6 +120,34 @@ void test_world() {
   damage_world.step();
   check_near(damage_world.ships()[0].health, 190.0, 1e-9,
              "a damage zone lowers health");
+
+  World wall_world(config);
+  Ship bouncer;
+  bouncer.wall_collision_enabled = true;
+  bouncer.state.longitude = 0.0;
+  bouncer.state.polar = 90.0;
+  bouncer.state.bearing = 0.0;
+  bouncer.velocity_x = 0.0;
+  bouncer.velocity_y = -0.5;  // moving north, 0.5 units per tick
+  wall_world.ships().push_back(bouncer);
+  std::vector<ArcadePoint> wall_points;
+  ArcadePoint left; left.longitude = -0.01f; left.polar_angle = 89.99f;
+  ArcadePoint right; right.longitude = 0.01f; right.polar_angle = 89.99f;
+  wall_points.push_back(left);
+  wall_points.push_back(right);
+  ArcadeLine wall;
+  wall.first = 0;
+  wall.last = 1;
+  wall.visible = true;
+  wall.collidable = true;
+  wall_world.set_stop_map(wall_points, {wall});
+  wall_world.step();
+  const Ship& bounced = wall_world.ships()[0];
+  const double bounced_speed = std::sqrt(
+      bounced.velocity_x * bounced.velocity_x +
+      bounced.velocity_y * bounced.velocity_y);
+  check(bounced.velocity_y > 0.0, "the ship bounces off the stop line");
+  check_near(bounced_speed, 0.4, 1e-6, "the bounce keeps 80% of the speed");
 }
 
 } // namespace

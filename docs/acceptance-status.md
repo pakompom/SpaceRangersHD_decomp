@@ -113,6 +113,7 @@
 | A4 (аркада: перспектива/полигоны) | выполнено | `docs/a4-arcade-perspective-status.md`, Vita3K-прогон |
 | A5 (аркада: физика/World::step) | выполнено | `docs/a5-arcade-world-status.md`, `arcade_world_tests`, Vita3K-прогон |
 | A6 (аркада: гравитация/урон зон) | выполнено | `docs/a6-arcade-zones-status.md`, `arcade_world_tests`, Vita3K-прогон |
+| A7 (аркада: коллизии/отражение) | выполнено | `docs/a7-arcade-collision-status.md`, `arcade_collision_tests`, `arcade_world_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

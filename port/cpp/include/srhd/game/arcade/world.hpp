@@ -36,6 +36,7 @@ struct Ship {
   double gravity_scale = 1.0;
   bool gravity_enabled = false;
   bool zone_damage_enabled = false;
+  bool wall_collision_enabled = false;
   bool is_player = false;
 };
 
@@ -46,6 +47,10 @@ class World {
   std::vector<Ship>& ships() noexcept { return ships_; }
   const std::vector<Ship>& ships() const noexcept { return ships_; }
   void set_zones(std::vector<ArcadeZone> zones) { zones_ = std::move(zones); }
+  void set_stop_map(std::vector<ArcadePoint> points, std::vector<ArcadeLine> lines) {
+    stop_points_ = std::move(points);
+    stop_lines_ = std::move(lines);
+  }
   int tick() const noexcept { return tick_; }
 
   // TimerTakt order: UpdateState for every ship, then Advance for every ship.
@@ -58,6 +63,8 @@ class World {
   WorldConfig config_;
   std::vector<Ship> ships_;
   std::vector<ArcadeZone> zones_;
+  std::vector<ArcadePoint> stop_points_;
+  std::vector<ArcadeLine> stop_lines_;
   int tick_ = 0;
 };
 

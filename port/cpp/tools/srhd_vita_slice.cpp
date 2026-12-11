@@ -2530,7 +2530,9 @@ int main() {
         ship.thrust = 2.5;
         ship.gravity_enabled = true;
         ship.zone_damage_enabled = true;
+        ship.wall_collision_enabled = true;
         world.set_zones(arcade_map.zones);
+        world.set_stop_map(arcade_map.points, arcade_map.lines);
         world.ships().push_back(ship);
         for (int i = 0; i < 10; ++i) {
           world.ships()[0].turn_input = (i < 5) ? 100.0 : -100.0;

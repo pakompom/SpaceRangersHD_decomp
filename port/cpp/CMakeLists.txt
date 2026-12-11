@@ -250,6 +250,7 @@ target_compile_features(srhd_game_item PUBLIC cxx_std_17)
 target_compile_options(srhd_game_item PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_arcade STATIC
+  src/game/arcade/collision.cpp
   src/game/arcade/map.cpp
   src/game/arcade/sph.cpp
   src/game/arcade/world.cpp
@@ -427,6 +428,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(hull_fragility_tests PRIVATE srhd_game_config)
   target_compile_options(hull_fragility_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME hull_fragility_tests COMMAND hull_fragility_tests)
+
+  add_executable(arcade_collision_tests tests/game/arcade/collision_tests.cpp)
+  target_link_libraries(arcade_collision_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_collision_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_collision_tests COMMAND arcade_collision_tests)
 
   add_executable(arcade_world_tests tests/game/arcade/world_tests.cpp)
   target_link_libraries(arcade_world_tests PRIVATE srhd_game_arcade)

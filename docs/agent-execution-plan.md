@@ -460,7 +460,9 @@ UI U18 (действие на карте) —
 аркада A5 (физика/World::step) —
 [`docs/a5-arcade-world-status.md`](a5-arcade-world-status.md),
 аркада A6 (гравитация/урон зон) —
-[`docs/a6-arcade-zones-status.md`](a6-arcade-zones-status.md):
+[`docs/a6-arcade-zones-status.md`](a6-arcade-zones-status.md),
+аркада A7 (коллизии/отражение) —
+[`docs/a7-arcade-collision-status.md`](a7-arcade-collision-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

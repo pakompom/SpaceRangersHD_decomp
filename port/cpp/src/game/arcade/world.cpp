@@ -1,5 +1,7 @@
 #include "srhd/game/arcade/world.hpp"
 
+#include "srhd/game/arcade/collision.hpp"
+
 #include <cmath>
 
 namespace srhd::game::arcade {
@@ -124,6 +126,51 @@ void World::advance(Ship& ship) {
     const double drift = config_.player_drift_turn_step;
     travel = wrap_heading(travel + (delta < -drift ? -drift
                                      : (delta > drift ? drift : delta)));
+  }
+
+  if (ship.wall_collision_enabled && !stop_lines_.empty()) {
+    Vec2 movement{ship.velocity_x, -ship.velocity_y};
+    bool reflected = false;
+    for (const ArcadeLine& line : stop_lines_) {
+      if (!line.collidable) {
+        continue;
+      }
+      const ArcadePoint& fa = stop_points_[static_cast<std::size_t>(line.first)];
+      const ArcadePoint& fb = stop_points_[static_cast<std::size_t>(line.last)];
+      SphericalState sa; sa.longitude = fa.longitude; sa.polar = fa.polar_angle;
+      SphericalState sb; sb.longitude = fb.longitude; sb.polar = fb.polar_angle;
+      const double da = spherical_distance(ship.state, sa, config_.sphere_radius);
+      const double db = spherical_distance(ship.state, sb, config_.sphere_radius);
+      const double ba = radians(bearing_to(ship.state, sa));
+      const double bb = radians(bearing_to(ship.state, sb));
+      const Vec2 a{da * std::sin(ba), da * std::cos(ba)};
+      const Vec2 b{db * std::sin(bb), db * std::cos(bb)};
+      // Only consider lines close to the ship axis (threshold 11).
+      const Vec2 s{b.x - a.x, b.y - a.y};
+      const double length2 = s.x * s.x + s.y * s.y;
+      double closest = 0.0;
+      if (length2 > 0.0) {
+        double u = (-a.x * s.x + -a.y * s.y) / length2;
+        u = u < 0.0 ? 0.0 : (u > 1.0 ? 1.0 : u);
+        const double px = a.x + u * s.x;
+        const double py = a.y + u * s.y;
+        closest = std::sqrt(px * px + py * py);
+      }
+      if (closest > 11.0) {
+        continue;
+      }
+      if (collide_and_reflect(movement, a, b)) {
+        reflected = true;
+        break;
+      }
+    }
+    if (reflected) {
+      ship.velocity_x = movement.x;
+      ship.velocity_y = -movement.y;
+      speed = std::sqrt(ship.velocity_x * ship.velocity_x +
+                        ship.velocity_y * ship.velocity_y);
+      travel = degrees(std::atan2(ship.velocity_x, -ship.velocity_y));
+    }
   }
 
   if (speed > 0.0) {
