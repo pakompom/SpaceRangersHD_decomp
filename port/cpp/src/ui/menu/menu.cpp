@@ -38,4 +38,20 @@ bool apply_menu_key(MenuState& state, input::VirtualKey key, int row_count,
   }
 }
 
+bool apply_ui_event(MenuState& state, const input::UiEvent& event, int row_count,
+                    int screen_count) {
+  if (event.type == input::UiEventType::kKeyDown) {
+    return apply_menu_key(state, event.virtual_key, row_count, screen_count);
+  }
+  if (event.type == input::UiEventType::kWheel) {
+    if (event.delta == 0) {
+      return false;
+    }
+    state.selected =
+        step_selection(state.selected, event.delta > 0 ? 1 : -1, row_count);
+    return true;
+  }
+  return false;
+}
+
 } // namespace srhd::ui

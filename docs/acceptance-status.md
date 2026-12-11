@@ -97,6 +97,7 @@
 | U6 (Return/скролл/ввод) | выполнено | `docs/u6-actions-scroll-status.md`, `ui_screens_tests`, `script_fun_tests`, Vita3K-прогон |
 | U7 (раскладка из UI-конфига) | выполнено | `docs/u7-layout-status.md`, `layout_tests`, Vita3K-прогон |
 | U8 (навигация через `srhd_ui_input`) | выполнено | `docs/u8-input-menu-status.md`, `menu_tests`, Vita3K-прогон |
+| U9 (screen loop, события, сброс) | выполнено | `docs/u9-screen-loop-status.md`, `menu_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

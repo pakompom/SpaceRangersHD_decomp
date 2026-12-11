@@ -428,7 +428,9 @@ UI U6 (Return/скролл/ввод) —
 UI U7 (раскладка из UI-конфига) —
 [`docs/u7-layout-status.md`](u7-layout-status.md),
 UI U8 (мост ввода) —
-[`docs/u8-input-menu-status.md`](u8-input-menu-status.md):
+[`docs/u8-input-menu-status.md`](u8-input-menu-status.md),
+UI U9 (screen loop, события) —
+[`docs/u9-screen-loop-status.md`](u9-screen-loop-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

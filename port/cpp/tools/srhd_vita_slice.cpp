@@ -18,6 +18,7 @@
 #include "srhd/render/gxm_renderer.hpp"
 #include "srhd/ui/overlay/overlay.hpp"
 #include "srhd/ui/input/events.hpp"
+#include "srhd/ui/input/screens.hpp"
 #include "srhd/ui/layout/layout.hpp"
 #include "srhd/ui/menu/menu.hpp"
 #include "srhd/ui/screens/screens.hpp"
@@ -2118,9 +2119,11 @@ int main() {
              std::to_string(item.cost);
     };
     std::vector<std::string> inventory_rows;
+    std::vector<std::uint32_t> inventory_handles;
     for (const std::uint32_t handle : ui_ship->inventory) {
       if (const auto* item = ui_state.ItemObjectFor(handle)) {
         inventory_rows.push_back(item_label(*item));
+        inventory_handles.push_back(handle);
       }
     }
     std::vector<std::string> shop_rows;
@@ -2193,6 +2196,34 @@ int main() {
         static_cast<unsigned int>(screens[2].rows.size());
     log_printf("ui screens: 3 inventory %u shop %u map %u", inventory_count,
                shop_count, map_count);
+    {
+      srhd::ui::input::ScreenRegistry ui_registry;
+      using srhd::ui::input::GameScreenId;
+      ui_registry.register_screen(GameScreenId::kHangar);
+      ui_registry.register_screen(GameScreenId::kEquipmentShop);
+      ui_registry.register_screen(GameScreenId::kStarMap);
+      srhd::ui::input::ScreenState loop_state;
+      loop_state.requested = GameScreenId::kHangar;
+      const auto visits = srhd::ui::input::run_main_screen_state_loop(
+          ui_registry, loop_state,
+          [](srhd::ui::input::ScreenLoop& loop,
+             srhd::ui::input::ScreenState& current) {
+            using srhd::ui::input::GameScreenId;
+            switch (loop.id) {
+              case GameScreenId::kHangar:
+                current.requested = GameScreenId::kEquipmentShop;
+                break;
+              case GameScreenId::kEquipmentShop:
+                current.requested = GameScreenId::kStarMap;
+                break;
+              default:
+                current.exit_screen_loop = true;
+                break;
+            }
+          });
+      log_printf("ui loop: visits %u",
+                 static_cast<unsigned int>(visits.size()));
+    }
     const std::uint64_t load_us = sceKernelGetProcessTimeWide() - start_us;
     log_message("entering frame loop");
     SceCtrlData pad{};
@@ -2257,6 +2288,33 @@ int main() {
             }
             ui_changed = true;
           }
+        }
+      }
+      if (cross_down && !cross_was_down && ui_screen == 0 && ui_selected >= 0 &&
+          static_cast<std::size_t>(ui_selected) < inventory_handles.size()) {
+        const auto confirm = srhd::ui::input::TranslateVitaButton(
+            srhd::ui::input::VitaButton::kCross);
+        if (confirm == srhd::ui::input::VirtualKey::kReturn) {
+          const std::uint32_t dropped = inventory_handles[static_cast<std::size_t>(
+              ui_selected)];
+          for (std::size_t k = 0; k < ui_ship->inventory.size(); ++k) {
+            if (ui_ship->inventory[k] == dropped) {
+              ui_ship->inventory.erase(ui_ship->inventory.begin() + k);
+              break;
+            }
+          }
+          if (auto* item = ui_state.ItemObjectFor(dropped)) {
+            item->freed = true;
+          }
+          inventory_handles.erase(inventory_handles.begin() + ui_selected);
+          inventory_rows.erase(inventory_rows.begin() + ui_selected);
+          screens[0] = srhd::ui::make_list_screen("INVENTORY", inventory_rows);
+          if (ui_selected >= static_cast<int>(screens[0].rows.size())) {
+            ui_selected = screens[0].rows.empty()
+                              ? 0
+                              : static_cast<int>(screens[0].rows.size()) - 1;
+          }
+          ui_changed = true;
         }
       }
       cross_was_down = cross_down;

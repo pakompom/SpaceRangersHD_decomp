@@ -16,4 +16,9 @@ struct MenuState {
 bool apply_menu_key(MenuState& state, input::VirtualKey key, int row_count,
                     int screen_count);
 
+// Applies a raw UiEvent: key-down navigates like apply_menu_key, a wheel delta
+// steps the selection.  Returns true when the state changed.
+bool apply_ui_event(MenuState& state, const input::UiEvent& event, int row_count,
+                    int screen_count);
+
 } // namespace srhd::ui
