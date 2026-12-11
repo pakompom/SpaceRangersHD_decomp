@@ -76,6 +76,52 @@ void run() {
     check(bearing < 90.0 && bearing > 0.0,
           "the homing projectile turns toward the target");
   }
+
+  World w02(config);
+  Ship w02_shooter = shooter();
+  w02_shooter.weapons[0].kind = 2;
+  w02_shooter.weapons[0].arm_ticks = 2;
+  w02_shooter.weapons[0].lifetime_ticks = 5;
+  w02.ships().push_back(w02_shooter);
+  check(w02.fire(0), "the W02 weapon fires");
+  for (int i = 0; i < 3; ++i) {
+    w02.step();
+  }
+  check(!w02.projectiles().empty() && w02.projectiles()[0].phase == 1,
+        "W02 arms after the arm tick");
+  for (int i = 0; i < 4; ++i) {
+    w02.step();
+  }
+  check(w02.projectiles().empty(), "W02 expires after its lifetime");
+
+  World w05(config);
+  Ship w05_shooter = shooter();
+  w05_shooter.weapons[0].kind = 3;
+  w05_shooter.weapons[0].turn_delta = 3.0;
+  w05.ships().push_back(w05_shooter);
+  check(w05.fire(0), "the W05 weapon fires");
+  w05.step();
+  check(!w05.projectiles().empty() &&
+            std::fabs(w05.projectiles()[0].state.bearing - 3.0) < 1e-6,
+        "W05 applies its turn delta after the step");
+
+  World disrupt(config);
+  Ship disrupt_shooter = shooter();
+  disrupt_shooter.weapons[0].kind = 3;
+  disrupt_shooter.weapons[0].lifetime_ticks = 30;
+  disrupt.ships().push_back(disrupt_shooter);
+  Ship disrupt_target;
+  disrupt_target.team = 1;
+  disrupt_target.state.longitude = 0.0;
+  disrupt_target.state.polar = 90.0 - (5.0 / 1000.0) * (180.0 / 3.14159265358979323846);
+  disrupt_target.collision_radius = 2.0;
+  disrupt.ships().push_back(disrupt_target);
+  check(disrupt.fire(0), "the W05 disrupt weapon fires");
+  for (int i = 0; i < 6; ++i) {
+    disrupt.step();
+  }
+  check(disrupt.ships()[1].disrupt_until_tick > 0,
+        "a W05 hit disrupts the target");
 }
 } // namespace
 

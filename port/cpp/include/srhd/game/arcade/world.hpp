@@ -24,6 +24,9 @@ struct Weapon {
   double projectile_speed = 12.0;
   int lifetime_ticks = 30;
   double turn_speed = 0.0;  // W01 homing, degrees per tick (0 = straight)
+  int kind = 0;             // 0 straight, 1 W01, 2 W02, 3 W05
+  int arm_ticks = 25;       // W02 arming delay
+  double turn_delta = 0.0;  // W05 offset/5
 };
 
 enum class ObjectiveKind { kActive, kVictory, kDefeat, kReachedExit };
@@ -38,6 +41,11 @@ struct Projectile {
   double damage = 0.0;
   int source = -1;
   double turn_speed = 0.0;
+  int kind = 0;
+  int phase = 0;
+  int arm_tick = 0;
+  double turn_delta = 0.0;
+  bool disrupt = false;
   int expire_tick = 0;
   bool active = true;
 };
@@ -55,6 +63,7 @@ struct Ship {
   double speed_scale = 1.0;
   double turn_speed_scale = 1.0;
   double distance_travelled = 0.0;
+  int disrupt_until_tick = 0;
   double health = 200.0;
   double max_health = 200.0;
   double collision_radius = 6.0;

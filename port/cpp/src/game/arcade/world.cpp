@@ -22,9 +22,19 @@ void World::update_state(Ship& ship) {
                             : (ship.turn_input > limit ? limit : ship.turn_input);
     ship.state.bearing = wrap_heading(ship.state.bearing + turn);
   }
-  // No disrupt/bonuses yet: speed/turn scales follow movement scale.
-  ship.speed_scale = ship.movement_scale;
-  ship.turn_speed_scale = ship.movement_scale;
+  double speed_scale = ship.movement_scale;
+  double turn_scale = ship.movement_scale;
+  if (tick_ < ship.disrupt_until_tick) {
+    if (ship.is_player) {
+      speed_scale *= 0.7;
+      turn_scale *= 0.6;
+    } else {
+      speed_scale *= 0.5;
+      turn_scale *= 0.4;
+    }
+  }
+  ship.speed_scale = speed_scale;
+  ship.turn_speed_scale = turn_scale;
 }
 
 void World::advance(Ship& ship) {
@@ -212,6 +222,10 @@ bool World::fire(int ship_index) {
   projectile.damage = static_cast<double>(weapon.damage);
   projectile.source = ship_index;
   projectile.turn_speed = weapon.turn_speed;
+  projectile.kind = weapon.kind;
+  projectile.arm_tick = tick_ + weapon.arm_ticks;
+  projectile.turn_delta = weapon.turn_delta;
+  projectile.disrupt = weapon.kind == 3;
   projectile.expire_tick = tick_ + weapon.lifetime_ticks;
   projectiles_.push_back(projectile);
   return true;
@@ -451,13 +465,52 @@ void World::advance_projectiles() {
     if (!projectile.active) {
       continue;
     }
-    if (tick_ >= projectile.expire_tick) {
+    if (projectile.kind == 2) {
+      if (projectile.phase == 0 && tick_ > projectile.arm_tick) {
+        projectile.phase = 1;
+        projectile.velocity_x = 0.0;
+        projectile.velocity_y = 0.0;
+      }
+      if (projectile.phase == 1 && tick_ > projectile.expire_tick) {
+        projectile.active = false;
+        continue;
+      }
+      if (projectile.phase == 1 && projectile.source >= 0) {
+        const Ship& shooter = ships_[static_cast<std::size_t>(projectile.source)];
+        const Ship* target = nullptr;
+        double nearest = 1e30;
+        for (const Ship& other : ships_) {
+          if (!other.alive || other.health <= 0.0 ||
+              other.team == shooter.team) {
+            continue;
+          }
+          const double distance = spherical_distance(
+              projectile.state, other.state, config_.sphere_radius);
+          if (distance < 300.0 && distance < nearest) {
+            nearest = distance;
+            target = &other;
+          }
+        }
+        if (target != nullptr) {
+          projectile.state.bearing =
+              bearing_to(projectile.state, target->state);
+          const double bearing = radians(projectile.state.bearing);
+          projectile.velocity_x = std::sin(bearing) * 2.0;
+          projectile.velocity_y = -std::cos(bearing) * 2.0;
+        } else {
+          projectile.velocity_x = 0.0;
+          projectile.velocity_y = 0.0;
+        }
+      }
+    } else if (tick_ >= projectile.expire_tick) {
       projectile.active = false;
       continue;
     }
+
     double speed = std::sqrt(projectile.velocity_x * projectile.velocity_x +
                              projectile.velocity_y * projectile.velocity_y);
-    if (projectile.turn_speed > 0.0 && projectile.source >= 0) {
+    if (projectile.turn_speed > 0.0 &&
+        projectile.source >= 0) {
       const Ship& shooter = ships_[static_cast<std::size_t>(projectile.source)];
       const Ship* target = nullptr;
       double nearest = 1e30;
@@ -495,6 +548,13 @@ void World::advance_projectiles() {
                                        -projectile.velocity_y));
     projectile.state = advance_and_travel_bearing(projectile.state, travel,
                                                   speed, config_.sphere_radius);
+    if (projectile.kind == 3 && projectile.turn_delta != 0.0) {
+      projectile.state.bearing =
+          wrap_heading(projectile.state.bearing + projectile.turn_delta);
+      const double bearing = radians(projectile.state.bearing);
+      projectile.velocity_x = std::sin(bearing) * speed;
+      projectile.velocity_y = -std::cos(bearing) * speed;
+    }
   }
 }
 
@@ -503,8 +563,10 @@ void World::resolve_projectile_hits() {
     if (!projectile.active) {
       continue;
     }
+    const bool owner_hittable =
+        projectile.kind == 2 && projectile.phase == 1;
     for (std::size_t index = 0; index < ships_.size(); ++index) {
-      if (static_cast<int>(index) == projectile.source) {
+      if (static_cast<int>(index) == projectile.source && !owner_hittable) {
         continue;
       }
       Ship& target = ships_[index];
@@ -515,6 +577,17 @@ void World::resolve_projectile_hits() {
           projectile.state, target.state, config_.sphere_radius);
       if (distance <= target.collision_radius + 3.0) {
         target.health = std::max(0.0, target.health - projectile.damage);
+        if (projectile.disrupt) {
+          const int amount = static_cast<int>(projectile.damage);
+          if (tick_ < target.disrupt_until_tick) {
+            target.disrupt_until_tick += amount;
+            if (target.is_player && target.disrupt_until_tick > 350) {
+              target.disrupt_until_tick = 350;
+            }
+          } else {
+            target.disrupt_until_tick = tick_ + amount;
+          }
+        }
         if (target.health <= 0.0) {
           kill_ship(static_cast<int>(index));
         }

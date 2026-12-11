@@ -123,6 +123,7 @@
 | A9b5 (аркада: переходы/награды) | выполнено | `docs/a9b5-transitions-rewards-status.md`, `arcade_transition_tests`, Vita3K-прогон |
 | A9b6 (аркада: offscreen) | выполнено | `docs/a9b6-offscreen-status.md`, `arcade_camera_tests`, Vita3K-прогон |
 | A9b7 (аркада: phase/exit) | выполнено | `docs/a9b7-phase-status.md`, `arcade_transition_tests`, Vita3K-прогон |
+| A9b8 (аркада: W02/W05) | выполнено | `docs/a9b8-w02-w05-status.md`, `arcade_weapons_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
