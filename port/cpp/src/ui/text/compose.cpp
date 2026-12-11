@@ -1,6 +1,7 @@
 #include "srhd/ui/text/compose.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace srhd::ui {
 
@@ -68,6 +69,49 @@ void fill_rect(slice::Image& image, int x, int y, int width, int height,
       pixel[1] = color.g;
       pixel[2] = color.r;
       pixel[3] = color.a;
+    }
+  }
+}
+
+void blit_sprite(slice::Image& destination, const slice::Image& source, int x,
+                 int y, double scale, double alpha) {
+  if (source.width == 0 || source.height == 0 || scale <= 0.0 ||
+      destination.format != slice::PixelFormat::kBgra8888 ||
+      source.format != slice::PixelFormat::kBgra8888) {
+    return;
+  }
+  const int width = static_cast<int>(std::lround(source.width * scale));
+  const int height = static_cast<int>(std::lround(source.height * scale));
+  for (int dy = 0; dy < height; ++dy) {
+    const int py = y + dy;
+    if (py < 0 || static_cast<std::uint32_t>(py) >= destination.height) {
+      continue;
+    }
+    const std::uint32_t sy = std::min(
+        source.height - 1u, static_cast<std::uint32_t>(dy / scale));
+    for (int dx = 0; dx < width; ++dx) {
+      const int px = x + dx;
+      if (px < 0 || static_cast<std::uint32_t>(px) >= destination.width) {
+        continue;
+      }
+      const std::uint32_t sx = std::min(
+          source.width - 1u, static_cast<std::uint32_t>(dx / scale));
+      const std::uint8_t* src =
+          source.pixels.data() + static_cast<std::size_t>(sy) * source.stride_bytes +
+          static_cast<std::size_t>(sx) * 4;
+      const double sa = (src[3] / 255.0) * alpha;
+      if (sa <= 0.0) {
+        continue;
+      }
+      std::uint8_t* dst =
+          destination.pixels.data() +
+          static_cast<std::size_t>(py) * destination.stride_bytes +
+          static_cast<std::size_t>(px) * 4;
+      for (int channel = 0; channel < 3; ++channel) {
+        dst[channel] = static_cast<std::uint8_t>(
+            std::lround(src[channel] * sa + dst[channel] * (1.0 - sa)));
+      }
+      dst[3] = 255;
     }
   }
 }

@@ -69,6 +69,17 @@ void run() {
   check(red_at(screen, 0, 0) == 0, "the letterbox is black");
   check(red_at(screen, 480, 272) == 200, "the source fills the middle");
 
+  Image sprite = make_image(1, 1);
+  sprite.pixels[0] = 0;
+  sprite.pixels[1] = 0;
+  sprite.pixels[2] = 255;
+  sprite.pixels[3] = 128;
+  Image target = make_image(4, 4);
+  srhd::ui::blit_sprite(target, sprite, 1, 1, 2.0, 1.0);
+  check(red_at(target, 1, 1) > 120 && red_at(target, 1, 1) < 135,
+        "blit_sprite alpha-composites the red channel");
+  check(red_at(target, 0, 0) == 0, "blit_sprite clips to its rectangle");
+
   Image canvas = make_image(10, 10);
   srhd::ui::fill_rect(canvas, -3, -3, 6, 6, white);
   check(red_at(canvas, 0, 0) == 255, "fill_rect clips and paints");

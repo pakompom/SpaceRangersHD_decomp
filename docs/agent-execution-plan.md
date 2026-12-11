@@ -496,7 +496,9 @@ UI U18 (действие на карте) —
 аркада A9b14 (GAI-парсер) —
 [`docs/a9b14-gai-status.md`](a9b14-gai-status.md),
 аркада A9b15 (GAI decode) —
-[`docs/a9b15-gai-decode-status.md`](a9b15-gai-decode-status.md):
+[`docs/a9b15-gai-decode-status.md`](a9b15-gai-decode-status.md),
+аркада A9b16 (blit) —
+[`docs/a9b16-blit-status.md`](a9b16-blit-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

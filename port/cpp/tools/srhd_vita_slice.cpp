@@ -2734,6 +2734,10 @@ int main() {
                                                      gai_frame)) {
               log_printf("arcade gai frame: %u x %u",
                          gai_frame.width, gai_frame.height);
+              srhd::ui::blit_sprite(screen_bases[2], gai_frame, 470, 262, 3.0,
+                                    1.0);
+              log_printf("arcade blit: %u x %u", gai_frame.width,
+                         gai_frame.height);
             } else {
               log_printf("arcade gai frame: none");
             }

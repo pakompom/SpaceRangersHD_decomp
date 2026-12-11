@@ -17,4 +17,9 @@ void fill_rect(slice::Image& image, int x, int y, int width, int height,
 // Draws every panel of an overlay with fill_rect.
 void draw_overlay(slice::Image& image, const Overlay& overlay);
 
+// Blits `source` into `destination` at (x, y), nearest-scaled by `scale` and
+// alpha-composited with an extra 0..1 multiplier.  Clips to the destination.
+void blit_sprite(slice::Image& destination, const slice::Image& source, int x,
+                 int y, double scale, double alpha = 1.0);
+
 } // namespace srhd::ui
