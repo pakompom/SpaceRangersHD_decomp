@@ -99,6 +99,10 @@ struct ScriptItemInfo {
   // D24: TScriptItem.Item, the handle of the physical TItem this binding
   // wraps; 0 = nil, which is what ItemExist/LinkItemToScript test.
   std::uint32_t item = 0;
+  // D24: TScriptItem.CanSell, which CanSellItem reads and writes and the shop
+  // screens consult; LinkItemToScript's fresh-binding form sets it true
+  // (aScriptFun.pas:5308).
+  bool can_sell = false;
 };
 
 // D24 item model.  TItem is a class hierarchy in source/game/aItem.pas:
@@ -489,6 +493,9 @@ struct ShipInfo {
   std::int32_t contraband_profit = 0;
   std::int32_t creation_turn = 0;         // TShip.CreationTurn
   std::uint32_t home_planet = 0;          // TShip.HomePlanet, handle, 0 = nil
+  // TRanger.BaseNodes, the base-node stock a ranger spends on improvement;
+  // meaningful for ships of type stRanger.
+  std::int32_t base_nodes = 0;
   // TNormalShip.CurrentSystemKills: Normal/Dominator/Pirate/Custom, the four
   // indexed kinds ShipKillFactionInCurSystem reads and writes (0..3), -1 = Custom.
   std::array<std::int32_t, 4> current_system_kills{};
@@ -877,6 +884,9 @@ class ScriptFunState {
   // that bookkeeping and stay here for the clan bindings to come.
   std::int32_t pirate_clan_count = 0;
   std::int32_t pirate_count = 0;
+  // TPlayer.PiratePartners, the pirate ships whose partner is the player; the
+  // PlayerPirates binding counts and indexes it.
+  std::vector<std::uint32_t> player_pirate_partners;
   // TGalaxy.DifficultyLevels, the eight dominator-difficulty entries the
   // GalaxyDiffLevels binding remaps to percents; a new galaxy starts them at 1.
   std::array<std::uint8_t, 8> difficulty_levels{1, 1, 1, 1, 1, 1, 1, 1};

@@ -4501,6 +4501,94 @@ void test_special_ships_and_kills() {
               "Blazer reports its ship id");
 }
 
+// D56 RangerBaseNodes, PlayerPirates and CanSellItem.
+void test_base_nodes_and_pirate_partners() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  ShipInfo* ship = state.ShipFor(player);
+  ship->base_nodes = 200;
+  ship->type_id = static_cast<std::uint32_t>(k_ship_type_ranger);
+
+  // Two pirates partnered to the player; PlayerPirates lists them in the order
+  // the state keeps them.
+  const std::uint32_t cutthroat = state.AddShip(u"Cutthroat");
+  ShipInfo* pirate = state.ShipFor(cutthroat);
+  pirate->type_id = static_cast<std::uint32_t>(k_ship_type_pirate);
+  pirate->partner = player;
+  const std::uint32_t raider = state.AddShip(u"Raider");
+  pirate = state.ShipFor(raider);
+  pirate->type_id = static_cast<std::uint32_t>(k_ship_type_pirate);
+  pirate->partner = player;
+  state.player_pirate_partners = {cutthroat, raider};
+
+  // Adding the pirates moved the ships vector; re-resolve before asserting.
+  ship = state.ShipFor(player);
+
+  Program program = make_program(
+      "n = RangerBaseNodes(pl);\n"
+      "RangerBaseNodes(pl, 150);\n"
+      "n2 = RangerBaseNodes(pl);\n"
+      "count = PlayerPirates();\n"
+      "p0 = PlayerPirates(0);\n"
+      "p1 = PlayerPirates(1);\n"
+      "p2 = PlayerPirates(2);\n",
+      state);
+  declare(program, {"n", "n2", "count", "p0", "p1", "p2", "pl"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.run();
+
+  check_equal(program.variable("n").as_int(), 200,
+              "RangerBaseNodes reads the stock");
+  check_equal(program.variable("n2").as_int(), 150,
+              "RangerBaseNodes writes the stock");
+  check_equal(ship->base_nodes, 150, "the state holds the written stock");
+  check_equal(program.variable("count").as_int(), 2,
+              "PlayerPirates counts the list");
+  check_equal(program.variable("p0").as_dword(), cutthroat,
+              "PlayerPirates(0) is the first pirate");
+  check_equal(program.variable("p1").as_dword(), raider,
+              "PlayerPirates(1) is the second pirate");
+  check_equal(program.variable("p2").as_dword(), 0u,
+              "PlayerPirates answers nil past the end");
+
+  // CanSellItem: a fresh LinkItemToScript binding can sell, a named one does
+  // not by default, and the flag round-trips through both object forms.
+  Program links = make_program(
+      "thing = CreateQuestItem('Usl_Test');\n"
+      "q0 = CanSellItem(thing);\n"
+      "LinkItemToScript(thing);\n"
+      "q1 = CanSellItem(thing);\n"
+      "CanSellItem(thing, 0);\n"
+      "q2 = CanSellItem(thing);\n",
+      state);
+  declare(links, {"thing", "q0", "q1", "q2"});
+  links.run();
+  check_equal(links.variable("q0").as_int(), 1,
+              "an unbound item answers sellable");
+  check_equal(links.variable("q1").as_int(), 1,
+              "a fresh unnamed binding starts sellable");
+  check_equal(links.variable("q2").as_int(), 0,
+              "the write clears the sell flag");
+
+  // The binding-handle form reaches the same record: a blank AddItem binding
+  // starts unsellable and round-trips.
+  const std::uint32_t blank = state.AddItem(std::u16string{});
+  Program named = make_program(
+      "q3 = CanSellItem(blank);\n"
+      "CanSellItem(blank, 1);\n"
+      "q4 = CanSellItem(blank);\n",
+      state);
+  declare(named, {"q3", "q4"});
+  named.variables()["blank"] = Value::from_dword(blank);
+  named.run();
+  check_equal(named.variable("q3").as_int(), 0,
+              "a blank binding starts unsellable");
+  check_equal(named.variable("q4").as_int(), 1,
+              "the binding-handle write sets it again");
+  check(state.ItemFor(blank)->can_sell,
+        "the state holds the restored flag");
+}
+
 void test_achievements_and_misc() {  ScriptFunState state;
   const std::uint32_t player = make_state(state);
   ShipInfo* ship = state.ShipFor(player);
@@ -5702,6 +5790,7 @@ int main() {
   test_hull_fragility();
   test_achievements_and_misc();
   test_special_ships_and_kills();
+  test_base_nodes_and_pirate_partners();
   test_ship_orders_advance();
   test_array_builtins();
   test_capital_ship_and_difficulty();

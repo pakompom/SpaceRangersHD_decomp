@@ -369,6 +369,8 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/d54-capital-ship-stats-status.md`](d54-capital-ship-stats-status.md),
 спец-корабли, `ExtremalTakeOff`, киллы и спонсор руин —
 [`docs/d55-special-ships-status.md`](d55-special-ships-status.md),
+`RangerBaseNodes`, `PlayerPirates`, `CanSellItem` —
+[`docs/d56-base-nodes-status.md`](d56-base-nodes-status.md),
 генерация галактики, срез G1 (раскладка звёзд, `srhd_game_generation`) —
 [`docs/g1-galaxy-layout-status.md`](g1-galaxy-layout-status.md),
 генерация галактики, срез G2 (созвездия) —

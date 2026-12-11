@@ -56,7 +56,7 @@ missing variables 107
 | `ShipFace` | 9 | **(d)** портрет/ресурс-путь — экран/рендер |
 | `StartTextQuest` | 9 | **(a)** очередь текст-квестов + переменная `GQuestStatus` |
 | `DAddText` | 8 | **(d)** текст экрана диалога (ruins/talk/government) |
-| `RangerBaseNodes` | 8 | **(a)** поле `base_nodes` у рейнджера |
+| `RangerBaseNodes` | 8 | ~~выполнено (D56)~~ |
 | `BuyWarrior` | 7 | **(b)** `buy-ship-design.md`: `TPlanet.BuyWarrior` |
 | `CreateABShip` | 7 | **(d)** аркадный бой (мини-игра) |
 | `ExtremalTakeOff` | 7 | ~~выполнено (D55)~~ |
@@ -84,8 +84,8 @@ missing variables 107
 | `GetAchievementGIRLSQUEST` | 1 | **(a)** инертное действие (achievement) |
 | `GetAchievementSHU` | 1 | **(a)** инертное действие (achievement) |
 | `GetShipHomePlanet` | 1 | **(a)** `ShipInfo::home_planet` уже есть — чистый геттер |
-| `Keller` | 1 | **(a)** поле `keller_ship` (handle) на `ScriptFunState` |
-| `RuinsAllowModernization` | 1 | **(a)** поле `modernization_sponsor` (`bool`) у руин |
+| `Keller` | 1 | ~~выполнено (D55)~~ |
+| `RuinsAllowModernization` | 1 | ~~выполнено (D55)~~ |
 | `ShipChangeStar` | 1 | **(b)** `travel-simulation-design.md`: `TransferToStar` |
 | `ShipCalcParam` | 1 | **(b)** `combat-stats-design.md`: `RefreshDerivedStats` |
 | `ShipInCurScript` | 1 | **(a)** текущий скрипт привязки/флаг `current_script` |
@@ -119,7 +119,8 @@ missing variables 107
 10. **`ShipGroup` (1), `GetShipHomePlanet` (1), `Keller`/`Terron` (1+2),
     `RuinsAllowModernization` (1), `ExtremalTakeOff` (1)** — `Keller`,
     `Terron`, `RuinsAllowModernization`, `ExtremalTakeOff` выполнены (D55);
-    `ShipGroup`/`GetShipHomePlanet` были портеды ранее (D52).
+    `ShipGroup`/`GetShipHomePlanet` были портеды ранее (D52);
+    `CanSellItem`/`PlayerPirates` выполнены (D56).
 
 ## Что выглядит подозрительно
 

@@ -5059,6 +5059,24 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
   });
 
+  // SF_RangerBaseNodes(ranger[, value]): TRanger.BaseNodes, the base-node stock
+  // an improvement spends; the original casts the argument to TRanger, so the
+  // port answers it for any ship record it can resolve
+  // (source/script/aScriptFun.pas:62C060).
+  registry.add("RangerBaseNodes", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "RangerBaseNodes");
+    record_call(state, "RangerBaseNodes");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(ship->base_nodes);
+    if (argument_count(av) > 1) {
+      ship->base_nodes = arg_int(av[2]);
+    }
+  });
+
   // SF_ShipStatistic(ship, kind[, value]): the TNormalShip kill/trade counters,
   // HomePlanet (10), CreationTurn (11) and ContrabandProfit (13); 7/8 are the
   // player's black-hole/hyperspace kills.  CalculateMass (12) is not modelled.
@@ -5482,6 +5500,27 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
     if (!want_index) {
       av[0] = Value::from_int(found + 1);
+    }
+  });
+
+  // SF_PlayerPirates([index]): the count of TPlayer.PiratePartners, or the
+  // handle of the index-th one (0 past the end); the list only ever holds
+  // pirate ships whose partner is the player
+  // (source/script/aScriptFun.pas:62A5E4).
+  registry.add("PlayerPirates", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerPirates");
+    if (argument_count(av) == 0) {
+      av[0] = Value::from_int(static_cast<std::int32_t>(
+          state.player_pirate_partners.size()));
+      return;
+    }
+    av[0] = Value::from_dword(0);
+    const int index = arg_int(av[1]);
+    if (index >= 0 &&
+        static_cast<std::size_t>(index) < state.player_pirate_partners.size()) {
+      av[0] = Value::from_dword(
+          state.player_pirate_partners[static_cast<std::size_t>(index)]);
     }
   });
 
@@ -7667,8 +7706,37 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
         }
       }
       info->item = item->handle;
+    } else {
+      // The fresh-binding form of the original creates the record with
+      // CanSell = True (aScriptFun.pas:5308); a named binding keeps its flag.
+      binding = state.AddItem(u"");
+      state.ItemFor(binding)->can_sell = true;
     }
     item->script_item = binding;
+  });
+
+  // SF_CanSellItem(item|binding[, flag]): TScriptItem.CanSell through the
+  // physical item's backlink or the binding handle itself
+  // (source/script/aScriptFun.pas:62A1C8).  An unbound item answers 1, like
+  // the original when Binding = nil.
+  registry.add("CanSellItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CanSellItem");
+    record_call(state, "CanSellItem");
+    av[0] = Value::from_int(1);
+    ScriptItemInfo* binding = nullptr;
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item != nullptr) {
+      binding = state.ItemFor(item->script_item);
+    } else {
+      binding = state.ItemFor(arg_dword(av[1]));
+    }
+    if (binding == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(binding->can_sell ? 1 : 0);
+    if (argument_count(av) > 1) {
+      binding->can_sell = arg_int(av[2]) != 0;
+    }
   });
 
   // SF_ReleaseItemFromScript(item|binding): clears both directions of the link.
