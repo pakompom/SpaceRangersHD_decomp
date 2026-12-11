@@ -107,6 +107,7 @@
 | U16 (арт оставшихся кнопок) | выполнено | `docs/u16-remaining-buttons-status.md`, Vita3K-прогон |
 | U17 (все 11 кнопок) | выполнено | `docs/u17-all-buttons-status.md`, Vita3K-прогон |
 | U18 (действие на карте) | выполнено | `docs/u18-map-action-status.md`, Vita3K-прогон |
+| A1 (аркада: парсер .map) | выполнено | `docs/a1-arcade-map-status.md`, `arcade_map_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

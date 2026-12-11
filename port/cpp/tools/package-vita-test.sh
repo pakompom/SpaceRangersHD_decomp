@@ -13,6 +13,7 @@ lang="$SRHD_GOG_ROOT/CFG/Eng/Lang.dat"
 main="$SRHD_GOG_ROOT/CFG/Main.dat"
 cache="$SRHD_GOG_ROOT/CFG/CacheData.dat"
 english="$SRHD_GOG_ROOT/DATA/english.pkg"
+arcade="$SRHD_GOG_ROOT/DATA/arcade.pkg"
 
 cmake -S "$root/port/cpp" -B "$build_dir" \
   -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
@@ -33,14 +34,14 @@ fi
 
 
 python3 - "$pkg" "$lang" "$main" "$cache" "$english" "$extract_dir" \
-         "$out_dir/srhd-vita-test-data.zip" <<'PY'
+         "$arcade" "$out_dir/srhd-vita-test-data.zip" <<'PY'
 import os
 import sys
 import zipfile
 
-source, lang, main, cache, english, extract, target = (
+source, lang, main, cache, english, extract, arcade, target = (
     sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5],
-    sys.argv[6], sys.argv[7])
+    sys.argv[6], sys.argv[7], sys.argv[8])
 scripts = source.replace("mainmenu.pkg", "scripts.pkg")
 with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
     # Fixed timestamps keep the archive reproducible across GOG file mtimes.
@@ -49,7 +50,8 @@ with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
                        (lang, "CFG/Eng/Lang.dat"),
                        (main, "CFG/Main.dat"),
                        (cache, "CFG/CacheData.dat"),
-                       (english, "DATA/english.pkg")):
+                       (english, "DATA/english.pkg"),
+                       (arcade, "DATA/arcade.pkg")):
         info = zipfile.ZipInfo(name, date_time=(2025, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_STORED
         with open(path, "rb") as handle:

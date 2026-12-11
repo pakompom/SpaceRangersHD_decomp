@@ -7,6 +7,7 @@
 #include "srhd/game/config/equipment_config.hpp"
 #include "srhd/game/config/hull_fragility.hpp"
 #include "srhd/game/config/weapon_info.hpp"
+#include "srhd/game/arcade/map.hpp"
 #include "srhd/game/galaxy/generation.hpp"
 #include "srhd/game/runtime/galaxy_runtime.hpp"
 #include "srhd/game/script/scr.hpp"
@@ -2379,6 +2380,24 @@ int main() {
     }
     log_printf("ui button art: %u",
                static_cast<unsigned int>(button_art.size()));
+
+    // A1: load and parse an arcade map from DATA/arcade.pkg.
+    try {
+      srhd::PackageReader arcade_package(data_root + "/DATA/arcade.pkg");
+      const auto map_bytes =
+          arcade_package.read_file("DATA/ABMap/2Stars.map");
+      srhd::game::arcade::ArcadeMap arcade_map;
+      if (srhd::game::arcade::parse_arcade_map(map_bytes, arcade_map)) {
+        log_printf("arcade map: version %u points %u lines %u",
+                   static_cast<unsigned int>(arcade_map.version),
+                   static_cast<unsigned int>(arcade_map.points.size()),
+                   static_cast<unsigned int>(arcade_map.lines.size()));
+      } else {
+        log_printf("arcade map: parse failed");
+      }
+    } catch (const std::exception& error) {
+      log_printf("arcade map: load failed %s", error.what());
+    }
 
     const std::uint64_t load_us = sceKernelGetProcessTimeWide() - start_us;
     log_message("entering frame loop");

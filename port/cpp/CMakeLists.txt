@@ -249,6 +249,13 @@ target_include_directories(srhd_game_item PUBLIC include)
 target_compile_features(srhd_game_item PUBLIC cxx_std_17)
 target_compile_options(srhd_game_item PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(srhd_game_arcade STATIC
+  src/game/arcade/map.cpp
+)
+target_include_directories(srhd_game_arcade PUBLIC include)
+target_compile_features(srhd_game_arcade PUBLIC cxx_std_17)
+target_compile_options(srhd_game_arcade PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_game_generation STATIC
   src/game/galaxy/generation.cpp
 )
@@ -418,6 +425,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(hull_fragility_tests PRIVATE srhd_game_config)
   target_compile_options(hull_fragility_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME hull_fragility_tests COMMAND hull_fragility_tests)
+
+  add_executable(arcade_map_tests tests/game/arcade/map_tests.cpp)
+  target_link_libraries(arcade_map_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_map_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_map_tests COMMAND arcade_map_tests)
 
   add_executable(generation_tests tests/game/galaxy/generation_tests.cpp)
   target_link_libraries(generation_tests PRIVATE srhd_game_generation)
@@ -625,6 +637,7 @@ if(VITA)
     srhd_game_script_host
     srhd_game_script_scr
     srhd_game_script_fun
+    srhd_game_arcade
     SceGxm_stub
     SceDisplay_stub
     SceCtrl_stub
