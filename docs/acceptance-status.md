@@ -175,6 +175,7 @@
 | A9b57 (аркада: единый depth) | выполнено | `docs/a9b57-shared-depth-status.md`, Vita3K-прогон |
 | A9b58 (аркада: щиты) | выполнено | `docs/a9b58-shield-bars-status.md`, Vita3K-прогон |
 | A9b59 (аркада: симуляция щитов) | выполнено | `docs/a9b59-shield-sim-status.md`, `shield_tests`, Vita3K-прогон |
+| A9b60 (аркада: задержка щита) | выполнено | `docs/a9b60-shield-regen-delay-status.md`, `shield_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

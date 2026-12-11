@@ -739,7 +739,7 @@ void World::resolve_projectile_hits() {
       const double distance = spherical_distance(
           projectile.state, target.state, config_.sphere_radius);
       if (distance <= target.collision_radius + 3.0) {
-        apply_ship_damage(target, projectile.damage);
+        apply_ship_damage(target, projectile.damage, tick_);
         if (projectile.disrupt) {
           const int amount = static_cast<int>(projectile.damage);
           if (tick_ < target.disrupt_until_tick) {
@@ -765,9 +765,12 @@ void World::resolve_projectile_hits() {
       projectiles_.end());
 }
 
-double apply_ship_damage(Ship& ship, double damage) {
+double apply_ship_damage(Ship& ship, double damage, int tick) {
   if (damage <= 0.0) {
     return 0.0;
+  }
+  if (tick >= 0) {
+    ship.shield_hit_tick = tick;
   }
   double remaining = damage;
   if (ship.shield > 0.0) {
@@ -780,11 +783,15 @@ double apply_ship_damage(Ship& ship, double damage) {
   return health_damage;
 }
 
+bool shield_regen_ready(const Ship& ship, int tick) {
+  return tick - ship.shield_hit_tick >= ship.shield_regen_delay;
+}
+
 void World::step() {
   ++tick_;
   for (Ship& ship : ships_) {
     if (ship.alive && ship.max_shield > 0.0 && ship.shield < ship.max_shield &&
-        ship.shield_regen > 0.0) {
+        ship.shield_regen > 0.0 && shield_regen_ready(ship, tick_)) {
       ship.shield = std::min(ship.max_shield,
                              ship.shield + ship.shield_regen);
     }

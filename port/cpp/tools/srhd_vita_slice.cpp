@@ -2737,6 +2737,7 @@ int main() {
           loop_world.ships()[0].max_shield = 100.0;
           loop_world.ships()[0].shield = 73.0;
           loop_world.ships()[0].shield_regen = 1.0;
+          loop_world.ships()[0].shield_regen_delay = 5;
         }
         for (int i = 0; i < 100; ++i) {
           loop_world.step();
@@ -2749,11 +2750,14 @@ int main() {
                        loop_world.ships().empty()
                            ? 0.0
                            : loop_world.ships()[0].health)));
-        log_printf("arcade shield sim: %d",
+        log_printf("arcade shield sim: %d delay %d",
                    static_cast<int>(std::lround(
                        loop_world.ships().empty()
                            ? 0.0
-                           : loop_world.ships()[0].shield)));
+                           : loop_world.ships()[0].shield)),
+                   loop_world.ships().empty()
+                       ? 0
+                       : loop_world.ships()[0].shield_regen_delay);
 
         // A9b1: follow camera on the player, ship markers and HUD on the map.
         srhd::game::arcade::ArcadeCamera camera;

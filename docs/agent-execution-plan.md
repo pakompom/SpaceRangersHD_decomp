@@ -584,7 +584,9 @@ UI U18 (действие на карте) —
 аркада A9b58 (щиты) —
 [`docs/a9b58-shield-bars-status.md`](a9b58-shield-bars-status.md),
 аркада A9b59 (симуляция щитов) —
-[`docs/a9b59-shield-sim-status.md`](a9b59-shield-sim-status.md):
+[`docs/a9b59-shield-sim-status.md`](a9b59-shield-sim-status.md),
+аркада A9b60 (задержка щита) —
+[`docs/a9b60-shield-regen-delay-status.md`](a9b60-shield-regen-delay-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

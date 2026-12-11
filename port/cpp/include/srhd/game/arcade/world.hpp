@@ -76,7 +76,9 @@ struct Ship {
   double max_health = 200.0;
   double shield = 0.0;      // optional impulse shields, 0 = none
   double max_shield = 0.0;
-  double shield_regen = 0.0;  // points per tick
+  double shield_regen = 0.0;   // points per tick
+  int shield_regen_delay = 0;  // ticks after a hit before regeneration
+  int shield_hit_tick = -1000000;
   double collision_radius = 6.0;
   double zone_radius = 5.4;
   double gravity_scale = 1.0;
@@ -100,7 +102,11 @@ struct Ship {
 };
 
 // Applies damage to shields first, then health; returns health damage taken.
-double apply_ship_damage(Ship& ship, double damage);
+// A tick >= 0 records shield_hit_tick for delayed regeneration.
+double apply_ship_damage(Ship& ship, double damage, int tick = -1);
+
+// True when the shield may regenerate on `tick`.
+bool shield_regen_ready(const Ship& ship, int tick);
 
 class World {
  public:
