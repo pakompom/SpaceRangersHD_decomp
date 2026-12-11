@@ -85,6 +85,41 @@ void test_world() {
   check(std::isfinite(a.state.longitude) && std::isfinite(a.state.polar) &&
             std::isfinite(a.state.bearing),
         "the state stays finite");
+
+  World gravity_world(config);
+  Ship pulled;
+  pulled.gravity_enabled = true;
+  pulled.state.longitude = 0.0;
+  pulled.state.polar = 90.0;
+  gravity_world.ships().push_back(pulled);
+  ArcadeZone gravity_zone;
+  gravity_zone.longitude = 0.0f;
+  gravity_zone.polar_angle = 0.0f;  // north pole
+  gravity_zone.gravity_strength = 50;
+  gravity_world.set_zones({gravity_zone});
+  gravity_world.step();
+  const Ship& moved_by_gravity = gravity_world.ships()[0];
+  check(moved_by_gravity.state.polar < 90.0, "gravity pulls toward the zone");
+  check(std::sqrt(moved_by_gravity.velocity_x * moved_by_gravity.velocity_x +
+                  moved_by_gravity.velocity_y * moved_by_gravity.velocity_y) > 0.0,
+        "gravity changes velocity");
+
+  World damage_world(config);
+  Ship damaged;
+  damaged.zone_damage_enabled = true;
+  damaged.state.longitude = 0.0;
+  damaged.state.polar = 90.0;
+  damaged.zone_radius = 5.4;
+  damage_world.ships().push_back(damaged);
+  ArcadeZone damage_zone;
+  damage_zone.longitude = 0.0f;
+  damage_zone.polar_angle = 90.0f;
+  damage_zone.radius_degrees = 100.0f;
+  damage_zone.damage_per_tick = 10;
+  damage_world.set_zones({damage_zone});
+  damage_world.step();
+  check_near(damage_world.ships()[0].health, 190.0, 1e-9,
+             "a damage zone lowers health");
 }
 
 } // namespace

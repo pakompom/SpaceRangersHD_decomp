@@ -1,5 +1,6 @@
 #pragma once
 
+#include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/sph.hpp"
 
 #include <vector>
@@ -28,6 +29,13 @@ struct Ship {
   double speed_scale = 1.0;
   double turn_speed_scale = 1.0;
   double distance_travelled = 0.0;
+  double health = 200.0;
+  double max_health = 200.0;
+  double collision_radius = 6.0;
+  double zone_radius = 5.4;
+  double gravity_scale = 1.0;
+  bool gravity_enabled = false;
+  bool zone_damage_enabled = false;
   bool is_player = false;
 };
 
@@ -37,6 +45,7 @@ class World {
   const WorldConfig& config() const noexcept { return config_; }
   std::vector<Ship>& ships() noexcept { return ships_; }
   const std::vector<Ship>& ships() const noexcept { return ships_; }
+  void set_zones(std::vector<ArcadeZone> zones) { zones_ = std::move(zones); }
   int tick() const noexcept { return tick_; }
 
   // TimerTakt order: UpdateState for every ship, then Advance for every ship.
@@ -48,6 +57,7 @@ class World {
 
   WorldConfig config_;
   std::vector<Ship> ships_;
+  std::vector<ArcadeZone> zones_;
   int tick_ = 0;
 };
 

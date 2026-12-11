@@ -32,6 +32,65 @@ void World::advance(Ship& ship) {
     force_x += std::sin(bearing) * ship.thrust * ship.movement_scale;
     force_y += -std::cos(bearing) * ship.thrust * ship.movement_scale;
   }
+  double speed_now = std::sqrt(ship.velocity_x * ship.velocity_x +
+                               ship.velocity_y * ship.velocity_y);
+  if (ship.gravity_enabled) {
+    const ArcadeZone* nearest = nullptr;
+    double nearest_distance = 1e30;
+    for (const ArcadeZone& zone : zones_) {
+      if (zone.gravity_strength == 0) {
+        continue;
+      }
+      SphericalState zs;
+      zs.longitude = zone.longitude;
+      zs.polar = zone.polar_angle;
+      const double distance =
+          spherical_distance(ship.state, zs, config_.sphere_radius);
+      if (distance < nearest_distance) {
+        nearest_distance = distance;
+        nearest = &zone;
+      }
+    }
+    if (nearest != nullptr) {
+      const double limit = (ship.is_player && speed_now > 2.0) ? 8.0 : 2.0;
+      const double gravity = static_cast<double>(nearest->gravity_strength);
+      const double magnitude =
+          std::fabs(gravity) * ship.mass /
+          (nearest_distance * nearest_distance + 0.1);
+      const double q = gravity < 0.0
+                           ? -std::min(limit / 2.0, magnitude)
+                           : std::min(limit, magnitude);
+      SphericalState zs;
+      zs.longitude = nearest->longitude;
+      zs.polar = nearest->polar_angle;
+      const double bearing = radians(bearing_to(ship.state, zs));
+      force_x += std::sin(bearing) * q * ship.gravity_scale;
+      force_y += -std::cos(bearing) * q * ship.gravity_scale;
+    }
+  }
+  if (ship.zone_damage_enabled && ship.health > 0.0) {
+    for (const ArcadeZone& zone : zones_) {
+      if (zone.damage_per_tick == 0) {
+        continue;
+      }
+      SphericalState zs;
+      zs.longitude = zone.longitude;
+      zs.polar = zone.polar_angle;
+      const double distance =
+          spherical_distance(ship.state, zs, config_.sphere_radius);
+      if (static_cast<double>(zone.radius_degrees) + ship.zone_radius + 5.0 >
+          distance) {
+        if (zone.damage_per_tick < 0) {
+          ship.health = std::min(
+              ship.max_health,
+              ship.health - static_cast<double>(zone.damage_per_tick));
+        } else {
+          ship.health =
+              std::max(0.0, ship.health - static_cast<double>(zone.damage_per_tick));
+        }
+      }
+    }
+  }
   ship.velocity_x += force_x / ship.mass;
   ship.velocity_y += force_y / ship.mass;
 

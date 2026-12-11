@@ -15,6 +15,9 @@ double remap_clamped(double value, double in_min, double in_max, double out_min,
 double spherical_distance(const SphericalState& source,
                           const SphericalState& target, double sphere_radius);
 
+// Absolute bearing (degrees, zero up, clockwise) from source to target.
+double bearing_to(const SphericalState& source, const SphericalState& target);
+
 // AdvanceSphericalStateAlongBearing: moves `state` `arc_distance` along a travel
 // bearing and keeps its own bearing relative to that travel.
 SphericalState advance_along_bearing(const SphericalState& state,

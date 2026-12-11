@@ -2528,19 +2528,23 @@ int main() {
           }
         }
         ship.thrust = 2.5;
+        ship.gravity_enabled = true;
+        ship.zone_damage_enabled = true;
+        world.set_zones(arcade_map.zones);
         world.ships().push_back(ship);
         for (int i = 0; i < 10; ++i) {
           world.ships()[0].turn_input = (i < 5) ? 100.0 : -100.0;
           world.step();
         }
         const auto& ticked = world.ships()[0];
-        log_printf("arcade world: tick %d lon %d polar %d speed %d",
+        log_printf("arcade world: tick %d lon %d polar %d speed %d hp %d",
                    world.tick(),
                    static_cast<int>(std::lround(ticked.state.longitude)),
                    static_cast<int>(std::lround(ticked.state.polar)),
                    static_cast<int>(std::lround(std::sqrt(
                        ticked.velocity_x * ticked.velocity_x +
-                       ticked.velocity_y * ticked.velocity_y))));
+                       ticked.velocity_y * ticked.velocity_y))),
+                   static_cast<int>(std::lround(ticked.health)));
       } else {
         log_printf("arcade map: parse failed");
       }

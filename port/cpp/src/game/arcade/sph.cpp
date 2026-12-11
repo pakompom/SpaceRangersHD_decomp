@@ -62,6 +62,30 @@ double spherical_distance(const SphericalState& source,
   return std::acos(value) * sphere_radius;
 }
 
+double bearing_to(const SphericalState& source, const SphericalState& target) {
+  const double source_polar = heading_to_radians(source.polar);
+  const double target_polar = heading_to_radians(target.polar);
+  const double delta =
+      heading_to_radians(wrap_heading(target.longitude - source.longitude));
+  double value = std::cos(target_polar) * std::cos(source_polar) +
+                 std::sin(target_polar) * std::sin(source_polar) *
+                     std::cos(delta);
+  value = std::max(-1.0, std::min(1.0, value));
+  const double arc = std::acos(value);
+  if (arc == 0.0) {
+    return 0.0;
+  }
+  value = (std::sin(source_polar) * std::cos(target_polar) -
+           std::cos(source_polar) * std::sin(target_polar) * std::cos(delta)) /
+          std::sin(arc);
+  value = std::max(-1.0, std::min(1.0, value));
+  double bearing = std::acos(value);
+  if (heading_difference(source.longitude, target.longitude) < 0.0) {
+    bearing = -bearing;
+  }
+  return radians_to_heading(bearing);
+}
+
 namespace {
 void advance_bearing(SphericalState& state, double bearing, double arc_distance,
                      double sphere_radius) {
