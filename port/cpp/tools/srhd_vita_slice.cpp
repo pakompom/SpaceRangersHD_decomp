@@ -2529,6 +2529,26 @@ int main() {
         log_printf("arcade render: lines %d polys %d", arcade_lines,
                    arcade_polys);
 
+        // A9b49: one HSAI asset and LRU frame cache shared by all ships.
+        std::vector<std::uint8_t> arcade_ship_bytes;
+        {
+          std::ifstream file(data_root + "/DATA/Ship/x0.hai",
+                             std::ios::binary);
+          arcade_ship_bytes.assign(std::istreambuf_iterator<char>(file),
+                                   std::istreambuf_iterator<char>());
+        }
+        srhd::game::arcade::HsaiFile arcade_ship_file;
+        srhd::game::arcade::HsaiFrameCache arcade_ship_cache;
+        const bool arcade_ship_ok =
+            srhd::game::arcade::parse_hsai(arcade_ship_bytes, arcade_ship_file);
+        if (arcade_ship_ok) {
+          arcade_ship_cache.set_loader(
+              [&](const std::string&, int index, srhd::slice::Image& out) {
+                return srhd::game::arcade::decode_hsai_frame(
+                    arcade_ship_bytes, arcade_ship_file, index, out);
+              });
+        }
+
         // A5: spawn a ship from a zone and run a few deterministic ticks.
         srhd::game::arcade::WorldConfig world_config;
         world_config.sphere_radius =
@@ -2585,24 +2605,10 @@ int main() {
           }
           log_printf("arcade ship visual: idle %d thrust %d attack %d hit %d",
                      visual[0], visual[1], visual[2], visual[3]);
-          std::vector<std::uint8_t> sprite_bytes;
-          {
-            std::ifstream file(data_root + "/DATA/Ship/x0.hai",
-                               std::ios::binary);
-            sprite_bytes.assign(std::istreambuf_iterator<char>(file),
-                                std::istreambuf_iterator<char>());
-          }
-          srhd::game::arcade::HsaiFile sprite_file;
-          srhd::game::arcade::HsaiFrameCache sprite_cache;
           srhd::game::arcade::ArcadeCamera sprite_camera;
           sprite_camera.longitude = world.ships()[0].state.longitude;
           sprite_camera.polar = world.ships()[0].state.polar;
           sprite_camera.distance = world_config.sphere_radius + 1300.0;
-          sprite_cache.set_loader(
-              [&](const std::string&, int index, srhd::slice::Image& out) {
-                return srhd::game::arcade::decode_hsai_frame(
-                    sprite_bytes, sprite_file, index, out);
-              });
           int drawn = 0;
           int last_frame = -1;
           int last_rotation = 0;
@@ -2614,7 +2620,7 @@ int main() {
           screen_up_state.polar -= 1.0;
           const double screen_up_bearing =
               srhd::game::arcade::bearing_to(camera_state, screen_up_state);
-          if (srhd::game::arcade::parse_hsai(sprite_bytes, sprite_file)) {
+          if (arcade_ship_ok) {
             for (const auto& ship : world.ships()) {
               bool attacking = false;
               for (const auto& weapon : ship.weapons) {
@@ -2632,7 +2638,7 @@ int main() {
                   state, world.tick(), 0);
               srhd::slice::Image sprite;
               if (last_frame < 0 ||
-                  !sprite_cache.get("x0.hai", last_frame, sprite)) {
+                  !arcade_ship_cache.get("x0.hai", last_frame, sprite)) {
                 continue;
               }
               double sx = 0.0;
@@ -2728,20 +2734,6 @@ int main() {
           ++camera_lines;
         }
         {
-          std::vector<std::uint8_t> demo_bytes;
-          {
-            std::ifstream file(data_root + "/DATA/Ship/x0.hai",
-                               std::ios::binary);
-            demo_bytes.assign(std::istreambuf_iterator<char>(file),
-                              std::istreambuf_iterator<char>());
-          }
-          srhd::game::arcade::HsaiFile demo_file;
-          srhd::game::arcade::HsaiFrameCache demo_cache;
-          demo_cache.set_loader(
-              [&](const std::string&, int index, srhd::slice::Image& out) {
-                return srhd::game::arcade::decode_hsai_frame(
-                    demo_bytes, demo_file, index, out);
-              });
           srhd::game::arcade::SphericalState camera_state;
           camera_state.longitude = camera.longitude;
           camera_state.polar = camera.polar;
@@ -2751,7 +2743,7 @@ int main() {
               srhd::game::arcade::bearing_to(camera_state, screen_up_state);
           int demo_drawn = 0;
           int demo_frame = -1;
-          if (srhd::game::arcade::parse_hsai(demo_bytes, demo_file)) {
+          if (arcade_ship_ok) {
             for (const auto& ship : loop_world.ships()) {
               bool attacking = false;
               for (const auto& weapon : ship.weapons) {
@@ -2769,7 +2761,7 @@ int main() {
                   state, loop_world.tick(), 0);
               srhd::slice::Image sprite;
               if (demo_frame < 0 ||
-                  !demo_cache.get("x0.hai", demo_frame, sprite)) {
+                  !arcade_ship_cache.get("x0.hai", demo_frame, sprite)) {
                 continue;
               }
               double sx = 0.0;
@@ -2795,6 +2787,10 @@ int main() {
           }
           log_printf("arcade ship sprites demo: drawn %d frame %d", demo_drawn,
                      demo_frame);
+          log_printf("arcade ship cache: hits %d misses %d evict %d",
+                     arcade_ship_cache.stats().hits,
+                     arcade_ship_cache.stats().misses,
+                     arcade_ship_cache.stats().evictions);
         }
         int markers = 0;
         for (const srhd::game::arcade::Ship& ship : loop_world.ships()) {
