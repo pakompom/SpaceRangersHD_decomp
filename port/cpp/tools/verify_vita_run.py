@@ -32,6 +32,7 @@ EQUIPMENT_CONFIG_SUMMARY = re.compile(
 # graph back through GalaxySectors/GalaxyStar/StarToCon/ConStars/SectorVisible/
 # ConNear.  Star and sector handles are implementation-defined, so only the
 # counts and the boolean answers are pinned.
+CACHE_INDEX = re.compile(r"^cache index: entries [0-9]+$")
 GENERATION_MARKER = "generating galaxy"
 JUMP_MARKER = "running jump check and free flight"
 JUMP_SUMMARY = "jump t4: a 1 b 0 c 1 d 0"
@@ -193,6 +194,7 @@ EXPECTED_HEAD = [
     HULL_SERIES_SUMMARY,
     UI_MAIN_CONTROLS,
     CONFIG_US_LINE,
+    CACHE_INDEX,
     GENERATION_MARKER,
     GENERATION_SUMMARY,
     REFIT_MARKER,

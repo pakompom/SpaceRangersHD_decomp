@@ -15,6 +15,7 @@
 #include "srhd/game/script_host/script_host.hpp"
 #include "srhd/package_reader.hpp"
 #include "srhd/resources/config_tree.hpp"
+#include "srhd/resources/data_index.hpp"
 #include "srhd/render/gxm_renderer.hpp"
 #include "srhd/ui/overlay/overlay.hpp"
 #include "srhd/ui/input/events.hpp"
@@ -596,6 +597,16 @@ int main() {
    }
 
   sample_memory("configuration_loaded");
+
+  // U12: the resource index that maps GI names (e.g. button art) to packages.
+  try {
+    srhd::resources::DataIndex cache_index;
+    cache_index.load_from_file(data_root + "/CFG/CacheData.dat");
+    log_printf("cache index: entries %u",
+               static_cast<unsigned int>(cache_index.entry_count()));
+  } catch (const std::exception& error) {
+    log_printf("cache index failed: %s", error.what());
+  }
 
   // G4: generate the galaxy once and apply it through the bridge, then read the
   // graph back through the galaxy/sector bindings.

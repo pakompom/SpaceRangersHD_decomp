@@ -434,7 +434,9 @@ UI U9 (screen loop, события) —
 UI U10 (реальная UI-раскладка) —
 [`docs/u10-real-layout-status.md`](u10-real-layout-status.md),
 UI U11 (hit-test и курсор) —
-[`docs/u11-hit-test-cursor-status.md`](u11-hit-test-cursor-status.md):
+[`docs/u11-hit-test-cursor-status.md`](u11-hit-test-cursor-status.md),
+UI U12 (индекс ресурсов) —
+[`docs/u12-cache-index-status.md`](u12-cache-index-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

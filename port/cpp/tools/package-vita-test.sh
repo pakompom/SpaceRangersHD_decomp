@@ -11,6 +11,7 @@ out_dir="$root/.local/vita-test"
 pkg="$SRHD_GOG_ROOT/DATA/mainmenu.pkg"
 lang="$SRHD_GOG_ROOT/CFG/Eng/Lang.dat"
 main="$SRHD_GOG_ROOT/CFG/Main.dat"
+cache="$SRHD_GOG_ROOT/CFG/CacheData.dat"
 
 cmake -S "$root/port/cpp" -B "$build_dir" \
   -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
@@ -21,18 +22,20 @@ cmake --build "$build_dir" -j4
 mkdir -p "$out_dir"
 cp "$build_dir/srhd_vita_slice.vpk" "$out_dir/srhd_vita_slice.vpk"
 
-python3 - "$pkg" "$lang" "$main" "$out_dir/srhd-vita-test-data.zip" <<'PY'
+python3 - "$pkg" "$lang" "$main" "$cache" "$out_dir/srhd-vita-test-data.zip" <<'PY'
 import sys
 import zipfile
 
-source, lang, main, target = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+source, lang, main, cache, target = (sys.argv[1], sys.argv[2], sys.argv[3],
+                                     sys.argv[4], sys.argv[5])
 scripts = source.replace("mainmenu.pkg", "scripts.pkg")
 with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
     # Fixed timestamps keep the archive reproducible across GOG file mtimes.
     for path, name in ((source, "DATA/mainmenu.pkg"),
                        (scripts, "DATA/scripts.pkg"),
                        (lang, "CFG/Eng/Lang.dat"),
-                       (main, "CFG/Main.dat")):
+                       (main, "CFG/Main.dat"),
+                       (cache, "CFG/CacheData.dat")):
         info = zipfile.ZipInfo(name, date_time=(2025, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_STORED
         with open(path, "rb") as handle:
@@ -41,9 +44,9 @@ with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
     readme.compress_type = zipfile.ZIP_STORED
     archive.writestr(
         readme,
-        "Copy DATA/mainmenu.pkg, DATA/scripts.pkg, CFG/Eng/Lang.dat and\n"
-        "CFG/Main.dat to ux0:/data/srhd/ on the Vita. No executable or other\n"
-        "game files are\n"
+        "Copy DATA/mainmenu.pkg, DATA/scripts.pkg, CFG/Eng/Lang.dat,\n"
+        "CFG/Main.dat and CFG/CacheData.dat to ux0:/data/srhd/ on the Vita.\n"
+        "No executable or other game files are\n"
         "included.\n",
     )
 PY

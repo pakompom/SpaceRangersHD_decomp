@@ -1,6 +1,6 @@
 # Комплект для теста вертикального среза на PS Vita
 
-Дата: 2026-12-10. Комплект состоит из VPK приложения и ZIP с **четырьмя**
+Дата: 2026-12-10. Комплект состоит из VPK приложения и ZIP с **пятью**
 лицензионными ресурсами из локальной GOG-установки. Игровые данные не включаются
 ни в VPK, ни в Git.
 
@@ -8,15 +8,15 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 150 092 B | `551d63d0e801823df90eec28b2746a0a3ed9627aa222888517f811f505ca6736` |
-| `.local/vita-test/srhd-vita-test-data.zip` | 208 186 107 B | `1ac8d70838df787c56ce677dc92211b8fd11598393eda64acc2a9a23aed27a02` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 157 651 B | `56a0b1aea435580125ac661ecf0ae0542eae0480a4749c6d53b550e2ec79616d` |
+| `.local/vita-test/srhd-vita-test-data.zip` | 208 236 187 B | `9696f77435ef5df16700e275982e1a109a35326c90747e9f6aad343d700e0811` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
 Внутри ZIP: `DATA/mainmenu.pkg` (SHA-256 исходника
 `b1eef6673e617a44303eb0b7aabad4d8e7b7573beb95ca5efaa69dfb8fb2fee0`),
 `DATA/scripts.pkg`, `CFG/Eng/Lang.dat` (867 016 B, SHA-256
 `bf870591e96e0f57451b4bac829c43d866972ba093fddd9045ad131b1a99c435`),
-`CFG/Main.dat` и `README.txt`. Больше ничего.
+`CFG/Main.dat`, `CFG/CacheData.dat` и `README.txt`. Больше ничего.
 
 Состав VPK (проверено `unzip -l`): `sce_sys/param.sfo`, `eboot.bin`,
 `shaders/srhd_{sprite_v,texture_f,clear_v,clear_f}.gxp`. **Никаких exe/ассетов
@@ -216,6 +216,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез U10: раскладка из реального `Main.dat` (`ML.MainForm.Panel`, 11
   GraphButton) — `ui main controls: 11`.
 - Срез U11: hit-test по реальной раскладке и курсор от правого аналога.
+- Срез U12: индекс ресурсов `CFG/CacheData.dat` (`cache index: entries 7268`).
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.
