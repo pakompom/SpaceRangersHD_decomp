@@ -2733,12 +2733,13 @@ int main() {
         // A9a: spawn player + three AI and run a short playable loop.
         srhd::game::arcade::World loop_world(world_config);
         loop_world.spawn_demo(arcade_map.zones, 42u);
-        for (int i = 0; i < 100; ++i) {
-          loop_world.step();
-        }
         if (!loop_world.ships().empty()) {
           loop_world.ships()[0].max_shield = 100.0;
           loop_world.ships()[0].shield = 73.0;
+          loop_world.ships()[0].shield_regen = 1.0;
+        }
+        for (int i = 0; i < 100; ++i) {
+          loop_world.step();
         }
         log_printf("arcade loop: ships %u hostiles %d objective %d hp %d",
                    static_cast<unsigned int>(loop_world.ships().size()),
@@ -2748,6 +2749,11 @@ int main() {
                        loop_world.ships().empty()
                            ? 0.0
                            : loop_world.ships()[0].health)));
+        log_printf("arcade shield sim: %d",
+                   static_cast<int>(std::lround(
+                       loop_world.ships().empty()
+                           ? 0.0
+                           : loop_world.ships()[0].shield)));
 
         // A9b1: follow camera on the player, ship markers and HUD on the map.
         srhd::game::arcade::ArcadeCamera camera;

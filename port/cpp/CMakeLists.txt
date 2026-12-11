@@ -533,6 +533,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_compile_options(arcade_ship_animation_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME arcade_ship_animation_tests COMMAND arcade_ship_animation_tests)
 
+  add_executable(arcade_shield_tests tests/game/arcade/shield_tests.cpp)
+  target_link_libraries(arcade_shield_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_shield_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_shield_tests COMMAND arcade_shield_tests)
+
   add_executable(arcade_compose_optin_tests tests/game/arcade/compose_optin_tests.cpp)
   target_link_libraries(arcade_compose_optin_tests PRIVATE srhd_game_arcade)
   target_compile_options(arcade_compose_optin_tests PRIVATE -Wall -Wextra -Wpedantic)
