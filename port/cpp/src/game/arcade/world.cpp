@@ -787,11 +787,18 @@ bool shield_regen_ready(const Ship& ship, int tick) {
   return tick - ship.shield_hit_tick >= ship.shield_regen_delay;
 }
 
+namespace {
+bool out_of_combat(const World& world, const Ship& ship) {
+  return world.hostiles_alive(ship.team) == 0;
+}
+} // namespace
+
 void World::step() {
   ++tick_;
   for (Ship& ship : ships_) {
     if (ship.alive && ship.max_shield > 0.0 && ship.shield < ship.max_shield &&
-        ship.shield_regen > 0.0 && shield_regen_ready(ship, tick_)) {
+        ship.shield_regen > 0.0 && shield_regen_ready(ship, tick_) &&
+        (!ship.shield_regen_out_of_combat_only || out_of_combat(*this, ship))) {
       ship.shield = std::min(ship.max_shield,
                              ship.shield + ship.shield_regen);
     }

@@ -79,6 +79,7 @@ struct Ship {
   double shield_regen = 0.0;   // points per tick
   int shield_regen_delay = 0;  // ticks after a hit before regeneration
   int shield_hit_tick = -1000000;
+  bool shield_regen_out_of_combat_only = false;
   double collision_radius = 6.0;
   double zone_radius = 5.4;
   double gravity_scale = 1.0;

@@ -2750,6 +2750,23 @@ int main() {
                        loop_world.ships().empty()
                            ? 0.0
                            : loop_world.ships()[0].health)));
+        {
+          srhd::game::arcade::World calm_world(world_config);
+          srhd::game::arcade::Ship calm;
+          calm.alive = true;
+          calm.is_player = true;
+          calm.team = 0;
+          calm.health = 200.0;
+          calm.shield = 10.0;
+          calm.max_shield = 100.0;
+          calm.shield_regen = 5.0;
+          calm.shield_regen_out_of_combat_only = true;
+          calm_world.ships().push_back(calm);
+          calm_world.step();
+          calm_world.step();
+          log_printf("arcade shield calm: %d",
+                     static_cast<int>(std::lround(calm_world.ships()[0].shield)));
+        }
         log_printf("arcade shield sim: %d delay %d",
                    static_cast<int>(std::lround(
                        loop_world.ships().empty()

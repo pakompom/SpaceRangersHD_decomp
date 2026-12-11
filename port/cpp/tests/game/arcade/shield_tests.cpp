@@ -71,6 +71,34 @@ void delays_after_a_hit() {
   check(world.ships()[0].shield == 30.0, "regeneration continues per tick");
 }
 
+void waits_out_of_combat() {
+  WorldConfig config;
+  World world(config);
+  Ship player;
+  player.alive = true;
+  player.is_player = true;
+  player.team = 0;
+  player.health = 200.0;
+  player.shield = 20.0;
+  player.max_shield = 100.0;
+  player.shield_regen = 5.0;
+  player.shield_regen_out_of_combat_only = true;
+  Ship enemy;
+  enemy.alive = true;
+  enemy.team = 1;
+  enemy.health = 100.0;
+  world.ships().push_back(player);
+  world.ships().push_back(enemy);
+  world.step();
+  check(world.ships()[0].shield == 20.0,
+        "a hostile ship blocks out-of-combat regeneration");
+  world.ships()[1].alive = false;
+  world.ships()[1].health = 0.0;
+  world.step();
+  check(world.ships()[0].shield == 25.0,
+        "regeneration resumes once the hostile is gone");
+}
+
 void regenerates_in_step() {
   WorldConfig config;
   World world(config);
@@ -96,6 +124,7 @@ void regenerates_in_step() {
 int main() {
   absorbs_then_bleeds();
   delays_after_a_hit();
+  waits_out_of_combat();
   regenerates_in_step();
   if (failures == 0) {
     std::puts("shield_tests: all checks passed");
