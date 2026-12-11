@@ -8,6 +8,7 @@
 #include "srhd/game/config/hull_fragility.hpp"
 #include "srhd/game/config/weapon_info.hpp"
 #include "srhd/game/arcade/camera.hpp"
+#include "srhd/game/arcade/journey.hpp"
 #include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/nav.hpp"
 #include "srhd/game/arcade/transition.hpp"
@@ -2703,6 +2704,22 @@ int main() {
                    drops.empty()
                        ? -1
                        : static_cast<int>(drops.front().kind));
+        srhd::game::arcade::ArcadeJourney journey;
+        journey.build(arcade_map.zones, arcade_map.zone_links);
+        int journey_next = -1;
+        int journey_battle = 0;
+        if (!arcade_map.zone_links.empty()) {
+          const int from = arcade_map.zone_links.front().first;
+          journey_next = journey.next_space(from);
+          if (journey_next >= 0) {
+            journey_battle = srhd::game::arcade::ArcadeJourney::should_enter_battle(
+                                 journey.danger(journey_next), 7u)
+                                 ? 1
+                                 : 0;
+          }
+        }
+        log_printf("arcade journey: next %d battle %d", journey_next,
+                   journey_battle);
       } else {
         log_printf("arcade map: parse failed");
       }
