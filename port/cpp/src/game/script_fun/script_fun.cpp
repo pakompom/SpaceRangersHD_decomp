@@ -2522,6 +2522,21 @@ std::uint32_t ScriptFunState::AddItem(const std::u16string& name) {
   return RegisterObject(ScriptObjectKind::kItem, item.id, name);
 }
 
+std::uint32_t ScriptFunState::stage_arcade_ship(StagedArcadeShip staged) {
+  staged_arcade_ships.push_back(std::move(staged));
+  return static_cast<std::uint32_t>(staged_arcade_ships.size());
+}
+
+std::vector<std::uint32_t> ScriptFunState::take_staged_arcade_ships() {
+  std::vector<std::uint32_t> handles;
+  handles.reserve(staged_arcade_ships.size());
+  for (std::uint32_t i = 1; i <= staged_arcade_ships.size(); ++i) {
+    handles.push_back(i);
+  }
+  staged_arcade_ships.clear();
+  return handles;
+}
+
 std::uint32_t ScriptFunState::AddPlace(const std::u16string& name,
                                        std::int32_t star,
                                        std::int32_t radius) {
@@ -4466,6 +4481,127 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
   });
 
+  // SF_ShipFace(ship[, face]): TShip.PortraitFaceId.  The keyword form keeps
+  // the original's three words: 'Init' rolls the portrait once (-1 stays until
+  // resolved), 'New' forces a reroll, 'Path' answers the resource base; the
+  // port has no portrait resources, so 'Path' answers the empty string and
+  // Init/New only see and reset the stored id
+  // (source/script/aScriptFun.pas:61DB5C).
+  registry.add("ShipFace", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipFace");
+    record_call(state, "ShipFace");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    if (argument_count(av) <= 1) {
+      av[0] = Value::from_int(ship->portrait_face_id);
+      return;
+    }
+    if (is_string(av[2])) {
+      const std::string keyword = arg_text(av[2]);
+      if (keyword == "Init") {
+        av[0] = Value::from_int(ship->portrait_face_id);
+      } else if (keyword == "New") {
+        ship->portrait_face_id = -1;
+        av[0] = Value::from_int(-1);
+      } else if (keyword == "Path") {
+        av[0] = Value::from_string("");
+      } else {
+        throw ScriptError("Error.Script ShipFace unknown keyword - " +
+                          keyword);
+      }
+      return;
+    }
+    av[0] = Value::from_int(ship->portrait_face_id);
+    ship->portrait_face_id = arg_int(av[2]);
+  });
+
+  // SF_IsFilm(): 1 while the star map plays back a film
+  // (source/script/aScriptFun.pas:62C680).  The port has no playback screen,
+  // so the mode is the stored flag.
+  registry.add("IsFilm", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "IsFilm");
+    av[0] = Value::from_int(state.map_mode_playback ? 1 : 0);
+  });
+
+  // SF_OrderForsage(ship[, on]): TShip.AfterburnerActive; the write needs the
+  // ship to have an afterburner slot, and the original also refreshes derived
+  // stats and rebuilds the map path overlay (source/script/aScriptFun.pas:61F550).
+  registry.add("OrderForsage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "OrderForsage");
+    record_call(state, "OrderForsage");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    if (ship->afterburner_active) {
+      av[0] = Value::from_int(1);
+    }
+    if (argument_count(av) <= 1) {
+      return;
+    }
+    ship->afterburner_active =
+        arg_int(av[2]) != 0 &&
+        ship->slot_counts[static_cast<std::size_t>(k_slot_afterburner)] > 0;
+  });
+
+  // SF_ShipChangeStar(ship, star): TShip.TransferToStar; the port models no
+  // shop stock or player-star refresh, so it moves the ship's star link and
+  // clears its planet (source/script/aScriptFun.pas:62C5B4).
+  registry.add("ShipChangeStar", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipChangeStar");
+    record_call(state, "ShipChangeStar");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    const StarInfo* star = resolve_star(state, av[2]);
+    if (ship == nullptr || star == nullptr) {
+      return;
+    }
+    ship->star = static_cast<std::int32_t>(star->handle);
+    ship->planet = -1;
+  });
+
+  // SF_GetRelationPlanet(planet, ship): TPlanet.RelationToShip, the percent
+  // relation (source/script/aScriptFun.pas:6087A0).  The port keeps the
+  // per-ranger table; the uninhabited/100 and dominator-clan branches have no
+  // modelled standing behind them, so the answer is the stored ranger
+  // relation (0 by default) or 100 for an uninhabited planet.
+  registry.add("GetRelationPlanet", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "GetRelationPlanet");
+    record_call(state, "GetRelationPlanet");
+    av[0] = Value::from_int(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    const ShipInfo* ship = resolve_ship(state, av[2]);
+    if (planet == nullptr || ship == nullptr) {
+      return;
+    }
+    if (planet->owner == k_owner_uninhabited) {
+      av[0] = Value::from_int(100);
+      return;
+    }
+    if (ship->type_id != static_cast<std::uint32_t>(k_ship_type_ranger)) {
+      return;
+    }
+    // RangerRelations is indexed by the ranger roster order; the port uses the
+    // ship handles the state hands out, defaulting new entries to 0.
+    if (planet->ranger_relations.size() <= ship->handle) {
+      planet->ranger_relations.resize(
+          static_cast<std::size_t>(ship->handle) + 1, 0);
+    }
+    av[0] = Value::from_int(planet->ranger_relations[ship->handle]);
+  });
+
+  // SF_ShipCalcParam(ship): TShip.RefreshDerivedStats(True); the port derives
+  // nothing at call time, so the binding only records the request
+  // (source/script/aScriptFun.pas:62E59C).
+  registry.add("ShipCalcParam", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipCalcParam");
+    record_call(state, "ShipCalcParam");
+    (void)av;
+  });
+
   // D36 space geometry.  Dist, Angle and Dist2Star read object positions through
   // the srhd_game_space helpers.  Ships and stars keep integer coordinates; a
   // planet sits on its orbit in the star system's local frame; an object the port
@@ -5557,6 +5693,182 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_int(1);
   });
 
+  // SF_StartVideo(video, soundtrack) / StartVideo(): queues the video (the
+  // port has no player, so the entry just accumulates) and raises
+  // GVideoStatus; the argumentless form answers the queue length
+  // (source/script/aScriptFun.pas:629330).
+  registry.add("StartVideo", [&state](BuiltinArgumentList& av) {
+    record_call(state, "StartVideo");
+    if (argument_count(av) == 0) {
+      av[0] = Value::from_int(static_cast<int>(state.queued_videos.size()));
+      return;
+    }
+    require_min_argc(argument_count(av), 2, "StartVideo");
+    QueuedVideo video;
+    video.video = ToUtf16(arg_text(av[1]));
+    video.soundtrack = ToUtf16(arg_text(av[2]));
+    state.queued_videos.push_back(std::move(video));
+    state.gvideo_status = 1;
+    av[0] = Value::from_int(1);
+  });
+
+  // SF_StartAB(map[, background]): stages the arcade ships the script built
+  // with CreateABShip/ConvertToABShip into a queued battle, raises GABStatus
+  // and answers 1; the argumentless form answers the queue length
+  // (source/script/aScriptFun.pas:61CEC0).  The background argument keeps its
+  // int/string duality: an int is the background id, a string the map name.
+  registry.add("StartAB", [&state](BuiltinArgumentList& av) {
+    record_call(state, "StartAB");
+    if (argument_count(av) == 0) {
+      av[0] = Value::from_int(
+          static_cast<int>(state.queued_arcade_battles.size()));
+      return;
+    }
+    require_min_argc(argument_count(av), 1, "StartAB");
+    QueuedArcadeBattle battle;
+    battle.map_name = ToUtf16(arg_text(av[1]));
+    if (argument_count(av) > 1) {
+      if (av[2].kind() == ValueKind::Int) {
+        battle.background_id = arg_int(av[2]);
+      } else {
+        battle.background_map_name = ToUtf16(arg_text(av[2]));
+      }
+    }
+    battle.ships = state.take_staged_arcade_ships();
+    state.queued_arcade_battles.push_back(std::move(battle));
+    state.gab_status = 1;
+    av[0] = Value::from_int(1);
+  });
+
+  // SF_CreateABShip(graph[, team[, health[, damage[, label[, reward]]]]]):
+  // stages one arcade AI ship for the next StartAB and answers its handle;
+  // reward -1 re-enables random rewards, any other value is the reward object
+  // handle (source/script/aScriptFun.pas:61C740).  The port has no arcade
+  // runtime here, so the record keeps the staged fields only.
+  registry.add("CreateABShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CreateABShip");
+    record_call(state, "CreateABShip");
+    StagedArcadeShip staged;
+    staged.spawn_graph_key = ToUtf16(arg_text(av[1]));
+    staged.team = argument_count(av) > 1 ? arg_int(av[2]) : 0;
+    staged.health_scale_percent =
+        argument_count(av) > 2 ? arg_int(av[3]) : 100;
+    staged.damage_scale_percent =
+        argument_count(av) > 3 ? arg_int(av[4]) : 100;
+    staged.script_label =
+        argument_count(av) > 4 ? ToUtf16(arg_text(av[5])) : std::u16string{};
+    staged.random_rewards_disabled = true;
+    if (argument_count(av) > 5) {
+      const std::uint32_t reward = arg_dword(av[6]);
+      if (arg_int(av[6]) == -1) {
+        staged.random_rewards_disabled = false;
+      } else if (reward != 0) {
+        staged.reward_object = reward;
+      }
+    }
+    av[0] = Value::from_dword(state.stage_arcade_ship(std::move(staged)));
+  });
+
+  // SF_ConvertToABShip(ship[, team[, health[, damage[, label[, reward]]]]]):
+  // stages an existing galaxy ship as an arcade AI copy for the next StartAB
+  // and answers the staged handle (source/script/aScriptFun.pas:61C920).  The
+  // original also hands the ship's weapons over; the port records the source
+  // handle instead, since the arcade battle runtime is not reachable here.
+  registry.add("ConvertToABShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ConvertToABShip");
+    record_call(state, "ConvertToABShip");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    StagedArcadeShip staged;
+    if (ship != nullptr) {
+      staged.source_ship = ship->handle;
+      staged.spawn_graph_key = ship->type_name;
+    }
+    staged.team = argument_count(av) > 1 ? arg_int(av[2]) : 0;
+    staged.health_scale_percent =
+        argument_count(av) > 2 ? arg_int(av[3]) : 100;
+    staged.damage_scale_percent =
+        argument_count(av) > 3 ? arg_int(av[4]) : 100;
+    staged.script_label =
+        argument_count(av) > 4 ? ToUtf16(arg_text(av[5])) : std::u16string{};
+    staged.random_rewards_disabled = true;
+    if (argument_count(av) > 5) {
+      const std::uint32_t reward = arg_dword(av[6]);
+      if (arg_int(av[6]) == -1) {
+        staged.random_rewards_disabled = false;
+      } else if (reward != 0) {
+        staged.reward_object = reward;
+      }
+    }
+    av[0] = Value::from_dword(state.stage_arcade_ship(std::move(staged)));
+  });
+
+  // SF_StartRobots(map, start, success, failure, place[, prefix]): queues a
+  // planetary battle, prefixing the start text (621 by default) and raising
+  // GRobotStatus; the argumentless form answers the queue length
+  // (source/script/aScriptFun.pas:61D078).
+  registry.add("StartRobots", [&state](BuiltinArgumentList& av) {
+    record_call(state, "StartRobots");
+    if (argument_count(av) == 0) {
+      av[0] = Value::from_int(
+          static_cast<int>(state.queued_planetary_battles.size()));
+      return;
+    }
+    require_min_argc(argument_count(av), 5, "StartRobots");
+    QueuedPlanetaryBattle battle;
+    battle.map_name = ToUtf16(arg_text(av[1]));
+    battle.start_text = ToUtf16(arg_text(av[2]));
+    battle.success_text = ToUtf16(arg_text(av[3]));
+    battle.failure_text = ToUtf16(arg_text(av[4]));
+    battle.place_text = ToUtf16(arg_text(av[5]));
+    battle.start_text = (argument_count(av) > 5 ? ToUtf16(arg_text(av[6]))
+                                                : std::u16string{u"621"}) +
+                        battle.start_text;
+    state.queued_planetary_battles.push_back(std::move(battle));
+    state.grobot_status = 1;
+    av[0] = Value::from_int(0);
+  });
+
+  // SF_PlayerQuestInProgress([planet]): 1 while the player carries a quest,
+  // optionally bound to the given planet, that has not succeeded
+  // (source/script/aScriptFun.pas:62E224).
+  registry.add("PlayerQuestInProgress", [&state](BuiltinArgumentList& av) {
+    record_call(state, "PlayerQuestInProgress");
+    av[0] = Value::from_int(0);
+    const std::uint32_t planet =
+        argument_count(av) > 0 ? arg_dword(av[1]) : 0;
+    for (const PlayerQuest& quest : state.player_quests) {
+      if (quest.successful) {
+        continue;
+      }
+      if (planet != 0 && quest.planet != planet) {
+        continue;
+      }
+      av[0] = Value::from_int(1);
+      return;
+    }
+  });
+
+  // SF_ScriptRun(star, planet, name): restarts or starts the named script; 1
+  // when it is running afterwards (source/script/aScriptFun.pas:61C268).  The
+  // port has no script-host registry keyed by file name, so it only records
+  // the request and answers 0, the original's "not running" answer.
+  registry.add("ScriptRun", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ScriptRun");
+    record_call(state, "ScriptRun");
+    (void)av;
+    av[0] = Value::from_int(0);
+  });
+
+  // SF_DAddText(text): appends to the docked/planet dialog text the script is
+  // building (source/script/aScriptFun.pas:60D5A4).  The port keeps one
+  // buffer: the docked/planet distinction belongs to the talk screens it does
+  // not model, and the original also folds <clr>/<clrEnd> into color tags.
+  registry.add("DAddText", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "DAddText");
+    record_call(state, "DAddText");
+    state.dialog_text += ToUtf16(expand_color_shortcuts(arg_text(av[1])));
+  });
+
   // SF_StateIs(ship, state...): 1 when the ship's script state name matches any
   // argument.
   registry.add("StateIs", [&state](BuiltinArgumentList& av) {
@@ -6188,6 +6500,34 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     av[0] = Value::from_int(delphi_round(total * 0.125));
   });
 
+  // SF_GalaxyMoney(kind[, owner]): the five ComputeScaled*Money formulas of
+  // aGalaxy.pas:8744-8783 over AverageRangerCapital and the owner's fuel price
+  // factor, each soft-capped with the (x - cap) * 0.3 + cap tail.  Kinds:
+  // 0 Mini, 1 Small, 2 Average, 3 Big, 4 Huge; anything else raises.
+  registry.add("GalaxyMoney", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GalaxyMoney");
+    record_call(state, "GalaxyMoney");
+    const int kind = arg_int(av[1]);
+    int owner = static_cast<int>(k_owner_human);
+    if (argument_count(av) >= 2) {
+      owner = arg_int(av[2]);
+    }
+    static constexpr double k_kinds[5] = {0.01, 1.0 / 65.0, 0.025, 0.04,
+                                          1.0 / 15.0};
+    static constexpr std::int32_t k_caps[5] = {250, 1000, 5000, 10000, 25000};
+    if (kind < 0 || kind > 4) {
+      throw ScriptError("Error.Script SF_GalaxyMoney");
+    }
+    double money = static_cast<double>(state.economy.average_ranger_capital) *
+                   k_kinds[kind] *
+                   srhd::game::economy::owner_fuel_price_factor(owner);
+    std::int32_t result = delphi_round(money);
+    if (result > k_caps[kind]) {
+      result = delphi_round((result - k_caps[kind]) * 0.3) + k_caps[kind];
+    }
+    av[0] = Value::from_int(result);
+  });
+
   // SF_GotoGov: GetPlayer.PendingDockDialogue, the ruins/government dialogue the
   // game opens for the current docking target after a turn.  The original checks
   // no argument at all, so GotoGov() with none still answers.
@@ -6589,6 +6929,34 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     ShipInfo& spawned = *state.ShipFor(ship);
     spawned.star = planet->star;
     spawned.planet = static_cast<std::int32_t>(planet->handle);
+    av[0] = Value::from_dword(ship);
+  });
+
+  // SF_BuyDomikExtremal(planet[, kind[, series]]): spawns a dominator ship
+  // for the script (source/script/aScriptFun.pas:61F0E0).  Without a kind the
+  // planet picks one; with a kind the third argument temporarily sets the
+  // star's dominator series.  The port has no dominator ship generator, so the
+  // spawned record carries the kind and the series.
+  registry.add("BuyDomikExtremal", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "BuyDomikExtremal");
+    record_call(state, "BuyDomikExtremal");
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    av[0] = Value::from_dword(0);
+    if (planet == nullptr) {
+      return;
+    }
+    const std::uint32_t ship = state.AddShip(u"Dominator", -1);
+    ShipInfo& spawned = *state.ShipFor(ship);
+    spawned.type_id = static_cast<std::uint32_t>(k_ship_type_kling);
+    spawned.owner = k_owner_dominator;
+    spawned.star = planet->star;
+    spawned.planet = static_cast<std::int32_t>(planet->handle);
+    if (argument_count(av) >= 2) {
+      spawned.kling_kind = arg_int(av[2]);
+    }
+    if (argument_count(av) >= 3) {
+      spawned.dominator_series = arg_int(av[3]);
+    }
     av[0] = Value::from_dword(ship);
   });
 

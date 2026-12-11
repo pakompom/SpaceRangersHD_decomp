@@ -59,6 +59,7 @@ using srhd::game::script_fun::k_ship_type_warrior;
 using srhd::game::script_fun::k_transport_type_diplomat;
 using srhd::game::script_fun::k_transport_type_liner;
 using srhd::game::script_fun::k_transport_type_transport;
+using srhd::game::script_fun::k_slot_afterburner;
 using srhd::game::script_fun::k_warrior_type_regular;
 using srhd::game::script_fun::ToUtf8;
 using srhd::game::script_fun::ToUtf16;
@@ -4589,6 +4590,171 @@ void test_base_nodes_and_pirate_partners() {
         "the state holds the restored flag");
 }
 
+// D57 the remaining corpus functions: GalaxyMoney, the AB/PB/video queues,
+// PlayerQuestInProgress, ShipFace, IsFilm, OrderForsage, ShipChangeStar,
+// GetRelationPlanet, ShipCalcParam, ScriptRun and DAddText.
+void test_queues_and_media() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  ShipInfo* ship = state.ShipFor(player);
+  ship->type_id = static_cast<std::uint32_t>(k_ship_type_ranger);
+  const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
+  const std::uint32_t planet = state.AddPlanet(u"Home");
+  state.PlanetFor(planet)->star = static_cast<std::int32_t>(star);
+  state.PlanetFor(planet)->owner = k_owner_human;
+  state.economy.average_ranger_capital = 3000;
+
+  Program program = make_program(
+      "gm = GalaxyMoney(0);\n"
+      "g2 = GalaxyMoney(2, 2);\n"
+      "n = CreateABShip('W01_F', 2, 150, 80, 'sniper');\n"
+      "c = ConvertToABShip(pl);\n"
+      "ab = StartAB('maps/test');\n"
+      "abCount = StartAB();\n"
+      "StartRobots('pbmap', 'Start', 'Win', 'Lose', 'Place');\n"
+      "rbCount = StartRobots();\n"
+      "StartVideo('intro.vdo', 'music');\n"
+      "vCount = StartVideo();\n"
+      "q = PlayerQuestInProgress();\n"
+      "sr = ScriptRun(0, 0, 'nosuch');\n"
+      "IsFilm();\n"
+      "f = ShipFace(pl, 'Init');\n"
+      "ShipFace(pl, 7);\n"
+      "f2 = ShipFace(pl);\n"
+      "of = OrderForsage(pl);\n"
+      "OrderForsage(pl, 1);\n"
+      "of2 = OrderForsage(pl);\n"
+      "ShipChangeStar(pl, st);\n"
+      "pstar = ShipStar(pl);\n"
+      "rel = GetRelationPlanet(pn, pl);\n"
+      "ShipCalcParam(pl);\n"
+      "DAddText('Hi<clr>there<clrEnd>!');\n",
+      state);
+  declare(program, {"gm", "g2", "n", "c", "ab", "abCount", "rbCount", "vCount",
+                    "q", "sr", "f", "f2", "of", "of2", "pstar", "rel", "pl",
+                    "st", "pn"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.variables()["st"] = Value::from_dword(star);
+  program.variables()["pn"] = Value::from_dword(planet);
+  program.run();
+
+  // Mini: 3000 * 0.01 * 1.0 = 30, under the 250 cap.  Average for owner 2
+  // (human): 3000 * 0.025 * 1.0 = 75.
+  check_equal(program.variable("gm").as_int(), 30,
+              "GalaxyMoney mini answers the unscaled sum");
+  check_equal(program.variable("g2").as_int(), 75,
+              "GalaxyMoney average scales the capital");
+  check_equal(state.queued_arcade_battles.size(), 1u,
+              "StartAB queues one battle");
+  check_equal(state.queued_arcade_battles.front().ships.size(), 2u,
+              "StartAB takes the staged ships");
+  check_text(
+      ToUtf8(state.queued_arcade_battles.front().map_name), "maps/test",
+      "StartAB records the map name");
+  check_equal(state.gab_status, 1, "StartAB raises GABStatus");
+  check_equal(state.staged_arcade_ships.size(), 0u,
+              "the staged ships move into the battle");
+  check_equal(state.queued_planetary_battles.size(), 1u,
+              "StartRobots queues one battle");
+  check_text(ToUtf8(state.queued_planetary_battles.front().start_text),
+             "621Start", "StartRobots prefixes the default 621");
+  check_equal(state.grobot_status, 1, "StartRobots raises GRobotStatus");
+  check_equal(state.queued_videos.size(), 1u, "StartVideo queues one entry");
+  check_equal(state.gvideo_status, 1, "StartVideo raises GVideoStatus");
+  check_equal(program.variable("q").as_int(), 0,
+              "PlayerQuestInProgress reports no quests");
+  check_equal(program.variable("sr").as_int(), 0,
+              "ScriptRun answers not running without a script host");
+  check(state.CallCount("IsFilm") == 1, "IsFilm records its call");
+  check_equal(program.variable("f").as_int(), -1,
+              "ShipFace Init answers the unresolved portrait");
+  check_equal(program.variable("f2").as_int(), 7,
+              "ShipFace writes the portrait id");
+  check_equal(program.variable("of").as_int(), 0,
+              "OrderForsage reports the inactive afterburner");
+  check_equal(program.variable("of2").as_int(), 0,
+              "OrderForsage stays off without a slot");
+  check(ship->afterburner_active == false,
+        "the afterburner flag needs a slot");
+  // Give the ship an afterburner slot and retry.
+  ship->slot_counts[static_cast<std::size_t>(k_slot_afterburner)] = 1;
+  Program forage = make_program("OrderForsage(pl, 1);\n"
+                                "of3 = OrderForsage(pl);\n",
+                                state);
+  declare(forage, {"of3", "pl"});
+  forage.variables()["pl"] = Value::from_dword(player);
+  forage.run();
+  check_equal(forage.variable("of3").as_int(), 1,
+              "OrderForsage sticks with a slot");
+  check(ship->afterburner_active, "the state holds the afterburner flag");
+  check_equal(program.variable("pstar").as_dword(), star,
+              "ShipChangeStar moves the ship");
+  check_equal(ship->planet, -1, "ShipChangeStar clears the planet link");
+  check_equal(program.variable("rel").as_int(), 0,
+              "GetRelationPlanet answers the stored relation");
+  check_equal(program.variable("rel").as_int(),
+              program.variable("rel").as_int(), "GetRelationPlanet is stable");
+  check_text(ToUtf8(state.dialog_text), "Hi<color=255,240,100>there</color>!",
+             "DAddText folds the color shortcuts");
+
+  // PlayerQuestInProgress with an active and then a successful quest.
+  state.player_quests.push_back({planet, false});
+  Program active = make_program("q1 = PlayerQuestInProgress();\n"
+                                "q2 = PlayerQuestInProgress(pn);\n"
+                                "q3 = PlayerQuestInProgress(0);\n",
+                                state);
+  declare(active, {"q1", "q2", "q3", "pn"});
+  active.variables()["pn"] = Value::from_dword(planet);
+  active.run();
+  check_equal(active.variable("q1").as_int(), 1,
+              "an unsucceeded quest is in progress");
+  check_equal(active.variable("q2").as_int(), 1,
+              "the planet filter matches the bound planet");
+  check_equal(active.variable("q3").as_int(), 1,
+              "the zero planet means no filter");
+  state.player_quests.front().successful = true;
+  Program done = make_program("q = PlayerQuestInProgress();\n", state);
+  declare(done, {"q"});
+  done.run();
+  check_equal(done.variable("q").as_int(), 0,
+              "a succeeded quest is not in progress");
+
+  // StartAB with the string background form.
+  Program bg = make_program("StartAB('m', 'bgmap');\n", state);
+  bg.run();
+  check_text(ToUtf8(state.queued_arcade_battles.back().background_map_name),
+             "bgmap", "StartAB keeps the string background as a map name");
+  check_equal(state.queued_arcade_battles.back().background_id, 0,
+              "the string form leaves the id at zero");
+
+  // IsFilm reads the playback flag.
+  state.map_mode_playback = true;
+  Program film = make_program("f = IsFilm();\n", state);
+  declare(film, {"f"});
+  film.run();
+  check_equal(film.variable("f").as_int(), 1, "IsFilm reads the playback flag");
+
+  // BuyDomikExtremal spawns a dominator ship on the planet.
+  Program domik = make_program("d = BuyDomikExtremal(pn, 3, 1);\n", state);
+  declare(domik, {"d", "pn"});
+  domik.variables()["pn"] = Value::from_dword(planet);
+  domik.run();
+  const std::uint32_t domik_handle = domik.variable("d").as_dword();
+  check(domik_handle != 0, "BuyDomikExtremal returns a ship handle");
+  check_equal(state.ShipFor(domik_handle)->kling_kind, 3,
+              "the spawned ship keeps the dominator kind");
+  check_equal(state.ShipFor(domik_handle)->dominator_series, 1,
+              "the spawned ship keeps the dominator series");
+  check_equal(state.ShipFor(domik_handle)->star,
+              static_cast<std::int32_t>(star),
+              "the spawned ship lands on the planet's star");
+  Program nil_planet = make_program("d = BuyDomikExtremal(0);\n", state);
+  declare(nil_planet, {"d"});
+  nil_planet.run();
+  check_equal(nil_planet.variable("d").as_dword(), 0u,
+              "a nil planet spawns nothing");
+}
+
 void test_achievements_and_misc() {  ScriptFunState state;
   const std::uint32_t player = make_state(state);
   ShipInfo* ship = state.ShipFor(player);
@@ -5791,6 +5957,7 @@ int main() {
   test_achievements_and_misc();
   test_special_ships_and_kills();
   test_base_nodes_and_pirate_partners();
+  test_queues_and_media();
   test_ship_orders_advance();
   test_array_builtins();
   test_capital_ship_and_difficulty();

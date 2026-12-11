@@ -272,6 +272,10 @@ inline constexpr std::int32_t k_order_takeoff = 5;
 inline constexpr std::int32_t k_order_follow_ship = 6;
 inline constexpr std::int32_t k_order_teleport = 7;
 
+// TShipSlotKind.slot_afterburner (aConst.pas:76), the slot OrderForsage
+// requires before the afterburner flag sticks.
+inline constexpr std::size_t k_slot_afterburner = 9;
+
 // D40: screen ids EndGame requests (GlobalsV.pas); 0 means no request.
 inline constexpr std::int32_t k_screen_game_end = 27;
 inline constexpr std::int32_t k_screen_about = 31;
@@ -496,6 +500,17 @@ struct ShipInfo {
   // TRanger.BaseNodes, the base-node stock a ranger spends on improvement;
   // meaningful for ships of type stRanger.
   std::int32_t base_nodes = 0;
+  // TShip.PortraitFaceId, the captain portrait index; -1 means "roll next
+  // time", which ShipFace 'Init'/'New' resolve.  The port renders no portrait,
+  // so the id just round-trips.
+  std::int32_t portrait_face_id = -1;
+  // TShip.AfterburnerActive (OrderForsage); the port has no engine usability
+  // model, so the write only needs a nonzero slot count to stick.
+  bool afterburner_active = false;
+  // TKling.KlingKind (TDominatorKind 0..7) and the star's dominator series
+  // (TDominatorSeries 0..2), which BuyDomikExtremal records on its spawn.
+  std::int32_t kling_kind = 0;
+  std::int32_t dominator_series = 0;
   // TNormalShip.CurrentSystemKills: Normal/Dominator/Pirate/Custom, the four
   // indexed kinds ShipKillFactionInCurSystem reads and writes (0..3), -1 = Custom.
   std::array<std::int32_t, 4> current_system_kills{};
@@ -706,6 +721,52 @@ struct QueuedTextQuest {
   std::u16string failure_caption;
 };
 
+// One CreateABShip/ConvertToABShip record the script stages for the next
+// StartAB.  The original turns these into TabShipAI instances; the port keeps
+// the staged fields and, for ConvertToABShip, the source ship handle.
+struct StagedArcadeShip {
+  std::u16string spawn_graph_key;
+  std::int32_t team = 0;
+  std::int32_t health_scale_percent = 100;
+  std::int32_t damage_scale_percent = 100;
+  std::u16string script_label;
+  bool random_rewards_disabled = true;
+  std::uint32_t reward_object = 0;  // handle, 0 = nil
+  std::uint32_t source_ship = 0;    // ConvertToABShip source, 0 = created
+};
+
+// A queued StartVideo entry: the video resource and its soundtrack.  The port
+// has no video player, so entries accumulate.
+struct QueuedVideo {
+  std::u16string video;
+  std::u16string soundtrack;
+};
+
+// A queued StartAB battle: the map, optional background id or map name, and
+// the staged arcade ship handles in staging order.
+struct QueuedArcadeBattle {
+  std::u16string map_name;
+  std::int32_t background_id = 0;
+  std::u16string background_map_name;
+  std::vector<std::uint32_t> ships;  // staged arcade ship handles
+};
+
+// A queued StartRobots battle: the robot-combat map and its four captions.
+struct QueuedPlanetaryBattle {
+  std::u16string map_name;
+  std::u16string start_text;
+  std::u16string success_text;
+  std::u16string failure_text;
+  std::u16string place_text;
+};
+
+// One TPlayer.Quests entry: the planet handle the quest is bound to (0 = no
+// planet filter) and whether it succeeded.
+struct PlayerQuest {
+  std::uint32_t planet = 0;
+  bool successful = false;
+};
+
 // Ether (player bubble) record.  Mirrors the TMessagePlayer subset that
 // SF_Ether/SF_EtherState/SF_EtherIdDelete read and write.
 struct EtherEntry {
@@ -799,6 +860,30 @@ class ScriptFunState {
   // D48: the StartTextQuest queue and the current script's GQuestStatus.
   std::vector<QueuedTextQuest> queued_text_quests;
   std::int32_t gquest_status = 0;
+
+  // D57 quest/battle/video queues and their status satellites, the counters
+  // and GABStatus/GRobotStatus/GVideoStatus pairs the Start* bindings of
+  // source/script/aScriptFun.pas maintain.
+  std::vector<StagedArcadeShip> staged_arcade_ships;
+  std::uint32_t stage_arcade_ship(StagedArcadeShip staged);
+  std::vector<std::uint32_t> take_staged_arcade_ships();
+
+  std::vector<QueuedVideo> queued_videos;
+  std::int32_t gvideo_status = 0;
+
+  std::vector<QueuedArcadeBattle> queued_arcade_battles;
+  std::int32_t gab_status = 0;
+
+  std::vector<QueuedPlanetaryBattle> queued_planetary_battles;
+  std::int32_t grobot_status = 0;
+
+  std::vector<PlayerQuest> player_quests;
+
+  // D57 screen/media stand-ins.  The port renders no map playback and no
+  // portraits, so IsFilm answers the stored mode and ShipFace round-trips the
+  // PortraitFaceId integer.
+  bool map_mode_playback = false;  // StarMapScreen.Mode = map_mode_playback
+  std::u16string dialog_text;      // the DAddText buffer
 
   // D19 tabular tables.  The port ships no localization or difficulty data, so
   // goods_market carries the eight GoodsMarket rows of source/game/aConst.pas

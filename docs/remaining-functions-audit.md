@@ -1,4 +1,10 @@
-# Аудит оставшихся функций script-fun для корпуса миссий
+# Аудит функций script-fun для корпуса миссий
+
+> **Статус: закрыт.** Все 52 функции разобраны и реализованы; `srhd_script_symbols`
+> по реальному `scripts.pkg` даёт **missing functions 0** (см.
+> [`docs/d57-mission-corpus-closure-status.md`](d57-mission-corpus-closure-status.md)).
+> Таблица ниже сохранена как исторический разбор: в графе «вердикт» стоит метка
+> задачи, в которой функция закрыта.
 
 ## Как получены данные
 
@@ -32,95 +38,92 @@ missing variables 107
 | **Всего** | **52** | **417** |
 
 Итого «дешёвых сейчас» — **25 функций / 145 вызовов**; заблокированных
-(b + c + d) — **27 функций / 272 вызова**.
+(b + c + d) — **27 функций / 272 вызова**. Все 52 закрыты: (a) — в срезах
+D47–D57, (b) — в B2–B4 и T3/T4/D53, (d) — инертными записями с сохранением
+очередей и флагов.
 
 ## Полная таблица (по убыванию живых вызовов)
 
 | Функция | Живых вызовов | Вердикт |
 |---|---:|---|
-| `GameDateTxtByTurn` | 35 | **(a)** чистое `FormatGameTurnDate(turn)`; нужны только константы календаря/стартовой даты, полей нет |
-| `MakeShipEnterStar` | 27 | **(b)** `orders-travel-design.md`: `order jump` + новые поля `transit_origin_star`, `movement_direction`, `last_docked_planet` |
-| `OrderTakeOff` | 27 | **(b)** `orders-travel-design.md`: `OrderTakeoff` ставит `order=soTakeoff` и RNG-геометрию точки взлёта |
-| `BuildListOfQuestPossibleLocations` | 26 | **(b)** `quest-locations-design.md` (+`planet-science-design.md`): кэш `StarDistances`, `KellerTargetStar`, dominator-заказы |
-| `ShipFreeFlight` | 23 | **(c)** `NextDayLogic`/боевой AI не смоделированы |
-| `ShipRefit` | 20 | **(b)** `buy-ship-design.md`: `BuyEquipmentAtLocation` + `RefreshDerivedStats` |
-| `BuyTransport` | 18 | **(b)** `buy-ship-design.md`: `TPlanet.SpawnTransport` (генерация корабля) |
-| `BuyPirate` | 16 | **(b)** `buy-ship-design.md`: `TPlanet.BuyPirate` (генерация + экономика) |
-| `GetTalkType` | 16 | **(a)** поле `talk_type` (`Ord(TalkType)`) на `ScriptFunState` |
-| `StateIs` | 16 | **(a)** имя состояния на привязке корабля (`script_state_name` в `ShipInfo`) |
-| `GalaxyMoney` | 15 | **(c)** `ComputeScaled*Money(Owner)` считается из экономики владельца — её нет |
-| `ShipCanJump` | 14 | **(b)** `ship-weapons-design.md` (+`orders-travel-design.md`): jump range/топливо/дистанции звёзд |
-| `GetTalkShip` | 11 | **(a)** поле `talk_ship` (handle) на `ScriptFunState` |
-| `StartVideo` | 10 | **(d)** проигрывание видео/экран |
-| `PlayerQuestInProgress` | 9 | **(c)** списка квестов игрока (`GetPlayer.Quests`) нет |
-| `ShipFace` | 9 | **(d)** портрет/ресурс-путь — экран/рендер |
-| `StartTextQuest` | 9 | **(a)** очередь текст-квестов + переменная `GQuestStatus` |
-| `DAddText` | 8 | **(d)** текст экрана диалога (ruins/talk/government) |
+| `GameDateTxtByTurn` | 35 | ~~выполнено (D47)~~ |
+| `MakeShipEnterStar` | 27 | ~~выполнено (T3)~~ |
+| `OrderTakeOff` | 27 | ~~выполнено (T3)~~ |
+| `BuildListOfQuestPossibleLocations` | 26 | ~~выполнено (D49)~~ |
+| `ShipFreeFlight` | 23 | ~~выполнено (T4)~~ |
+| `ShipRefit` | 20 | ~~выполнено (B2)~~ |
+| `BuyTransport` | 18 | ~~выполнено (B3)~~ |
+| `BuyPirate` | 16 | ~~выполнено (B3)~~ |
+| `GetTalkType` | 16 | ~~выполнено (D52)~~ |
+| `StateIs` | 16 | ~~выполнено (D48)~~ |
+| `GalaxyMoney` | 15 | ~~выполнено (D57)~~ |
+| `ShipCanJump` | 14 | ~~выполнено (T4)~~ |
+| `GetTalkShip` | 11 | ~~выполнено (D52)~~ |
+| `StartVideo` | 10 | ~~выполнено (D57)~~ |
+| `PlayerQuestInProgress` | 9 | ~~выполнено (D57)~~ |
+| `ShipFace` | 9 | ~~выполнено (D57)~~ |
+| `StartTextQuest` | 9 | ~~выполнено (D48)~~ |
+| `DAddText` | 8 | ~~выполнено (D57)~~ |
 | `RangerBaseNodes` | 8 | ~~выполнено (D56)~~ |
-| `BuyWarrior` | 7 | **(b)** `buy-ship-design.md`: `TPlanet.BuyWarrior` |
-| `CreateABShip` | 7 | **(d)** аркадный бой (мини-игра) |
+| `BuyWarrior` | 7 | ~~выполнено (B3)~~ |
+| `CreateABShip` | 7 | ~~выполнено (D57)~~ |
 | `ExtremalTakeOff` | 7 | ~~выполнено (D55)~~ |
 | `ShipKillFactionInCurSystem` | 7 | ~~выполнено (D55)~~ |
-| `BuyDomikExtremal` | 6 | **(b)** `buy-ship-design.md`: `SpawnDominatorShip` |
-| `IsFilm` | 6 | **(d)** режим проигрывания (`map_mode_playback`) звёздной карты |
-| `ShipWealth` | 6 | **(a)** кэш `wealth` (`TShip.Wealth`); пересчёт не нужен (`pirate-clan-design.md`) |
-| `ScriptRun` | 5 | **(c)** запуск скрипта по имени (`Galaxy.Scripts`/script-host) не смоделирован |
-| `StartRobots` | 5 | **(d)** планетарный бой роботов (мини-игра) |
-| `OrderForsage` | 4 | **(b)** `orders-travel-design.md`: слот `afterburner` + `engine` |
-| `ShipPartners` | 4 | **(a)** обход кораблей, у которых `partner == ship` |
+| `BuyDomikExtremal` | 6 | ~~выполнено (D57)~~ |
+| `IsFilm` | 6 | ~~выполнено (D57)~~ |
+| `ShipWealth` | 6 | ~~выполнено (D52)~~ |
+| `ScriptRun` | 5 | ~~выполнено (D57)~~ |
+| `StartRobots` | 5 | ~~выполнено (D57)~~ |
+| `OrderForsage` | 4 | ~~выполнено (D57)~~ |
+| `ShipPartners` | 4 | ~~выполнено (D52)~~ |
 | `TalkByAI` | 4 | ~~выполнено ранее (`TalkScripted`, D52)~~ |
 | `CapitalShipStats` | 3 | ~~выполнено (D54)~~ |
-| `GetAchievementHULL` | 3 | **(a)** инертное действие: запись/лог без игрового состояния |
+| `GetAchievementHULL` | 3 | ~~выполнено (D52)~~ |
 | `GalaxyDiffLevels` | 2 | ~~выполнено (D54)~~ |
-| `GetAchievementCOALLITION` | 2 | **(a)** инертное действие (achievement) |
-| `GetAchievementPIRATEWIN` | 2 | **(a)** инертное действие (achievement) |
-| `GetRelationPlanet` | 2 | **(c)** `TPlanet.RelationToShip` не смоделирован |
-| `OrderJumpHole` | 2 | **(b)** `orders-travel-design.md` (+`holes-constellations-design.md`): `OrderJumpHole(THole)` |
-| `StartAB` | 2 | **(d)** аркадный бой (мини-игра) |
+| `GetAchievementCOALLITION` | 2 | ~~выполнено (D52)~~ |
+| `GetAchievementPIRATEWIN` | 2 | ~~выполнено (D52)~~ |
+| `GetRelationPlanet` | 2 | ~~выполнено (D57)~~ |
+| `OrderJumpHole` | 2 | ~~выполнено (D53)~~ |
+| `StartAB` | 2 | ~~выполнено (D57)~~ |
 | `Terron` | 2 | ~~выполнено (D55)~~ |
-| `BuyRanger` | 1 | **(b)** `buy-ship-design.md`: `TPlanet.BuyRanger` |
-| `ConvertToABShip` | 1 | **(d)** аркадный бой (мини-игра) |
-| `GetAchievementGIRLSHIRE` | 1 | **(a)** инертное действие (achievement) |
-| `GetAchievementGIRLSQUEST` | 1 | **(a)** инертное действие (achievement) |
-| `GetAchievementSHU` | 1 | **(a)** инертное действие (achievement) |
-| `GetShipHomePlanet` | 1 | **(a)** `ShipInfo::home_planet` уже есть — чистый геттер |
+| `BuyRanger` | 1 | ~~выполнено (B4)~~ |
+| `ConvertToABShip` | 1 | ~~выполнено (D57)~~ |
+| `GetAchievementGIRLSHIRE` | 1 | ~~выполнено (D52)~~ |
+| `GetAchievementGIRLSQUEST` | 1 | ~~выполнено (D52)~~ |
+| `GetAchievementSHU` | 1 | ~~выполнено (D52)~~ |
+| `GetShipHomePlanet` | 1 | ~~выполнено (D52)~~ |
 | `Keller` | 1 | ~~выполнено (D55)~~ |
 | `RuinsAllowModernization` | 1 | ~~выполнено (D55)~~ |
-| `ShipChangeStar` | 1 | **(b)** `travel-simulation-design.md`: `TransferToStar` |
-| `ShipCalcParam` | 1 | **(b)** `combat-stats-design.md`: `RefreshDerivedStats` |
-| `ShipInCurScript` | 1 | **(a)** текущий скрипт привязки/флаг `current_script` |
-| `ShipGroup` | 1 | **(a)** `ShipInfo::group` уже есть — чистый геттер |
+| `ShipChangeStar` | 1 | ~~выполнено (D57)~~ |
+| `ShipCalcParam` | 1 | ~~выполнено (D57)~~ |
+| `ShipInCurScript` | 1 | ~~выполнено (D52)~~ |
+| `ShipGroup` | 1 | ~~выполнено (D52)~~ |
 
-## Рекомендуемый следующий срез
+## Порядок работ (исполнен)
 
-Порядок — по живому весу, всё в категории (a) или «(a) + одно поле».
+Срез выполнялся по живому весу, от дешёвых к дорогим; фактический порядок:
 
-1. **`GameDateTxtByTurn` (35)** — ровно `FormatGameTurnDate(turn)`. Нужна
-   таблица стартовой даты/календаря (`aConst`/`aGalaxy`), состояние
-   `ScriptFunState` не требуется. Самый дешёвый крупный выигрыш.
-2. **`StateIs` (16)** — нужен `std::u16string script_state_name` в `ShipInfo`
-   (имя последнего `ChangeState` для этой привязки); сравнение с аргументами.
-3. **`GetTalkType` (16)** — `std::int32_t talk_type = 0` в `ScriptFunState`.
-4. **`GetTalkShip` (11)** — `std::uint32_t talk_ship = 0` (handle) в
-   `ScriptFunState`.
-5. **`StartTextQuest` (9)** — `std::vector<QueuedTextQuest>` (name, success,
-   failure, script) в `ScriptFunState`; запись `GQuestStatus`. Пустой вызов
-   возвращает длину очереди.
-6. **`ShipKillFactionInCurSystem` (7)** — выполнено (D55): `std::array<std::int32_t,4>
-   current_system_kills` в `ShipInfo`; `RefreshCurrentStanding` —
-   no-op. `kind = -1` → `custom`, иначе индекс `0..3`.
-7. **`ShipWealth` (6)** — `std::int32_t wealth = 0` в `ShipInfo` (кэш, как в
-   оригинале; пересчёт не требуется).
-8. **`ShipPartners` (4)** — обход `ScriptFunState::ships`, фильтр
-   `partner == ship`; `ShipInfo::partner` уже есть. Аргумент `wanted` — индекс.
-9. **`CapitalShipStats` (3) / `GalaxyDiffLevels` (2)** — выполнено (D54): поля hull
-   `capital_ship`, `interceptors_enabled`, `energy`, `energy_max` и массив
-   `difficulty_levels[8]` в `ScriptFunState`.
-10. **`ShipGroup` (1), `GetShipHomePlanet` (1), `Keller`/`Terron` (1+2),
-    `RuinsAllowModernization` (1), `ExtremalTakeOff` (1)** — `Keller`,
-    `Terron`, `RuinsAllowModernization`, `ExtremalTakeOff` выполнены (D55);
-    `ShipGroup`/`GetShipHomePlanet` были портеды ранее (D52);
-    `CanSellItem`/`PlayerPirates` выполнены (D56).
+1. **`GameDateTxtByTurn` (35)** — D47: `FormatGameTurnDate` с календарём и
+   стартовой датой.
+2. **`StateIs` (16)**, **`GetTalkType`/`GetTalkShip` (16/11)**,
+   **`ShipWealth`/`ShipPartners` (6/4)**, достижения — D48/D52: поля на
+   `ShipInfo`/`ScriptFunState` плюс инертные записи.
+3. **`BuildListOfQuestPossibleLocations` (26)** — D49: кэш дистанций звёзд,
+   `KellerTargetStar`, dominator-заказы.
+4. **`ShipRefit` (20)**, **`BuyTransport`/`BuyPirate`/`BuyWarrior` (18/16/7)**,
+   **`BuyRanger` (1)** — B2–B4: экономика и генерация кораблей.
+5. **`OrderTakeOff`/`MakeShipEnterStar` (27/27)**, **`ShipCanJump`/`ShipFreeFlight`
+   (14/23)** — T3/T4: приказы и перелёты.
+6. **`OrderJumpHole` (2)** — D53: мост перелётов.
+7. **`CapitalShipStats`/`GalaxyDiffLevels` (3/2)** — D54.
+8. **Спец-корабли, `ExtremalTakeOff`, `ShipKillFactionInCurSystem`,
+   `RuinsAllowModernization`** — D55.
+9. **`RangerBaseNodes`/`PlayerPirates`/`CanSellItem`** — D56.
+10. **`GalaxyMoney`, `StartVideo`, `PlayerQuestInProgress`, `ShipFace`,
+    `DAddText`, `CreateABShip`, `BuyDomikExtremal`, `IsFilm`, `ScriptRun`,
+    `StartRobots`, `OrderForsage`, `GetRelationPlanet`, `StartAB`,
+    `ConvertToABShip`, `ShipChangeStar`, `ShipCalcParam`** — D57: последние
+    шестнадцать, корпус закрыт.
 
 ## Что выглядит подозрительно
 
