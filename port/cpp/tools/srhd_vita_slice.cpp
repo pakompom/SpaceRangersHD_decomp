@@ -8,6 +8,7 @@
 #include "srhd/game/config/hull_fragility.hpp"
 #include "srhd/game/config/weapon_info.hpp"
 #include "srhd/game/arcade/camera.hpp"
+#include "srhd/game/arcade/gai.hpp"
 #include "srhd/game/arcade/journey.hpp"
 #include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/nav.hpp"
@@ -2720,6 +2721,20 @@ int main() {
         }
         log_printf("arcade journey: next %d battle %d", journey_next,
                    journey_battle);
+        try {
+          srhd::PackageReader gai_package(data_root + "/DATA/arcade.pkg");
+          const auto gai_bytes = gai_package.read_file("DATA/AB/EXPL0_F.GAI");
+          srhd::game::arcade::GaiFile gai;
+          if (srhd::game::arcade::parse_gai(gai_bytes, gai)) {
+            log_printf("arcade gai: frames %u seq %u",
+                       static_cast<unsigned int>(gai.frames.size()),
+                       static_cast<unsigned int>(gai.sequences.size()));
+          } else {
+            log_printf("arcade gai: parse failed");
+          }
+        } catch (const std::exception& error) {
+          log_printf("arcade gai: load failed %s", error.what());
+        }
       } else {
         log_printf("arcade map: parse failed");
       }

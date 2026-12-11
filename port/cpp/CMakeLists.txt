@@ -251,6 +251,7 @@ target_compile_options(srhd_game_item PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_arcade STATIC
   src/game/arcade/camera.cpp
+  src/game/arcade/gai.cpp
   src/game/arcade/journey.cpp
   src/game/arcade/transition.cpp
   src/game/arcade/nav.cpp
@@ -432,6 +433,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(hull_fragility_tests PRIVATE srhd_game_config)
   target_compile_options(hull_fragility_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME hull_fragility_tests COMMAND hull_fragility_tests)
+
+  add_executable(arcade_gai_tests tests/game/arcade/gai_tests.cpp)
+  target_link_libraries(arcade_gai_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_gai_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_gai_tests COMMAND arcade_gai_tests)
 
   add_executable(arcade_journey_tests tests/game/arcade/journey_tests.cpp)
   target_link_libraries(arcade_journey_tests PRIVATE srhd_game_arcade)
