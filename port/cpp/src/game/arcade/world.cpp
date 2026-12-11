@@ -334,15 +334,57 @@ bool World::player_in_trigger_zone() const {
   return false;
 }
 
+Reward World::roll_reward(unsigned int seed, int living_enemies) {
+  unsigned int state = seed == 0 ? 1u : seed;
+  state ^= state << 13;
+  state ^= state >> 17;
+  state ^= state << 5;
+  if (static_cast<int>(state % 100u) >= 60) {
+    return Reward{RewardKind::kNone, 0};
+  }
+  state ^= state << 13;
+  state ^= state >> 17;
+  state ^= state << 5;
+  const RewardKind kind =
+      static_cast<RewardKind>(1 + static_cast<int>(state % 3u));
+  const int amount = 1 + static_cast<int>((state >> 8) % 3u) +
+                     (living_enemies > 2 ? 1 : 0);
+  return Reward{kind, amount};
+}
+
+std::vector<Reward> World::take_rewards() {
+  std::vector<Reward> rewards;
+  rewards.swap(pending_rewards_);
+  return rewards;
+}
+
 void World::kill_ship(int index) {
   if (index < 0 || static_cast<std::size_t>(index) >= ships_.size()) {
     return;
   }
   Ship& ship = ships_[static_cast<std::size_t>(index)];
+  const bool was_alive = ship.alive && ship.health > 0.0;
   ship.health = 0.0;
   ship.alive = false;
   ship.velocity_x = 0.0;
   ship.velocity_y = 0.0;
+  if (was_alive && ship.team != 0) {
+    bool player_alive = false;
+    for (const Ship& other : ships_) {
+      if (other.is_player && other.alive && other.health > 0.0) {
+        player_alive = true;
+      }
+    }
+    if (player_alive) {
+      reward_rng_state_ ^= reward_rng_state_ << 13;
+      reward_rng_state_ ^= reward_rng_state_ >> 17;
+      reward_rng_state_ ^= reward_rng_state_ << 5;
+      const Reward reward = roll_reward(reward_rng_state_, hostiles_alive(0));
+      if (reward.kind != RewardKind::kNone) {
+        pending_rewards_.push_back(reward);
+      }
+    }
+  }
 }
 
 int World::reward_tier(unsigned int seed) {

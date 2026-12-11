@@ -127,6 +127,7 @@
 | A9b9 (аркада: манёвры) | выполнено | `docs/a9b9-maneuvers-status.md`, `arcade_ai_tests`, Vita3K-прогон |
 | A9b10 (аркада: сенсоры/обход) | выполнено | `docs/a9b10-sensors-status.md`, `arcade_ai_tests`, Vita3K-прогон |
 | A9b11 (аркада: 8 сенсоров/камера) | выполнено | `docs/a9b11-sensors-camera-status.md`, `arcade_ai_tests`, `arcade_transition_state_tests`, Vita3K-прогон |
+| A9b12 (аркада: награды) | выполнено | `docs/a9b12-rewards-status.md`, `arcade_transition_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

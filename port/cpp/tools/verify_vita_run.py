@@ -294,6 +294,7 @@ EXPECTED_TAIL = [
     "arcade ai: maneuver 2",
     "arcade avoid: fwd -1 left -1 right -1",
     "arcade camera: steps 934 d 21000",
+    "arcade rewards: 0 kind -1",
     "entering frame loop",
     "exited cleanly",
 ]

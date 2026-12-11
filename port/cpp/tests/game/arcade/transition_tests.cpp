@@ -53,6 +53,38 @@ void run() {
   check(World::reward_tier(7u) >= 1 && World::reward_tier(7u) <= 3,
         "the reward tier is 1..3");
 
+  const Reward roll_a = World::roll_reward(7u, 3);
+  const Reward roll_b = World::roll_reward(7u, 3);
+  check(roll_a.kind == roll_b.kind && roll_a.amount == roll_b.amount,
+        "the reward roll is deterministic");
+  check(static_cast<int>(roll_a.kind) >= 0 &&
+            static_cast<int>(roll_a.kind) <= 3,
+        "the reward kind is in range");
+
+  World rewards_a(config);
+  World rewards_b(config);
+  rewards_a.spawn_demo(zones(), 5u);
+  rewards_b.spawn_demo(zones(), 5u);
+  for (int i = 1; i <= 3; ++i) {
+    rewards_a.kill_ship(i);
+    rewards_b.kill_ship(i);
+  }
+  const auto drops_a = rewards_a.take_rewards();
+  const auto drops_b = rewards_b.take_rewards();
+  check(drops_a.size() == drops_b.size(), "kills give the same number of drops");
+  bool same_drops = drops_a.size() == drops_b.size();
+  for (std::size_t i = 0; same_drops && i < drops_a.size(); ++i) {
+    same_drops = drops_a[i].kind == drops_b[i].kind &&
+                 drops_a[i].amount == drops_b[i].amount;
+  }
+  check(same_drops, "kills give the same drops for a seed");
+  check(rewards_a.take_rewards().empty(), "take_rewards clears the queue");
+
+  World player_death(config);
+  player_death.spawn_demo(zones(), 6u);
+  player_death.kill_ship(0);
+  check(player_death.take_rewards().empty(), "a player death gives no reward");
+
   World battle(config);
   battle.spawn_demo(zones(), 3u);
   battle.step();

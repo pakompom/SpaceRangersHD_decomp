@@ -488,7 +488,9 @@ UI U18 (действие на карте) —
 аркада A9b10 (сенсоры/обход) —
 [`docs/a9b10-sensors-status.md`](a9b10-sensors-status.md),
 аркада A9b11 (8 сенсоров/камера) —
-[`docs/a9b11-sensors-camera-status.md`](a9b11-sensors-camera-status.md):
+[`docs/a9b11-sensors-camera-status.md`](a9b11-sensors-camera-status.md),
+аркада A9b12 (награды) —
+[`docs/a9b12-rewards-status.md`](a9b12-rewards-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -35,6 +35,12 @@ enum class ObjectiveKind { kActive, kVictory, kDefeat, kReachedExit };
 enum class ArcadePhase { kBattle, kVictory, kReachedExit, kDefeat };
 enum class ExitReason { kNone, kZone, kVictoryExit, kBattleExit };
 enum class ArcadeManeuver { kApproach, kCloseEvasion, kFlank, kReverseTurn, kFollowReverse };
+enum class RewardKind { kNone, kMoney, kItem, kWeapon };
+
+struct Reward {
+  RewardKind kind = RewardKind::kNone;
+  int amount = 0;
+};
 
 struct Projectile {
   SphericalState state;
@@ -113,6 +119,8 @@ class World {
   void kill_ship(int index);
   // Deterministic reward tier (1..3) from an isolated RNG, independent of combat.
   static int reward_tier(unsigned int seed);
+  static Reward roll_reward(unsigned int seed, int living_enemies);
+  std::vector<Reward> take_rewards();
   ArcadePhase phase() const noexcept { return phase_; }
   ExitReason exit_reason() const noexcept { return exit_reason_; }
   void set_stop_map(std::vector<ArcadePoint> points, std::vector<ArcadeLine> lines) {
@@ -141,6 +149,8 @@ class World {
   std::vector<ArcadeLine> stop_lines_;
   std::vector<Projectile> projectiles_;
   unsigned int rng_state_ = 1;
+  unsigned int reward_rng_state_ = 1;
+  std::vector<Reward> pending_rewards_;
   ArcadePhase phase_ = ArcadePhase::kBattle;
   ExitReason exit_reason_ = ExitReason::kNone;
   int tick_ = 0;

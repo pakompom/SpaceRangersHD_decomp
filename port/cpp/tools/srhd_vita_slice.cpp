@@ -2696,6 +2696,13 @@ int main() {
         }
         log_printf("arcade camera: steps %d d %d", camera_steps,
                    static_cast<int>(std::lround(camera_transition.distance)));
+        loop_world.kill_ship(1);
+        const auto drops = loop_world.take_rewards();
+        log_printf("arcade rewards: %u kind %d",
+                   static_cast<unsigned int>(drops.size()),
+                   drops.empty()
+                       ? -1
+                       : static_cast<int>(drops.front().kind));
       } else {
         log_printf("arcade map: parse failed");
       }
