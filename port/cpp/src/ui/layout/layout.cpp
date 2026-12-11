@@ -132,6 +132,19 @@ Layout load_control_layout(const resources::ConfigTree& tree,
   return layout;
 }
 
+int control_screen(std::string_view name) {
+  if (name.find("Ship") != std::string_view::npos) {
+    return 0;
+  }
+  if (name.find("Gal") != std::string_view::npos) {
+    return 2;
+  }
+  if (name.find("Quest") != std::string_view::npos) {
+    return 1;
+  }
+  return -1;
+}
+
 int hit_test(const Layout& layout, int x, int y) {
   for (std::size_t i = layout.elements.size(); i > 0; --i) {
     const LayoutElement& element = layout.elements[i - 1];

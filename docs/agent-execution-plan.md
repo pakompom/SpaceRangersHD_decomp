@@ -436,7 +436,9 @@ UI U10 (реальная UI-раскладка) —
 UI U11 (hit-test и курсор) —
 [`docs/u11-hit-test-cursor-status.md`](u11-hit-test-cursor-status.md),
 UI U12 (индекс ресурсов) —
-[`docs/u12-cache-index-status.md`](u12-cache-index-status.md):
+[`docs/u12-cache-index-status.md`](u12-cache-index-status.md),
+UI U13 (клики по кнопкам) —
+[`docs/u13-click-actions-status.md`](u13-click-actions-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

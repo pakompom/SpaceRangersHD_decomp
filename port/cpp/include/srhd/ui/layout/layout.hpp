@@ -48,4 +48,8 @@ void draw_layout(slice::Image& frame, const Layout& layout);
 // The topmost element containing the point, or -1.
 int hit_test(const Layout& layout, int x, int y);
 
+// Maps a real control name (e.g. PM_Ship/PM_Gal/PM_Quest) to a demo screen index
+// (0 inventory, 1 shop, 2 map) or -1.  GI art is not loaded yet.
+int control_screen(std::string_view name);
+
 } // namespace srhd::ui

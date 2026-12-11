@@ -2313,7 +2313,20 @@ int main() {
         ui_changed = true;
       }
       const bool cross_down = (pad.buttons & SCE_CTRL_CROSS) != 0;
-      if (cross_down && !cross_was_down && ui_screen == 1 &&
+      const bool click_edge = cross_down && !cross_was_down;
+      bool click_handled = false;
+      if (click_edge && hovered >= 0 && main_layout.has_value() &&
+          static_cast<std::size_t>(hovered) < main_layout->elements.size()) {
+        const int target = srhd::ui::control_screen(
+            main_layout->elements[static_cast<std::size_t>(hovered)].name);
+        if (target >= 0) {
+          ui_screen = static_cast<std::size_t>(target);
+          ui_selected = 0;
+          ui_changed = true;
+          click_handled = true;
+        }
+      }
+      if (click_edge && !click_handled && ui_screen == 1 &&
           ui_selected >= 0 &&
           static_cast<std::size_t>(ui_selected) < shop_handles.size()) {
         const auto confirm = srhd::ui::input::TranslateVitaButton(
@@ -2334,7 +2347,7 @@ int main() {
           }
         }
       }
-      if (cross_down && !cross_was_down && ui_screen == 0 && ui_selected >= 0 &&
+      if (click_edge && !click_handled && ui_screen == 0 && ui_selected >= 0 &&
           static_cast<std::size_t>(ui_selected) < inventory_handles.size()) {
         const auto confirm = srhd::ui::input::TranslateVitaButton(
             srhd::ui::input::VitaButton::kCross);

@@ -106,6 +106,10 @@ void run() {
           "a point inside a control hits it");
     check(srhd::ui::hit_test(controls, 900, 500) == -1,
           "a point outside every control misses");
+    check(srhd::ui::control_screen("PM_Ship") == 0, "PM_Ship opens inventory");
+    check(srhd::ui::control_screen("PM_Gal") == 2, "PM_Gal opens the map");
+    check(srhd::ui::control_screen("PM_Quest") == 1, "PM_Quest opens the list");
+    check(srhd::ui::control_screen("PM_Load") == -1, "other buttons have no screen");
   }
 }
 
