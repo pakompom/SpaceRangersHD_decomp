@@ -1,0 +1,54 @@
+#pragma once
+
+#include "srhd/game/arcade/sph.hpp"
+
+#include <vector>
+
+namespace srhd::game::arcade {
+
+struct WorldConfig {
+  double sphere_radius = 1000.0;
+  double low_speed_drag = 0.007;
+  double high_speed_drag = 0.18;
+  double player_drift_turn_step = 1.8;
+  double player_slow_turn_speed = 3.8;
+  double player_fast_turn_speed = 2.5;
+};
+
+struct Ship {
+  SphericalState state;
+  double velocity_x = 0.0;  // arc units per tick
+  double velocity_y = 0.0;
+  double mass = 10.0;
+  double thrust = 0.0;
+  double turn_input = 0.0;
+  double turn_speed = 2.0;
+  double max_speed = 5.0;
+  double movement_scale = 1.0;
+  double speed_scale = 1.0;
+  double turn_speed_scale = 1.0;
+  double distance_travelled = 0.0;
+  bool is_player = false;
+};
+
+class World {
+ public:
+  explicit World(WorldConfig config = {});
+  const WorldConfig& config() const noexcept { return config_; }
+  std::vector<Ship>& ships() noexcept { return ships_; }
+  const std::vector<Ship>& ships() const noexcept { return ships_; }
+  int tick() const noexcept { return tick_; }
+
+  // TimerTakt order: UpdateState for every ship, then Advance for every ship.
+  void step();
+
+ private:
+  void update_state(Ship& ship);
+  void advance(Ship& ship);
+
+  WorldConfig config_;
+  std::vector<Ship> ships_;
+  int tick_ = 0;
+};
+
+} // namespace srhd::game::arcade

@@ -111,6 +111,7 @@
 | A2 (аркада: зоны/ссылки/полигоны) | выполнено | `docs/a2-arcade-zones-polygons-status.md`, `arcade_map_tests`, Vita3K-прогон |
 | A3 (аркада: рендер карты) | выполнено | `docs/a3-arcade-render-status.md`, Vita3K-прогон |
 | A4 (аркада: перспектива/полигоны) | выполнено | `docs/a4-arcade-perspective-status.md`, Vita3K-прогон |
+| A5 (аркада: физика/World::step) | выполнено | `docs/a5-arcade-world-status.md`, `arcade_world_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

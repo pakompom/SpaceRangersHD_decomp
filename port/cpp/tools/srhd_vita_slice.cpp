@@ -8,6 +8,7 @@
 #include "srhd/game/config/hull_fragility.hpp"
 #include "srhd/game/config/weapon_info.hpp"
 #include "srhd/game/arcade/map.hpp"
+#include "srhd/game/arcade/world.hpp"
 #include "srhd/game/galaxy/generation.hpp"
 #include "srhd/game/runtime/galaxy_runtime.hpp"
 #include "srhd/game/script/scr.hpp"
@@ -2507,6 +2508,39 @@ int main() {
         }
         log_printf("arcade render: lines %d polys %d", arcade_lines,
                    arcade_polys);
+
+        // A5: spawn a ship from a zone and run a few deterministic ticks.
+        srhd::game::arcade::WorldConfig world_config;
+        world_config.sphere_radius =
+            arcade_map.sphere_radius > 0.0f
+                ? static_cast<double>(arcade_map.sphere_radius)
+                : 1000.0;
+        srhd::game::arcade::World world(world_config);
+        srhd::game::arcade::Ship ship;
+        ship.is_player = true;
+        ship.turn_speed = 3.3;
+        ship.max_speed = 11.0;
+        for (const auto& zone : arcade_map.zones) {
+          if (zone.kind == 1) {
+            ship.state.longitude = zone.longitude;
+            ship.state.polar = zone.polar_angle;
+            break;
+          }
+        }
+        ship.thrust = 2.5;
+        world.ships().push_back(ship);
+        for (int i = 0; i < 10; ++i) {
+          world.ships()[0].turn_input = (i < 5) ? 100.0 : -100.0;
+          world.step();
+        }
+        const auto& ticked = world.ships()[0];
+        log_printf("arcade world: tick %d lon %d polar %d speed %d",
+                   world.tick(),
+                   static_cast<int>(std::lround(ticked.state.longitude)),
+                   static_cast<int>(std::lround(ticked.state.polar)),
+                   static_cast<int>(std::lround(std::sqrt(
+                       ticked.velocity_x * ticked.velocity_x +
+                       ticked.velocity_y * ticked.velocity_y))));
       } else {
         log_printf("arcade map: parse failed");
       }
