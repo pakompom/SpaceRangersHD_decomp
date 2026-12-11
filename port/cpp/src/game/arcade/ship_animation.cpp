@@ -18,6 +18,27 @@ ShipAnimRange ship_anim_range(ShipVisualState state) {
   return {0, 16, true};
 }
 
+double sprite_scale_for_depth(double depth, double reference_depth,
+                              double min_scale, double max_scale) {
+  if (min_scale < 0.0) {
+    min_scale = 0.0;
+  }
+  if (max_scale < min_scale) {
+    max_scale = min_scale;
+  }
+  if (depth <= 0.0 || reference_depth <= 0.0) {
+    return min_scale;
+  }
+  const double scale = reference_depth / depth;
+  if (scale < min_scale) {
+    return min_scale;
+  }
+  if (scale > max_scale) {
+    return max_scale;
+  }
+  return scale;
+}
+
 SpritePlacement centered_sprite(int anchor_x, int anchor_y, int width,
                                 int height, double scale) {
   SpritePlacement placement;

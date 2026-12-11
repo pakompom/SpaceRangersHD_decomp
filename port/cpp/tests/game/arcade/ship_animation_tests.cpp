@@ -72,6 +72,25 @@ void builds_state_clips() {
         "attack stops at the block end");
 }
 
+void scales_by_depth() {
+  check(sprite_scale_for_depth(2300.0, 2300.0) == 1.0,
+        "the reference depth keeps unit scale");
+  check(sprite_scale_for_depth(1150.0, 2300.0) == 2.0,
+        "a nearer sprite doubles");
+  check(sprite_scale_for_depth(4600.0, 2300.0) == 0.5,
+        "a farther sprite halves");
+  check(sprite_scale_for_depth(100.0, 2300.0) == 4.0,
+        "the scale is clamped at the maximum");
+  check(sprite_scale_for_depth(100000.0, 2300.0) == 0.25,
+        "the scale is clamped at the minimum");
+  check(sprite_scale_for_depth(0.0, 2300.0) == 0.25,
+        "a non-positive depth yields the minimum");
+  check(sprite_scale_for_depth(2300.0, 0.0) == 0.25,
+        "a non-positive reference yields the minimum");
+  check(sprite_scale_for_depth(2300.0, 2300.0, 2.0, 1.0) == 2.0,
+        "an inverted range collapses to the minimum");
+}
+
 void centres_sprites() {
   const SpritePlacement unit = centered_sprite(100, 50, 128, 64);
   check(unit.x == 36 && unit.y == 18, "the sprite is centred on the anchor");
@@ -117,6 +136,7 @@ void clamps_ranges() {
 int main() {
   lays_out_states();
   derives_visual_state();
+  scales_by_depth();
   centres_sprites();
   builds_state_clips();
   selects_sprite_frames();

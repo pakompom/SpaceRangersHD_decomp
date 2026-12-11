@@ -2606,6 +2606,7 @@ int main() {
           int drawn = 0;
           int last_frame = -1;
           int last_rotation = 0;
+          int last_scale_percent = 100;
           if (srhd::game::arcade::parse_hsai(sprite_bytes, sprite_file)) {
             for (const auto& ship : world.ships()) {
               bool attacking = false;
@@ -2629,15 +2630,21 @@ int main() {
               }
               double sx = 0.0;
               double sy = 0.0;
-              if (srhd::game::arcade::project_point(
+              double sprite_depth = 0.0;
+              if (srhd::game::arcade::project_point_depth(
                       sprite_camera, ship.state.longitude, ship.state.polar,
-                      world_config.sphere_radius, sx, sy)) {
+                      world_config.sphere_radius, sx, sy, sprite_depth)) {
+                const double sprite_scale =
+                    srhd::game::arcade::sprite_scale_for_depth(
+                        sprite_depth, sprite_camera.distance);
+                last_scale_percent =
+                    static_cast<int>(std::lround(sprite_scale * 100.0));
                 last_rotation =
                     static_cast<int>(std::lround(ship.state.bearing)) % 360;
                 srhd::ui::blit_sprite_rotated(
                     screen_bases[2], sprite,
                     static_cast<int>(std::lround(sx)),
-                    static_cast<int>(std::lround(sy)), 1.0,
+                    static_cast<int>(std::lround(sy)), sprite_scale,
                     static_cast<double>(last_rotation), 1.0);
                 ++drawn;
               }
@@ -2648,6 +2655,7 @@ int main() {
           const auto pivot = srhd::game::arcade::centered_sprite(0, 0, 128, 128);
           log_printf("arcade sprite pivot: %d %d", pivot.x, pivot.y);
           log_printf("arcade sprite rotation: %d", last_rotation);
+          log_printf("arcade sprite scale: %d%%", last_scale_percent);
         }
         log_printf("arcade world: tick %d lon %d polar %d speed %d hp %d shots %u",
                    world.tick(),

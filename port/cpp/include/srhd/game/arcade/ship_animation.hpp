@@ -30,6 +30,12 @@ struct SpritePlacement {
   int y = 0;
 };
 
+// Perspective sprite scale: reference_depth / depth, clamped to
+// [min_scale, max_scale].  A non-positive depth yields min_scale.
+double sprite_scale_for_depth(double depth, double reference_depth,
+                              double min_scale = 0.25,
+                              double max_scale = 4.0);
+
 // Top-left corner that centres a scaled sprite on its projected anchor.
 SpritePlacement centered_sprite(int anchor_x, int anchor_y, int width,
                                 int height, double scale = 1.0);
