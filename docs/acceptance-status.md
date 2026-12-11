@@ -102,6 +102,7 @@
 | U11 (hit-test и курсор) | выполнено | `docs/u11-hit-test-cursor-status.md`, `layout_tests`, Vita3K-прогон |
 | U12 (индекс ресурсов CacheData) | выполнено | `docs/u12-cache-index-status.md`, `resources_tests`, Vita3K-прогон |
 | U13 (клики по кнопкам) | выполнено | `docs/u13-click-actions-status.md`, `layout_tests`, Vita3K-прогон |
+| U14 (GI-арт из пакета) | выполнено | `docs/u14-gi-art-status.md`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

@@ -2268,6 +2268,23 @@ int main() {
       log_printf("ui loop: visits %u",
                  static_cast<unsigned int>(visits.size()));
     }
+    // U14: a real GI image from the bundled mainmenu package.
+    srhd::slice::TextureHandle art_texture = srhd::slice::kInvalidTexture;
+    int art_w = 0;
+    int art_h = 0;
+    try {
+      srhd::PackageReader art_package(data_root + "/DATA/mainmenu.pkg");
+      const auto art_bytes =
+          art_package.read_file("DATA/FormMain3/2Ship1.gi");
+      const auto art_image = srhd::assets::decode_gi(art_bytes);
+      art_w = static_cast<int>(art_image.width);
+      art_h = static_cast<int>(art_image.height);
+      art_texture = renderer.upload(art_image);
+    } catch (const std::exception& error) {
+      log_printf("ui art failed: %s", error.what());
+    }
+    log_printf("ui art: %d x %d", art_w, art_h);
+
     const std::uint64_t load_us = sceKernelGetProcessTimeWide() - start_us;
     log_message("entering frame loop");
     SceCtrlData pad{};
@@ -2399,6 +2416,9 @@ int main() {
       }
       renderer.begin_frame();
       renderer.draw(ui_texture, 0.0f, 0.0f, 960.0f, 544.0f);
+      if (art_texture != srhd::slice::kInvalidTexture) {
+        renderer.draw(art_texture, 760.0f, 320.0f, 180.0f, 180.0f);
+      }
       renderer.end_frame();
       const std::uint64_t frame_end_us = sceKernelGetProcessTimeWide();
       const std::uint64_t frame_interval_us =

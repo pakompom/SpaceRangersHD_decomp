@@ -280,6 +280,7 @@ EXPECTED_TAIL = [
     "ui layout: elements 2",
     "ui screens: 3 inventory 8 shop 8 map 3",
     "ui loop: visits 3",
+    "ui art: 700 x 700",
     "entering frame loop",
     "exited cleanly",
 ]

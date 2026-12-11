@@ -438,7 +438,9 @@ UI U11 (hit-test и курсор) —
 UI U12 (индекс ресурсов) —
 [`docs/u12-cache-index-status.md`](u12-cache-index-status.md),
 UI U13 (клики по кнопкам) —
-[`docs/u13-click-actions-status.md`](u13-click-actions-status.md):
+[`docs/u13-click-actions-status.md`](u13-click-actions-status.md),
+UI U14 (GI-арт из пакета) —
+[`docs/u14-gi-art-status.md`](u14-gi-art-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

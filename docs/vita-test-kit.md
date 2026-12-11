@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 157 960 B | `88fbdb6c36dacb7a3bf854527b2313cdded1088cebc351ebb1ab0ecb0e064b97` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 158 228 B | `3f60ea666bfccf141b3681de46e72749c6eaddc041c573426a0ab0af06b327b8` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 236 187 B | `9696f77435ef5df16700e275982e1a109a35326c90747e9f6aad343d700e0811` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -218,6 +218,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез U11: hit-test по реальной раскладке и курсор от правого аналога.
 - Срез U12: индекс ресурсов `CFG/CacheData.dat` (`cache index: entries 7268`).
 - Срез U13: клики по кнопкам MainForm (PM_Ship/Gal/Quest → экраны).
+- Срез U14: реальный GI-арт из `mainmenu.pkg` (`ui art: 700 x 700`).
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.
