@@ -11,6 +11,7 @@
 #include "srhd/game/arcade/gai.hpp"
 #include "srhd/game/arcade/gai_anim.hpp"
 #include "srhd/game/arcade/gai_compose.hpp"
+#include "srhd/game/arcade/gai_base_cache.hpp"
 #include "srhd/game/arcade/gai_cache.hpp"
 #include "srhd/game/arcade/journey.hpp"
 #include "srhd/game/arcade/reward.hpp"
@@ -3093,9 +3094,15 @@ int main() {
                 "DATA/FormMain3/2GaalShip.gi");
             srhd::game::arcade::GaiFile base_gai;
             srhd::game::arcade::GaiComposeBase base;
+            srhd::game::arcade::GaiBaseCache base_cache;
+            base_cache.set_loader(
+                [&](const std::string&, srhd::game::arcade::GaiComposeBase& out) {
+                  return srhd::game::arcade::decode_gai_base(
+                      base_gi_bytes, base_gai, out);
+                });
+            const std::string base_key = "mainmenu.pkg:2GaalShip";
             if (srhd::game::arcade::parse_gai(base_gai_bytes, base_gai) &&
-                srhd::game::arcade::decode_gai_base(base_gi_bytes, base_gai,
-                                                    base)) {
+                base_cache.get(base_key, base)) {
               srhd::game::arcade::GaiComposeState compose_state;
               srhd::slice::Image composed;
               const int last =
@@ -3109,6 +3116,11 @@ int main() {
                   srhd::game::arcade::gai_requires_compose(base_gai) ? 1 : 0,
                   base.image.width, base.image.height, composed.width,
                   composed.height, static_cast<int>(status));
+              srhd::game::arcade::GaiComposeBase cached_base;
+              base_cache.get(base_key, cached_base);
+              log_printf("arcade compose cache: hits %d misses %d evict %d",
+                         base_cache.stats().hits, base_cache.stats().misses,
+                         base_cache.stats().evictions);
             } else {
               log_printf("arcade compose base: none");
             }

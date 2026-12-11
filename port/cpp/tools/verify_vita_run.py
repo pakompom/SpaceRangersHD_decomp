@@ -323,6 +323,7 @@ EXPECTED_TAIL = [
     "arcade hsai cache: hits 1 misses 1",
     "arcade ship states: idle 0 thrust 16 attack 32 hit 48 once -1",
     "arcade compose base: required 1 base 661 x 642 canvas 661 x 642 status 0",
+    "arcade compose cache: hits 1 misses 1 evict 0",
     "entering frame loop",
     "exited cleanly",
 ]
