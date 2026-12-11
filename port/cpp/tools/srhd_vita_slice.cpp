@@ -33,6 +33,8 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <cstdlib>
 #include <exception>
 #include <deque>
@@ -2285,6 +2287,51 @@ int main() {
     }
     log_printf("ui art: %d x %d", art_w, art_h);
 
+    // U15: real HUD button art from the bundled english.pkg (FormMain2/3...).
+    struct ButtonArt {
+      srhd::slice::TextureHandle texture = srhd::slice::kInvalidTexture;
+      float x = 0.0f;
+      float y = 0.0f;
+      float w = 0.0f;
+      float h = 0.0f;
+    };
+    std::vector<ButtonArt> button_art;
+    if (main_layout.has_value()) {
+      try {
+        srhd::PackageReader art_package(data_root + "/DATA/english.pkg");
+        for (const srhd::ui::LayoutElement& element : main_layout->elements) {
+          if (element.image.empty()) {
+            continue;
+          }
+          const std::string path = srhd::ui::bm_to_package_path(element.image);
+          if (path.empty()) {
+            continue;
+          }
+          try {
+            const auto bytes = art_package.read_file(path);
+            if (bytes.empty()) {
+              continue;
+            }
+            const auto button_image = srhd::assets::decode_gi(bytes);
+            const auto texture = renderer.upload(button_image);
+            if (texture != srhd::slice::kInvalidTexture) {
+              button_art.push_back(ButtonArt{texture,
+                                             static_cast<float>(element.x),
+                                             static_cast<float>(element.y),
+                                             static_cast<float>(element.w),
+                                             static_cast<float>(element.h)});
+            }
+          } catch (const std::exception&) {
+            // One missing entry does not stop the other buttons loading.
+          }
+        }
+      } catch (const std::exception&) {
+        // A missing package leaves the control rectangles in place.
+      }
+    }
+    log_printf("ui button art: %u",
+               static_cast<unsigned int>(button_art.size()));
+
     const std::uint64_t load_us = sceKernelGetProcessTimeWide() - start_us;
     log_message("entering frame loop");
     SceCtrlData pad{};
@@ -2418,6 +2465,9 @@ int main() {
       renderer.draw(ui_texture, 0.0f, 0.0f, 960.0f, 544.0f);
       if (art_texture != srhd::slice::kInvalidTexture) {
         renderer.draw(art_texture, 760.0f, 320.0f, 180.0f, 180.0f);
+      }
+      for (const ButtonArt& art : button_art) {
+        renderer.draw(art.texture, art.x, art.y, art.w, art.h);
       }
       renderer.end_frame();
       const std::uint64_t frame_end_us = sceKernelGetProcessTimeWide();

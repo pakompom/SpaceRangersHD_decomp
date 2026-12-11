@@ -126,10 +126,33 @@ Layout load_control_layout(const resources::ConfigTree& tree,
     element.w = static_cast<int>(w * sx);
     element.h = static_cast<int>(h * sy);
     element.color = Color{60, 120, 180, 255};
+    const std::string image_normal = child.get_param_or("ImageNormal", "");
+    if (image_normal.substr(0, 3) == "GI,") {
+      element.image = image_normal.substr(3);
+    } else {
+      element.image = image_normal;
+    }
     element.label = false;
     layout.elements.push_back(std::move(element));
   }
   return layout;
+}
+
+std::string bm_to_package_path(std::string_view name) {
+  const std::string_view kPrefix = "Bm.";
+  if (name.substr(0, kPrefix.size()) == kPrefix) {
+    name.remove_prefix(kPrefix.size());
+  }
+  const std::size_t dot = name.find('.');
+  if (dot == std::string_view::npos) {
+    return {};
+  }
+  std::string path = "DATA/";
+  path.append(name.substr(0, dot));
+  path.push_back('/');
+  path.append(name.substr(dot + 1));
+  path += ".gi";
+  return path;
 }
 
 int control_screen(std::string_view name) {

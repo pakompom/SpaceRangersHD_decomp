@@ -1,6 +1,6 @@
 # Комплект для теста вертикального среза на PS Vita
 
-Дата: 2026-12-10. Комплект состоит из VPK приложения и ZIP с **пятью**
+Дата: 2026-12-10. Комплект состоит из VPK приложения и ZIP с **шестью**
 лицензионными ресурсами из локальной GOG-установки. Игровые данные не включаются
 ни в VPK, ни в Git.
 
@@ -8,15 +8,15 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 158 228 B | `3f60ea666bfccf141b3681de46e72749c6eaddc041c573426a0ab0af06b327b8` |
-| `.local/vita-test/srhd-vita-test-data.zip` | 208 236 187 B | `9696f77435ef5df16700e275982e1a109a35326c90747e9f6aad343d700e0811` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 161 036 B | `b9382c8f5951ec8cd29edab216786e7aab69f29101da57f0c4f7c7303c2d9be3` |
+| `.local/vita-test/srhd-vita-test-data.zip` | 209 022 114 B | `c7292b58febaa60e3a2464eee195b09d1dd0e07ef3faf08b48677d974b0f8888` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
 Внутри ZIP: `DATA/mainmenu.pkg` (SHA-256 исходника
 `b1eef6673e617a44303eb0b7aabad4d8e7b7573beb95ca5efaa69dfb8fb2fee0`),
 `DATA/scripts.pkg`, `CFG/Eng/Lang.dat` (867 016 B, SHA-256
 `bf870591e96e0f57451b4bac829c43d866972ba093fddd9045ad131b1a99c435`),
-`CFG/Main.dat`, `CFG/CacheData.dat` и `README.txt`. Больше ничего.
+`CFG/Main.dat`, `CFG/CacheData.dat`, `DATA/english.pkg` и `README.txt`. Больше ничего.
 
 Состав VPK (проверено `unzip -l`): `sce_sys/param.sfo`, `eboot.bin`,
 `shaders/srhd_{sprite_v,texture_f,clear_v,clear_f}.gxp`. **Никаких exe/ассетов
@@ -219,6 +219,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез U12: индекс ресурсов `CFG/CacheData.dat` (`cache index: entries 7268`).
 - Срез U13: клики по кнопкам MainForm (PM_Ship/Gal/Quest → экраны).
 - Срез U14: реальный GI-арт из `mainmenu.pkg` (`ui art: 700 x 700`).
+- Срез U15: реальный арт HUD-кнопок (`FormMain2/3`) из `english.pkg` —
+  `ui button art: 7`.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

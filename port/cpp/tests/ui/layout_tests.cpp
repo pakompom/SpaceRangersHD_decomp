@@ -77,6 +77,7 @@ void run() {
       "        Name = PM_Ship\n"
       "        Pos = 512,384,8\n"
       "        Size = 100,50\n"
+      "        ImageNormal = GI,Bm.PanelMain2.2ShipN\n"
       "      }\n"
       "      GraphButton {\n"
       "        Name = PM_Gal\n"
@@ -110,6 +111,13 @@ void run() {
     check(srhd::ui::control_screen("PM_Gal") == 2, "PM_Gal opens the map");
     check(srhd::ui::control_screen("PM_Quest") == 1, "PM_Quest opens the list");
     check(srhd::ui::control_screen("PM_Load") == -1, "other buttons have no screen");
+    check(controls.elements[0].image == "Bm.PanelMain2.2ShipN",
+          "the ImageNormal name is kept without the GI prefix");
+    check(srhd::ui::bm_to_package_path("Bm.PanelMain2.2ShipN") ==
+              "DATA/PanelMain2/2ShipN.gi",
+          "Bm names map to package paths");
+    check(srhd::ui::bm_to_package_path("Plain") == "",
+          "a non-Bm name has no path");
   }
 }
 

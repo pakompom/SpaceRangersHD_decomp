@@ -20,6 +20,7 @@ struct LayoutElement {
   int h = 0;
   Color color;
   bool label = false;
+  std::string image;  // ImageNormal with the "GI," prefix stripped, e.g. Bm.X.Y
 };
 
 struct Layout {
@@ -51,5 +52,8 @@ int hit_test(const Layout& layout, int x, int y);
 // Maps a real control name (e.g. PM_Ship/PM_Gal/PM_Quest) to a demo screen index
 // (0 inventory, 1 shop, 2 map) or -1.  GI art is not loaded yet.
 int control_screen(std::string_view name);
+
+// Maps "Bm.PanelMain2.2ShipN" to "DATA/PanelMain2/2ShipN.gi", or empty.
+std::string bm_to_package_path(std::string_view name);
 
 } // namespace srhd::ui
