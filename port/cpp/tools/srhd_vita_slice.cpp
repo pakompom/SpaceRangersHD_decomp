@@ -2673,6 +2673,11 @@ int main() {
         log_printf("arcade phase: %d exit %d",
                    static_cast<int>(loop_world.phase()),
                    static_cast<int>(loop_world.exit_reason()));
+        const int ai_maneuver =
+            loop_world.ships().size() > 1
+                ? static_cast<int>(loop_world.ships()[1].maneuver)
+                : -1;
+        log_printf("arcade ai: maneuver %d", ai_maneuver);
       } else {
         log_printf("arcade map: parse failed");
       }

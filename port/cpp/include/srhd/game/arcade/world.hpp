@@ -33,6 +33,7 @@ enum class ObjectiveKind { kActive, kVictory, kDefeat, kReachedExit };
 
 enum class ArcadePhase { kBattle, kVictory, kReachedExit, kDefeat };
 enum class ExitReason { kNone, kZone, kVictoryExit, kBattleExit };
+enum class ArcadeManeuver { kApproach, kCloseEvasion, kFlank, kReverseTurn, kFollowReverse };
 
 struct Projectile {
   SphericalState state;
@@ -76,6 +77,8 @@ struct Ship {
   int team = 0;
   bool alive = true;
   bool ai_enabled = false;
+  ArcadeManeuver maneuver = ArcadeManeuver::kApproach;
+  int maneuver_until = 0;
   std::vector<Weapon> weapons;
   int primary_weapon = 0;
 };

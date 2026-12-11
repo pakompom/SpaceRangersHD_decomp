@@ -291,6 +291,7 @@ EXPECTED_TAIL = [
     "arcade nav: zones 118 hop 28",
     "arcade exit: objective 0 reward 1",
     "arcade phase: 0 exit 0",
+    "arcade ai: maneuver 2",
     "entering frame loop",
     "exited cleanly",
 ]

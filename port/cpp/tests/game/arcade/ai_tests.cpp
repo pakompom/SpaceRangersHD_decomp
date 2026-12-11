@@ -79,6 +79,43 @@ void run() {
            first.ships()[i].state.polar == second.ships()[i].state.polar;
   }
   check(same, "spawn is deterministic for a seed");
+
+  const double deg_per_unit = 180.0 / (3.14159265358979323846 * 1000.0);
+  const auto duel = [&](double player_longitude, double player_polar,
+                        double enemy_health) {
+    World duel_world(config);
+    Ship enemy;
+    enemy.team = 1;
+    enemy.ai_enabled = true;
+    enemy.turn_speed = 2.5;
+    enemy.max_speed = 7.0;
+    enemy.health = enemy_health;
+    enemy.state.longitude = 0.0;
+    enemy.state.polar = 90.0;
+    Ship player;
+    player.is_player = true;
+    player.team = 0;
+    player.state.longitude = player_longitude;
+    player.state.polar = player_polar;
+    duel_world.ships().push_back(enemy);
+    duel_world.ships().push_back(player);
+    duel_world.step();
+    return duel_world.ships()[0];
+  };
+
+  check(duel(0.0, 90.0 - 200.0 * deg_per_unit, 200.0).maneuver ==
+            ArcadeManeuver::kCloseEvasion,
+        "a close target selects close evasion");
+  check(duel(800.0 * deg_per_unit, 90.0, 200.0).maneuver ==
+            ArcadeManeuver::kFlank,
+        "an off-axis target selects a flank");
+  check(duel(0.0, 90.0 - 800.0 * deg_per_unit, 200.0).maneuver ==
+            ArcadeManeuver::kApproach,
+        "a distant aligned target selects approach");
+  const Ship low_health =
+      duel(0.0, 90.0 - 800.0 * deg_per_unit, 50.0);
+  check(low_health.maneuver == ArcadeManeuver::kReverseTurn,
+        "low health selects a reverse turn");
 }
 } // namespace
 

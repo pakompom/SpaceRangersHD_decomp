@@ -396,11 +396,46 @@ void World::update_ai() {
     }
     const double delta = heading_difference(
         ship.state.bearing, bearing_to(ship.state, target->state));
-    ship.turn_input = delta >= 0.0 ? 100.0 : -100.0;
     const double directed = std::fabs(delta);
-    ship.thrust = directed < 45.0
-                      ? remap_clamped(directed, 0.0, 45.0, 2.5, 0.5)
-                      : 0.5;
+    ArcadeManeuver chosen;
+    if (ship.health < ship.max_health * 0.3) {
+      chosen = ArcadeManeuver::kReverseTurn;
+    } else if (nearest < 250.0) {
+      chosen = ArcadeManeuver::kCloseEvasion;
+    } else if (directed > 60.0) {
+      chosen = ArcadeManeuver::kFlank;
+    } else {
+      chosen = ArcadeManeuver::kApproach;
+    }
+    if (tick_ <= ship.maneuver_until) {
+      chosen = ship.maneuver;
+    } else {
+      ship.maneuver = chosen;
+      ship.maneuver_until = tick_ + 100;
+    }
+    switch (chosen) {
+      case ArcadeManeuver::kApproach:
+        ship.turn_input = delta >= 0.0 ? 100.0 : -100.0;
+        ship.thrust = directed < 45.0
+                          ? remap_clamped(directed, 0.0, 45.0, 2.5, 0.5)
+                          : 0.5;
+        break;
+      case ArcadeManeuver::kCloseEvasion:
+      case ArcadeManeuver::kReverseTurn:
+        ship.turn_input = delta >= 0.0 ? 100.0 : -100.0;
+        ship.thrust = -1.8;
+        break;
+      case ArcadeManeuver::kFlank: {
+        const double desired = delta + (delta >= 0.0 ? 65.0 : -65.0);
+        ship.turn_input = desired >= 0.0 ? 100.0 : -100.0;
+        ship.thrust = 1.5;
+        break;
+      }
+      case ArcadeManeuver::kFollowReverse:
+        ship.turn_input = delta >= 0.0 ? 100.0 : -100.0;
+        ship.thrust = 0.5;
+        break;
+    }
     if (directed < 5.0) {
       fire(static_cast<int>(index));
     }
