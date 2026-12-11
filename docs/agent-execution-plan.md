@@ -454,7 +454,9 @@ UI U18 (действие на карте) —
 аркада A2 (зоны/полигоны) —
 [`docs/a2-arcade-zones-polygons-status.md`](a2-arcade-zones-polygons-status.md),
 аркада A3 (рендер карты) —
-[`docs/a3-arcade-render-status.md`](a3-arcade-render-status.md):
+[`docs/a3-arcade-render-status.md`](a3-arcade-render-status.md),
+аркада A4 (перспектива/полигоны) —
+[`docs/a4-arcade-perspective-status.md`](a4-arcade-perspective-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

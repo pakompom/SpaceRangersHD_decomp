@@ -110,6 +110,7 @@
 | A1 (аркада: парсер .map) | выполнено | `docs/a1-arcade-map-status.md`, `arcade_map_tests`, Vita3K-прогон |
 | A2 (аркада: зоны/ссылки/полигоны) | выполнено | `docs/a2-arcade-zones-polygons-status.md`, `arcade_map_tests`, Vita3K-прогон |
 | A3 (аркада: рендер карты) | выполнено | `docs/a3-arcade-render-status.md`, Vita3K-прогон |
+| A4 (аркада: перспектива/полигоны) | выполнено | `docs/a4-arcade-perspective-status.md`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

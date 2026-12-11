@@ -283,7 +283,7 @@ EXPECTED_TAIL = [
     "ui art: 700 x 700",
     "ui button art: 11",
     "arcade map: version 1 points 13097 lines 4844 zones 118 links 80 polys 10441",
-    "arcade render: lines 4586",
+    "arcade render: lines 2705 polys 5843",
     "entering frame loop",
     "exited cleanly",
 ]

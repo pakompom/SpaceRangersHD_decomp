@@ -33,6 +33,7 @@
 #include <algorithm>
 #include <cstdarg>
 #include <cstdint>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <psp2/io/fcntl.h>
@@ -2397,35 +2398,41 @@ int main() {
             static_cast<unsigned int>(arcade_map.zones.size()),
             static_cast<unsigned int>(arcade_map.zone_links.size()),
             static_cast<unsigned int>(arcade_map.polygons.size()));
-        // A3: draw the visible stop lines on the map screen (equirectangular).
+        // A4: perspective projection of the arcade sphere (ab_Global).
         srhd::slice::Image& map_base = screen_bases[2];
         const auto& colors = arcade_map.color_buffer;
-        const auto project = [](const srhd::game::arcade::ArcadePoint& point,
-                                int& x, int& y) {
-          double u = point.longitude / 360.0;
-          double v = point.polar_angle / 180.0;
-          u = u < 0.0 ? 0.0 : (u > 1.0 ? 1.0 : u);
-          v = v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
-          x = static_cast<int>(u * 959.0);
-          y = static_cast<int>(v * 543.0);
+        const double radius = arcade_map.sphere_radius > 0.0f
+                                  ? static_cast<double>(arcade_map.sphere_radius)
+                                  : 1000.0;
+        const double camera_distance = radius + 1300.0;
+        const double near_depth = camera_distance - radius - 100.0;
+        const double far_depth = camera_distance + radius + 100.0;
+        const double cot_fov = 1.0 / std::tan(88.0 * 3.14159265358979323846 / 360.0);
+        const double projection_scale = 960.0;
+        const auto project = [&](const srhd::game::arcade::ArcadePoint& point,
+                                 int& x, int& y) {
+          const double lon = point.longitude * 3.14159265358979323846 / 180.0;
+          const double polar =
+              point.polar_angle * 3.14159265358979323846 / 180.0;
+          const double sin_polar = std::sin(polar);
+          const double wx = radius * std::sin(lon) * sin_polar;
+          const double wy = -radius * std::cos(polar);
+          const double wz = -radius * std::cos(lon) * sin_polar;
+          if (wz >= 0.0) {
+            return false;  // back hemisphere
+          }
+          const double zv = camera_distance + wz;
+          if (zv <= near_depth || zv > far_depth) {
+            return false;
+          }
+          const double px = projection_scale * cot_fov * wx / zv;
+          const double py = projection_scale * cot_fov * wy / zv;
+          x = static_cast<int>(std::lround(480.0 + px));
+          y = static_cast<int>(std::lround(272.0 - py));
+          return true;
         };
-        int arcade_lines = 0;
-        for (const srhd::game::arcade::ArcadeLine& line : arcade_map.lines) {
-          if (!line.visible) {
-            continue;
-          }
-          int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-          project(arcade_map.points[static_cast<std::size_t>(line.first)], x1,
-                  y1);
-          project(arcade_map.points[static_cast<std::size_t>(line.last)], x2,
-                  y2);
-          srhd::ui::Color color{200, 220, 120, 255};
-          const std::size_t offset =
-              static_cast<std::size_t>(line.first_color);
-          if (line.first_color >= 0 && offset + 4 <= colors.size()) {
-            color = srhd::ui::Color{colors[offset], colors[offset + 1],
-                                    colors[offset + 2], colors[offset + 3]};
-          }
+        const auto draw_line = [&](int x1, int y1, int x2, int y2,
+                                   const srhd::ui::Color& color) {
           int dx = x2 > x1 ? x2 - x1 : x1 - x2;
           int sx = x1 < x2 ? 1 : -1;
           int dy = y2 > y1 ? y1 - y2 : y2 - y1;
@@ -2446,9 +2453,60 @@ int main() {
               y1 += sy;
             }
           }
+        };
+        const auto color_at = [&](std::int32_t offset) {
+          srhd::ui::Color color{200, 220, 120, 255};
+          if (offset >= 0 &&
+              static_cast<std::size_t>(offset) + 4 <= colors.size()) {
+            const std::size_t at = static_cast<std::size_t>(offset);
+            color = srhd::ui::Color{colors[at], colors[at + 1], colors[at + 2],
+                                    colors[at + 3]};
+          }
+          return color;
+        };
+
+        int arcade_polys = 0;
+        for (const srhd::game::arcade::ArcadePolygon& polygon :
+             arcade_map.polygons) {
+          int xs[3];
+          int ys[3];
+          bool visible = true;
+          for (std::size_t corner = 0; corner < 3; ++corner) {
+            if (!project(
+                    arcade_map.points[static_cast<std::size_t>(
+                        polygon.points[corner])],
+                    xs[corner], ys[corner])) {
+              visible = false;
+              break;
+            }
+          }
+          if (!visible) {
+            continue;
+          }
+          const srhd::ui::Color color = color_at(polygon.color_offsets[0]);
+          draw_line(xs[0], ys[0], xs[1], ys[1], color);
+          draw_line(xs[1], ys[1], xs[2], ys[2], color);
+          draw_line(xs[2], ys[2], xs[0], ys[0], color);
+          ++arcade_polys;
+        }
+
+        int arcade_lines = 0;
+        for (const srhd::game::arcade::ArcadeLine& line : arcade_map.lines) {
+          if (!line.visible) {
+            continue;
+          }
+          int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+          if (!project(arcade_map.points[static_cast<std::size_t>(line.first)],
+                       x1, y1) ||
+              !project(arcade_map.points[static_cast<std::size_t>(line.last)],
+                       x2, y2)) {
+            continue;
+          }
+          draw_line(x1, y1, x2, y2, color_at(line.first_color));
           ++arcade_lines;
         }
-        log_printf("arcade render: lines %d", arcade_lines);
+        log_printf("arcade render: lines %d polys %d", arcade_lines,
+                   arcade_polys);
       } else {
         log_printf("arcade map: parse failed");
       }
