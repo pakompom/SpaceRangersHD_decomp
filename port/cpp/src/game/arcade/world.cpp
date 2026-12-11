@@ -231,6 +231,17 @@ bool World::fire(int ship_index) {
   return true;
 }
 
+void World::respawn(unsigned int seed) {
+  const std::vector<ArcadeZone> zones = zones_;
+  ships_.clear();
+  projectiles_.clear();
+  pending_rewards_.clear();
+  tick_ = 0;
+  phase_ = ArcadePhase::kBattle;
+  exit_reason_ = ExitReason::kNone;
+  spawn_demo(zones, seed);
+}
+
 void World::spawn_demo(const std::vector<ArcadeZone>& zones,
                        unsigned int seed) {
   zones_ = zones;

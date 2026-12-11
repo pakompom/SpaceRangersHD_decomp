@@ -29,6 +29,7 @@ void ArcadeSession::tick() {
       if (next >= 0) {
         current_space_ = next;
       }
+      world_->respawn(respawn_seed_ + static_cast<unsigned int>(current_space_));
       phase_ = Phase::kZoomIn;
       break;
     }

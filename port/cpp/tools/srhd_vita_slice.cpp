@@ -2721,6 +2721,18 @@ int main() {
         }
         log_printf("arcade camera: steps %d d %d", camera_steps,
                    static_cast<int>(std::lround(camera_transition.distance)));
+        {
+          srhd::game::arcade::World respawn_world;
+          respawn_world.spawn_demo(arcade_map.zones, 42u);
+          respawn_world.step();
+          respawn_world.kill_ship(1);
+          respawn_world.respawn(99u);
+          log_printf("arcade respawn: ships %u phase %d projectiles %u",
+                     static_cast<unsigned int>(respawn_world.ships().size()),
+                     static_cast<int>(respawn_world.phase()),
+                     static_cast<unsigned int>(
+                         respawn_world.projectiles().size()));
+        }
         loop_world.kill_ship(1);
         const auto drops = loop_world.take_rewards();
         log_printf("arcade rewards: %u kind %d",

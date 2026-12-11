@@ -113,6 +113,9 @@ class World {
 
   // A9a: deterministic demo spawn (player + three AI) and simple AI/objective.
   void spawn_demo(const std::vector<ArcadeZone>& zones, unsigned int seed);
+  // A9b21: clears the battle state (ships, shots, rewards) and respawns on the
+  // preserved zones with a fresh deterministic seed.
+  void respawn(unsigned int seed);
   int hostiles_alive(int team) const;
   ObjectiveKind objective() const;
   bool player_in_trigger_zone() const;

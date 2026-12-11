@@ -15,6 +15,7 @@ class ArcadeSession {
 
   void set_journey(const ArcadeJourney& journey) { journey_ = &journey; }
   void set_current_space(int zone) noexcept { current_space_ = zone; }
+  void set_respawn_seed(unsigned int seed) noexcept { respawn_seed_ = seed; }
   int current_space() const noexcept { return current_space_; }
 
   // Advances one tick of the current phase.
@@ -31,6 +32,7 @@ class ArcadeSession {
   CameraTransition camera_;
   const ArcadeJourney* journey_ = nullptr;
   int current_space_ = 0;
+  unsigned int respawn_seed_ = 1;
   Phase phase_ = Phase::kBattle;
   ExitReason exit_reason_ = ExitReason::kNone;
   bool battle_started_ = false;

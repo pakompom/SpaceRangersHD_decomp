@@ -77,6 +77,19 @@ void defeated_world_runs_full_cycle() {
   check(session.camera_distance() == 2300.0, "camera back to near distance");
 }
 
+void respawn_resets_the_battle() {
+  World world;
+  world.spawn_demo({}, 5);
+  world.kill_ship(1);
+  world.step();
+  world.respawn(9u);
+  check(world.phase() == ArcadePhase::kBattle, "respawn returns to battle");
+  check(world.tick() == 0, "respawn resets the tick");
+  check(!world.ships().empty() && world.ships()[0].alive,
+        "respawn rebuilds the ships");
+  check(world.exit_reason() == ExitReason::kNone, "respawn clears the exit");
+}
+
 void active_battle_does_not_transition() {
   World world;
   world.spawn_demo({}, 7);
@@ -89,6 +102,7 @@ void active_battle_does_not_transition() {
 
 int main() {
   defeated_world_runs_full_cycle();
+  respawn_resets_the_battle();
   active_battle_does_not_transition();
   if (failures == 0) {
     std::puts("session_tests: all checks passed");
