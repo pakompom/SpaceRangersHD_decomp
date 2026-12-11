@@ -19,6 +19,7 @@
 #include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/map_cache.hpp"
 #include "srhd/game/arcade/map_raster.hpp"
+#include "srhd/game/arcade/ship_assets.hpp"
 #include "srhd/game/arcade/nav.hpp"
 #include "srhd/game/arcade/transition.hpp"
 #include "srhd/game/arcade/world.hpp"
@@ -2887,6 +2888,28 @@ int main() {
                          gai_frame.image.height);
             } else {
               log_printf("arcade gai frame: none");
+            }
+            {
+              const srhd::game::arcade::ShipAssetKey key =
+                  srhd::game::arcade::select_ship_asset(
+                      srhd::game::arcade::ShipAssetRole::kPlayerFront);
+              log_printf("arcade ship asset: %s:%s", key.package.c_str(),
+                         key.path.c_str());
+              const auto ship_bytes =
+                  gai_package.read_file("DATA/AB/W01_F.GAI");
+              srhd::game::arcade::GaiFile ship_gai;
+              srhd::game::arcade::GaiFrameImage ship_frame;
+              if (srhd::game::arcade::parse_gai(ship_bytes, ship_gai) &&
+                  srhd::game::arcade::decode_gai_frame(ship_bytes, ship_gai, 0,
+                                                       ship_frame) &&
+                  ship_frame.present) {
+                srhd::ui::blit_sprite(screen_bases[2], ship_frame.image, 20,
+                                      20, 2.0, 1.0);
+                log_printf("arcade ship sprite: %u x %u",
+                           ship_frame.image.width, ship_frame.image.height);
+              } else {
+                log_printf("arcade ship sprite: none");
+              }
             }
           } else {
             log_printf("arcade gai: parse failed");

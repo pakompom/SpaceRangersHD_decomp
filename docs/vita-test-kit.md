@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 204 864 B | `64735084b5177b689433f8a641113ffd436ae95ddbec66fc15d250d567f8a4f5` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 205 772 B | `03fc21112fb90ab4ccdbc897107399459c08f7039eb8f4676ecd6fc6547ca95c` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 242 996 451 B | `759ffdcfb33d9b7933acd3a7c6b1cbcd44be407fdc66743f66949321532f40a3` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -270,6 +270,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез A9b27 аркады: растеризация карты в кэш (`arcade raster: segments 1805 …`).
 - Срез A9b28 аркады: compose-слой GAI (`arcade compose: required 0`).
 - Срез A9b29 аркады: заливка полигонов (`arcade raster polys: 4319 …`).
+- Срез A9b30 аркады: реальный ship-спрайт W01_F (`18 x 16`).
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

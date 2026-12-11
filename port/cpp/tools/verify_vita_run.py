@@ -311,6 +311,8 @@ EXPECTED_TAIL = [
     "arcade gai frame: 6 x 8",
     "arcade gai origin: 63,73",
     "arcade blit: 6 x 8",
+    "arcade ship asset: arcade.pkg:DATA/AB/W01_F.GAI",
+    "arcade ship sprite: 18 x 16",
     "entering frame loop",
     "exited cleanly",
 ]

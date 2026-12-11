@@ -261,6 +261,7 @@ add_library(srhd_game_arcade STATIC
   src/game/arcade/transition.cpp
   src/game/arcade/nav.cpp
   src/game/arcade/reward.cpp
+  src/game/arcade/ship_assets.cpp
   src/game/arcade/collision.cpp
   src/game/arcade/map.cpp
   src/game/arcade/map_cache.cpp
@@ -500,6 +501,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(arcade_gai_compose_tests PRIVATE srhd_game_arcade)
   target_compile_options(arcade_gai_compose_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME arcade_gai_compose_tests COMMAND arcade_gai_compose_tests)
+
+  add_executable(arcade_ship_assets_tests tests/game/arcade/ship_assets_tests.cpp)
+  target_link_libraries(arcade_ship_assets_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_ship_assets_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_ship_assets_tests COMMAND arcade_ship_assets_tests)
 
   add_executable(arcade_transition_state_tests
     tests/game/arcade/transition_state_tests.cpp)
