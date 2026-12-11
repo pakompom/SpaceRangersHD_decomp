@@ -530,7 +530,9 @@ UI U18 (действие на карте) —
 аркада A9b31 (обводка) —
 [`docs/a9b31-polygon-outline-status.md`](a9b31-polygon-outline-status.md),
 аркада A9b32 (compose base) —
-[`docs/a9b32-compose-base-status.md`](a9b32-compose-base-status.md):
+[`docs/a9b32-compose-base-status.md`](a9b32-compose-base-status.md),
+аркада A9b33 (HSAI) —
+[`docs/a9b33-hsai-status.md`](a9b33-hsai-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -30,6 +30,7 @@ if [ -n "${PKG_EXTRACT:-}" ] && [ -x "$PKG_EXTRACT" ]; then
   for prefix in DATA/FormLoadRobot DATA/FormLoadAB DATA/FormMods DATA/FormLoadQuest; do
     "$PKG_EXTRACT" "$SRHD_GOG_ROOT/DATA/forms.pkg" "$extract_dir" "$prefix"
   done
+  "$PKG_EXTRACT" "$SRHD_GOG_ROOT/DATA/ships.pkg" "$extract_dir" "DATA/Ship/x0.hai"
 fi
 
 

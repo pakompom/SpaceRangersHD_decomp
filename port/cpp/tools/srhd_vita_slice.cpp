@@ -20,6 +20,7 @@
 #include "srhd/game/arcade/map_cache.hpp"
 #include "srhd/game/arcade/map_raster.hpp"
 #include "srhd/game/arcade/ship_assets.hpp"
+#include "srhd/game/arcade/hsai.hpp"
 #include "srhd/game/arcade/nav.hpp"
 #include "srhd/game/arcade/transition.hpp"
 #include "srhd/game/arcade/world.hpp"
@@ -2917,6 +2918,35 @@ int main() {
             }
           } else {
             log_printf("arcade gai: parse failed");
+          }
+          try {
+            std::vector<std::uint8_t> hsai_bytes;
+            {
+              std::ifstream file(data_root + "/DATA/Ship/x0.hai",
+                                 std::ios::binary);
+              hsai_bytes.assign(std::istreambuf_iterator<char>(file),
+                                std::istreambuf_iterator<char>());
+            }
+            if (hsai_bytes.empty()) {
+              srhd::PackageReader ships_package(data_root +
+                                                "/DATA/ships.pkg");
+              hsai_bytes = ships_package.read_file("DATA/Ship/x0.hai");
+            }
+            srhd::game::arcade::HsaiFile hsai;
+            srhd::slice::Image hsai_frame;
+            if (srhd::game::arcade::parse_hsai(hsai_bytes, hsai) &&
+                srhd::game::arcade::decode_hsai_frame(hsai_bytes, hsai, 1,
+                                                      hsai_frame)) {
+              srhd::ui::blit_sprite(screen_bases[2], hsai_frame, 40, 40, 1.0,
+                                    1.0);
+              log_printf("arcade hsai: frames %u frame %u x %u",
+                         hsai.frame_count, hsai_frame.width,
+                         hsai_frame.height);
+            } else {
+              log_printf("arcade hsai: none");
+            }
+          } catch (const std::exception&) {
+            log_printf("arcade hsai: none");
           }
           try {
             srhd::PackageReader menu_package(data_root + "/DATA/mainmenu.pkg");
