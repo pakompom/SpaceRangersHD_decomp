@@ -24,6 +24,7 @@
 #include "srhd/game/arcade/hsai_anim.hpp"
 #include "srhd/game/arcade/hsai_cache.hpp"
 #include "srhd/game/arcade/ship_animation.hpp"
+#include "srhd/game/arcade/compose_optin.hpp"
 #include "srhd/game/arcade/nav.hpp"
 #include "srhd/game/arcade/transition.hpp"
 #include "srhd/game/arcade/world.hpp"
@@ -3023,6 +3024,35 @@ int main() {
                   composed.height, static_cast<int>(status));
             } else {
               log_printf("arcade compose base: none");
+            }
+            if (srhd::game::arcade::compose_optin_enabled(
+                    data_root, std::getenv("SRHD_ARCADE_COMPOSE"))) {
+              const auto optin_gai_bytes =
+                  menu_package.read_file("DATA/FormMain3/2Ship1.gai");
+              const auto optin_gi_bytes =
+                  menu_package.read_file("DATA/FormMain3/2Ship1.gi");
+              srhd::game::arcade::GaiFile optin_gai;
+              srhd::game::arcade::GaiComposeBase optin_base;
+              if (srhd::game::arcade::parse_gai(optin_gai_bytes, optin_gai) &&
+                  srhd::game::arcade::decode_gai_base(optin_gi_bytes, optin_gai,
+                                                      optin_base)) {
+                srhd::game::arcade::GaiComposeState optin_state;
+                srhd::slice::Image optin_canvas;
+                const int last =
+                    static_cast<int>(optin_gai.sequences[0].frames.size()) - 1;
+                const auto optin_status =
+                    srhd::game::arcade::compose_gai_frame(
+                        optin_state, optin_gai, optin_gai_bytes, optin_base, 0,
+                        last, optin_canvas);
+                log_printf(
+                    "arcade compose optin: 2Ship1 base %u x %u canvas %u x %u "
+                    "status %d",
+                    optin_base.image.width, optin_base.image.height,
+                    optin_canvas.width, optin_canvas.height,
+                    static_cast<int>(optin_status));
+              } else {
+                log_printf("arcade compose optin: none");
+              }
             }
           } catch (const std::exception&) {
             log_printf("arcade compose base: none");

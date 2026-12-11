@@ -538,7 +538,9 @@ UI U18 (действие на карте) —
 аркада A9b35 (HSAI-анимация) —
 [`docs/a9b35-hsai-anim-status.md`](a9b35-hsai-anim-status.md),
 аркада A9b36 (ship-состояния) —
-[`docs/a9b36-ship-states-status.md`](a9b36-ship-states-status.md):
+[`docs/a9b36-ship-states-status.md`](a9b36-ship-states-status.md),
+аркада A9b37 (opt-in compose) —
+[`docs/a9b37-compose-optin-status.md`](a9b37-compose-optin-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
