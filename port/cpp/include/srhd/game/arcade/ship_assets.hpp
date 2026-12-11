@@ -22,4 +22,7 @@ struct ShipAssetKey {
 // Deterministic asset selection with the W01/EXPL/HIT/arcade fallbacks.
 ShipAssetKey select_ship_asset(ShipAssetRole role);
 
+// HSAI sheet (8bpp palette frames) for a role: ships.pkg DATA/Ship/x0/x1/x2.
+ShipAssetKey select_ship_hsai(ShipAssetRole role);
+
 } // namespace srhd::game::arcade

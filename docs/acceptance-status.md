@@ -166,6 +166,7 @@
 | A9b48 (аркада: demo-спрайты) | выполнено | `docs/a9b48-demo-sprites-status.md`, Vita3K-прогон |
 | A9b49 (аркада: общий HSAI-кэш) | выполнено | `docs/a9b49-shared-hsai-status.md`, Vita3K-прогон |
 | A9b50 (аркада: порядок спрайтов) | выполнено | `docs/a9b50-sprite-order-status.md`, `ship_animation_tests`, Vita3K-прогон |
+| A9b51 (аркада: второй HSAI) | выполнено | `docs/a9b51-multi-hsai-status.md`, `ship_assets_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

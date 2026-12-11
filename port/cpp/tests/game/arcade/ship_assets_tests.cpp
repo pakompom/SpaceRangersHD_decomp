@@ -30,6 +30,20 @@ void maps_roles() {
         "hits use HIT00");
 }
 
+void maps_hsai_sheets() {
+  check(select_ship_hsai(ShipAssetRole::kPlayerFront).path ==
+            "DATA/Ship/x0.hai",
+        "the player uses x0");
+  check(select_ship_hsai(ShipAssetRole::kEnemy).path == "DATA/Ship/x1.hai",
+        "the enemy uses x1");
+  check(select_ship_hsai(ShipAssetRole::kRuins).path == "DATA/Ship/x2.hai",
+        "ruins use x2");
+  check(select_ship_hsai(ShipAssetRole::kDead).path == "DATA/Ship/x0.hai",
+        "death falls back to x0");
+  check(select_ship_hsai(ShipAssetRole::kHit).package == "ships.pkg",
+        "sheets live in ships.pkg");
+}
+
 void is_deterministic() {
   const ShipAssetKey a = select_ship_asset(ShipAssetRole::kRuins);
   const ShipAssetKey b = select_ship_asset(ShipAssetRole::kRuins);
@@ -39,6 +53,7 @@ void is_deterministic() {
 
 int main() {
   maps_roles();
+  maps_hsai_sheets();
   is_deterministic();
   if (failures == 0) {
     std::puts("ship_assets_tests: all checks passed");

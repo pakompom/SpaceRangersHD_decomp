@@ -2531,22 +2531,47 @@ int main() {
 
         // A9b49: one HSAI asset and LRU frame cache shared by all ships.
         std::vector<std::uint8_t> arcade_ship_bytes;
-        {
-          std::ifstream file(data_root + "/DATA/Ship/x0.hai",
+        std::vector<std::uint8_t> arcade_enemy_bytes;
+        auto read_sheet = [&](const char* name) {
+          std::ifstream file(data_root + "/DATA/Ship/" + name,
                              std::ios::binary);
-          arcade_ship_bytes.assign(std::istreambuf_iterator<char>(file),
-                                   std::istreambuf_iterator<char>());
-        }
+          return std::vector<std::uint8_t>(
+              std::istreambuf_iterator<char>(file),
+              std::istreambuf_iterator<char>());
+        };
+        arcade_ship_bytes = read_sheet("x0.hai");
+        arcade_enemy_bytes = read_sheet("x1.hai");
         srhd::game::arcade::HsaiFile arcade_ship_file;
+        srhd::game::arcade::HsaiFile arcade_enemy_file;
         srhd::game::arcade::HsaiFrameCache arcade_ship_cache;
         const bool arcade_ship_ok =
             srhd::game::arcade::parse_hsai(arcade_ship_bytes, arcade_ship_file);
-        if (arcade_ship_ok) {
+        const bool arcade_enemy_ok =
+            srhd::game::arcade::parse_hsai(arcade_enemy_bytes,
+                                           arcade_enemy_file);
+        if (arcade_ship_ok || arcade_enemy_ok) {
           arcade_ship_cache.set_loader(
-              [&](const std::string&, int index, srhd::slice::Image& out) {
-                return srhd::game::arcade::decode_hsai_frame(
-                    arcade_ship_bytes, arcade_ship_file, index, out);
+              [&](const std::string& key, int index,
+                  srhd::slice::Image& out) {
+                if (key == "x1.hai") {
+                  return arcade_enemy_ok &&
+                         srhd::game::arcade::decode_hsai_frame(
+                             arcade_enemy_bytes, arcade_enemy_file, index, out);
+                }
+                return arcade_ship_ok &&
+                       srhd::game::arcade::decode_hsai_frame(
+                           arcade_ship_bytes, arcade_ship_file, index, out);
               });
+        }
+        {
+          srhd::slice::Image enemy_frame;
+          if (arcade_enemy_ok &&
+              arcade_ship_cache.get("x1.hai", 1, enemy_frame)) {
+            log_printf("arcade ship hsai x1: %u x %u", enemy_frame.width,
+                       enemy_frame.height);
+          } else {
+            log_printf("arcade ship hsai x1: none");
+          }
         }
 
         // A5: spawn a ship from a zone and run a few deterministic ticks.

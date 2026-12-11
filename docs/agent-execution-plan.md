@@ -566,7 +566,9 @@ UI U18 (действие на карте) —
 аркада A9b49 (общий HSAI-кэш) —
 [`docs/a9b49-shared-hsai-status.md`](a9b49-shared-hsai-status.md),
 аркада A9b50 (порядок спрайтов) —
-[`docs/a9b50-sprite-order-status.md`](a9b50-sprite-order-status.md):
+[`docs/a9b50-sprite-order-status.md`](a9b50-sprite-order-status.md),
+аркада A9b51 (второй HSAI) —
+[`docs/a9b51-multi-hsai-status.md`](a9b51-multi-hsai-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -20,4 +20,19 @@ ShipAssetKey select_ship_asset(ShipAssetRole role) {
   return {"arcade.pkg", "DATA/AB/W01_F.GAI", false};
 }
 
+ShipAssetKey select_ship_hsai(ShipAssetRole role) {
+  switch (role) {
+    case ShipAssetRole::kPlayerFront:
+    case ShipAssetRole::kPlayerBack:
+    case ShipAssetRole::kDead:
+    case ShipAssetRole::kHit:
+      return {"ships.pkg", "DATA/Ship/x0.hai", false};
+    case ShipAssetRole::kEnemy:
+      return {"ships.pkg", "DATA/Ship/x1.hai", false};
+    case ShipAssetRole::kRuins:
+      return {"ships.pkg", "DATA/Ship/x2.hai", false};
+  }
+  return {"ships.pkg", "DATA/Ship/x0.hai", false};
+}
+
 } // namespace srhd::game::arcade
