@@ -254,6 +254,7 @@ add_library(srhd_game_arcade STATIC
   src/game/arcade/gai.cpp
   src/game/arcade/gai_cache.cpp
   src/game/arcade/gai_anim.cpp
+  src/game/arcade/gai_compose.cpp
   src/game/arcade/gai_decode.cpp
   src/game/arcade/journey.cpp
   src/game/arcade/session.cpp
@@ -494,6 +495,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(arcade_map_raster_tests PRIVATE srhd_game_arcade)
   target_compile_options(arcade_map_raster_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME arcade_map_raster_tests COMMAND arcade_map_raster_tests)
+
+  add_executable(arcade_gai_compose_tests tests/game/arcade/gai_compose_tests.cpp)
+  target_link_libraries(arcade_gai_compose_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_gai_compose_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_gai_compose_tests COMMAND arcade_gai_compose_tests)
 
   add_executable(arcade_transition_state_tests
     tests/game/arcade/transition_state_tests.cpp)

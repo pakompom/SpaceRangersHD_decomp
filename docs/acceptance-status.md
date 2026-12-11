@@ -143,6 +143,7 @@
 | A9b25 (аркада: map cache) | выполнено | `docs/a9b25-map-cache-status.md`, `map_cache_tests`, Vita3K-прогон |
 | A9b26 (аркада: GXM update) | выполнено | `docs/a9b26-gxm-update-status.md`, Vita3K-прогон |
 | A9b27 (аркада: растеризация) | выполнено | `docs/a9b27-map-raster-status.md`, `map_raster_tests`, Vita3K-прогон |
+| A9b28 (аркада: compose) | выполнено | `docs/a9b28-compose-status.md`, `gai_compose_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

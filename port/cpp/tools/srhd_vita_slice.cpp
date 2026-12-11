@@ -10,6 +10,7 @@
 #include "srhd/game/arcade/camera.hpp"
 #include "srhd/game/arcade/gai.hpp"
 #include "srhd/game/arcade/gai_anim.hpp"
+#include "srhd/game/arcade/gai_compose.hpp"
 #include "srhd/game/arcade/gai_cache.hpp"
 #include "srhd/game/arcade/journey.hpp"
 #include "srhd/game/arcade/reward.hpp"
@@ -2830,6 +2831,8 @@ int main() {
             log_printf("arcade gai: frames %u seq %u",
                        static_cast<unsigned int>(gai.frames.size()),
                        static_cast<unsigned int>(gai.sequences.size()));
+            log_printf("arcade compose: required %d",
+                       srhd::game::arcade::gai_requires_compose(gai) ? 1 : 0);
             srhd::game::arcade::GaiFrameCache gai_cache;
             gai_cache.set_loader(
                 [&](const std::string&, int index,

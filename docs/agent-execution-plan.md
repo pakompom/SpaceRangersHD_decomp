@@ -520,7 +520,9 @@ UI U18 (действие на карте) —
 аркада A9b26 (GXM update) —
 [`docs/a9b26-gxm-update-status.md`](a9b26-gxm-update-status.md),
 аркада A9b27 (растеризация) —
-[`docs/a9b27-map-raster-status.md`](a9b27-map-raster-status.md):
+[`docs/a9b27-map-raster-status.md`](a9b27-map-raster-status.md),
+аркада A9b28 (compose) —
+[`docs/a9b28-compose-status.md`](a9b28-compose-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
