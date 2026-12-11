@@ -22,4 +22,10 @@ void draw_overlay(slice::Image& image, const Overlay& overlay);
 void blit_sprite(slice::Image& destination, const slice::Image& source, int x,
                  int y, double scale, double alpha = 1.0);
 
+// Alpha-blits `source` centred on (center_x, center_y), rotated clockwise by
+// `angle_degrees`, nearest-scaled and clipped to the destination.
+void blit_sprite_rotated(slice::Image& destination, const slice::Image& source,
+                         int center_x, int center_y, double scale,
+                         double angle_degrees, double alpha = 1.0);
+
 } // namespace srhd::ui

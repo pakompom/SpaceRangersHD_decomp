@@ -2605,6 +2605,7 @@ int main() {
               });
           int drawn = 0;
           int last_frame = -1;
+          int last_rotation = 0;
           if (srhd::game::arcade::parse_hsai(sprite_bytes, sprite_file)) {
             for (const auto& ship : world.ships()) {
               bool attacking = false;
@@ -2631,14 +2632,13 @@ int main() {
               if (srhd::game::arcade::project_point(
                       sprite_camera, ship.state.longitude, ship.state.polar,
                       world_config.sphere_radius, sx, sy)) {
-                const auto placement =
-                    srhd::game::arcade::centered_sprite(
-                        static_cast<int>(std::lround(sx)),
-                        static_cast<int>(std::lround(sy)),
-                        static_cast<int>(sprite.width),
-                        static_cast<int>(sprite.height), 1.0);
-                srhd::ui::blit_sprite(screen_bases[2], sprite, placement.x,
-                                      placement.y, 1.0, 1.0);
+                last_rotation =
+                    static_cast<int>(std::lround(ship.state.bearing)) % 360;
+                srhd::ui::blit_sprite_rotated(
+                    screen_bases[2], sprite,
+                    static_cast<int>(std::lround(sx)),
+                    static_cast<int>(std::lround(sy)), 1.0,
+                    static_cast<double>(last_rotation), 1.0);
                 ++drawn;
               }
             }
@@ -2647,6 +2647,7 @@ int main() {
                      last_frame);
           const auto pivot = srhd::game::arcade::centered_sprite(0, 0, 128, 128);
           log_printf("arcade sprite pivot: %d %d", pivot.x, pivot.y);
+          log_printf("arcade sprite rotation: %d", last_rotation);
         }
         log_printf("arcade world: tick %d lon %d polar %d speed %d hp %d shots %u",
                    world.tick(),

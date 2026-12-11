@@ -116,6 +116,63 @@ void blit_sprite(slice::Image& destination, const slice::Image& source, int x,
   }
 }
 
+void blit_sprite_rotated(slice::Image& destination, const slice::Image& source,
+                         int center_x, int center_y, double scale,
+                         double angle_degrees, double alpha) {
+  if (source.width == 0 || source.height == 0 || scale <= 0.0 ||
+      destination.format != slice::PixelFormat::kBgra8888 ||
+      source.format != slice::PixelFormat::kBgra8888) {
+    return;
+  }
+  constexpr double k_pi = 3.14159265358979323846;
+  const double radians = angle_degrees * k_pi / 180.0;
+  const double c = std::cos(radians);
+  const double s = std::sin(radians);
+  const double half_w = source.width * 0.5;
+  const double half_h = source.height * 0.5;
+  const int reach = static_cast<int>(
+      std::ceil((std::fabs(source.width * c) + std::fabs(source.height * s)) *
+                scale * 0.5)) + 1;
+  for (int dy = -reach; dy <= reach; ++dy) {
+    const int py = center_y + dy;
+    if (py < 0 || static_cast<std::uint32_t>(py) >= destination.height) {
+      continue;
+    }
+    for (int dx = -reach; dx <= reach; ++dx) {
+      const int px = center_x + dx;
+      if (px < 0 || static_cast<std::uint32_t>(px) >= destination.width) {
+        continue;
+      }
+      const double ox = dx + 0.5;
+      const double oy = dy + 0.5;
+      const double fx = (ox * c + oy * s) / scale + half_w;
+      const double fy = (-ox * s + oy * c) / scale + half_h;
+      if (fx < 0.0 || fy < 0.0 || fx >= source.width || fy >= source.height) {
+        continue;
+      }
+      const std::uint32_t sx = static_cast<std::uint32_t>(fx);
+      const std::uint32_t sy = static_cast<std::uint32_t>(fy);
+      const std::uint8_t* src =
+          source.pixels.data() +
+          static_cast<std::size_t>(sy) * source.stride_bytes +
+          static_cast<std::size_t>(sx) * 4;
+      const double sa = (src[3] / 255.0) * alpha;
+      if (sa <= 0.0) {
+        continue;
+      }
+      std::uint8_t* dst =
+          destination.pixels.data() +
+          static_cast<std::size_t>(py) * destination.stride_bytes +
+          static_cast<std::size_t>(px) * 4;
+      for (int channel = 0; channel < 3; ++channel) {
+        dst[channel] = static_cast<std::uint8_t>(
+            std::lround(src[channel] * sa + dst[channel] * (1.0 - sa)));
+      }
+      dst[3] = 255;
+    }
+  }
+}
+
 void draw_overlay(slice::Image& image, const Overlay& overlay) {
   for (const Panel& panel : overlay.panels) {
     fill_rect(image, static_cast<int>(panel.x), static_cast<int>(panel.y),
