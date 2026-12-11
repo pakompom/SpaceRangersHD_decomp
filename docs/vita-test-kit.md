@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 186 572 B | `47754f2fde162b21f4b94a9213d0292568b9b64ebc94b5214fc532598730d760` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 188 574 B | `f85405a0dba397a549bcc6f7c0335278f48e7c9797f8d0c0b1d266fa13036bdd` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 242 996 451 B | `759ffdcfb33d9b7933acd3a7c6b1cbcd44be407fdc66743f66949321532f40a3` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -250,6 +250,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез A9b8 аркады: W02 (фазы) и W05 (TurnDelta/Disrupt).
 - Срез A9b9 аркады: манёвры ИИ — `arcade ai: maneuver 2`.
 - Срез A9b10 аркады: сенсоры/обход (`arcade avoid: …`).
+- Срез A9b11 аркады: 8 сенсоров + `CameraTransition` (`arcade camera: steps
+  934 d 21000`).
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

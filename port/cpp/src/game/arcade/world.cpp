@@ -436,14 +436,26 @@ void World::update_ai() {
         ship.thrust = 0.5;
         break;
     }
-    ship.obstacle_forward =
-        clearance_in_direction(ship, ship.state.bearing);
-    ship.obstacle_left =
-        clearance_in_direction(ship, ship.state.bearing - 45.0);
-    ship.obstacle_right =
-        clearance_in_direction(ship, ship.state.bearing + 45.0);
-    if (ship.obstacle_forward < 60.0) {
-      ship.turn_input = ship.obstacle_left > ship.obstacle_right ? -100.0 : 100.0;
+    if (tick_ >= ship.next_obstacle_scan_tick) {
+      for (int sensor = 0; sensor < 8; ++sensor) {
+        const double distance = clearance_in_direction(
+            ship, ship.state.bearing + sensor * 45.0);
+        ship.obstacle_distances[static_cast<std::size_t>(sensor)] = distance;
+        ship.obstacle_levels[static_cast<std::size_t>(sensor)] =
+            distance <= 60.0 ? 3 : (distance <= 120.0 ? 2
+                                   : (distance <= 180.0 ? 1 : 0));
+      }
+      ship.next_obstacle_scan_tick = tick_ + 4;
+    }
+    ship.obstacle_forward = ship.obstacle_distances[0];
+    ship.obstacle_right = ship.obstacle_distances[1];
+    ship.obstacle_left = ship.obstacle_distances[7];
+    if (ship.obstacle_levels[0] >= 3) {
+      if (ship.obstacle_levels[1] < ship.obstacle_levels[7]) {
+        ship.turn_input = 100.0;
+      } else if (ship.obstacle_levels[7] < ship.obstacle_levels[1]) {
+        ship.turn_input = -100.0;
+      }
     }
     if (directed < 5.0) {
       fire(static_cast<int>(index));

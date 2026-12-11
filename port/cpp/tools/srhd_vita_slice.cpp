@@ -10,6 +10,7 @@
 #include "srhd/game/arcade/camera.hpp"
 #include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/nav.hpp"
+#include "srhd/game/arcade/transition.hpp"
 #include "srhd/game/arcade/world.hpp"
 #include "srhd/game/galaxy/generation.hpp"
 #include "srhd/game/runtime/galaxy_runtime.hpp"
@@ -2688,6 +2689,13 @@ int main() {
                      as_int(ai_ship.obstacle_left),
                      as_int(ai_ship.obstacle_right));
         }
+        srhd::game::arcade::CameraTransition camera_transition;
+        int camera_steps = 0;
+        while (!camera_transition.zoom_out(21000.0) && camera_steps < 100000) {
+          ++camera_steps;
+        }
+        log_printf("arcade camera: steps %d d %d", camera_steps,
+                   static_cast<int>(std::lround(camera_transition.distance)));
       } else {
         log_printf("arcade map: parse failed");
       }

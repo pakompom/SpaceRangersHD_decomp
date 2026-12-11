@@ -251,6 +251,7 @@ target_compile_options(srhd_game_item PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_arcade STATIC
   src/game/arcade/camera.cpp
+  src/game/arcade/transition.cpp
   src/game/arcade/nav.cpp
   src/game/arcade/collision.cpp
   src/game/arcade/map.cpp
@@ -430,6 +431,12 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(hull_fragility_tests PRIVATE srhd_game_config)
   target_compile_options(hull_fragility_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME hull_fragility_tests COMMAND hull_fragility_tests)
+
+  add_executable(arcade_transition_state_tests
+    tests/game/arcade/transition_state_tests.cpp)
+  target_link_libraries(arcade_transition_state_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_transition_state_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_transition_state_tests COMMAND arcade_transition_state_tests)
 
   add_executable(arcade_transition_tests tests/game/arcade/transition_tests.cpp)
   target_link_libraries(arcade_transition_tests PRIVATE srhd_game_arcade)

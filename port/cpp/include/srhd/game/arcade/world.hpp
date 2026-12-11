@@ -3,6 +3,7 @@
 #include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/sph.hpp"
 
+#include <array>
 #include <vector>
 
 namespace srhd::game::arcade {
@@ -82,6 +83,9 @@ struct Ship {
   double obstacle_forward = 1e20;
   double obstacle_left = 1e20;
   double obstacle_right = 1e20;
+  std::array<double, 8> obstacle_distances{};
+  std::array<int, 8> obstacle_levels{};
+  int next_obstacle_scan_tick = 0;
   std::vector<Weapon> weapons;
   int primary_weapon = 0;
 };
