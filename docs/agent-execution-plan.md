@@ -484,7 +484,9 @@ UI U18 (действие на карте) —
 аркада A9b8 (W02/W05) —
 [`docs/a9b8-w02-w05-status.md`](a9b8-w02-w05-status.md),
 аркада A9b9 (манёвры) —
-[`docs/a9b9-maneuvers-status.md`](a9b9-maneuvers-status.md):
+[`docs/a9b9-maneuvers-status.md`](a9b9-maneuvers-status.md),
+аркада A9b10 (сенсоры/обход) —
+[`docs/a9b10-sensors-status.md`](a9b10-sensors-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -116,6 +116,40 @@ void run() {
       duel(0.0, 90.0 - 800.0 * deg_per_unit, 50.0);
   check(low_health.maneuver == ArcadeManeuver::kReverseTurn,
         "low health selects a reverse turn");
+
+  World avoid(config);
+  Ship avoiding;
+  avoiding.team = 1;
+  avoiding.ai_enabled = true;
+  avoiding.state.longitude = 0.0;
+  avoiding.state.polar = 90.0;
+  avoiding.state.bearing = 0.0;
+  Ship far_player;
+  far_player.is_player = true;
+  far_player.team = 0;
+  far_player.state.longitude = 120.0;
+  avoid.ships().push_back(avoiding);
+  avoid.ships().push_back(far_player);
+  std::vector<ArcadePoint> wall_points;
+  ArcadePoint left;
+  left.longitude = -0.05f;
+  left.polar_angle = static_cast<float>(90.0 - 40.0 * deg_per_unit);
+  ArcadePoint right;
+  right.longitude = 0.05f;
+  right.polar_angle = left.polar_angle;
+  wall_points.push_back(left);
+  wall_points.push_back(right);
+  ArcadeLine wall;
+  wall.first = 0;
+  wall.last = 1;
+  wall.visible = true;
+  wall.collidable = true;
+  avoid.set_stop_map(wall_points, {wall});
+  avoid.step();
+  check(avoid.ships()[0].obstacle_forward < 60.0,
+        "the forward sensor sees the wall");
+  check(avoid.ships()[0].turn_input != 0.0,
+        "avoidance overrides the turn input");
 }
 } // namespace
 

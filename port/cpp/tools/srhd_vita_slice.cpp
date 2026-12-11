@@ -2678,6 +2678,16 @@ int main() {
                 ? static_cast<int>(loop_world.ships()[1].maneuver)
                 : -1;
         log_printf("arcade ai: maneuver %d", ai_maneuver);
+        if (loop_world.ships().size() > 1) {
+          const auto& ai_ship = loop_world.ships()[1];
+          const auto as_int = [](double value) {
+            return value < 1e9 ? static_cast<int>(std::lround(value)) : -1;
+          };
+          log_printf("arcade avoid: fwd %d left %d right %d",
+                     as_int(ai_ship.obstacle_forward),
+                     as_int(ai_ship.obstacle_left),
+                     as_int(ai_ship.obstacle_right));
+        }
       } else {
         log_printf("arcade map: parse failed");
       }

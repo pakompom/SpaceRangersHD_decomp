@@ -79,6 +79,9 @@ struct Ship {
   bool ai_enabled = false;
   ArcadeManeuver maneuver = ArcadeManeuver::kApproach;
   int maneuver_until = 0;
+  double obstacle_forward = 1e20;
+  double obstacle_left = 1e20;
+  double obstacle_right = 1e20;
   std::vector<Weapon> weapons;
   int primary_weapon = 0;
 };
@@ -122,6 +125,7 @@ class World {
   void advance(Ship& ship);
   void update_ai();
   void update_phase();
+  double clearance_in_direction(const Ship& ship, double bearing) const;
   void repel_overlaps();
   void advance_projectiles();
   void resolve_projectile_hits();

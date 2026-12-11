@@ -436,10 +436,73 @@ void World::update_ai() {
         ship.thrust = 0.5;
         break;
     }
+    ship.obstacle_forward =
+        clearance_in_direction(ship, ship.state.bearing);
+    ship.obstacle_left =
+        clearance_in_direction(ship, ship.state.bearing - 45.0);
+    ship.obstacle_right =
+        clearance_in_direction(ship, ship.state.bearing + 45.0);
+    if (ship.obstacle_forward < 60.0) {
+      ship.turn_input = ship.obstacle_left > ship.obstacle_right ? -100.0 : 100.0;
+    }
     if (directed < 5.0) {
       fire(static_cast<int>(index));
     }
   }
+}
+
+double World::clearance_in_direction(const Ship& ship,
+                                     double bearing) const {
+  if (stop_lines_.empty()) {
+    return 1e20;
+  }
+  const double angle = radians(bearing);
+  const double dir_x = std::sin(angle);
+  const double dir_y = std::cos(angle);
+  const double lateral_x = std::cos(angle);
+  const double lateral_y = -std::sin(angle);
+  double best = 1e20;
+  for (const ArcadeLine& line : stop_lines_) {
+    if (!line.collidable) {
+      continue;
+    }
+    const ArcadePoint& fa = stop_points_[static_cast<std::size_t>(line.first)];
+    const ArcadePoint& fb = stop_points_[static_cast<std::size_t>(line.last)];
+    SphericalState sa;
+    sa.longitude = fa.longitude;
+    sa.polar = fa.polar_angle;
+    SphericalState sb;
+    sb.longitude = fb.longitude;
+    sb.polar = fb.polar_angle;
+    const double da = spherical_distance(ship.state, sa, config_.sphere_radius);
+    const double db = spherical_distance(ship.state, sb, config_.sphere_radius);
+    const double ba = radians(bearing_to(ship.state, sa));
+    const double bb = radians(bearing_to(ship.state, sb));
+    const double ax = da * std::sin(ba);
+    const double ay = da * std::cos(ba);
+    const double bx = db * std::sin(bb);
+    const double by = db * std::cos(bb);
+    const double lat_a = ax * lateral_x + ay * lateral_y;
+    const double lat_b = bx * lateral_x + by * lateral_y;
+    const double along_a = ax * dir_x + ay * dir_y;
+    const double along_b = bx * dir_x + by * dir_y;
+    if ((lat_a > 0.0) == (lat_b > 0.0) && lat_a != 0.0 && lat_b != 0.0) {
+      continue;
+    }
+    const double denominator = lat_a - lat_b;
+    if (std::fabs(denominator) < 1e-12) {
+      continue;
+    }
+    const double t = lat_a / denominator;
+    if (t < 0.0 || t > 1.0) {
+      continue;
+    }
+    const double along = along_a + t * (along_b - along_a);
+    if (along > 0.0 && along < best) {
+      best = along;
+    }
+  }
+  return best;
 }
 
 void World::update_phase() {
