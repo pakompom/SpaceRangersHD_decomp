@@ -7,6 +7,7 @@
 #include "srhd/game/config/equipment_config.hpp"
 #include "srhd/game/config/hull_fragility.hpp"
 #include "srhd/game/config/weapon_info.hpp"
+#include "srhd/game/arcade/camera.hpp"
 #include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/world.hpp"
 #include "srhd/game/galaxy/generation.hpp"
@@ -2569,6 +2570,36 @@ int main() {
                        loop_world.ships().empty()
                            ? 0.0
                            : loop_world.ships()[0].health)));
+
+        // A9b1: follow camera on the player, ship markers and HUD on the map.
+        srhd::game::arcade::ArcadeCamera camera;
+        camera.longitude = loop_world.ships()[0].state.longitude;
+        camera.polar = loop_world.ships()[0].state.polar;
+        camera.distance = world_config.sphere_radius + 1300.0;
+        int markers = 0;
+        for (const srhd::game::arcade::Ship& ship : loop_world.ships()) {
+          double sx = 0.0;
+          double sy = 0.0;
+          if (!ship.alive ||
+              !srhd::game::arcade::project_point(
+                  camera, ship.state.longitude, ship.state.polar,
+                  world_config.sphere_radius, sx, sy)) {
+            continue;
+          }
+          ++markers;
+          const srhd::ui::Color color =
+              ship.is_player ? srhd::ui::Color{255, 255, 255, 255}
+                             : srhd::ui::Color{220, 60, 60, 255};
+          srhd::ui::fill_rect(screen_bases[2],
+                              static_cast<int>(std::lround(sx)) - 2,
+                              static_cast<int>(std::lround(sy)) - 2, 5, 5,
+                              color);
+        }
+        srhd::ui::draw_text(screen_bases[2], "HP 200  HOSTILES 3", 16, 300, 1,
+                            srhd::ui::Color{255, 255, 255, 255});
+        log_printf("arcade markers: ships %u visible %d",
+                   static_cast<unsigned int>(loop_world.ships().size()),
+                   markers);
       } else {
         log_printf("arcade map: parse failed");
       }

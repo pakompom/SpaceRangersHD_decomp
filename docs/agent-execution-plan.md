@@ -466,7 +466,9 @@ UI U18 (действие на карте) —
 аркада A8 (оружие/снаряды) —
 [`docs/a8-arcade-weapons-status.md`](a8-arcade-weapons-status.md),
 аркада A9a (цикл) —
-[`docs/a9a-arcade-loop-status.md`](a9a-arcade-loop-status.md):
+[`docs/a9a-arcade-loop-status.md`](a9a-arcade-loop-status.md),
+аркада A9b1 (камера/маркеры) —
+[`docs/a9b1-camera-markers-status.md`](a9b1-camera-markers-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

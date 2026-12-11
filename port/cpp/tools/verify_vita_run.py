@@ -286,6 +286,7 @@ EXPECTED_TAIL = [
     "arcade render: lines 2705 polys 5843",
     "arcade world: tick 10 lon 215 polar 78 speed 2 hp 200 shots 1",
     "arcade loop: ships 4 hostiles 3 objective 0 hp 200",
+    "arcade markers: ships 4 visible 1",
     "entering frame loop",
     "exited cleanly",
 ]
