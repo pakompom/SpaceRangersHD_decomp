@@ -153,6 +153,7 @@
 | A9b35 (аркада: HSAI-анимация) | выполнено | `docs/a9b35-hsai-anim-status.md`, `hsai_anim_tests`/`hsai_cache_tests`, Vita3K-прогон |
 | A9b36 (аркада: ship-состояния) | выполнено | `docs/a9b36-ship-states-status.md`, `ship_animation_tests`, Vita3K-прогон |
 | A9b37 (аркада: opt-in compose) | выполнено | `docs/a9b37-compose-optin-status.md`, `compose_optin_tests`, Vita3K-прогон on/off |
+| A9b38 (аркада: z-buffer) | выполнено | `docs/a9b38-zbuffer-status.md`, `map_raster_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

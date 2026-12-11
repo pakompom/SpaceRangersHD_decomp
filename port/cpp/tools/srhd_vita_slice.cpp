@@ -2769,8 +2769,12 @@ int main() {
             raster_options.radius = 1000.0;
             raster_options.include_polygons = true;
             raster_options.include_polygon_outlines = true;
+            raster_options.depth_test = true;
+            std::vector<float> depth_buffer(
+                static_cast<std::size_t>(image.width) * image.height, 0.0f);
             srhd::game::arcade::rasterize_map(image, arcade_map, camera,
-                                              raster_options, raster_stats);
+                                              raster_options, raster_stats,
+                                              depth_buffer);
           };
           map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
           log_printf("arcade raster: segments %d culled %d pixels %d",
@@ -2782,6 +2786,10 @@ int main() {
           log_printf("arcade raster outlines: %d pixels %d",
                      raster_stats.polygon_outlines,
                      raster_stats.outline_pixels);
+          log_printf("arcade raster depth: tests %d rejected %d bytes %u",
+                     raster_stats.depth_tests, raster_stats.depth_rejected,
+                     static_cast<unsigned>(cache_base.width) * 4u *
+                         cache_base.height);
           map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
           struct CacheSink : srhd::game::arcade::MapTextureSink {
             explicit CacheSink(srhd::render::GxmRenderer& renderer)

@@ -103,6 +103,50 @@ void outline_triangle(slice::Image& target, int ax, int ay, int bx, int by,
   ++stats.polygon_outlines;
 }
 
+void fill_triangle_depth(slice::Image& target, int ax, int ay, int bx, int by,
+                         int cx, int cy, double iz0, double iz1, double iz2,
+                         const Color& color, MapRasterStats& stats,
+                         std::vector<float>& depth) {
+  const long long area = edge(ax, ay, bx, by, cx, cy);
+  if (area == 0) {
+    return;
+  }
+  const int min_x = std::max(0, std::min({ax, bx, cx}));
+  const int max_x = std::min(static_cast<int>(target.width) - 1,
+                             std::max({ax, bx, cx}));
+  const int min_y = std::max(0, std::min({ay, by, cy}));
+  const int max_y = std::min(static_cast<int>(target.height) - 1,
+                             std::max({ay, by, cy}));
+  for (int y = min_y; y <= max_y; ++y) {
+    for (int x = min_x; x <= max_x; ++x) {
+      const long long w0 = edge(bx, by, cx, cy, x, y);
+      const long long w1 = edge(cx, cy, ax, ay, x, y);
+      const long long w2 = edge(ax, ay, bx, by, x, y);
+      const bool inside = (w0 >= 0 && w1 >= 0 && w2 >= 0) ||
+                          (w0 <= 0 && w1 <= 0 && w2 <= 0);
+      if (!inside) {
+        continue;
+      }
+      const double inv_z = (static_cast<double>(w0) * iz0 +
+                            static_cast<double>(w1) * iz1 +
+                            static_cast<double>(w2) * iz2) /
+                           static_cast<double>(area);
+      const std::size_t index =
+          static_cast<std::size_t>(y) * target.width +
+          static_cast<std::size_t>(x);
+      ++stats.depth_tests;
+      if (inv_z <= static_cast<double>(depth[index]) + 1e-12) {
+        ++stats.depth_rejected;
+        continue;
+      }
+      depth[index] = static_cast<float>(inv_z);
+      put(target, x, y, color, stats);
+      ++stats.polygon_pixels;
+      --stats.pixels;  // keep line and polygon pixel counts separate
+    }
+  }
+}
+
 void line(slice::Image& target, int x0, int y0, int x1, int y1,
           const Color& color, MapRasterStats& stats) {
   int dx = std::abs(x1 - x0);
@@ -131,14 +175,28 @@ void line(slice::Image& target, int x0, int y0, int x1, int y1,
 void rasterize_map(slice::Image& target, const ArcadeMap& map,
                    const ArcadeCamera& camera, const MapRasterOptions& options,
                    MapRasterStats& stats) {
+  std::vector<float> unused_depth;
+  rasterize_map(target, map, camera, options, stats, unused_depth);
+}
+
+void rasterize_map(slice::Image& target, const ArcadeMap& map,
+                   const ArcadeCamera& camera, const MapRasterOptions& options,
+                   MapRasterStats& stats, std::vector<float>& depth_buffer) {
   stats = MapRasterStats{};
   if (target.width == 0 || target.height == 0 || map.points.empty()) {
     return;
+  }
+  const bool use_depth =
+      options.depth_test &&
+      depth_buffer.size() == static_cast<std::size_t>(target.width) * target.height;
+  if (use_depth) {
+    std::fill(depth_buffer.begin(), depth_buffer.end(), 0.0f);
   }
   if (options.include_polygons) {
     struct Projected {
       int sx[3];
       int sy[3];
+      double inv_z[3];
       double depth;
       Color color;
     };
@@ -168,6 +226,7 @@ void rasterize_map(slice::Image& target, const ArcadeMap& map,
         }
         entry.sx[i] = static_cast<int>(std::lround(px));
         entry.sy[i] = static_cast<int>(std::lround(py));
+        entry.inv_z[i] = 1.0 / depth;
         entry.depth += depth;
       }
       if (!visible) {
@@ -184,8 +243,16 @@ void rasterize_map(slice::Image& target, const ArcadeMap& map,
                        return a.depth > b.depth;
                      });
     for (const Projected& entry : projected) {
-      fill_triangle(target, entry.sx[0], entry.sy[0], entry.sx[1], entry.sy[1],
-                    entry.sx[2], entry.sy[2], entry.color, stats);
+      if (use_depth) {
+        fill_triangle_depth(target, entry.sx[0], entry.sy[0], entry.sx[1],
+                            entry.sy[1], entry.sx[2], entry.sy[2],
+                            entry.inv_z[0], entry.inv_z[1], entry.inv_z[2],
+                            entry.color, stats, depth_buffer);
+      } else {
+        fill_triangle(target, entry.sx[0], entry.sy[0], entry.sx[1],
+                      entry.sy[1], entry.sx[2], entry.sy[2], entry.color,
+                      stats);
+      }
       if (options.include_polygon_outlines) {
         outline_triangle(target, entry.sx[0], entry.sy[0], entry.sx[1],
                          entry.sy[1], entry.sx[2], entry.sy[2],

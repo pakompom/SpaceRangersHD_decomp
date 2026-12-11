@@ -1,6 +1,7 @@
 #include "srhd/game/arcade/map_raster.hpp"
 
 #include <cstdio>
+#include <vector>
 
 namespace {
 int failures = 0;
@@ -202,6 +203,47 @@ void sorts_polygons_by_depth() {
         "the nearer triangle is drawn over the farther one");
 }
 
+void depth_tests_polygons() {
+  ArcadeMap map;
+  auto point = [](float lon, float polar, float radius) {
+    ArcadePoint p;
+    p.longitude = lon;
+    p.polar_angle = polar;
+    p.radius = radius;
+    return p;
+  };
+  map.points = {point(-10.0f, 90.0f, 900.0f), point(10.0f, 90.0f, 900.0f),
+                point(0.0f, 82.0f, 900.0f)};
+  ArcadePolygon first;
+  first.points = {0, 1, 2};
+  first.color_offsets = {4, 4, 4};
+  ArcadePolygon second = first;
+  second.color_offsets = {0, 0, 0};
+  map.polygons = {first, second};
+  map.color_buffer = {255, 0, 0, 255, 0, 0, 255, 255};
+  MapRasterOptions options;
+  options.include_polygons = true;
+  options.depth_test = true;
+  auto target = make_target(64);
+  std::vector<float> depth(64 * 64, 0.0f);
+  MapRasterStats stats;
+  rasterize_map(target, map, make_camera(64), options, stats, depth);
+  check(stats.polygons == 2, "both triangles are processed");
+  check(stats.depth_tests > 0, "pixels are depth tested");
+  check(stats.depth_rejected > 0, "the coplanar second triangle is rejected");
+  const std::size_t center =
+      (static_cast<std::size_t>(32) * target.stride_bytes) + 32 * 4;
+  check(target.pixels[center] == 255 && target.pixels[center + 2] == 0,
+        "the first triangle keeps the equal-depth pixels");
+
+  target = make_target(64);
+  options.depth_test = false;
+  depth.clear();
+  rasterize_map(target, map, make_camera(64), options, stats, depth);
+  check(stats.depth_tests == 0, "without the option nothing is depth tested");
+  check(target.pixels[center + 2] == 255, "painter order still wins without depth");
+}
+
 void culls_polygons() {
   ArcadeMap map;
   ArcadePoint a;
@@ -257,6 +299,7 @@ int main() {
   fills_polygons();
   outlines_polygons();
   sorts_polygons_by_depth();
+  depth_tests_polygons();
   culls_polygons();
   uses_colour_buffer();
   if (failures == 0) {
