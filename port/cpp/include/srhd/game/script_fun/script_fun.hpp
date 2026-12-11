@@ -443,6 +443,8 @@ struct ShipInfo {
   std::uint32_t random_state = 0;         // TRuins.RandomState
   std::int32_t targeting_restriction = 0;  // Ship.TargetingRestriction
   bool is_ruins = false;                   // TRuins membership, StarRuins
+  // TRuins.ModernizationSponsor, read and written by RuinsAllowModernization.
+  bool modernization_sponsor = false;
 
   // D21: backing fields for the ship/galaxy builtins of source/script/
   // aScriptFun.pas that the mission scripts call (SF_HaveProgramm,
@@ -487,6 +489,9 @@ struct ShipInfo {
   std::int32_t contraband_profit = 0;
   std::int32_t creation_turn = 0;         // TShip.CreationTurn
   std::uint32_t home_planet = 0;          // TShip.HomePlanet, handle, 0 = nil
+  // TNormalShip.CurrentSystemKills: Normal/Dominator/Pirate/Custom, the four
+  // indexed kinds ShipKillFactionInCurSystem reads and writes (0..3), -1 = Custom.
+  std::array<std::int32_t, 4> current_system_kills{};
   bool no_drop = false;             // Ship.NoDrop
   bool no_scan = false;             // Ship.NoScan
   bool no_talk = false;             // Ship.NoTalk
@@ -892,6 +897,13 @@ class ScriptFunState {
   std::int32_t requested_screen = 0;
   bool about_return_to_scores = false;
   std::uint32_t pending_player_follow_target = 0;
+  // The special dominator ships Blazer/Keller/Terron report; ship ids, 0 = nil.
+  std::uint32_t blazer_ship_id = 0;
+  std::uint32_t keller_ship_id = 0;
+  std::uint32_t terron_ship_id = 0;
+  // aScript.pas ScriptTakeoffRequested, set by ExtremalTakeOff and consumed by
+  // the turn dispatcher; the port has no dispatcher yet, so the flag just sits.
+  bool script_takeoff_requested = false;
   // TPlayer.BlackHoleKillCount/HyperspaceKillCount, kinds 7 and 8 of ShipStatistic.
   std::int32_t black_hole_kill_count = 0;
   std::int32_t hyperspace_kill_count = 0;

@@ -59,8 +59,8 @@ missing variables 107
 | `RangerBaseNodes` | 8 | **(a)** поле `base_nodes` у рейнджера |
 | `BuyWarrior` | 7 | **(b)** `buy-ship-design.md`: `TPlanet.BuyWarrior` |
 | `CreateABShip` | 7 | **(d)** аркадный бой (мини-игра) |
-| `ExtremalTakeOff` | 7 | **(a)** флаг `script_takeoff_requested` (`bool`) |
-| `ShipKillFactionInCurSystem` | 7 | **(a)** `CurrentSystemKills[4]`+`custom`; `RefreshCurrentStanding` — no-op |
+| `ExtremalTakeOff` | 7 | ~~выполнено (D55)~~ |
+| `ShipKillFactionInCurSystem` | 7 | ~~выполнено (D55)~~ |
 | `BuyDomikExtremal` | 6 | **(b)** `buy-ship-design.md`: `SpawnDominatorShip` |
 | `IsFilm` | 6 | **(d)** режим проигрывания (`map_mode_playback`) звёздной карты |
 | `ShipWealth` | 6 | **(a)** кэш `wealth` (`TShip.Wealth`); пересчёт не нужен (`pirate-clan-design.md`) |
@@ -68,7 +68,7 @@ missing variables 107
 | `StartRobots` | 5 | **(d)** планетарный бой роботов (мини-игра) |
 | `OrderForsage` | 4 | **(b)** `orders-travel-design.md`: слот `afterburner` + `engine` |
 | `ShipPartners` | 4 | **(a)** обход кораблей, у которых `partner == ship` |
-| `TalkByAI` | 4 | **(a)** поле `talk_scripted` (`bool`) |
+| `TalkByAI` | 4 | ~~выполнено ранее (`TalkScripted`, D52)~~ |
 | `CapitalShipStats` | 3 | ~~выполнено (D54)~~ |
 | `GetAchievementHULL` | 3 | **(a)** инертное действие: запись/лог без игрового состояния |
 | `GalaxyDiffLevels` | 2 | ~~выполнено (D54)~~ |
@@ -77,7 +77,7 @@ missing variables 107
 | `GetRelationPlanet` | 2 | **(c)** `TPlanet.RelationToShip` не смоделирован |
 | `OrderJumpHole` | 2 | **(b)** `orders-travel-design.md` (+`holes-constellations-design.md`): `OrderJumpHole(THole)` |
 | `StartAB` | 2 | **(d)** аркадный бой (мини-игра) |
-| `Terron` | 2 | **(a)** поле `terron_ship` (handle) на `ScriptFunState` |
+| `Terron` | 2 | ~~выполнено (D55)~~ |
 | `BuyRanger` | 1 | **(b)** `buy-ship-design.md`: `TPlanet.BuyRanger` |
 | `ConvertToABShip` | 1 | **(d)** аркадный бой (мини-игра) |
 | `GetAchievementGIRLSHIRE` | 1 | **(a)** инертное действие (achievement) |
@@ -106,8 +106,8 @@ missing variables 107
 5. **`StartTextQuest` (9)** — `std::vector<QueuedTextQuest>` (name, success,
    failure, script) в `ScriptFunState`; запись `GQuestStatus`. Пустой вызов
    возвращает длину очереди.
-6. **`ShipKillFactionInCurSystem` (7)** — `std::array<std::int32_t,4>
-   current_system_kills` + `custom` в `ShipInfo`; `RefreshCurrentStanding` —
+6. **`ShipKillFactionInCurSystem` (7)** — выполнено (D55): `std::array<std::int32_t,4>
+   current_system_kills` в `ShipInfo`; `RefreshCurrentStanding` —
    no-op. `kind = -1` → `custom`, иначе индекс `0..3`.
 7. **`ShipWealth` (6)** — `std::int32_t wealth = 0` в `ShipInfo` (кэш, как в
    оригинале; пересчёт не требуется).
@@ -117,9 +117,9 @@ missing variables 107
    `capital_ship`, `interceptors_enabled`, `energy`, `energy_max` и массив
    `difficulty_levels[8]` в `ScriptFunState`.
 10. **`ShipGroup` (1), `GetShipHomePlanet` (1), `Keller`/`Terron` (1+2),
-    `RuinsAllowModernization` (1), `ExtremalTakeOff` (1)** — чистые геттеры из
-    существующих полей или одно поле (`keller_ship`, `terron_ship`,
-    `modernization_sponsor`, `script_takeoff_requested`).
+    `RuinsAllowModernization` (1), `ExtremalTakeOff` (1)** — `Keller`,
+    `Terron`, `RuinsAllowModernization`, `ExtremalTakeOff` выполнены (D55);
+    `ShipGroup`/`GetShipHomePlanet` были портеды ранее (D52).
 
 ## Что выглядит подозрительно
 

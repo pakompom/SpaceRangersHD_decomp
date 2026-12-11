@@ -4057,6 +4057,23 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
                    : ship->docked_to));
   });
 
+  // SF_RuinsAllowModernization(ruins[, flag]): TRuins.ModernizationSponsor,
+  // a query with one argument and a write with two
+  // (source/script/aScriptFun.pas:62C0FC).
+  registry.add("RuinsAllowModernization", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "RuinsAllowModernization");
+    record_call(state, "RuinsAllowModernization");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(ship->modernization_sponsor ? 1 : 0);
+    if (argument_count(av) > 1) {
+      ship->modernization_sponsor = arg_int(av[2]) != 0;
+    }
+  });
+
   // SF_GoodsRuinsForBuy: TRuins.ForceGoodsForSale([Kind]) - restocks the
   // station's shop slot around the market minimum price, stepping the
   // station's own random state (float first, then the integer roll).
@@ -6456,6 +6473,66 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     (void)av;
     record_call(state, "TerronToStar");
     state.terron_to_star_turn = state.turn;
+  });
+
+  // SF_Terron/SF_Keller/SF_Blazer: the matching special dominator ship handle
+  // (source/script/aScriptFun.pas:12553,62E134,62E104).  The port keeps the id
+  // on the state; a script sets it by assigning the binding's result store.
+  registry.add("Terron", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "Terron");
+    av[0] = Value::from_dword(state.terron_ship_id);
+  });
+
+  registry.add("Keller", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "Keller");
+    av[0] = Value::from_dword(state.keller_ship_id);
+  });
+
+  registry.add("Blazer", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "Blazer");
+    av[0] = Value::from_dword(state.blazer_ship_id);
+  });
+
+  // SF_ExtremalTakeOff: ScriptTakeoffRequested := True; the turn dispatcher
+  // orders the player's ship to take off and clears the flag
+  // (source/script/aScript.pas:646B10).
+  registry.add("ExtremalTakeOff", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ExtremalTakeOff");
+    state.script_takeoff_requested = true;
+  });
+
+  // SF_ShipKillFactionInCurSystem(ship, kind[, value]): one
+  // TNormalShip.CurrentSystemKills entry; kind -1 is Custom, 0..3 index
+  // Normal/Dominator/Pirate/Custom, and a value writes it
+  // (source/script/aScriptFun.pas:62EA50).  RefreshCurrentStanding is a no-op
+  // in the port, so the write only moves the slot.  A non-ship handle (or a
+  // ruins record) answers 0 without touching anything.
+  registry.add("ShipKillFactionInCurSystem",
+               [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipKillFactionInCurSystem");
+    record_call(state, "ShipKillFactionInCurSystem");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const int kind = arg_int(av[2]);
+    std::int32_t* slot = nullptr;
+    if (kind == -1) {
+      slot = &ship->current_system_kills[3];
+    } else if (kind >= 0 && kind <= 3) {
+      slot = &ship->current_system_kills[static_cast<std::size_t>(kind)];
+    } else {
+      return;
+    }
+    av[0] = Value::from_int(*slot);
+    if (argument_count(av) > 2) {
+      *slot = arg_int(av[3]);
+    }
   });
 
   // SF_BuyTranclucator: Planet.SpawnTranclucator returns the new ship.  The

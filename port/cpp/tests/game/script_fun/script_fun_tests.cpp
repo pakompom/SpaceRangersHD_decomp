@@ -4409,8 +4409,99 @@ void test_hull_fragility() {
 }
 
 // D52 achievements, TalkByAI and the small ship accessors.
-void test_achievements_and_misc() {
+// D55 special-ship getters, the takeoff request, per-faction system kills and
+// the ruins modernization sponsor.
+void test_special_ships_and_kills() {
   ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  ShipInfo* ship = state.ShipFor(player);
+  ship->current_system_kills = {3, 5, 7, 9};
+
+  // A fake Terron ship the script can name through the getter chain.  Adding
+  // ships moves the vector, so the player pointer is refreshed afterwards.
+  const std::uint32_t terron = state.AddShip(u"Terron");
+  state.terron_ship_id = terron;
+  const std::uint32_t ruins = state.AddShip(u"Ruins1");
+  state.ShipFor(ruins)->is_ruins = true;
+  ship = state.ShipFor(player);
+
+  Program program = make_program(
+      "t = Terron();\n"
+      "k = Keller();\n"
+      "b = Blazer();\n"
+      "kn = ShipKillFactionInCurSystem(pl, 0);\n"
+      "kd = ShipKillFactionInCurSystem(pl, 1);\n"
+      "kc = ShipKillFactionInCurSystem(pl, -1);\n"
+      "ShipKillFactionInCurSystem(pl, 1, 12);\n"
+      "kd2 = ShipKillFactionInCurSystem(pl, 1);\n"
+      "ShipKillFactionInCurSystem(pl, -1, 42);\n"
+      "kc2 = ShipKillFactionInCurSystem(pl, -1);\n"
+      "kn2 = ShipKillFactionInCurSystem(pl, 0);\n"
+      "kout = ShipKillFactionInCurSystem(pl, 5);\n"
+      "knr = ShipKillFactionInCurSystem(rn, 1);\n"
+      "ExtremalTakeOff();\n"
+      "m0 = RuinsAllowModernization(ru);\n"
+      "RuinsAllowModernization(ru, 1);\n"
+      "m1 = RuinsAllowModernization(ru);\n",
+      state);
+  declare(program, {"t", "k", "b", "kn", "kd", "kc", "kd2", "kc2", "kn2",
+                    "kout", "knr", "m0", "m1", "pl", "rn", "ru"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.variables()["rn"] = Value::from_dword(0);
+  program.variables()["ru"] = Value::from_dword(ruins);
+  program.run();
+
+  check_equal(program.variable("t").as_dword(), terron,
+              "Terron reports the stored ship id");
+  check_equal(program.variable("k").as_dword(), 0u,
+              "Keller answers nil without an id");
+  check_equal(program.variable("b").as_dword(), 0u,
+              "Blazer answers nil without an id");
+  check_equal(program.variable("kn").as_int(), 3,
+              "the Normal kill slot reads back");
+  check_equal(program.variable("kd").as_int(), 5,
+              "the Dominator kill slot reads back");
+  check_equal(program.variable("kc").as_int(), 9,
+              "kind -1 reads the Custom slot");
+  check_equal(program.variable("kd2").as_int(), 12,
+              "the write moves the Dominator slot");
+  check_equal(ship->current_system_kills[1], 12,
+              "the state slot holds the written count");
+  check_equal(program.variable("kc2").as_int(), 42,
+              "the Custom write lands in its slot");
+  check_equal(ship->current_system_kills[3], 42,
+              "kind -1 writes the Custom slot");
+  check_equal(program.variable("kn2").as_int(), 3,
+              "the untouched Normal slot stays");
+  check_equal(program.variable("kout").as_int(), 0,
+              "an out-of-range kind answers zero");
+  check_equal(program.variable("knr").as_int(), 0,
+              "a nil ship answers zero");
+  check(state.script_takeoff_requested,
+        "ExtremalTakeOff sets the takeoff request");
+  check_equal(program.variable("m0").as_int(), 0,
+              "the sponsor defaults to false");
+  check_equal(program.variable("m1").as_int(), 1,
+              "the sponsor write reads back");
+  check(state.ShipFor(ruins)->modernization_sponsor,
+        "the ruins record holds the sponsor flag");
+
+  // Keller and Blazer read their own ids once set.
+  state.keller_ship_id = player;
+  state.blazer_ship_id = player;
+  Program ids = make_program(
+      "k = Keller();\n"
+      "b = Blazer();\n",
+      state);
+  declare(ids, {"k", "b"});
+  ids.run();
+  check_equal(ids.variable("k").as_dword(), player,
+              "Keller reports its ship id");
+  check_equal(ids.variable("b").as_dword(), player,
+              "Blazer reports its ship id");
+}
+
+void test_achievements_and_misc() {  ScriptFunState state;
   const std::uint32_t player = make_state(state);
   ShipInfo* ship = state.ShipFor(player);
   ship->home_planet = 123;
@@ -5610,6 +5701,7 @@ int main() {
   test_quest_locations();
   test_hull_fragility();
   test_achievements_and_misc();
+  test_special_ships_and_kills();
   test_ship_orders_advance();
   test_array_builtins();
   test_capital_ship_and_difficulty();
