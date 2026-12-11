@@ -1,6 +1,6 @@
 # Комплект для теста вертикального среза на PS Vita
 
-Дата: 2026-12-10. Комплект состоит из VPK приложения и ZIP с **тремя**
+Дата: 2026-12-10. Комплект состоит из VPK приложения и ZIP с **четырьмя**
 лицензионными ресурсами из локальной GOG-установки. Игровые данные не включаются
 ни в VPK, ни в Git.
 
@@ -8,15 +8,15 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 146 927 B | `5107c729aabe66925bc3ec619c9628aeac575f743bc07a78571be510b883e277` |
-| `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 149 474 B | `263af278540563c53d5dc71660d04682180cc9de26993fdaee3aec19b516f5c2` |
+| `.local/vita-test/srhd-vita-test-data.zip` | 208 186 107 B | `1ac8d70838df787c56ce677dc92211b8fd11598393eda64acc2a9a23aed27a02` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
 Внутри ZIP: `DATA/mainmenu.pkg` (SHA-256 исходника
 `b1eef6673e617a44303eb0b7aabad4d8e7b7573beb95ca5efaa69dfb8fb2fee0`),
 `DATA/scripts.pkg`, `CFG/Eng/Lang.dat` (867 016 B, SHA-256
-`bf870591e96e0f57451b4bac829c43d866972ba093fddd9045ad131b1a99c435`)
-и `README.txt`. Больше ничего.
+`bf870591e96e0f57451b4bac829c43d866972ba093fddd9045ad131b1a99c435`),
+`CFG/Main.dat` и `README.txt`. Больше ничего.
 
 Состав VPK (проверено `unzip -l`): `sce_sys/param.sfo`, `eboot.bin`,
 `shaders/srhd_{sprite_v,texture_f,clear_v,clear_f}.gxp`. **Никаких exe/ассетов
@@ -213,6 +213,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез U8: навигация через `srhd_ui_input` (`apply_menu_key`/`TranslateVitaButton`).
 - Срез U9: `run_main_screen_state_loop`, колесо/`UiEvent`, сброс предмета —
   `ui loop: visits 3`.
+- Срез U10: раскладка из реального `Main.dat` (`ML.MainForm.Panel`, 11
+  GraphButton) — `ui main controls: 11`.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

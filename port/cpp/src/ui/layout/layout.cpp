@@ -3,6 +3,7 @@
 #include "srhd/ui/text/compose.hpp"
 #include "srhd/ui/text/font.hpp"
 
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 
@@ -71,6 +72,61 @@ Layout load_layout(const resources::ConfigTree& tree, const std::string& path) {
     element.color = color_param(child);
     element.text = child.get_param_or("Text", "");
     element.label = !element.text.empty();
+    layout.elements.push_back(std::move(element));
+  }
+  return layout;
+}
+
+Layout load_control_layout(const resources::ConfigTree& tree,
+                           const std::string& path, int source_width,
+                           int source_height, int target_width,
+                           int target_height, const std::string& only_kind) {
+  Layout layout;
+  const resources::ConfigTree* block = tree.find_block_by_path(path);
+  if (block == nullptr) {
+    return layout;
+  }
+  layout.name = path;
+  if (source_width <= 0 || source_height <= 0) {
+    return layout;
+  }
+  for (const resources::ConfigEntry& entry : block->entries()) {
+    if (entry.kind != resources::ConfigEntryKind::kBlock ||
+        entry.child == nullptr) {
+      continue;
+    }
+    if (!only_kind.empty() && entry.name != only_kind) {
+      continue;
+    }
+    const resources::ConfigTree& child = *entry.child;
+    int x = 0;
+    int y = 0;
+    int w = 0;
+    int h = 0;
+    const std::string pos = child.get_param_or("Pos", "");
+    const std::string size = child.get_param_or("Size", "");
+    if (pos.empty()) {
+      continue;
+    }
+    if (std::sscanf(pos.c_str(), "%d,%d", &x, &y) != 2) {
+      continue;
+    }
+    if (size.empty() || std::sscanf(size.c_str(), "%d,%d", &w, &h) != 2) {
+      // Buttons often size themselves from their style/image, so fall back to
+      // a small default control box.
+      w = 32;
+      h = 32;
+    }
+    const double sx = static_cast<double>(target_width) / source_width;
+    const double sy = static_cast<double>(target_height) / source_height;
+    LayoutElement element;
+    element.name = child.get_param_or("Name", entry.name);
+    element.x = static_cast<int>(x * sx);
+    element.y = static_cast<int>(y * sy);
+    element.w = static_cast<int>(w * sx);
+    element.h = static_cast<int>(h * sy);
+    element.color = Color{60, 120, 180, 255};
+    element.label = false;
     layout.elements.push_back(std::move(element));
   }
   return layout;

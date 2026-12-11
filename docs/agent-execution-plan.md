@@ -430,7 +430,9 @@ UI U7 (раскладка из UI-конфига) —
 UI U8 (мост ввода) —
 [`docs/u8-input-menu-status.md`](u8-input-menu-status.md),
 UI U9 (screen loop, события) —
-[`docs/u9-screen-loop-status.md`](u9-screen-loop-status.md):
+[`docs/u9-screen-loop-status.md`](u9-screen-loop-status.md),
+UI U10 (реальная UI-раскладка) —
+[`docs/u10-real-layout-status.md`](u10-real-layout-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

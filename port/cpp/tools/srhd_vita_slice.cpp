@@ -528,6 +528,7 @@ int main() {
   std::optional<srhd::game::item::HullFragilityTables> hull_tables;
   std::optional<srhd::game::config::EquipmentConfig> equipment_config;
   std::optional<srhd::game::config::HullSeriesTable> hull_series_table;
+  std::optional<srhd::ui::Layout> main_layout;
   {
     log_message("loading language configuration");
     const std::uint64_t config_start_us = sceKernelGetProcessTimeWide();
@@ -550,6 +551,14 @@ int main() {
       equipment_config =
           srhd::game::config::load_equipment_config(language);
       hull_series_table = srhd::game::config::load_hull_series(language);
+      try {
+        srhd::resources::ConfigTree main_tree;
+        main_tree.load_from_encrypted_dat_file(data_root + "/CFG/Main.dat");
+        main_layout = srhd::ui::load_control_layout(
+            main_tree, "ML.MainForm.Panel", 1024, 768, 960, 544, "GraphButton");
+      } catch (const std::exception& error) {
+        log_printf("main configuration failed: %s", error.what());
+      }
       sample_memory("configuration_tree_live");
       log_printf(
           "language configuration: checksum %d blocks %u micro modules %u "
@@ -574,6 +583,10 @@ int main() {
                  hull_series_table.has_value()
                      ? static_cast<int>(hull_series_table->series.size())
                      : 0);
+      log_printf("ui main controls: %u",
+                 main_layout.has_value()
+                     ? static_cast<unsigned int>(main_layout->elements.size())
+                     : 0u);
     } catch (const std::exception& error) {
       log_printf("language configuration failed: %s", error.what());
     }
@@ -2174,6 +2187,9 @@ int main() {
       srhd::ui::draw_text(base, "TURN 33  CR 12345  STARS 73", 16, 12, 2,
                           white);
       srhd::ui::draw_layout(base, layout);
+      if (main_layout.has_value()) {
+        srhd::ui::draw_layout(base, *main_layout);
+      }
       screen_bases.push_back(std::move(base));
     }
     std::size_t ui_screen = 0;

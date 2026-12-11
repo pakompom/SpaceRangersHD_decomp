@@ -23,6 +23,7 @@ CONFIG_SUMMARY = (
 CONFIG_US_LINE = re.compile(r"^language configuration us [0-9]+$")
 # Equipment sizing read from Items.* in the same configuration tree.
 HULL_SERIES_SUMMARY = re.compile(r"^hull series: count [0-9]+$")
+UI_MAIN_CONTROLS = re.compile(r"^ui main controls: [0-9]+$")
 EQUIPMENT_CONFIG_SUMMARY = re.compile(
     r"^equipment configuration: hull [0-9]+ fuel [0-9]+ engine [0-9]+ "
     r"radar [0-9]+ scanner [0-9]+ hook [0-9]+$"
@@ -190,6 +191,7 @@ EXPECTED_HEAD = [
     CONFIG_SUMMARY,
     EQUIPMENT_CONFIG_SUMMARY,
     HULL_SERIES_SUMMARY,
+    UI_MAIN_CONTROLS,
     CONFIG_US_LINE,
     GENERATION_MARKER,
     GENERATION_SUMMARY,

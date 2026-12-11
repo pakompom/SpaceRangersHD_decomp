@@ -32,6 +32,16 @@ struct Layout {
 Layout load_layout(const resources::ConfigTree& tree,
                    const std::string& path = "Layout");
 
+// Loads positioned controls (Pos = x,y[,depth], Size = w,h) from a real UI
+// panel block, scaling from a source resolution to the target screen.  When
+// `only_kind` is non-empty only blocks with that name are kept (e.g.
+// "GraphButton").
+Layout load_control_layout(const resources::ConfigTree& tree,
+                           const std::string& path, int source_width,
+                           int source_height, int target_width,
+                           int target_height,
+                           const std::string& only_kind = "");
+
 // Draws panels (fill_rect) and labels (draw_text) in order.
 void draw_layout(slice::Image& frame, const Layout& layout);
 

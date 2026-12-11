@@ -67,6 +67,42 @@ void run() {
   check(frame.pixels[offset] == 80 && frame.pixels[offset + 1] == 60 &&
             frame.pixels[offset + 2] == 40,
         "the panel is painted");
+
+  ConfigTree real;
+  real.parse_text(
+      "ML {\n"
+      "  MainForm {\n"
+      "    Panel {\n"
+      "      GraphButton {\n"
+      "        Name = PM_Ship\n"
+      "        Pos = 512,384,8\n"
+      "        Size = 100,50\n"
+      "      }\n"
+      "      GraphButton {\n"
+      "        Name = PM_Gal\n"
+      "        Pos = 0,0,9\n"
+      "      }\n"
+      "      Panel {\n"
+      "        Pos = 0,0,1\n"
+      "        Size = 10,10\n"
+      "      }\n"
+      "    }\n"
+      "  }\n"
+      "}\n");
+  const auto controls = srhd::ui::load_control_layout(
+      real, "ML.MainForm.Panel", 1024, 768, 960, 544, "GraphButton");
+  check(controls.elements.size() == 2, "only GraphButton controls load");
+  if (controls.elements.size() == 2) {
+    check(controls.elements[1].w == 30 && controls.elements[1].h == 22,
+          "a size-less control gets a scaled default box");
+  }
+  if (controls.elements.size() == 2) {
+    check(controls.elements[0].x == 480 && controls.elements[0].y == 272,
+          "control position scales to the screen");
+    check(controls.elements[0].w == 93 && controls.elements[0].h == 35,
+          "control size scales to the screen");
+    check(controls.elements[0].name == "PM_Ship", "the control name is kept");
+  }
 }
 
 } // namespace
