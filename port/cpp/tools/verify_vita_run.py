@@ -315,6 +315,8 @@ EXPECTED_TAIL = [
     "arcade ship asset: arcade.pkg:DATA/AB/W01_F.GAI",
     "arcade ship sprite: 18 x 16",
     "arcade hsai: frames 64 frame 128 x 128",
+    "arcade hsai anim: f0 0 f4 1 loop 4 once 4",
+    "arcade hsai cache: hits 1 misses 1",
     "arcade compose base: required 1 base 661 x 642 canvas 661 x 642 status 0",
     "entering frame loop",
     "exited cleanly",

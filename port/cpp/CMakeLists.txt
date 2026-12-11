@@ -263,6 +263,8 @@ add_library(srhd_game_arcade STATIC
   src/game/arcade/reward.cpp
   src/game/arcade/ship_assets.cpp
   src/game/arcade/hsai.cpp
+  src/game/arcade/hsai_anim.cpp
+  src/game/arcade/hsai_cache.cpp
   src/game/arcade/collision.cpp
   src/game/arcade/map.cpp
   src/game/arcade/map_cache.cpp
@@ -512,6 +514,16 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(arcade_hsai_tests PRIVATE srhd_game_arcade)
   target_compile_options(arcade_hsai_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME arcade_hsai_tests COMMAND arcade_hsai_tests)
+
+  add_executable(arcade_hsai_anim_tests tests/game/arcade/hsai_anim_tests.cpp)
+  target_link_libraries(arcade_hsai_anim_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_hsai_anim_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_hsai_anim_tests COMMAND arcade_hsai_anim_tests)
+
+  add_executable(arcade_hsai_cache_tests tests/game/arcade/hsai_cache_tests.cpp)
+  target_link_libraries(arcade_hsai_cache_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_hsai_cache_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_hsai_cache_tests COMMAND arcade_hsai_cache_tests)
 
   add_executable(arcade_transition_state_tests
     tests/game/arcade/transition_state_tests.cpp)

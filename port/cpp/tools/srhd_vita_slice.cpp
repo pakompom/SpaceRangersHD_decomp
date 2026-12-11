@@ -21,6 +21,8 @@
 #include "srhd/game/arcade/map_raster.hpp"
 #include "srhd/game/arcade/ship_assets.hpp"
 #include "srhd/game/arcade/hsai.hpp"
+#include "srhd/game/arcade/hsai_anim.hpp"
+#include "srhd/game/arcade/hsai_cache.hpp"
 #include "srhd/game/arcade/nav.hpp"
 #include "srhd/game/arcade/transition.hpp"
 #include "srhd/game/arcade/world.hpp"
@@ -97,7 +99,7 @@ namespace {
 // appends its SCE module data there, and a build that ends within ~2 KiB of the
 // next 64 KiB boundary makes it report "segment 1 overlaps". The size is not a
 // page multiple, so it pushes the data segment to the next 64 KiB boundary.
-[[gnu::used]] const unsigned char kSceModuleDataGap[0x1000] = {};
+[[gnu::used]] const unsigned char kSceModuleDataGap[0x2000] = {};
 
 void log_message(const char* message) {
   std::printf("srhd_vita_slice: %s\n", message);
@@ -2942,6 +2944,32 @@ int main() {
               log_printf("arcade hsai: frames %u frame %u x %u",
                          hsai.frame_count, hsai_frame.width,
                          hsai_frame.height);
+              const auto hsai_clip =
+                  srhd::game::arcade::make_hsai_anim_clip(hsai, 40, 16);
+              log_printf("arcade hsai anim: f0 %d f4 %d loop %d once %d",
+                         srhd::game::arcade::hsai_anim_source_frame(
+                             hsai_clip,
+                             srhd::game::arcade::HsaiAnimMode::kLoop, 0),
+                         srhd::game::arcade::hsai_anim_source_frame(
+                             hsai_clip,
+                             srhd::game::arcade::HsaiAnimMode::kLoop, 4),
+                         srhd::game::arcade::hsai_anim_source_frame(
+                             hsai_clip,
+                             srhd::game::arcade::HsaiAnimMode::kLoop, 13),
+                         srhd::game::arcade::hsai_anim_source_frame(
+                             hsai_clip,
+                             srhd::game::arcade::HsaiAnimMode::kOnce, 12));
+              srhd::game::arcade::HsaiFrameCache hsai_cache;
+              hsai_cache.set_loader(
+                  [&](const std::string&, int index, srhd::slice::Image& out) {
+                    return srhd::game::arcade::decode_hsai_frame(
+                        hsai_bytes, hsai, index, out);
+                  });
+              srhd::slice::Image cached_frame;
+              hsai_cache.get("x0.hai", 1, cached_frame);
+              hsai_cache.get("x0.hai", 1, cached_frame);
+              log_printf("arcade hsai cache: hits %d misses %d",
+                         hsai_cache.stats().hits, hsai_cache.stats().misses);
             } else {
               log_printf("arcade hsai: none");
             }

@@ -534,7 +534,9 @@ UI U18 (действие на карте) —
 аркада A9b33 (HSAI) —
 [`docs/a9b33-hsai-status.md`](a9b33-hsai-status.md),
 аркада A9b34 (painter) —
-[`docs/a9b34-painter-sort-status.md`](a9b34-painter-sort-status.md):
+[`docs/a9b34-painter-sort-status.md`](a9b34-painter-sort-status.md),
+аркада A9b35 (HSAI-анимация) —
+[`docs/a9b35-hsai-anim-status.md`](a9b35-hsai-anim-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
