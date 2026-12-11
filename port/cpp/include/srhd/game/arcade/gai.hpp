@@ -39,7 +39,20 @@ struct GaiFile {
 // decoding).  Returns false on a bad magic or truncated input.
 bool parse_gai(const std::vector<std::uint8_t>& bytes, GaiFile& out);
 
-// Decodes one frame (raw or 'ZL'-zlib) through the GI decoder into `out`.
+struct GaiFrameImage {
+  slice::Image image;
+  std::int32_t origin_x = 0;  // frame.bounds.Left - gai.bounds.Left
+  std::int32_t origin_y = 0;  // frame.bounds.Top - gai.bounds.Top
+  bool present = false;
+};
+
+// Decodes one frame (raw or 'ZL'-zlib) through the GI decoder, reading the GI
+// frame bounds for the origin.  An empty frame yields present=false.
+bool decode_gai_frame(const std::vector<std::uint8_t>& blob,
+                      const GaiFile& file, int frame_index,
+                      GaiFrameImage& out);
+
+// Convenience wrapper returning only the image for a present frame.
 bool decode_gai_frame(const std::vector<std::uint8_t>& blob,
                       const GaiFile& file, int frame_index,
                       slice::Image& out);

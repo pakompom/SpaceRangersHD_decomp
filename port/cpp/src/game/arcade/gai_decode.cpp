@@ -9,9 +9,23 @@
 
 namespace srhd::game::arcade {
 
+namespace {
+std::int32_t read_i32(const std::vector<std::uint8_t>& bytes, std::size_t at) {
+  if (at + 4 > bytes.size()) {
+    return 0;
+  }
+  return static_cast<std::int32_t>(
+      static_cast<std::uint32_t>(bytes[at]) |
+      (static_cast<std::uint32_t>(bytes[at + 1]) << 8) |
+      (static_cast<std::uint32_t>(bytes[at + 2]) << 16) |
+      (static_cast<std::uint32_t>(bytes[at + 3]) << 24));
+}
+} // namespace
+
 bool decode_gai_frame(const std::vector<std::uint8_t>& blob,
                       const GaiFile& file, int frame_index,
-                      slice::Image& out) {
+                      GaiFrameImage& out) {
+  out = GaiFrameImage{};
   if (frame_index < 0 ||
       static_cast<std::size_t>(frame_index) >= file.frames.size()) {
     return false;
@@ -50,12 +64,37 @@ bool decode_gai_frame(const std::vector<std::uint8_t>& blob,
   } else {
     raw.assign(data, data + size);
   }
-  try {
-    out = srhd::assets::decode_gi(raw);
+  if (raw.size() < 0x18) {
+    return false;
+  }
+  const std::int32_t left = read_i32(raw, 0x08);
+  const std::int32_t top = read_i32(raw, 0x0C);
+  const std::int32_t right = read_i32(raw, 0x10);
+  const std::int32_t bottom = read_i32(raw, 0x14);
+  if (right <= left || bottom <= top) {
+    out.present = false;  // empty frame
     return true;
+  }
+  try {
+    out.image = srhd::assets::decode_gi(raw);
   } catch (const std::exception&) {
     return false;
   }
+  out.origin_x = left - file.left;
+  out.origin_y = top - file.top;
+  out.present = true;
+  return true;
+}
+
+bool decode_gai_frame(const std::vector<std::uint8_t>& blob,
+                      const GaiFile& file, int frame_index,
+                      slice::Image& out) {
+  GaiFrameImage frame;
+  if (!decode_gai_frame(blob, file, frame_index, frame) || !frame.present) {
+    return false;
+  }
+  out = std::move(frame.image);
+  return true;
 }
 
 } // namespace srhd::game::arcade

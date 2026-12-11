@@ -2729,15 +2729,18 @@ int main() {
             log_printf("arcade gai: frames %u seq %u",
                        static_cast<unsigned int>(gai.frames.size()),
                        static_cast<unsigned int>(gai.sequences.size()));
-            srhd::slice::Image gai_frame;
+            srhd::game::arcade::GaiFrameImage gai_frame;
             if (srhd::game::arcade::decode_gai_frame(gai_bytes, gai, 1,
-                                                     gai_frame)) {
+                                                     gai_frame) &&
+                gai_frame.present) {
               log_printf("arcade gai frame: %u x %u",
-                         gai_frame.width, gai_frame.height);
-              srhd::ui::blit_sprite(screen_bases[2], gai_frame, 470, 262, 3.0,
-                                    1.0);
-              log_printf("arcade blit: %u x %u", gai_frame.width,
-                         gai_frame.height);
+                         gai_frame.image.width, gai_frame.image.height);
+              log_printf("arcade gai origin: %d,%d", gai_frame.origin_x,
+                         gai_frame.origin_y);
+              srhd::ui::blit_sprite(screen_bases[2], gai_frame.image, 470, 262,
+                                    3.0, 1.0);
+              log_printf("arcade blit: %u x %u", gai_frame.image.width,
+                         gai_frame.image.height);
             } else {
               log_printf("arcade gai frame: none");
             }
