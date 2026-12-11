@@ -72,6 +72,23 @@ void builds_state_clips() {
         "attack stops at the block end");
 }
 
+void selects_sprite_frames() {
+  check(ship_sprite_frame(ShipVisualState::kIdle, 0) == 0,
+        "idle starts at its first frame");
+  check(ship_sprite_frame(ShipVisualState::kIdle, 48) == 0,
+        "idle wraps after sixteen three-tick frames");
+  check(ship_sprite_frame(ShipVisualState::kThrust, 30) == 26,
+        "thrust offsets by sixteen and advances");
+  check(ship_sprite_frame(ShipVisualState::kAttack, 30) == 42,
+        "attack offsets by thirty-two");
+  check(ship_sprite_frame(ShipVisualState::kAttack, 1000) == 47,
+        "one-shot states clamp to the last frame");
+  check(ship_sprite_frame(ShipVisualState::kHit, 0) == 48,
+        "hit starts in the last block");
+  check(ship_sprite_frame(ShipVisualState::kHit, 0, 0, 40, 0) == 48,
+        "a zero tick size still advances one frame per tick");
+}
+
 void clamps_ranges() {
   const HsaiFile file = make_file(4);
   const HsaiAnimClip clip = make_hsai_range_clip(file, 2, 16, 40, 16);
@@ -89,6 +106,7 @@ int main() {
   lays_out_states();
   derives_visual_state();
   builds_state_clips();
+  selects_sprite_frames();
   clamps_ranges();
   if (failures == 0) {
     std::puts("ship_animation_tests: all checks passed");

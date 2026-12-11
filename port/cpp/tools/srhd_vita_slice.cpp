@@ -2584,6 +2584,62 @@ int main() {
           }
           log_printf("arcade ship visual: idle %d thrust %d attack %d hit %d",
                      visual[0], visual[1], visual[2], visual[3]);
+          std::vector<std::uint8_t> sprite_bytes;
+          {
+            std::ifstream file(data_root + "/DATA/Ship/x0.hai",
+                               std::ios::binary);
+            sprite_bytes.assign(std::istreambuf_iterator<char>(file),
+                                std::istreambuf_iterator<char>());
+          }
+          srhd::game::arcade::HsaiFile sprite_file;
+          srhd::game::arcade::HsaiFrameCache sprite_cache;
+          srhd::game::arcade::ArcadeCamera sprite_camera;
+          sprite_camera.longitude = world.ships()[0].state.longitude;
+          sprite_camera.polar = world.ships()[0].state.polar;
+          sprite_camera.distance = world_config.sphere_radius + 1300.0;
+          sprite_cache.set_loader(
+              [&](const std::string&, int index, srhd::slice::Image& out) {
+                return srhd::game::arcade::decode_hsai_frame(
+                    sprite_bytes, sprite_file, index, out);
+              });
+          int drawn = 0;
+          int last_frame = -1;
+          if (srhd::game::arcade::parse_hsai(sprite_bytes, sprite_file)) {
+            for (const auto& ship : world.ships()) {
+              bool attacking = false;
+              for (const auto& weapon : ship.weapons) {
+                if (weapon.last_fire_tick + 10 >= world.tick()) {
+                  attacking = true;
+                }
+              }
+              const double speed =
+                  std::sqrt(ship.velocity_x * ship.velocity_x +
+                            ship.velocity_y * ship.velocity_y);
+              const auto state = srhd::game::arcade::ship_visual_state(
+                  ship.alive, attacking,
+                  ship.disrupt_until_tick > world.tick(), speed);
+              last_frame = srhd::game::arcade::ship_sprite_frame(
+                  state, world.tick(), 0);
+              srhd::slice::Image sprite;
+              if (last_frame < 0 ||
+                  !sprite_cache.get("x0.hai", last_frame, sprite)) {
+                continue;
+              }
+              double sx = 0.0;
+              double sy = 0.0;
+              if (srhd::game::arcade::project_point(
+                      sprite_camera, ship.state.longitude, ship.state.polar,
+                      world_config.sphere_radius, sx, sy)) {
+                srhd::ui::blit_sprite(screen_bases[2], sprite,
+                                      static_cast<int>(std::lround(sx)),
+                                      static_cast<int>(std::lround(sy)), 1.0,
+                                      1.0);
+                ++drawn;
+              }
+            }
+          }
+          log_printf("arcade ship sprites: drawn %d frame %d", drawn,
+                     last_frame);
         }
         log_printf("arcade world: tick %d lon %d polar %d speed %d hp %d shots %u",
                    world.tick(),

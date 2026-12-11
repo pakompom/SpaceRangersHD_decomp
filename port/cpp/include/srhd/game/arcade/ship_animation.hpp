@@ -20,6 +20,11 @@ ShipAnimRange ship_anim_range(ShipVisualState state);
 ShipVisualState ship_visual_state(bool alive, bool attacking, bool disrupted,
                                   double speed, double speed_threshold = 0.5);
 
+// Source frame for a state at `tick`; non-looping states clamp to the last
+// frame instead of returning -1.
+int ship_sprite_frame(ShipVisualState state, int tick, int start_tick = 0,
+                      int frame_ms = 40, int tick_ms = 16);
+
 // Builds the clip for a state; non-looping states use kOnce playback.
 HsaiAnimClip make_ship_hsai_clip(const HsaiFile& file, ShipVisualState state,
                                  int frame_ms = 40, int tick_ms = 16);

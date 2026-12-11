@@ -546,7 +546,9 @@ UI U18 (действие на карте) —
 аркада A9b39 (ship visual) —
 [`docs/a9b39-ship-visual-status.md`](a9b39-ship-visual-status.md),
 аркада A9b40 (depth линий) —
-[`docs/a9b40-line-depth-status.md`](a9b40-line-depth-status.md):
+[`docs/a9b40-line-depth-status.md`](a9b40-line-depth-status.md),
+аркада A9b41 (ship-клипы) —
+[`docs/a9b41-ship-sprites-status.md`](a9b41-ship-sprites-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

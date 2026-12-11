@@ -30,6 +30,32 @@ ShipVisualState ship_visual_state(bool alive, bool attacking, bool disrupted,
   return ShipVisualState::kIdle;
 }
 
+int ship_sprite_frame(ShipVisualState state, int tick, int start_tick,
+                      int frame_ms, int tick_ms) {
+  const ShipAnimRange range = ship_anim_range(state);
+  if (range.frame_count <= 0) {
+    return -1;
+  }
+  int ticks_per_frame = 1;
+  if (tick_ms > 0) {
+    ticks_per_frame = (frame_ms + tick_ms - 1) / tick_ms;
+    if (ticks_per_frame < 1) {
+      ticks_per_frame = 1;
+    }
+  }
+  int elapsed = tick - start_tick;
+  if (elapsed < 0) {
+    elapsed = 0;
+  }
+  int local = elapsed / ticks_per_frame;
+  if (range.loop) {
+    local %= range.frame_count;
+  } else if (local >= range.frame_count) {
+    local = range.frame_count - 1;
+  }
+  return range.first_frame + local;
+}
+
 HsaiAnimClip make_ship_hsai_clip(const HsaiFile& file, ShipVisualState state,
                                  int frame_ms, int tick_ms) {
   const ShipAnimRange range = ship_anim_range(state);

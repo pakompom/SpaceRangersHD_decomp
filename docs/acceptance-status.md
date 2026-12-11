@@ -156,6 +156,7 @@
 | A9b38 (аркада: z-buffer) | выполнено | `docs/a9b38-zbuffer-status.md`, `map_raster_tests`, Vita3K-прогон |
 | A9b39 (аркада: ship visual) | выполнено | `docs/a9b39-ship-visual-status.md`, `ship_animation_tests`, Vita3K-прогон |
 | A9b40 (аркада: depth линий) | выполнено | `docs/a9b40-line-depth-status.md`, `map_raster_tests`, Vita3K-прогон |
+| A9b41 (аркада: ship-клипы) | выполнено | `docs/a9b41-ship-sprites-status.md`, `ship_animation_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
