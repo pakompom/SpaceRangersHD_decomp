@@ -74,6 +74,8 @@ struct Ship {
   int disrupt_until_tick = 0;
   double health = 200.0;
   double max_health = 200.0;
+  double shield = 0.0;      // optional impulse shields, 0 = none
+  double max_shield = 0.0;
   double collision_radius = 6.0;
   double zone_radius = 5.4;
   double gravity_scale = 1.0;

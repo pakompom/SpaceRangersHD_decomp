@@ -173,6 +173,7 @@
 | A9b55 (аркада: hull bars) | выполнено | `docs/a9b55-hull-bars-status.md`, `ship_animation_tests`, Vita3K-прогон |
 | A9b56 (аркада: масштаб hull bars) | выполнено | `docs/a9b56-hull-bar-scale-status.md`, Vita3K-прогон |
 | A9b57 (аркада: единый depth) | выполнено | `docs/a9b57-shared-depth-status.md`, Vita3K-прогон |
+| A9b58 (аркада: щиты) | выполнено | `docs/a9b58-shield-bars-status.md`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

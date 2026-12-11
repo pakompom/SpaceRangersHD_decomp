@@ -2736,6 +2736,10 @@ int main() {
         for (int i = 0; i < 100; ++i) {
           loop_world.step();
         }
+        if (!loop_world.ships().empty()) {
+          loop_world.ships()[0].max_shield = 100.0;
+          loop_world.ships()[0].shield = 73.0;
+        }
         log_printf("arcade loop: ships %u hostiles %d objective %d hp %d",
                    static_cast<unsigned int>(loop_world.ships().size()),
                    loop_world.hostiles_alive(0),
@@ -2823,6 +2827,8 @@ int main() {
               double rotation;
               double health;
               double max_health;
+              double shield;
+              double max_shield;
             };
             std::vector<DemoSprite> sprites;
             for (const auto& ship : loop_world.ships()) {
@@ -2863,6 +2869,8 @@ int main() {
                   srhd::game::arcade::relative_sprite_angle(travel, screen_up);
               sprite.health = ship.health;
               sprite.max_health = ship.max_health;
+              sprite.shield = ship.shield;
+              sprite.max_shield = ship.max_shield;
               sprites.push_back(sprite);
             }
             std::vector<double> depths;
@@ -2915,6 +2923,34 @@ int main() {
             }
             log_printf("arcade hull bars: %d width %d", hull_bars,
                        hull_bar_width);
+            int shield_bars = 0;
+            for (const auto& sprite : sprites) {
+              if (sprite.max_shield <= 0.0) {
+                continue;
+              }
+              const int base_width =
+                  std::max(8, static_cast<int>(std::lround(32.0 *
+                                                           sprite.scale)));
+              const int base_height =
+                  std::max(1, static_cast<int>(std::lround(2.0 * sprite.scale)));
+              const int bar_x = sprite.x - base_width / 2;
+              const int bar_y =
+                  sprite.y -
+                  static_cast<int>(std::lround(12.0 * sprite.scale)) -
+                  base_height - 1;
+              const int shield_width = srhd::game::arcade::health_bar_width(
+                  sprite.shield, sprite.max_shield, base_width);
+              srhd::ui::fill_rect(screen_bases[2], bar_x, bar_y, base_width,
+                                  base_height,
+                                  srhd::ui::Color{30, 30, 60, 255});
+              if (shield_width > 0) {
+                srhd::ui::fill_rect(screen_bases[2], bar_x, bar_y, shield_width,
+                                    base_height,
+                                    srhd::ui::Color{80, 180, 240, 255});
+              }
+              ++shield_bars;
+            }
+            log_printf("arcade shield bars: %d", shield_bars);
           }
           log_printf("arcade ship sprites demo: drawn %d frame %d", demo_drawn,
                      demo_frame);
