@@ -16,6 +16,7 @@
 #include "srhd/game/arcade/reward_delivery.hpp"
 #include "srhd/game/arcade/session.hpp"
 #include "srhd/game/arcade/map.hpp"
+#include "srhd/game/arcade/map_cache.hpp"
 #include "srhd/game/arcade/nav.hpp"
 #include "srhd/game/arcade/transition.hpp"
 #include "srhd/game/arcade/world.hpp"
@@ -2743,6 +2744,39 @@ int main() {
                      static_cast<int>(respawn_world.phase()),
                      static_cast<unsigned int>(
                          respawn_world.projectiles().size()));
+        }
+        {
+          srhd::slice::Image cache_base;
+          cache_base.width = 8;
+          cache_base.height = 8;
+          cache_base.stride_bytes = 8 * 4;
+          cache_base.pixels.assign(8 * 8 * 4, 0);
+          srhd::game::arcade::ArcadeMapCache map_cache;
+          map_cache.adopt_base(std::move(cache_base));
+          const srhd::game::arcade::MapCacheCamera cache_camera{
+              camera.longitude, camera.polar};
+          const auto cache_rebuild = [](srhd::slice::Image&) {};
+          map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
+          map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
+          struct CacheSink : srhd::game::arcade::MapTextureSink {
+            int uploads = 0;
+            int updates = 0;
+            bool upload_texture(const srhd::slice::Image&) override {
+              ++uploads;
+              return true;
+            }
+            bool update_texture(const srhd::slice::Image&) override {
+              ++updates;
+              return true;
+            }
+          } cache_sink;
+          map_cache.publish(cache_sink);
+          map_cache.publish(cache_sink);
+          const auto& cache_stats = map_cache.stats();
+          log_printf("arcade map cache: rebuilds %d uploads %d updates %d "
+                     "reuse %d",
+                     cache_stats.rebuilds, cache_sink.uploads,
+                     cache_sink.updates, cache_stats.updates);
         }
         loop_world.kill_ship(1);
         const auto drops = loop_world.take_rewards();

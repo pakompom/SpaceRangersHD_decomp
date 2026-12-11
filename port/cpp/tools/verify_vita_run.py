@@ -298,6 +298,7 @@ EXPECTED_TAIL = [
     "arcade avoid: fwd -1 left -1 right -1",
     "arcade camera: steps 934 d 21000",
     "arcade respawn: ships 4 phase 0 projectiles 0",
+    "arcade map cache: rebuilds 1 uploads 1 updates 1 reuse 1",
     "arcade rewards: 0 kind -1",
     "arcade journey: next 28 battle 0",
     "arcade gai: frames 35 seq 1",

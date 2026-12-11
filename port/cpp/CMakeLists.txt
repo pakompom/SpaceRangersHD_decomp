@@ -262,6 +262,7 @@ add_library(srhd_game_arcade STATIC
   src/game/arcade/reward.cpp
   src/game/arcade/collision.cpp
   src/game/arcade/map.cpp
+  src/game/arcade/map_cache.cpp
   src/game/arcade/sph.cpp
   src/game/arcade/world.cpp
 )
@@ -482,6 +483,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(arcade_reward_delivery_tests PRIVATE srhd_game_arcade_reward)
   target_compile_options(arcade_reward_delivery_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME arcade_reward_delivery_tests COMMAND arcade_reward_delivery_tests)
+
+  add_executable(arcade_map_cache_tests tests/game/arcade/map_cache_tests.cpp)
+  target_link_libraries(arcade_map_cache_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_map_cache_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_map_cache_tests COMMAND arcade_map_cache_tests)
 
   add_executable(arcade_transition_state_tests
     tests/game/arcade/transition_state_tests.cpp)

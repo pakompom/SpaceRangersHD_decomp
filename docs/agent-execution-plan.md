@@ -514,7 +514,9 @@ UI U18 (действие на карте) —
 аркада A9b23 (выдача наград) —
 [`docs/a9b23-reward-delivery-status.md`](a9b23-reward-delivery-status.md),
 аркада A9b24 (анимация на корабль) —
-[`docs/a9b24-ship-anim-status.md`](a9b24-ship-anim-status.md):
+[`docs/a9b24-ship-anim-status.md`](a9b24-ship-anim-status.md),
+аркада A9b25 (map cache) —
+[`docs/a9b25-map-cache-status.md`](a9b25-map-cache-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
