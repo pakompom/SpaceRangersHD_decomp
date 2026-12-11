@@ -292,6 +292,7 @@ EXPECTED_TAIL = [
     "arcade sprite scale: 177%",
     "arcade world: tick 10 lon 215 polar 78 speed 2 hp 200 shots 1",
     "arcade loop: ships 4 hostiles 3 objective 0 hp 200",
+    "arcade ship sprites demo: drawn 1 frame 17",
     "arcade offscreen: 3",
     "arcade markers: ships 4 visible 1",
     "arcade nav: zones 118 hop 28",

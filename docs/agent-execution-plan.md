@@ -560,7 +560,9 @@ UI U18 (действие на карте) —
 аркада A9b46 (velocity facing) —
 [`docs/a9b46-velocity-facing-status.md`](a9b46-velocity-facing-status.md),
 аркада A9b47 (camera facing) —
-[`docs/a9b47-camera-facing-status.md`](a9b47-camera-facing-status.md):
+[`docs/a9b47-camera-facing-status.md`](a9b47-camera-facing-status.md),
+аркада A9b48 (demo-спрайты) —
+[`docs/a9b48-demo-sprites-status.md`](a9b48-demo-sprites-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
