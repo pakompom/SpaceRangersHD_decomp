@@ -426,7 +426,9 @@ UI U5 (выделение и управление) —
 UI U6 (Return/скролл/ввод) —
 [`docs/u6-actions-scroll-status.md`](u6-actions-scroll-status.md),
 UI U7 (раскладка из UI-конфига) —
-[`docs/u7-layout-status.md`](u7-layout-status.md):
+[`docs/u7-layout-status.md`](u7-layout-status.md),
+UI U8 (мост ввода) —
+[`docs/u8-input-menu-status.md`](u8-input-menu-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

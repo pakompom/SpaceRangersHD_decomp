@@ -127,6 +127,14 @@ target_compile_features(srhd_ui_config PUBLIC cxx_std_17)
 target_link_libraries(srhd_ui_config PUBLIC srhd_resources)
 target_compile_options(srhd_ui_config PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(srhd_ui_menu STATIC
+  src/ui/menu/menu.cpp
+)
+target_include_directories(srhd_ui_menu PUBLIC include)
+target_compile_features(srhd_ui_menu PUBLIC cxx_std_17)
+target_link_libraries(srhd_ui_menu PUBLIC srhd_ui_text srhd_ui_input)
+target_compile_options(srhd_ui_menu PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_ui_layout STATIC
   src/ui/layout/layout.cpp
 )
@@ -366,6 +374,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_compile_options(micro_module_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME micro_module_tests COMMAND micro_module_tests)
 
+  add_executable(menu_tests tests/ui/menu_tests.cpp)
+  target_link_libraries(menu_tests PRIVATE srhd_ui_menu)
+  target_compile_options(menu_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME menu_tests COMMAND menu_tests)
+
   add_executable(layout_tests tests/ui/layout_tests.cpp)
   target_link_libraries(layout_tests PRIVATE srhd_ui_layout)
   target_compile_options(layout_tests PRIVATE -Wall -Wextra -Wpedantic)
@@ -604,6 +617,7 @@ if(VITA)
     srhd_ui_text
     srhd_ui_input
     srhd_ui_layout
+    srhd_ui_menu
     srhd_game_script_host
     srhd_game_script_scr
     srhd_game_script_fun

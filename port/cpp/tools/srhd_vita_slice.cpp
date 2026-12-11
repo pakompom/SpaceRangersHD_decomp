@@ -19,6 +19,7 @@
 #include "srhd/ui/overlay/overlay.hpp"
 #include "srhd/ui/input/events.hpp"
 #include "srhd/ui/layout/layout.hpp"
+#include "srhd/ui/menu/menu.hpp"
 #include "srhd/ui/screens/screens.hpp"
 #include "srhd/ui/text/compose.hpp"
 #include "srhd/ui/text/font.hpp"
@@ -2209,23 +2210,31 @@ int main() {
         break;
       }
       const std::uint64_t frame_start_us = sceKernelGetProcessTimeWide();
+      srhd::ui::MenuState ui_menu{static_cast<int>(ui_screen), ui_selected};
+      const auto pad_key = [](std::uint32_t buttons) {
+        using srhd::ui::input::TranslateVitaButton;
+        using srhd::ui::input::VitaButton;
+        if ((buttons & SCE_CTRL_UP) != 0) {
+          return TranslateVitaButton(VitaButton::kDPadUp);
+        }
+        if ((buttons & SCE_CTRL_DOWN) != 0) {
+          return TranslateVitaButton(VitaButton::kDPadDown);
+        }
+        if ((buttons & SCE_CTRL_LEFT) != 0) {
+          return TranslateVitaButton(VitaButton::kDPadLeft);
+        }
+        if ((buttons & SCE_CTRL_RIGHT) != 0) {
+          return TranslateVitaButton(VitaButton::kDPadRight);
+        }
+        return srhd::ui::input::VirtualKey::kNone;
+      };
       bool ui_changed = false;
-      if ((pad.buttons & SCE_CTRL_RIGHT) != 0 && ui_screen + 1 < 3) {
-        ++ui_screen;
-        ui_selected = 0;
-        ui_changed = true;
-      } else if ((pad.buttons & SCE_CTRL_LEFT) != 0 && ui_screen > 0) {
-        --ui_screen;
-        ui_selected = 0;
-        ui_changed = true;
-      }
       const int row_count =
           static_cast<int>(screens[ui_screen].rows.size());
-      if ((pad.buttons & SCE_CTRL_DOWN) != 0) {
-        ui_selected = srhd::ui::step_selection(ui_selected, 1, row_count);
-        ui_changed = true;
-      } else if ((pad.buttons & SCE_CTRL_UP) != 0) {
-        ui_selected = srhd::ui::step_selection(ui_selected, -1, row_count);
+      if (srhd::ui::apply_menu_key(ui_menu, pad_key(pad.buttons), row_count,
+                                   3)) {
+        ui_screen = static_cast<std::size_t>(ui_menu.screen);
+        ui_selected = ui_menu.selected;
         ui_changed = true;
       }
       const bool cross_down = (pad.buttons & SCE_CTRL_CROSS) != 0;

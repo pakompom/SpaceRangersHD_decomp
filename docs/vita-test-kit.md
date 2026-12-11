@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 144 704 B | `f2b52403586f41392847972439a7f050c8575aa2a9c23769664e6ead1f1b85a2` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 144 353 B | `9168196be0211e36561c10dd50111549ac02a6ae2ab4bc2710c9faef995df3db` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 089 467 B | `34c3fa65f3dda3a3e7692ef21ba299913d1d0471ca2c43f7526f42973a1a36dc` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -210,6 +210,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез U5: выделение строк и управление UP/DOWN/LEFT/RIGHT.
 - Срез U6: адресная покупка по Return (`TranslateVitaButton`), скролл-окно.
 - Срез U7: раскладка из UI-конфига (`ui layout: elements 2`).
+- Срез U8: навигация через `srhd_ui_input` (`apply_menu_key`/`TranslateVitaButton`).
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.
