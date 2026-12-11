@@ -2918,6 +2918,36 @@ int main() {
           } else {
             log_printf("arcade gai: parse failed");
           }
+          try {
+            srhd::PackageReader menu_package(data_root + "/DATA/mainmenu.pkg");
+            const auto base_gai_bytes = menu_package.read_file(
+                "DATA/FormMain3/2GaalShip.gai");
+            const auto base_gi_bytes = menu_package.read_file(
+                "DATA/FormMain3/2GaalShip.gi");
+            srhd::game::arcade::GaiFile base_gai;
+            srhd::game::arcade::GaiComposeBase base;
+            if (srhd::game::arcade::parse_gai(base_gai_bytes, base_gai) &&
+                srhd::game::arcade::decode_gai_base(base_gi_bytes, base_gai,
+                                                    base)) {
+              srhd::game::arcade::GaiComposeState compose_state;
+              srhd::slice::Image composed;
+              const int last =
+                  static_cast<int>(base_gai.sequences[0].frames.size()) - 1;
+              const auto status = srhd::game::arcade::compose_gai_frame(
+                  compose_state, base_gai, base_gai_bytes, base, 0, last,
+                  composed);
+              log_printf(
+                  "arcade compose base: required %d base %u x %u canvas %u x "
+                  "%u status %d",
+                  srhd::game::arcade::gai_requires_compose(base_gai) ? 1 : 0,
+                  base.image.width, base.image.height, composed.width,
+                  composed.height, static_cast<int>(status));
+            } else {
+              log_printf("arcade compose base: none");
+            }
+          } catch (const std::exception&) {
+            log_printf("arcade compose base: none");
+          }
         } catch (const std::exception& error) {
           log_printf("arcade gai: load failed %s", error.what());
         }

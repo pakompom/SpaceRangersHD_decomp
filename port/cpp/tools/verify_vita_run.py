@@ -314,6 +314,7 @@ EXPECTED_TAIL = [
     "arcade blit: 6 x 8",
     "arcade ship asset: arcade.pkg:DATA/AB/W01_F.GAI",
     "arcade ship sprite: 18 x 16",
+    "arcade compose base: required 1 base 661 x 642 canvas 661 x 642 status 0",
     "entering frame loop",
     "exited cleanly",
 ]

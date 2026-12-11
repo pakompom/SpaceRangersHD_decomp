@@ -1,5 +1,7 @@
 #include "srhd/game/arcade/gai_compose.hpp"
 
+#include "srhd/assets/gi_decoder.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -53,10 +55,52 @@ void reset_gai_compose(GaiComposeState& state) {
   state.sequence = -1;
   state.last_position = -1;
   state.any_frame = false;
+  state.base = nullptr;
+}
+
+bool decode_gai_base(const std::vector<std::uint8_t>& bytes,
+                     const GaiFile& file, GaiComposeBase& out) {
+  out = GaiComposeBase{};
+  if (bytes.size() < 0x18) {
+    return false;
+  }
+  const auto read_i32 = [&](std::size_t at) {
+    return static_cast<std::int32_t>(
+        static_cast<std::uint32_t>(bytes[at]) |
+        (static_cast<std::uint32_t>(bytes[at + 1]) << 8) |
+        (static_cast<std::uint32_t>(bytes[at + 2]) << 16) |
+        (static_cast<std::uint32_t>(bytes[at + 3]) << 24));
+  };
+  const std::int32_t left = read_i32(0x08);
+  const std::int32_t top = read_i32(0x0C);
+  const std::int32_t right = read_i32(0x10);
+  const std::int32_t bottom = read_i32(0x14);
+  if (right <= left || bottom <= top) {
+    return false;
+  }
+  try {
+    out.image = srhd::assets::decode_gi(bytes);
+  } catch (const std::exception&) {
+    return false;
+  }
+  out.origin_x = left - file.left;
+  out.origin_y = top - file.top;
+  out.present = true;
+  return true;
 }
 
 GaiComposeStatus compose_gai_frame(GaiComposeState& state, const GaiFile& file,
                                    const std::vector<std::uint8_t>& blob,
+                                   int sequence_index, int position,
+                                   slice::Image& out,
+                                   const GaiFrameProvider& provider) {
+  return compose_gai_frame(state, file, blob, GaiComposeBase{}, sequence_index,
+                           position, out, provider);
+}
+
+GaiComposeStatus compose_gai_frame(GaiComposeState& state, const GaiFile& file,
+                                   const std::vector<std::uint8_t>& blob,
+                                   const GaiComposeBase& base,
                                    int sequence_index, int position,
                                    slice::Image& out,
                                    const GaiFrameProvider& provider) {
@@ -76,8 +120,9 @@ GaiComposeStatus compose_gai_frame(GaiComposeState& state, const GaiFile& file,
     return GaiComposeStatus::kError;
   }
 
+  const bool base_changed = state.base != &base;
   if (state.canvas.width == 0 || state.sequence != sequence_index ||
-      position < state.last_position) {
+      position < state.last_position || base_changed) {
     state.canvas = slice::Image{};
     state.canvas.width = static_cast<std::uint32_t>(width);
     state.canvas.height = static_cast<std::uint32_t>(height);
@@ -87,6 +132,16 @@ GaiComposeStatus compose_gai_frame(GaiComposeState& state, const GaiFile& file,
     state.sequence = sequence_index;
     state.last_position = -1;
     state.any_frame = false;
+    state.base = &base;
+    if (base.present) {
+      GaiFrameImage base_frame;
+      base_frame.image = base.image;
+      base_frame.origin_x = base.origin_x;
+      base_frame.origin_y = base.origin_y;
+      base_frame.present = true;
+      blit_straight(state.canvas, base_frame, base.origin_x, base.origin_y);
+      state.any_frame = true;
+    }
   }
 
   const int start = state.last_position + 1;

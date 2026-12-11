@@ -88,6 +88,53 @@ void accumulates_and_resets() {
         "the reset dropped the green delta");
 }
 
+GaiComposeBase make_base(int r, int g, int b) {
+  GaiComposeBase base;
+  base.present = true;
+  base.image.width = 10;
+  base.image.height = 10;
+  base.image.stride_bytes = 10 * 4;
+  base.image.pixels.assign(10 * 10 * 4, 0);
+  for (std::size_t i = 0; i < base.image.pixels.size(); i += 4) {
+    base.image.pixels[i] = static_cast<std::uint8_t>(b);
+    base.image.pixels[i + 1] = static_cast<std::uint8_t>(g);
+    base.image.pixels[i + 2] = static_cast<std::uint8_t>(r);
+    base.image.pixels[i + 3] = 255;
+  }
+  return base;
+}
+
+void composites_over_base() {
+  const GaiFile file = make_file();
+  const std::vector<std::uint8_t> blob;
+  const GaiFrameProvider provider =
+      [](const GaiFile&, const std::vector<std::uint8_t>&, int source,
+         GaiFrameImage& frame) {
+        if (source == 1) {
+          frame = make_delta(2, 2, 2, 0, 255, 0);
+          return true;
+        }
+        return false;
+      };
+  GaiComposeBase blue = make_base(0, 0, 255);
+  GaiComposeState state;
+  srhd::slice::Image out;
+  check(compose_gai_frame(state, file, blob, blue, 0, 1, out, provider) ==
+            GaiComposeStatus::kReady,
+        "the base frame is ready");
+  check(channel(out, 0, 0, 0) == 255 && channel(out, 0, 0, 2) == 0,
+        "the base paints the whole canvas");
+  check(channel(out, 2, 2, 1) == 255 && channel(out, 2, 2, 0) == 0,
+        "the delta paints over the base");
+
+  GaiComposeBase red = make_base(255, 0, 0);
+  check(compose_gai_frame(state, file, blob, red, 0, 0, out, provider) ==
+            GaiComposeStatus::kReady,
+        "changing the base resets the canvas");
+  check(channel(out, 2, 2, 2) == 255 && channel(out, 2, 2, 1) == 0,
+        "the old green delta is dropped");
+}
+
 void same_position_is_noop() {
   const GaiFile file = make_file();
   const std::vector<std::uint8_t> blob;
@@ -139,6 +186,7 @@ void missing_first_frame_is_empty() {
 
 int main() {
   accumulates_and_resets();
+  composites_over_base();
   same_position_is_noop();
   guards_and_flags();
   missing_first_frame_is_empty();

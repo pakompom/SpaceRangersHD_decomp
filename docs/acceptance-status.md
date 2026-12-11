@@ -147,6 +147,7 @@
 | A9b29 (аркада: полигоны) | выполнено | `docs/a9b29-polygon-status.md`, `map_raster_tests`, Vita3K-прогон |
 | A9b30 (аркада: ship-ассеты) | выполнено | `docs/a9b30-ship-assets-status.md`, `ship_assets_tests`, Vita3K-прогон |
 | A9b31 (аркада: обводка) | выполнено | `docs/a9b31-polygon-outline-status.md`, `map_raster_tests`, Vita3K-прогон |
+| A9b32 (аркада: compose base) | выполнено | `docs/a9b32-compose-base-status.md`, `gai_compose_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
