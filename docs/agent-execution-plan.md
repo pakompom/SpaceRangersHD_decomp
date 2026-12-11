@@ -556,7 +556,9 @@ UI U18 (действие на карте) —
 аркада A9b44 (поворот) —
 [`docs/a9b44-sprite-rotation-status.md`](a9b44-sprite-rotation-status.md),
 аркада A9b45 (масштаб) —
-[`docs/a9b45-sprite-scale-status.md`](a9b45-sprite-scale-status.md):
+[`docs/a9b45-sprite-scale-status.md`](a9b45-sprite-scale-status.md),
+аркада A9b46 (velocity facing) —
+[`docs/a9b46-velocity-facing-status.md`](a9b46-velocity-facing-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

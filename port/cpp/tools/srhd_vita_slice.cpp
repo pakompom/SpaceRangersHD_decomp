@@ -2639,8 +2639,10 @@ int main() {
                         sprite_depth, sprite_camera.distance);
                 last_scale_percent =
                     static_cast<int>(std::lround(sprite_scale * 100.0));
-                last_rotation =
-                    static_cast<int>(std::lround(ship.state.bearing)) % 360;
+                last_rotation = static_cast<int>(std::lround(
+                    srhd::game::arcade::ship_sprite_angle(
+                        ship.state.bearing, ship.velocity_x, ship.velocity_y))) %
+                                360;
                 srhd::ui::blit_sprite_rotated(
                     screen_bases[2], sprite,
                     static_cast<int>(std::lround(sx)),

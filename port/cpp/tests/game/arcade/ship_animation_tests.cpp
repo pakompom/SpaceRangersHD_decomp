@@ -72,6 +72,23 @@ void builds_state_clips() {
         "attack stops at the block end");
 }
 
+void faces_velocity() {
+  check(ship_sprite_angle(45.0, 0.0, 0.0) == 45.0,
+        "a still ship keeps its bearing");
+  check(ship_sprite_angle(45.0, 1.0, 0.0) == 90.0,
+        "moving along +x faces ninety degrees");
+  check(ship_sprite_angle(45.0, 0.0, -1.0) == 0.0,
+        "moving along -y faces zero");
+  check(ship_sprite_angle(45.0, 0.0, 1.0) == 180.0,
+        "moving along +y faces one hundred eighty");
+  check(ship_sprite_angle(45.0, 1.0, -1.0) == 45.0,
+        "diagonal travel is forty five degrees");
+  check(ship_sprite_angle(-90.0, 0.0, 0.0) == 270.0,
+        "the bearing is wrapped");
+  check(ship_sprite_angle(10.0, 0.01, 0.0) == 10.0,
+        "speeds below the threshold keep the bearing");
+}
+
 void scales_by_depth() {
   check(sprite_scale_for_depth(2300.0, 2300.0) == 1.0,
         "the reference depth keeps unit scale");
@@ -136,6 +153,7 @@ void clamps_ranges() {
 int main() {
   lays_out_states();
   derives_visual_state();
+  faces_velocity();
   scales_by_depth();
   centres_sprites();
   builds_state_clips();

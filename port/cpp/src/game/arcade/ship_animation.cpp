@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "srhd/game/arcade/sph.hpp"
+
 namespace srhd::game::arcade {
 
 ShipAnimRange ship_anim_range(ShipVisualState state) {
@@ -16,6 +18,17 @@ ShipAnimRange ship_anim_range(ShipVisualState state) {
       return {48, 16, false};
   }
   return {0, 16, true};
+}
+
+double ship_sprite_angle(double bearing, double velocity_x, double velocity_y,
+                         double min_speed) {
+  const double speed =
+      std::sqrt(velocity_x * velocity_x + velocity_y * velocity_y);
+  if (speed < min_speed) {
+    return wrap_heading(bearing);
+  }
+  constexpr double k_pi = 3.14159265358979323846;
+  return wrap_heading(std::atan2(velocity_x, -velocity_y) * 180.0 / k_pi);
 }
 
 double sprite_scale_for_depth(double depth, double reference_depth,

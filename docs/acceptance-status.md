@@ -161,6 +161,7 @@
 | A9b43 (аркада: pivot) | выполнено | `docs/a9b43-sprite-pivot-status.md`, `ship_animation_tests`, Vita3K-прогон |
 | A9b44 (аркада: поворот) | выполнено | `docs/a9b44-sprite-rotation-status.md`, `font_tests`, Vita3K-прогон |
 | A9b45 (аркада: масштаб) | выполнено | `docs/a9b45-sprite-scale-status.md`, `ship_animation_tests`, Vita3K-прогон |
+| A9b46 (аркада: facing по velocity) | выполнено | `docs/a9b46-velocity-facing-status.md`, `ship_animation_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

@@ -30,6 +30,11 @@ struct SpritePlacement {
   int y = 0;
 };
 
+// Facing used by the sprite: the travel bearing from velocity when the ship is
+// moving, otherwise its own bearing.  Result is wrapped to [0, 360).
+double ship_sprite_angle(double bearing, double velocity_x, double velocity_y,
+                         double min_speed = 0.05);
+
 // Perspective sprite scale: reference_depth / depth, clamped to
 // [min_scale, max_scale].  A non-positive depth yields min_scale.
 double sprite_scale_for_depth(double depth, double reference_depth,
