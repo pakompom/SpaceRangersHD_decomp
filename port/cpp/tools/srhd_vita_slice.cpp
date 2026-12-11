@@ -2670,6 +2670,9 @@ int main() {
         log_printf("arcade exit: objective %d reward %d",
                    static_cast<int>(loop_world.objective()),
                    srhd::game::arcade::World::reward_tier(7u));
+        log_printf("arcade phase: %d exit %d",
+                   static_cast<int>(loop_world.phase()),
+                   static_cast<int>(loop_world.exit_reason()));
       } else {
         log_printf("arcade map: parse failed");
       }

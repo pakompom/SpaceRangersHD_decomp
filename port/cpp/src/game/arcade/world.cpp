@@ -393,6 +393,32 @@ void World::update_ai() {
   }
 }
 
+void World::update_phase() {
+  if (phase_ != ArcadePhase::kBattle) {
+    return;  // latched once the fight is decided.
+  }
+  bool player_alive = false;
+  for (const Ship& ship : ships_) {
+    if (ship.is_player && ship.alive && ship.health > 0.0) {
+      player_alive = true;
+    }
+  }
+  if (!player_alive) {
+    phase_ = ArcadePhase::kDefeat;
+    exit_reason_ = ExitReason::kBattleExit;
+    return;
+  }
+  if (player_in_trigger_zone()) {
+    phase_ = ArcadePhase::kReachedExit;
+    exit_reason_ = ExitReason::kZone;
+    return;
+  }
+  if (hostiles_alive(0) == 0) {
+    phase_ = ArcadePhase::kVictory;
+    exit_reason_ = ExitReason::kVictoryExit;
+  }
+}
+
 void World::repel_overlaps() {
   for (Ship& object : ships_) {
     if (!object.alive || object.health <= 0.0) {
@@ -517,6 +543,7 @@ void World::step() {
     resolve_projectile_hits();
     repel_overlaps();
   }
+  update_phase();
 }
 
 } // namespace srhd::game::arcade

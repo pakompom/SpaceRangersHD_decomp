@@ -52,6 +52,45 @@ void run() {
         "the reward tier is deterministic");
   check(World::reward_tier(7u) >= 1 && World::reward_tier(7u) <= 3,
         "the reward tier is 1..3");
+
+  World battle(config);
+  battle.spawn_demo(zones(), 3u);
+  battle.step();
+  check(battle.phase() == ArcadePhase::kBattle, "the fight starts in battle");
+
+  World zone_exit(config);
+  auto trigger_zones = zones();
+  ArcadeZone exit_zone;
+  exit_zone.kind = 2;
+  exit_zone.longitude = 0.0f;
+  exit_zone.polar_angle = 90.0f;
+  exit_zone.radius_degrees = 100.0f;
+  trigger_zones.push_back(exit_zone);
+  zone_exit.spawn_demo(trigger_zones, 4u);
+  zone_exit.step();
+  check(zone_exit.phase() == ArcadePhase::kReachedExit &&
+            zone_exit.exit_reason() == ExitReason::kZone,
+        "a trigger zone latches kReachedExit/kZone");
+
+  World victory(config);
+  Ship lonely_player;
+  lonely_player.is_player = true;
+  victory.ships().push_back(lonely_player);
+  victory.step();
+  check(victory.phase() == ArcadePhase::kVictory &&
+            victory.exit_reason() == ExitReason::kVictoryExit,
+        "no enemies latches victory");
+
+  World defeat(config);
+  Ship doomed;
+  doomed.is_player = true;
+  doomed.health = 0.0;
+  doomed.alive = false;
+  defeat.ships().push_back(doomed);
+  defeat.step();
+  check(defeat.phase() == ArcadePhase::kDefeat &&
+            defeat.exit_reason() == ExitReason::kBattleExit,
+        "a dead player latches defeat");
 }
 } // namespace
 

@@ -290,6 +290,7 @@ EXPECTED_TAIL = [
     "arcade markers: ships 4 visible 1",
     "arcade nav: zones 118 hop 28",
     "arcade exit: objective 0 reward 1",
+    "arcade phase: 0 exit 0",
     "entering frame loop",
     "exited cleanly",
 ]
