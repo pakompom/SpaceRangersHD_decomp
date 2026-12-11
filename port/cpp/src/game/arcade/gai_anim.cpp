@@ -59,4 +59,9 @@ bool gai_anim_finished(const GaiAnimClip& clip, GaiAnimMode mode, int tick,
   return mode == GaiAnimMode::kOnce && tick - start_tick >= clip.total_ticks;
 }
 
+int ship_anim_frame(const ShipAnimState& state, const GaiAnimClip& clip,
+                    int world_tick) {
+  return gai_anim_source_frame(clip, state.mode, world_tick, state.start_tick);
+}
+
 } // namespace srhd::game::arcade

@@ -2803,6 +2803,16 @@ int main() {
                              clip, GaiAnimMode::kLoop, 21),
                          srhd::game::arcade::gai_anim_source_frame(
                              clip, GaiAnimMode::kOnce, 21));
+              srhd::game::arcade::ShipAnimState states[4];
+              for (int i = 0; i < 4; ++i) {
+                states[i].asset = i + 1;
+                states[i].start_tick = i;
+              }
+              log_printf("arcade ship anim: %d %d %d %d",
+                         srhd::game::arcade::ship_anim_frame(states[0], clip, 5),
+                         srhd::game::arcade::ship_anim_frame(states[1], clip, 5),
+                         srhd::game::arcade::ship_anim_frame(states[2], clip, 5),
+                         srhd::game::arcade::ship_anim_frame(states[3], clip, 5));
             }
             if (gai_frame.present) {
               log_printf("arcade gai frame: %u x %u",

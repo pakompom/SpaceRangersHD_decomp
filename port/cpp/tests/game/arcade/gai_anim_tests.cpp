@@ -45,6 +45,23 @@ void loop_and_once() {
         "negative elapsed clamps to the first frame");
 }
 
+void ships_are_isolated() {
+  const GaiAnimClip clip = make_clip();
+  ShipAnimState first;
+  first.asset = 10;
+  first.start_tick = 0;
+  ShipAnimState second;
+  second.asset = 20;
+  second.start_tick = 7;
+  check(ship_anim_frame(first, clip, 7) == 5, "the first ship advances");
+  check(ship_anim_frame(second, clip, 7) == 4,
+        "the second ship is still at its first frame");
+  check(first.asset == 10 && second.asset == 20, "assets are independent");
+  second.mode = GaiAnimMode::kOnce;
+  check(ship_anim_frame(second, clip, 7 + clip.total_ticks) == -1,
+        "a once clip finishes per ship");
+}
+
 void empty_sequence_holds() {
   GaiSequence sequence;
   const GaiAnimClip clip = make_gai_anim_clip(sequence, 16);
@@ -57,6 +74,7 @@ void empty_sequence_holds() {
 int main() {
   conversion_and_ceil();
   loop_and_once();
+  ships_are_isolated();
   empty_sequence_holds();
   if (failures == 0) {
     std::puts("gai_anim_tests: all checks passed");

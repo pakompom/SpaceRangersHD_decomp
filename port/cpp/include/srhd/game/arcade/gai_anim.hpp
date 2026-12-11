@@ -25,4 +25,14 @@ int gai_anim_source_frame(const GaiAnimClip& clip, GaiAnimMode mode, int tick,
 bool gai_anim_finished(const GaiAnimClip& clip, GaiAnimMode mode, int tick,
                        int start_tick = 0);
 
+// Per-ship animation binding: which asset and when its clip started.
+struct ShipAnimState {
+  int asset = 0;        // caller-defined asset identifier
+  int start_tick = 0;   // world tick the clip started on
+  GaiAnimMode mode = GaiAnimMode::kLoop;
+};
+
+int ship_anim_frame(const ShipAnimState& state, const GaiAnimClip& clip,
+                    int world_tick);
+
 } // namespace srhd::game::arcade

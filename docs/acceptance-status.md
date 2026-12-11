@@ -139,6 +139,7 @@
 | A9b21 (аркада: respawn) | выполнено | `docs/a9b21-respawn-status.md`, `arcade_session_tests`, Vita3K-прогон |
 | A9b22 (аркада: GAI-анимация) | выполнено | `docs/a9b22-gai-anim-status.md`, `gai_anim_tests`, Vita3K-прогон |
 | A9b23 (аркада: выдача наград) | выполнено | `docs/a9b23-reward-delivery-status.md`, `reward_delivery_tests`, Vita3K-прогон |
+| A9b24 (аркада: анимация на корабль) | выполнено | `docs/a9b24-ship-anim-status.md`, `gai_anim_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
