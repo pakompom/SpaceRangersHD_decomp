@@ -2576,6 +2576,33 @@ int main() {
         camera.longitude = loop_world.ships()[0].state.longitude;
         camera.polar = loop_world.ships()[0].state.polar;
         camera.distance = world_config.sphere_radius + 1300.0;
+        // A9b2: reproject the map lines under the follow camera.
+        srhd::slice::Image& map_view = screen_bases[2];
+        srhd::ui::fill_rect(map_view, 0, 0, 960, 544,
+                            srhd::ui::Color{8, 10, 16, 255});
+        int camera_lines = 0;
+        for (const srhd::game::arcade::ArcadeLine& line : arcade_map.lines) {
+          if (!line.visible) {
+            continue;
+          }
+          const auto& pa = arcade_map.points[static_cast<std::size_t>(line.first)];
+          const auto& pb = arcade_map.points[static_cast<std::size_t>(line.last)];
+          double ax = 0.0, ay = 0.0, bx = 0.0, by = 0.0;
+          if (!srhd::game::arcade::project_point(
+                  camera, pa.longitude, pa.polar_angle,
+                  world_config.sphere_radius, ax, ay) ||
+              !srhd::game::arcade::project_point(
+                  camera, pb.longitude, pb.polar_angle,
+                  world_config.sphere_radius, bx, by)) {
+            continue;
+          }
+          draw_line(static_cast<int>(std::lround(ax)),
+                    static_cast<int>(std::lround(ay)),
+                    static_cast<int>(std::lround(bx)),
+                    static_cast<int>(std::lround(by)),
+                    color_at(line.first_color));
+          ++camera_lines;
+        }
         int markers = 0;
         for (const srhd::game::arcade::Ship& ship : loop_world.ships()) {
           double sx = 0.0;
@@ -2590,10 +2617,19 @@ int main() {
           const srhd::ui::Color color =
               ship.is_player ? srhd::ui::Color{255, 255, 255, 255}
                              : srhd::ui::Color{220, 60, 60, 255};
-          srhd::ui::fill_rect(screen_bases[2],
-                              static_cast<int>(std::lround(sx)) - 2,
-                              static_cast<int>(std::lround(sy)) - 2, 5, 5,
-                              color);
+          const int mx = static_cast<int>(std::lround(sx));
+          const int my = static_cast<int>(std::lround(sy));
+          srhd::ui::fill_rect(screen_bases[2], mx - 2, my - 2, 5, 5, color);
+          const double fraction =
+              ship.max_health > 0.0
+                  ? std::max(0.0, std::min(1.0, ship.health / ship.max_health))
+                  : 0.0;
+          srhd::ui::fill_rect(screen_bases[2], mx - 10, my - 8, 20, 3,
+                              srhd::ui::Color{30, 40, 120, 255});
+          srhd::ui::fill_rect(
+              screen_bases[2], mx - 10, my - 8,
+              static_cast<int>(std::lround(20.0 * fraction)), 3,
+              srhd::ui::Color{200, 40, 40, 255});
         }
         srhd::ui::draw_text(screen_bases[2], "HP 200  HOSTILES 3", 16, 300, 1,
                             srhd::ui::Color{255, 255, 255, 255});

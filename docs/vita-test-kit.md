@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 179 483 B | `8201063bae4f585578e60d7384acd544ce6b52b34776f89721148804b240587c` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 180 452 B | `320212e5d8fad473f30c0104160a3108656a8407bee8b3a6e2dbf55265c25c05` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 242 996 451 B | `759ffdcfb33d9b7933acd3a7c6b1cbcd44be407fdc66743f66949321532f40a3` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -240,6 +240,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
   3 objective 0 hp 200`.
 - Срез A9b1 аркады: follow-камера и маркеры — `arcade markers: ships 4
   visible 1`.
+- Срез A9b2 аркады: перепроекция карты под follow-камеру + health bars.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.
