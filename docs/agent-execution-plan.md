@@ -365,6 +365,8 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/d52-achievements-misc-status.md`](d52-achievements-misc-status.md),
 мост перелётов и `OrderJumpHole` (`advance_ship_orders`) —
 [`docs/d53-travel-bridge-status.md`](d53-travel-bridge-status.md),
+`CapitalShipStats` и `GalaxyDiffLevels` —
+[`docs/d54-capital-ship-stats-status.md`](d54-capital-ship-stats-status.md),
 генерация галактики, срез G1 (раскладка звёзд, `srhd_game_generation`) —
 [`docs/g1-galaxy-layout-status.md`](g1-galaxy-layout-status.md),
 генерация галактики, срез G2 (созвездия) —

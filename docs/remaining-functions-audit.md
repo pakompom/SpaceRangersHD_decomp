@@ -69,9 +69,9 @@ missing variables 107
 | `OrderForsage` | 4 | **(b)** `orders-travel-design.md`: слот `afterburner` + `engine` |
 | `ShipPartners` | 4 | **(a)** обход кораблей, у которых `partner == ship` |
 | `TalkByAI` | 4 | **(a)** поле `talk_scripted` (`bool`) |
-| `CapitalShipStats` | 3 | **(a)** поля hull `capital_ship`/`interceptors_enabled`/`energy`/`energy_max` |
+| `CapitalShipStats` | 3 | ~~выполнено (D54)~~ |
 | `GetAchievementHULL` | 3 | **(a)** инертное действие: запись/лог без игрового состояния |
-| `GalaxyDiffLevels` | 2 | **(a)** массив `difficulty_levels[8]` + формула `(lvl+1)*50` |
+| `GalaxyDiffLevels` | 2 | ~~выполнено (D54)~~ |
 | `GetAchievementCOALLITION` | 2 | **(a)** инертное действие (achievement) |
 | `GetAchievementPIRATEWIN` | 2 | **(a)** инертное действие (achievement) |
 | `GetRelationPlanet` | 2 | **(c)** `TPlanet.RelationToShip` не смоделирован |
@@ -113,7 +113,7 @@ missing variables 107
    оригинале; пересчёт не требуется).
 8. **`ShipPartners` (4)** — обход `ScriptFunState::ships`, фильтр
    `partner == ship`; `ShipInfo::partner` уже есть. Аргумент `wanted` — индекс.
-9. **`CapitalShipStats` (3) / `GalaxyDiffLevels` (2)** — поля hull
+9. **`CapitalShipStats` (3) / `GalaxyDiffLevels` (2)** — выполнено (D54): поля hull
    `capital_ship`, `interceptors_enabled`, `energy`, `energy_max` и массив
    `difficulty_levels[8]` в `ScriptFunState`.
 10. **`ShipGroup` (1), `GetShipHomePlanet` (1), `Keller`/`Terron` (1+2),

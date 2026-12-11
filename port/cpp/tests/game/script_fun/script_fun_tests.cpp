@@ -5423,6 +5423,116 @@ void test_buy_one_offer() {
         "an unaffordable offer is refused");
 }
 
+void test_capital_ship_and_difficulty() {
+  ScriptFunState state;
+  const std::uint32_t ship = state.AddShip(u"Carrier");
+  ShipInfo* info = state.ShipFor(ship);
+  const std::uint32_t hull = state.AddItemObject(ScriptItemClass::kHull,
+                                                 k_item_type_hull);
+  info->equipped_hull = hull;
+
+  Program program = make_program(
+      "vCapital = CapitalShipStats(ShipHull);\n"
+      "CapitalShipStats(ShipHull, 1);\n"
+      "vSet = CapitalShipStats(ShipHull);\n",
+      state);
+  declare(program, {"vCapital", "vSet", "ShipHull"});
+  program.variables()["ShipHull"] = Value::from_dword(hull);
+  program.run();
+
+  check_equal(program.variable("vCapital").as_int(), 0,
+              "CapitalShipStats reports the default civilian hull");
+  check_equal(program.variable("vSet").as_int(), 1,
+              "CapitalShipStats writes the capital ship flag");
+  check(state.ItemObjectFor(hull)->interceptors_enabled,
+        "the capital ship enables interceptors");
+  check_equal(state.ItemObjectFor(hull)->energy_max, 1000,
+              "the missing energy argument defaults to 1000");
+  check_equal(state.ItemObjectFor(hull)->energy, 0,
+              "the energy stays at the new ceiling's floor");
+
+  Program levels = make_program(
+      "vDefault = GalaxyDiffLevels();\n"
+      "vOne = GalaxyDiffLevels(0);\n"
+      "vNine = GalaxyDiffLevels(9);\n"
+      "vWrap = GalaxyDiffLevels(-1);\n",
+      state);
+  declare(levels, {"vDefault", "vOne", "vNine", "vWrap"});
+  levels.run();
+  // The mean of eight level-1 entries is (1+1)*50 = 100 per entry.
+  check_equal(levels.variable("vDefault").as_int(), 100,
+              "GalaxyDiffLevels averages the eight default entries");
+  check_equal(levels.variable("vOne").as_int(), 100,
+              "GalaxyDiffLevels(index) reports (level + 1) * 50");
+  // Index 9 wraps to 1 (TGalaxyDifficultyIndex masks to 0..7).
+  check_equal(levels.variable("vNine").as_int(), 100,
+              "GalaxyDiffLevels masks the index to 0..7");
+  check_equal(levels.variable("vWrap").as_int(), 100,
+              "GalaxyDiffLevels wraps a negative index");
+  check_equal(state.CallCount("CapitalShipStats"), 3,
+              "the capital ship queries are recorded");
+
+  // A raised level moves both answers; a zero level clears the hull again.
+  ScriptFunState tuned;
+  tuned.difficulty_levels = {0, 1, 2, 3, 4, 5, 6, 7};
+  Program tuned_program = make_program(
+      "vLow = GalaxyDiffLevels(0);\n"
+      "vHigh = GalaxyDiffLevels(7);\n"
+      "vMean = GalaxyDiffLevels();\n",
+      tuned);
+  declare(tuned_program, {"vLow", "vHigh", "vMean"});
+  tuned_program.run();
+  check_equal(tuned_program.variable("vLow").as_int(), 50,
+              "the zero level answers 50");
+  check_equal(tuned_program.variable("vHigh").as_int(), 400,
+              "the top level answers 400");
+  check_equal(tuned_program.variable("vMean").as_int(), 225,
+              "the mean answers Round(total * 0.125)");
+
+  // Capital ship 0 clears interceptors and zeroes the energy pair.
+  ScriptFunState clear;
+  const std::uint32_t clear_hull = clear.AddItemObject(
+      ScriptItemClass::kHull, k_item_type_hull);
+  ScriptItemObject& clear_item = *clear.ItemObjectFor(clear_hull);
+  clear_item.capital_ship = 1;
+  clear_item.interceptors_enabled = true;
+  clear_item.energy = 400;
+  clear_item.energy_max = 1000;
+  Program clear_program = make_program(
+      "vCapital = CapitalShipStats(ShipHull);\n"
+      "CapitalShipStats(ShipHull, 1, 500);\n"
+      "vClamped = CapitalShipStats(ShipHull);\n",
+      clear);
+  declare(clear_program, {"vCapital", "vClamped", "ShipHull"});
+  clear_program.variables()["ShipHull"] = Value::from_dword(clear_hull);
+  clear_program.run();
+  check_equal(clear_program.variable("vCapital").as_int(), 1,
+              "the stored capital ship flag answers first");
+  check_equal(clear_item.energy_max, 500,
+              "the explicit energy ceiling is stored");
+  check_equal(clear_item.energy, 400,
+              "the stored energy clamps to the new ceiling");
+  check_equal(clear_program.variable("vClamped").as_int(), 1,
+              "the setter answers the previous value");
+
+  // Capital ship 0 clears interceptors and zeroes the energy pair.
+  Program defeat_program = make_program(
+      "CapitalShipStats(ShipHull, 0);\n"
+      "vAfter = CapitalShipStats(ShipHull);\n",
+      clear);
+  declare(defeat_program, {"vAfter", "ShipHull"});
+  defeat_program.variables()["ShipHull"] = Value::from_dword(clear_hull);
+  defeat_program.run();
+  check_equal(defeat_program.variable("vAfter").as_int(), 0,
+              "a zero capital ship clears the flag");
+  check(!clear_item.interceptors_enabled,
+        "a zero capital ship disables interceptors");
+  check_equal(clear_item.energy_max, 0,
+              "a zero capital ship zeroes the energy ceiling");
+  check_equal(clear_item.energy, 0,
+              "a zero capital ship zeroes the energy");
+}
+
 int main() {
   test_ship_and_group_builtins();
   test_ship_errors();
@@ -5502,6 +5612,7 @@ int main() {
   test_achievements_and_misc();
   test_ship_orders_advance();
   test_array_builtins();
+  test_capital_ship_and_difficulty();
 
   if (failures != 0) {
     std::fprintf(stderr, "script_fun_tests: %d failure(s)\n", failures);

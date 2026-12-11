@@ -315,6 +315,13 @@ struct ScriptItemObject {
   std::int32_t land_exploration = 0;
   std::int32_t hill_exploration = 0;
   bool pirate_built = false;      // THull.PirateBuilt
+  // D-A9: THull.CapitalShip/InterceptorsEnabled/Energy/EnergyMax, the
+  // CapitalShipStats quartet; 0 capital ship means no interceptors and no
+  // energy, exactly like the original setter.
+  std::int32_t capital_ship = 0;  // THull.CapitalShip
+  bool interceptors_enabled = false;  // THull.InterceptorsEnabled
+  std::int32_t energy = 0;        // THull.Energy
+  std::int32_t energy_max = 0;    // THull.EnergyMax
   bool broken = false;            // TEquipment/TArtefact.BrokenFlag <> 0
   // D33: TEquipment.ConditionPercent, which TEquipment.Repair raises to 100.
   // Nothing in the port lowers it yet (NeedsRepair is not ported), so it stays at
@@ -865,6 +872,9 @@ class ScriptFunState {
   // that bookkeeping and stay here for the clan bindings to come.
   std::int32_t pirate_clan_count = 0;
   std::int32_t pirate_count = 0;
+  // TGalaxy.DifficultyLevels, the eight dominator-difficulty entries the
+  // GalaxyDiffLevels binding remaps to percents; a new galaxy starts them at 1.
+  std::array<std::uint8_t, 8> difficulty_levels{1, 1, 1, 1, 1, 1, 1, 1};
 
   // D34/D37: TPlayer.PirateClanReal, a Boolean that says whether the player
   // belongs to a pirate clan.  ShipInPirateClan reads it for the player ship and

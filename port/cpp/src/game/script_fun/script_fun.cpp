@@ -4399,6 +4399,41 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     }
   });
 
+  // SF_CapitalShipStats(hull[, value[, energy_max]]): reads THull.CapitalShip
+  // and the setter of the second form, which also flips InterceptorsEnabled and
+  // sizes EnergyMax (1000 when the caller passes none), clamping Energy to it;
+  // capital ship 0 clears interceptors and zeroes both energy fields
+  // (source/script/aScriptFun.pas:12811).
+  registry.add("CapitalShipStats", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CapitalShipStats");
+    record_call(state, "CapitalShipStats");
+    av[0] = Value::from_int(0);
+    const std::uint32_t handle = arg_dword(av[1]);
+    ScriptItemObject* hull = nullptr;
+    if (const ShipInfo* ship = state.ShipFor(handle)) {
+      hull = state.ItemObjectFor(ship->equipped_hull);
+    } else if (ScriptItemObject* item = resolve_item(state, av[1])) {
+      hull = item;
+    }
+    if (hull == nullptr || hull->freed) {
+      return;
+    }
+    av[0] = Value::from_int(hull->capital_ship);
+    if (argument_count(av) <= 1) {
+      return;
+    }
+    hull->capital_ship = arg_int(av[2]);
+    if (hull->capital_ship == 1) {
+      hull->interceptors_enabled = true;
+      hull->energy_max = argument_count(av) > 2 ? arg_int(av[3]) : 1000;
+      hull->energy = std::min(hull->energy, hull->energy_max);
+    } else {
+      hull->interceptors_enabled = false;
+      hull->energy_max = 0;
+      hull->energy = 0;
+    }
+  });
+
   // SF_ShipPilotRace(ship[, race]): TShip.PilotRace, -1 for a nil ship.
   registry.add("ShipPilotRace", [&state](BuiltinArgumentList& av) {
     require_min_argc(argument_count(av), 1, "ShipPilotRace");
@@ -6078,6 +6113,23 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
   // back what the save state or an earlier turn left there.
   registry.add("GalaxyTechLevel", [&state](BuiltinArgumentList& av) {
     av[0] = Value::from_int(state.galaxy_tech_level);
+  });
+
+  // SF_GalaxyDiffLevels([index]): one difficulty entry as (level + 1) * 50, or
+  // the mean over all eight (Round(total * 0.125)) without an index
+  // (source/script/aScriptFun.pas:8758).  TGalaxyDifficultyIndex masks the
+  // argument to 0..7.
+  registry.add("GalaxyDiffLevels", [&state](BuiltinArgumentList& av) {
+    if (argument_count(av) > 0) {
+      const int index = arg_int(av[1]) & 7;
+      av[0] = Value::from_int((state.difficulty_levels[static_cast<std::size_t>(index)] + 1) * 50);
+      return;
+    }
+    int total = 0;
+    for (const std::uint8_t level : state.difficulty_levels) {
+      total += (level + 1) * 50;
+    }
+    av[0] = Value::from_int(delphi_round(total * 0.125));
   });
 
   // SF_GotoGov: GetPlayer.PendingDockDialogue, the ruins/government dialogue the
