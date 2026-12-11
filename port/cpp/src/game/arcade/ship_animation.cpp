@@ -16,6 +16,20 @@ ShipAnimRange ship_anim_range(ShipVisualState state) {
   return {0, 16, true};
 }
 
+ShipVisualState ship_visual_state(bool alive, bool attacking, bool disrupted,
+                                  double speed, double speed_threshold) {
+  if (!alive || disrupted) {
+    return ShipVisualState::kHit;
+  }
+  if (attacking) {
+    return ShipVisualState::kAttack;
+  }
+  if (speed > speed_threshold) {
+    return ShipVisualState::kThrust;
+  }
+  return ShipVisualState::kIdle;
+}
+
 HsaiAnimClip make_ship_hsai_clip(const HsaiFile& file, ShipVisualState state,
                                  int frame_ms, int tick_ms) {
   const ShipAnimRange range = ship_anim_range(state);

@@ -15,6 +15,11 @@ struct ShipAnimRange {
 // Frame layout inside the 64-frame HSAI ship sheet: four blocks of 16 frames.
 ShipAnimRange ship_anim_range(ShipVisualState state);
 
+// Picks the visual state from ship flags: dead/disrupted -> hit, a recent shot
+// -> attack, otherwise speed above the threshold -> thrust, else idle.
+ShipVisualState ship_visual_state(bool alive, bool attacking, bool disrupted,
+                                  double speed, double speed_threshold = 0.5);
+
 // Builds the clip for a state; non-looping states use kOnce playback.
 HsaiAnimClip make_ship_hsai_clip(const HsaiFile& file, ShipVisualState state,
                                  int frame_ms = 40, int tick_ms = 16);

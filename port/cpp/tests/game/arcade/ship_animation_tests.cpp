@@ -38,6 +38,24 @@ void lays_out_states() {
   check(hit.first_frame + hit.frame_count == 64, "the blocks cover 64 frames");
 }
 
+void derives_visual_state() {
+  check(ship_visual_state(true, false, false, 0.0) == ShipVisualState::kIdle,
+        "still ships are idle");
+  check(ship_visual_state(true, false, false, 1.0) ==
+            ShipVisualState::kThrust,
+        "moving ships thrust");
+  check(ship_visual_state(true, true, false, 5.0) ==
+            ShipVisualState::kAttack,
+        "attacking overrides thrust");
+  check(ship_visual_state(true, true, true, 5.0) == ShipVisualState::kHit,
+        "disruption overrides attack");
+  check(ship_visual_state(false, false, false, 0.0) == ShipVisualState::kHit,
+        "dead ships use the hit block");
+  check(ship_visual_state(true, false, false, 0.4, 0.5) ==
+            ShipVisualState::kIdle,
+        "the threshold is exclusive");
+}
+
 void builds_state_clips() {
   const HsaiFile file = make_file(64);
   const HsaiAnimClip idle =
@@ -69,6 +87,7 @@ void clamps_ranges() {
 
 int main() {
   lays_out_states();
+  derives_visual_state();
   builds_state_clips();
   clamps_ranges();
   if (failures == 0) {

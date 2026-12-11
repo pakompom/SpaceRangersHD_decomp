@@ -2565,6 +2565,26 @@ int main() {
           world.step();
         }
         const auto& ticked = world.ships()[0];
+        {
+          int visual[4] = {0, 0, 0, 0};
+          for (const auto& ship : world.ships()) {
+            bool attacking = false;
+            for (const auto& weapon : ship.weapons) {
+              if (weapon.last_fire_tick + 10 >= world.tick()) {
+                attacking = true;
+              }
+            }
+            const double speed =
+                std::sqrt(ship.velocity_x * ship.velocity_x +
+                          ship.velocity_y * ship.velocity_y);
+            const auto state = srhd::game::arcade::ship_visual_state(
+                ship.alive, attacking, ship.disrupt_until_tick > world.tick(),
+                speed);
+            ++visual[static_cast<int>(state)];
+          }
+          log_printf("arcade ship visual: idle %d thrust %d attack %d hit %d",
+                     visual[0], visual[1], visual[2], visual[3]);
+        }
         log_printf("arcade world: tick %d lon %d polar %d speed %d hp %d shots %u",
                    world.tick(),
                    static_cast<int>(std::lround(ticked.state.longitude)),
