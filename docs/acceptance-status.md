@@ -99,6 +99,7 @@
 | U8 (навигация через `srhd_ui_input`) | выполнено | `docs/u8-input-menu-status.md`, `menu_tests`, Vita3K-прогон |
 | U9 (screen loop, события, сброс) | выполнено | `docs/u9-screen-loop-status.md`, `menu_tests`, Vita3K-прогон |
 | U10 (реальная UI-раскладка из Main.dat) | выполнено | `docs/u10-real-layout-status.md`, `layout_tests`, Vita3K-прогон |
+| U11 (hit-test и курсор) | выполнено | `docs/u11-hit-test-cursor-status.md`, `layout_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

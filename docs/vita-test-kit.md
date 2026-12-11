@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 149 474 B | `263af278540563c53d5dc71660d04682180cc9de26993fdaee3aec19b516f5c2` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 150 092 B | `551d63d0e801823df90eec28b2746a0a3ed9627aa222888517f811f505ca6736` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 208 186 107 B | `1ac8d70838df787c56ce677dc92211b8fd11598393eda64acc2a9a23aed27a02` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -215,6 +215,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
   `ui loop: visits 3`.
 - Срез U10: раскладка из реального `Main.dat` (`ML.MainForm.Panel`, 11
   GraphButton) — `ui main controls: 11`.
+- Срез U11: hit-test по реальной раскладке и курсор от правого аналога.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

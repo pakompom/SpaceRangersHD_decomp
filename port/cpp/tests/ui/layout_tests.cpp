@@ -102,6 +102,10 @@ void run() {
     check(controls.elements[0].w == 93 && controls.elements[0].h == 35,
           "control size scales to the screen");
     check(controls.elements[0].name == "PM_Ship", "the control name is kept");
+    check(srhd::ui::hit_test(controls, 480, 272) == 0,
+          "a point inside a control hits it");
+    check(srhd::ui::hit_test(controls, 900, 500) == -1,
+          "a point outside every control misses");
   }
 }
 

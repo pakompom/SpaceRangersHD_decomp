@@ -2194,16 +2194,33 @@ int main() {
     }
     std::size_t ui_screen = 0;
     int ui_selected = 0;
-    const auto render_screen = [&](std::size_t index, int selected) {
+    const auto render_screen = [&](std::size_t index, int selected, int cx,
+                                   int cy, int hover) {
       srhd::slice::Image frame = screen_bases[index];
       srhd::ui::draw_screen(frame, screens[index], selected, 16, 84);
+      if (hover >= 0 && main_layout.has_value() &&
+          static_cast<std::size_t>(hover) < main_layout->elements.size()) {
+        const srhd::ui::LayoutElement& element =
+            main_layout->elements[static_cast<std::size_t>(hover)];
+        srhd::ui::fill_rect(frame, element.x + element.w / 2 - 3,
+                            element.y + element.h / 2 - 3, 6, 6,
+                            srhd::ui::Color{255, 220, 80, 255});
+      }
+      srhd::ui::fill_rect(frame, cx - 2, cy - 2, 4, 4,
+                          srhd::ui::Color{255, 255, 255, 255});
       const srhd::slice::TextureHandle handle = renderer.upload(frame);
       if (handle == srhd::slice::kInvalidTexture) {
         throw std::runtime_error("texture upload failed");
       }
       return handle;
     };
-    srhd::slice::TextureHandle ui_texture = render_screen(0, 0);
+    int cursor_x = 480;
+    int cursor_y = 272;
+    int hovered = main_layout.has_value()
+                      ? srhd::ui::hit_test(*main_layout, cursor_x, cursor_y)
+                      : -1;
+    srhd::slice::TextureHandle ui_texture =
+        render_screen(0, 0, cursor_x, cursor_y, hovered);
     const unsigned int inventory_count =
         static_cast<unsigned int>(screens[0].rows.size());
     const unsigned int shop_count =
@@ -2334,8 +2351,27 @@ int main() {
         }
       }
       cross_was_down = cross_down;
+      const int analog_x = static_cast<int>(pad.rx) - 128;
+      const int analog_y = static_cast<int>(pad.ry) - 128;
+      if (analog_x > 24 || analog_x < -24) {
+        cursor_x += analog_x > 0 ? 4 : -4;
+      }
+      if (analog_y > 24 || analog_y < -24) {
+        cursor_y += analog_y > 0 ? 4 : -4;
+      }
+      cursor_x = cursor_x < 0 ? 0 : (cursor_x > 959 ? 959 : cursor_x);
+      cursor_y = cursor_y < 0 ? 0 : (cursor_y > 543 ? 543 : cursor_y);
+      const int new_hovered =
+          main_layout.has_value()
+              ? srhd::ui::hit_test(*main_layout, cursor_x, cursor_y)
+              : -1;
+      if (new_hovered != hovered) {
+        hovered = new_hovered;
+        ui_changed = true;
+      }
       if (ui_changed) {
-        ui_texture = render_screen(ui_screen, ui_selected);
+        ui_texture =
+            render_screen(ui_screen, ui_selected, cursor_x, cursor_y, hovered);
       }
       renderer.begin_frame();
       renderer.draw(ui_texture, 0.0f, 0.0f, 960.0f, 544.0f);

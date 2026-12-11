@@ -132,6 +132,20 @@ Layout load_control_layout(const resources::ConfigTree& tree,
   return layout;
 }
 
+int hit_test(const Layout& layout, int x, int y) {
+  for (std::size_t i = layout.elements.size(); i > 0; --i) {
+    const LayoutElement& element = layout.elements[i - 1];
+    if (element.label || element.w <= 0 || element.h <= 0) {
+      continue;
+    }
+    if (x >= element.x && x < element.x + element.w && y >= element.y &&
+        y < element.y + element.h) {
+      return static_cast<int>(i - 1);
+    }
+  }
+  return -1;
+}
+
 void draw_layout(slice::Image& frame, const Layout& layout) {
   for (const LayoutElement& element : layout.elements) {
     if (element.label) {

@@ -45,4 +45,7 @@ Layout load_control_layout(const resources::ConfigTree& tree,
 // Draws panels (fill_rect) and labels (draw_text) in order.
 void draw_layout(slice::Image& frame, const Layout& layout);
 
+// The topmost element containing the point, or -1.
+int hit_test(const Layout& layout, int x, int y);
+
 } // namespace srhd::ui
