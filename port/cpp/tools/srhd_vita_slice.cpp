@@ -10,6 +10,7 @@
 #include "srhd/game/arcade/camera.hpp"
 #include "srhd/game/arcade/gai.hpp"
 #include "srhd/game/arcade/journey.hpp"
+#include "srhd/game/arcade/session.hpp"
 #include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/nav.hpp"
 #include "srhd/game/arcade/transition.hpp"
@@ -2676,6 +2677,12 @@ int main() {
         log_printf("arcade phase: %d exit %d",
                    static_cast<int>(loop_world.phase()),
                    static_cast<int>(loop_world.exit_reason()));
+        {
+          srhd::game::arcade::ArcadeSession session(loop_world);
+          session.tick();
+          log_printf("arcade session: phase %d",
+                     static_cast<int>(session.phase()));
+        }
         const int ai_maneuver =
             loop_world.ships().size() > 1
                 ? static_cast<int>(loop_world.ships()[1].maneuver)

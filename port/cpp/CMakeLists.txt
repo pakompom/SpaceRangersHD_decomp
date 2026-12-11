@@ -254,6 +254,7 @@ add_library(srhd_game_arcade STATIC
   src/game/arcade/gai.cpp
   src/game/arcade/gai_decode.cpp
   src/game/arcade/journey.cpp
+  src/game/arcade/session.cpp
   src/game/arcade/transition.cpp
   src/game/arcade/nav.cpp
   src/game/arcade/collision.cpp
@@ -445,6 +446,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(arcade_journey_tests PRIVATE srhd_game_arcade)
   target_compile_options(arcade_journey_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME arcade_journey_tests COMMAND arcade_journey_tests)
+
+  add_executable(arcade_session_tests tests/game/arcade/session_tests.cpp)
+  target_link_libraries(arcade_session_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_session_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_session_tests COMMAND arcade_session_tests)
 
   add_executable(arcade_transition_state_tests
     tests/game/arcade/transition_state_tests.cpp)

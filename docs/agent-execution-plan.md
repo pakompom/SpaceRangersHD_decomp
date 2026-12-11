@@ -500,7 +500,9 @@ UI U18 (действие на карте) —
 аркада A9b16 (blit) —
 [`docs/a9b16-blit-status.md`](a9b16-blit-status.md),
 аркада A9b17 (GAI origin) —
-[`docs/a9b17-gai-origin-status.md`](a9b17-gai-origin-status.md):
+[`docs/a9b17-gai-origin-status.md`](a9b17-gai-origin-status.md),
+аркада A9b18 (session) —
+[`docs/a9b18-session-status.md`](a9b18-session-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
