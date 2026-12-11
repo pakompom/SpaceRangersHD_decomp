@@ -306,7 +306,7 @@ EXPECTED_TAIL = [
     "arcade shield bars: 1",
     "arcade ship sprites demo: drawn 1 frame 17",
     "arcade ship cache: hits 1 misses 6 evict 0",
-    "arcade hud text: HP 200  HOSTILES 3",
+    "arcade hud: hp 200/200 hostiles 3 state ACTIVE",
     "arcade weapon hud: 100%",
     "arcade offscreen: 3",
     "arcade markers: ships 4 visible 1",

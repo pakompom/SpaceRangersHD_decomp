@@ -600,7 +600,9 @@ UI U18 (действие на карте) —
 аркада A9b66 (HUD оружия) —
 [`docs/a9b66-weapon-hud-status.md`](a9b66-weapon-hud-status.md),
 аркада A9b67 (живой HUD-текст) —
-[`docs/a9b67-hud-text-status.md`](a9b67-hud-text-status.md):
+[`docs/a9b67-hud-text-status.md`](a9b67-hud-text-status.md),
+аркада A9b68 (HUD по §3.2) —
+[`docs/a9b68-hud-design-status.md`](a9b68-hud-design-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

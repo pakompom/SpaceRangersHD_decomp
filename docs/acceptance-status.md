@@ -183,6 +183,7 @@
 | A9b65 (аркада: патроны вне боя) | выполнено | `docs/a9b65-ammo-out-of-combat-status.md`, `weapon_recharge_tests`, Vita3K-прогон |
 | A9b66 (аркада: HUD оружия) | выполнено | `docs/a9b66-weapon-hud-status.md`, `weapon_charge_tests`, Vita3K-прогон |
 | A9b67 (аркада: живой HUD-текст) | выполнено | `docs/a9b67-hud-text-status.md`, `weapon_charge_tests`, Vita3K-прогон |
+| A9b68 (аркада: HUD по §3.2) | выполнено | `docs/a9b68-hud-design-status.md`, `ai_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

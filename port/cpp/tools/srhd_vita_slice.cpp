@@ -3110,12 +3110,40 @@ int main() {
             loop_world.ships().begin(), loop_world.ships().end(),
             [](const auto& ship) { return ship.is_player; });
         if (player != loop_world.ships().end()) {
-          const std::string status =
-              "HP " + std::to_string(std::lround(player->health)) +
-              "  HOSTILES " + std::to_string(loop_world.hostiles_alive(player->team));
-          srhd::ui::draw_text(screen_bases[2], status, 16, 300, 1,
+          // A9b68: HUD text per the A9 design (HP x/max, HOSTILES, objective).
+          const int hostiles = loop_world.hostiles_alive(player->team);
+          const std::string hp_line =
+              "HP " + std::to_string(std::lround(player->health)) + "/" +
+              std::to_string(std::lround(player->max_health));
+          const std::string hostiles_line = "HOSTILES " + std::to_string(hostiles);
+          const char* state_line = "ACTIVE";
+          srhd::ui::Color state_color{80, 200, 90, 255};
+          switch (loop_world.objective()) {
+            case srhd::game::arcade::ObjectiveKind::kVictory:
+              state_line = "VICTORY";
+              state_color = srhd::ui::Color{220, 200, 60, 255};
+              break;
+            case srhd::game::arcade::ObjectiveKind::kReachedExit:
+              state_line = "EXIT REACHED";
+              state_color = srhd::ui::Color{80, 140, 230, 255};
+              break;
+            case srhd::game::arcade::ObjectiveKind::kDefeat:
+              state_line = "DEFEAT";
+              state_color = srhd::ui::Color{220, 70, 60, 255};
+              break;
+            case srhd::game::arcade::ObjectiveKind::kActive:
+              break;
+          }
+          srhd::ui::draw_text(screen_bases[2], hp_line, 12, 12, 1,
                               srhd::ui::Color{255, 255, 255, 255});
-          log_printf("arcade hud text: %s", status.c_str());
+          srhd::ui::draw_text(screen_bases[2], hostiles_line, 12, 24, 1,
+                              srhd::ui::Color{230, 90, 80, 255});
+          srhd::ui::draw_text(screen_bases[2], state_line, 12, 36, 1,
+                              state_color);
+          log_printf("arcade hud: hp %d/%d hostiles %d state %s",
+                     static_cast<int>(std::lround(player->health)),
+                     static_cast<int>(std::lround(player->max_health)),
+                     hostiles, state_line);
           if (!player->weapons.empty()) {
             const auto& weapon = player->weapons.front();
             const double charge = srhd::game::arcade::weapon_charge(
