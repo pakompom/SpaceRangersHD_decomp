@@ -34,6 +34,35 @@
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
+#include <psp2/io/fcntl.h>
+#include <psp2/io/stat.h>
+namespace {
+std::vector<std::uint8_t> read_loose_file(const std::string& path) {
+  const SceUID fd = sceIoOpen(path.c_str(), SCE_O_RDONLY, 0);
+  if (fd < 0) {
+    return {};
+  }
+  const SceOff size = sceIoLseek(fd, 0, SCE_SEEK_END);
+  sceIoLseek(fd, 0, SCE_SEEK_SET);
+  std::vector<std::uint8_t> data;
+  if (size > 0) {
+    data.resize(static_cast<std::size_t>(size));
+    int total = 0;
+    while (total < static_cast<int>(size)) {
+      const int read = sceIoRead(fd, data.data() + total,
+                                 static_cast<unsigned int>(size - total));
+      if (read <= 0) {
+        break;
+      }
+      total += read;
+    }
+    data.resize(static_cast<std::size_t>(total));
+  }
+  sceIoClose(fd);
+  return data;
+}
+} // namespace
+
 #include <iterator>
 #include <cstdlib>
 #include <exception>
@@ -2308,7 +2337,12 @@ int main() {
             continue;
           }
           try {
-            const auto bytes = art_package.read_file(path);
+            std::vector<std::uint8_t> bytes;
+            try {
+              bytes = art_package.read_file(path);
+            } catch (const std::exception&) {
+              bytes = read_loose_file(data_root + "/" + path);
+            }
             if (bytes.empty()) {
               continue;
             }

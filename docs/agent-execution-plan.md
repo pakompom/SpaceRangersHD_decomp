@@ -442,7 +442,9 @@ UI U13 (клики по кнопкам) —
 UI U14 (GI-арт из пакета) —
 [`docs/u14-gi-art-status.md`](u14-gi-art-status.md),
 UI U15 (арт HUD-кнопок) —
-[`docs/u15-button-art-status.md`](u15-button-art-status.md):
+[`docs/u15-button-art-status.md`](u15-button-art-status.md),
+UI U16 (арт оставшихся кнопок) —
+[`docs/u16-remaining-buttons-status.md`](u16-remaining-buttons-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

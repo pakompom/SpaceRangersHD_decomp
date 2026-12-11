@@ -8,15 +8,17 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 161 036 B | `b9382c8f5951ec8cd29edab216786e7aab69f29101da57f0c4f7c7303c2d9be3` |
-| `.local/vita-test/srhd-vita-test-data.zip` | 209 022 114 B | `c7292b58febaa60e3a2464eee195b09d1dd0e07ef3faf08b48677d974b0f8888` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 161 686 B | `d454fef5760e46de594987eb126fb96674c411574c073f96e70bbed2bf02f08d` |
+| `.local/vita-test/srhd-vita-test-data.zip` | 214 241 496 B | `f381c8f53b3c6a85557897a040f1086767e5805d5fff8987bbd3ec7ddaed3a4a` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
 Внутри ZIP: `DATA/mainmenu.pkg` (SHA-256 исходника
 `b1eef6673e617a44303eb0b7aabad4d8e7b7573beb95ca5efaa69dfb8fb2fee0`),
 `DATA/scripts.pkg`, `CFG/Eng/Lang.dat` (867 016 B, SHA-256
 `bf870591e96e0f57451b4bac829c43d866972ba093fddd9045ad131b1a99c435`),
-`CFG/Main.dat`, `CFG/CacheData.dat`, `DATA/english.pkg` и `README.txt`. Больше ничего.
+`CFG/Main.dat`, `CFG/CacheData.dat`, `DATA/english.pkg`, извлечённое
+подмножество `DATA/FormLoadRobot|FormLoadAB|FormMods|FormLoadQuest/*.gi` (из
+`forms.pkg`) и `README.txt`. Больше ничего.
 
 Состав VPK (проверено `unzip -l`): `sce_sys/param.sfo`, `eboot.bin`,
 `shaders/srhd_{sprite_v,texture_f,clear_v,clear_f}.gxp`. **Никаких exe/ассетов
@@ -221,6 +223,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез U14: реальный GI-арт из `mainmenu.pkg` (`ui art: 700 x 700`).
 - Срез U15: реальный арт HUD-кнопок (`FormMain2/3`) из `english.pkg` —
   `ui button art: 7`.
+- Срез U16: арт оставшихся кнопок из `forms.pkg` — `ui button art: 10`.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

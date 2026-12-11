@@ -309,6 +309,10 @@ if(NOT VITA)
   target_link_libraries(srhd_slice_host PRIVATE srhd_assets)
   target_compile_options(srhd_slice_host PRIVATE -Wall -Wextra -Wpedantic)
 
+  add_executable(srhd_pkg_extract tools/srhd_pkg_extract.cpp)
+  target_link_libraries(srhd_pkg_extract PRIVATE srhd_assets)
+  target_compile_options(srhd_pkg_extract PRIVATE -Wall -Wextra -Wpedantic)
+
   add_executable(srhd_script_symbols tools/srhd_script_symbols.cpp)
   target_link_libraries(srhd_script_symbols PRIVATE
     srhd_assets srhd_game_script_scr srhd_game_script_fun srhd_script)

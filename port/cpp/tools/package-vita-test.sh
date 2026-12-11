@@ -23,15 +23,24 @@ cmake --build "$build_dir" -j4
 mkdir -p "$out_dir"
 cp "$build_dir/srhd_vita_slice.vpk" "$out_dir/srhd_vita_slice.vpk"
 
+extract_dir="$out_dir/ui-extract"
+rm -rf "$extract_dir"
+if [ -n "${PKG_EXTRACT:-}" ] && [ -x "$PKG_EXTRACT" ]; then
+  for prefix in DATA/FormLoadRobot DATA/FormLoadAB DATA/FormMods DATA/FormLoadQuest; do
+    "$PKG_EXTRACT" "$SRHD_GOG_ROOT/DATA/forms.pkg" "$extract_dir" "$prefix"
+  done
+fi
 
-python3 - "$pkg" "$lang" "$main" "$cache" "$english" \
+
+python3 - "$pkg" "$lang" "$main" "$cache" "$english" "$extract_dir" \
          "$out_dir/srhd-vita-test-data.zip" <<'PY'
+import os
 import sys
 import zipfile
 
-source, lang, main, cache, english, target = (sys.argv[1], sys.argv[2],
-                                              sys.argv[3], sys.argv[4],
-                                              sys.argv[5], sys.argv[6])
+source, lang, main, cache, english, extract, target = (
+    sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5],
+    sys.argv[6], sys.argv[7])
 scripts = source.replace("mainmenu.pkg", "scripts.pkg")
 with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
     # Fixed timestamps keep the archive reproducible across GOG file mtimes.
@@ -45,6 +54,15 @@ with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
         info.compress_type = zipfile.ZIP_STORED
         with open(path, "rb") as handle:
             archive.writestr(info, handle.read())
+    if os.path.isdir(extract):
+        for root, _, files in os.walk(extract):
+            for name in files:
+                full = os.path.join(root, name)
+                rel = os.path.relpath(full, extract).replace(os.sep, "/")
+                info = zipfile.ZipInfo(rel, date_time=(2025, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_STORED
+                with open(full, "rb") as handle:
+                    archive.writestr(info, handle.read())
     readme = zipfile.ZipInfo("README.txt", date_time=(2025, 1, 1, 0, 0, 0))
     readme.compress_type = zipfile.ZIP_STORED
     archive.writestr(
