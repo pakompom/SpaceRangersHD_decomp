@@ -2787,6 +2787,11 @@ int main() {
               srhd::game::arcade::bearing_to(camera_state, screen_up_state);
           int demo_drawn = 0;
           int demo_frame = -1;
+          int demo_depth_rejected = 0;
+          std::vector<float> sprite_depth(
+              static_cast<std::size_t>(screen_bases[2].width) *
+                  screen_bases[2].height,
+              0.0f);
           if (arcade_ship_ok) {
             struct DemoSprite {
               double depth;
@@ -2844,14 +2849,17 @@ int main() {
                 srhd::game::arcade::sprite_draw_order(depths);
             for (const int index : order) {
               const DemoSprite& sprite = sprites[static_cast<std::size_t>(index)];
-              srhd::ui::blit_sprite_rotated(
-                  screen_bases[2], sprite.image, sprite.x, sprite.y,
-                  sprite.scale, sprite.rotation, 1.0);
+              demo_depth_rejected += srhd::ui::blit_sprite_rotated_depth(
+                  screen_bases[2], sprite.image, sprite_depth, sprite.x,
+                  sprite.y, sprite.scale, sprite.rotation,
+                  1.0 / sprite.depth, 1.0);
               ++demo_drawn;
             }
             log_printf("arcade sprite order: %d first %d",
                        static_cast<int>(order.size()),
                        order.empty() ? -1 : order.front());
+            log_printf("arcade sprite depth: rejected %d",
+                       demo_depth_rejected);
           }
           log_printf("arcade ship sprites demo: drawn %d frame %d", demo_drawn,
                      demo_frame);

@@ -3,6 +3,8 @@
 #include "srhd/slice_contract.hpp"
 #include "srhd/ui/overlay/overlay.hpp"
 
+#include <vector>
+
 namespace srhd::ui {
 
 // Scales `source` into a 960x544 BGRA8888 screen, letterboxed with black bars,
@@ -27,5 +29,13 @@ void blit_sprite(slice::Image& destination, const slice::Image& source, int x,
 void blit_sprite_rotated(slice::Image& destination, const slice::Image& source,
                          int center_x, int center_y, double scale,
                          double angle_degrees, double alpha = 1.0);
+
+// As above but rejects pixels whose inverse depth is not greater than the
+// map depth buffer (larger inv depth is nearer); returns rejected pixels.
+int blit_sprite_rotated_depth(slice::Image& destination,
+                              const slice::Image& source,
+                              std::vector<float>& depth, int center_x,
+                              int center_y, double scale, double angle_degrees,
+                              double inverse_depth, double alpha = 1.0);
 
 } // namespace srhd::ui
