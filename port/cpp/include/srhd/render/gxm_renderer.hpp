@@ -26,6 +26,7 @@ class GxmRenderer final : public slice::Renderer {
   GxmRenderer& operator=(const GxmRenderer&) = delete;
 
   slice::TextureHandle upload(const slice::Image& image) override;
+  bool update(slice::TextureHandle texture, const slice::Image& image) override;
   void begin_frame() override;
   void draw(slice::TextureHandle texture, float x, float y, float width,
             float height) override;

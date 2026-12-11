@@ -2759,17 +2759,28 @@ int main() {
           map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
           map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
           struct CacheSink : srhd::game::arcade::MapTextureSink {
+            explicit CacheSink(srhd::render::GxmRenderer& renderer)
+                : renderer(renderer) {}
+            srhd::render::GxmRenderer& renderer;
+            srhd::slice::TextureHandle handle = srhd::slice::kInvalidTexture;
             int uploads = 0;
             int updates = 0;
-            bool upload_texture(const srhd::slice::Image&) override {
+            bool upload_texture(const srhd::slice::Image& image) override {
+              handle = renderer.upload(image);
+              if (handle == srhd::slice::kInvalidTexture) {
+                return false;
+              }
               ++uploads;
               return true;
             }
-            bool update_texture(const srhd::slice::Image&) override {
+            bool update_texture(const srhd::slice::Image& image) override {
+              if (!renderer.update(handle, image)) {
+                return false;
+              }
               ++updates;
               return true;
             }
-          } cache_sink;
+          } cache_sink(renderer);
           map_cache.publish(cache_sink);
           map_cache.publish(cache_sink);
           const auto& cache_stats = map_cache.stats();

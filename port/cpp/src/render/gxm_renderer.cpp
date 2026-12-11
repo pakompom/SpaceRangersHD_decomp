@@ -139,6 +139,10 @@ struct GxmRenderer::Impl {
 
   struct Texture {
     SceGxmTexture descriptor{};
+    void* data = nullptr;
+    std::size_t stride = 0;
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
   };
 
   struct GpuTiming {
@@ -701,8 +705,45 @@ struct GxmRenderer::Impl {
     if (handle == slice::kInvalidTexture) {
       fail("upload", "texture handle exhausted");
     }
-    textures.emplace(handle, Texture{descriptor});
+    Texture record;
+    record.descriptor = descriptor;
+    record.data = block.base;
+    record.stride = gpu_stride;
+    record.width = image.width;
+    record.height = image.height;
+    textures.emplace(handle, record);
     return handle;
+  }
+
+  bool update(slice::TextureHandle handle, const slice::Image& image) {
+    if (!initialized) {
+      return false;
+    }
+    const auto found = textures.find(handle);
+    if (handle == slice::kInvalidTexture || found == textures.end()) {
+      return false;
+    }
+    Texture& texture = found->second;
+    if (image.format != slice::PixelFormat::kBgra8888 ||
+        image.width != texture.width || image.height != texture.height) {
+      return false;
+    }
+    const std::size_t source_stride =
+        static_cast<std::size_t>(image.width) * 4;
+    if (image.stride_bytes != source_stride ||
+        image.pixels.size() != source_stride * image.height) {
+      return false;
+    }
+    // The GPU may still read the old contents from any in-flight buffer.
+    sceGxmFinish(context);
+    std::uint8_t* destination = static_cast<std::uint8_t*>(texture.data);
+    for (std::uint32_t y = 0; y < image.height; ++y) {
+      std::uint8_t* row = destination + static_cast<std::size_t>(y) * texture.stride;
+      std::memcpy(row, image.pixels.data() + static_cast<std::size_t>(y) * source_stride,
+                  source_stride);
+      std::memset(row + source_stride, 0, texture.stride - source_stride);
+    }
+    return true;
   }
 
   void begin_frame() {
@@ -856,6 +897,11 @@ GxmRenderer::~GxmRenderer() {
 
 slice::TextureHandle GxmRenderer::upload(const slice::Image& image) {
   return impl_->upload(image);
+}
+
+bool GxmRenderer::update(slice::TextureHandle texture,
+                         const slice::Image& image) {
+  return impl_->update(texture, image);
 }
 
 void GxmRenderer::begin_frame() { impl_->begin_frame(); }

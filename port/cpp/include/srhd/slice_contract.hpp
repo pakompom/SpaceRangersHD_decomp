@@ -30,6 +30,11 @@ class Renderer {
  public:
   virtual ~Renderer() = default;
   virtual TextureHandle upload(const Image& image) = 0;
+  // Replaces the pixels of an existing texture.  Returns false when the
+  // renderer or texture cannot take an in-place update.
+  virtual bool update(TextureHandle /*texture*/, const Image& /*image*/) {
+    return false;
+  }
   virtual void begin_frame() = 0;
   virtual void draw(TextureHandle texture, float x, float y, float width,
                     float height) = 0;
