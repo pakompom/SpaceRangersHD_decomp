@@ -285,6 +285,7 @@ EXPECTED_TAIL = [
     "arcade map: version 1 points 13097 lines 4844 zones 118 links 80 polys 10441",
     "arcade render: lines 2705 polys 5843",
     "arcade world: tick 10 lon 215 polar 78 speed 2 hp 200 shots 1",
+    "arcade loop: ships 4 hostiles 3 objective 0 hp 200",
     "entering frame loop",
     "exited cleanly",
 ]

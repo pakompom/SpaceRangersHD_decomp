@@ -2554,6 +2554,21 @@ int main() {
                        ticked.velocity_y * ticked.velocity_y))),
                    static_cast<int>(std::lround(ticked.health)),
                    static_cast<unsigned int>(world.projectiles().size()));
+
+        // A9a: spawn player + three AI and run a short playable loop.
+        srhd::game::arcade::World loop_world(world_config);
+        loop_world.spawn_demo(arcade_map.zones, 42u);
+        for (int i = 0; i < 100; ++i) {
+          loop_world.step();
+        }
+        log_printf("arcade loop: ships %u hostiles %d objective %d hp %d",
+                   static_cast<unsigned int>(loop_world.ships().size()),
+                   loop_world.hostiles_alive(0),
+                   static_cast<int>(loop_world.objective()),
+                   static_cast<int>(std::lround(
+                       loop_world.ships().empty()
+                           ? 0.0
+                           : loop_world.ships()[0].health)));
       } else {
         log_printf("arcade map: parse failed");
       }

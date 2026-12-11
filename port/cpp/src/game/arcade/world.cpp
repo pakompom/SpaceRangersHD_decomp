@@ -208,6 +208,132 @@ bool World::fire(int ship_index) {
   return true;
 }
 
+void World::spawn_demo(const std::vector<ArcadeZone>& zones,
+                       unsigned int seed) {
+  rng_state_ = seed == 0 ? 1u : seed;
+  const auto random = [this]() {
+    rng_state_ ^= rng_state_ << 13;
+    rng_state_ ^= rng_state_ >> 17;
+    rng_state_ ^= rng_state_ << 5;
+    return rng_state_;
+  };
+  const auto make_weapon = []() {
+    Weapon weapon;
+    weapon.ammo = 800;
+    weapon.last_fire_tick = -weapon.fire_interval_ticks;
+    weapon.damage = 12;
+    weapon.projectile_speed = 12.0;
+    weapon.lifetime_ticks = 30;
+    return weapon;
+  };
+  const ArcadeZone* player_zone = nullptr;
+  for (const ArcadeZone& zone : zones) {
+    if (zone.kind == 1) { player_zone = &zone; break; }
+  }
+  if (player_zone == nullptr && !zones.empty()) {
+    player_zone = &zones.front();
+  }
+  Ship player;
+  player.is_player = true;
+  player.team = 0;
+  player.turn_speed = 3.3;
+  player.max_speed = 11.0;
+  player.weapons.push_back(make_weapon());
+  if (player_zone != nullptr) {
+    player.state.longitude = player_zone->longitude;
+    player.state.polar = player_zone->polar_angle;
+  }
+  ships_.push_back(player);
+
+  std::size_t next_zone = 0;
+  for (int index = 0; index < 3; ++index) {
+    Ship enemy;
+    enemy.team = 1;
+    enemy.ai_enabled = true;
+    enemy.turn_speed = 2.5;
+    enemy.max_speed = 7.0;
+    enemy.weapons.push_back(make_weapon());
+    if (!zones.empty()) {
+      for (std::size_t tries = 0; tries < zones.size(); ++tries) {
+        const ArcadeZone& zone =
+            zones[(next_zone + tries) % zones.size()];
+        if (zone.kind == 0) {
+          enemy.state.longitude = zone.longitude;
+          enemy.state.polar = zone.polar_angle;
+          next_zone = (next_zone + tries + 1) % zones.size();
+          break;
+        }
+      }
+    }
+    if (enemy.state.longitude == 0.0 && enemy.state.polar == 90.0) {
+      enemy.state.longitude = static_cast<double>((random() % 360));
+      enemy.state.polar = 45.0 + static_cast<double>(random() % 90);
+    }
+    ships_.push_back(enemy);
+  }
+}
+
+int World::hostiles_alive(int team) const {
+  int count = 0;
+  for (const Ship& ship : ships_) {
+    if (ship.alive && ship.team != team) {
+      ++count;
+    }
+  }
+  return count;
+}
+
+ObjectiveKind World::objective() const {
+  bool player_alive = false;
+  for (const Ship& ship : ships_) {
+    if (ship.is_player && ship.alive && ship.health > 0.0) {
+      player_alive = true;
+    }
+  }
+  if (!player_alive) {
+    return ObjectiveKind::kDefeat;
+  }
+  if (hostiles_alive(0) == 0) {
+    return ObjectiveKind::kVictory;
+  }
+  return ObjectiveKind::kActive;
+}
+
+void World::update_ai() {
+  for (std::size_t index = 0; index < ships_.size(); ++index) {
+    Ship& ship = ships_[index];
+    if (!ship.ai_enabled || !ship.alive) {
+      continue;
+    }
+    const Ship* target = nullptr;
+    double nearest = 1e30;
+    for (const Ship& other : ships_) {
+      if (!other.alive || other.team == ship.team || other.health <= 0.0) {
+        continue;
+      }
+      const double distance =
+          spherical_distance(ship.state, other.state, config_.sphere_radius);
+      if (distance < nearest) {
+        nearest = distance;
+        target = &other;
+      }
+    }
+    if (target == nullptr) {
+      continue;
+    }
+    const double delta = heading_difference(
+        ship.state.bearing, bearing_to(ship.state, target->state));
+    ship.turn_input = delta >= 0.0 ? 100.0 : -100.0;
+    const double directed = std::fabs(delta);
+    ship.thrust = directed < 45.0
+                      ? remap_clamped(directed, 0.0, 45.0, 2.5, 0.5)
+                      : 0.5;
+    if (directed < 5.0) {
+      fire(static_cast<int>(index));
+    }
+  }
+}
+
 void World::advance_projectiles() {
   for (Projectile& projectile : projectiles_) {
     if (!projectile.active) {
@@ -246,6 +372,9 @@ void World::resolve_projectile_hits() {
           projectile.state, target.state, config_.sphere_radius);
       if (distance <= target.collision_radius + 3.0) {
         target.health = std::max(0.0, target.health - projectile.damage);
+        if (target.health <= 0.0) {
+          target.alive = false;
+        }
         projectile.active = false;
         break;
       }
@@ -259,6 +388,7 @@ void World::resolve_projectile_hits() {
 
 void World::step() {
   ++tick_;
+  update_ai();
   for (Ship& ship : ships_) {
     update_state(ship);
   }

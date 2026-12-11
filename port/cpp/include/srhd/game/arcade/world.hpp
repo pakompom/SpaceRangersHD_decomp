@@ -25,6 +25,8 @@ struct Weapon {
   int lifetime_ticks = 30;
 };
 
+enum class ObjectiveKind { kActive, kVictory, kDefeat };
+
 struct Projectile {
   SphericalState state;
   double velocity_x = 0.0;
@@ -57,6 +59,9 @@ struct Ship {
   bool zone_damage_enabled = false;
   bool wall_collision_enabled = false;
   bool is_player = false;
+  int team = 0;
+  bool alive = true;
+  bool ai_enabled = false;
   std::vector<Weapon> weapons;
   int primary_weapon = 0;
 };
@@ -75,6 +80,11 @@ class World {
 
   // Fires the ship's primary weapon if it is ready; returns true on a shot.
   bool fire(int ship_index);
+
+  // A9a: deterministic demo spawn (player + three AI) and simple AI/objective.
+  void spawn_demo(const std::vector<ArcadeZone>& zones, unsigned int seed);
+  int hostiles_alive(int team) const;
+  ObjectiveKind objective() const;
   void set_stop_map(std::vector<ArcadePoint> points, std::vector<ArcadeLine> lines) {
     stop_points_ = std::move(points);
     stop_lines_ = std::move(lines);
@@ -87,6 +97,7 @@ class World {
  private:
   void update_state(Ship& ship);
   void advance(Ship& ship);
+  void update_ai();
   void advance_projectiles();
   void resolve_projectile_hits();
 
@@ -96,6 +107,7 @@ class World {
   std::vector<ArcadePoint> stop_points_;
   std::vector<ArcadeLine> stop_lines_;
   std::vector<Projectile> projectiles_;
+  unsigned int rng_state_ = 1;
   int tick_ = 0;
 };
 
