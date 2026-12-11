@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 161 686 B | `d454fef5760e46de594987eb126fb96674c411574c073f96e70bbed2bf02f08d` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 162 511 B | `aefda8462271baa036799b83e7713ca22877f21be12135f235dc4d21f53beb91` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 214 241 496 B | `f381c8f53b3c6a85557897a040f1086767e5805d5fff8987bbd3ec7ddaed3a4a` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -224,6 +224,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез U15: реальный арт HUD-кнопок (`FormMain2/3`) из `english.pkg` —
   `ui button art: 7`.
 - Срез U16: арт оставшихся кнопок из `forms.pkg` — `ui button art: 10`.
+- Срез U17: все 11 кнопок MainForm с реальным артом (`ui button art: 11`).
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

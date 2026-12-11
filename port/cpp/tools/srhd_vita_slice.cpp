@@ -2344,6 +2344,20 @@ int main() {
               bytes = read_loose_file(data_root + "/" + path);
             }
             if (bytes.empty()) {
+              // Some Bm names omit the "2" prefix of the file (e.g.
+              // Bm.FormMods.ModsN -> DATA/FormMods/2ModsN.gi).
+              const std::size_t slash = path.find_last_of('/');
+              if (slash != std::string::npos) {
+                std::string alternate = path;
+                alternate.insert(slash + 1, "2");
+                try {
+                  bytes = art_package.read_file(alternate);
+                } catch (const std::exception&) {
+                  bytes = read_loose_file(data_root + "/" + alternate);
+                }
+              }
+            }
+            if (bytes.empty()) {
               continue;
             }
             const auto button_image = srhd::assets::decode_gi(bytes);

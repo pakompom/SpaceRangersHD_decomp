@@ -105,6 +105,7 @@
 | U14 (GI-арт из пакета) | выполнено | `docs/u14-gi-art-status.md`, Vita3K-прогон |
 | U15 (арт HUD-кнопок) | выполнено | `docs/u15-button-art-status.md`, `layout_tests`, Vita3K-прогон |
 | U16 (арт оставшихся кнопок) | выполнено | `docs/u16-remaining-buttons-status.md`, Vita3K-прогон |
+| U17 (все 11 кнопок) | выполнено | `docs/u17-all-buttons-status.md`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
