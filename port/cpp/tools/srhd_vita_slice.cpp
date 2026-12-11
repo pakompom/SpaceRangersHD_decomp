@@ -2763,6 +2763,7 @@ int main() {
             srhd::game::arcade::MapRasterOptions raster_options;
             raster_options.radius = 1000.0;
             raster_options.include_polygons = true;
+            raster_options.include_polygon_outlines = true;
             srhd::game::arcade::rasterize_map(image, arcade_map, camera,
                                               raster_options, raster_stats);
           };
@@ -2773,6 +2774,9 @@ int main() {
           log_printf("arcade raster polys: %d culled %d pixels %d",
                      raster_stats.polygons, raster_stats.culled_polygons,
                      raster_stats.polygon_pixels);
+          log_printf("arcade raster outlines: %d pixels %d",
+                     raster_stats.polygon_outlines,
+                     raster_stats.outline_pixels);
           map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
           struct CacheSink : srhd::game::arcade::MapTextureSink {
             explicit CacheSink(srhd::render::GxmRenderer& renderer)

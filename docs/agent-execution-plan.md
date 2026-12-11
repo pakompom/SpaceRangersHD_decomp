@@ -526,7 +526,9 @@ UI U18 (действие на карте) —
 аркада A9b29 (полигоны) —
 [`docs/a9b29-polygon-status.md`](a9b29-polygon-status.md),
 аркада A9b30 (ship-ассеты) —
-[`docs/a9b30-ship-assets-status.md`](a9b30-ship-assets-status.md):
+[`docs/a9b30-ship-assets-status.md`](a9b30-ship-assets-status.md),
+аркада A9b31 (обводка) —
+[`docs/a9b31-polygon-outline-status.md`](a9b31-polygon-outline-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

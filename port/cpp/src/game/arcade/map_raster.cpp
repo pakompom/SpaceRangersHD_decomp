@@ -76,6 +76,32 @@ void fill_triangle(slice::Image& target, int ax, int ay, int bx, int by,
 }
 
 void line(slice::Image& target, int x0, int y0, int x1, int y1,
+          const Color& color, MapRasterStats& stats);
+
+Color darken(const Color& color, int numerator, int denominator) {
+  Color out;
+  out.b = static_cast<std::uint8_t>(color.b * numerator / denominator);
+  out.g = static_cast<std::uint8_t>(color.g * numerator / denominator);
+  out.r = static_cast<std::uint8_t>(color.r * numerator / denominator);
+  return out;
+}
+
+void outline_triangle(slice::Image& target, int ax, int ay, int bx, int by,
+                      int cx, int cy, const Color& color,
+                      MapRasterStats& stats) {
+  if (edge(ax, ay, bx, by, cx, cy) == 0) {
+    return;
+  }
+  const int before = stats.pixels;
+  line(target, ax, ay, bx, by, color, stats);
+  line(target, bx, by, cx, cy, color, stats);
+  line(target, cx, cy, ax, ay, color, stats);
+  stats.outline_pixels += stats.pixels - before;
+  stats.pixels = before;
+  ++stats.polygon_outlines;
+}
+
+void line(slice::Image& target, int x0, int y0, int x1, int y1,
           const Color& color, MapRasterStats& stats) {
   int dx = std::abs(x1 - x0);
   int dy = -std::abs(y1 - y0);
@@ -138,6 +164,10 @@ void rasterize_map(slice::Image& target, const ArcadeMap& map,
       const Color color = color_at(map, polygon.color_offsets[0]);
       fill_triangle(target, sx[0], sy[0], sx[1], sy[1], sx[2], sy[2], color,
                     stats);
+      if (options.include_polygon_outlines) {
+        outline_triangle(target, sx[0], sy[0], sx[1], sy[1], sx[2], sy[2],
+                         darken(color, 3, 5), stats);
+      }
       ++stats.polygons;
     }
   }

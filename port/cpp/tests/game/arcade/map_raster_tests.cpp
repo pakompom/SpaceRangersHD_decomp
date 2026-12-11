@@ -125,6 +125,50 @@ void fills_polygons() {
   check(stats.pixels == 0, "polygon pixels are counted separately");
 }
 
+void outlines_polygons() {
+  ArcadeMap map;
+  ArcadePoint a;
+  a.longitude = -20.0f;
+  a.polar_angle = 80.0f;
+  ArcadePoint b;
+  b.longitude = 20.0f;
+  b.polar_angle = 80.0f;
+  ArcadePoint c;
+  c.longitude = 0.0f;
+  c.polar_angle = 100.0f;
+  map.points = {a, b, c};
+  ArcadePolygon polygon;
+  polygon.points = {0, 1, 2};
+  polygon.color_offsets = {0, 0, 0};
+  map.polygons = {polygon};
+  map.color_buffer = {0, 0, 200, 255};
+
+  auto target = make_target(64);
+  MapRasterOptions options;
+  options.include_polygons = true;
+  options.include_polygon_outlines = false;
+  MapRasterStats stats;
+  rasterize_map(target, map, make_camera(64), options, stats);
+  check(stats.polygon_outlines == 0, "outlines are skipped without the flag");
+  check(stats.outline_pixels == 0, "no outline pixels without the flag");
+
+  target = make_target(64);
+  options.include_polygon_outlines = true;
+  rasterize_map(target, map, make_camera(64), options, stats);
+  check(stats.polygons == 1, "the filled triangle is still counted");
+  check(stats.polygon_outlines == 1, "the triangle is outlined");
+  check(stats.outline_pixels > 0, "outline pixels are counted");
+  check(stats.pixels == 0, "outline pixels are separate from lines");
+  bool darkened = false;
+  for (std::size_t i = 0; i + 3 < target.pixels.size(); i += 4) {
+    if (target.pixels[i] == 120 && target.pixels[i + 3] == 255) {
+      darkened = true;
+      break;
+    }
+  }
+  check(darkened, "outlines use a darkened colour");
+}
+
 void culls_polygons() {
   ArcadeMap map;
   ArcadePoint a;
@@ -178,6 +222,7 @@ int main() {
   culls_hidden_lines();
   skips_invisible_and_bad();
   fills_polygons();
+  outlines_polygons();
   culls_polygons();
   uses_colour_buffer();
   if (failures == 0) {
