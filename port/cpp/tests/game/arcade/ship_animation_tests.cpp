@@ -89,6 +89,17 @@ void faces_velocity() {
         "speeds below the threshold keep the bearing");
 }
 
+void sizes_hull_bars() {
+  check(health_bar_width(100.0, 100.0, 40) == 40, "full health fills the bar");
+  check(health_bar_width(50.0, 100.0, 40) == 20, "half health halves it");
+  check(health_bar_width(0.0, 100.0, 40) == 0, "zero health is empty");
+  check(health_bar_width(-5.0, 100.0, 40) == 0, "negative health is empty");
+  check(health_bar_width(150.0, 100.0, 40) == 40, "overheal is clamped");
+  check(health_bar_width(50.0, 0.0, 40) == 0, "a zero maximum is empty");
+  check(health_bar_width(50.0, 100.0, 0) == 0, "a zero width is empty");
+  check(health_bar_width(1.0, 3.0, 10) == 3, "fractions round to nearest");
+}
+
 void orders_sprites_by_depth() {
   const std::vector<int> order = sprite_draw_order({1.0, 3.0, 2.0});
   check(order.size() == 3 && order[0] == 1 && order[1] == 2 && order[2] == 0,
@@ -178,6 +189,7 @@ int main() {
   faces_velocity();
   rotates_into_the_camera_frame();
   orders_sprites_by_depth();
+  sizes_hull_bars();
   scales_by_depth();
   centres_sprites();
   builds_state_clips();

@@ -32,6 +32,21 @@ double ship_sprite_angle(double bearing, double velocity_x, double velocity_y,
   return wrap_heading(std::atan2(velocity_x, -velocity_y) * 180.0 / k_pi);
 }
 
+int health_bar_width(double health, double max_health, int width) {
+  if (width <= 0 || max_health <= 0.0 || health <= 0.0) {
+    return 0;
+  }
+  if (health >= max_health) {
+    return width;
+  }
+  const int scaled =
+      static_cast<int>(std::lround(health / max_health * width));
+  if (scaled < 0) {
+    return 0;
+  }
+  return scaled > width ? width : scaled;
+}
+
 std::vector<int> sprite_draw_order(const std::vector<double>& depths) {
   std::vector<int> order(depths.size());
   for (std::size_t i = 0; i < order.size(); ++i) {

@@ -37,6 +37,9 @@ struct SpritePlacement {
 double ship_sprite_angle(double bearing, double velocity_x, double velocity_y,
                          double min_speed = 0.05);
 
+// Width of a hull bar for `health` out of `max_health`, clamped to [0, width].
+int health_bar_width(double health, double max_health, int width);
+
 // Painter order for sprites: indices sorted by descending depth (far first),
 // stable for equal depths.
 std::vector<int> sprite_draw_order(const std::vector<double>& depths);

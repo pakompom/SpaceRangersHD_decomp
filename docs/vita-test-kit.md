@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 238 878 B | `9415e662a12c69d8c520274a6a91e9d2ba17037728f4259fb9f9c772160d4907` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 238 935 B | `ade226353d30721697cbec218aef44744be28202bbc09a2fcc8403e6b77684ce` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 246356675 B | см. `SHA256SUMS` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -295,6 +295,7 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
 - Срез A9b52 аркады: третий HSAI (`x2`, ruins).
 - Срез A9b53 аркады: depth-тест спрайтов (`rejected 0`).
 - Срез A9b54 аркады: спрайты против depth-буфера карты.
+- Срез A9b55 аркады: полоски здоровья (`hull bars 1`).
 - Emulator-only ориентир: frame p50/p95 ≈ 16 668/16 780 мкс, load ≈ 110 мс,
   холодный decode ≈ 4.7 мс. На физической Vita значения будут другими — это
   baseline, а не норма.

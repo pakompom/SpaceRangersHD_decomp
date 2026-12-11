@@ -296,6 +296,7 @@ EXPECTED_TAIL = [
     "arcade loop: ships 4 hostiles 3 objective 0 hp 200",
     "arcade sprite order: 1 first 0",
     "arcade sprite depth: tests 2392 rejected 0",
+    "arcade hull bars: 1",
     "arcade ship sprites demo: drawn 1 frame 17",
     "arcade ship cache: hits 1 misses 6 evict 0",
     "arcade offscreen: 3",

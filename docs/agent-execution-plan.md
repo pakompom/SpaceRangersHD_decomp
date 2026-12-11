@@ -574,7 +574,9 @@ UI U18 (действие на карте) —
 аркада A9b53 (depth спрайтов) —
 [`docs/a9b53-sprite-depth-status.md`](a9b53-sprite-depth-status.md),
 аркада A9b54 (depth карты) —
-[`docs/a9b54-map-depth-sprites-status.md`](a9b54-map-depth-sprites-status.md):
+[`docs/a9b54-map-depth-sprites-status.md`](a9b54-map-depth-sprites-status.md),
+аркада A9b55 (hull bars) —
+[`docs/a9b55-hull-bars-status.md`](a9b55-hull-bars-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

@@ -2819,6 +2819,8 @@ int main() {
               int y;
               double scale;
               double rotation;
+              double health;
+              double max_health;
             };
             std::vector<DemoSprite> sprites;
             for (const auto& ship : loop_world.ships()) {
@@ -2857,6 +2859,8 @@ int main() {
                   ship.state.bearing, ship.velocity_x, ship.velocity_y);
               sprite.rotation =
                   srhd::game::arcade::relative_sprite_angle(travel, screen_up);
+              sprite.health = ship.health;
+              sprite.max_health = ship.max_health;
               sprites.push_back(sprite);
             }
             std::vector<double> depths;
@@ -2879,6 +2883,25 @@ int main() {
                        order.empty() ? -1 : order.front());
             log_printf("arcade sprite depth: tests %d rejected %d",
                        demo_depth_tested, demo_depth_rejected);
+            int hull_bars = 0;
+            for (const auto& sprite : sprites) {
+              const int bar_width = srhd::game::arcade::health_bar_width(
+                  sprite.health, sprite.max_health, 32);
+              const int bar_x = sprite.x - 16;
+              const int bar_y = sprite.y - 12;
+              srhd::ui::fill_rect(screen_bases[2], bar_x, bar_y, 32, 3,
+                                  srhd::ui::Color{40, 40, 40, 255});
+              if (bar_width > 0) {
+                const srhd::ui::Color color =
+                    sprite.health >= sprite.max_health * 0.5
+                        ? srhd::ui::Color{80, 220, 80, 255}
+                        : srhd::ui::Color{230, 80, 60, 255};
+                srhd::ui::fill_rect(screen_bases[2], bar_x, bar_y, bar_width,
+                                    3, color);
+              }
+              ++hull_bars;
+            }
+            log_printf("arcade hull bars: %d", hull_bars);
           }
           log_printf("arcade ship sprites demo: drawn %d frame %d", demo_drawn,
                      demo_frame);
