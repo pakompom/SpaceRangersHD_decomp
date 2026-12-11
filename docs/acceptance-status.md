@@ -171,6 +171,7 @@
 | A9b53 (аркада: depth спрайтов) | выполнено | `docs/a9b53-sprite-depth-status.md`, `font_tests`, Vita3K-прогон |
 | A9b54 (аркада: depth карты) | выполнено | `docs/a9b54-map-depth-sprites-status.md`, `font_tests`, Vita3K-прогон |
 | A9b55 (аркада: hull bars) | выполнено | `docs/a9b55-hull-bars-status.md`, `ship_animation_tests`, Vita3K-прогон |
+| A9b56 (аркада: масштаб hull bars) | выполнено | `docs/a9b56-hull-bar-scale-status.md`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

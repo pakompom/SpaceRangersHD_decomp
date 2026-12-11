@@ -2884,12 +2884,22 @@ int main() {
             log_printf("arcade sprite depth: tests %d rejected %d",
                        demo_depth_tested, demo_depth_rejected);
             int hull_bars = 0;
+            int hull_bar_width = 0;
             for (const auto& sprite : sprites) {
+              const int base_width =
+                  std::max(8, static_cast<int>(std::lround(32.0 *
+                                                           sprite.scale)));
+              const int base_height =
+                  std::max(2, static_cast<int>(std::lround(3.0 * sprite.scale)));
               const int bar_width = srhd::game::arcade::health_bar_width(
-                  sprite.health, sprite.max_health, 32);
-              const int bar_x = sprite.x - 16;
-              const int bar_y = sprite.y - 12;
-              srhd::ui::fill_rect(screen_bases[2], bar_x, bar_y, 32, 3,
+                  sprite.health, sprite.max_health, base_width);
+              const int bar_x = sprite.x - base_width / 2;
+              const int bar_y = sprite.y -
+                                static_cast<int>(std::lround(12.0 *
+                                                             sprite.scale));
+              hull_bar_width = base_width;
+              srhd::ui::fill_rect(screen_bases[2], bar_x, bar_y, base_width,
+                                  base_height,
                                   srhd::ui::Color{40, 40, 40, 255});
               if (bar_width > 0) {
                 const srhd::ui::Color color =
@@ -2897,11 +2907,12 @@ int main() {
                         ? srhd::ui::Color{80, 220, 80, 255}
                         : srhd::ui::Color{230, 80, 60, 255};
                 srhd::ui::fill_rect(screen_bases[2], bar_x, bar_y, bar_width,
-                                    3, color);
+                                    base_height, color);
               }
               ++hull_bars;
             }
-            log_printf("arcade hull bars: %d", hull_bars);
+            log_printf("arcade hull bars: %d width %d", hull_bars,
+                       hull_bar_width);
           }
           log_printf("arcade ship sprites demo: drawn %d frame %d", demo_drawn,
                      demo_frame);
