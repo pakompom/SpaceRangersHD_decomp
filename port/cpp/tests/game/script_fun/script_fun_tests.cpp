@@ -151,6 +151,31 @@ void seed_variables(Program& program, const ScriptDefinition& definition) {
   }
 }
 
+// D58: the shared scope of the mission scripts.  Every script of a series links
+// against it (source/script/aScript.pas:1207,2807), so the variables of one
+// script are visible to the next one.
+void seed_shared_variables(std::map<std::string, Value>& shared,
+                           const ScriptDefinition& definition) {
+  for (const ScriptVariable& variable : definition.shared_variables) {
+    Value value;
+    switch (variable.kind) {
+    case ScriptVariableKind::kDword:
+      value = Value::from_dword(variable.dword_value);
+      break;
+    case ScriptVariableKind::kFloat:
+      value = Value::from_float(variable.float_value);
+      break;
+    case ScriptVariableKind::kString:
+      value = Value::from_string(ToUtf8(variable.string_value));
+      break;
+    default:
+      value = Value::from_int(variable.int_value);
+      break;
+    }
+    shared[ToUtf8(variable.name)] = value;
+  }
+}
+
 // The mission scripts bind one ship per declared group, in declaration order,
 // so group i owns ship i + 1.
 void bind_definition_groups(ScriptFunState& state,
@@ -4755,6 +4780,113 @@ void test_queues_and_media() {
               "a nil planet spawns nothing");
 }
 
+// D58 the scope constants of aScriptFun.pas:15934-16015.
+void test_scope_constants() {
+  ScriptFunState state;
+  make_state(state);
+  const auto builtins = make_script_fun_builtins(state);
+
+  Program program = make_program(
+      "a = People;\n"
+      "b = Kling;\n"
+      "c = PirateClan;\n"
+      "d = None;\n"
+      "e = ReWar;\n"
+      "f = ReBest;\n"
+      "g = Trader;\n"
+      "h = Warrior;\n"
+      "i = progIntercom;\n"
+      "j = t_Weapon1;\n"
+      "k = t_FuelTanks;\n"
+      "l = t_ArtefactBomb;\n"
+      "m = t_Ranger;\n"
+      "n = t_PB;\n"
+      "o = ForLiberationSystem;\n"
+      "p = t_CustomWeapon;\n"
+      "q = t_UselessItem;\n"
+      "r = t_Weapon18;\n",
+      state);
+  declare(program, {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k",
+                    "l", "m", "n", "o", "p", "q", "r"});
+  program.run();
+
+  check_equal(program.variable("a").as_int(), 2, "People is the human owner");
+  check_equal(program.variable("b").as_int(), 5, "Kling is the dominator owner");
+  check_equal(program.variable("c").as_int(), 7, "PirateClan is the pirate owner");
+  check_equal(program.variable("d").as_int(), 6, "None is the uninhabited owner");
+  check_equal(program.variable("e").as_int(), 0, "ReWar is the hostile relation");
+  check_equal(program.variable("f").as_int(), 4, "ReBest is the best relation");
+  check_equal(program.variable("g").as_int(), 0, "Trader is the trader career");
+  check_equal(program.variable("h").as_int(), 2, "Warrior is the warrior career");
+  check_equal(program.variable("i").as_int(), 5, "progIntercom is program 5");
+  check_equal(program.variable("j").as_int(), 50, "t_Weapon1 is item type 50");
+  check_equal(program.variable("k").as_int(), 43, "t_FuelTanks is item type 43");
+  check_equal(program.variable("l").as_int(), 24, "t_ArtefactBomb is item type 24");
+  check_equal(program.variable("m").as_int(), 1, "t_Ranger is ship type 1");
+  check_equal(program.variable("n").as_int(), 7, "t_PB is station type 7");
+  check_equal(program.variable("o").as_int(), 0, "ForLiberationSystem is award 0");
+  check_equal(program.variable("p").as_int(), 68, "t_CustomWeapon is item type 68");
+  check_equal(program.variable("q").as_int(), 70, "t_UselessItem is item type 70");
+  check_equal(program.variable("r").as_int(), 67, "t_Weapon18 is item type 67");
+
+  // The registry knows them as scope constants, not as functions.
+  check(builtins.contains("People"), "the scope constants are in the registry");
+  check(builtins.constant("People") != nullptr,
+        "the constant value is reachable");
+  check_equal(*builtins.constant("Kling"), 5, "Kling keeps its value");
+  check(builtins.find("People") == nullptr,
+        "a scope constant is not a host function");
+}
+
+// D58: the host variables of a script, the shared block of a container and the
+// shared scope between the scripts of a series.
+void test_host_and_shared_variables() {
+  ScriptFunState state;
+  make_state(state);
+  const ScriptDefinition definition = load_fixture("MS_PB.scr");
+
+  // The host variables of aScript.pas:3175-3181 are part of the local scope.
+  bool saw_end_state = false;
+  bool saw_cur_ship = false;
+  bool saw_gab_status = false;
+  for (const ScriptVariable& variable : definition.local_variables) {
+    const std::string name = ToUtf8(variable.name);
+    saw_end_state |= name == "EndState";
+    saw_cur_ship |= name == "CurShip";
+    saw_gab_status |= name == "GABStatus";
+  }
+  check(saw_end_state, "the script scope carries EndState");
+  check(saw_cur_ship, "the script scope carries CurShip");
+  check(saw_gab_status, "the script scope carries GABStatus");
+
+  // The shared block of the container is a separate scope.
+  check(!definition.shared_variables.empty(),
+        "the container carries a shared variable block");
+
+  // A program built from the definition reads the shared scope and writes it.
+  std::map<std::string, Value> shared;
+  seed_shared_variables(shared, definition);
+  Program program = make_program(
+      "v = shared_value;\n"
+      "shared_value = shared_value + 1;\n",
+      state);
+  declare(program, {"v"});
+  program.set_shared_variables(&shared);
+  shared["shared_value"] = Value::from_int(41);
+  program.run();
+  check_equal(program.variable("v").as_int(), 41,
+              "the shared scope answers a value");
+  check_equal(shared["shared_value"].as_int(), 42,
+              "the write lands in the shared scope");
+
+  // A name the script never declared is created in the shared scope.
+  Program fresh = make_program("brand_new = 7;\n", state);
+  fresh.set_shared_variables(&shared);
+  fresh.run();
+  check_equal(shared["brand_new"].as_int(), 7,
+              "an undeclared name is created in the shared scope");
+}
+
 void test_achievements_and_misc() {  ScriptFunState state;
   const std::uint32_t player = make_state(state);
   ShipInfo* ship = state.ShipFor(player);
@@ -5958,6 +6090,8 @@ int main() {
   test_special_ships_and_kills();
   test_base_nodes_and_pirate_partners();
   test_queues_and_media();
+  test_scope_constants();
+  test_host_and_shared_variables();
   test_ship_orders_advance();
   test_array_builtins();
   test_capital_ship_and_difficulty();

@@ -1,8 +1,9 @@
 # Аудит функций script-fun для корпуса миссий
 
 > **Статус: закрыт.** Все 52 функции разобраны и реализованы; `srhd_script_symbols`
-> по реальному `scripts.pkg` даёт **missing functions 0** (см.
-> [`docs/d57-mission-corpus-closure-status.md`](d57-mission-corpus-closure-status.md)).
+> по реальному `scripts.pkg` даёт **missing functions 0** и **missing variables 0**
+> (см. [`docs/d57-mission-corpus-closure-status.md`](d57-mission-corpus-closure-status.md)
+> и [`docs/d58-mission-corpus-variables-status.md`](d58-mission-corpus-variables-status.md)).
 > Таблица ниже сохранена как исторический разбор: в графе «вердикт» стоит метка
 > задачи, в которой функция закрыта.
 

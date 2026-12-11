@@ -57,6 +57,9 @@ std::vector<std::string> declared_names(
     const srhd::game::script::ScriptDefinition& definition,
     const std::string& source) {
   std::vector<std::string> names;
+  for (const auto& variable : definition.shared_variables) {
+    names.push_back(srhd::game::script_fun::ToUtf8(variable.name));
+  }
   for (const auto& variable : definition.local_variables) {
     names.push_back(srhd::game::script_fun::ToUtf8(variable.name));
   }
@@ -66,6 +69,22 @@ std::vector<std::string> declared_names(
         (tokens[index].text == "function" || tokens[index].text == "procedure") &&
         tokens[index + 1].kind == srhd::script::TokenKind::Identifier) {
       names.push_back(tokens[index + 1].text);
+    }
+  }
+  // D58: a script variable the container never declared explicitly is created
+  // by the first assignment - the original's NamedItems creates a missing
+  // cell (source/script/EC_Expression.pas:197).  So `name = value` declares
+  // `name` just as a `var name` line would.
+  for (std::size_t index = 0; index + 1 < tokens.size(); ++index) {
+    if (tokens[index].kind != srhd::script::TokenKind::Identifier) {
+      continue;
+    }
+    const bool followed_by_assign = tokens[index + 1].kind ==
+                                    srhd::script::TokenKind::Assign;
+    const bool preceded_by_assign =
+        index > 0 && tokens[index - 1].kind == srhd::script::TokenKind::Assign;
+    if (followed_by_assign || preceded_by_assign) {
+      names.push_back(tokens[index].text);
     }
   }
   return names;
@@ -107,13 +126,25 @@ int main(int argc, char** argv) {
     std::map<std::string, std::size_t> missing_functions;
     std::map<std::string, std::size_t> missing_variables;
     std::size_t containers = 0;
+    // D58: the mission scripts of one series share their scope, so a variable
+    // the first script declares is visible to the next one (the original
+    // links every script against GlobalScriptVariables and
+    // SharedScriptVariables, source/script/aScript.pas:1207,2807).  The
+    // analyzer therefore collects the declarations of all containers first.
+    std::vector<std::string> series_names;
+    std::vector<std::pair<const srhd::PackageEntry*, std::string>> sources;
     for (const auto* file : files) {
       const auto definition = srhd::game::script::LoadScriptDefinition(
           package.read_file("DATA/Script/" + file->name));
       const auto source = container_source(definition);
       const auto declared = declared_names(definition, source);
+      series_names.insert(series_names.end(), declared.begin(), declared.end());
+      sources.emplace_back(file, source);
       ++containers;
+    }
 
+    for (const auto& [file, source] : sources) {
+      const auto& declared = series_names;
       const auto tokens = srhd::script::Lexer(source).tokenize();
       for (std::size_t index = 0; index < tokens.size(); ++index) {
         if (tokens[index].kind != srhd::script::TokenKind::Identifier) {

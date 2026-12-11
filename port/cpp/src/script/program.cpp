@@ -755,6 +755,7 @@ Value invoke_function(FunctionImpl& function,
   environment.globals = &context.globals;
   environment.locals = &locals;
   environment.refs = &refs;
+  environment.shared = context.shared;
   environment.functions = &context.functions;
   environment.builtins = &context.builtins;
   environment.depth = context.depth + 1;
@@ -779,6 +780,8 @@ struct Program::Impl {
   detail::FunctionTable functions;
   std::vector<std::unique_ptr<FunctionImpl>> function_storage;
   std::map<std::string, Value> variables;
+  // D58: the shared scope of the mission scripts (SharedScriptVariables).
+  std::map<std::string, Value>* shared = nullptr;
 };
 
 Program::Program(std::string source)
@@ -822,6 +825,7 @@ void Program::run() {
   }
   detail::Environment environment;
   environment.globals = &impl_->variables;
+  environment.shared = impl_->shared;
   environment.functions = &impl_->functions;
   environment.builtins = &impl_->builtins;
   environment.depth = 0;
@@ -845,6 +849,12 @@ const std::map<std::string, Value>& Program::variables() const noexcept {
 std::map<std::string, Value>& Program::variables() noexcept {
   static std::map<std::string, Value> empty;
   return impl_ ? impl_->variables : empty;
+}
+
+void Program::set_shared_variables(std::map<std::string, Value>* shared) noexcept {
+  if (impl_) {
+    impl_->shared = shared;
+  }
 }
 
 bool Program::has_variable(const std::string& name) const {

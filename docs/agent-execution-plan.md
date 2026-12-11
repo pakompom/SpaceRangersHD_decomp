@@ -373,6 +373,8 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/d56-base-nodes-status.md`](d56-base-nodes-status.md),
 закрытие неизвестных функций корпуса миссий (0 missing functions) —
 [`docs/d57-mission-corpus-closure-status.md`](d57-mission-corpus-closure-status.md),
+закрытие неизвестных переменных корпуса (0 missing variables) —
+[`docs/d58-mission-corpus-variables-status.md`](d58-mission-corpus-variables-status.md),
 генерация галактики, срез G1 (раскладка звёзд, `srhd_game_generation`) —
 [`docs/g1-galaxy-layout-status.md`](g1-galaxy-layout-status.md),
 генерация галактики, срез G2 (созвездия) —

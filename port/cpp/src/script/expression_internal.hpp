@@ -57,6 +57,8 @@ struct FunctionCallContext {
   const BuiltinRegistry& builtins;
   const FunctionTable& functions;
   int depth = 0;
+  // D58: the shared scope of the mission scripts (SharedScriptVariables).
+  std::map<std::string, Value>* shared = nullptr;
 };
 
 struct FunctionDefinition {
@@ -72,6 +74,20 @@ struct Environment {
   const FunctionTable* functions = nullptr;
   const BuiltinRegistry* builtins = nullptr;
   int depth = 0;
+
+  // D58: the shared scope of the mission scripts (SharedScriptVariables,
+  // source/script/aScript.pas:2807).  A variable the script does not declare
+  // is looked up here, and writing one creates the cell, exactly like the
+  // original's NamedItems.
+  std::map<std::string, Value>* shared = nullptr;
+
+  // D58: the scope constants resolve to their own slot, so the evaluator can
+  // hand out a stable reference without a lookup table per name.
+  Value& constant_slot(std::int32_t value) {
+    constant_storage = Value::from_int(value);
+    return constant_storage;
+  }
+  Value constant_storage;
 };
 
 ExprPtr parse_expression(const std::vector<Token>& tokens, std::size_t& index);

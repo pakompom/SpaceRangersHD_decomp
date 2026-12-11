@@ -6,11 +6,15 @@
 #include "srhd/game/config/hull_series.hpp"
 #include "srhd/game/economy/economy.hpp"
 #include "srhd/game/item/fragility.hpp"
+#include "srhd/game/script/scr.hpp"
+#include "srhd/game/script_fun/scope_constants.hpp"
 #include "srhd/script/builtins.hpp"
+#include "srhd/script/program.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -187,11 +191,35 @@ inline constexpr bool item_is_weapon(ScriptItemClass cls) {
 // TItemType (source/game/aConst.pas), the 76 item kinds.  Only the bounds the
 // item builtins dispatch on are named here.
 inline constexpr std::int32_t k_item_type_goods_first = 0;  // t_Food
+inline constexpr std::int32_t k_item_type_food = 0;        // t_Food
+inline constexpr std::int32_t k_item_type_medicine = 1;    // t_Medicine
+inline constexpr std::int32_t k_item_type_technics = 2;    // t_Technics
+inline constexpr std::int32_t k_item_type_luxury = 3;      // t_Luxury
+inline constexpr std::int32_t k_item_type_minerals = 4;    // t_Minerals
+inline constexpr std::int32_t k_item_type_alcohol = 5;     // t_Alcohol
+inline constexpr std::int32_t k_item_type_arms = 6;        // t_Arms
+inline constexpr std::int32_t k_item_type_narcotics = 7;   // t_Narcotics
 inline constexpr std::int32_t k_item_type_goods_last = 7;   // t_Narcotics
 inline constexpr std::int32_t k_item_type_artefact = 8;     // t_Artefact
 inline constexpr std::int32_t k_item_type_artefact2 = 9;    // t_Artefact2
 inline constexpr std::int32_t k_item_type_artefact_first = 10;  // t_ArtefactHull
 inline constexpr std::int32_t k_item_type_artefact_last = 41;   // t_ArtFastRacks
+inline constexpr std::int32_t k_item_type_artefact_hull = 10;
+inline constexpr std::int32_t k_item_type_artefact_fuel = 11;
+inline constexpr std::int32_t k_item_type_artefact_speed = 12;
+inline constexpr std::int32_t k_item_type_artefact_power = 13;
+inline constexpr std::int32_t k_item_type_artefact_radar = 14;
+inline constexpr std::int32_t k_item_type_artefact_scaner = 15;
+inline constexpr std::int32_t k_item_type_artefact_droid = 16;
+inline constexpr std::int32_t k_item_type_artefact_nano = 17;
+inline constexpr std::int32_t k_item_type_artefact_hook = 18;
+inline constexpr std::int32_t k_item_type_artefact_def = 19;
+inline constexpr std::int32_t k_item_type_artefact_analyzer = 20;
+inline constexpr std::int32_t k_item_type_artefact_mini_expl = 21;
+inline constexpr std::int32_t k_item_type_artefact_antigrav = 22;
+inline constexpr std::int32_t k_item_type_artefact_transmitter = 23;
+inline constexpr std::int32_t k_item_type_artefact_bomb = 24;
+inline constexpr std::int32_t k_item_type_artefact_tranclucator = 25;
 inline constexpr std::int32_t k_item_type_hull = 42;
 inline constexpr std::int32_t k_item_type_equipment_first = 43;  // t_FuelTanks
 inline constexpr std::int32_t k_item_type_equipment_last = 49;   // t_DefGenerator
@@ -879,11 +907,17 @@ class ScriptFunState {
 
   std::vector<PlayerQuest> player_quests;
 
-  // D57 screen/media stand-ins.  The port renders no map playback and no
+  // D58 screen/media stand-ins.  The port renders no map playback and no
   // portraits, so IsFilm answers the stored mode and ShipFace round-trips the
   // PortraitFaceId integer.
   bool map_mode_playback = false;  // StarMapScreen.Mode = map_mode_playback
   std::u16string dialog_text;      // the DAddText buffer
+
+  // D58: SharedScriptVariables, the scope every mission script links against
+  // (source/script/aScript.pas:2807,3183).  The scripts of one series share
+  // their state through it, so a variable the first script creates is visible
+  // to the next one.
+  std::map<std::string, srhd::script::Value> shared_variables;
 
   // D19 tabular tables.  The port ships no localization or difficulty data, so
   // goods_market carries the eight GoodsMarket rows of source/game/aConst.pas
@@ -1104,5 +1138,19 @@ class ScriptFunState {
 // Builds the D17 `script fun` layer: the default expression builtins plus the
 // SF_* bindings of source/script/aScriptFun.pas that the mission scripts use.
 srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state);
+
+// D58: registers the scope constants of source/script/aScriptFun.pas:15934-16015
+// (owners, relations, careers, programs, awards, item and ship types) in the
+// given registry.
+void register_scope_constants(srhd::script::BuiltinRegistry& registry);
+
+// D58: prepares a mission script for execution.  The program's variables come
+// from the container's local block, and the shared scope - the one every
+// script of the series links against (source/script/aScript.pas:1207,2807) -
+// comes from the container's shared block.
+srhd::script::Program make_script_program(
+    const std::u16string& source, ScriptFunState& state,
+    const std::vector<srhd::game::script::ScriptVariable>& locals,
+    const std::vector<srhd::game::script::ScriptVariable>& shared);
 
 } // namespace srhd::game::script_fun

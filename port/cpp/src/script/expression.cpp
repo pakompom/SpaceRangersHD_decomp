@@ -592,6 +592,22 @@ Value* find_variable(Environment& environment, const std::string& name) {
       return &found->second;
     }
   }
+  // D58: the shared scope of the mission scripts (SharedScriptVariables).  A
+  // name the script does not declare lives here, and the original creates the
+  // cell on the first write (NamedItems, aScript.pas:2807).
+  if (environment.shared != nullptr) {
+    const auto found = environment.shared->find(name);
+    if (found != environment.shared->end()) {
+      return &found->second;
+    }
+  }
+  // D58: the scope constants (aScriptFun.pas:15934-16015) sit in the shared
+  // scope next to the host functions, so a script reads them like a variable.
+  if (environment.builtins != nullptr) {
+    if (const std::int32_t* constant = environment.builtins->constant(name)) {
+      return &environment.constant_slot(*constant);
+    }
+  }
   return nullptr;
 }
 
@@ -610,6 +626,11 @@ Value& lvalue(const Expr& expr, Environment& environment) {
   if (expr.kind == ExprKind::Variable) {
     Value* found = find_variable(environment, expr.name);
     if (found == nullptr) {
+      // D58: the original creates the missing cell in the shared scope on the
+      // first write (NamedItems, source/script/aScript.pas:2807).
+      if (environment.shared != nullptr) {
+        return environment.shared->emplace(expr.name, Value()).first->second;
+      }
       throw ScriptError("Unknown variable: " + expr.name, expr.position);
     }
     return *found;
@@ -759,7 +780,7 @@ Value evaluate(const Expr& expr, Environment& environment) {
     }
     FunctionCallContext context{slots,          *environment.globals,
                                 *environment.builtins, *environment.functions,
-                                environment.depth};
+                                environment.depth, environment.shared};
     return user_function->invoke(context);
   }
   }

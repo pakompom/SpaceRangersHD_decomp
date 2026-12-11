@@ -69,6 +69,7 @@
 | D55 (спец-корабли, TakeOff, киллы, руины) | выполнено | `docs/d55-special-ships-status.md`, `script_fun_tests` |
 | D56 (BaseNodes, PlayerPirates, CanSellItem) | выполнено | `docs/d56-base-nodes-status.md`, `script_fun_tests` |
 | D57 (закрытие неизвестных функций корпуса) | выполнено | `docs/d57-mission-corpus-closure-status.md`, `script_fun_tests`, `srhd_script_symbols` |
+| D58 (закрытие неизвестных переменных корпуса) | выполнено | `docs/d58-mission-corpus-variables-status.md`, `scr_tests`, `script_fun_tests`, Vita3K-прогон |
 | G1 (генерация галактики: звёзды) | выполнено (модуль) | `docs/g1-galaxy-layout-status.md`, `generation_tests` (VPK не менялся) |
 | G2 (генерация галактики: созвездия) | выполнено (модуль) | `docs/g2-constellations-status.md`, `generation_tests` (VPK не менялся) |
 | G3 (генерация галактики: планеты) | выполнено (модуль) | `docs/g3-planets-status.md`, `generation_tests` (VPK не менялся) |

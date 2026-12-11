@@ -176,7 +176,7 @@ ADVANCE_SUMMARY = "order advance: x 30 cleared 1 jump 4 data 2"
 EXPECTED_MISSIONS = 7
 EXPECTED_MISSION_OK = 7
 CONTAINER_TOTALS = (
-    "script containers: files 40 ok 40 failed 0 vars 1375 stars 44 places 15 "
+    "script containers: files 40 ok 40 failed 0 vars 1655 stars 44 places 15 "
     "items 18 groups 94 states 137 dialogs 214 messages 795 answers 893 "
     "code_bytes 683090"
 )
@@ -268,7 +268,7 @@ EXPECTED_HEAD = [
     "running game script",
     "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
     "loading script definition",
-    "script definition: version 6 vars 5 stars 1 places 0 items 0 groups 1 "
+    "script definition: version 6 vars 12 stars 1 places 0 items 0 groups 1 "
     "relations 0 states 1 dialogs 1 messages 7 answers 7 init_code 0 turn_code 1",
     CONTAINER_MARKER,
     CONTAINER_TOTALS,

@@ -73,9 +73,11 @@ void test_ms_pb() {
 
   check_equal(definition.version, 6, "MS_PB.scr version is 6");
 
-  check_equal(static_cast<std::int64_t>(definition.local_variables.size()), 5,
-              "MS_PB.scr has 5 local variables");
-  if (definition.local_variables.size() == 5) {
+  // D58: the container carries the five declared locals plus the seven host
+  // variables the original adds to every script scope (aScript.pas:3175-3181).
+  check_equal(static_cast<std::int64_t>(definition.local_variables.size()), 12,
+              "MS_PB.scr has 5 local and 7 host variables");
+  if (definition.local_variables.size() == 12) {
     const std::u16string expected[5] = {
         u"info_cost", u"playerStar", u"playerPlanet", u"GroupNew", u"dPB"};
     for (int index = 0; index < 5; ++index) {
@@ -85,7 +87,17 @@ void test_ms_pb() {
     check(definition.local_variables[0].kind == ScriptVariableKind::kInt ||
               definition.local_variables[0].kind == ScriptVariableKind::kDword,
             "info_cost has a numeric kind");
+    const std::u16string hosts[7] = {
+        u"EndState",     u"CurShip",       u"GABStatus",     u"GQuestStatus",
+        u"GRobotStatus", u"GVideoStatus",  u"GAnswerData"};
+    for (int index = 0; index < 7; ++index) {
+      check(definition.local_variables[5 + index].name == hosts[index],
+            "MS_PB.scr host variable name #" + std::to_string(index));
+    }
   }
+  // D58: the shared block of the container (GlobalScriptVariables).
+  check_equal(static_cast<std::int64_t>(definition.shared_variables.size()), 1,
+              "MS_PB.scr has 1 shared variable");
 
   // MS_PB declares no constellations; its single star references none
   // (constellation_index == -1).
@@ -186,8 +198,10 @@ void test_ms_begin() {
   if (threw) return;
 
   check_equal(definition.version, 6, "MS_Begin.scr version is 6");
-  check_equal(static_cast<std::int64_t>(definition.local_variables.size()), 48,
-              "MS_Begin.scr has 48 local variables");
+  check_equal(static_cast<std::int64_t>(definition.local_variables.size()), 55,
+              "MS_Begin.scr has 48 local and 7 host variables");
+  check_equal(static_cast<std::int64_t>(definition.shared_variables.size()), 2,
+              "MS_Begin.scr has 2 shared variables");
   check_equal(static_cast<std::int64_t>(definition.constellations.size()), 0,
               "MS_Begin.scr has 0 constellations");
   check_equal(static_cast<std::int64_t>(definition.stars.size()), 2,

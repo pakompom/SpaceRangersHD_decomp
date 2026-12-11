@@ -92,6 +92,8 @@ public:
     position_ = position;
   }
 
+  std::size_t remaining() const { return data_.size() - position_; }
+
 private:
   void require(std::size_t count) const {
     if (count > data_.size() - position_) {
@@ -203,8 +205,31 @@ void decode_ship_masks(std::uint32_t mask, ScriptGroup& group) {
   }
 }
 
-ScriptVariable read_variable(BufferReader& buffer) {
-  ScriptVariable variable;
+// D58: the host variables the original adds to every script's init-code scope
+// (source/script/aScript.pas:3175-3181): EndState, CurShip, GABStatus,
+// GQuestStatus, GRobotStatus, GVideoStatus and GAnswerData.
+const std::vector<ScriptVariable>& host_script_variables() {
+  static const std::vector<ScriptVariable> variables = [] {
+    std::vector<ScriptVariable> list;
+    const auto add = [&list](const char16_t* name, ScriptVariableKind kind) {
+      ScriptVariable variable;
+      variable.name = name;
+      variable.kind = kind;
+      list.push_back(variable);
+    };
+    add(u"EndState", ScriptVariableKind::kInt);
+    add(u"CurShip", ScriptVariableKind::kDword);
+    add(u"GABStatus", ScriptVariableKind::kInt);
+    add(u"GQuestStatus", ScriptVariableKind::kInt);
+    add(u"GRobotStatus", ScriptVariableKind::kInt);
+    add(u"GVideoStatus", ScriptVariableKind::kInt);
+    add(u"GAnswerData", ScriptVariableKind::kDword);
+    return list;
+  }();
+  return variables;
+}
+
+ScriptVariable read_variable(BufferReader& buffer) {  ScriptVariable variable;
   variable.name = buffer.read_wide_string();
   const auto kind = buffer.get_byte();
   if (kind > static_cast<std::uint8_t>(ScriptVariableKind::kRef)) {
@@ -495,12 +520,41 @@ ScriptDefinition LoadScriptDefinition(std::vector<std::uint8_t> bytes) {
   if (definition.version < 5 || definition.version > 8) {
     throw ScrError("scr: incorrect script version");
   }
-  buffer.set_position(buffer.get_u16());
+  // D58: the container starts with the shared variable block the original
+  // reads into GlobalScriptVariables (source/script/aScript.pas:1207) - the
+  // scope every script of the series links against - and the local block it
+  // reads into InitCode.LocalVar (aScript.pas:2825).  The header holds the
+  // version, the offset of the local block and two filler words; the shared
+  // block follows right away.
+  buffer.set_position(4);
+  const std::size_t local_position = buffer.get_u16();
+  buffer.set_position(8);
+  const auto shared_count = buffer.read_count();
+  // A variable record is at least a name terminator and a kind byte, so a
+  // count larger than the remaining payload means the block is not there.
+  if (shared_count > buffer.remaining() / 3) {
+    throw ScrError("scr: shared variable count is outside the payload");
+  }
+  definition.shared_variables.reserve(shared_count);
+  for (std::size_t index = 0; index < shared_count; ++index) {
+    definition.shared_variables.push_back(read_variable(buffer));
+  }
+  buffer.set_position(local_position);
 
   const auto variable_count = buffer.read_count();
-  definition.local_variables.reserve(variable_count);
+  if (variable_count > buffer.remaining() / 3) {
+    throw ScrError("scr: local variable count is outside the payload");
+  }
+  definition.local_variables.reserve(variable_count + 7);
   for (std::size_t index = 0; index < variable_count; ++index) {
     definition.local_variables.push_back(read_variable(buffer));
+  }
+  // D58: the host variables every script gets in its init-code scope
+  // (source/script/aScript.pas:3175-3181).  The original adds them to
+  // InitCode.LocalVar right after loading the container, so the mission
+  // scripts read them like ordinary local variables.
+  for (const ScriptVariable& host : host_script_variables()) {
+    definition.local_variables.push_back(host);
   }
 
   // Constellations are created without reading any payload.

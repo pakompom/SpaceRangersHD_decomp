@@ -205,6 +205,11 @@ struct ScriptDialogAnswer {
 // Decoded .scr container (TScript.LoadFromBuffer, versions 5..8).
 struct ScriptDefinition {
   std::uint32_t version = 0;
+  // D58: the shared variable block the original reads into
+  // GlobalScriptVariables (source/script/aScript.pas:1207) - the scope every
+  // script of the series links against - and the per-script locals it reads
+  // into InitCode.LocalVar (aScript.pas:2825).
+  std::vector<ScriptVariable> shared_variables;
   std::vector<ScriptVariable> local_variables;
   std::vector<ScriptConstellation> constellations;
   std::vector<ScriptStar> stars;

@@ -382,13 +382,23 @@ void BuiltinRegistry::add(std::string name, BuiltinFunction function) {
   functions_.insert_or_assign(std::move(name), std::move(function));
 }
 
+void BuiltinRegistry::add_constant(std::string name, std::int32_t value) {
+  constants_.insert_or_assign(std::move(name), value);
+}
+
 const BuiltinFunction* BuiltinRegistry::find(std::string_view name) const {
   const auto found = functions_.find(name);
   return found == functions_.end() ? nullptr : &found->second;
 }
 
 bool BuiltinRegistry::contains(std::string_view name) const {
-  return functions_.find(name) != functions_.end();
+  return functions_.find(name) != functions_.end() ||
+         constants_.find(name) != constants_.end();
+}
+
+const std::int32_t* BuiltinRegistry::constant(std::string_view name) const {
+  const auto found = constants_.find(name);
+  return found == constants_.end() ? nullptr : &found->second;
 }
 
 void register_default_builtins(BuiltinRegistry& registry) {

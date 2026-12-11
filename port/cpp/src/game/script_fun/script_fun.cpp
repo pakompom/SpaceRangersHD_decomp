@@ -2376,6 +2376,187 @@ void improve_random_equipment(ScriptFunState& state, ShipInfo& ship) {
 }
 
 } // namespace
+
+// D58: the scope constants of source/script/aScriptFun.pas:15934-16015.  The
+// original registers them in the shared Scope next to the host functions, so
+// the mission scripts read them as plain integers; the port keeps the same
+// names and values.
+void register_scope_constants(srhd::script::BuiltinRegistry& registry) {
+  // Owners.
+  registry.add_constant("Maloc", k_scope_owner_maloc);
+  registry.add_constant("Peleng", k_scope_owner_peleng);
+  registry.add_constant("People", k_scope_owner_human);
+  registry.add_constant("Fei", k_scope_owner_feyan);
+  registry.add_constant("Gaal", k_scope_owner_gaal);
+  registry.add_constant("Kling", k_scope_owner_dominator);
+  registry.add_constant("None", k_scope_owner_uninhabited);
+  registry.add_constant("PirateClan", k_scope_owner_pirate);
+  // Relations.
+  registry.add_constant("ReWar", k_scope_relation_hostile);
+  registry.add_constant("ReBad", k_scope_relation_bad);
+  registry.add_constant("ReNormal", k_scope_relation_normal);
+  registry.add_constant("ReGood", k_scope_relation_good);
+  registry.add_constant("ReBest", k_scope_relation_excellent);
+  // Careers.
+  registry.add_constant("Trader", k_scope_career_trader);
+  registry.add_constant("Pirate", k_scope_career_pirate);
+  registry.add_constant("Warrior", k_scope_career_warrior);
+  // Programs.
+  registry.add_constant("progKellerCall", k_scope_program_keller_call);
+  registry.add_constant("progLogicalNegation", k_scope_program_logical_negation);
+  registry.add_constant("progDematerial", k_scope_program_dematerial);
+  registry.add_constant("progEnergotron", k_scope_program_energotron);
+  registry.add_constant("progSabCrack", k_scope_program_sab_crack);
+  registry.add_constant("progIntercom", k_scope_program_intercom);
+  // Awards.
+  registry.add_constant("ForLiberationSystem", k_scope_award_liberation);
+  registry.add_constant("ForAccomplishment", k_scope_award_accomplishment);
+  registry.add_constant("ForSecretMission", k_scope_award_secret_mission);
+  registry.add_constant("ForCowardice", k_scope_award_cowardice);
+  registry.add_constant("ForPerfidy", k_scope_award_perfidy);
+  registry.add_constant("ForPlanetBattle", k_scope_award_planet_battle);
+  // Misc.
+  registry.add_constant("UselessItem", k_scope_item_misc);
+  // Item types (TItemType, source/game/aConst.pas:448-524).
+  registry.add_constant("t_Food", k_item_type_food);
+  registry.add_constant("t_Medicine", k_item_type_medicine);
+  registry.add_constant("t_Technics", k_item_type_technics);
+  registry.add_constant("t_Luxury", k_item_type_luxury);
+  registry.add_constant("t_Minerals", k_item_type_minerals);
+  registry.add_constant("t_Alcohol", k_item_type_alcohol);
+  registry.add_constant("t_Arms", k_item_type_arms);
+  registry.add_constant("t_Narcotics", k_item_type_narcotics);
+  registry.add_constant("t_Artefact", k_item_type_artefact);
+  registry.add_constant("t_Artefact2", k_item_type_artefact2);
+  registry.add_constant("t_ArtefactHull", k_item_type_artefact_hull);
+  registry.add_constant("t_ArtefactFuel", k_item_type_artefact_fuel);
+  registry.add_constant("t_ArtefactSpeed", k_item_type_artefact_speed);
+  registry.add_constant("t_ArtefactPower", k_item_type_artefact_power);
+  registry.add_constant("t_ArtefactRadar", k_item_type_artefact_radar);
+  registry.add_constant("t_ArtefactScaner", k_item_type_artefact_scaner);
+  registry.add_constant("t_ArtefactDroid", k_item_type_artefact_droid);
+  registry.add_constant("t_ArtefactNano", k_item_type_artefact_nano);
+  registry.add_constant("t_ArtefactHook", k_item_type_artefact_hook);
+  registry.add_constant("t_ArtefactDef", k_item_type_artefact_def);
+  registry.add_constant("t_ArtefactAnalyzer", k_item_type_artefact_analyzer);
+  registry.add_constant("t_ArtefactMiniExpl", k_item_type_artefact_mini_expl);
+  registry.add_constant("t_ArtefactAntigrav", k_item_type_artefact_antigrav);
+  registry.add_constant("t_ArtefactTransmitter", k_item_type_artefact_transmitter);
+  registry.add_constant("t_ArtefactBomb", k_item_type_artefact_bomb);
+  registry.add_constant("t_ArtefactTranclucator", k_item_type_artefact_tranclucator);
+  registry.add_constant("t_Hull", k_item_type_hull);
+  registry.add_constant("t_FuelTanks", k_item_type_fuel_tanks);
+  registry.add_constant("t_Engine", k_item_type_engine);
+  registry.add_constant("t_Radar", k_item_type_radar);
+  registry.add_constant("t_Scaner", k_item_type_scaner);
+  registry.add_constant("t_RepairRobot", k_item_type_repair_robot);
+  registry.add_constant("t_CargoHook", k_item_type_cargo_hook);
+  registry.add_constant("t_DefGenerator", k_item_type_def_generator);
+  registry.add_constant("t_CustomWeapon", k_item_type_custom_weapon);
+  registry.add_constant("t_Protoplasm", k_item_type_protoplasm);
+  registry.add_constant("t_UselessItem", k_item_type_useless_item);
+  // The weapon types run from t_Weapon1 to t_Weapon18 over the industrial laser
+  // to the lirecron block (aScriptFun.pas:15980).
+  for (std::int32_t index = 1; index <= 18; ++index) {
+    registry.add_constant("t_Weapon" + std::to_string(index),
+                          k_item_type_weapon_first + index - 1);
+  }
+  // Ship and station types (TShipType, source/game/aGalaxyStruct.pas:76-92).
+  registry.add_constant("t_Kling", k_ship_type_kling);
+  registry.add_constant("t_Ranger", k_ship_type_ranger);
+  registry.add_constant("t_Transport", k_ship_type_transport);
+  registry.add_constant("t_Pirate", static_cast<std::int32_t>(k_ship_type_pirate));
+  registry.add_constant("t_Warrior", k_ship_type_warrior);
+  registry.add_constant("t_Tranclucator", k_ship_type_tranclucator);
+  registry.add_constant("t_RC", 6);   // station_ranger_center
+  registry.add_constant("t_PB", 7);   // station_pirate_base
+  registry.add_constant("t_WB", 8);   // station_military_base
+  registry.add_constant("t_SB", 9);   // station_science_base
+  registry.add_constant("t_BK", 10);  // station_business_center
+  registry.add_constant("t_MC", 11);  // station_medical_base
+  registry.add_constant("t_CB", 12);  // station_dominion
+  registry.add_constant("t_UB", 13);  // station_custom
+  // The artefact kinds (aScriptFun.pas:16460-16476).
+  registry.add_constant("t_ArtDefToEnergy", k_scope_artefact_def_to_energy);
+  registry.add_constant("t_ArtEnergyPulse", k_scope_artefact_energy_pulse);
+  registry.add_constant("t_ArtEnergyDef", k_scope_artefact_energy_defense);
+  registry.add_constant("t_ArtSplinter", k_scope_artefact_splinter);
+  registry.add_constant("t_ArtDecelerate", k_scope_artefact_decelerate);
+  registry.add_constant("t_ArtMissileDef", k_scope_artefact_missile_defense);
+  registry.add_constant("t_ArtForsage", k_scope_artefact_afterburner);
+  registry.add_constant("t_ArtWeaponToSpeed", k_scope_artefact_weapon_to_speed);
+  registry.add_constant("t_ArtGiperJump", k_scope_artefact_hyperjump);
+  registry.add_constant("t_ArtBlackHole", k_scope_artefact_black_hole);
+  registry.add_constant("t_ArtDefToArms1", k_scope_artefact_def_to_weapon_slot);
+  registry.add_constant("t_ArtDefToArms2",
+                       k_scope_artefact_defense_slot_to_weapons);
+  registry.add_constant("t_ArtArtefactor", k_scope_artefact_artefactor);
+  registry.add_constant("t_ArtBio", k_scope_artefact_health_protection);
+  registry.add_constant("t_ArtPDTurret", k_scope_artefact_point_defense);
+  registry.add_constant("t_ArtFastRacks", k_scope_artefact_extra_missiles);
+  // The remaining item types (aScriptFun.pas:16477-16480).
+  registry.add_constant("t_Cistern", k_item_type_cistern);
+  registry.add_constant("t_Satellite", k_item_type_satellite);
+  registry.add_constant("t_MicroModule", k_item_type_micro_module);
+  registry.add_constant("t_UselessCountableItem", k_item_type_useless_countable);
+  // Talk events (aScriptFun.pas:16481-16486).
+  registry.add_constant("TalkMoney", k_scope_talk_demand_money);
+  registry.add_constant("TalkGoods", k_scope_talk_demand_goods);
+  registry.add_constant("TalkTruce", k_scope_talk_offer_truce);
+  registry.add_constant("TalkAttack", k_scope_talk_attack);
+  registry.add_constant("TalkBreakPartner", k_scope_talk_partnership_broken);
+  registry.add_constant("TalkPartnerTheEnd", k_scope_talk_partnership_expired);
+  registry.add_constant("TalkPartnerRiot", k_scope_talk_partner_rebellion);
+  // The equipment bonus names (aConst.pas:1287-1302) carry their index as
+  // value (aScriptFun.pas:16488).
+  static constexpr const char* k_bonus_names[] = {
+      "bonHull",     "bonFuel",         "bonSpeed",      "bonJump",
+      "bonRadar",    "bonScan",         "bonDroid",      "bonHook",
+      "bonDef",      "bonWEnergy",      "bonWSplinter",  "bonWMissile",
+      "bonWRadius",  "bonSlotRadar",    "bonSlotScaner", "bonSlotDroid",
+      "bonSlotHook", "bonSlotDef",      "bonSlotWeapon", "bonSlotArt",
+      "bonSlotForsage", "bonHookRadius", "bonSkill1",    "bonSkill2",
+      "bonSkill3",   "bonSkill4",       "bonSkill5",     "bonSkill6",
+      "bonMass",     "bonExtraAkrinEff", "bonExtraAkrinPenalty", "bonAmmo",
+      "bonShots",    "bonMissileSpeed", "bonShotSpeed",  "bonHookMaxSpeed",
+      "bonHookMinSpeed", "bonStimCapacity", "bonZonds",   "bonAttacks",
+      "bonResistAsteroid", "bonAIValue", "bonNull"};
+  for (std::size_t index = 0; index < sizeof(k_bonus_names) / sizeof(*k_bonus_names);
+       ++index) {
+    registry.add_constant(k_bonus_names[index], static_cast<std::int32_t>(index));
+  }
+  // The script action type names (aConst.pas:425-445) carry their index as
+  // value (aScriptFun.pas:16490).
+  static constexpr const char* k_action_names[] = {
+      "t_OnStep",         "t_OnWeaponShot",     "t_OnMissileShot",
+      "t_OnDealingDamage", "t_OnDealingFatalDamage",
+      "t_OnDealingKamikazeDamage", "t_OnTakingDamage", "t_OnTakingDamageEn",
+      "t_OnTakingDamageSp", "t_OnTakingDamageMi", "t_OnWeaponShot2",
+      "t_OnMissileShot2", "t_OnGettingWeaponHit", "t_OnGettingMissileHit",
+      "t_OnDroidRepair",  "t_OnItemPickUp",    "t_OnScan",
+      "t_OnChameleonConfusion", "t_OnScanPossibility", "t_OnAnotherItem",
+      "t_OnAnotherItem2", "t_OnAnotherGoods",  "t_OnItemHit",
+      "t_OnMissileHittingObject", "t_OnEnteringForm", "t_OnLeavingForm",
+      "t_OnReEnteringForm", "t_OnEnteringOtherShip", "t_OnLeavingOtherShip",
+      "t_OnReEnteringOtherShip", "t_OnPlayerSkillIncrease",
+      "t_OnPlayerTalkedWithShip", "t_OnShipTalkedWithPlayer", "t_OnDropItem",
+      "t_OnDropItemFixed", "t_OnMovingItemToStorage", "t_OnReduceEqBattle",
+      "t_OnReduceEqUse",  "t_OnReduceEqForce", "t_OnReduceEqForsage",
+      "t_OnItemDestroy",  "t_OnPlayerChangeHull", "t_OnPlayerUseMM",
+      "t_OnPlayerBuyEq",  "t_OnItemEquip",    "t_OnItemDeEquip",
+      "t_OnTrancPacking", "t_OnShipBuysGoods", "t_OnShipSellsGoods",
+      "t_OnShowingItemInfo", "t_OnShowingShipInfo", "t_OnShowingStarInfo",
+      "t_OnNonStandartEqChange", "t_OnCustomTargetting",
+      "t_OnCustomTargettingCheck", "t_OnStartAB", "t_OnABItemDrop",
+      "t_OnGovItemReward", "t_OnCheckingUsability", "t_OnCheckingUsability2",
+      "t_OnCheckingUsabilityGoods", "t_OnDeath"};
+  for (std::size_t index = 0;
+       index < sizeof(k_action_names) / sizeof(*k_action_names); ++index) {
+    registry.add_constant(k_action_names[index],
+                          static_cast<std::int32_t>(index));
+  }
+}
+
 std::string ToUtf8(const std::u16string& text) {
   std::string output;
   output.reserve(text.size());
@@ -3175,6 +3356,11 @@ std::size_t ScriptFunState::CallCount(std::string_view name) const {
 
 srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
   srhd::script::BuiltinRegistry registry = make_default_builtins();
+
+  // D58: the scope constants of source/script/aScriptFun.pas:15934-16015.  The
+  // original registers them next to the host functions in the shared Scope, so
+  // the mission scripts read them as plain integers.
+  register_scope_constants(registry);
 
   registry.add("Player", [&state](BuiltinArgumentList& av) {
     av[0] = Value::from_dword(state.player_ship);
@@ -9043,6 +9229,44 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
   });
 
   return registry;
+}
+
+// D58: prepares a mission script for execution.  The local block fills the
+// program's own variables, and the shared block fills the scope every script
+// of the series links against (source/script/aScript.pas:1207,2807).
+srhd::script::Program make_script_program(
+    const std::u16string& source, ScriptFunState& state,
+    const std::vector<srhd::game::script::ScriptVariable>& locals,
+    const std::vector<srhd::game::script::ScriptVariable>& shared) {
+  srhd::script::Program program(ToUtf8(source),
+                                 make_script_fun_builtins(state));
+  const auto seed = [&program](
+                         const std::vector<srhd::game::script::ScriptVariable>&
+                             variables,
+                         std::map<std::string, srhd::script::Value>& target) {
+    for (const srhd::game::script::ScriptVariable& variable : variables) {
+      srhd::script::Value value;
+      switch (variable.kind) {
+      case srhd::game::script::ScriptVariableKind::kDword:
+        value = srhd::script::Value::from_dword(variable.dword_value);
+        break;
+      case srhd::game::script::ScriptVariableKind::kFloat:
+        value = srhd::script::Value::from_float(variable.float_value);
+        break;
+      case srhd::game::script::ScriptVariableKind::kString:
+        value = srhd::script::Value::from_string(ToUtf8(variable.string_value));
+        break;
+      default:
+        value = srhd::script::Value::from_int(variable.int_value);
+        break;
+      }
+      target[ToUtf8(variable.name)] = value;
+    }
+  };
+  seed(locals, program.variables());
+  seed(shared, state.shared_variables);
+  program.set_shared_variables(&state.shared_variables);
+  return program;
 }
 
 } // namespace srhd::game::script_fun
