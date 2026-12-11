@@ -3053,6 +3053,28 @@ int main() {
               ++shield_bars;
             }
             log_printf("arcade shield bars: %d", shield_bars);
+            if (!loop_world.ships().empty() &&
+                !loop_world.ships()[0].weapons.empty()) {
+              const auto& player_weapon =
+                  loop_world.ships()[0].weapons[0];
+              const double charge = srhd::game::arcade::weapon_charge(
+                  player_weapon.ammo, player_weapon.max_ammo);
+              const int hud_height = 40;
+              const int hud_x = 920;
+              const int hud_y = 480;
+              srhd::ui::fill_rect(screen_bases[2], hud_x, hud_y, 12, hud_height,
+                                  srhd::ui::Color{30, 30, 30, 255});
+              const int fill_height =
+                  static_cast<int>(std::lround(charge * hud_height));
+              if (fill_height > 0) {
+                srhd::ui::fill_rect(screen_bases[2], hud_x,
+                                    hud_y + hud_height - fill_height, 12,
+                                    fill_height,
+                                    srhd::ui::Color{220, 190, 70, 255});
+              }
+              log_printf("arcade weapon hud: %d%%",
+                         static_cast<int>(charge * 100.0));
+            }
           }
           log_printf("arcade ship sprites demo: drawn %d frame %d", demo_drawn,
                      demo_frame);
