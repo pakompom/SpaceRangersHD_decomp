@@ -494,7 +494,9 @@ UI U18 (действие на карте) —
 аркада A9b13 (journey) —
 [`docs/a9b13-journey-status.md`](a9b13-journey-status.md),
 аркада A9b14 (GAI-парсер) —
-[`docs/a9b14-gai-status.md`](a9b14-gai-status.md):
+[`docs/a9b14-gai-status.md`](a9b14-gai-status.md),
+аркада A9b15 (GAI decode) —
+[`docs/a9b15-gai-decode-status.md`](a9b15-gai-decode-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

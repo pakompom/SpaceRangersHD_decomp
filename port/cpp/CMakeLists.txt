@@ -252,6 +252,7 @@ target_compile_options(srhd_game_item PRIVATE -Wall -Wextra -Wpedantic)
 add_library(srhd_game_arcade STATIC
   src/game/arcade/camera.cpp
   src/game/arcade/gai.cpp
+  src/game/arcade/gai_decode.cpp
   src/game/arcade/journey.cpp
   src/game/arcade/transition.cpp
   src/game/arcade/nav.cpp
@@ -262,6 +263,7 @@ add_library(srhd_game_arcade STATIC
 )
 target_include_directories(srhd_game_arcade PUBLIC include)
 target_compile_features(srhd_game_arcade PUBLIC cxx_std_17)
+target_link_libraries(srhd_game_arcade PUBLIC srhd_assets ZLIB::ZLIB)
 target_compile_options(srhd_game_arcade PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_generation STATIC

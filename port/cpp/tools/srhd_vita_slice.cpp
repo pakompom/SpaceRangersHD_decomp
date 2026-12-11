@@ -2729,6 +2729,14 @@ int main() {
             log_printf("arcade gai: frames %u seq %u",
                        static_cast<unsigned int>(gai.frames.size()),
                        static_cast<unsigned int>(gai.sequences.size()));
+            srhd::slice::Image gai_frame;
+            if (srhd::game::arcade::decode_gai_frame(gai_bytes, gai, 1,
+                                                     gai_frame)) {
+              log_printf("arcade gai frame: %u x %u",
+                         gai_frame.width, gai_frame.height);
+            } else {
+              log_printf("arcade gai frame: none");
+            }
           } else {
             log_printf("arcade gai: parse failed");
           }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "srhd/slice_contract.hpp"
+
 #include <cstdint>
 #include <vector>
 
@@ -36,5 +38,10 @@ struct GaiFile {
 // Parses an .gai blob's header, frame catalog and sequence table (no frame
 // decoding).  Returns false on a bad magic or truncated input.
 bool parse_gai(const std::vector<std::uint8_t>& bytes, GaiFile& out);
+
+// Decodes one frame (raw or 'ZL'-zlib) through the GI decoder into `out`.
+bool decode_gai_frame(const std::vector<std::uint8_t>& blob,
+                      const GaiFile& file, int frame_index,
+                      slice::Image& out);
 
 } // namespace srhd::game::arcade

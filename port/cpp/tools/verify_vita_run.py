@@ -297,6 +297,7 @@ EXPECTED_TAIL = [
     "arcade rewards: 0 kind -1",
     "arcade journey: next 28 battle 0",
     "arcade gai: frames 35 seq 1",
+    "arcade gai frame: 6 x 8",
     "entering frame loop",
     "exited cleanly",
 ]

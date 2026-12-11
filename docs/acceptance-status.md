@@ -130,6 +130,7 @@
 | A9b12 (аркада: награды) | выполнено | `docs/a9b12-rewards-status.md`, `arcade_transition_tests`, Vita3K-прогон |
 | A9b13 (аркада: journey) | выполнено | `docs/a9b13-journey-status.md`, `arcade_journey_tests`, Vita3K-прогон |
 | A9b14 (аркада: GAI-парсер) | выполнено | `docs/a9b14-gai-status.md`, `arcade_gai_tests`, Vita3K-прогон |
+| A9b15 (аркада: GAI decode) | выполнено | `docs/a9b15-gai-decode-status.md`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
