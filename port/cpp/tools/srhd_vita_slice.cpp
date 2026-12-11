@@ -2633,8 +2633,26 @@ int main() {
               static_cast<int>(std::lround(20.0 * fraction)), 3,
               srhd::ui::Color{200, 40, 40, 255});
         }
+        int offscreen = 0;
+        for (const srhd::game::arcade::Ship& ship : loop_world.ships()) {
+          if (!ship.alive || ship.is_player) {
+            continue;
+          }
+          double ex = 0.0;
+          double ey = 0.0;
+          if (!srhd::game::arcade::offscreen_anchor(
+                  camera, ship.state.longitude, ship.state.polar, 30.0, ex, ey)) {
+            continue;
+          }
+          srhd::ui::fill_rect(screen_bases[2],
+                              static_cast<int>(std::lround(ex)) - 2,
+                              static_cast<int>(std::lround(ey)) - 2, 4, 4,
+                              srhd::ui::Color{220, 60, 60, 255});
+          ++offscreen;
+        }
         srhd::ui::draw_text(screen_bases[2], "HP 200  HOSTILES 3", 16, 300, 1,
                             srhd::ui::Color{255, 255, 255, 255});
+        log_printf("arcade offscreen: %d", offscreen);
         log_printf("arcade markers: ships %u visible %d",
                    static_cast<unsigned int>(loop_world.ships().size()),
                    markers);

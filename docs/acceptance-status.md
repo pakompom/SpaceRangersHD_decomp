@@ -121,6 +121,7 @@
 | A9b3 (аркада: homing-оружие) | выполнено | `docs/a9b3-homing-status.md`, `arcade_weapons_tests`, Vita3K-прогон |
 | A9b4 (аркада: навигация/repel) | выполнено | `docs/a9b4-navigation-status.md`, `arcade_nav_tests`, `arcade_world_tests`, Vita3K-прогон |
 | A9b5 (аркада: переходы/награды) | выполнено | `docs/a9b5-transitions-rewards-status.md`, `arcade_transition_tests`, Vita3K-прогон |
+| A9b6 (аркада: offscreen) | выполнено | `docs/a9b6-offscreen-status.md`, `arcade_camera_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

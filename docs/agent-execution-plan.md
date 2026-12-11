@@ -476,7 +476,9 @@ UI U18 (действие на карте) —
 аркада A9b4 (навигация/repel) —
 [`docs/a9b4-navigation-status.md`](a9b4-navigation-status.md),
 аркада A9b5 (переходы/награды) —
-[`docs/a9b5-transitions-rewards-status.md`](a9b5-transitions-rewards-status.md):
+[`docs/a9b5-transitions-rewards-status.md`](a9b5-transitions-rewards-status.md),
+аркада A9b6 (offscreen) —
+[`docs/a9b6-offscreen-status.md`](a9b6-offscreen-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

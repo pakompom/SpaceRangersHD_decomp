@@ -1,5 +1,7 @@
 #include "srhd/game/arcade/camera.hpp"
 
+#include "srhd/game/arcade/sph.hpp"
+
 #include <cmath>
 
 namespace srhd::game::arcade {
@@ -57,6 +59,47 @@ bool project_point(const ArcadeCamera& camera, double longitude, double polar,
   const double k = camera.scale * cot;
   screen_x = camera.center_x + k * dot(point, right) / zv;
   screen_y = camera.center_y + k * dot(point, up) / zv;
+  return true;
+}
+
+bool offscreen_anchor(const ArcadeCamera& camera, double longitude, double polar,
+                      double margin, double& screen_x, double& screen_y) {
+  double dummy_x = 0.0;
+  double dummy_y = 0.0;
+  if (project_point(camera, longitude, polar, 1000.0, dummy_x, dummy_y)) {
+    return false;
+  }
+  SphericalState from;
+  from.longitude = camera.longitude;
+  from.polar = camera.polar;
+  SphericalState to;
+  to.longitude = longitude;
+  to.polar = polar;
+  const double delta =
+      heading_difference(camera.bearing, bearing_to(from, to));
+  const double angle = delta * k_pi / 180.0;
+  const double dir_x = std::sin(angle);
+  const double dir_y = -std::cos(angle);
+  const double left = margin;
+  const double right = 960.0 - margin;
+  const double top = margin;
+  const double bottom = 544.0 - margin;
+  double t = 1e30;
+  if (dir_x > 1e-9) {
+    t = std::min(t, (right - camera.center_x) / dir_x);
+  } else if (dir_x < -1e-9) {
+    t = std::min(t, (left - camera.center_x) / dir_x);
+  }
+  if (dir_y > 1e-9) {
+    t = std::min(t, (bottom - camera.center_y) / dir_y);
+  } else if (dir_y < -1e-9) {
+    t = std::min(t, (top - camera.center_y) / dir_y);
+  }
+  if (t >= 1e30) {
+    t = 0.0;
+  }
+  screen_x = camera.center_x + dir_x * t;
+  screen_y = camera.center_y + dir_y * t;
   return true;
 }
 

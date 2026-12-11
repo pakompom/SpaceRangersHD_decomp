@@ -20,4 +20,10 @@ struct ArcadeCamera {
 bool project_point(const ArcadeCamera& camera, double longitude, double polar,
                    double radius, double& screen_x, double& screen_y);
 
+// For a point that does not project (behind the camera), computes an edge
+// anchor (margin pixels from the border) in the direction of the point and
+// returns true.  Returns false when the point is on screen.
+bool offscreen_anchor(const ArcadeCamera& camera, double longitude, double polar,
+                      double margin, double& screen_x, double& screen_y);
+
 } // namespace srhd::game::arcade

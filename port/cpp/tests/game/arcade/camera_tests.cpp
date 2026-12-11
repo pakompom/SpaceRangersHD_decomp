@@ -22,6 +22,11 @@ void run() {
         "a northern point projects above centre");
   check(!project_point(camera, 180, 90, 1000, x, y),
         "the back hemisphere is culled");
+  check(!offscreen_anchor(camera, 0, 90, 30, x, y),
+        "an on-screen point has no edge anchor");
+  check(offscreen_anchor(camera, 180, 90, 30, x, y) && x >= 30.0 &&
+            x <= 930.0 && y >= 30.0 && y <= 514.0,
+        "a behind point anchors to the screen edge");
 }
 } // namespace
 
