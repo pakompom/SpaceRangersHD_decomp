@@ -431,6 +431,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_compile_options(hull_fragility_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME hull_fragility_tests COMMAND hull_fragility_tests)
 
+  add_executable(arcade_transition_tests tests/game/arcade/transition_tests.cpp)
+  target_link_libraries(arcade_transition_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_transition_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_transition_tests COMMAND arcade_transition_tests)
+
   add_executable(arcade_nav_tests tests/game/arcade/nav_tests.cpp)
   target_link_libraries(arcade_nav_tests PRIVATE srhd_game_arcade)
   target_compile_options(arcade_nav_tests PRIVATE -Wall -Wextra -Wpedantic)

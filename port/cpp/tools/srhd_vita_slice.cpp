@@ -2649,6 +2649,9 @@ int main() {
         }
         log_printf("arcade nav: zones %d hop %d", zone_graph.zone_count(),
                    nav_hop);
+        log_printf("arcade exit: objective %d reward %d",
+                   static_cast<int>(loop_world.objective()),
+                   srhd::game::arcade::World::reward_tier(7u));
       } else {
         log_printf("arcade map: parse failed");
       }

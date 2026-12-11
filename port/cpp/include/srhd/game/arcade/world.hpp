@@ -26,7 +26,7 @@ struct Weapon {
   double turn_speed = 0.0;  // W01 homing, degrees per tick (0 = straight)
 };
 
-enum class ObjectiveKind { kActive, kVictory, kDefeat };
+enum class ObjectiveKind { kActive, kVictory, kDefeat, kReachedExit };
 
 struct Projectile {
   SphericalState state;
@@ -87,6 +87,10 @@ class World {
   void spawn_demo(const std::vector<ArcadeZone>& zones, unsigned int seed);
   int hostiles_alive(int team) const;
   ObjectiveKind objective() const;
+  bool player_in_trigger_zone() const;
+  void kill_ship(int index);
+  // Deterministic reward tier (1..3) from an isolated RNG, independent of combat.
+  static int reward_tier(unsigned int seed);
   void set_stop_map(std::vector<ArcadePoint> points, std::vector<ArcadeLine> lines) {
     stop_points_ = std::move(points);
     stop_lines_ = std::move(lines);

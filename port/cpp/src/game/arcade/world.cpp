@@ -28,6 +28,9 @@ void World::update_state(Ship& ship) {
 }
 
 void World::advance(Ship& ship) {
+  if (!ship.alive) {
+    return;
+  }
   double force_x = 0.0;
   double force_y = 0.0;
   if (ship.thrust != 0.0) {
@@ -72,6 +75,8 @@ void World::advance(Ship& ship) {
     }
   }
   if (ship.zone_damage_enabled && ship.health > 0.0) {
+    const int ship_index = static_cast<int>(
+        &ship - ships_.data());
     for (const ArcadeZone& zone : zones_) {
       if (zone.damage_per_tick == 0) {
         continue;
@@ -90,6 +95,9 @@ void World::advance(Ship& ship) {
         } else {
           ship.health =
               std::max(0.0, ship.health - static_cast<double>(zone.damage_per_tick));
+          if (ship.health <= 0.0) {
+            kill_ship(ship_index);
+          }
         }
       }
     }
@@ -211,6 +219,7 @@ bool World::fire(int ship_index) {
 
 void World::spawn_demo(const std::vector<ArcadeZone>& zones,
                        unsigned int seed) {
+  zones_ = zones;
   rng_state_ = seed == 0 ? 1u : seed;
   const auto random = [this]() {
     rng_state_ ^= rng_state_ << 13;
@@ -284,6 +293,52 @@ int World::hostiles_alive(int team) const {
   return count;
 }
 
+bool World::player_in_trigger_zone() const {
+  const Ship* player = nullptr;
+  for (const Ship& ship : ships_) {
+    if (ship.is_player && ship.alive && ship.health > 0.0) {
+      player = &ship;
+    }
+  }
+  if (player == nullptr) {
+    return false;
+  }
+  for (const ArcadeZone& zone : zones_) {
+    if (zone.kind < 2 || zone.kind > 4) {
+      continue;
+    }
+    SphericalState zs;
+    zs.longitude = zone.longitude;
+    zs.polar = zone.polar_angle;
+    const double distance =
+        spherical_distance(player->state, zs, config_.sphere_radius);
+    if (distance <= static_cast<double>(zone.radius_degrees) +
+                        player->zone_radius) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void World::kill_ship(int index) {
+  if (index < 0 || static_cast<std::size_t>(index) >= ships_.size()) {
+    return;
+  }
+  Ship& ship = ships_[static_cast<std::size_t>(index)];
+  ship.health = 0.0;
+  ship.alive = false;
+  ship.velocity_x = 0.0;
+  ship.velocity_y = 0.0;
+}
+
+int World::reward_tier(unsigned int seed) {
+  unsigned int state = seed == 0 ? 1u : seed;
+  state ^= state << 13;
+  state ^= state >> 17;
+  state ^= state << 5;
+  return 1 + static_cast<int>(state % 3u);
+}
+
 ObjectiveKind World::objective() const {
   bool player_alive = false;
   for (const Ship& ship : ships_) {
@@ -293,6 +348,9 @@ ObjectiveKind World::objective() const {
   }
   if (!player_alive) {
     return ObjectiveKind::kDefeat;
+  }
+  if (player_in_trigger_zone()) {
+    return ObjectiveKind::kReachedExit;
   }
   if (hostiles_alive(0) == 0) {
     return ObjectiveKind::kVictory;
@@ -432,7 +490,7 @@ void World::resolve_projectile_hits() {
       if (distance <= target.collision_radius + 3.0) {
         target.health = std::max(0.0, target.health - projectile.damage);
         if (target.health <= 0.0) {
-          target.alive = false;
+          kill_ship(static_cast<int>(index));
         }
         projectile.active = false;
         break;
