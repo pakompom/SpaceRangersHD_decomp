@@ -295,6 +295,7 @@ EXPECTED_TAIL = [
     "arcade world: tick 10 lon 215 polar 78 speed 2 hp 200 shots 1",
     "arcade loop: ships 4 hostiles 3 objective 0 hp 200",
     "arcade shield calm: 20",
+    "arcade shield zone: 25",
     "arcade shield sim: 100 delay 5",
     "arcade sprite order: 1 first 0",
     "arcade sprite depth: tests 2392 rejected 0",

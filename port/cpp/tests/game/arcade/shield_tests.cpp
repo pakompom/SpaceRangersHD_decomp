@@ -71,6 +71,31 @@ void delays_after_a_hit() {
   check(world.ships()[0].shield == 30.0, "regeneration continues per tick");
 }
 
+void zone_damage_hits_shields() {
+  WorldConfig config;
+  World world(config);
+  ArcadeZone zone;
+  zone.longitude = 0.0f;
+  zone.polar_angle = 90.0f;
+  zone.radius_degrees = 20.0f;
+  zone.damage_per_tick = 15;
+  world.set_zones({zone});
+  Ship ship;
+  ship.alive = true;
+  ship.health = 200.0;
+  ship.shield = 40.0;
+  ship.max_shield = 40.0;
+  ship.zone_damage_enabled = true;
+  ship.state.longitude = 0.0;
+  ship.state.polar = 90.0;
+  world.ships().push_back(ship);
+  world.step();
+  check(world.ships()[0].shield == 25.0,
+        "zone damage drains the shield first");
+  check(world.ships()[0].health == 200.0,
+        "health is untouched while the shield holds");
+}
+
 void waits_out_of_combat() {
   WorldConfig config;
   World world(config);
@@ -124,6 +149,7 @@ void regenerates_in_step() {
 int main() {
   absorbs_then_bleeds();
   delays_after_a_hit();
+  zone_damage_hits_shields();
   waits_out_of_combat();
   regenerates_in_step();
   if (failures == 0) {

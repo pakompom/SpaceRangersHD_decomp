@@ -2767,6 +2767,28 @@ int main() {
           log_printf("arcade shield calm: %d",
                      static_cast<int>(std::lround(calm_world.ships()[0].shield)));
         }
+        {
+          srhd::game::arcade::World zone_world(world_config);
+          srhd::game::arcade::ArcadeZone zone;
+          zone.longitude = 0.0f;
+          zone.polar_angle = 90.0f;
+          zone.radius_degrees = 20.0f;
+          zone.damage_per_tick = 15;
+          zone_world.set_zones({zone});
+          srhd::game::arcade::Ship zoned;
+          zoned.alive = true;
+          zoned.health = 200.0;
+          zoned.shield = 40.0;
+          zoned.max_shield = 40.0;
+          zoned.zone_damage_enabled = true;
+          zoned.state.longitude = 0.0;
+          zoned.state.polar = 90.0;
+          zone_world.ships().push_back(zoned);
+          zone_world.step();
+          log_printf("arcade shield zone: %d",
+                     static_cast<int>(std::lround(
+                         zone_world.ships()[0].shield)));
+        }
         log_printf("arcade shield sim: %d delay %d",
                    static_cast<int>(std::lround(
                        loop_world.ships().empty()

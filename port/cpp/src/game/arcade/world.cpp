@@ -103,8 +103,8 @@ void World::advance(Ship& ship) {
               ship.max_health,
               ship.health - static_cast<double>(zone.damage_per_tick));
         } else {
-          ship.health =
-              std::max(0.0, ship.health - static_cast<double>(zone.damage_per_tick));
+          apply_ship_damage(ship, static_cast<double>(zone.damage_per_tick),
+                            tick_);
           if (ship.health <= 0.0) {
             kill_ship(ship_index);
           }

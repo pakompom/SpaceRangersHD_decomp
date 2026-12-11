@@ -588,7 +588,9 @@ UI U18 (действие на карте) —
 аркада A9b60 (задержка щита) —
 [`docs/a9b60-shield-regen-delay-status.md`](a9b60-shield-regen-delay-status.md),
 аркада A9b61 (щит вне боя) —
-[`docs/a9b61-shield-out-of-combat-status.md`](a9b61-shield-out-of-combat-status.md):
+[`docs/a9b61-shield-out-of-combat-status.md`](a9b61-shield-out-of-combat-status.md),
+аркада A9b62 (зоны и щит) —
+[`docs/a9b62-zone-damage-shield-status.md`](a9b62-zone-damage-shield-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
