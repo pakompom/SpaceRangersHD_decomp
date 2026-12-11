@@ -89,13 +89,21 @@ bool decode_gai_base(const std::vector<std::uint8_t>& bytes,
   return true;
 }
 
+namespace {
+GaiComposeStatus compose_impl(GaiComposeState& state, const GaiFile& file,
+                              const std::vector<std::uint8_t>& blob,
+                              const GaiComposeBase* base, int sequence_index,
+                              int position, slice::Image& out,
+                              const GaiFrameProvider& provider);
+} // namespace
+
 GaiComposeStatus compose_gai_frame(GaiComposeState& state, const GaiFile& file,
                                    const std::vector<std::uint8_t>& blob,
                                    int sequence_index, int position,
                                    slice::Image& out,
                                    const GaiFrameProvider& provider) {
-  return compose_gai_frame(state, file, blob, GaiComposeBase{}, sequence_index,
-                           position, out, provider);
+  return compose_impl(state, file, blob, nullptr, sequence_index, position, out,
+                      provider);
 }
 
 GaiComposeStatus compose_gai_frame(GaiComposeState& state, const GaiFile& file,
@@ -104,6 +112,16 @@ GaiComposeStatus compose_gai_frame(GaiComposeState& state, const GaiFile& file,
                                    int sequence_index, int position,
                                    slice::Image& out,
                                    const GaiFrameProvider& provider) {
+  return compose_impl(state, file, blob, &base, sequence_index, position, out,
+                      provider);
+}
+
+namespace {
+GaiComposeStatus compose_impl(GaiComposeState& state, const GaiFile& file,
+                              const std::vector<std::uint8_t>& blob,
+                              const GaiComposeBase* base, int sequence_index,
+                              int position, slice::Image& out,
+                              const GaiFrameProvider& provider) {
   if (sequence_index < 0 ||
       static_cast<std::size_t>(sequence_index) >= file.sequences.size() ||
       position < 0) {
@@ -120,7 +138,7 @@ GaiComposeStatus compose_gai_frame(GaiComposeState& state, const GaiFile& file,
     return GaiComposeStatus::kError;
   }
 
-  const bool base_changed = state.base != &base;
+  const bool base_changed = state.base != base;
   if (state.canvas.width == 0 || state.sequence != sequence_index ||
       position < state.last_position || base_changed) {
     state.canvas = slice::Image{};
@@ -132,14 +150,14 @@ GaiComposeStatus compose_gai_frame(GaiComposeState& state, const GaiFile& file,
     state.sequence = sequence_index;
     state.last_position = -1;
     state.any_frame = false;
-    state.base = &base;
-    if (base.present) {
+    state.base = base;
+    if (base != nullptr && base->present) {
       GaiFrameImage base_frame;
-      base_frame.image = base.image;
-      base_frame.origin_x = base.origin_x;
-      base_frame.origin_y = base.origin_y;
+      base_frame.image = base->image;
+      base_frame.origin_x = base->origin_x;
+      base_frame.origin_y = base->origin_y;
       base_frame.present = true;
-      blit_straight(state.canvas, base_frame, base.origin_x, base.origin_y);
+      blit_straight(state.canvas, base_frame, base->origin_x, base->origin_y);
       state.any_frame = true;
     }
   }
@@ -164,5 +182,6 @@ GaiComposeStatus compose_gai_frame(GaiComposeState& state, const GaiFile& file,
   out = state.canvas;
   return state.any_frame ? GaiComposeStatus::kReady : GaiComposeStatus::kEmpty;
 }
+} // namespace
 
 } // namespace srhd::game::arcade
