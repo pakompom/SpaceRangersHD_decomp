@@ -2750,6 +2750,11 @@ int main() {
         camera.longitude = loop_world.ships()[0].state.longitude;
         camera.polar = loop_world.ships()[0].state.polar;
         camera.distance = world_config.sphere_radius + 1300.0;
+        // A9b57: one depth buffer shared by the sprite pass and the map cache.
+        std::vector<float> arcade_depth(
+            static_cast<std::size_t>(screen_bases[2].width) *
+                screen_bases[2].height,
+            0.0f);
         // A9b2: reproject the map lines under the follow camera.
         srhd::slice::Image& map_view = screen_bases[2];
         srhd::ui::fill_rect(map_view, 0, 0, 960, 544,
@@ -2789,10 +2794,7 @@ int main() {
           int demo_frame = -1;
           int demo_depth_rejected = 0;
           int demo_depth_tested = 0;
-          std::vector<float> sprite_depth(
-              static_cast<std::size_t>(screen_bases[2].width) *
-                  screen_bases[2].height,
-              0.0f);
+          std::vector<float>& sprite_depth = arcade_depth;
           {
             srhd::slice::Image depth_target;
             depth_target.width = screen_bases[2].width;
@@ -3070,11 +3072,9 @@ int main() {
             raster_options.include_polygon_outlines = true;
             raster_options.depth_test = true;
             raster_options.depth_test_lines = true;
-            std::vector<float> depth_buffer(
-                static_cast<std::size_t>(image.width) * image.height, 0.0f);
             srhd::game::arcade::rasterize_map(image, arcade_map, camera,
                                               raster_options, raster_stats,
-                                              depth_buffer);
+                                              arcade_depth);
           };
           map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
           log_printf("arcade raster: segments %d culled %d pixels %d",

@@ -578,7 +578,9 @@ UI U18 (действие на карте) —
 аркада A9b55 (hull bars) —
 [`docs/a9b55-hull-bars-status.md`](a9b55-hull-bars-status.md),
 аркада A9b56 (масштаб hull bars) —
-[`docs/a9b56-hull-bar-scale-status.md`](a9b56-hull-bar-scale-status.md):
+[`docs/a9b56-hull-bar-scale-status.md`](a9b56-hull-bar-scale-status.md),
+аркада A9b57 (единый depth) —
+[`docs/a9b57-shared-depth-status.md`](a9b57-shared-depth-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
