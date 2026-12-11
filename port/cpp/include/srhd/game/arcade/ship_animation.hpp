@@ -2,6 +2,8 @@
 
 #include "srhd/game/arcade/hsai_anim.hpp"
 
+#include <vector>
+
 namespace srhd::game::arcade {
 
 enum class ShipVisualState { kIdle, kThrust, kAttack, kHit };
@@ -34,6 +36,10 @@ struct SpritePlacement {
 // moving, otherwise its own bearing.  Result is wrapped to [0, 360).
 double ship_sprite_angle(double bearing, double velocity_x, double velocity_y,
                          double min_speed = 0.05);
+
+// Painter order for sprites: indices sorted by descending depth (far first),
+// stable for equal depths.
+std::vector<int> sprite_draw_order(const std::vector<double>& depths);
 
 // Screen-space facing: the world travel bearing rotated into the camera frame
 // whose "up" is `reference_bearing`.  Result is wrapped to [0, 360).

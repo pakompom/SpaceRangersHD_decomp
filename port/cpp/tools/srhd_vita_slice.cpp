@@ -2744,6 +2744,15 @@ int main() {
           int demo_drawn = 0;
           int demo_frame = -1;
           if (arcade_ship_ok) {
+            struct DemoSprite {
+              double depth;
+              srhd::slice::Image image;
+              int x;
+              int y;
+              double scale;
+              double rotation;
+            };
+            std::vector<DemoSprite> sprites;
             for (const auto& ship : loop_world.ships()) {
               bool attacking = false;
               for (const auto& weapon : ship.weapons) {
@@ -2759,31 +2768,46 @@ int main() {
                   ship.disrupt_until_tick > loop_world.tick(), speed);
               demo_frame = srhd::game::arcade::ship_sprite_frame(
                   state, loop_world.tick(), 0);
-              srhd::slice::Image sprite;
+              DemoSprite sprite;
               if (demo_frame < 0 ||
-                  !arcade_ship_cache.get("x0.hai", demo_frame, sprite)) {
+                  !arcade_ship_cache.get("x0.hai", demo_frame,
+                                         sprite.image)) {
                 continue;
               }
               double sx = 0.0;
               double sy = 0.0;
-              double depth = 0.0;
               if (!srhd::game::arcade::project_point_depth(
                       camera, ship.state.longitude, ship.state.polar,
-                      world_config.sphere_radius, sx, sy, depth)) {
+                      world_config.sphere_radius, sx, sy, sprite.depth)) {
                 continue;
               }
-              const double scale = srhd::game::arcade::sprite_scale_for_depth(
-                  depth, camera.distance);
+              sprite.x = static_cast<int>(std::lround(sx));
+              sprite.y = static_cast<int>(std::lround(sy));
+              sprite.scale = srhd::game::arcade::sprite_scale_for_depth(
+                  sprite.depth, camera.distance);
               const double travel = srhd::game::arcade::ship_sprite_angle(
                   ship.state.bearing, ship.velocity_x, ship.velocity_y);
-              const double rotation =
+              sprite.rotation =
                   srhd::game::arcade::relative_sprite_angle(travel, screen_up);
+              sprites.push_back(sprite);
+            }
+            std::vector<double> depths;
+            depths.reserve(sprites.size());
+            for (const auto& sprite : sprites) {
+              depths.push_back(sprite.depth);
+            }
+            const std::vector<int> order =
+                srhd::game::arcade::sprite_draw_order(depths);
+            for (const int index : order) {
+              const DemoSprite& sprite = sprites[static_cast<std::size_t>(index)];
               srhd::ui::blit_sprite_rotated(
-                  screen_bases[2], sprite,
-                  static_cast<int>(std::lround(sx)),
-                  static_cast<int>(std::lround(sy)), scale, rotation, 1.0);
+                  screen_bases[2], sprite.image, sprite.x, sprite.y,
+                  sprite.scale, sprite.rotation, 1.0);
               ++demo_drawn;
             }
+            log_printf("arcade sprite order: %d first %d",
+                       static_cast<int>(order.size()),
+                       order.empty() ? -1 : order.front());
           }
           log_printf("arcade ship sprites demo: drawn %d frame %d", demo_drawn,
                      demo_frame);

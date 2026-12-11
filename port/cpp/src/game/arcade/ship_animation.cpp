@@ -1,5 +1,6 @@
 #include "srhd/game/arcade/ship_animation.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "srhd/game/arcade/sph.hpp"
@@ -29,6 +30,16 @@ double ship_sprite_angle(double bearing, double velocity_x, double velocity_y,
   }
   constexpr double k_pi = 3.14159265358979323846;
   return wrap_heading(std::atan2(velocity_x, -velocity_y) * 180.0 / k_pi);
+}
+
+std::vector<int> sprite_draw_order(const std::vector<double>& depths) {
+  std::vector<int> order(depths.size());
+  for (std::size_t i = 0; i < order.size(); ++i) {
+    order[i] = static_cast<int>(i);
+  }
+  std::stable_sort(order.begin(), order.end(),
+                   [&](int a, int b) { return depths[a] > depths[b]; });
+  return order;
 }
 
 double relative_sprite_angle(double travel_bearing, double reference_bearing) {

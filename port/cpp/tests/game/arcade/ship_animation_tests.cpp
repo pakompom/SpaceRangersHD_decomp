@@ -89,6 +89,17 @@ void faces_velocity() {
         "speeds below the threshold keep the bearing");
 }
 
+void orders_sprites_by_depth() {
+  const std::vector<int> order = sprite_draw_order({1.0, 3.0, 2.0});
+  check(order.size() == 3 && order[0] == 1 && order[1] == 2 && order[2] == 0,
+        "far sprites are drawn first");
+  const std::vector<int> stable = sprite_draw_order({1.0, 1.0, 1.0});
+  check(stable[0] == 0 && stable[1] == 1 && stable[2] == 2,
+        "equal depths keep the input order");
+  check(sprite_draw_order({}).empty(), "an empty list yields no order");
+  check(sprite_draw_order({5.0})[0] == 0, "a single sprite keeps its index");
+}
+
 void rotates_into_the_camera_frame() {
   check(relative_sprite_angle(90.0, 0.0) == 90.0,
         "a zero reference keeps the travel angle");
@@ -166,6 +177,7 @@ int main() {
   derives_visual_state();
   faces_velocity();
   rotates_into_the_camera_frame();
+  orders_sprites_by_depth();
   scales_by_depth();
   centres_sprites();
   builds_state_clips();
