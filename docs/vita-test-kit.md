@@ -9,7 +9,7 @@
 | Файл | Размер | SHA-256 |
 |---|---:|---|
 | `.local/vita-test/srhd_vita_slice.vpk` | 1 210 949 B | `dd96a6de68ccff934f710d1c4ac851362b7cbe95f27bf050c7bc5750b04663eb` |
-| `.local/vita-test/srhd-vita-test-data.zip` | 244 110 615 B | см. `SHA256SUMS` |
+| `.local/vita-test/srhd-vita-test-data.zip` | 244 110 723 B | см. `SHA256SUMS` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
 Внутри ZIP: `DATA/mainmenu.pkg` (SHA-256 исходника
