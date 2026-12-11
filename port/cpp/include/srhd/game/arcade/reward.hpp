@@ -10,6 +10,7 @@ struct RewardItem {
   RewardKind kind = RewardKind::kNone;
   int amount = 0;
   RewardItemClass item_class = RewardItemClass::kMoney;
+  int item_type = 0;
   int size = 1;
   int level = 1;
   int cost = 0;

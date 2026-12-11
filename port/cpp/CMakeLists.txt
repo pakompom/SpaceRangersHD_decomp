@@ -293,6 +293,14 @@ target_compile_features(srhd_game_script_fun PUBLIC cxx_std_17)
 target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config srhd_game_space srhd_game_travel srhd_game_generation srhd_game_economy)
 target_compile_options(srhd_game_script_fun PRIVATE -Wall -Wextra -Wpedantic)
 
+
+add_library(srhd_game_arcade_reward STATIC
+  src/game/arcade/reward_delivery.cpp)
+target_include_directories(srhd_game_arcade_reward PUBLIC include)
+target_compile_features(srhd_game_arcade_reward PUBLIC cxx_std_17)
+target_link_libraries(srhd_game_arcade_reward PUBLIC srhd_game_arcade srhd_game_script_fun srhd_script)
+target_compile_options(srhd_game_arcade_reward PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_game_script_host STATIC
   src/game/script_host/script_host.cpp
 )
@@ -469,6 +477,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(arcade_gai_anim_tests PRIVATE srhd_game_arcade)
   target_compile_options(arcade_gai_anim_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME arcade_gai_anim_tests COMMAND arcade_gai_anim_tests)
+
+  add_executable(arcade_reward_delivery_tests tests/game/arcade/reward_delivery_tests.cpp)
+  target_link_libraries(arcade_reward_delivery_tests PRIVATE srhd_game_arcade_reward)
+  target_compile_options(arcade_reward_delivery_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_reward_delivery_tests COMMAND arcade_reward_delivery_tests)
 
   add_executable(arcade_transition_state_tests
     tests/game/arcade/transition_state_tests.cpp)
@@ -723,6 +736,7 @@ if(VITA)
     srhd_game_script_scr
     srhd_game_script_fun
     srhd_game_arcade
+    srhd_game_arcade_reward
     SceGxm_stub
     SceDisplay_stub
     SceCtrl_stub

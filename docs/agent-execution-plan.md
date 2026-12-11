@@ -510,7 +510,9 @@ UI U18 (действие на карте) —
 аркада A9b21 (respawn) —
 [`docs/a9b21-respawn-status.md`](a9b21-respawn-status.md),
 аркада A9b22 (GAI-анимация) —
-[`docs/a9b22-gai-anim-status.md`](a9b22-gai-anim-status.md):
+[`docs/a9b22-gai-anim-status.md`](a9b22-gai-anim-status.md),
+аркада A9b23 (выдача наград) —
+[`docs/a9b23-reward-delivery-status.md`](a9b23-reward-delivery-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

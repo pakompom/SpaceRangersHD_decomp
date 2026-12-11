@@ -29,6 +29,11 @@ bool SimpleRewardFactory::make(const RewardInput& input, unsigned int seed,
               : item.item_class == RewardItemClass::kWeapon
                   ? RewardKind::kWeapon
                   : RewardKind::kItem;
+  item.item_type = item.item_class == RewardItemClass::kMoney
+                       ? 0
+                       : item.item_class == RewardItemClass::kWeapon
+                           ? 50 + static_cast<int>(next(state) % 18u)
+                           : 43 + static_cast<int>(next(state) % 7u);
   item.amount = (1 + static_cast<int>(next(state) % 3u)) * 100;
   item.size = 1 + static_cast<int>(next(state) %
                                    static_cast<unsigned int>(input.max_size));

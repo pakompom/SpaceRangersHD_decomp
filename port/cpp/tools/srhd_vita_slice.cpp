@@ -13,6 +13,7 @@
 #include "srhd/game/arcade/gai_cache.hpp"
 #include "srhd/game/arcade/journey.hpp"
 #include "srhd/game/arcade/reward.hpp"
+#include "srhd/game/arcade/reward_delivery.hpp"
 #include "srhd/game/arcade/session.hpp"
 #include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/nav.hpp"
@@ -2687,6 +2688,15 @@ int main() {
             log_printf("arcade reward: class %d size %d level %d cost %d",
                        static_cast<int>(reward_item.item_class),
                        reward_item.size, reward_item.level, reward_item.cost);
+            srhd::game::script_fun::ScriptFunState delivery_state;
+            const std::uint32_t delivery_ship = delivery_state.AddShip(u"Player");
+            const srhd::game::arcade::RewardDelivery delivery =
+                srhd::game::arcade::deliver_reward(delivery_state, delivery_ship,
+                                                   reward_item);
+            log_printf("arcade deliver: ok %d money %d items %u",
+                       delivery.delivered ? 1 : 0, delivery.money,
+                       static_cast<unsigned int>(
+                           delivery_state.ShipFor(delivery_ship)->inventory.size()));
           } else {
             log_printf("arcade reward: none");
           }
