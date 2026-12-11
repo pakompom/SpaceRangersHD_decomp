@@ -1,0 +1,25 @@
+#pragma once
+
+#include "srhd/game/arcade/camera.hpp"
+#include "srhd/game/arcade/map.hpp"
+#include "srhd/slice_contract.hpp"
+
+namespace srhd::game::arcade {
+
+struct MapRasterOptions {
+  double radius = 1000.0;       // fallback when a point has radius 0
+  bool include_polygons = false;
+};
+
+struct MapRasterStats {
+  int segments = 0;   // projected and drawn
+  int culled = 0;     // back hemisphere
+  int pixels = 0;     // covered pixels
+};
+
+// Rasterizes the stop lines of `map` into `target` (BGRA) using the camera.
+void rasterize_map(slice::Image& target, const ArcadeMap& map,
+                   const ArcadeCamera& camera, const MapRasterOptions& options,
+                   MapRasterStats& stats);
+
+} // namespace srhd::game::arcade

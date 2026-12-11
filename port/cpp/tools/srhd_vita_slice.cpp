@@ -17,6 +17,7 @@
 #include "srhd/game/arcade/session.hpp"
 #include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/map_cache.hpp"
+#include "srhd/game/arcade/map_raster.hpp"
 #include "srhd/game/arcade/nav.hpp"
 #include "srhd/game/arcade/transition.hpp"
 #include "srhd/game/arcade/world.hpp"
@@ -2747,16 +2748,25 @@ int main() {
         }
         {
           srhd::slice::Image cache_base;
-          cache_base.width = 8;
-          cache_base.height = 8;
-          cache_base.stride_bytes = 8 * 4;
-          cache_base.pixels.assign(8 * 8 * 4, 0);
+          cache_base.width = 960;
+          cache_base.height = 544;
+          cache_base.stride_bytes = 960 * 4;
+          cache_base.pixels.assign(960 * 544 * 4, 0);
           srhd::game::arcade::ArcadeMapCache map_cache;
           map_cache.adopt_base(std::move(cache_base));
           const srhd::game::arcade::MapCacheCamera cache_camera{
               camera.longitude, camera.polar};
-          const auto cache_rebuild = [](srhd::slice::Image&) {};
+          srhd::game::arcade::MapRasterStats raster_stats;
+          const auto cache_rebuild = [&](srhd::slice::Image& image) {
+            srhd::game::arcade::MapRasterOptions raster_options;
+            raster_options.radius = 1000.0;
+            srhd::game::arcade::rasterize_map(image, arcade_map, camera,
+                                              raster_options, raster_stats);
+          };
           map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
+          log_printf("arcade raster: segments %d culled %d pixels %d",
+                     raster_stats.segments, raster_stats.culled,
+                     raster_stats.pixels);
           map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
           struct CacheSink : srhd::game::arcade::MapTextureSink {
             explicit CacheSink(srhd::render::GxmRenderer& renderer)
