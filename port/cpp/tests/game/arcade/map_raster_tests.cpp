@@ -244,6 +244,49 @@ void depth_tests_polygons() {
   check(target.pixels[center + 2] == 255, "painter order still wins without depth");
 }
 
+void depth_tests_lines() {
+  ArcadeMap map;
+  auto point = [](float lon, float polar, float radius) {
+    ArcadePoint p;
+    p.longitude = lon;
+    p.polar_angle = polar;
+    p.radius = radius;
+    return p;
+  };
+  map.points = {point(-20.0f, 90.0f, 900.0f), point(20.0f, 90.0f, 900.0f),
+                point(0.0f, 70.0f, 900.0f), point(-30.0f, 90.0f, 500.0f),
+                point(30.0f, 90.0f, 500.0f)};
+  ArcadePolygon near;
+  near.points = {0, 1, 2};
+  near.color_offsets = {0, 0, 0};
+  map.polygons = {near};
+  ArcadeLine behind;
+  behind.first = 3;
+  behind.last = 4;
+  behind.visible = true;
+  map.lines = {behind};
+  map.color_buffer = {255, 0, 0, 255};
+
+  MapRasterOptions options;
+  options.include_polygons = true;
+  options.depth_test = true;
+  auto target = make_target(64);
+  std::vector<float> depth(64 * 64, 0.0f);
+  MapRasterStats stats;
+  rasterize_map(target, map, make_camera(64), options, stats, depth);
+  check(stats.segments == 1, "the line is processed");
+  check(stats.line_depth_rejected == 0, "lines skip the depth test by default");
+  const int plain_pixels = stats.pixels;
+
+  target = make_target(64);
+  depth.assign(64 * 64, 0.0f);
+  options.depth_test_lines = true;
+  rasterize_map(target, map, make_camera(64), options, stats, depth);
+  check(stats.line_depth_rejected > 0,
+        "pixels behind the triangle are rejected");
+  check(stats.pixels < plain_pixels, "fewer line pixels survive the depth test");
+}
+
 void culls_polygons() {
   ArcadeMap map;
   ArcadePoint a;
@@ -300,6 +343,7 @@ int main() {
   outlines_polygons();
   sorts_polygons_by_depth();
   depth_tests_polygons();
+  depth_tests_lines();
   culls_polygons();
   uses_colour_buffer();
   if (failures == 0) {

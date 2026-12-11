@@ -13,6 +13,7 @@ struct MapRasterOptions {
   bool include_polygons = false;
   bool include_polygon_outlines = false;
   bool depth_test = false;  // requires a depth buffer passed to rasterize_map
+  bool depth_test_lines = false;  // lines test against the polygon depth
 };
 
 struct MapRasterStats {
@@ -26,6 +27,7 @@ struct MapRasterStats {
   int outline_pixels = 0;    // covered outline pixels
   int depth_tests = 0;       // polygon pixels tested against the depth buffer
   int depth_rejected = 0;    // polygon pixels hidden by a nearer pixel
+  int line_depth_rejected = 0;  // line pixels hidden by a nearer pixel
 };
 
 // Rasterizes the stop lines of `map` into `target` (BGRA) using the camera.

@@ -147,6 +147,48 @@ void fill_triangle_depth(slice::Image& target, int ax, int ay, int bx, int by,
   }
 }
 
+void line_depth(slice::Image& target, int x0, int y0, int x1, int y1,
+                double iz0, double iz1, const Color& color,
+                MapRasterStats& stats, std::vector<float>& depth) {
+  int dx = std::abs(x1 - x0);
+  int dy = -std::abs(y1 - y0);
+  const int sx = x0 < x1 ? 1 : -1;
+  const int sy = y0 < y1 ? 1 : -1;
+  const int steps = std::max(std::abs(x1 - x0), std::abs(y1 - y0));
+  int step = 0;
+  int error = dx + dy;
+  while (true) {
+    const double t = steps > 0 ? static_cast<double>(step) / steps : 0.0;
+    const double inv_z = iz0 + (iz1 - iz0) * t;
+    if (x0 >= 0 && y0 >= 0 &&
+        static_cast<std::uint32_t>(x0) < target.width &&
+        static_cast<std::uint32_t>(y0) < target.height) {
+      const std::size_t index =
+          static_cast<std::size_t>(y0) * target.width +
+          static_cast<std::size_t>(x0);
+      if (inv_z > static_cast<double>(depth[index]) + 1e-12) {
+        depth[index] = static_cast<float>(inv_z);
+        put(target, x0, y0, color, stats);
+      } else {
+        ++stats.line_depth_rejected;
+      }
+    }
+    if (x0 == x1 && y0 == y1) {
+      break;
+    }
+    const int twice = 2 * error;
+    if (twice >= dy) {
+      error += dy;
+      x0 += sx;
+    }
+    if (twice <= dx) {
+      error += dx;
+      y0 += sy;
+    }
+    ++step;
+  }
+}
+
 void line(slice::Image& target, int x0, int y0, int x1, int y1,
           const Color& color, MapRasterStats& stats) {
   int dx = std::abs(x1 - x0);
@@ -276,15 +318,26 @@ void rasterize_map(slice::Image& target, const ArcadeMap& map,
     double ay = 0.0;
     double bx = 0.0;
     double by = 0.0;
-    if (!project_point(camera, a.longitude, a.polar_angle, radius_a, ax, ay) ||
-        !project_point(camera, b.longitude, b.polar_angle, radius_b, bx, by)) {
+    double az = 0.0;
+    double bz = 0.0;
+    if (!project_point_depth(camera, a.longitude, a.polar_angle, radius_a, ax,
+                             ay, az) ||
+        !project_point_depth(camera, b.longitude, b.polar_angle, radius_b, bx,
+                             by, bz)) {
       ++stats.culled;
       continue;
     }
     const Color color = color_at(map, link.first_color);
-    line(target, static_cast<int>(std::lround(ax)),
-         static_cast<int>(std::lround(ay)), static_cast<int>(std::lround(bx)),
-         static_cast<int>(std::lround(by)), color, stats);
+    const int ix0 = static_cast<int>(std::lround(ax));
+    const int iy0 = static_cast<int>(std::lround(ay));
+    const int ix1 = static_cast<int>(std::lround(bx));
+    const int iy1 = static_cast<int>(std::lround(by));
+    if (use_depth && options.depth_test_lines) {
+      line_depth(target, ix0, iy0, ix1, iy1, 1.0 / az, 1.0 / bz, color, stats,
+                 depth_buffer);
+    } else {
+      line(target, ix0, iy0, ix1, iy1, color, stats);
+    }
     ++stats.segments;
   }
 }

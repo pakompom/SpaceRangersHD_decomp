@@ -2790,6 +2790,7 @@ int main() {
             raster_options.include_polygons = true;
             raster_options.include_polygon_outlines = true;
             raster_options.depth_test = true;
+            raster_options.depth_test_lines = true;
             std::vector<float> depth_buffer(
                 static_cast<std::size_t>(image.width) * image.height, 0.0f);
             srhd::game::arcade::rasterize_map(image, arcade_map, camera,
@@ -2806,6 +2807,8 @@ int main() {
           log_printf("arcade raster outlines: %d pixels %d",
                      raster_stats.polygon_outlines,
                      raster_stats.outline_pixels);
+          log_printf("arcade raster line depth: rejected %d",
+                     raster_stats.line_depth_rejected);
           log_printf("arcade raster depth: tests %d rejected %d bytes %u",
                      raster_stats.depth_tests, raster_stats.depth_rejected,
                      static_cast<unsigned>(cache_base.width) * 4u *
