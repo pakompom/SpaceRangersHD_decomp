@@ -38,6 +38,14 @@ Vec3 normalized(const Vec3& v) {
 
 bool project_point(const ArcadeCamera& camera, double longitude, double polar,
                    double radius, double& screen_x, double& screen_y) {
+  double depth = 0.0;
+  return project_point_depth(camera, longitude, polar, radius, screen_x,
+                             screen_y, depth);
+}
+
+bool project_point_depth(const ArcadeCamera& camera, double longitude,
+                         double polar, double radius, double& screen_x,
+                         double& screen_y, double& depth) {
   const Vec3 c = sph(camera.longitude, camera.polar);
   const Vec3 forward{-c.x, -c.y, -c.z};
   const Vec3 up_hint = sph(camera.longitude, camera.polar + 90.0);
@@ -59,6 +67,7 @@ bool project_point(const ArcadeCamera& camera, double longitude, double polar,
   const double k = camera.scale * cot;
   screen_x = camera.center_x + k * dot(point, right) / zv;
   screen_y = camera.center_y + k * dot(point, up) / zv;
+  depth = zv;
   return true;
 }
 

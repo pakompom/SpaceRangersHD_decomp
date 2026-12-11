@@ -169,6 +169,39 @@ void outlines_polygons() {
   check(darkened, "outlines use a darkened colour");
 }
 
+void sorts_polygons_by_depth() {
+  ArcadeMap map;
+  auto point = [](float lon, float polar, float radius) {
+    ArcadePoint p;
+    p.longitude = lon;
+    p.polar_angle = polar;
+    p.radius = radius;
+    return p;
+  };
+  map.points = {point(-30.0f, 90.0f, 500.0f), point(30.0f, 90.0f, 500.0f),
+                point(0.0f, 70.0f, 500.0f), point(-10.0f, 90.0f, 900.0f),
+                point(10.0f, 90.0f, 900.0f), point(0.0f, 82.0f, 900.0f)};
+  ArcadePolygon far;
+  far.points = {0, 1, 2};
+  far.color_offsets = {0, 0, 0};
+  ArcadePolygon near;
+  near.points = {3, 4, 5};
+  near.color_offsets = {4, 4, 4};
+  map.polygons = {near, far};
+  map.color_buffer = {255, 0, 0, 255, 0, 0, 255, 255};
+
+  auto target = make_target(64);
+  MapRasterOptions options;
+  options.include_polygons = true;
+  MapRasterStats stats;
+  rasterize_map(target, map, make_camera(64), options, stats);
+  check(stats.polygons == 2, "both triangles are filled");
+  const std::size_t center =
+      (static_cast<std::size_t>(32) * target.stride_bytes) + 32 * 4;
+  check(target.pixels[center] == 255 && target.pixels[center + 2] == 0,
+        "the nearer triangle is drawn over the farther one");
+}
+
 void culls_polygons() {
   ArcadeMap map;
   ArcadePoint a;
@@ -223,6 +256,7 @@ int main() {
   skips_invisible_and_bad();
   fills_polygons();
   outlines_polygons();
+  sorts_polygons_by_depth();
   culls_polygons();
   uses_colour_buffer();
   if (failures == 0) {

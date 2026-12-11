@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <vector>
+#include <vector>
 
 namespace srhd::game::arcade {
 
@@ -134,6 +136,14 @@ void rasterize_map(slice::Image& target, const ArcadeMap& map,
     return;
   }
   if (options.include_polygons) {
+    struct Projected {
+      int sx[3];
+      int sy[3];
+      double depth;
+      Color color;
+    };
+    std::vector<Projected> projected;
+    projected.reserve(map.polygons.size());
     for (const ArcadePolygon& polygon : map.polygons) {
       int index[3] = {polygon.points[0], polygon.points[1], polygon.points[2]};
       if (index[0] < 0 || index[1] < 0 || index[2] < 0 ||
@@ -142,31 +152,44 @@ void rasterize_map(slice::Image& target, const ArcadeMap& map,
           static_cast<std::size_t>(index[2]) >= map.points.size()) {
         continue;
       }
-      int sx[3];
-      int sy[3];
+      Projected entry;
+      entry.depth = 0.0;
       bool visible = true;
       for (int i = 0; i < 3; ++i) {
         const ArcadePoint& p = map.points[static_cast<std::size_t>(index[i])];
         const double radius = p.radius > 0.0f ? p.radius : options.radius;
         double px = 0.0;
         double py = 0.0;
-        if (!project_point(camera, p.longitude, p.polar_angle, radius, px, py)) {
+        double depth = 0.0;
+        if (!project_point_depth(camera, p.longitude, p.polar_angle, radius, px,
+                                 py, depth)) {
           visible = false;
           break;
         }
-        sx[i] = static_cast<int>(std::lround(px));
-        sy[i] = static_cast<int>(std::lround(py));
+        entry.sx[i] = static_cast<int>(std::lround(px));
+        entry.sy[i] = static_cast<int>(std::lround(py));
+        entry.depth += depth;
       }
       if (!visible) {
         ++stats.culled_polygons;
         continue;
       }
-      const Color color = color_at(map, polygon.color_offsets[0]);
-      fill_triangle(target, sx[0], sy[0], sx[1], sy[1], sx[2], sy[2], color,
-                    stats);
+      entry.depth /= 3.0;
+      entry.color = color_at(map, polygon.color_offsets[0]);
+      projected.push_back(entry);
+    }
+    // Painter's algorithm: draw far triangles first, near ones last.
+    std::stable_sort(projected.begin(), projected.end(),
+                     [](const Projected& a, const Projected& b) {
+                       return a.depth > b.depth;
+                     });
+    for (const Projected& entry : projected) {
+      fill_triangle(target, entry.sx[0], entry.sy[0], entry.sx[1], entry.sy[1],
+                    entry.sx[2], entry.sy[2], entry.color, stats);
       if (options.include_polygon_outlines) {
-        outline_triangle(target, sx[0], sy[0], sx[1], sy[1], sx[2], sy[2],
-                         darken(color, 3, 5), stats);
+        outline_triangle(target, entry.sx[0], entry.sy[0], entry.sx[1],
+                         entry.sy[1], entry.sx[2], entry.sy[2],
+                         darken(entry.color, 3, 5), stats);
       }
       ++stats.polygons;
     }

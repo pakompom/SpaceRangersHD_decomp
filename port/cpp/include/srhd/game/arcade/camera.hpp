@@ -20,6 +20,12 @@ struct ArcadeCamera {
 bool project_point(const ArcadeCamera& camera, double longitude, double polar,
                    double radius, double& screen_x, double& screen_y);
 
+// Same as project_point but also returns the view-space depth zv (distance
+// along the camera axis); larger values are farther from the camera.
+bool project_point_depth(const ArcadeCamera& camera, double longitude,
+                         double polar, double radius, double& screen_x,
+                         double& screen_y, double& depth);
+
 // For a point that does not project (behind the camera), computes an edge
 // anchor (margin pixels from the border) in the direction of the point and
 // returns true.  Returns false when the point is on screen.
