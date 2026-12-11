@@ -290,6 +290,7 @@ EXPECTED_TAIL = [
     "arcade markers: ships 4 visible 1",
     "arcade nav: zones 118 hop 28",
     "arcade exit: objective 0 reward 1",
+    "arcade reward: class 1 size 4 level 2 cost 2000",
     "arcade phase: 0 exit 0",
     "arcade session: phase 0",
     "arcade ai: maneuver 2",

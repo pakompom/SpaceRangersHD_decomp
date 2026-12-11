@@ -10,6 +10,7 @@
 #include "srhd/game/arcade/camera.hpp"
 #include "srhd/game/arcade/gai.hpp"
 #include "srhd/game/arcade/journey.hpp"
+#include "srhd/game/arcade/reward.hpp"
 #include "srhd/game/arcade/session.hpp"
 #include "srhd/game/arcade/map.hpp"
 #include "srhd/game/arcade/nav.hpp"
@@ -2674,6 +2675,20 @@ int main() {
         log_printf("arcade exit: objective %d reward %d",
                    static_cast<int>(loop_world.objective()),
                    srhd::game::arcade::World::reward_tier(7u));
+        {
+          srhd::game::arcade::SimpleRewardFactory reward_factory;
+          srhd::game::arcade::RewardInput reward_input;
+          reward_input.living_enemies = loop_world.hostiles_alive(0);
+          reward_input.danger = 60;
+          srhd::game::arcade::RewardItem reward_item;
+          if (reward_factory.make(reward_input, 7u, reward_item)) {
+            log_printf("arcade reward: class %d size %d level %d cost %d",
+                       static_cast<int>(reward_item.item_class),
+                       reward_item.size, reward_item.level, reward_item.cost);
+          } else {
+            log_printf("arcade reward: none");
+          }
+        }
         log_printf("arcade phase: %d exit %d",
                    static_cast<int>(loop_world.phase()),
                    static_cast<int>(loop_world.exit_reason()));

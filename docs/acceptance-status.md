@@ -134,6 +134,7 @@
 | A9b16 (аркада: blit) | выполнено | `docs/a9b16-blit-status.md`, `font_tests`, Vita3K-прогон |
 | A9b17 (аркада: GAI origin) | выполнено | `docs/a9b17-gai-origin-status.md`, Vita3K-прогон |
 | A9b18 (аркада: session) | выполнено | `docs/a9b18-session-status.md`, `arcade_session_tests`, Vita3K-прогон |
+| A9b19 (аркада: награды) | выполнено | `docs/a9b19-reward-status.md`, `reward_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 
