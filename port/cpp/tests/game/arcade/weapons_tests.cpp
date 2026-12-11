@@ -55,6 +55,27 @@ void run() {
   }
   check(hit_world.ships()[1].health < 200.0, "the projectile damages the target");
   check(hit_world.projectiles().empty(), "the projectile is removed on hit");
+
+  World homing(config);
+  Ship homing_shooter = shooter();
+  homing_shooter.state.bearing = 90.0;  // facing east
+  homing_shooter.weapons[0].turn_speed = 4.0;
+  homing.ships().push_back(homing_shooter);
+  Ship north_target;
+  north_target.team = 1;
+  north_target.state.longitude = 0.0;
+  north_target.state.polar = 60.0;
+  homing.ships().push_back(north_target);
+  check(homing.fire(0), "the homing weapon fires");
+  for (int i = 0; i < 5; ++i) {
+    homing.step();
+  }
+  check(!homing.projectiles().empty(), "the homing projectile is alive");
+  if (!homing.projectiles().empty()) {
+    const double bearing = homing.projectiles()[0].state.bearing;
+    check(bearing < 90.0 && bearing > 0.0,
+          "the homing projectile turns toward the target");
+  }
 }
 } // namespace
 

@@ -118,6 +118,7 @@
 | A9a (аркада: цикл) | выполнено | `docs/a9a-arcade-loop-status.md`, `arcade_ai_tests`, Vita3K-прогон |
 | A9b1 (аркада: камера/маркеры) | выполнено | `docs/a9b1-camera-markers-status.md`, `arcade_camera_tests`, Vita3K-прогон |
 | A9b2 (аркада: перепроекция/бары) | выполнено | `docs/a9b2-reprojection-status.md`, Vita3K-прогон |
+| A9b3 (аркада: homing-оружие) | выполнено | `docs/a9b3-homing-status.md`, `arcade_weapons_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

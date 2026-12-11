@@ -23,6 +23,7 @@ struct Weapon {
   int damage = 12;
   double projectile_speed = 12.0;
   int lifetime_ticks = 30;
+  double turn_speed = 0.0;  // W01 homing, degrees per tick (0 = straight)
 };
 
 enum class ObjectiveKind { kActive, kVictory, kDefeat };
@@ -33,6 +34,7 @@ struct Projectile {
   double velocity_y = 0.0;
   double damage = 0.0;
   int source = -1;
+  double turn_speed = 0.0;
   int expire_tick = 0;
   bool active = true;
 };

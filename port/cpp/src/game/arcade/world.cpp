@@ -203,6 +203,7 @@ bool World::fire(int ship_index) {
   projectile.velocity_y = -std::cos(bearing) * weapon.projectile_speed;
   projectile.damage = static_cast<double>(weapon.damage);
   projectile.source = ship_index;
+  projectile.turn_speed = weapon.turn_speed;
   projectile.expire_tick = tick_ + weapon.lifetime_ticks;
   projectiles_.push_back(projectile);
   return true;
@@ -343,8 +344,39 @@ void World::advance_projectiles() {
       projectile.active = false;
       continue;
     }
-    const double speed = std::sqrt(projectile.velocity_x * projectile.velocity_x +
-                                   projectile.velocity_y * projectile.velocity_y);
+    double speed = std::sqrt(projectile.velocity_x * projectile.velocity_x +
+                             projectile.velocity_y * projectile.velocity_y);
+    if (projectile.turn_speed > 0.0 && projectile.source >= 0) {
+      const Ship& shooter = ships_[static_cast<std::size_t>(projectile.source)];
+      const Ship* target = nullptr;
+      double nearest = 1e30;
+      for (const Ship& other : ships_) {
+        if (!other.alive || other.health <= 0.0 || other.team == shooter.team) {
+          continue;
+        }
+        const double distance = spherical_distance(
+            projectile.state, other.state, config_.sphere_radius);
+        if (distance < nearest) {
+          nearest = distance;
+          target = &other;
+        }
+      }
+      if (target != nullptr) {
+        const double delta = heading_difference(
+            projectile.state.bearing,
+            bearing_to(projectile.state, target->state));
+        const double turn = delta < -projectile.turn_speed
+                                ? -projectile.turn_speed
+                                : (delta > projectile.turn_speed
+                                       ? projectile.turn_speed
+                                       : delta);
+        projectile.state.bearing =
+            wrap_heading(projectile.state.bearing + turn);
+        const double bearing = radians(projectile.state.bearing);
+        projectile.velocity_x = std::sin(bearing) * speed;
+        projectile.velocity_y = -std::cos(bearing) * speed;
+      }
+    }
     if (speed <= 0.0) {
       continue;
     }

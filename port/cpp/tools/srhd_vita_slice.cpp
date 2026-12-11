@@ -2533,6 +2533,7 @@ int main() {
         weapon.ammo = 10;
         weapon.last_fire_tick = -weapon.fire_interval_ticks;
         weapon.projectile_speed = 1.0;
+        weapon.turn_speed = 4.0;
         ship.weapons.push_back(weapon);
         ship.gravity_enabled = true;
         ship.zone_damage_enabled = true;
