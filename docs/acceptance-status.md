@@ -179,6 +179,7 @@
 | A9b61 (аркада: щит вне боя) | выполнено | `docs/a9b61-shield-out-of-combat-status.md`, `shield_tests`, Vita3K-прогон |
 | A9b62 (аркада: зоны и щит) | выполнено | `docs/a9b62-zone-damage-shield-status.md`, `shield_tests`, Vita3K-прогон |
 | A9b63 (аркада: заряд оружия) | выполнено | `docs/a9b63-weapon-charge-status.md`, `weapon_charge_tests`, Vita3K-прогон |
+| A9b64 (аркада: реген патронов) | выполнено | `docs/a9b64-ammo-recharge-status.md`, `weapon_recharge_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

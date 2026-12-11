@@ -543,6 +543,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_compile_options(arcade_weapon_charge_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME arcade_weapon_charge_tests COMMAND arcade_weapon_charge_tests)
 
+  add_executable(arcade_weapon_recharge_tests tests/game/arcade/weapon_recharge_tests.cpp)
+  target_link_libraries(arcade_weapon_recharge_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_weapon_recharge_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_weapon_recharge_tests COMMAND arcade_weapon_recharge_tests)
+
   add_executable(arcade_compose_optin_tests tests/game/arcade/compose_optin_tests.cpp)
   target_link_libraries(arcade_compose_optin_tests PRIVATE srhd_game_arcade)
   target_compile_options(arcade_compose_optin_tests PRIVATE -Wall -Wextra -Wpedantic)

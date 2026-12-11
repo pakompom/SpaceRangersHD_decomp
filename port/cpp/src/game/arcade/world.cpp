@@ -806,6 +806,18 @@ bool out_of_combat(const World& world, const Ship& ship) {
 void World::step() {
   ++tick_;
   for (Ship& ship : ships_) {
+    if (!ship.alive) {
+      continue;
+    }
+    for (Weapon& weapon : ship.weapons) {
+      if (weapon.recharge_interval_ticks > 0 && weapon.ammo < weapon.max_ammo &&
+          tick_ - weapon.last_recharge_tick >= weapon.recharge_interval_ticks) {
+        ++weapon.ammo;
+        weapon.last_recharge_tick = tick_;
+      }
+    }
+  }
+  for (Ship& ship : ships_) {
     if (ship.alive && ship.max_shield > 0.0 && ship.shield < ship.max_shield &&
         ship.shield_regen > 0.0 && shield_regen_ready(ship, tick_) &&
         (!ship.shield_regen_out_of_combat_only || out_of_combat(*this, ship))) {

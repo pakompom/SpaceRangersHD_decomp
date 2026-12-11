@@ -2799,6 +2799,23 @@ int main() {
                      static_cast<int>(std::lround(
                          zone_world.ships()[0].shield)));
         }
+        {
+          srhd::game::arcade::World recharge_world(world_config);
+          srhd::game::arcade::Ship gunner;
+          gunner.alive = true;
+          srhd::game::arcade::Weapon gun;
+          gun.ammo = 5;
+          gun.max_ammo = 10;
+          gun.recharge_interval_ticks = 5;
+          gun.last_recharge_tick = 0;
+          gunner.weapons.push_back(gun);
+          recharge_world.ships().push_back(gunner);
+          for (int i = 0; i < 6; ++i) {
+            recharge_world.step();
+          }
+          log_printf("arcade ammo recharge: %d",
+                     recharge_world.ships()[0].weapons[0].ammo);
+        }
         log_printf("arcade shield sim: %d delay %d",
                    static_cast<int>(std::lround(
                        loop_world.ships().empty()
