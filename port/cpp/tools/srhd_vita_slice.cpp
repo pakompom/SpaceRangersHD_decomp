@@ -2438,6 +2438,18 @@ int main() {
           click_handled = true;
         }
       }
+      if (click_edge && !click_handled && ui_screen == 2 && ui_selected >= 0 &&
+          static_cast<std::size_t>(ui_selected) < ui_state.stars.size()) {
+        const auto confirm = srhd::ui::input::TranslateVitaButton(
+            srhd::ui::input::VitaButton::kCross);
+        if (confirm == srhd::ui::input::VirtualKey::kReturn) {
+          // Entering the selected star drops into the ship/inventory screen.
+          ui_screen = 0;
+          ui_selected = 0;
+          ui_changed = true;
+          click_handled = true;
+        }
+      }
       if (click_edge && !click_handled && ui_screen == 1 &&
           ui_selected >= 0 &&
           static_cast<std::size_t>(ui_selected) < shop_handles.size()) {

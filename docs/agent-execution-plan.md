@@ -446,7 +446,9 @@ UI U15 (арт HUD-кнопок) —
 UI U16 (арт оставшихся кнопок) —
 [`docs/u16-remaining-buttons-status.md`](u16-remaining-buttons-status.md),
 UI U17 (все 11 кнопок) —
-[`docs/u17-all-buttons-status.md`](u17-all-buttons-status.md):
+[`docs/u17-all-buttons-status.md`](u17-all-buttons-status.md),
+UI U18 (действие на карте) —
+[`docs/u18-map-action-status.md`](u18-map-action-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
