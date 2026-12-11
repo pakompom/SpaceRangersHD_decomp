@@ -169,6 +169,7 @@
 | A9b51 (аркада: второй HSAI) | выполнено | `docs/a9b51-multi-hsai-status.md`, `ship_assets_tests`, Vita3K-прогон |
 | A9b52 (аркада: третий HSAI) | выполнено | `docs/a9b52-third-hsai-status.md`, Vita3K-прогон |
 | A9b53 (аркада: depth спрайтов) | выполнено | `docs/a9b53-sprite-depth-status.md`, `font_tests`, Vita3K-прогон |
+| A9b54 (аркада: depth карты) | выполнено | `docs/a9b54-map-depth-sprites-status.md`, `font_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

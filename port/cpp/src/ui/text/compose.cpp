@@ -177,7 +177,8 @@ int blit_sprite_rotated_depth(slice::Image& destination,
                               const slice::Image& source,
                               std::vector<float>& depth, int center_x,
                               int center_y, double scale, double angle_degrees,
-                              double inverse_depth, double alpha) {
+                              double inverse_depth, double alpha,
+                              int* tested) {
   if (source.width == 0 || source.height == 0 || scale <= 0.0 ||
       destination.format != slice::PixelFormat::kBgra8888 ||
       source.format != slice::PixelFormat::kBgra8888 ||
@@ -225,6 +226,9 @@ int blit_sprite_rotated_depth(slice::Image& destination,
       const std::size_t index =
           static_cast<std::size_t>(py) * destination.width +
           static_cast<std::size_t>(px);
+      if (tested != nullptr) {
+        ++*tested;
+      }
       if (inverse_depth <= static_cast<double>(depth[index]) + 1e-12) {
         ++rejected;
         continue;

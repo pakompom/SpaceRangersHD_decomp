@@ -2788,10 +2788,29 @@ int main() {
           int demo_drawn = 0;
           int demo_frame = -1;
           int demo_depth_rejected = 0;
+          int demo_depth_tested = 0;
           std::vector<float> sprite_depth(
               static_cast<std::size_t>(screen_bases[2].width) *
                   screen_bases[2].height,
               0.0f);
+          {
+            srhd::slice::Image depth_target;
+            depth_target.width = screen_bases[2].width;
+            depth_target.height = screen_bases[2].height;
+            depth_target.stride_bytes = depth_target.width * 4;
+            depth_target.pixels.assign(
+                static_cast<std::size_t>(depth_target.width) *
+                    depth_target.height * 4,
+                0);
+            srhd::game::arcade::MapRasterOptions depth_options;
+            depth_options.radius = 1000.0;
+            depth_options.include_polygons = true;
+            depth_options.depth_test = true;
+            srhd::game::arcade::MapRasterStats depth_stats;
+            srhd::game::arcade::rasterize_map(depth_target, arcade_map, camera,
+                                              depth_options, depth_stats,
+                                              sprite_depth);
+          }
           if (arcade_ship_ok) {
             struct DemoSprite {
               double depth;
@@ -2852,14 +2871,14 @@ int main() {
               demo_depth_rejected += srhd::ui::blit_sprite_rotated_depth(
                   screen_bases[2], sprite.image, sprite_depth, sprite.x,
                   sprite.y, sprite.scale, sprite.rotation,
-                  1.0 / sprite.depth, 1.0);
+                  1.0 / sprite.depth, 1.0, &demo_depth_tested);
               ++demo_drawn;
             }
             log_printf("arcade sprite order: %d first %d",
                        static_cast<int>(order.size()),
                        order.empty() ? -1 : order.front());
-            log_printf("arcade sprite depth: rejected %d",
-                       demo_depth_rejected);
+            log_printf("arcade sprite depth: tests %d rejected %d",
+                       demo_depth_tested, demo_depth_rejected);
           }
           log_printf("arcade ship sprites demo: drawn %d frame %d", demo_drawn,
                      demo_frame);

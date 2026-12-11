@@ -31,11 +31,13 @@ void blit_sprite_rotated(slice::Image& destination, const slice::Image& source,
                          double angle_degrees, double alpha = 1.0);
 
 // As above but rejects pixels whose inverse depth is not greater than the
-// map depth buffer (larger inv depth is nearer); returns rejected pixels.
+// map depth buffer (larger inv depth is nearer).  Returns rejected pixels and
+// accumulates depth-tested pixels into `tested` when non-null.
 int blit_sprite_rotated_depth(slice::Image& destination,
                               const slice::Image& source,
                               std::vector<float>& depth, int center_x,
                               int center_y, double scale, double angle_degrees,
-                              double inverse_depth, double alpha = 1.0);
+                              double inverse_depth, double alpha = 1.0,
+                              int* tested = nullptr);
 
 } // namespace srhd::ui
