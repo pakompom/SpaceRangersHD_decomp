@@ -31,6 +31,10 @@ double ship_sprite_angle(double bearing, double velocity_x, double velocity_y,
   return wrap_heading(std::atan2(velocity_x, -velocity_y) * 180.0 / k_pi);
 }
 
+double relative_sprite_angle(double travel_bearing, double reference_bearing) {
+  return wrap_heading(travel_bearing - reference_bearing);
+}
+
 double sprite_scale_for_depth(double depth, double reference_depth,
                               double min_scale, double max_scale) {
   if (min_scale < 0.0) {

@@ -2607,6 +2607,13 @@ int main() {
           int last_frame = -1;
           int last_rotation = 0;
           int last_scale_percent = 100;
+          srhd::game::arcade::SphericalState camera_state;
+          camera_state.longitude = sprite_camera.longitude;
+          camera_state.polar = sprite_camera.polar;
+          srhd::game::arcade::SphericalState screen_up_state = camera_state;
+          screen_up_state.polar -= 1.0;
+          const double screen_up_bearing =
+              srhd::game::arcade::bearing_to(camera_state, screen_up_state);
           if (srhd::game::arcade::parse_hsai(sprite_bytes, sprite_file)) {
             for (const auto& ship : world.ships()) {
               bool attacking = false;
@@ -2639,9 +2646,11 @@ int main() {
                         sprite_depth, sprite_camera.distance);
                 last_scale_percent =
                     static_cast<int>(std::lround(sprite_scale * 100.0));
+                const double travel = srhd::game::arcade::ship_sprite_angle(
+                    ship.state.bearing, ship.velocity_x, ship.velocity_y);
                 last_rotation = static_cast<int>(std::lround(
-                    srhd::game::arcade::ship_sprite_angle(
-                        ship.state.bearing, ship.velocity_x, ship.velocity_y))) %
+                    srhd::game::arcade::relative_sprite_angle(
+                        travel, screen_up_bearing))) %
                                 360;
                 srhd::ui::blit_sprite_rotated(
                     screen_bases[2], sprite,
@@ -2657,6 +2666,8 @@ int main() {
           const auto pivot = srhd::game::arcade::centered_sprite(0, 0, 128, 128);
           log_printf("arcade sprite pivot: %d %d", pivot.x, pivot.y);
           log_printf("arcade sprite rotation: %d", last_rotation);
+          log_printf("arcade sprite screen up: %d",
+                     static_cast<int>(std::lround(screen_up_bearing)) % 360);
           log_printf("arcade sprite scale: %d%%", last_scale_percent);
         }
         log_printf("arcade world: tick %d lon %d polar %d speed %d hp %d shots %u",

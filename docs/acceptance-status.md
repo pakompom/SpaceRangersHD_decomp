@@ -162,6 +162,7 @@
 | A9b44 (аркада: поворот) | выполнено | `docs/a9b44-sprite-rotation-status.md`, `font_tests`, Vita3K-прогон |
 | A9b45 (аркада: масштаб) | выполнено | `docs/a9b45-sprite-scale-status.md`, `ship_animation_tests`, Vita3K-прогон |
 | A9b46 (аркада: facing по velocity) | выполнено | `docs/a9b46-velocity-facing-status.md`, `ship_animation_tests`, Vita3K-прогон |
+| A9b47 (аркада: camera facing) | выполнено | `docs/a9b47-camera-facing-status.md`, `ship_animation_tests`, Vita3K-прогон |
 
 ## Приёмка по логам Vita3K
 

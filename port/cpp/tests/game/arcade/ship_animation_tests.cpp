@@ -89,6 +89,17 @@ void faces_velocity() {
         "speeds below the threshold keep the bearing");
 }
 
+void rotates_into_the_camera_frame() {
+  check(relative_sprite_angle(90.0, 0.0) == 90.0,
+        "a zero reference keeps the travel angle");
+  check(relative_sprite_angle(0.0, 90.0) == 270.0,
+        "a ninety degree reference rotates backwards");
+  check(relative_sprite_angle(350.0, 10.0) == 340.0,
+        "the result is wrapped into range");
+  check(relative_sprite_angle(45.0, 45.0) == 0.0,
+        "matching headings cancel out");
+}
+
 void scales_by_depth() {
   check(sprite_scale_for_depth(2300.0, 2300.0) == 1.0,
         "the reference depth keeps unit scale");
@@ -154,6 +165,7 @@ int main() {
   lays_out_states();
   derives_visual_state();
   faces_velocity();
+  rotates_into_the_camera_frame();
   scales_by_depth();
   centres_sprites();
   builds_state_clips();

@@ -35,6 +35,10 @@ struct SpritePlacement {
 double ship_sprite_angle(double bearing, double velocity_x, double velocity_y,
                          double min_speed = 0.05);
 
+// Screen-space facing: the world travel bearing rotated into the camera frame
+// whose "up" is `reference_bearing`.  Result is wrapped to [0, 360).
+double relative_sprite_angle(double travel_bearing, double reference_bearing);
+
 // Perspective sprite scale: reference_depth / depth, clamped to
 // [min_scale, max_scale].  A non-positive depth yields min_scale.
 double sprite_scale_for_depth(double depth, double reference_depth,
