@@ -298,6 +298,7 @@ EXPECTED_TAIL = [
     "arcade shield calm: 20",
     "arcade shield zone: 25",
     "arcade ammo recharge: 6",
+    "arcade ammo calm: 6",
     "arcade shield sim: 100 delay 5",
     "arcade sprite order: 1 first 0",
     "arcade sprite depth: tests 2392 rejected 0",

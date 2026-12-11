@@ -31,6 +31,7 @@ struct Weapon {
   int max_ammo = 800;       // used by the weapon charge display
   int recharge_interval_ticks = 0;  // 0 disables ammo regeneration
   int last_recharge_tick = 0;
+  bool recharge_out_of_combat_only = false;
 };
 
 enum class ObjectiveKind { kActive, kVictory, kDefeat, kReachedExit };

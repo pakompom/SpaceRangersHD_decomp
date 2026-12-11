@@ -38,6 +38,29 @@ void recharges_on_interval() {
   check(world.ships()[0].weapons[0].ammo == 7, "the next interval adds one");
 }
 
+void waits_out_of_combat() {
+  World world;
+  Ship player = make_ship();
+  player.team = 0;
+  player.weapons[0].recharge_out_of_combat_only = true;
+  Ship enemy;
+  enemy.alive = true;
+  enemy.team = 1;
+  enemy.health = 100.0;
+  world.ships().push_back(player);
+  world.ships().push_back(enemy);
+  for (int i = 0; i < 6; ++i) {
+    world.step();
+  }
+  check(world.ships()[0].weapons[0].ammo == 5,
+        "a hostile blocks out-of-combat recharging");
+  world.ships()[1].alive = false;
+  world.ships()[1].health = 0.0;
+  world.step();
+  check(world.ships()[0].weapons[0].ammo == 6,
+        "recharging resumes once the hostile is gone");
+}
+
 void stops_at_max_and_can_be_disabled() {
   World world;
   Ship ship = make_ship();
@@ -63,6 +86,7 @@ void stops_at_max_and_can_be_disabled() {
 int main() {
   recharges_on_interval();
   stops_at_max_and_can_be_disabled();
+  waits_out_of_combat();
   if (failures == 0) {
     std::puts("weapon_recharge_tests: all checks passed");
     return 0;

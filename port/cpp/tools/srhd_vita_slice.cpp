@@ -2816,6 +2816,32 @@ int main() {
           log_printf("arcade ammo recharge: %d",
                      recharge_world.ships()[0].weapons[0].ammo);
         }
+        {
+          srhd::game::arcade::World calm_ammo_world(world_config);
+          srhd::game::arcade::Ship gunner;
+          gunner.alive = true;
+          gunner.team = 0;
+          srhd::game::arcade::Weapon gun;
+          gun.ammo = 5;
+          gun.max_ammo = 10;
+          gun.recharge_interval_ticks = 1;
+          gun.recharge_out_of_combat_only = true;
+          gunner.weapons.push_back(gun);
+          srhd::game::arcade::Ship foe;
+          foe.alive = true;
+          foe.team = 1;
+          foe.health = 50.0;
+          calm_ammo_world.ships().push_back(gunner);
+          calm_ammo_world.ships().push_back(foe);
+          for (int i = 0; i < 3; ++i) {
+            calm_ammo_world.step();
+          }
+          calm_ammo_world.ships()[1].alive = false;
+          calm_ammo_world.ships()[1].health = 0.0;
+          calm_ammo_world.step();
+          log_printf("arcade ammo calm: %d",
+                     calm_ammo_world.ships()[0].weapons[0].ammo);
+        }
         log_printf("arcade shield sim: %d delay %d",
                    static_cast<int>(std::lround(
                        loop_world.ships().empty()

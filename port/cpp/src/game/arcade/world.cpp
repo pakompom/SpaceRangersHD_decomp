@@ -811,7 +811,8 @@ void World::step() {
     }
     for (Weapon& weapon : ship.weapons) {
       if (weapon.recharge_interval_ticks > 0 && weapon.ammo < weapon.max_ammo &&
-          tick_ - weapon.last_recharge_tick >= weapon.recharge_interval_ticks) {
+          tick_ - weapon.last_recharge_tick >= weapon.recharge_interval_ticks &&
+          (!weapon.recharge_out_of_combat_only || out_of_combat(*this, ship))) {
         ++weapon.ammo;
         weapon.last_recharge_tick = tick_;
       }
