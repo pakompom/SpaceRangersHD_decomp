@@ -9,6 +9,7 @@
 #include "srhd/game/config/weapon_info.hpp"
 #include "srhd/game/arcade/camera.hpp"
 #include "srhd/game/arcade/gai.hpp"
+#include "srhd/game/arcade/gai_anim.hpp"
 #include "srhd/game/arcade/gai_cache.hpp"
 #include "srhd/game/arcade/journey.hpp"
 #include "srhd/game/arcade/reward.hpp"
@@ -2777,6 +2778,22 @@ int main() {
             log_printf("arcade gai cache: hits %d misses %d evict %d",
                        gai_cache.stats().hits, gai_cache.stats().misses,
                        gai_cache.stats().evictions);
+            {
+              const srhd::game::arcade::GaiAnimClip clip =
+                  srhd::game::arcade::make_gai_anim_clip(gai.sequences[0]);
+              using srhd::game::arcade::GaiAnimMode;
+              log_printf("arcade anim: f0 %d f7 %d f11 %d loop %d once %d",
+                         srhd::game::arcade::gai_anim_source_frame(
+                             clip, GaiAnimMode::kLoop, 0),
+                         srhd::game::arcade::gai_anim_source_frame(
+                             clip, GaiAnimMode::kLoop, 7),
+                         srhd::game::arcade::gai_anim_source_frame(
+                             clip, GaiAnimMode::kLoop, 11),
+                         srhd::game::arcade::gai_anim_source_frame(
+                             clip, GaiAnimMode::kLoop, 21),
+                         srhd::game::arcade::gai_anim_source_frame(
+                             clip, GaiAnimMode::kOnce, 21));
+            }
             if (gai_frame.present) {
               log_printf("arcade gai frame: %u x %u",
                          gai_frame.image.width, gai_frame.image.height);

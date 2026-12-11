@@ -301,6 +301,7 @@ EXPECTED_TAIL = [
     "arcade journey: next 28 battle 0",
     "arcade gai: frames 35 seq 1",
     "arcade gai cache: hits 1 misses 1 evict 0",
+    "arcade anim: f0 0 f7 1 f11 2 loop 5 once 5",
     "arcade gai frame: 6 x 8",
     "arcade gai origin: 63,73",
     "arcade blit: 6 x 8",
