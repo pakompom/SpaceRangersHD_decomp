@@ -52,8 +52,6 @@ provides the full declaration sync without installing the project toolchain.
 
 See also:
 
-- [pasmatch](https://github.com/pakompom/pasmatch) - the shared Pascal compilation and matching tools.
-- [Cossacks3_decomp](https://github.com/pakompom/Cossacks3_decomp) - recovered Delphi and Free Pascal source for Cossacks 3.
 - [SpaceRangers1_decomp](https://github.com/pakompom/SpaceRangers1_decomp) - the companion decompilation of Space Rangers 1.
 - [okgf](https://github.com/pakompom/okgf) - a portable C reimplementation of
   the game's `okgf.dll`, useful for ports to other platforms.
