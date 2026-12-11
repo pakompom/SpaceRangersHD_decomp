@@ -522,7 +522,9 @@ UI U18 (действие на карте) —
 аркада A9b27 (растеризация) —
 [`docs/a9b27-map-raster-status.md`](a9b27-map-raster-status.md),
 аркада A9b28 (compose) —
-[`docs/a9b28-compose-status.md`](a9b28-compose-status.md):
+[`docs/a9b28-compose-status.md`](a9b28-compose-status.md),
+аркада A9b29 (полигоны) —
+[`docs/a9b29-polygon-status.md`](a9b29-polygon-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

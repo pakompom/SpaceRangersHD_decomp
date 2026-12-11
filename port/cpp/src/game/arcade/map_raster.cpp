@@ -42,6 +42,39 @@ void put(slice::Image& target, int x, int y, const Color& color,
   ++stats.pixels;
 }
 
+long long edge(int ax, int ay, int bx, int by, int cx, int cy) {
+  return static_cast<long long>(cx - ax) * (by - ay) -
+         static_cast<long long>(cy - ay) * (bx - ax);
+}
+
+void fill_triangle(slice::Image& target, int ax, int ay, int bx, int by,
+                   int cx, int cy, const Color& color, MapRasterStats& stats) {
+  const long long area = edge(ax, ay, bx, by, cx, cy);
+  if (area == 0) {
+    return;
+  }
+  const int min_x = std::max(0, std::min({ax, bx, cx}));
+  const int max_x = std::min(static_cast<int>(target.width) - 1,
+                             std::max({ax, bx, cx}));
+  const int min_y = std::max(0, std::min({ay, by, cy}));
+  const int max_y = std::min(static_cast<int>(target.height) - 1,
+                             std::max({ay, by, cy}));
+  for (int y = min_y; y <= max_y; ++y) {
+    for (int x = min_x; x <= max_x; ++x) {
+      const long long w0 = edge(bx, by, cx, cy, x, y);
+      const long long w1 = edge(cx, cy, ax, ay, x, y);
+      const long long w2 = edge(ax, ay, bx, by, x, y);
+      const bool inside = (w0 >= 0 && w1 >= 0 && w2 >= 0) ||
+                          (w0 <= 0 && w1 <= 0 && w2 <= 0);
+      if (inside) {
+        put(target, x, y, color, stats);
+        ++stats.polygon_pixels;
+        --stats.pixels;  // keep line and polygon pixel counts separate
+      }
+    }
+  }
+}
+
 void line(slice::Image& target, int x0, int y0, int x1, int y1,
           const Color& color, MapRasterStats& stats) {
   int dx = std::abs(x1 - x0);
@@ -74,6 +107,41 @@ void rasterize_map(slice::Image& target, const ArcadeMap& map,
   if (target.width == 0 || target.height == 0 || map.points.empty()) {
     return;
   }
+  if (options.include_polygons) {
+    for (const ArcadePolygon& polygon : map.polygons) {
+      int index[3] = {polygon.points[0], polygon.points[1], polygon.points[2]};
+      if (index[0] < 0 || index[1] < 0 || index[2] < 0 ||
+          static_cast<std::size_t>(index[0]) >= map.points.size() ||
+          static_cast<std::size_t>(index[1]) >= map.points.size() ||
+          static_cast<std::size_t>(index[2]) >= map.points.size()) {
+        continue;
+      }
+      int sx[3];
+      int sy[3];
+      bool visible = true;
+      for (int i = 0; i < 3; ++i) {
+        const ArcadePoint& p = map.points[static_cast<std::size_t>(index[i])];
+        const double radius = p.radius > 0.0f ? p.radius : options.radius;
+        double px = 0.0;
+        double py = 0.0;
+        if (!project_point(camera, p.longitude, p.polar_angle, radius, px, py)) {
+          visible = false;
+          break;
+        }
+        sx[i] = static_cast<int>(std::lround(px));
+        sy[i] = static_cast<int>(std::lround(py));
+      }
+      if (!visible) {
+        ++stats.culled_polygons;
+        continue;
+      }
+      const Color color = color_at(map, polygon.color_offsets[0]);
+      fill_triangle(target, sx[0], sy[0], sx[1], sy[1], sx[2], sy[2], color,
+                    stats);
+      ++stats.polygons;
+    }
+  }
+
   for (const ArcadeLine& link : map.lines) {
     if (!link.visible || link.first < 0 || link.last < 0 ||
         static_cast<std::size_t>(link.first) >= map.points.size() ||

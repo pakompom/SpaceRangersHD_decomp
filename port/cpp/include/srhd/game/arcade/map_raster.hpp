@@ -12,9 +12,12 @@ struct MapRasterOptions {
 };
 
 struct MapRasterStats {
-  int segments = 0;   // projected and drawn
-  int culled = 0;     // back hemisphere
-  int pixels = 0;     // covered pixels
+  int segments = 0;          // projected and drawn
+  int culled = 0;            // back hemisphere
+  int pixels = 0;            // covered line pixels
+  int polygons = 0;          // filled triangles
+  int culled_polygons = 0;   // triangles with an invisible vertex
+  int polygon_pixels = 0;    // covered polygon pixels
 };
 
 // Rasterizes the stop lines of `map` into `target` (BGRA) using the camera.

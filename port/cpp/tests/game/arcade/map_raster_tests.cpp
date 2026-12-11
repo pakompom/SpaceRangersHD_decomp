@@ -92,6 +92,63 @@ void skips_invisible_and_bad() {
   check(stats.segments == 0, "hidden and out-of-range lines are skipped");
 }
 
+void fills_polygons() {
+  ArcadeMap map;
+  ArcadePoint a;
+  a.longitude = -20.0f;
+  a.polar_angle = 80.0f;
+  ArcadePoint b;
+  b.longitude = 20.0f;
+  b.polar_angle = 80.0f;
+  ArcadePoint c;
+  c.longitude = 0.0f;
+  c.polar_angle = 100.0f;
+  map.points = {a, b, c};
+  ArcadePolygon polygon;
+  polygon.points = {0, 1, 2};
+  polygon.color_offsets = {0, 0, 0};
+  map.polygons = {polygon};
+  map.color_buffer = {0, 0, 255, 255};
+
+  auto target = make_target(64);
+  MapRasterOptions options;
+  options.include_polygons = false;
+  MapRasterStats stats;
+  rasterize_map(target, map, make_camera(64), options, stats);
+  check(stats.polygons == 0, "polygons are skipped without the flag");
+
+  target = make_target(64);
+  options.include_polygons = true;
+  rasterize_map(target, map, make_camera(64), options, stats);
+  check(stats.polygons == 1, "the triangle is filled");
+  check(stats.polygon_pixels > 10, "the triangle covers pixels");
+  check(stats.pixels == 0, "polygon pixels are counted separately");
+}
+
+void culls_polygons() {
+  ArcadeMap map;
+  ArcadePoint a;
+  a.longitude = 180.0f;
+  a.polar_angle = 90.0f;
+  ArcadePoint b;
+  b.longitude = 175.0f;
+  b.polar_angle = 90.0f;
+  ArcadePoint c;
+  c.longitude = 178.0f;
+  c.polar_angle = 95.0f;
+  map.points = {a, b, c};
+  ArcadePolygon polygon;
+  polygon.points = {0, 1, 2};
+  map.polygons = {polygon};
+  auto target = make_target(32);
+  MapRasterOptions options;
+  options.include_polygons = true;
+  MapRasterStats stats;
+  rasterize_map(target, map, make_camera(32), options, stats);
+  check(stats.polygons == 0, "a back-facing triangle is not filled");
+  check(stats.culled_polygons == 1, "the culled triangle is counted");
+}
+
 void uses_colour_buffer() {
   ArcadeMap map;
   ArcadePoint a;
@@ -120,6 +177,8 @@ int main() {
   draws_front_lines();
   culls_hidden_lines();
   skips_invisible_and_bad();
+  fills_polygons();
+  culls_polygons();
   uses_colour_buffer();
   if (failures == 0) {
     std::puts("map_raster_tests: all checks passed");

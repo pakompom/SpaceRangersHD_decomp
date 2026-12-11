@@ -2761,6 +2761,7 @@ int main() {
           const auto cache_rebuild = [&](srhd::slice::Image& image) {
             srhd::game::arcade::MapRasterOptions raster_options;
             raster_options.radius = 1000.0;
+            raster_options.include_polygons = true;
             srhd::game::arcade::rasterize_map(image, arcade_map, camera,
                                               raster_options, raster_stats);
           };
@@ -2768,6 +2769,9 @@ int main() {
           log_printf("arcade raster: segments %d culled %d pixels %d",
                      raster_stats.segments, raster_stats.culled,
                      raster_stats.pixels);
+          log_printf("arcade raster polys: %d culled %d pixels %d",
+                     raster_stats.polygons, raster_stats.culled_polygons,
+                     raster_stats.polygon_pixels);
           map_cache.refresh(cache_camera, 900.0, true, cache_rebuild);
           struct CacheSink : srhd::game::arcade::MapTextureSink {
             explicit CacheSink(srhd::render::GxmRenderer& renderer)
