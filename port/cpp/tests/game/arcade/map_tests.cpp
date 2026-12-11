@@ -35,6 +35,19 @@ void run() {
   put_u32(bytes, 0); put_u32(bytes, 1);
   put_bytes(bytes, {1, 1});     // visible, collidable
   put_u32(bytes, 0); put_u32(bytes, 4);
+  put_u32(bytes, 1);            // 1 zone
+  put_f32(bytes, 7.0f); put_f32(bytes, 8.0f); put_f32(bytes, 9.0f);
+  put_u32(bytes, 2);            // kind
+  put_bytes(bytes, {'Z', 0, 0, 0});  // UTF-16LE "Z\0"
+  put_u32(bytes, 10); put_u32(bytes, 11); put_u32(bytes, 12);
+  put_u32(bytes, 0x1Fu); put_u32(bytes, 13);
+  put_u32(bytes, 1);            // 1 zone link
+  put_u32(bytes, 0); put_u32(bytes, 0); put_u32(bytes, 4);
+  put_u32(bytes, 1);            // 1 polygon
+  put_u32(bytes, 30);           // material
+  put_u32(bytes, 0); put_u32(bytes, 0);
+  put_u32(bytes, 1); put_u32(bytes, 4);
+  put_u32(bytes, 0); put_u32(bytes, 0);
 
   ArcadeMap map;
   check(parse_arcade_map(bytes, map), "the map parses");
@@ -46,6 +59,14 @@ void run() {
         "line flags");
   check(map.lines[0].last_color == 4, "line color offset");
   check(map.points[1].polar_angle == 5.0f, "point angles");
+  check(map.zones.size() == 1 && map.zones[0].kind == 2 &&
+            map.zones[0].name == u"Z" && map.zones[0].bonus_flags == 0x1Fu,
+        "zone fields");
+  check(map.zone_links.size() == 1 && map.zone_links[0].barrier_link_mode == 4,
+        "zone link");
+  check(map.polygons.size() == 1 && map.polygons[0].material == 30 &&
+            map.polygons[0].points[1] == 1,
+        "polygon");
 
   std::vector<std::uint8_t> bad{1, 2, 3};
   ArcadeMap other;

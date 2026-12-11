@@ -450,7 +450,9 @@ UI U17 (все 11 кнопок) —
 UI U18 (действие на карте) —
 [`docs/u18-map-action-status.md`](u18-map-action-status.md),
 аркада A1 (парсер .map) —
-[`docs/a1-arcade-map-status.md`](a1-arcade-map-status.md):
+[`docs/a1-arcade-map-status.md`](a1-arcade-map-status.md),
+аркада A2 (зоны/полигоны) —
+[`docs/a2-arcade-zones-polygons-status.md`](a2-arcade-zones-polygons-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.

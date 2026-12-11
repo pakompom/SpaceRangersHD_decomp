@@ -2388,10 +2388,15 @@ int main() {
           arcade_package.read_file("DATA/ABMap/2Stars.map");
       srhd::game::arcade::ArcadeMap arcade_map;
       if (srhd::game::arcade::parse_arcade_map(map_bytes, arcade_map)) {
-        log_printf("arcade map: version %u points %u lines %u",
-                   static_cast<unsigned int>(arcade_map.version),
-                   static_cast<unsigned int>(arcade_map.points.size()),
-                   static_cast<unsigned int>(arcade_map.lines.size()));
+        log_printf(
+            "arcade map: version %u points %u lines %u zones %u links %u "
+            "polys %u",
+            static_cast<unsigned int>(arcade_map.version),
+            static_cast<unsigned int>(arcade_map.points.size()),
+            static_cast<unsigned int>(arcade_map.lines.size()),
+            static_cast<unsigned int>(arcade_map.zones.size()),
+            static_cast<unsigned int>(arcade_map.zone_links.size()),
+            static_cast<unsigned int>(arcade_map.polygons.size()));
       } else {
         log_printf("arcade map: parse failed");
       }
