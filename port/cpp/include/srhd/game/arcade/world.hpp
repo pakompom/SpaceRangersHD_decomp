@@ -16,6 +16,25 @@ struct WorldConfig {
   double player_fast_turn_speed = 2.5;
 };
 
+struct Weapon {
+  int ammo = 800;
+  int fire_interval_ticks = 30;
+  int last_fire_tick = 0;
+  int damage = 12;
+  double projectile_speed = 12.0;
+  int lifetime_ticks = 30;
+};
+
+struct Projectile {
+  SphericalState state;
+  double velocity_x = 0.0;
+  double velocity_y = 0.0;
+  double damage = 0.0;
+  int source = -1;
+  int expire_tick = 0;
+  bool active = true;
+};
+
 struct Ship {
   SphericalState state;
   double velocity_x = 0.0;  // arc units per tick
@@ -38,6 +57,8 @@ struct Ship {
   bool zone_damage_enabled = false;
   bool wall_collision_enabled = false;
   bool is_player = false;
+  std::vector<Weapon> weapons;
+  int primary_weapon = 0;
 };
 
 class World {
@@ -47,6 +68,13 @@ class World {
   std::vector<Ship>& ships() noexcept { return ships_; }
   const std::vector<Ship>& ships() const noexcept { return ships_; }
   void set_zones(std::vector<ArcadeZone> zones) { zones_ = std::move(zones); }
+  std::vector<Projectile>& projectiles() noexcept { return projectiles_; }
+  const std::vector<Projectile>& projectiles() const noexcept {
+    return projectiles_;
+  }
+
+  // Fires the ship's primary weapon if it is ready; returns true on a shot.
+  bool fire(int ship_index);
   void set_stop_map(std::vector<ArcadePoint> points, std::vector<ArcadeLine> lines) {
     stop_points_ = std::move(points);
     stop_lines_ = std::move(lines);
@@ -59,12 +87,15 @@ class World {
  private:
   void update_state(Ship& ship);
   void advance(Ship& ship);
+  void advance_projectiles();
+  void resolve_projectile_hits();
 
   WorldConfig config_;
   std::vector<Ship> ships_;
   std::vector<ArcadeZone> zones_;
   std::vector<ArcadePoint> stop_points_;
   std::vector<ArcadeLine> stop_lines_;
+  std::vector<Projectile> projectiles_;
   int tick_ = 0;
 };
 

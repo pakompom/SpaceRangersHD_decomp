@@ -429,6 +429,11 @@ if(BUILD_TESTING AND NOT VITA)
   target_compile_options(hull_fragility_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME hull_fragility_tests COMMAND hull_fragility_tests)
 
+  add_executable(arcade_weapons_tests tests/game/arcade/weapons_tests.cpp)
+  target_link_libraries(arcade_weapons_tests PRIVATE srhd_game_arcade)
+  target_compile_options(arcade_weapons_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME arcade_weapons_tests COMMAND arcade_weapons_tests)
+
   add_executable(arcade_collision_tests tests/game/arcade/collision_tests.cpp)
   target_link_libraries(arcade_collision_tests PRIVATE srhd_game_arcade)
   target_compile_options(arcade_collision_tests PRIVATE -Wall -Wextra -Wpedantic)

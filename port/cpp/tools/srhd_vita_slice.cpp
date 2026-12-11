@@ -2528,25 +2528,32 @@ int main() {
           }
         }
         ship.thrust = 2.5;
+        srhd::game::arcade::Weapon weapon;
+        weapon.ammo = 10;
+        weapon.last_fire_tick = -weapon.fire_interval_ticks;
+        weapon.projectile_speed = 1.0;
+        ship.weapons.push_back(weapon);
         ship.gravity_enabled = true;
         ship.zone_damage_enabled = true;
         ship.wall_collision_enabled = true;
         world.set_zones(arcade_map.zones);
         world.set_stop_map(arcade_map.points, arcade_map.lines);
         world.ships().push_back(ship);
+        world.fire(0);
         for (int i = 0; i < 10; ++i) {
           world.ships()[0].turn_input = (i < 5) ? 100.0 : -100.0;
           world.step();
         }
         const auto& ticked = world.ships()[0];
-        log_printf("arcade world: tick %d lon %d polar %d speed %d hp %d",
+        log_printf("arcade world: tick %d lon %d polar %d speed %d hp %d shots %u",
                    world.tick(),
                    static_cast<int>(std::lround(ticked.state.longitude)),
                    static_cast<int>(std::lround(ticked.state.polar)),
                    static_cast<int>(std::lround(std::sqrt(
                        ticked.velocity_x * ticked.velocity_x +
                        ticked.velocity_y * ticked.velocity_y))),
-                   static_cast<int>(std::lround(ticked.health)));
+                   static_cast<int>(std::lround(ticked.health)),
+                   static_cast<unsigned int>(world.projectiles().size()));
       } else {
         log_printf("arcade map: parse failed");
       }
