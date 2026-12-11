@@ -2532,6 +2532,7 @@ int main() {
         // A9b49: one HSAI asset and LRU frame cache shared by all ships.
         std::vector<std::uint8_t> arcade_ship_bytes;
         std::vector<std::uint8_t> arcade_enemy_bytes;
+        std::vector<std::uint8_t> arcade_ruins_bytes;
         auto read_sheet = [&](const char* name) {
           std::ifstream file(data_root + "/DATA/Ship/" + name,
                              std::ios::binary);
@@ -2541,15 +2542,20 @@ int main() {
         };
         arcade_ship_bytes = read_sheet("x0.hai");
         arcade_enemy_bytes = read_sheet("x1.hai");
+        arcade_ruins_bytes = read_sheet("x2.hai");
         srhd::game::arcade::HsaiFile arcade_ship_file;
         srhd::game::arcade::HsaiFile arcade_enemy_file;
+        srhd::game::arcade::HsaiFile arcade_ruins_file;
         srhd::game::arcade::HsaiFrameCache arcade_ship_cache;
         const bool arcade_ship_ok =
             srhd::game::arcade::parse_hsai(arcade_ship_bytes, arcade_ship_file);
         const bool arcade_enemy_ok =
             srhd::game::arcade::parse_hsai(arcade_enemy_bytes,
                                            arcade_enemy_file);
-        if (arcade_ship_ok || arcade_enemy_ok) {
+        const bool arcade_ruins_ok =
+            srhd::game::arcade::parse_hsai(arcade_ruins_bytes,
+                                           arcade_ruins_file);
+        if (arcade_ship_ok || arcade_enemy_ok || arcade_ruins_ok) {
           arcade_ship_cache.set_loader(
               [&](const std::string& key, int index,
                   srhd::slice::Image& out) {
@@ -2557,6 +2563,11 @@ int main() {
                   return arcade_enemy_ok &&
                          srhd::game::arcade::decode_hsai_frame(
                              arcade_enemy_bytes, arcade_enemy_file, index, out);
+                }
+                if (key == "x2.hai") {
+                  return arcade_ruins_ok &&
+                         srhd::game::arcade::decode_hsai_frame(
+                             arcade_ruins_bytes, arcade_ruins_file, index, out);
                 }
                 return arcade_ship_ok &&
                        srhd::game::arcade::decode_hsai_frame(
@@ -2571,6 +2582,14 @@ int main() {
                        enemy_frame.height);
           } else {
             log_printf("arcade ship hsai x1: none");
+          }
+          srhd::slice::Image ruins_frame;
+          if (arcade_ruins_ok &&
+              arcade_ship_cache.get("x2.hai", 1, ruins_frame)) {
+            log_printf("arcade ship hsai x2: %u x %u", ruins_frame.width,
+                       ruins_frame.height);
+          } else {
+            log_printf("arcade ship hsai x2: none");
           }
         }
 

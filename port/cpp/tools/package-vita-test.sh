@@ -30,7 +30,7 @@ if [ -n "${PKG_EXTRACT:-}" ] && [ -x "$PKG_EXTRACT" ]; then
   for prefix in DATA/FormLoadRobot DATA/FormLoadAB DATA/FormMods DATA/FormLoadQuest; do
     "$PKG_EXTRACT" "$SRHD_GOG_ROOT/DATA/forms.pkg" "$extract_dir" "$prefix"
   done
-  for sheet in DATA/Ship/x0.hai DATA/Ship/x1.hai; do
+  for sheet in DATA/Ship/x0.hai DATA/Ship/x1.hai DATA/Ship/x2.hai; do
     "$PKG_EXTRACT" "$SRHD_GOG_ROOT/DATA/ships.pkg" "$extract_dir" "$sheet"
   done
 fi
