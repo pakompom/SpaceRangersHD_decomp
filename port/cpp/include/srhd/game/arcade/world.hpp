@@ -100,6 +100,7 @@ class World {
   void update_state(Ship& ship);
   void advance(Ship& ship);
   void update_ai();
+  void repel_overlaps();
   void advance_projectiles();
   void resolve_projectile_hits();
 

@@ -9,6 +9,7 @@
 #include "srhd/game/config/weapon_info.hpp"
 #include "srhd/game/arcade/camera.hpp"
 #include "srhd/game/arcade/map.hpp"
+#include "srhd/game/arcade/nav.hpp"
 #include "srhd/game/arcade/world.hpp"
 #include "srhd/game/galaxy/generation.hpp"
 #include "srhd/game/runtime/galaxy_runtime.hpp"
@@ -2637,6 +2638,17 @@ int main() {
         log_printf("arcade markers: ships %u visible %d",
                    static_cast<unsigned int>(loop_world.ships().size()),
                    markers);
+
+        srhd::game::arcade::ZoneGraph zone_graph;
+        zone_graph.build(arcade_map.zones, arcade_map.zone_links,
+                         world_config.sphere_radius);
+        int nav_hop = -1;
+        if (!arcade_map.zone_links.empty()) {
+          const auto& first_link = arcade_map.zone_links.front();
+          nav_hop = zone_graph.next_hop(first_link.first, first_link.last);
+        }
+        log_printf("arcade nav: zones %d hop %d", zone_graph.zone_count(),
+                   nav_hop);
       } else {
         log_printf("arcade map: parse failed");
       }

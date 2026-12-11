@@ -148,6 +148,27 @@ void test_world() {
       bounced.velocity_y * bounced.velocity_y);
   check(bounced.velocity_y > 0.0, "the ship bounces off the stop line");
   check_near(bounced_speed, 0.4, 1e-6, "the bounce keeps 80% of the speed");
+
+  World repel_world(config);
+  Ship ship_a;
+  ship_a.state.longitude = 0.0;
+  ship_a.state.polar = 90.0;
+  ship_a.velocity_x = 0.0;
+  ship_a.velocity_y = 0.0;
+  ship_a.zone_radius = 5.4;
+  Ship ship_b = ship_a;
+  ship_b.state.longitude = 0.001;
+  repel_world.ships().push_back(ship_a);
+  repel_world.ships().push_back(ship_b);
+  repel_world.step();  // tick 1: odd, no repulsion
+  check(repel_world.ships()[0].velocity_x == 0.0 &&
+            repel_world.ships()[0].velocity_y == 0.0,
+        "repulsion waits for an even tick");
+  repel_world.step();  // tick 2: even
+  const double repelled = std::sqrt(
+      repel_world.ships()[0].velocity_x * repel_world.ships()[0].velocity_x +
+      repel_world.ships()[0].velocity_y * repel_world.ships()[0].velocity_y);
+  check(repelled > 0.0, "overlapping ships push apart on even ticks");
 }
 
 } // namespace

@@ -335,6 +335,33 @@ void World::update_ai() {
   }
 }
 
+void World::repel_overlaps() {
+  for (Ship& object : ships_) {
+    if (!object.alive || object.health <= 0.0) {
+      continue;
+    }
+    for (const Ship& other : ships_) {
+      if (&other == &object || !other.alive || other.health <= 0.0) {
+        continue;
+      }
+      const double distance =
+          spherical_distance(object.state, other.state, config_.sphere_radius);
+      if (distance <= 0.0 ||
+          object.zone_radius + other.zone_radius <= distance) {
+        continue;
+      }
+      const double speed = std::sqrt(object.velocity_x * object.velocity_x +
+                                     object.velocity_y * object.velocity_y);
+      const double direction =
+          wrap_heading(bearing_to(object.state, other.state) + 180.0);
+      const double magnitude = std::max(1.0, speed / 2.0);
+      const double bearing = radians(direction);
+      object.velocity_x = std::sin(bearing) * magnitude;
+      object.velocity_y = -std::cos(bearing) * magnitude;
+    }
+  }
+}
+
 void World::advance_projectiles() {
   for (Projectile& projectile : projectiles_) {
     if (!projectile.active) {
@@ -430,6 +457,7 @@ void World::step() {
   advance_projectiles();
   if ((tick_ & 1) == 0) {
     resolve_projectile_hits();
+    repel_overlaps();
   }
 }
 

@@ -472,7 +472,9 @@ UI U18 (действие на карте) —
 аркада A9b2 (перепроекция/бары) —
 [`docs/a9b2-reprojection-status.md`](a9b2-reprojection-status.md),
 аркада A9b3 (homing-оружие) —
-[`docs/a9b3-homing-status.md`](a9b3-homing-status.md):
+[`docs/a9b3-homing-status.md`](a9b3-homing-status.md),
+аркада A9b4 (навигация/repel) —
+[`docs/a9b4-navigation-status.md`](a9b4-navigation-status.md):
 
 1. Ресурсный поиск, конфигурации и скрипты.
 2. Базовые модели кораблей, предметов, фракций и мира.
