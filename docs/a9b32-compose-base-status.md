@@ -13,7 +13,7 @@
 
 ## Проверка
 
-Vita3K **PASS**; VPK 1 207 604 B. Release и ASan — **72/72**.
+Vita3K **PASS**; VPK 1 207 473 B. Release и ASan — **72/72**.
 
 ## Отложено
 
