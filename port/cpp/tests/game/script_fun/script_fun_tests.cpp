@@ -60,6 +60,9 @@ using srhd::game::script_fun::k_transport_type_diplomat;
 using srhd::game::script_fun::k_transport_type_liner;
 using srhd::game::script_fun::k_transport_type_transport;
 using srhd::game::script_fun::k_slot_afterburner;
+using srhd::game::script_fun::k_item_type_radar;
+using srhd::game::script_fun::k_item_type_fuel_tanks;
+using srhd::game::script_fun::k_item_type_engine;
 using srhd::game::script_fun::k_warrior_type_regular;
 using srhd::game::script_fun::ToUtf8;
 using srhd::game::script_fun::ToUtf16;
@@ -4887,6 +4890,234 @@ void test_host_and_shared_variables() {
               "an undeclared name is created in the shared scope");
 }
 
+// D59: the ship, star, planet and item getters the port added in this round.
+void test_ship_star_planet_getters() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  ShipInfo* ship = state.ShipFor(player);
+  ship->tech_knowledge = 4;
+  ship->jump_range = 320;
+  ship->free_experience = 12;
+  ship->movement_direction = 45.0;
+  ship->type_id = static_cast<std::uint32_t>(k_ship_type_ranger);
+  ship->preferred_career = 2;
+
+  const std::uint32_t star = state.AddStar(u"Sol", 100, 200);
+  const std::uint32_t planet = state.AddPlanet(u"Home");
+  state.StarFor(star)->asteroids = {11, 12};
+  state.StarFor(star)->dominator_series = 2;
+  state.PlanetFor(planet)->population = 500;
+  state.PlanetFor(planet)->radius = 900;
+  state.PlanetFor(planet)->orbit_radius = 120.5;
+  state.PlanetFor(planet)->orbital_velocity = 1.5;
+  state.PlanetFor(planet)->government = 3;
+
+  // A hull and a radar for the stat getters.
+  const std::uint32_t hull = state.AddItemObject(ScriptItemClass::kHull,
+                                                 k_item_type_hull);
+  state.ItemObjectFor(hull)->armor = 42;
+  state.ItemObjectFor(hull)->hull_series = 3;
+  state.ItemObjectFor(hull)->equipped_flag = true;
+  const std::uint32_t radar = state.AddItemObject(ScriptItemClass::kEquipment,
+                                                  k_item_type_radar);
+  state.ItemObjectFor(radar)->radar_range = 2500;
+  state.ItemObjectFor(radar)->equipped_flag = true;
+  state.ShipFor(player)->inventory = {hull, radar};
+
+  Program program = make_program(
+      "a = ShipArmor(pl);\n"
+      "t = ShipTechLevelKnowledge(pl);\n"
+      "ShipTechLevelKnowledge(pl, 6);\n"
+      "t2 = ShipTechLevelKnowledge(pl);\n"
+      "r = ShipRadarRange(pl);\n"
+      "s = ShipSlots(pl, 1);\n"
+      "j = ShipJump(pl);\n"
+      "e = ShipFreeExp(pl);\n"
+      "sub = ShipSubType(pl);\n"
+      "ip = IsPlayer(pl);\n"
+      "ia = IsPlayer(0);\n"
+      "sn = StarName(sr);\n"
+      "sa = StarAsteroids(sr);\n"
+      "ss = StarSeries(sr);\n"
+      "pn2 = PlanetName(pn);\n"
+      "pp = PlanetPopulation(pn);\n"
+      "ps = PlanetSize(pn);\n"
+      "po = PlanetOrbitRadius(pn);\n"
+      "pv = PlanetOrbitalVelocity(pn);\n"
+      "pg = PlanetGov(pn);\n"
+      "hs = HullSeries(pl);\n"
+      "sp = ShipProtectability(pl);\n"
+      "sk = ShipInPlanet(pl, pn);\n"
+      "sk2 = ShipInPlanet(pl, 0);\n"
+      "i1 = ItemType(it);\n"
+      "i2 = ItemDurability(it);\n"
+      "i3 = ItemLevel(it);\n"
+      "i4 = ItemCount(pl, 42);\n"
+      "r1 = CountReward(pl);\n"
+      "GiveReward(pl, 2, 0, 3);\n"
+      "r2 = CountReward(pl);\n"
+      "r3 = CountReward(pl, 0);\n",
+      state);
+  declare(program, {"a", "t", "t2", "r", "s", "j", "e", "st", "ip", "ia",
+                    "sn", "sa", "ss", "pn2", "pp", "ps", "po", "pv", "pg",
+                    "hs", "sp", "sk", "sk2", "i1", "i2", "i3", "i4", "r1",
+                    "r2", "r3", "pl", "sub", "sr", "pn", "it"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.variables()["sr"] = Value::from_dword(star);
+  program.variables()["pn"] = Value::from_dword(planet);
+  program.variables()["it"] = Value::from_dword(hull);
+  program.run();
+
+  check_equal(program.variable("a").as_int(), 42, "ShipArmor reads the hull");
+  check_equal(program.variable("t").as_int(), 4,
+              "ShipTechLevelKnowledge reads the value");
+  check_equal(program.variable("t2").as_int(), 6,
+              "ShipTechLevelKnowledge writes the value");
+  check_equal(program.variable("r").as_int(), 2500, "ShipRadarRange reads");
+  check_equal(program.variable("j").as_int(), 320, "ShipJump reads the range");
+  check_equal(program.variable("e").as_int(), 12, "ShipFreeExp reads");
+  check_equal(program.variable("sub").as_int(), 2, "ShipSubType reads the career");
+  check_equal(program.variable("ip").as_int(), 1, "IsPlayer knows the player");
+  check_equal(program.variable("ia").as_int(), 0, "IsPlayer rejects a nil ship");
+  check_text(program.variable("sn").as_string(), "Sol", "StarName reads");
+  check_equal(program.variable("sa").as_int(), 2, "StarAsteroids counts");
+  check_equal(program.variable("ss").as_int(), 2, "StarSeries reads");
+  check_text(program.variable("pn2").as_string(), "Home", "PlanetName reads");
+  check_equal(program.variable("pp").as_int(), 500, "PlanetPopulation reads");
+  check_equal(program.variable("ps").as_int(), 900, "PlanetSize reads");
+  check_equal(program.variable("po").as_float(), 120.5,
+              "PlanetOrbitRadius reads");
+  check_equal(program.variable("pv").as_float(), 1.5,
+              "PlanetOrbitalVelocity reads");
+  check_equal(program.variable("pg").as_int(), 3, "PlanetGov reads");
+  check_equal(program.variable("hs").as_int(), 3, "HullSeries reads");
+  check_equal(program.variable("sp").as_int(), 100,
+              "ShipProtectability answers 100 without a defence factor");
+  check_equal(program.variable("sk").as_int(), 0,
+              "ShipInPlanet is false for a ship in space");
+  check_equal(program.variable("sk2").as_int(), 0,
+              "ShipInPlanet is false for a nil planet");
+  check_equal(program.variable("i1").as_int(), k_item_type_hull,
+              "ItemType reads the type");
+  check_equal(program.variable("i2").as_int(), 100,
+              "ItemDurability answers 100 by default");
+  check_equal(program.variable("i3").as_int(), 0, "ItemLevel reads");
+  check_equal(program.variable("i4").as_int(), 1, "ItemCount counts the hull");
+  check_equal(program.variable("r1").as_int(), 0, "CountReward starts at zero");
+  check_equal(program.variable("r2").as_int(), 3,
+              "GiveReward raises the award counter");
+  check_equal(program.variable("r3").as_int(), 3,
+              "CountReward reads the award kind");
+}
+
+// D59: the second round of getters - equipment, rewards, player state.
+void test_equipment_and_player_getters() {
+  ScriptFunState state;
+  const std::uint32_t player = make_state(state);
+  ShipInfo* ship = state.ShipFor(player);
+
+  const std::uint32_t engine = state.AddItemObject(ScriptItemClass::kEquipment,
+                                                    k_item_type_engine);
+  state.ItemObjectFor(engine)->engine_speed = 700;
+  state.ItemObjectFor(engine)->custom_faction = "Maloc";
+  const std::uint32_t tank = state.AddItemObject(ScriptItemClass::kEquipment,
+                                                 k_item_type_fuel_tanks);
+  state.ItemObjectFor(tank)->capacity = 500;
+  state.ItemObjectFor(tank)->quantity = 12;
+
+  Program program = make_program(
+      "ep = EnginePower(eq);\n"
+      "cf = EqCustomFaction(eq);\n"
+      "cf2 = EqCustomFaction(eq, 'Gaal');\n"
+      "cf3 = EqCustomFaction(eq);\n"
+      "fuel = ContainerFuel(tk);\n"
+      "chg = ItemCharge(tk);\n"
+      "brk = ItemCanBeBroken(eq);\n"
+      "GiveRewardByNom(pl, 7);\n"
+      "GiveRewardByNom(pl, 7);\n"
+      "GiveRewardByNom(pl, 9);\n"
+      "cnt = CountRewardByNom(pl, 7);\n"
+      "del = DeleteRewardByNom(pl, 7);\n"
+      "cnt2 = CountRewardByNom(pl, 7);\n"
+      "d = PlayerDebt();\n"
+      "PlayerDebt(500);\n"
+      "d2 = PlayerDebt();\n"
+      "pd = PlayerDepositPercent();\n"
+      "PlayerDepositPercent(5);\n"
+      "pd2 = PlayerDepositPercent();\n"
+      "cc1 = PlayerChameleonCharges(1);\n"
+      "PlayerChameleonCharges(1, 4);\n"
+      "cc2 = PlayerChameleonCharges(1);\n"
+      "sb = StorageItems();\n"
+      "SetData(11, 0);\n"
+      "gd = GetData(0);\n",
+      state);
+  declare(program, {"ep", "cf", "cf2", "cf3", "fuel", "chg", "brk", "cnt",
+                    "cnt2", "del", "d", "d2", "pd", "pd2", "cc1", "cc2", "sb",
+                    "gd", "pl", "eq", "tk"});
+  program.variables()["pl"] = Value::from_dword(player);
+  program.variables()["eq"] = Value::from_dword(engine);
+  program.variables()["tk"] = Value::from_dword(tank);
+  program.run();
+
+  check_equal(program.variable("ep").as_int(), 700, "EnginePower reads");
+  check_text(program.variable("cf").as_string(), "Maloc",
+             "EqCustomFaction reads");
+  check_text(program.variable("cf3").as_string(), "Gaal",
+             "EqCustomFaction writes");
+  check_equal(program.variable("fuel").as_int(), 500, "ContainerFuel reads");
+  check_equal(program.variable("chg").as_int(), 12, "ItemCharge reads");
+  check_equal(program.variable("brk").as_int(), 1,
+              "ItemCanBeBroken answers for equipment");
+  check_equal(program.variable("cnt").as_int(), 2,
+              "CountRewardByNom counts the named awards");
+  check_equal(program.variable("del").as_int(), 1,
+              "DeleteRewardByNom removes one award");
+  check_equal(program.variable("cnt2").as_int(), 1,
+              "one named award is left");
+  check_equal(program.variable("d").as_int(), 0, "PlayerDebt starts at zero");
+  check_equal(program.variable("d2").as_int(), 500, "PlayerDebt writes");
+  check_equal(program.variable("pd2").as_int(), 5,
+              "PlayerDepositPercent writes the rate");
+  check_equal(program.variable("cc2").as_int(), 4,
+              "PlayerChameleonCharges writes the series slot");
+  check_equal(program.variable("sb").as_int(), 0, "StorageItems counts");
+  check_equal(program.variable("gd").as_int(), 11, "SetData and GetData agree");
+  check_equal(ship->reward_counts[0], 0, "the award counters stay untouched");
+}
+
+// D59: the scope of the original is covered completely - every host function
+// and every scope constant of source/script/aScriptFun.pas is registered.
+void test_scope_coverage() {
+  ScriptFunState state;
+  const auto builtins = make_script_fun_builtins(state);
+
+  // The counts come from the original: 647 host functions in the scope
+  // (aScriptFun.pas:15934-16500) and 125 constants.
+  check_equal(static_cast<std::int64_t>(builtins.functions().size()), 671,
+              "the port registers every host function");
+  check(builtins.functions().size() >= 647,
+        "the port covers the whole original scope");
+  check(builtins.constants().size() >= 125,
+        "the port covers every scope constant");
+
+  // A few names from every corner of the original.
+  for (const char* name :
+       {"ShipArmor", "GalaxyMoney", "ItemExtraSpecialsAddByType",
+        "PlayerChameleonCharges", "ShipCustomShipInfosCount",
+        "StorageItemLocation", "StarAngleBetween", "GiveRewardByNom",
+        "ShipPilotRace", "GalaxyDominatorResearchPercent"}) {
+    check(builtins.contains(name),
+          std::string("the scope carries ") + name);
+  }
+  for (const char* name : {"People", "Kling", "t_Weapon18", "t_ArtFastRacks",
+                            "TalkPartnerRiot", "bonNull", "t_OnDeath",
+                            "progIntercom"}) {
+    check(builtins.contains(name),
+          std::string("the scope carries the constant ") + name);
+  }
+}
+
 void test_achievements_and_misc() {  ScriptFunState state;
   const std::uint32_t player = make_state(state);
   ShipInfo* ship = state.ShipFor(player);
@@ -6092,6 +6323,9 @@ int main() {
   test_queues_and_media();
   test_scope_constants();
   test_host_and_shared_variables();
+  test_ship_star_planet_getters();
+  test_equipment_and_player_getters();
+  test_scope_coverage();
   test_ship_orders_advance();
   test_array_builtins();
   test_capital_ship_and_difficulty();

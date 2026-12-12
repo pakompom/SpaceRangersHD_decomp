@@ -4,6 +4,10 @@
 > по реальному `scripts.pkg` даёт **missing functions 0** и **missing variables 0**
 > (см. [`docs/d57-mission-corpus-closure-status.md`](d57-mission-corpus-closure-status.md)
 > и [`docs/d58-mission-corpus-variables-status.md`](d58-mission-corpus-variables-status.md)).
+> D59 закрыл и сам **scope оригинала**: `srhd_script_coverage` даёт
+> **missing functions 0** и **missing constants 0** по всем 647 host-функциям и
+> 125 константам `source/script/aScriptFun.pas` (см.
+> [`docs/d59-scope-closure-status.md`](d59-scope-closure-status.md)).
 > Таблица ниже сохранена как исторический разбор: в графе «вердикт» стоит метка
 > задачи, в которой функция закрыта.
 

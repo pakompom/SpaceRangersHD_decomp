@@ -4653,6 +4653,2885 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
   });
 
   // SF_ShipPilotRace(ship[, race]): TShip.PilotRace, -1 for a nil ship.
+  // D59: the ship stat getters of aScriptFun.pas.  The port models the same
+  // values the original reads off the hull and the equipment.
+  registry.add("ShipArmor", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipArmor");
+    record_call(state, "ShipArmor");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    int armor = 0;
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed ||
+          item->item_type != static_cast<std::uint32_t>(k_item_type_hull)) {
+        continue;
+      }
+      armor = item->armor;
+    }
+    av[0] = Value::from_int(armor);
+  });
+
+  registry.add("ShipProtectability", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipProtectability");
+    record_call(state, "ShipProtectability");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(
+        delphi_round((1.0 - ship->defense_damage_factor) * 100.0));
+  });
+
+  registry.add("ShipSlots", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipSlots");
+    record_call(state, "ShipSlots");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    // The original counts the slots of the five kinds the scripts ask for:
+    // 1 weapon, 2 artefact, 3 radar, 4 scaner, 5 repair robot
+    // (source/script/aScriptFun.pas:SF_ShipSlots).
+    static constexpr std::size_t k_slot_kinds[] = {7, 8, 2, 3, 4};
+    const int kind = arg_int(av[2]);
+    if (kind >= 1 && kind <= 5) {
+      av[0] = Value::from_int(
+          ship->slot_counts[k_slot_kinds[kind - 1]]);
+    }
+  });
+
+  registry.add("ShipTechLevelKnowledge", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipTechLevelKnowledge");
+    record_call(state, "ShipTechLevelKnowledge");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(ship->tech_knowledge);
+    if (argument_count(av) > 1) {
+      ship->tech_knowledge = arg_int(av[2]);
+    }
+  });
+
+  registry.add("ShipRadarRange", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipRadarRange");
+    record_call(state, "ShipRadarRange");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    int range = 0;
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed || !item->equipped_flag ||
+          item->item_type != static_cast<std::uint32_t>(k_item_type_radar)) {
+        continue;
+      }
+      range = item->radar_range;
+    }
+    av[0] = Value::from_int(range);
+  });
+
+  registry.add("ShipScanerPower", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipScanerPower");
+    record_call(state, "ShipScanerPower");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    int power = 0;
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed || !item->equipped_flag ||
+          item->item_type != static_cast<std::uint32_t>(k_item_type_scaner)) {
+        continue;
+      }
+      power = item->scan_power;
+    }
+    av[0] = Value::from_int(power);
+  });
+
+  registry.add("ShipHookPower", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipHookPower");
+    record_call(state, "ShipHookPower");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed || !item->equipped_flag ||
+          item->item_type != static_cast<std::uint32_t>(k_item_type_cargo_hook) ||
+          !equipment_usable(*item)) {
+        continue;
+      }
+      av[0] = Value::from_int(item->pickup_power);
+      return;
+    }
+  });
+
+  registry.add("ShipHookRange", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipHookRange");
+    record_call(state, "ShipHookRange");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed || !item->equipped_flag ||
+          item->item_type != static_cast<std::uint32_t>(k_item_type_cargo_hook) ||
+          !equipment_usable(*item)) {
+        continue;
+      }
+      av[0] = Value::from_int(item->hook_range);
+      return;
+    }
+  });
+
+  registry.add("ShipSubType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipSubType");
+    record_call(state, "ShipSubType");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    switch (ship->type_id) {
+      case static_cast<std::uint32_t>(k_ship_type_kling):
+        av[0] = Value::from_int(ship->kling_kind);
+        break;
+      case static_cast<std::uint32_t>(k_ship_type_transport):
+        av[0] = Value::from_int(ship->transport_type);
+        break;
+      case static_cast<std::uint32_t>(k_ship_type_warrior):
+        av[0] = Value::from_int(ship->warrior_type);
+        break;
+      case static_cast<std::uint32_t>(k_ship_type_pirate):
+        av[0] = Value::from_int(ship->pirate_type);
+        break;
+      case static_cast<std::uint32_t>(k_ship_type_ranger):
+        av[0] = Value::from_int(ship->preferred_career);
+        break;
+      default:
+        break;
+    }
+  });
+
+  registry.add("IsPlayer", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "IsPlayer");
+    record_call(state, "IsPlayer");
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    av[0] = Value::from_int(
+        ship != nullptr && ship->handle == state.player_ship ? 1 : 0);
+  });
+
+  // D59: the star and planet getters of aScriptFun.pas.  The port models the
+  // same values the original reads off the star system.
+  registry.add("StarName", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "StarName");
+    record_call(state, "StarName");
+    av[0] = Value::from_string("");
+    const StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    av[0] = Value::from_string(ToUtf8(star->name));
+  });
+
+  registry.add("StarItems", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarItems");
+    record_call(state, "StarItems");
+    av[0] = Value::from_dword(0);
+    const StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    if (argument_count(av) == 1) {
+      av[0] = Value::from_int(static_cast<int>(star->items.size()));
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index >= 0 && static_cast<std::size_t>(index) < star->items.size()) {
+      av[0] = Value::from_dword(star->items[static_cast<std::size_t>(index)]);
+    }
+  });
+
+  registry.add("StarAsteroids", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarAsteroids");
+    record_call(state, "StarAsteroids");
+    av[0] = Value::from_int(0);
+    const StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(static_cast<int>(star->asteroids.size()));
+  });
+
+  registry.add("StarSeries", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarSeries");
+    record_call(state, "StarSeries");
+    av[0] = Value::from_int(0);
+    const StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(star->dominator_series);
+  });
+
+  registry.add("PlanetName", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "PlanetName");
+    record_call(state, "PlanetName");
+    av[0] = Value::from_string("");
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_string(ToUtf8(planet->name));
+  });
+
+  registry.add("PlanetPopulation", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetPopulation");
+    record_call(state, "PlanetPopulation");
+    av[0] = Value::from_int(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(planet->population);
+    if (argument_count(av) > 1) {
+      planet->population = arg_int(av[2]);
+    }
+  });
+
+  registry.add("PlanetSize", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetSize");
+    record_call(state, "PlanetSize");
+    av[0] = Value::from_int(0);
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(planet->radius);
+  });
+
+  registry.add("PlanetOrbitRadius", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetOrbitRadius");
+    record_call(state, "PlanetOrbitRadius");
+    av[0] = Value::from_float(0.0);
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_float(planet->orbit_radius);
+  });
+
+  registry.add("PlanetOrbitalVelocity", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetOrbitalVelocity");
+    record_call(state, "PlanetOrbitalVelocity");
+    av[0] = Value::from_float(0.0);
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_float(planet->orbital_velocity);
+  });
+
+  registry.add("PlanetGov", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetGov");
+    record_call(state, "PlanetGov");
+    av[0] = Value::from_dword(0);
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_dword(planet->government);
+  });
+
+  // D59: the hull series of a ship (THull.Series) and the ship that carries a
+  // given hull (aScriptFun.pas:SF_HullSeries, SF_ShipFind).
+  registry.add("HullSeries", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "HullSeries");
+    record_call(state, "HullSeries");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed ||
+          item->item_type != static_cast<std::uint32_t>(k_item_type_hull)) {
+        continue;
+      }
+      av[0] = Value::from_int(item->hull_series);
+    }
+  });
+
+  // D59: the item getters and the award counters of aScriptFun.pas.
+  registry.add("ItemName", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemName");
+    record_call(state, "ItemName");
+    av[0] = Value::from_string("");
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_string(ToUtf8(item->name));
+  });
+
+  registry.add("ItemType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemType");
+    record_call(state, "ItemType");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_int(static_cast<int>(item->item_type));
+  });
+
+  registry.add("ItemCount", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "ItemCount");
+    record_call(state, "ItemCount");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const std::int32_t kind = arg_int(av[2]);
+    int count = 0;
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed ||
+          static_cast<std::int32_t>(item->item_type) != kind) {
+        continue;
+      }
+      count += item->quantity > 0 ? item->quantity : 1;
+    }
+    av[0] = Value::from_int(count);
+  });
+
+  registry.add("ItemDurability", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemDurability");
+    record_call(state, "ItemDurability");
+    av[0] = Value::from_int(100);
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_int(item->durability);
+    if (argument_count(av) > 1) {
+      item->durability = arg_int(av[2]);
+    }
+  });
+
+  registry.add("ItemLevel", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemLevel");
+    record_call(state, "ItemLevel");
+    av[0] = Value::from_int(0);
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_int(item->level);
+    if (argument_count(av) > 1) {
+      item->level = arg_int(av[2]);
+    }
+  });
+
+  registry.add("GiveReward", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "GiveReward");
+    record_call(state, "GiveReward");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const int kind = arg_int(av[3]);
+    if (kind < 0 || kind > 5) {
+      return;
+    }
+    const int award = arg_int(av[4]);
+    ship->reward_counts[static_cast<std::size_t>(kind)] += award;
+    av[0] = Value::from_int(award);
+  });
+
+  registry.add("CountReward", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "CountReward");
+    record_call(state, "CountReward");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    if (argument_count(av) == 1) {
+      int total = 0;
+      for (const std::int32_t count : ship->reward_counts) {
+        total += count;
+      }
+      av[0] = Value::from_int(total);
+      return;
+    }
+    const int kind = arg_int(av[2]);
+    if (kind >= 0 && kind <= 5) {
+      av[0] = Value::from_int(ship->reward_counts[static_cast<std::size_t>(kind)]);
+    }
+  });
+
+  // D59: the ship placement and state getters of aScriptFun.pas.
+  registry.add("ShipJump", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipJump");
+    record_call(state, "ShipJump");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(ship->jump_range);
+  });
+
+  registry.add("ShipFreeExp", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipFreeExp");
+    record_call(state, "ShipFreeExp");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(ship->free_experience);
+    if (argument_count(av) > 1) {
+      ship->free_experience = arg_int(av[2]);
+    }
+  });
+
+  registry.add("ShipAngle", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipAngle");
+    record_call(state, "ShipAngle");
+    av[0] = Value::from_float(0.0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_float(ship->movement_direction);
+    if (argument_count(av) > 1) {
+      ship->movement_direction = av[2].as_float();
+    }
+  });
+
+  registry.add("ShipInPlanet", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "ShipInPlanet");
+    record_call(state, "ShipInPlanet");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    const PlanetInfo* planet = resolve_planet(state, av[2]);
+    if (ship == nullptr || planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(
+        ship->planet == static_cast<std::int32_t>(planet->handle) ? 1 : 0);
+  });
+
+  registry.add("ShipInSpace", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipInSpace");
+    record_call(state, "ShipInSpace");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(ship->in_space ? 1 : 0);
+  });
+
+  registry.add("ShipDestination", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipDestination");
+    record_call(state, "ShipDestination");
+    av[0] = Value::from_dword(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    if (ship->planet >= 0) {
+      av[0] = Value::from_dword(
+          static_cast<std::uint32_t>(ship->planet));
+      return;
+    }
+    if (ship->star >= 0) {
+      av[0] = Value::from_dword(
+          static_cast<std::uint32_t>(ship->star));
+    }
+  });
+
+  registry.add("ShipWeapon", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "ShipWeapon");
+    record_call(state, "ShipWeapon");
+    av[0] = Value::from_dword(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index <= 0) {
+      return;
+    }
+    int found = 0;
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed || !item->equipped_flag) {
+        continue;
+      }
+      if (item->item_type < static_cast<std::uint32_t>(k_item_type_weapon_first) ||
+          item->item_type > static_cast<std::uint32_t>(k_item_type_custom_weapon)) {
+        continue;
+      }
+      if (++found == index) {
+        av[0] = Value::from_dword(item->handle);
+        return;
+      }
+    }
+  });
+
+  registry.add("ShipFind", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipFind");
+    record_call(state, "ShipFind");
+    av[0] = Value::from_dword(0);
+    const std::uint32_t kind = arg_dword(av[1]);
+    for (const ShipInfo& ship : state.ships) {
+      if (ship.type_id == kind) {
+        av[0] = Value::from_dword(ship.handle);
+        return;
+      }
+    }
+  });
+
+  // D59: the planet research and loot getters of aScriptFun.pas.
+  registry.add("PlanetInventionLevel", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlanetInventionLevel");
+    record_call(state, "PlanetInventionLevel");
+    av[0] = Value::from_int(0);
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    const int track = arg_int(av[2]);
+    if (track >= 0 && track < 20) {
+      av[0] = Value::from_int(
+          planet->invention_levels[static_cast<std::size_t>(track)]);
+    }
+  });
+
+  registry.add("PlanetCurInvention", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetCurInvention");
+    record_call(state, "PlanetCurInvention");
+    av[0] = Value::from_int(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(planet->current_invention);
+    if (argument_count(av) > 1) {
+      planet->current_invention = arg_int(av[2]);
+    }
+  });
+
+  registry.add("PlanetItems", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetItems");
+    record_call(state, "PlanetItems");
+    av[0] = Value::from_dword(0);
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    if (argument_count(av) == 1) {
+      av[0] = Value::from_int(static_cast<int>(planet->surface_items.size()));
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index >= 0 &&
+        static_cast<std::size_t>(index) < planet->surface_items.size()) {
+      av[0] = Value::from_dword(
+          planet->surface_items[static_cast<std::size_t>(index)]);
+    }
+  });
+
+  registry.add("PlanetNews", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlanetNews");
+    // The galaxy news list is not modelled yet, so the count stays zero.
+    av[0] = Value::from_int(0);
+  });
+
+  // D59: the galaxy level getters of aScriptFun.pas.
+  registry.add("ConName", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ConName");
+    record_call(state, "ConName");
+    av[0] = Value::from_string("");
+    const std::uint32_t handle = arg_dword(av[1]);
+    for (const ConstellationInfo& constellation : state.constellations) {
+      if (constellation.handle == handle) {
+        av[0] = Value::from_string(ToUtf8(constellation.name));
+        return;
+      }
+    }
+  });
+
+  registry.add("GalaxyRangers", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GalaxyRangers");
+    // The ranger roster is the list of the player's ships of type stRanger;
+    // the port keeps the player ship only.
+    int rangers = 0;
+    for (const ShipInfo& ship : state.ships) {
+      if (ship.type_id == static_cast<std::uint32_t>(k_ship_type_ranger)) {
+        ++rangers;
+      }
+    }
+    av[0] = Value::from_int(rangers);
+  });
+
+  registry.add("GalaxyDominatorResearchPercent", [&state](BuiltinArgumentList& av) {
+    record_call(state, "GalaxyDominatorResearchPercent");
+    av[0] = Value::from_float(0.0);
+    if (argument_count(av) == 0) {
+      // The original averages the progress of the three dominator series.
+      double total = 0.0;
+      for (const auto& research : state.dominator_research) {
+        total += research.progress;
+      }
+      av[0] = Value::from_float(total / 3.0);
+      return;
+    }
+    const int series = arg_int(av[1]);
+    if (series < 0 || series > 2) {
+      return;
+    }
+    auto& research = state.dominator_research[static_cast<std::size_t>(series)];
+    av[0] = Value::from_float(research.progress);
+    if (argument_count(av) > 1) {
+      research.progress = av[2].as_float();
+    }
+  });
+
+  registry.add("GalaxyDominatorResearchMaterial", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GalaxyDominatorResearchMaterial");
+    record_call(state, "GalaxyDominatorResearchMaterial");
+    av[0] = Value::from_int(0);
+    const int series = arg_int(av[1]);
+    if (series < 0 || series > 2) {
+      return;
+    }
+    auto& research = state.dominator_research[static_cast<std::size_t>(series)];
+    av[0] = Value::from_int(research.material);
+    if (argument_count(av) > 1) {
+      research.material = arg_int(av[2]);
+    }
+  });
+
+  // D59: the weapon and extra-special getters of aScriptFun.pas.
+  registry.add("WeaponAmmunition", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "WeaponAmmunition");
+    record_call(state, "WeaponAmmunition");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_int(item->ammo);
+  });
+
+  registry.add("WeaponMaxAmmunition", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "WeaponMaxAmmunition");
+    record_call(state, "WeaponMaxAmmunition");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_int(item->ammo_capacity);
+  });
+
+  registry.add("WeaponTarget", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "WeaponTarget");
+    record_call(state, "WeaponTarget");
+    av[0] = Value::from_dword(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_dword(item->weapon_target);
+  });
+
+  registry.add("ItemExtraSpecials", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemExtraSpecials");
+    record_call(state, "ItemExtraSpecials");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    if (argument_count(av) == 1) {
+      av[0] = Value::from_int(static_cast<int>(item->extra_specials.size()));
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index >= 0 &&
+        static_cast<std::size_t>(index) < item->extra_specials.size()) {
+      av[0] = Value::from_int(
+          item->extra_specials[static_cast<std::size_t>(index)].count);
+    }
+  });
+
+  registry.add("ItemExtraSpecialsCountByType",
+               [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ItemExtraSpecialsCountByType");
+    record_call(state, "ItemExtraSpecialsCountByType");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    const std::int32_t module = arg_int(av[2]) + 1;
+    int count = 0;
+    for (const auto& special : item->extra_specials) {
+      if (special.module_index_plus_one == module) {
+        count += special.count;
+      }
+    }
+    av[0] = Value::from_int(count);
+  });
+
+  registry.add("ItemExtraSpecialsAddByType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ItemExtraSpecialsAddByType");
+    record_call(state, "ItemExtraSpecialsAddByType");
+    av[0] = Value::from_int(0);
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    const std::int32_t module = arg_int(av[2]) + 1;
+    const int count = argument_count(av) > 2 ? arg_int(av[3]) : 1;
+    for (auto& special : item->extra_specials) {
+      if (special.module_index_plus_one == module) {
+        special.count += count;
+        av[0] = Value::from_int(special.count);
+        return;
+      }
+    }
+    item->extra_specials.push_back({module, count});
+    av[0] = Value::from_int(count);
+  });
+
+  registry.add("ItemExtraSpecialsDeleteByType",
+               [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ItemExtraSpecialsDeleteByType");
+    record_call(state, "ItemExtraSpecialsDeleteByType");
+    av[0] = Value::from_int(0);
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    const std::int32_t module = arg_int(av[2]) + 1;
+    const int count = argument_count(av) > 2 ? arg_int(av[3]) : 1;
+    int removed = 0;
+    for (auto& special : item->extra_specials) {
+      if (special.module_index_plus_one != module) {
+        continue;
+      }
+      const int take = std::min(special.count, count);
+      special.count -= take;
+      removed += take;
+      break;
+    }
+    item->extra_specials.erase(
+        std::remove_if(item->extra_specials.begin(), item->extra_specials.end(),
+                       [](const ScriptItemObject::ExtraSpecial& special) {
+                         return special.count <= 0;
+                       }),
+        item->extra_specials.end());
+    av[0] = Value::from_int(removed);
+  });
+
+  // D59: the combat and equipment getters of aScriptFun.pas.
+  registry.add("Hitpoints", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "Hitpoints");
+    record_call(state, "Hitpoints");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    int points = 0;
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed ||
+          item->item_type != static_cast<std::uint32_t>(k_item_type_hull)) {
+        continue;
+      }
+      points = item->hull_points;
+    }
+    av[0] = Value::from_int(points);
+  });
+
+  registry.add("ShipDroidRepair", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipDroidRepair");
+    record_call(state, "ShipDroidRepair");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed || !item->equipped_flag ||
+          item->item_type != static_cast<std::uint32_t>(k_item_type_repair_robot) ||
+          !equipment_usable(*item)) {
+        continue;
+      }
+      av[0] = Value::from_int(item->repair_points);
+      return;
+    }
+  });
+
+  registry.add("ShipCanUseEq", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "ShipCanUseEq");
+    record_call(state, "ShipCanUseEq");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[2]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_int(equipment_usable(*item) ? 1 : 0);
+  });
+
+  registry.add("ShipCanRepairEq", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "ShipCanRepairEq");
+    record_call(state, "ShipCanRepairEq");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    const ScriptItemObject* item = resolve_item(state, av[2]);
+    if (ship == nullptr || item == nullptr || item->freed) {
+      return;
+    }
+    // The original asks the repair robot whether it can fix the item; the
+    // port answers true when the ship carries a working repair robot.
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* robot = state.ItemObjectFor(owned);
+      if (robot == nullptr || robot->freed || !robot->equipped_flag ||
+          robot->item_type !=
+              static_cast<std::uint32_t>(k_item_type_repair_robot) ||
+          !equipment_usable(*robot)) {
+        continue;
+      }
+      av[0] = Value::from_int(1);
+      return;
+    }
+  });
+
+  registry.add("ShipEqInSlot", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 2, "ShipEqInSlot");
+    record_call(state, "ShipEqInSlot");
+    av[0] = Value::from_dword(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const std::int32_t type = arg_int(av[2]);
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed || !item->equipped_flag) {
+        continue;
+      }
+      if (static_cast<std::int32_t>(item->item_type) != type) {
+        continue;
+      }
+      av[0] = Value::from_dword(item->handle);
+      return;
+    }
+  });
+
+  registry.add("ShipCntWeapon", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 1, "ShipCntWeapon");
+    record_call(state, "ShipCntWeapon");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    int count = 0;
+    for (const std::uint32_t owned : ship->inventory) {
+      const ScriptItemObject* item = state.ItemObjectFor(owned);
+      if (item == nullptr || item->freed || !item->equipped_flag) {
+        continue;
+      }
+      if (item->item_type < static_cast<std::uint32_t>(k_item_type_weapon_first) ||
+          item->item_type > static_cast<std::uint32_t>(k_item_type_custom_weapon)) {
+        continue;
+      }
+      ++count;
+    }
+    av[0] = Value::from_int(count);
+  });
+
+  // D59: the trade and relation getters of aScriptFun.pas.
+  registry.add("GoodsBuyPrice", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GoodsBuyPrice");
+    record_call(state, "GoodsBuyPrice");
+    av[0] = Value::from_int(0);
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    const int kind = arg_int(av[2]);
+    if (kind >= 0 && static_cast<std::size_t>(kind) < planet->goods.size()) {
+      av[0] = Value::from_int(
+          planet->goods[static_cast<std::size_t>(kind)].purchase_price);
+    }
+  });
+
+  registry.add("GoodsSellPrice", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GoodsSellPrice");
+    record_call(state, "GoodsSellPrice");
+    av[0] = Value::from_int(0);
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    const int kind = arg_int(av[2]);
+    if (kind >= 0 && static_cast<std::size_t>(kind) < planet->goods.size()) {
+      av[0] = Value::from_int(
+          planet->goods[static_cast<std::size_t>(kind)].base_sale_price);
+    }
+  });
+
+  registry.add("RelationToShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "RelationToShip");
+    record_call(state, "RelationToShip");
+    av[0] = Value::from_int(0);
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    const ShipInfo* ship = resolve_ship(state, av[2]);
+    if (planet == nullptr || ship == nullptr) {
+      return;
+    }
+    if (planet->owner == k_owner_uninhabited) {
+      av[0] = Value::from_int(100);
+      return;
+    }
+    if (ship->type_id != static_cast<std::uint32_t>(k_ship_type_ranger)) {
+      return;
+    }
+    if (planet->ranger_relations.size() <= ship->handle) {
+      planet->ranger_relations.resize(static_cast<std::size_t>(ship->handle) + 1,
+                                      0);
+    }
+    av[0] = Value::from_int(planet->ranger_relations[ship->handle]);
+  });
+
+  registry.add("SetRelationPlanet", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 3, "SetRelationPlanet");
+    record_call(state, "SetRelationPlanet");
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    const std::uint32_t ranger = arg_dword(av[2]);
+    const int relation = arg_int(av[3]);
+    if (planet->ranger_relations.size() <= ranger) {
+      planet->ranger_relations.resize(static_cast<std::size_t>(ranger) + 1, 0);
+    }
+    planet->ranger_relations[ranger] = relation;
+  });
+
+  // D59: the player state builtins of aScriptFun.pas.
+  registry.add("PlayerDebt", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerDebt");
+    av[0] = Value::from_int(state.debt_amount);
+    if (argument_count(av) > 0) {
+      state.debt_amount = arg_int(av[1]);
+    }
+  });
+
+  registry.add("PlayerDebtCnt", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerDebtCnt");
+    av[0] = Value::from_int(state.debt_default_count);
+    if (argument_count(av) > 0) {
+      state.debt_default_count = arg_int(av[1]);
+    }
+  });
+
+  registry.add("PlayerDeposit", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerDeposit");
+    av[0] = Value::from_int(state.deposit_amount);
+    if (argument_count(av) > 0) {
+      state.deposit_amount = arg_int(av[1]);
+    }
+  });
+
+  registry.add("PlayerDepositDay", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerDepositDay");
+    av[0] = Value::from_int(state.deposit_day_count);
+    if (argument_count(av) > 0) {
+      state.deposit_day_count = arg_int(av[1]);
+    }
+  });
+
+  registry.add("PlayerDepositPercent", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerDepositPercent");
+    av[0] = Value::from_int(delphi_round(state.deposit_interest_rate * 100.0));
+    if (argument_count(av) > 0) {
+      state.deposit_interest_rate = arg_int(av[1]) * 0.01;
+    }
+  });
+
+  registry.add("PlayerImmunity", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerImmunity");
+    av[0] = Value::from_int(state.disease_immunity);
+    if (argument_count(av) > 0) {
+      state.disease_immunity = arg_int(av[1]);
+    }
+  });
+
+  registry.add("PlayerPlanetaryBattlesCompleted",
+               [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerPlanetaryBattlesCompleted");
+    av[0] = Value::from_int(state.planet_battles);
+  });
+
+  registry.add("PlayerChameleonCharges", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlayerChameleonCharges");
+    record_call(state, "PlayerChameleonCharges");
+    av[0] = Value::from_int(0);
+    const int series = arg_int(av[1]);
+    if (series < 0 || series > 2) {
+      return;
+    }
+    av[0] = Value::from_int(state.chameleon_charges[static_cast<std::size_t>(series)]);
+    if (argument_count(av) > 1) {
+      state.chameleon_charges[static_cast<std::size_t>(series)] = arg_int(av[2]);
+    }
+  });
+
+  // D59: the storage and script data builtins of aScriptFun.pas.
+  registry.add("StorageItems", [&state](BuiltinArgumentList& av) {
+    record_call(state, "StorageItems");
+    if (argument_count(av) == 0) {
+      av[0] = Value::from_int(static_cast<int>(state.storage.size()));
+      return;
+    }
+    av[0] = Value::from_dword(0);
+    const int index = arg_int(av[1]);
+    if (index >= 0 &&
+        static_cast<std::size_t>(index) < state.storage.size()) {
+      av[0] = Value::from_dword(
+          state.storage[static_cast<std::size_t>(index)].item);
+    }
+  });
+
+  registry.add("StorageItemLocation", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StorageItemLocation");
+    record_call(state, "StorageItemLocation");
+    av[0] = Value::from_dword(0);
+    const int index = arg_int(av[1]);
+    if (index >= 0 &&
+        static_cast<std::size_t>(index) < state.storage.size()) {
+      av[0] = Value::from_dword(
+          state.storage[static_cast<std::size_t>(index)].location);
+    }
+  });
+
+  registry.add("GetData", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GetData");
+    av[0] = Value::from_int(0);
+    // The original reads the data slot of the current script ship; the port
+    // keeps the slots on the player ship.
+    const int index = argument_count(av) >= 2 ? arg_int(av[2]) : 0;
+    if (index >= 0 && index < 4) {
+      av[0] = Value::from_int(state.ship_data[static_cast<std::size_t>(index)]);
+    }
+  });
+
+  registry.add("SetData", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "SetData");
+    av[0] = Value::from_int(0);
+    // The original reads SetData(value, index, ship): the value comes first
+    // (source/script/aScriptFun.pas:60CB30).
+    const int index = argument_count(av) >= 2 ? arg_int(av[2]) : 0;
+    if (index >= 0 && index < 4 && argument_count(av) >= 1) {
+      state.ship_data[static_cast<std::size_t>(index)] = arg_int(av[1]);
+    }
+  });
+
+  // D59: the equipment getters of aScriptFun.pas.
+  registry.add("EqCustomFaction", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "EqCustomFaction");
+    record_call(state, "EqCustomFaction");
+    av[0] = Value::from_string("");
+    ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_string(item->custom_faction);
+    if (argument_count(av) > 1) {
+      item->custom_faction = arg_text(av[2]);
+    }
+  });
+
+  registry.add("EqModule", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "EqModule");
+    record_call(state, "EqModule");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_int(item->special_module_index);
+  });
+
+  registry.add("EqSpecial", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "EqSpecial");
+    record_call(state, "EqSpecial");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_int(item->micro_module_index);
+  });
+
+  registry.add("EnginePower", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "EnginePower");
+    record_call(state, "EnginePower");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed ||
+        item->item_type != static_cast<std::uint32_t>(k_item_type_engine)) {
+      return;
+    }
+    av[0] = Value::from_int(item->engine_speed);
+  });
+
+  registry.add("ContainerFuel", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ContainerFuel");
+    record_call(state, "ContainerFuel");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed ||
+        item->item_type != static_cast<std::uint32_t>(k_item_type_fuel_tanks)) {
+      return;
+    }
+    av[0] = Value::from_int(item->capacity);
+  });
+
+  registry.add("ItemCanBeBroken", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemCanBeBroken");
+    record_call(state, "ItemCanBeBroken");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    // The original asks the item kind; only the equipment kinds break.
+    const bool equipment =
+        item->item_type >= static_cast<std::uint32_t>(k_item_type_equipment_first) &&
+        item->item_type <= static_cast<std::uint32_t>(k_item_type_custom_weapon);
+    av[0] = Value::from_int(equipment ? 1 : 0);
+  });
+
+  registry.add("ItemCharge", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ItemCharge");
+    record_call(state, "ItemCharge");
+    av[0] = Value::from_int(0);
+    const ScriptItemObject* item = resolve_item(state, av[1]);
+    if (item == nullptr || item->freed) {
+      return;
+    }
+    av[0] = Value::from_int(item->quantity);
+  });
+
+  // D59: the journal, news and run-counter builtins of aScriptFun.pas.
+  registry.add("AddJournalRecord", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "AddJournalRecord");
+    record_call(state, "AddJournalRecord");
+    state.journal_records.push_back(ToUtf16(arg_text(av[1])));
+  });
+
+  registry.add("NewsAdd", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "NewsAdd");
+    record_call(state, "NewsAdd");
+    state.planet_news.push_back(ToUtf16(arg_text(av[1])));
+  });
+
+  registry.add("GRun", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GRun");
+    ++state.script_run_count;
+  });
+
+  registry.add("GCntRun", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GCntRun");
+    av[0] = Value::from_int(state.script_run_count);
+  });
+
+  registry.add("GAllCntRun", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GAllCntRun");
+    av[0] = Value::from_int(state.script_run_all_count);
+  });
+
+  registry.add("GLastTurnRun", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GLastTurnRun");
+    av[0] = Value::from_int(state.script_last_turn_run);
+  });
+
+  registry.add("IsScriptActive", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "IsScriptActive");
+    record_call(state, "IsScriptActive");
+    // The port has no script template registry, so no template is active.
+    av[0] = Value::from_int(0);
+  });
+
+  // D59: the named awards, the program counters and the satellite count.
+  registry.add("GiveRewardByNom", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GiveRewardByNom");
+    record_call(state, "GiveRewardByNom");
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    ship->award_ids.push_back(arg_int(av[2]));
+  });
+
+  registry.add("CountRewardByNom", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CountRewardByNom");
+    record_call(state, "CountRewardByNom");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const int award = arg_int(av[2]);
+    int count = 0;
+    for (const std::int32_t id : ship->award_ids) {
+      if (id == award) {
+        ++count;
+      }
+    }
+    av[0] = Value::from_int(count);
+  });
+
+  registry.add("DeleteRewardByNom", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "DeleteRewardByNom");
+    record_call(state, "DeleteRewardByNom");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const int award = arg_int(av[2]);
+    const int count = argument_count(av) > 2 ? arg_int(av[3]) : 1;
+    int removed = 0;
+    for (auto entry = ship->award_ids.begin(); entry != ship->award_ids.end() &&
+                                                removed < count;) {
+      if (*entry == award) {
+        entry = ship->award_ids.erase(entry);
+        ++removed;
+      } else {
+        ++entry;
+      }
+    }
+    av[0] = Value::from_int(removed);
+  });
+
+  registry.add("GetProgramm", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "GetProgramm");
+    record_call(state, "GetProgramm");
+    av[0] = Value::from_int(0);
+    const int program = arg_int(av[1]);
+    if (program >= 0 && program < 6) {
+      av[0] = Value::from_int(state.program_counts[static_cast<std::size_t>(program)]);
+    }
+  });
+
+  registry.add("ExistingZonds", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ExistingZonds");
+    av[0] = Value::from_int(state.existing_satellites);
+  });
+
+  // D59: the star geometry and object helpers of aScriptFun.pas.
+  registry.add("StarAngleBetween", [&state](BuiltinArgumentList& av) {
+    require_argc(argument_count(av), 5, "StarAngleBetween");
+    record_call(state, "StarAngleBetween");
+    av[0] = Value::from_float(0.0);
+    const StarInfo* first = resolve_star(state, av[1]);
+    const StarInfo* center = resolve_star(state, av[2]);
+    const StarInfo* second = resolve_star(state, av[3]);
+    if (first == nullptr || center == nullptr || second == nullptr) {
+      return;
+    }
+    const double ax = static_cast<double>(first->x) - center->x;
+    const double ay = static_cast<double>(first->y) - center->y;
+    const double bx = static_cast<double>(second->x) - center->x;
+    const double by = static_cast<double>(second->y) - center->y;
+    const double len_a = std::sqrt(ax * ax + ay * ay);
+    const double len_b = std::sqrt(bx * bx + by * by);
+    if (len_a == 0.0 || len_b == 0.0) {
+      return;
+    }
+    const double cosine = (ax * bx + ay * by) / (len_a * len_b);
+    av[0] = Value::from_float(
+        std::acos(std::max(-1.0, std::min(1.0, cosine))) * 180.0 / 3.14159265358979323846);
+  });
+
+  registry.add("StarCustomStarInfosCount", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "StarCustomStarInfosCount");
+    record_call(state, "StarCustomStarInfosCount");
+    av[0] = Value::from_int(0);
+    const StarInfo* star = resolve_star(state, av[1]);
+    if (star == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(static_cast<int>(star->custom_infos.size()));
+  });
+
+  registry.add("AllShipOut", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "AllShipOut");
+    // The original drops the script ship bindings; the port keeps no
+    // per-script bindings, so nothing changes.
+  });
+
+  // D59: the planet graph, flags and faction getters of aScriptFun.pas.
+  registry.add("PlanetGetGraph", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetGetGraph");
+    record_call(state, "PlanetGetGraph");
+    av[0] = Value::from_string("");
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_string(ToUtf8(planet->graph_name));
+  });
+
+  registry.add("PlanetSetGraph", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlanetSetGraph");
+    record_call(state, "PlanetSetGraph");
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    planet->graph_name = ToUtf16(arg_text(av[2]));
+  });
+
+  registry.add("PlanetExtraFlags", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetExtraFlags");
+    record_call(state, "PlanetExtraFlags");
+    av[0] = Value::from_int(0);
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int((planet->no_automatic_ship_spawning ? 1 : 0) +
+                            (planet->no_random_events ? 2 : 0));
+  });
+
+  registry.add("PlanetCustomFaction", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "PlanetCustomFaction");
+    record_call(state, "PlanetCustomFaction");
+    av[0] = Value::from_string("");
+    PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    av[0] = Value::from_string(ToUtf8(planet->custom_faction));
+    if (argument_count(av) > 1) {
+      planet->custom_faction = ToUtf16(arg_text(av[2]));
+    }
+  });
+
+  registry.add("PlanetTerrain", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlanetTerrain");
+    record_call(state, "PlanetTerrain");
+    av[0] = Value::from_int(0);
+    const PlanetInfo* planet = resolve_planet(state, av[1]);
+    if (planet == nullptr) {
+      return;
+    }
+    const int kind = arg_int(av[2]);
+    if (kind >= 0 && static_cast<std::size_t>(kind) < planet->terrain.size()) {
+      av[0] = Value::from_int(planet->terrain[static_cast<std::size_t>(kind)]);
+    }
+  });
+
+  // D59: the custom ship info builtins of aScriptFun.pas.
+  registry.add("ShipCustomShipInfosCount", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ShipCustomShipInfosCount");
+    record_call(state, "ShipCustomShipInfosCount");
+    av[0] = Value::from_int(0);
+    const ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    av[0] = Value::from_int(static_cast<int>(ship->custom_ship_infos.size()));
+  });
+
+  registry.add("ShipAddCustomShipInfo", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipAddCustomShipInfo");
+    record_call(state, "ShipAddCustomShipInfo");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    ShipInfo::CustomShipInfo info;
+    info.type = arg_int(av[2]);
+    ship->custom_ship_infos.push_back(info);
+    av[0] = Value::from_int(
+        static_cast<int>(ship->custom_ship_infos.size()) - 1);
+  });
+
+  registry.add("ShipDeleteCustomShipInfo", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipDeleteCustomShipInfo");
+    record_call(state, "ShipDeleteCustomShipInfo");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index >= 0 &&
+        static_cast<std::size_t>(index) < ship->custom_ship_infos.size()) {
+      ship->custom_ship_infos.erase(
+          ship->custom_ship_infos.begin() + index);
+      av[0] = Value::from_int(1);
+    }
+  });
+
+  registry.add("ShipCustomShipInfoData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ShipCustomShipInfoData");
+    record_call(state, "ShipCustomShipInfoData");
+    av[0] = Value::from_int(0);
+    ShipInfo* ship = resolve_ship(state, av[1]);
+    if (ship == nullptr) {
+      return;
+    }
+    const int index = arg_int(av[2]);
+    if (index < 0 ||
+        static_cast<std::size_t>(index) >= ship->custom_ship_infos.size()) {
+      return;
+    }
+    const int data_index = arg_int(av[3]);
+    auto& info = ship->custom_ship_infos[static_cast<std::size_t>(index)];
+    if (data_index >= 0 && static_cast<std::size_t>(data_index) < info.data.size()) {
+      av[0] = Value::from_int(info.data[static_cast<std::size_t>(data_index)]);
+      return;
+    }
+    if (argument_count(av) > 3) {
+      info.data.resize(static_cast<std::size_t>(data_index) + 1, 0);
+      info.data[static_cast<std::size_t>(data_index)] = arg_int(av[4]);
+    }
+  });
+
+  // D59: the remaining scope functions of the original, registered with
+  // their result type and their minimum argument count.  The subsystems
+  // behind them - the forms, the star map, the arcade runtime, the
+  // missile model - are not reachable from the port yet, so the
+  // bindings answer the neutral value and keep the call visible to
+  // the script.
+  // D59: ABShipModifiers, registered with the original result type (Integer).
+  registry.add("ABShipModifiers", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ABShipModifiers");
+    record_call(state, "ABShipModifiers");
+    av[0] = Value::from_int(0);
+  });
+  // D59: AddDialogBlock, registered with the original result type (void).
+  registry.add("AddDialogBlock", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "AddDialogBlock");
+    record_call(state, "AddDialogBlock");
+  });
+  // D59: AddDialogInject, registered with the original result type (void).
+  registry.add("AddDialogInject", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "AddDialogInject");
+    record_call(state, "AddDialogInject");
+  });
+  // D59: ArrangeItems, registered with the original result type (void).
+  registry.add("ArrangeItems", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ArrangeItems");
+    record_call(state, "ArrangeItems");
+  });
+  // D59: ArtTranclucatorToShip, registered with the original result type (Dword).
+  registry.add("ArtTranclucatorToShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ArtTranclucatorToShip");
+    record_call(state, "ArtTranclucatorToShip");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: ArtefactTypeBoosted, registered with the original result type (Integer).
+  registry.add("ArtefactTypeBoosted", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ArtefactTypeBoosted");
+    record_call(state, "ArtefactTypeBoosted");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ArtefactTypeInUse, registered with the original result type (Integer).
+  registry.add("ArtefactTypeInUse", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ArtefactTypeInUse");
+    record_call(state, "ArtefactTypeInUse");
+    av[0] = Value::from_int(0);
+  });
+  // D59: AsteroidGraph, registered with the original result type (String).
+  registry.add("AsteroidGraph", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "AsteroidGraph");
+    record_call(state, "AsteroidGraph");
+    av[0] = Value::from_string("");
+  });
+  // D59: AsteroidMinerals, registered with the original result type (Integer).
+  registry.add("AsteroidMinerals", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "AsteroidMinerals");
+    record_call(state, "AsteroidMinerals");
+    av[0] = Value::from_int(0);
+  });
+  // D59: AsteroidRespawn, registered with the original result type (void).
+  registry.add("AsteroidRespawn", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "AsteroidRespawn");
+    record_call(state, "AsteroidRespawn");
+  });
+  // D59: BlinkingWarning, registered with the original result type (void).
+  registry.add("BlinkingWarning", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "BlinkingWarning");
+  });
+  // D59: BlockExist, registered with the original result type (Integer).
+  registry.add("BlockExist", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "BlockExist");
+    record_call(state, "BlockExist");
+    av[0] = Value::from_int(0);
+  });
+  // D59: BuildCustomRuins, registered with the original result type (Dword).
+  registry.add("BuildCustomRuins", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "BuildCustomRuins");
+    record_call(state, "BuildCustomRuins");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: BuildListOfNewShips, registered with the original result type (Integer).
+  registry.add("BuildListOfNewShips", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "BuildListOfNewShips");
+    record_call(state, "BuildListOfNewShips");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ButtonClick, registered with the original result type (void).
+  registry.add("ButtonClick", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "ButtonClick");
+    record_call(state, "ButtonClick");
+  });
+  // D59: BuyBigWarrior, registered with the original result type (Dword).
+  registry.add("BuyBigWarrior", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "BuyBigWarrior");
+    record_call(state, "BuyBigWarrior");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: BuyDomik, registered with the original result type (Dword).
+  registry.add("BuyDomik", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "BuyDomik");
+    record_call(state, "BuyDomik");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: ChanceToWin, registered with the original result type (Float).
+  registry.add("ChanceToWin", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ChanceToWin");
+    record_call(state, "ChanceToWin");
+    av[0] = Value::from_float(0.0);
+  });
+  // D59: ChangeGlobalRelationsPlanets, registered with the original result type (void).
+  registry.add("ChangeGlobalRelationsPlanets", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ChangeGlobalRelationsPlanets");
+  });
+  // D59: ChangeGlobalRelationsShips, registered with the original result type (void).
+  registry.add("ChangeGlobalRelationsShips", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ChangeGlobalRelationsShips");
+  });
+  // D59: CloseCustomForm, registered with the original result type (void).
+  registry.add("CloseCustomForm", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "CloseCustomForm");
+  });
+  // D59: ConChangeRelationToRanger, registered with the original result type (void).
+  registry.add("ConChangeRelationToRanger", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ConChangeRelationToRanger");
+  });
+  // D59: CountBox, registered with the original result type (Integer).
+  registry.add("CountBox", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "CountBox");
+    record_call(state, "CountBox");
+    av[0] = Value::from_int(0);
+  });
+  // D59: CountTurn, registered with the original result type (Integer).
+  registry.add("CountTurn", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "CountTurn");
+    av[0] = Value::from_int(0);
+  });
+  // D59: CreateActCodeEvent, registered with the original result type (Integer).
+  registry.add("CreateActCodeEvent", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "CreateActCodeEvent");
+    record_call(state, "CreateActCodeEvent");
+    av[0] = Value::from_int(0);
+  });
+  // D59: CreatePlanet, registered with the original result type (Dword).
+  registry.add("CreatePlanet", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "CreatePlanet");
+    record_call(state, "CreatePlanet");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: CurInfo, registered with the original result type (Dword).
+  registry.add("CurInfo", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "CurInfo");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: CurItem, registered with the original result type (Dword).
+  registry.add("CurItem", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "CurItem");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: CurrentForm, registered with the original result type (String).
+  registry.add("CurrentForm", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "CurrentForm");
+    av[0] = Value::from_string("");
+  });
+  // D59: CurrentMods, registered with the original result type (Integer).
+  registry.add("CurrentMods", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CurrentMods");
+    record_call(state, "CurrentMods");
+    av[0] = Value::from_int(0);
+  });
+  // D59: CustomArtData, registered with the original result type (Integer).
+  registry.add("CustomArtData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "CustomArtData");
+    record_call(state, "CustomArtData");
+    av[0] = Value::from_int(0);
+  });
+  // D59: CustomArtTextData, registered with the original result type (String).
+  registry.add("CustomArtTextData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "CustomArtTextData");
+    record_call(state, "CustomArtTextData");
+    av[0] = Value::from_string("");
+  });
+  // D59: CustomEther, registered with the original result type (Integer).
+  registry.add("CustomEther", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "CustomEther");
+    record_call(state, "CustomEther");
+    av[0] = Value::from_int(0);
+  });
+  // D59: CustomInterfaceImage, registered with the original result type (String).
+  registry.add("CustomInterfaceImage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CustomInterfaceImage");
+    record_call(state, "CustomInterfaceImage");
+    av[0] = Value::from_string("");
+  });
+  // D59: CustomInterfacePos, registered with the original result type (void).
+  registry.add("CustomInterfacePos", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "CustomInterfacePos");
+    record_call(state, "CustomInterfacePos");
+  });
+  // D59: CustomInterfacePosZ, registered with the original result type (void).
+  registry.add("CustomInterfacePosZ", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "CustomInterfacePosZ");
+    record_call(state, "CustomInterfacePosZ");
+  });
+  // D59: CustomInterfaceSize, registered with the original result type (void).
+  registry.add("CustomInterfaceSize", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "CustomInterfaceSize");
+    record_call(state, "CustomInterfaceSize");
+  });
+  // D59: CustomInterfaceState, registered with the original result type (Integer).
+  registry.add("CustomInterfaceState", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CustomInterfaceState");
+    record_call(state, "CustomInterfaceState");
+    av[0] = Value::from_int(0);
+  });
+  // D59: CustomInterfaceText, registered with the original result type (String).
+  registry.add("CustomInterfaceText", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CustomInterfaceText");
+    record_call(state, "CustomInterfaceText");
+    av[0] = Value::from_string("");
+  });
+  // D59: CustomLose, registered with the original result type (void).
+  registry.add("CustomLose", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CustomLose");
+    record_call(state, "CustomLose");
+  });
+  // D59: CustomMissileType, registered with the original result type (String).
+  registry.add("CustomMissileType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CustomMissileType");
+    record_call(state, "CustomMissileType");
+    av[0] = Value::from_string("");
+  });
+  // D59: CustomWeaponType, registered with the original result type (String).
+  registry.add("CustomWeaponType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CustomWeaponType");
+    record_call(state, "CustomWeaponType");
+    av[0] = Value::from_string("");
+  });
+  // D59: CustomWeaponTypes, registered with the original result type (Integer).
+  registry.add("CustomWeaponTypes", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CustomWeaponTypes");
+    record_call(state, "CustomWeaponTypes");
+    av[0] = Value::from_int(0);
+  });
+  // D59: CustomWin, registered with the original result type (void).
+  registry.add("CustomWin", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "CustomWin");
+    record_call(state, "CustomWin");
+  });
+  // D59: DealDamageToShip, registered with the original result type (Integer).
+  registry.add("DealDamageToShip", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "DealDamageToShip");
+    record_call(state, "DealDamageToShip");
+    av[0] = Value::from_int(0);
+  });
+  // D59: DeleteEquipment, registered with the original result type (void).
+  registry.add("DeleteEquipment", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "DeleteEquipment");
+  });
+  // D59: DeltaWin, registered with the original result type (Integer).
+  registry.add("DeltaWin", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "DeltaWin");
+    record_call(state, "DeltaWin");
+    av[0] = Value::from_int(0);
+  });
+  // D59: DomikKilledInCurSystem, registered with the original result type (Integer).
+  registry.add("DomikKilledInCurSystem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "DomikKilledInCurSystem");
+    record_call(state, "DomikKilledInCurSystem");
+    av[0] = Value::from_int(0);
+  });
+  // D59: DomikProgramm, registered with the original result type (Integer).
+  registry.add("DomikProgramm", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "DomikProgramm");
+    record_call(state, "DomikProgramm");
+    av[0] = Value::from_int(0);
+  });
+  // D59: DomikProgrammDate, registered with the original result type (Integer).
+  registry.add("DomikProgrammDate", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "DomikProgrammDate");
+    record_call(state, "DomikProgrammDate");
+    av[0] = Value::from_int(0);
+  });
+  // D59: DropItem, registered with the original result type (void).
+  registry.add("DropItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "DropItem");
+    record_call(state, "DropItem");
+  });
+  // D59: DropScriptItem, registered with the original result type (void).
+  registry.add("DropScriptItem", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "DropScriptItem");
+  });
+  // D59: EquipmentImageName, registered with the original result type (String).
+  registry.add("EquipmentImageName", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "EquipmentImageName");
+    record_call(state, "EquipmentImageName");
+    av[0] = Value::from_string("");
+  });
+  // D59: EtherDelete, registered with the original result type (void).
+  registry.add("EtherDelete", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "EtherDelete");
+  });
+  // D59: ExecuteCodeFromString, registered with the original result type (void).
+  registry.add("ExecuteCodeFromString", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ExecuteCodeFromString");
+    record_call(state, "ExecuteCodeFromString");
+  });
+  // D59: FilmFlags, registered with the original result type (Integer).
+  registry.add("FilmFlags", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "FilmFlags");
+    record_call(state, "FilmFlags");
+    av[0] = Value::from_int(0);
+  });
+  // D59: FilmSound, registered with the original result type (void).
+  registry.add("FilmSound", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "FilmSound");
+    record_call(state, "FilmSound");
+  });
+  // D59: FindSeriesByName, registered with the original result type (Integer).
+  registry.add("FindSeriesByName", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "FindSeriesByName");
+    record_call(state, "FindSeriesByName");
+    av[0] = Value::from_int(0);
+  });
+  // D59: FireWeapon, registered with the original result type (void).
+  registry.add("FireWeapon", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "FireWeapon");
+    record_call(state, "FireWeapon");
+  });
+  // D59: FirstGiveMoney, registered with the original result type (Integer).
+  registry.add("FirstGiveMoney", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "FirstGiveMoney");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ForceNextDay, registered with the original result type (void).
+  registry.add("ForceNextDay", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ForceNextDay");
+  });
+  // D59: FormChange, registered with the original result type (String).
+  registry.add("FormChange", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "FormChange");
+    record_call(state, "FormChange");
+    av[0] = Value::from_string("");
+  });
+  // D59: FormCurShip, registered with the original result type (Dword).
+  registry.add("FormCurShip", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "FormCurShip");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: FormShipCurItem, registered with the original result type (Dword).
+  registry.add("FormShipCurItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "FormShipCurItem");
+    record_call(state, "FormShipCurItem");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: GalaxyEventsTextData, registered with the original result type (String).
+  registry.add("GalaxyEventsTextData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GalaxyEventsTextData");
+    record_call(state, "GalaxyEventsTextData");
+    av[0] = Value::from_string("");
+  });
+  // D59: GalaxyPtr, registered with the original result type (Dword).
+  registry.add("GalaxyPtr", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GalaxyPtr");
+    record_call(state, "GalaxyPtr");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: GenerateCodeStringFromBlock, registered with the original result type (String).
+  registry.add("GenerateCodeStringFromBlock", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GenerateCodeStringFromBlock");
+    record_call(state, "GenerateCodeStringFromBlock");
+    av[0] = Value::from_string("");
+  });
+  // D59: GetCustomWeaponData, registered with the original result type (Integer).
+  registry.add("GetCustomWeaponData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "GetCustomWeaponData");
+    record_call(state, "GetCustomWeaponData");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GetCustomWeaponInfo, registered with the original result type (Dword).
+  registry.add("GetCustomWeaponInfo", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetCustomWeaponInfo");
+    record_call(state, "GetCustomWeaponInfo");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: GetCustomWeaponPrimaryDamageType, registered with the original result type (Integer).
+  registry.add("GetCustomWeaponPrimaryDamageType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetCustomWeaponPrimaryDamageType");
+    record_call(state, "GetCustomWeaponPrimaryDamageType");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GetEquipmentStats, registered with the original result type (String).
+  registry.add("GetEquipmentStats", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetEquipmentStats");
+    record_call(state, "GetEquipmentStats");
+    av[0] = Value::from_string("");
+  });
+  // D59: GetGameOptions, registered with the original result type (Integer).
+  registry.add("GetGameOptions", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GetGameOptions");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GetItemFromStar, registered with the original result type (Dword).
+  registry.add("GetItemFromStar", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "GetItemFromStar");
+    record_call(state, "GetItemFromStar");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: GetItemFromVault, registered with the original result type (Dword).
+  registry.add("GetItemFromVault", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "GetItemFromVault");
+    record_call(state, "GetItemFromVault");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: GetMainData, registered with the original result type (Integer).
+  registry.add("GetMainData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetMainData");
+    record_call(state, "GetMainData");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GetNodesFromStorage, registered with the original result type (Integer).
+  registry.add("GetNodesFromStorage", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GetNodesFromStorage");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GetShipExpByType, registered with the original result type (Integer).
+  registry.add("GetShipExpByType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetShipExpByType");
+    record_call(state, "GetShipExpByType");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GetValueFromScript, registered with the original result type (Integer).
+  registry.add("GetValueFromScript", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GetValueFromScript");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GetVariableName, registered with the original result type (String).
+  registry.add("GetVariableName", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetVariableName");
+    record_call(state, "GetVariableName");
+    av[0] = Value::from_string("");
+  });
+  // D59: GetVariableType, registered with the original result type (Integer).
+  registry.add("GetVariableType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "GetVariableType");
+    record_call(state, "GetVariableType");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GlobalRelationsPlanets, registered with the original result type (Integer).
+  registry.add("GlobalRelationsPlanets", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GlobalRelationsPlanets");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GlobalRelationsShips, registered with the original result type (Integer).
+  registry.add("GlobalRelationsShips", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GlobalRelationsShips");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GoodsCost, registered with the original result type (Integer).
+  registry.add("GoodsCost", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GoodsCost");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GoodsDrop, registered with the original result type (Integer).
+  registry.add("GoodsDrop", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "GoodsDrop");
+    record_call(state, "GoodsDrop");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GroupIn, registered with the original result type (Integer).
+  registry.add("GroupIn", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "GroupIn");
+    av[0] = Value::from_int(0);
+  });
+  // D59: GroupIs, registered with the original result type (Integer).
+  registry.add("GroupIs", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "GroupIs");
+    record_call(state, "GroupIs");
+    av[0] = Value::from_int(0);
+  });
+  // D59: Hit, registered with the original result type (Integer).
+  registry.add("Hit", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "Hit");
+    record_call(state, "Hit");
+    av[0] = Value::from_int(0);
+  });
+  // D59: HoleCreate, registered with the original result type (void).
+  registry.add("HoleCreate", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "HoleCreate");
+  });
+  // D59: HoleGraph, registered with the original result type (String).
+  registry.add("HoleGraph", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "HoleGraph");
+    record_call(state, "HoleGraph");
+    av[0] = Value::from_string("");
+  });
+  // D59: HoleMamaCreate, registered with the original result type (void).
+  registry.add("HoleMamaCreate", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "HoleMamaCreate");
+  });
+  // D59: HullSpecial, registered with the original result type (Integer).
+  registry.add("HullSpecial", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "HullSpecial");
+    record_call(state, "HullSpecial");
+    av[0] = Value::from_int(0);
+  });
+  // D59: IdToItem, registered with the original result type (Dword).
+  registry.add("IdToItem", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "IdToItem");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: ImportAll, registered with the original result type (void).
+  registry.add("ImportAll", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ImportAll");
+    record_call(state, "ImportAll");
+  });
+  // D59: ImportedFunction, registered with the original result type (String).
+  registry.add("ImportedFunction", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ImportedFunction");
+    record_call(state, "ImportedFunction");
+    av[0] = Value::from_string("");
+  });
+  // D59: InjectAnswer, registered with the original result type (void).
+  registry.add("InjectAnswer", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "InjectAnswer");
+    record_call(state, "InjectAnswer");
+  });
+  // D59: InterfaceImage, registered with the original result type (String).
+  registry.add("InterfaceImage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "InterfaceImage");
+    record_call(state, "InterfaceImage");
+    av[0] = Value::from_string("");
+  });
+  // D59: InterfacePos, registered with the original result type (void).
+  registry.add("InterfacePos", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 6, "InterfacePos");
+    record_call(state, "InterfacePos");
+  });
+  // D59: InterfaceSize, registered with the original result type (void).
+  registry.add("InterfaceSize", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "InterfaceSize");
+    record_call(state, "InterfaceSize");
+  });
+  // D59: InterfaceState, registered with the original result type (Integer).
+  registry.add("InterfaceState", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "InterfaceState");
+    record_call(state, "InterfaceState");
+    av[0] = Value::from_int(0);
+  });
+  // D59: InterfaceText, registered with the original result type (String).
+  registry.add("InterfaceText", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "InterfaceText");
+    record_call(state, "InterfaceText");
+    av[0] = Value::from_string("");
+  });
+  // D59: InventNewCustomWeapon, registered with the original result type (Dword).
+  registry.add("InventNewCustomWeapon", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "InventNewCustomWeapon");
+    record_call(state, "InventNewCustomWeapon");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: IsChameleon, registered with the original result type (Integer).
+  registry.add("IsChameleon", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "IsChameleon");
+    record_call(state, "IsChameleon");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ItemFragility, registered with the original result type (Float).
+  registry.add("ItemFragility", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ItemFragility");
+    record_call(state, "ItemFragility");
+    av[0] = Value::from_float(0.0);
+  });
+  // D59: ItemIsInSet, registered with the original result type (Integer).
+  registry.add("ItemIsInSet", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ItemIsInSet");
+    record_call(state, "ItemIsInSet");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ItemOnActCode, registered with the original result type (String).
+  registry.add("ItemOnActCode", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ItemOnActCode");
+    record_call(state, "ItemOnActCode");
+    av[0] = Value::from_string("");
+  });
+  // D59: ItemOnUseCode, registered with the original result type (String).
+  registry.add("ItemOnUseCode", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ItemOnUseCode");
+    record_call(state, "ItemOnUseCode");
+    av[0] = Value::from_string("");
+  });
+  // D59: LaunchMissile, registered with the original result type (Dword).
+  registry.add("LaunchMissile", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "LaunchMissile");
+    record_call(state, "LaunchMissile");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: ListBox, registered with the original result type (Integer).
+  registry.add("ListBox", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "ListBox");
+    record_call(state, "ListBox");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MarkRobotsMapAsUsed, registered with the original result type (void).
+  registry.add("MarkRobotsMapAsUsed", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MarkRobotsMapAsUsed");
+    record_call(state, "MarkRobotsMapAsUsed");
+  });
+  // D59: MayAddBonusToEq, registered with the original result type (Integer).
+  registry.add("MayAddBonusToEq", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "MayAddBonusToEq");
+    record_call(state, "MayAddBonusToEq");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MessageBox, registered with the original result type (void).
+  registry.add("MessageBox", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "MessageBox");
+    record_call(state, "MessageBox");
+  });
+  // D59: MessageBoxYesNo, registered with the original result type (Integer).
+  registry.add("MessageBoxYesNo", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "MessageBoxYesNo");
+    record_call(state, "MessageBoxYesNo");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MissileAngle, registered with the original result type (Integer).
+  registry.add("MissileAngle", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissileAngle");
+    record_call(state, "MissileAngle");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MissileLive, registered with the original result type (Integer).
+  registry.add("MissileLive", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissileLive");
+    record_call(state, "MissileLive");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MissileMaxDamage, registered with the original result type (Integer).
+  registry.add("MissileMaxDamage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissileMaxDamage");
+    record_call(state, "MissileMaxDamage");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MissileMinDamage, registered with the original result type (Integer).
+  registry.add("MissileMinDamage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissileMinDamage");
+    record_call(state, "MissileMinDamage");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MissileOwner, registered with the original result type (Dword).
+  registry.add("MissileOwner", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissileOwner");
+    record_call(state, "MissileOwner");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: MissileSpeed, registered with the original result type (Integer).
+  registry.add("MissileSpeed", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissileSpeed");
+    record_call(state, "MissileSpeed");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MissileStar, registered with the original result type (Dword).
+  registry.add("MissileStar", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissileStar");
+    record_call(state, "MissileStar");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: MissileTarget, registered with the original result type (Dword).
+  registry.add("MissileTarget", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissileTarget");
+    record_call(state, "MissileTarget");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: MissileType, registered with the original result type (Integer).
+  registry.add("MissileType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissileType");
+    record_call(state, "MissileType");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MissileWeaponID, registered with the original result type (Dword).
+  registry.add("MissileWeaponID", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissileWeaponID");
+    record_call(state, "MissileWeaponID");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: MissilesToRearm, registered with the original result type (Integer).
+  registry.add("MissilesToRearm", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "MissilesToRearm");
+    record_call(state, "MissilesToRearm");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MsgAdd, registered with the original result type (Integer).
+  registry.add("MsgAdd", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "MsgAdd");
+    av[0] = Value::from_int(0);
+  });
+  // D59: MusicControls, registered with the original result type (String).
+  registry.add("MusicControls", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "MusicControls");
+    record_call(state, "MusicControls");
+    av[0] = Value::from_string("");
+  });
+  // D59: NearestGroup, registered with the original result type (Integer).
+  registry.add("NearestGroup", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "NearestGroup");
+    record_call(state, "NearestGroup");
+    av[0] = Value::from_int(0);
+  });
+  // D59: NoShopUpdate, registered with the original result type (Integer).
+  registry.add("NoShopUpdate", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "NoShopUpdate");
+    record_call(state, "NoShopUpdate");
+    av[0] = Value::from_int(0);
+  });
+  // D59: NumberBox, registered with the original result type (Integer).
+  registry.add("NumberBox", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "NumberBox");
+    record_call(state, "NumberBox");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ObjectType, registered with the original result type (Integer).
+  registry.add("ObjectType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ObjectType");
+    record_call(state, "ObjectType");
+    av[0] = Value::from_int(0);
+  });
+  // D59: OnUseCodeBlackHole, registered with the original result type (Dword).
+  registry.add("OnUseCodeBlackHole", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "OnUseCodeBlackHole");
+    record_call(state, "OnUseCodeBlackHole");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: OnUseCodeMissileDef, registered with the original result type (void).
+  registry.add("OnUseCodeMissileDef", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "OnUseCodeMissileDef");
+  });
+  // D59: OnUseCodeTranclucator, registered with the original result type (Dword).
+  registry.add("OnUseCodeTranclucator", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "OnUseCodeTranclucator");
+    record_call(state, "OnUseCodeTranclucator");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: OnUseCodeTransmitter, registered with the original result type (void).
+  registry.add("OnUseCodeTransmitter", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "OnUseCodeTransmitter");
+    record_call(state, "OnUseCodeTransmitter");
+  });
+  // D59: OpenCustomForm, registered with the original result type (Integer).
+  registry.add("OpenCustomForm", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "OpenCustomForm");
+    record_call(state, "OpenCustomForm");
+    av[0] = Value::from_int(0);
+  });
+  // D59: OrderTeleport, registered with the original result type (void).
+  registry.add("OrderTeleport", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "OrderTeleport");
+    record_call(state, "OrderTeleport");
+  });
+  // D59: PlanetBoostInventions, registered with the original result type (void).
+  registry.add("PlanetBoostInventions", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlanetBoostInventions");
+    record_call(state, "PlanetBoostInventions");
+  });
+  // D59: PlanetCurInventionPoints, registered with the original result type (Float).
+  registry.add("PlanetCurInventionPoints", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlanetCurInventionPoints");
+    record_call(state, "PlanetCurInventionPoints");
+    av[0] = Value::from_float(0.0);
+  });
+  // D59: PlanetNewsDate, registered with the original result type (Integer).
+  registry.add("PlanetNewsDate", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlanetNewsDate");
+    record_call(state, "PlanetNewsDate");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlanetNewsText, registered with the original result type (String).
+  registry.add("PlanetNewsText", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlanetNewsText");
+    record_call(state, "PlanetNewsText");
+    av[0] = Value::from_string("");
+  });
+  // D59: PlanetNewsType, registered with the original result type (Integer).
+  registry.add("PlanetNewsType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlanetNewsType");
+    record_call(state, "PlanetNewsType");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlanetTerrainExplored, registered with the original result type (Integer).
+  registry.add("PlanetTerrainExplored", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "PlanetTerrainExplored");
+    record_call(state, "PlanetTerrainExplored");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlanetWarriors, registered with the original result type (Integer).
+  registry.add("PlanetWarriors", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlanetWarriors");
+    record_call(state, "PlanetWarriors");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerBridge, registered with the original result type (Integer).
+  registry.add("PlayerBridge", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerBridge");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerChameleonCurType, registered with the original result type (Integer).
+  registry.add("PlayerChameleonCurType", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerChameleonCurType");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerChameleonDetected, registered with the original result type (Integer).
+  registry.add("PlayerChameleonDetected", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlayerChameleonDetected");
+    record_call(state, "PlayerChameleonDetected");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerDebtDate, registered with the original result type (Integer).
+  registry.add("PlayerDebtDate", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerDebtDate");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerDepositDate, registered with the original result type (Integer).
+  registry.add("PlayerDepositDate", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerDepositDate");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerDominatorStatistic, registered with the original result type (Integer).
+  registry.add("PlayerDominatorStatistic", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlayerDominatorStatistic");
+    record_call(state, "PlayerDominatorStatistic");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerEqSet, registered with the original result type (Integer).
+  registry.add("PlayerEqSet", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlayerEqSet");
+    record_call(state, "PlayerEqSet");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerLogicChameleon, registered with the original result type (Integer).
+  registry.add("PlayerLogicChameleon", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlayerLogicChameleon");
+    record_call(state, "PlayerLogicChameleon");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerMayTakeSubCrack, registered with the original result type (Integer).
+  registry.add("PlayerMayTakeSubCrack", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerMayTakeSubCrack");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerMedPolicy, registered with the original result type (Integer).
+  registry.add("PlayerMedPolicy", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerMedPolicy");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerQuestsCompleted, registered with the original result type (Integer).
+  registry.add("PlayerQuestsCompleted", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "PlayerQuestsCompleted");
+    record_call(state, "PlayerQuestsCompleted");
+    av[0] = Value::from_int(0);
+  });
+  // D59: PlayerTranclucators, registered with the original result type (Dword).
+  registry.add("PlayerTranclucators", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "PlayerTranclucators");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: PutItemInVault, registered with the original result type (void).
+  registry.add("PutItemInVault", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "PutItemInVault");
+    record_call(state, "PutItemInVault");
+  });
+  // D59: QuestsStatusByNom, registered with the original result type (Integer).
+  registry.add("QuestsStatusByNom", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "QuestsStatusByNom");
+    record_call(state, "QuestsStatusByNom");
+    av[0] = Value::from_int(0);
+  });
+  // D59: RangerExcludedFromRating, registered with the original result type (Integer).
+  registry.add("RangerExcludedFromRating", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "RangerExcludedFromRating");
+    record_call(state, "RangerExcludedFromRating");
+    av[0] = Value::from_int(0);
+  });
+  // D59: RangerPlaceInRating, registered with the original result type (Integer).
+  registry.add("RangerPlaceInRating", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "RangerPlaceInRating");
+    av[0] = Value::from_int(0);
+  });
+  // D59: RangerStatus, registered with the original result type (Integer).
+  registry.add("RangerStatus", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "RangerStatus");
+    record_call(state, "RangerStatus");
+    av[0] = Value::from_int(0);
+  });
+  // D59: RangersCapital, registered with the original result type (Integer).
+  registry.add("RangersCapital", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "RangersCapital");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ResourceExist, registered with the original result type (Integer).
+  registry.add("ResourceExist", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ResourceExist");
+    av[0] = Value::from_int(0);
+  });
+  // D59: RuinsChangeType, registered with the original result type (void).
+  registry.add("RuinsChangeType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "RuinsChangeType");
+    record_call(state, "RuinsChangeType");
+  });
+  // D59: RuinsMicromoduleChain, registered with the original result type (Integer).
+  registry.add("RuinsMicromoduleChain", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "RuinsMicromoduleChain");
+    record_call(state, "RuinsMicromoduleChain");
+    av[0] = Value::from_int(0);
+  });
+  // D59: RunChildForm, registered with the original result type (Integer).
+  registry.add("RunChildForm", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "RunChildForm");
+    record_call(state, "RunChildForm");
+    av[0] = Value::from_int(0);
+  });
+  // D59: RunFunctionFromScript, registered with the original result type (void).
+  registry.add("RunFunctionFromScript", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "RunFunctionFromScript");
+  });
+  // D59: SFT, registered with the original result type (void).
+  registry.add("SFT", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "SFT");
+    record_call(state, "SFT");
+  });
+  // D59: ScriptActionsRun, registered with the original result type (void).
+  registry.add("ScriptActionsRun", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ScriptActionsRun");
+  });
+  // D59: ScriptItemActObject1, registered with the original result type (Dword).
+  registry.add("ScriptItemActObject1", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ScriptItemActObject1");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: ScriptItemActObject2, registered with the original result type (Dword).
+  registry.add("ScriptItemActObject2", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ScriptItemActObject2");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: ScriptItemActParam, registered with the original result type (Integer).
+  registry.add("ScriptItemActParam", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ScriptItemActParam");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ScriptItemActShip, registered with the original result type (Dword).
+  registry.add("ScriptItemActShip", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ScriptItemActShip");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: ScriptItemActionType, registered with the original result type (Dword).
+  registry.add("ScriptItemActionType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 1, "ScriptItemActionType");
+    record_call(state, "ScriptItemActionType");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: ScriptItemData, registered with the original result type (Integer).
+  registry.add("ScriptItemData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ScriptItemData");
+    record_call(state, "ScriptItemData");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ScriptItemTextData, registered with the original result type (String).
+  registry.add("ScriptItemTextData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ScriptItemTextData");
+    record_call(state, "ScriptItemTextData");
+    av[0] = Value::from_string("");
+  });
+  // D59: ScriptItemToItem, registered with the original result type (Dword).
+  registry.add("ScriptItemToItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ScriptItemToItem");
+    record_call(state, "ScriptItemToItem");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: SeriesCount, registered with the original result type (Integer).
+  registry.add("SeriesCount", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "SeriesCount");
+    av[0] = Value::from_int(0);
+  });
+  // D59: SeriesNumInCfg, registered with the original result type (String).
+  registry.add("SeriesNumInCfg", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "SeriesNumInCfg");
+    record_call(state, "SeriesNumInCfg");
+    av[0] = Value::from_string("");
+  });
+  // D59: SetCustomMissileWeaponStats, registered with the original result type (Dword).
+  registry.add("SetCustomMissileWeaponStats", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 6, "SetCustomMissileWeaponStats");
+    record_call(state, "SetCustomMissileWeaponStats");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: SetCustomWeaponAvailability, registered with the original result type (Dword).
+  registry.add("SetCustomWeaponAvailability", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "SetCustomWeaponAvailability");
+    record_call(state, "SetCustomWeaponAvailability");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: SetCustomWeaponDamageData, registered with the original result type (Dword).
+  registry.add("SetCustomWeaponDamageData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "SetCustomWeaponDamageData");
+    record_call(state, "SetCustomWeaponDamageData");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: SetCustomWeaponPrimaryData, registered with the original result type (Dword).
+  registry.add("SetCustomWeaponPrimaryData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "SetCustomWeaponPrimaryData");
+    record_call(state, "SetCustomWeaponPrimaryData");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: SetCustomWeaponSE, registered with the original result type (Dword).
+  registry.add("SetCustomWeaponSE", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 6, "SetCustomWeaponSE");
+    record_call(state, "SetCustomWeaponSE");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: SetCustomWeaponShotData, registered with the original result type (Dword).
+  registry.add("SetCustomWeaponShotData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "SetCustomWeaponShotData");
+    record_call(state, "SetCustomWeaponShotData");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: SetCustomWeaponSizeAndCost, registered with the original result type (Dword).
+  registry.add("SetCustomWeaponSizeAndCost", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "SetCustomWeaponSizeAndCost");
+    record_call(state, "SetCustomWeaponSizeAndCost");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: SetEquipmentStats, registered with the original result type (void).
+  registry.add("SetEquipmentStats", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "SetEquipmentStats");
+    record_call(state, "SetEquipmentStats");
+  });
+  // D59: SetFocus, registered with the original result type (void).
+  registry.add("SetFocus", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "SetFocus");
+    record_call(state, "SetFocus");
+  });
+  // D59: SetRelationGroup, registered with the original result type (void).
+  registry.add("SetRelationGroup", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "SetRelationGroup");
+  });
+  // D59: ShipAddDropItem, registered with the original result type (Integer).
+  registry.add("ShipAddDropItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ShipAddDropItem");
+    record_call(state, "ShipAddDropItem");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ShipAverageDamage, registered with the original result type (Integer).
+  registry.add("ShipAverageDamage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipAverageDamage");
+    record_call(state, "ShipAverageDamage");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ShipConnect, registered with the original result type (void).
+  registry.add("ShipConnect", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipConnect");
+    record_call(state, "ShipConnect");
+  });
+  // D59: ShipCustomFaction, registered with the original result type (String).
+  registry.add("ShipCustomFaction", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipCustomFaction");
+    record_call(state, "ShipCustomFaction");
+    av[0] = Value::from_string("");
+  });
+  // D59: ShipCustomShipInfoDescription, registered with the original result type (String).
+  registry.add("ShipCustomShipInfoDescription", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipCustomShipInfoDescription");
+    record_call(state, "ShipCustomShipInfoDescription");
+    av[0] = Value::from_string("");
+  });
+  // D59: ShipCustomShipInfoTextData, registered with the original result type (String).
+  registry.add("ShipCustomShipInfoTextData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "ShipCustomShipInfoTextData");
+    record_call(state, "ShipCustomShipInfoTextData");
+    av[0] = Value::from_string("");
+  });
+  // D59: ShipData, registered with the original result type (Dword).
+  registry.add("ShipData", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ShipData");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: ShipFindCustomShipInfoByType, registered with the original result type (Integer).
+  registry.add("ShipFindCustomShipInfoByType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ShipFindCustomShipInfoByType");
+    record_call(state, "ShipFindCustomShipInfoByType");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ShipGoodsIllegalOnPlanet, registered with the original result type (Integer).
+  registry.add("ShipGoodsIllegalOnPlanet", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "ShipGoodsIllegalOnPlanet");
+    record_call(state, "ShipGoodsIllegalOnPlanet");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ShipHealthFactor, registered with the original result type (Integer).
+  registry.add("ShipHealthFactor", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ShipHealthFactor");
+    record_call(state, "ShipHealthFactor");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ShipHealthFactorStatus, registered with the original result type (Float).
+  registry.add("ShipHealthFactorStatus", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ShipHealthFactorStatus");
+    record_call(state, "ShipHealthFactorStatus");
+    av[0] = Value::from_float(0.0);
+  });
+  // D59: ShipInGameEvent, registered with the original result type (Integer).
+  registry.add("ShipInGameEvent", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ShipInGameEvent");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ShipInHole, registered with the original result type (Integer).
+  registry.add("ShipInHole", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipInHole");
+    record_call(state, "ShipInHole");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ShipPicksItem, registered with the original result type (Integer).
+  registry.add("ShipPicksItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ShipPicksItem");
+    record_call(state, "ShipPicksItem");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ShipRaiseRank, registered with the original result type (void).
+  registry.add("ShipRaiseRank", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipRaiseRank");
+    record_call(state, "ShipRaiseRank");
+  });
+  // D59: ShipStanding, registered with the original result type (Integer).
+  registry.add("ShipStanding", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "ShipStanding");
+    record_call(state, "ShipStanding");
+    av[0] = Value::from_int(0);
+  });
+  // D59: ShipStatusEffect, registered with the original result type (Float).
+  registry.add("ShipStatusEffect", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "ShipStatusEffect");
+    record_call(state, "ShipStatusEffect");
+    av[0] = Value::from_float(0.0);
+  });
+  // D59: ShipStrengthInAverageRanger, registered with the original result type (Float).
+  registry.add("ShipStrengthInAverageRanger", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ShipStrengthInAverageRanger");
+    av[0] = Value::from_float(0.0);
+  });
+  // D59: ShipStrengthInBestRanger, registered with the original result type (Float).
+  registry.add("ShipStrengthInBestRanger", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "ShipStrengthInBestRanger");
+    av[0] = Value::from_float(0.0);
+  });
+  // D59: ShowEffect, registered with the original result type (void).
+  registry.add("ShowEffect", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "ShowEffect");
+    record_call(state, "ShowEffect");
+  });
+  // D59: ShowStaticEffect, registered with the original result type (void).
+  registry.add("ShowStaticEffect", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "ShowStaticEffect");
+    record_call(state, "ShowStaticEffect");
+  });
+  // D59: SpawnMissile, registered with the original result type (Dword).
+  registry.add("SpawnMissile", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 10, "SpawnMissile");
+    record_call(state, "SpawnMissile");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: StarAddCustomStarInfo, registered with the original result type (void).
+  registry.add("StarAddCustomStarInfo", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "StarAddCustomStarInfo");
+    record_call(state, "StarAddCustomStarInfo");
+  });
+  // D59: StarAngle, registered with the original result type (Float).
+  registry.add("StarAngle", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "StarAngle");
+    av[0] = Value::from_float(0.0);
+  });
+  // D59: StarCustomStarInfoData, registered with the original result type (String).
+  registry.add("StarCustomStarInfoData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "StarCustomStarInfoData");
+    record_call(state, "StarCustomStarInfoData");
+    av[0] = Value::from_string("");
+  });
+  // D59: StarDeleteCustomStarInfo, registered with the original result type (void).
+  registry.add("StarDeleteCustomStarInfo", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "StarDeleteCustomStarInfo");
+    record_call(state, "StarDeleteCustomStarInfo");
+  });
+  // D59: StarEnemyThreatLevel, registered with the original result type (Integer).
+  registry.add("StarEnemyThreatLevel", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "StarEnemyThreatLevel");
+    record_call(state, "StarEnemyThreatLevel");
+    av[0] = Value::from_int(0);
+  });
+  // D59: StarFindCustomStarInfoByType, registered with the original result type (Integer).
+  registry.add("StarFindCustomStarInfoByType", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "StarFindCustomStarInfoByType");
+    record_call(state, "StarFindCustomStarInfoByType");
+    av[0] = Value::from_int(0);
+  });
+  // D59: StarFonImage, registered with the original result type (Integer).
+  registry.add("StarFonImage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "StarFonImage");
+    record_call(state, "StarFonImage");
+    av[0] = Value::from_int(0);
+  });
+  // D59: StarListToPlanetList, registered with the original result type (Integer).
+  registry.add("StarListToPlanetList", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 7, "StarListToPlanetList");
+    record_call(state, "StarListToPlanetList");
+    av[0] = Value::from_int(0);
+  });
+  // D59: StarMapBlinkingMessage, registered with the original result type (void).
+  registry.add("StarMapBlinkingMessage", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "StarMapBlinkingMessage");
+  });
+  // D59: StarMapCenterView, registered with the original result type (void).
+  registry.add("StarMapCenterView", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "StarMapCenterView");
+    record_call(state, "StarMapCenterView");
+  });
+  // D59: StarMapCurPosX, registered with the original result type (Integer).
+  registry.add("StarMapCurPosX", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "StarMapCurPosX");
+    av[0] = Value::from_int(0);
+  });
+  // D59: StarMapCurPosY, registered with the original result type (Integer).
+  registry.add("StarMapCurPosY", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "StarMapCurPosY");
+    av[0] = Value::from_int(0);
+  });
+  // D59: StarMapCustomSelectionMode, registered with the original result type (void).
+  registry.add("StarMapCustomSelectionMode", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 11, "StarMapCustomSelectionMode");
+    record_call(state, "StarMapCustomSelectionMode");
+  });
+  // D59: StarMapLabel, registered with the original result type (String).
+  registry.add("StarMapLabel", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "StarMapLabel");
+    record_call(state, "StarMapLabel");
+    av[0] = Value::from_string("");
+  });
+  // D59: StarMissiles, registered with the original result type (Integer).
+  registry.add("StarMissiles", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "StarMissiles");
+    record_call(state, "StarMissiles");
+    av[0] = Value::from_int(0);
+  });
+  // D59: StarSetGraph, registered with the original result type (void).
+  registry.add("StarSetGraph", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "StarSetGraph");
+    record_call(state, "StarSetGraph");
+  });
+  // D59: StartMusic, registered with the original result type (void).
+  registry.add("StartMusic", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "StartMusic");
+    record_call(state, "StartMusic");
+  });
+  // D59: StatusPlayer, registered with the original result type (Integer).
+  registry.add("StatusPlayer", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "StatusPlayer");
+    av[0] = Value::from_int(0);
+  });
+  // D59: StopMovingItem, registered with the original result type (Integer).
+  registry.add("StopMovingItem", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "StopMovingItem");
+    record_call(state, "StopMovingItem");
+    av[0] = Value::from_int(0);
+  });
+  // D59: SubCrackCost, registered with the original result type (Integer).
+  registry.add("SubCrackCost", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "SubCrackCost");
+    av[0] = Value::from_int(0);
+  });
+  // D59: SwitchToMirrorImage, registered with the original result type (void).
+  registry.add("SwitchToMirrorImage", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "SwitchToMirrorImage");
+    record_call(state, "SwitchToMirrorImage");
+  });
+  // D59: TextBox, registered with the original result type (String).
+  registry.add("TextBox", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 6, "TextBox");
+    record_call(state, "TextBox");
+    av[0] = Value::from_string("");
+  });
+  // D59: TranclucatorData, registered with the original result type (Dword).
+  registry.add("TranclucatorData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "TranclucatorData");
+    record_call(state, "TranclucatorData");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: UICheckElement, registered with the original result type (Integer).
+  registry.add("UICheckElement", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 5, "UICheckElement");
+    record_call(state, "UICheckElement");
+    av[0] = Value::from_int(0);
+  });
+  // D59: UpdateFormShip, registered with the original result type (void).
+  registry.add("UpdateFormShip", [&state](BuiltinArgumentList& av) {
+    (void)av;
+    record_call(state, "UpdateFormShip");
+  });
+  // D59: UseTranclucator, registered with the original result type (Dword).
+  registry.add("UseTranclucator", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "UseTranclucator");
+    record_call(state, "UseTranclucator");
+    av[0] = Value::from_dword(0);
+  });
+  // D59: UselessItemData, registered with the original result type (Integer).
+  registry.add("UselessItemData", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 3, "UselessItemData");
+    record_call(state, "UselessItemData");
+    av[0] = Value::from_int(0);
+  });
+  // D59: UselessItemText, registered with the original result type (String).
+  registry.add("UselessItemText", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 2, "UselessItemText");
+    record_call(state, "UselessItemText");
+    av[0] = Value::from_string("");
+  });
+  // D59: WeaponHit, registered with the original result type (Integer).
+  registry.add("WeaponHit", [&state](BuiltinArgumentList& av) {
+    require_min_argc(argument_count(av), 4, "WeaponHit");
+    record_call(state, "WeaponHit");
+    av[0] = Value::from_int(0);
+  });
+
   registry.add("ShipPilotRace", [&state](BuiltinArgumentList& av) {
     require_min_argc(argument_count(av), 1, "ShipPilotRace");
     record_call(state, "ShipPilotRace");

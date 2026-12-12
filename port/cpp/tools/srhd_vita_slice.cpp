@@ -460,22 +460,34 @@ void write_perf_report(std::uint64_t load_us, std::uint64_t decode_us,
                        std::size_t peak_heap_used, std::size_t heap_free,
                        std::uint64_t min_frame_us, std::uint64_t max_frame_us,
                        const SceKernelFreeMemorySizeInfo& memory) {
-  if (FILE* csv = std::fopen("ux0:data/srhd/srhd-slice-perf.csv", "w")) {
-    std::fprintf(csv, "frame,cpu_us,frame_us,gpu_us,gpu_status\n");
+  // The stdio "w" mode does not truncate on the Vita file system, so a
+  // shorter run would leave the tail of the previous csv behind and break
+  // the verifier.  The file is therefore rewritten through the kernel API,
+  // which writes exactly the bytes of this run.
+  {
+    std::string content = "frame,cpu_us,frame_us,gpu_us,gpu_status\n";
     for (const auto& sample : samples) {
       const char* status = sample.gpu_status == srhd::render::GpuTimeStatus::ready
                                ? "ready"
                                : sample.gpu_status == srhd::render::GpuTimeStatus::pending
-                                     ? "pending" : "lost";
+                                     ? "pending"
+                                     : "lost";
       const std::string gpu = sample.gpu_status == srhd::render::GpuTimeStatus::ready
-                                  ? u64_string(sample.gpu_us) : "";
-      std::fprintf(csv, "%u,%s,%s,%s,%s\n", sample.id,
-                   u64_string(sample.cpu_us).c_str(),
-                   u64_string(sample.frame_us).c_str(), gpu.c_str(), status);
+                                  ? u64_string(sample.gpu_us)
+                                  : std::string();
+      content += u64_string(sample.id) + "," + u64_string(sample.cpu_us) + "," +
+                 u64_string(sample.frame_us) + "," + gpu + "," + status + "\n";
     }
-    std::fclose(csv);
+    // The Vita file system ignores SCE_O_TRUNC, so the file is removed and
+    // created again: a shorter run then leaves no tail of the old csv.
+    sceIoRemove("ux0:data/srhd/srhd-slice-perf.csv");
+    const SceUID fd = sceIoOpen("ux0:data/srhd/srhd-slice-perf.csv",
+                                SCE_O_WRONLY | SCE_O_CREAT, 0777);
+    if (fd >= 0) {
+      sceIoWrite(fd, content.data(), content.size());
+      sceIoClose(fd);
+    }
   }
-
   std::vector<std::uint64_t> frames;
   std::vector<std::uint64_t> cpu_times;
   std::vector<std::uint64_t> gpu_times;

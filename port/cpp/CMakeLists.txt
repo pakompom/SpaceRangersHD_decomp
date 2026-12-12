@@ -361,6 +361,11 @@ if(NOT VITA)
   target_link_libraries(srhd_array_usage PRIVATE
     srhd_assets srhd_game_script_scr srhd_game_script_fun srhd_script)
   target_compile_options(srhd_array_usage PRIVATE -Wall -Wextra -Wpedantic)
+
+  add_executable(srhd_script_coverage tools/srhd_script_coverage.cpp)
+  target_link_libraries(srhd_script_coverage PRIVATE
+    srhd_assets srhd_game_script_scr srhd_game_script_fun srhd_script)
+  target_compile_options(srhd_script_coverage PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 include(CTest)

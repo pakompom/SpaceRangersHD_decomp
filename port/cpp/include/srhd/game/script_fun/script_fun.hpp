@@ -331,6 +331,9 @@ struct ScriptItemObject {
   ScriptItemClass cls = ScriptItemClass::kNone;
   std::uint32_t item_type = 0;   // TItemType
   std::u16string config_name;    // ConfigBlockName of the quest/custom items
+  // D59: the short name the scripts read through ItemName (TItem.GetShortName).
+  // The port keeps the name a creator or config gave the item.
+  std::u16string name;
   std::uint32_t script_item = 0;  // TItem.ScriptItem, 0 = nil (D25 LinkItemToScript)
   std::uint32_t owner = k_owner_uninhabited;  // OwnerId
   std::uint32_t subrace = 0;     // TEquipment.DominatorSeries (TDominatorSeries)
@@ -345,6 +348,9 @@ struct ScriptItemObject {
   std::int32_t micro_module_index = 0;  // TMicroModule.MicroModuleIndex, 1-based
   std::int32_t satellite_type = 0;  // TSatellite.SatelliteTypeId (CreateZond)
   std::int32_t destroy_flag = 0;  // TItem.DestroyFlag (ItemDestroy)
+  // D59: TItem.Durability, which ItemDurability reads and writes; the original
+  // answers 100 for a plain goods item.
+  std::int32_t durability = 100;
   // TSatellite exploration rates (CreateZond); the port reads no satellite
   // screen yet, so nothing consumes them.
   std::int32_t water_exploration = 0;
@@ -392,6 +398,10 @@ struct ScriptItemObject {
   std::int32_t max_damage = 0;            // TWeapon.MaxDamage
   std::int32_t weapon_range = 0;          // TWeapon.Range
   std::int32_t ammo_capacity = 0;         // TWeapon.AmmoCapacity
+  // D59: the weapon's remaining rounds and its target, which
+  // WeaponAmmunition and WeaponTarget report.
+  std::int32_t ammo = 0;
+  std::uint32_t weapon_target = 0;  // handle, 0 = nil
   // TEquipment.CustomFaction.  Unlike config_name this is UTF-8 because the
   // only reader, IsBonusCompatibleWith*, compares it against the UTF-8
   // AllowedCustomHullFactions string of a template.
@@ -430,6 +440,19 @@ struct ShipInfo {
   std::int32_t group = -1;
   std::int32_t money = 0;
   std::int32_t wealth = 0;          // TShip.Wealth (D46)
+  // D59: the award counters of a ship, one slot per TAwardKind
+  // (source/game/aGalaxyStruct.pas:192), that GiveReward and CountReward use.
+  std::array<std::int32_t, 6> reward_counts{};
+  // D59: the named awards of a ship (TShip.AwardIds), which the ByNom
+  // builtins read and write.
+  std::vector<std::int32_t> award_ids;
+  // D59: the custom ship infos of a ship (TShip.CustomShipInfos), the script
+  // records the Ship*CustomShipInfo builtins read and write.
+  struct CustomShipInfo {
+    std::int32_t type = 0;
+    std::vector<std::int32_t> data;
+  };
+  std::vector<CustomShipInfo> custom_ship_infos;
   std::int32_t star = -1;
   std::int32_t planet = -1;
   bool in_space = true;
@@ -539,6 +562,15 @@ struct ShipInfo {
   // (TDominatorSeries 0..2), which BuyDomikExtremal records on its spawn.
   std::int32_t kling_kind = 0;
   std::int32_t dominator_series = 0;
+  // D59: TShip.TechKnowledge, the tech level the ship knows; and the ranger
+  // career kind ShipSubType reports.
+  std::int32_t tech_knowledge = 0;
+  std::int32_t preferred_career = 0;  // TRanger.PreferredCareer
+  // D59: the free experience pool the scripts read through ShipFreeExp.
+  std::int32_t free_experience = 0;
+  // D59: the defence generator's damage factor, which ShipProtectability turns
+  // into a percent.
+  double defense_damage_factor = 0.0;
   // TNormalShip.CurrentSystemKills: Normal/Dominator/Pirate/Custom, the four
   // indexed kinds ShipKillFactionInCurSystem reads and writes (0..3), -1 = Custom.
   std::array<std::int32_t, 4> current_system_kills{};
@@ -643,6 +675,21 @@ struct PlanetInfo {
   bool is_main_pirate_planet = false;      // TPlanet.IsMainPiratePlanet
   std::uint32_t random_state = 0;          // TPlanet.RandomState (spawn budget)
   std::int32_t radius = 0;                 // TPlanet.Radius (T2)
+  // D59: TPlanet.Population and TPlanet.Government, which PlanetPopulation
+  // and PlanetGov report.
+  std::int32_t population = 0;
+  std::uint32_t government = 0;
+  // D59: TPlanet.CurrentInvention, the research track the planet works on.
+  std::int32_t current_invention = 0;
+  // D59: the planet's surface loot and its terrain kinds (TPlanetTerrainKind).
+  std::array<std::int32_t, 8> terrain{};
+  // D59: the extra flags PlanetExtraFlags packs - no automatic ship spawning
+  // and no random events.
+  bool no_automatic_ship_spawning = false;
+  bool no_random_events = false;
+  // D59: the graph name of the planet and its custom faction.
+  std::u16string graph_name;
+  std::u16string custom_faction;
   // D36: TPlanet.Orbit and OrbitalVelocity.  GetPosition is PolarToPoint(Orbit)
   // in the star system's local frame (star at the origin); the port has no turn
   // simulation, so the angle stays where a save or creator left it.
@@ -682,6 +729,12 @@ struct StarInfo {
   // of D26 puts them there and ItemIn reads them back; the galaxy itself puts
   // nothing in a star, so the list stays empty unless a script drops an item.
   std::vector<std::uint32_t> items;
+  // D59: the star's asteroids and its dominator series (TDominatorSeries), the
+  // two values StarAsteroids and StarSeries report.
+  std::vector<std::uint32_t> asteroids;
+  std::int32_t dominator_series = 0;
+  // D59: the custom system infos of a star (TStar.CustomSystemInfos).
+  std::vector<std::int32_t> custom_infos;
   // D26: TStar.MovingDropItems, see MovingDropItem above.
   std::vector<MovingDropItem> moving_items;
   // D29: TStar.ControlFaction and TStar.NoComeKling.  ControlFaction is
@@ -839,6 +892,36 @@ class ScriptFunState {
   std::vector<HoleInfo> holes;
   // D44: TGalaxy.Constellations, in creation order; id = index + 1.
   std::vector<ConstellationInfo> constellations;
+  // D59: the dominator research of the three series (TDominatorSeries), the
+  // progress and material GalaxyDominatorResearchPercent and
+  // GalaxyDominatorResearchMaterial report.
+  struct DominatorResearch {
+    float progress = 0.0f;
+    std::int32_t material = 0;
+  };
+  std::array<DominatorResearch, 3> dominator_research{};
+  // D59: the player state the scripts read through the Player* builtins: the
+  // deposit and debt counters, the immunity and the chameleon charges.
+  std::int32_t debt_amount = 0;
+  std::int32_t debt_default_count = 0;
+  std::int32_t deposit_amount = 0;
+  std::int32_t deposit_day_count = 0;
+  double deposit_interest_rate = 0.0;
+  std::int32_t disease_immunity = 0;
+  std::int32_t planet_battles = 0;
+  std::array<std::int32_t, 3> chameleon_charges{};
+  // D59: the per-ship script data slots GetData and SetData use.
+  std::array<std::int32_t, 4> ship_data{};
+  // D59: the journal records AddJournalRecord appends and the script run
+  // counters the G* builtins report.
+  std::vector<std::u16string> journal_records;
+  std::int32_t script_run_count = 0;
+  std::int32_t script_run_all_count = 0;
+  std::int32_t script_last_turn_run = 0;
+  // D59: the program counters of the player and the satellite count of the
+  // galaxy.
+  std::array<std::int32_t, 6> program_counts{};
+  std::int32_t existing_satellites = 0;
   // D22 object model: one record per star/planet/ship/item, in creation
   // order.  Script handles are indices into this vector (handle = index + 1),
   // which is what makes SF_Name/SF_ShortName/SF_SetName/Dialog able to tell a
