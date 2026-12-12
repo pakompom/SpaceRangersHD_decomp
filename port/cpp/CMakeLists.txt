@@ -336,8 +336,18 @@ add_library(srhd_game_runtime STATIC
 target_include_directories(srhd_game_runtime PUBLIC include)
 target_compile_features(srhd_game_runtime PUBLIC cxx_std_17)
 target_link_libraries(srhd_game_runtime PUBLIC
-  srhd_game_turn srhd_game_turn_extra srhd_game_galaxy srhd_game_save_state srhd_game srhd_core)
+  srhd_game_turn srhd_game_turn_extra srhd_game_galaxy srhd_game_save_state
+  srhd_game_script_engine srhd_game srhd_core)
 target_compile_options(srhd_game_runtime PRIVATE -Wall -Wextra -Wpedantic)
+
+add_library(srhd_game_script_engine STATIC
+  src/game/script_engine/script_engine.cpp
+)
+target_include_directories(srhd_game_script_engine PUBLIC include)
+target_compile_features(srhd_game_script_engine PUBLIC cxx_std_17)
+target_link_libraries(srhd_game_script_engine PUBLIC
+  srhd_game_script_scr srhd_game_script_fun srhd_script)
+target_compile_options(srhd_game_script_engine PRIVATE -Wall -Wextra -Wpedantic)
 
 if(NOT VITA)
   add_executable(srhd_pkg_inspect tools/pkg_inspect.cpp)
@@ -745,6 +755,12 @@ if(BUILD_TESTING AND NOT VITA)
   target_compile_options(script_host_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME script_host_tests COMMAND script_host_tests)
 
+  add_executable(script_engine_tests tests/game/script_engine/script_engine_tests.cpp)
+  target_link_libraries(script_engine_tests PRIVATE
+    srhd_game_script_engine srhd_game_runtime)
+  target_compile_options(script_engine_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME script_engine_tests COMMAND script_engine_tests)
+
   add_executable(scr_tests tests/game/script/scr/scr_tests.cpp)
   target_link_libraries(scr_tests PRIVATE srhd_game_script_scr)
   target_compile_options(scr_tests PRIVATE -Wall -Wextra -Wpedantic)
@@ -815,6 +831,7 @@ if(VITA)
     srhd_game_script_host
     srhd_game_script_scr
     srhd_game_script_fun
+    srhd_game_script_engine
     srhd_game_arcade
     srhd_game_arcade_reward
     SceGxm_stub

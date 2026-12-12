@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 347 273 B | `856e9c0a548364de54692525fef9abc8306cf7c8f28e81e1a45f9119967a1fc6` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 374 656 B | `b0520082bdeeca7e9fe8316d09f1b6ddb316fdad1842ad8b8eb04081dd4e837b` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 246356675 B | см. `SHA256SUMS` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -313,6 +313,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
   контейнеров (`script definition: version 6 vars 12`, `vars 1655` по корпусу).
 - Срез D59 скриптов: полный scope оригинала — 671 host-функция и 230
   констант (`srhd_script_coverage`: missing functions 0, missing constants 0).
+- Срез D8b: скриптовый движок выполняет init/turn-code реальных MS_PB/MS_Begin
+  (`script engine: started 2 ran 2 left 2 shared 3`).
 - Emulator-only ориентир: frame p50/p95 ≈ 16 658/16 771 мкс, холодный decode
   ≈ 4.2 мс. На физической Vita значения будут другими — это baseline, а не
   норма.

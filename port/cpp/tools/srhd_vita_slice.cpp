@@ -1987,6 +1987,32 @@ int main() {
                  definition.turn_code.empty() ? 0u : 1u);
     }
 
+    log_message("running script engine");
+    {
+      // D8b: the script engine runs the turn code of a container and keeps
+      // the scope of the script between the turns.
+      const srhd::PackageReader scripts(data_root + "/DATA/scripts.pkg");
+      srhd::game::script_engine::ScriptEngine engine;
+      std::size_t started = 0;
+      std::size_t ran = 0;
+      for (const char* file : {"MS_PB.scr", "MS_Begin.scr"}) {
+        const auto definition = srhd::game::script::LoadScriptDefinition(
+            scripts.read_file("DATA/Script/" + std::string(file)));
+        const std::size_t index = engine.start_script(
+            definition, srhd::game::script_fun::ToUtf16(file));
+        // A script without ships is dropped at the end of the turn, so the
+        // slice binds one to keep the script in the list.
+        engine.scripts()[index].ships.push_back(1);
+        ++started;
+      }
+      ran = engine.run_turn_codes();
+      log_printf("script engine: started %u ran %u left %u shared %u",
+                 static_cast<unsigned int>(started),
+                 static_cast<unsigned int>(ran),
+                 static_cast<unsigned int>(engine.scripts().size()),
+                 static_cast<unsigned int>(engine.state().shared_variables.size()));
+    }
+
     log_message("scanning script containers");
     {
       const srhd::PackageReader scripts(data_root + "/DATA/scripts.pkg");

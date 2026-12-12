@@ -20,6 +20,7 @@
 | C2 производительность | частично | emulator-only p50/p95, load, decode, heap; `docs/c2-performance-baseline.md` |
 | D1–D7 | data-only готово | отчёты `docs/d1…d7-*.md` |
 | D8 (NextDay/combat schedule) | частично | `docs/d8-next-day-status.md` |
+| D8b (script turn engine/RunTurnCode) | выполнено (первый slice) | `docs/d8b-turn-script-engine-status.md`, `script_engine_tests`, Vita3K-прогон |
 | D9 (runtime save/restore) | готово на синтетике | `docs/d9-runtime-restore-status.md` |
 | D10 (оставшиеся шаги хода) | частично | `docs/d10-next-day-remaining-status.md` |
 | D11 (скриптовый движок) | подмножество | `docs/d11-script-status.md` |

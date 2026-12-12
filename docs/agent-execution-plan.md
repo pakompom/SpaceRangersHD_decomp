@@ -401,6 +401,8 @@ UI/управление и robot battle — [`docs/d7-ui-robot-status.md`](d7-ui
 [`docs/t3-takeoff-enter-star-status.md`](t3-takeoff-enter-star-status.md),
 ходовой цикл, срез T4 (jump/free flight) —
 [`docs/t4-can-jump-free-flight-status.md`](t4-can-jump-free-flight-status.md),
+D8b скриптовый ход (`RunTurnCode`) —
+[`docs/d8b-turn-script-engine-status.md`](d8b-turn-script-engine-status.md),
 конфиг оборудования C1 (`Items.*`) —
 [`docs/c1-equipment-config-status.md`](c1-equipment-config-status.md),
 конфиг C2 (экипировка по размерам) —

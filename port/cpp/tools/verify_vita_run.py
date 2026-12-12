@@ -270,6 +270,8 @@ EXPECTED_HEAD = [
     "loading script definition",
     "script definition: version 6 vars 12 stars 1 places 0 items 0 groups 1 "
     "relations 0 states 1 dialogs 1 messages 7 answers 7 init_code 0 turn_code 1",
+    "running script engine",
+    "script engine: started 2 ran 2 left 2 shared 3",
     CONTAINER_MARKER,
     CONTAINER_TOTALS,
     MISSION_MARKER,

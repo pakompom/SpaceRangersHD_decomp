@@ -3363,7 +3363,11 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
   register_scope_constants(registry);
 
   registry.add("Player", [&state](BuiltinArgumentList& av) {
-    av[0] = Value::from_dword(state.player_ship);
+    // D8b: the ship of the running script (TScript.CurrentShip); the global
+    // player is the fallback when no script is running.
+    av[0] = Value::from_dword(state.current_ship != 0
+                                   ? state.current_ship
+                                   : state.player_ship);
   });
 
   registry.add("GroupToShip", [&state](BuiltinArgumentList& av) {

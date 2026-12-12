@@ -885,6 +885,10 @@ struct StorageEntry {
 class ScriptFunState {
  public:
   std::int32_t turn = 0;
+  // D8b: TScript.CurrentShip - the ship the running script works with.  The
+  // Player() binding answers it, so a script sees its own ship and not the
+  // global player (source/script/aScript.pas:2126,2134).
+  std::uint32_t current_ship = 0;  // 0 = the player ship
   std::vector<ShipInfo> ships;          // id = index + 1, 0 = nil
   std::vector<PlanetInfo> planets;      // id = index + 1, 0 = nil
   std::vector<StarInfo> stars;          // id = index + 1, 0 = nil (D21)

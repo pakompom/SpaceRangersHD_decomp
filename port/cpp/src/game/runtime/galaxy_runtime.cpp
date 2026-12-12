@@ -170,6 +170,11 @@ turn::TurnAdvanceResult GalaxyRuntime::run_turn() {
     turn::prepare_star_next_day(stars[index], is_player_star);
   }
 
+  // D8b: the scripts of the galaxy run their turn code once per day, before
+  // the turn counter grows (source/game/aGalaxy.pas:2316).
+  scripts.state().turn = galaxy.current_turn;
+  scripts.run_turn_codes();
+
   remaining.current_turn = galaxy.current_turn;
   remaining.generation_seed = galaxy.generation_seed;
   remaining.random_state = galaxy.random_state;

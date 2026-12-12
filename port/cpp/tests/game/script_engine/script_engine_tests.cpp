@@ -1,0 +1,211 @@
+// D8b: the script engine - the turn code of the galaxy scripts, the scope
+// that survives between the turns and the removal of the finished scripts.
+
+#include "srhd/game/runtime/galaxy_runtime.hpp"
+#include "srhd/game/script/scr.hpp"
+#include "srhd/game/script_engine/script_engine.hpp"
+
+#include <cstdint>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+namespace {
+
+using srhd::game::runtime::GalaxyRuntime;
+using srhd::game::script::ScriptDefinition;
+using srhd::game::script::ScriptVariable;
+using srhd::game::script::ScriptVariableKind;
+using srhd::game::script_engine::ActiveScript;
+using srhd::game::script_engine::ScriptEngine;
+
+int failures = 0;
+
+void check(bool condition, const std::string& description) {
+  if (!condition) {
+    ++failures;
+    std::fprintf(stderr, "FAIL: %s\n", description.c_str());
+  }
+}
+
+void check_equal(std::int64_t actual, std::int64_t expected,
+                 const std::string& description) {
+  if (actual != expected) {
+    ++failures;
+    std::fprintf(stderr, "FAIL: %s (got %lld, expected %lld)\n",
+                 description.c_str(), static_cast<long long>(actual),
+                 static_cast<long long>(expected));
+  }
+}
+
+// A container with a turn code that counts its own turns and a local variable
+// the scope of the script keeps.
+ScriptDefinition make_definition(const std::u16string& turn_code,
+                                 const std::u16string& counter_name) {
+  ScriptDefinition definition;
+  definition.version = 6;
+  ScriptVariable counter;
+  counter.name = counter_name;
+  counter.kind = ScriptVariableKind::kInt;
+  counter.int_value = 0;
+  definition.local_variables.push_back(counter);
+  definition.turn_code = turn_code;
+  return definition;
+}
+
+// A container whose turn code counts a variable of the shared scope.
+ScriptDefinition make_shared_definition() {
+  ScriptDefinition definition;
+  definition.version = 6;
+  ScriptVariable counter;
+  counter.name = u"counter";
+  counter.kind = ScriptVariableKind::kInt;
+  counter.int_value = 0;
+  definition.local_variables.push_back(counter);
+  ScriptVariable shared;
+  shared.name = u"shared";
+  shared.kind = ScriptVariableKind::kInt;
+  shared.int_value = 0;
+  definition.shared_variables.push_back(shared);
+  definition.turn_code = u"shared = shared + 1;\n";
+  return definition;
+}
+
+void test_turn_code_runs() {
+  ScriptEngine engine;
+  const std::size_t index = engine.start_script(
+      make_definition(u"counter = counter + 1;\n", u"counter"), u"Test.scr");
+  check_equal(static_cast<std::int64_t>(index), 0,
+              "the first script takes the index zero");
+  check_equal(static_cast<std::int64_t>(engine.scripts().size()), 1,
+              "the engine holds one script");
+
+  // A script without ships is dropped at the end of the turn, so the test
+  // binds one first.
+  engine.scripts()[index].ships.push_back(1);
+  const std::size_t executed = engine.run_turn_codes();
+  check_equal(static_cast<std::int64_t>(executed), 1,
+              "the turn code of the script ran");
+  check_equal(static_cast<std::int64_t>(engine.scripts().size()), 1,
+              "the script stays while it has ships");
+  check_equal(engine.scripts()[index].locals.at("counter").as_int(), 1,
+              "the turn code changed the scope of the script");
+
+  engine.run_turn_codes();
+  check_equal(engine.scripts()[index].locals.at("counter").as_int(), 2,
+              "the scope survives the next turn");
+}
+
+void test_init_code_runs_once() {
+  ScriptEngine engine;
+  ScriptDefinition definition = make_definition(
+      u"counter = counter + 1;\n", u"counter");
+  definition.init_code = u"counter = counter + 10;\n";
+  const std::size_t index = engine.start_script(std::move(definition),
+                                                u"Init.scr");
+  check_equal(engine.scripts()[index].locals.at("counter").as_int(), 10,
+              "the init code runs when the script starts");
+  engine.scripts()[index].ships.push_back(1);
+  engine.run_turn_codes();
+  check_equal(engine.scripts()[index].locals.at("counter").as_int(), 11,
+              "the init code runs once before the turn code");
+}
+
+void test_finished_scripts_are_removed() {
+  ScriptEngine engine;
+  const std::size_t index =
+      engine.start_script(make_definition(u"", u"counter"), u"Empty.scr");
+  engine.scripts()[index].ships.push_back(7);
+  check_equal(static_cast<std::int64_t>(engine.scripts().size()), 1,
+              "the script is in the list");
+  const std::size_t removed = engine.remove_finished_scripts();
+  check_equal(static_cast<std::int64_t>(removed), 0,
+              "a script with ships stays");
+  engine.scripts()[index].ships.clear();
+  check_equal(static_cast<std::int64_t>(engine.remove_finished_scripts()), 1,
+              "a script without ships is dropped");
+  check_equal(static_cast<std::int64_t>(engine.scripts().size()), 0,
+              "the list is empty after the drop");
+}
+
+void test_shared_scope_is_common() {
+  ScriptEngine engine;
+  const std::size_t first = engine.start_script(make_shared_definition(),
+                                                 u"First.scr");
+  const std::size_t second = engine.start_script(make_shared_definition(),
+                                                  u"Second.scr");
+  engine.scripts()[first].ships.push_back(1);
+  engine.scripts()[second].ships.push_back(2);
+  engine.run_turn_codes();
+  // The shared scope belongs to the galaxy, not to a script.
+  check_equal(engine.state().shared_variables["shared"].as_int(), 2,
+              "both scripts wrote to the shared scope");
+  check_equal(engine.scripts()[first].locals.at("counter").as_int(), 0,
+              "the local scope of the first script is its own");
+}
+
+void test_find_script() {
+  ScriptEngine engine;
+  engine.start_script(make_definition(u"", u"counter"), u"Alpha.scr");
+  engine.start_script(make_definition(u"", u"counter"), u"Beta.scr");
+  check_equal(engine.find_script(u"Beta.scr"), 2,
+              "the script is found by its file name");
+  check_equal(engine.find_script(u"Gamma.scr"), 0,
+              "an unknown file name answers zero");
+}
+
+void test_runtime_runs_the_scripts() {
+  GalaxyRuntime runtime;
+  runtime.galaxy.current_turn = 5;
+  const std::size_t index = runtime.scripts.start_script(
+      make_definition(u"counter = counter + 1;\n", u"counter"), u"Turn.scr");
+  runtime.scripts.scripts()[index].ships.push_back(1);
+  runtime.run_turn();
+  check_equal(runtime.scripts.scripts()[index].locals.at("counter").as_int(), 1,
+              "the turn cycle ran the turn code of the script");
+  check_equal(runtime.scripts.state().turn,
+              static_cast<std::int64_t>(runtime.galaxy.current_turn),
+              "the script state knows the turn");
+}
+
+void test_mission_turn_code_runs() {
+  const auto fixture = std::filesystem::path(__FILE__).parent_path() /
+                       "../script/scr/fixtures/MS_Begin.scr";
+  std::ifstream input(fixture, std::ios::binary);
+  check(static_cast<bool>(input), "MS_Begin.scr fixture opens");
+  if (!input) {
+    return;
+  }
+  std::vector<std::uint8_t> bytes(std::istreambuf_iterator<char>(input), {});
+  const auto definition = srhd::game::script::LoadScriptDefinition(
+      std::move(bytes));
+  ScriptEngine engine;
+  const std::size_t index = engine.start_script(definition, u"MS_Begin.scr");
+  check(!engine.scripts()[index].ships.empty(),
+        "MS_Begin binds its group ships");
+  check_equal(static_cast<std::int64_t>(engine.run_turn_codes()), 1,
+              "the turn engine executes MS_Begin.scr without a script error");
+  check_equal(engine.state().current_ship, 0,
+              "the current ship is cleared after the turn code");
+}
+
+} // namespace
+
+int main() {
+  test_turn_code_runs();
+  test_init_code_runs_once();
+  test_finished_scripts_are_removed();
+  test_shared_scope_is_common();
+  test_find_script();
+  test_runtime_runs_the_scripts();
+  test_mission_turn_code_runs();
+  if (failures == 0) {
+    std::printf("script_engine_tests: OK\n");
+    return 0;
+  }
+  std::fprintf(stderr, "script_engine_tests: %d failure(s)\n", failures);
+  return 1;
+}

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "srhd/game/galaxy/galaxy_state.hpp"
+#include "srhd/game/script_engine/script_engine.hpp"
 #include "srhd/game/turn/galaxy_turn.hpp"
 #include "srhd/game/turn/star_turn.hpp"
 #include "srhd/game/turn_extra/turn_extra.hpp"
@@ -16,6 +17,9 @@ class GalaxyRuntime {
   turn::GalaxyTurnState turn_state;
   std::vector<turn::StarTurnState> stars;
   turn_extra::RemainingTurnState remaining;
+  // D8b: the scripts of the galaxy (TGalaxy.Scripts).  Their turn code runs
+  // once per day, the way aGalaxy.pas:2316 does.
+  script_engine::ScriptEngine scripts;
 
   void sync_from_galaxy();
   turn::TurnAdvanceResult run_turn();

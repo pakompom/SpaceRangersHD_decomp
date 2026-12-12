@@ -593,8 +593,9 @@ Value* find_variable(Environment& environment, const std::string& name) {
     }
   }
   // D58: the shared scope of the mission scripts (SharedScriptVariables).  A
-  // name the script does not declare lives here, and the original creates the
-  // cell on the first write (NamedItems, aScript.pas:2807).
+  // name the script does not declare lives here; the original creates the
+  // cell on the first write (NamedItems, aScript.pas:2807) and a read of an
+  // unknown name stays an error.
   if (environment.shared != nullptr) {
     const auto found = environment.shared->find(name);
     if (found != environment.shared->end()) {
