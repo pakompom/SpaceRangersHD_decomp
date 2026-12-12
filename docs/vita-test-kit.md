@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 382 270 B | `54d0330132a72e9183ad45c3c7afa463eaa7e2013b49174ccb63333db0e4f4be` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 404 655 B | `bbda0f294d4d90557f6d986314768aeada3d8cbb5122a03415d9f5c50f77174c` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 246356675 B | см. `SHA256SUMS` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -317,6 +317,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
   (`script engine: started 2 ran 2 left 2 shared 3`).
 - Срез D8c: активные скрипты и их scopes сериализуются в runtime save; хеш
   состояния теперь включает скриптовый блок (`hash 0_490693055`).
+- Срез D8d: сериализуется всё скриптовое состояние — корабли, планеты, звёзды,
+  предметы, очереди и журнал (`hash 0_1078777306`).
 - Срез D10b: runtime публикует chaotic-правило скриптам и выполняет
   unequip-часть `RebuildEquipmentCache` для корабля игрока.
 - Срез D10c: домен планетарных боёв — `RobotsMap` из Lang.dat, история боёв и

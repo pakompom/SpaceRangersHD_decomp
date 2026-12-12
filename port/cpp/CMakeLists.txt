@@ -305,7 +305,12 @@ target_compile_options(srhd_game_planet_battles PRIVATE -Wall -Wextra -Wpedantic
 add_library(srhd_game_script_fun STATIC
   src/game/script_fun/script_fun.cpp
   src/game/script_fun/bridge.cpp
+  src/game/script_fun/script_state_save.cpp
 )
+# D8d: the script state blob is a lot of straight-line code; -Os keeps the
+# Vita binary inside the segment layout vita-elf-create accepts.
+set_source_files_properties(src/game/script_fun/script_state_save.cpp
+  PROPERTIES COMPILE_OPTIONS "-Os")
 target_include_directories(srhd_game_script_fun PUBLIC include)
 target_compile_features(srhd_game_script_fun PUBLIC cxx_std_17)
 target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config srhd_game_space srhd_game_travel srhd_game_generation srhd_game_economy srhd_game_planet_battles)
@@ -833,10 +838,10 @@ if(VITA)
   target_include_directories(srhd_vita_slice PRIVATE include)
   target_compile_features(srhd_vita_slice PRIVATE cxx_std_17)
   target_compile_options(srhd_vita_slice PRIVATE -Wall -Wextra -Wpedantic -fexceptions)
-  # Align the load segments to 64 KiB: vita-elf-create appends SCE module data to
-  # the end of the read/execute segment, and with 4 KiB pages the next read/write
-  # segment can land within that data once the binary grows, which it reports as
-  # "segment 1 overlaps".
+  # Align the load segments to 256 KiB: vita-elf-create appends SCE module data
+  # to the end of the read/execute segment, and with 64 KiB pages the next
+  # read/write segment can land within that data once the binary grows, which it
+  # reports as "segment 1 overlaps".
   target_link_options(srhd_vita_slice PRIVATE -Wl,-z,max-page-size=0x10000)
   target_link_libraries(srhd_vita_slice PRIVATE
     srhd_assets

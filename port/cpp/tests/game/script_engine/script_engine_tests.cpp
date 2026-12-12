@@ -4,6 +4,7 @@
 #include "srhd/game/runtime/galaxy_runtime.hpp"
 #include "srhd/game/script/scr.hpp"
 #include "srhd/game/script_engine/script_engine.hpp"
+#include "srhd/game/script_fun/script_state_save.hpp"
 #include "srhd/game/script_fun/script_fun.hpp"
 #include "srhd/script/program.hpp"
 
@@ -229,6 +230,11 @@ void test_engine_save_load() {
   engine.scripts()[0].ships.push_back(1);
   engine.scripts()[0].ether_ids.push_back("bubble");
   engine.scripts()[0].template_index = 3;
+  // D8d: the script-facing world travels with the engine.
+  const std::uint32_t planet = engine.state().AddPlanet(u"Home");
+  engine.state().PlanetFor(planet)->population = 4242;
+  const std::uint32_t item = engine.state().AddItem(u"Crystal");
+  engine.state().ItemFor(item)->can_sell = true;
   engine.run_turn_codes();
   check_equal(engine.scripts()[0].locals.at("counter").as_int(), 11,
               "the script counts before the save");
@@ -239,7 +245,8 @@ void test_engine_save_load() {
   check_equal(static_cast<std::int64_t>(restored.scripts().size()), 1,
               "the save restores the script list");
   check_text(restored.scripts()[0].file_name, u"Saved.scr",
-             "the save restores the file name");  check_equal(restored.scripts()[0].locals.at("counter").as_int(), 11,
+             "the save restores the file name");
+  check_equal(restored.scripts()[0].locals.at("counter").as_int(), 11,
               "the save restores the local scope");
   check_equal(restored.state().shared_variables["shared"].as_int(), 1,
               "the save restores the shared scope");
@@ -247,11 +254,19 @@ void test_engine_save_load() {
               1, "the save restores the ether ids");
   check_equal(restored.scripts()[0].template_index, 3,
               "the save restores the template index");
+  // D8d: the script-facing world rides with the engine save.
+  check_equal(static_cast<std::int64_t>(restored.state().planets.size()), 1,
+              "the engine save restores the planets");
+  check_equal(restored.state().PlanetFor(planet)->population, 4242,
+              "the planet fields survive the engine save");
+  check_equal(static_cast<std::int64_t>(restored.state().items.size()), 1,
+              "the engine save restores the script items");
+  check(restored.state().ItemFor(item)->can_sell,
+        "the script item fields survive the engine save");
 
   // The restored script keeps running from the saved scope.
   restored.scripts()[0].ships.push_back(1);
-  restored.run_turn_codes();
-  check_equal(restored.scripts()[0].locals.at("counter").as_int(), 12,
+  restored.run_turn_codes();  check_equal(restored.scripts()[0].locals.at("counter").as_int(), 12,
               "the restored script continues its turn code");
   check_equal(restored.state().shared_variables["shared"].as_int(), 2,
               "the restored script shares the galaxy scope");
@@ -344,6 +359,54 @@ void test_runtime_syncs_chaotic_rule() {
   check_equal(runtime.scripts.scripts()[index].locals.at("counter").as_int(), 1,
               "the turn code ran under the chaotic rule");
 }
+// D8d: the script-facing world round-trips through its own blob.
+void test_script_fun_state_roundtrip() {
+  ScriptFunState state;
+  state.current_turn = 33;
+  state.player_ship = 1;
+  const std::uint32_t ship = state.AddShip(u"Ranger");
+  state.ShipFor(ship)->money = 4321;
+  state.ShipFor(ship)->inventory.push_back(0);
+  const std::uint32_t planet = state.AddPlanet(u"Home");
+  state.PlanetFor(planet)->population = 900;
+  const std::uint32_t star = state.AddStar(u"Sol", 10, 20);
+  state.StarFor(star)->asteroids = {1, 2, 3};
+  state.planet_news.push_back(u"news line");
+  state.journal_records.push_back(u"journal line");
+  state.shared_variables["shared"] = srhd::script::Value::from_int(7);
+
+  const auto bytes = save_script_fun_state(state);
+  ScriptFunState restored;
+  load_script_fun_state(restored, bytes);
+  check_equal(restored.current_turn, 33, "the state blob restores the turn");
+  check_equal(static_cast<std::int64_t>(restored.ships.size()), 1,
+              "the state blob restores the ships");
+  check_equal(restored.ShipFor(ship)->money, 4321,
+              "the ship fields survive");
+  check_equal(static_cast<std::int64_t>(restored.planets.size()), 1,
+              "the planets survive");
+  check_equal(restored.PlanetFor(planet)->population, 900,
+              "the planet fields survive");
+  check_equal(static_cast<std::int64_t>(restored.stars.size()), 1,
+              "the stars survive");
+  check_equal(static_cast<std::int64_t>(restored.StarFor(star)->asteroids.size()),
+              3, "the star asteroids survive");
+  check_equal(static_cast<std::int64_t>(restored.planet_news.size()), 1,
+              "the planet news survives");
+  check_equal(static_cast<std::int64_t>(restored.journal_records.size()), 1,
+              "the journal survives");
+  check_equal(restored.shared_variables["shared"].as_int(), 7,
+              "the state blob carries the shared scope");
+
+  bool threw = false;
+  try {
+    ScriptFunState broken;
+    load_script_fun_state(broken, {1, 2, 3});
+  } catch (const std::exception&) {
+    threw = true;
+  }
+  check(threw, "a truncated state blob is rejected");
+}
 
 } // namespace
 
@@ -360,6 +423,7 @@ int main() {
   test_runtime_saves_scripts();
   test_rebuild_cache_and_chaotic_rnd();
   test_runtime_syncs_chaotic_rule();
+  test_script_fun_state_roundtrip();
   if (failures == 0) {
     std::printf("script_engine_tests: OK\n");
     return 0;

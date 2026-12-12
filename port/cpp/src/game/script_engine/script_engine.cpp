@@ -1,6 +1,7 @@
 #include "srhd/game/script_engine/script_engine.hpp"
 
 #include "srhd/game/save_load.hpp"
+#include "srhd/game/script_fun/script_state_save.hpp"
 #include "srhd/script/error.hpp"
 #include "srhd/script/program.hpp"
 #include "srhd/script/value.hpp"
@@ -22,7 +23,7 @@ using srhd::game::script::ScriptVariableKind;
 using srhd::game::script_fun::ToUtf8;
 using srhd::script::Value;
 
-constexpr std::uint32_t kEngineSaveVersion = 1;
+constexpr std::uint32_t kEngineSaveVersion = 2;
 
 void write_string(srhd::resources::ByteBuffer& out, const std::string& text) {
   out.add_u32(static_cast<std::uint32_t>(text.size()));
@@ -366,6 +367,12 @@ std::vector<std::uint8_t> ScriptEngine::save() const {
   srhd::resources::ByteBuffer out;
   out.add_u32(kEngineSaveVersion);
   out.add_i32(state_.turn);
+  // D8d: the script-facing world travels with the scripts.
+  const auto state_bytes = save_script_fun_state(state_);
+  out.add_u32(static_cast<std::uint32_t>(state_bytes.size()));
+  if (!state_bytes.empty()) {
+    out.add_bytes(state_bytes.data(), state_bytes.size());
+  }
   write_scope(out, state_.shared_variables);
   out.add_u32(static_cast<std::uint32_t>(scripts_.size()));
   for (const ActiveScript& script : scripts_) {
@@ -398,6 +405,19 @@ void ScriptEngine::load(const std::vector<std::uint8_t>& bytes) {
   }
   ScriptEngine restored;
   restored.state_.turn = reader.read_i32();
+  // D8d: the script-facing world rides ahead of the scopes.
+  if (version >= 2) {
+    const auto state_size = reader.read_u32();
+    if (state_size > reader.remaining()) {
+      throw srhd::game::SaveFormatError(
+          "truncated script state blob in engine save");
+    }
+    std::vector<std::uint8_t> state_bytes(state_size);
+    if (state_size != 0) {
+      reader.read_bytes(state_bytes.data(), state_bytes.size());
+    }
+    load_script_fun_state(restored.state_, state_bytes);
+  }
   restored.state_.shared_variables = read_scope(reader);
   const auto script_count = reader.read_u32();
   for (std::uint32_t index = 0; index < script_count; ++index) {

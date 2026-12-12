@@ -405,6 +405,8 @@ D8b скриптовый ход (`RunTurnCode`) —
 [`docs/d8b-turn-script-engine-status.md`](d8b-turn-script-engine-status.md),
 D8c сохранение активных скриптов —
 [`docs/d8c-script-save-status.md`](d8c-script-save-status.md),
+D8d сериализация скриптового состояния —
+[`docs/d8d-script-state-save-status.md`](d8d-script-state-save-status.md),
 D10c домен планетарных боёв (RobotsMap, robotcomplate.dat) —
 [`docs/d10c-planet-battles-status.md`](d10c-planet-battles-status.md),
 конфиг оборудования C1 (`Items.*`) —
