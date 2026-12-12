@@ -22,6 +22,7 @@
 | D8 (NextDay/combat schedule) | частично | `docs/d8-next-day-status.md` |
 | D8b (script turn engine/RunTurnCode) | выполнено (первый slice) | `docs/d8b-turn-script-engine-status.md`, `script_engine_tests`, Vita3K-прогон |
 | D8c (сохранение активных скриптов) | выполнено | `docs/d8c-script-save-status.md`, `script_engine_tests`, Vita3K-прогон |
+| D10b (остатки хода: equipment cache, chaotic Rnd) | выполнено | `docs/d10-next-day-remaining-status.md` (D10b), `script_engine_tests`, Vita3K-прогон |
 | D9 (runtime save/restore) | готово на синтетике | `docs/d9-runtime-restore-status.md` |
 | D10 (оставшиеся шаги хода) | частично | `docs/d10-next-day-remaining-status.md` |
 | D11 (скриптовый движок) | подмножество | `docs/d11-script-status.md` |

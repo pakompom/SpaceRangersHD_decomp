@@ -4,6 +4,8 @@
 #include "srhd/game/runtime/galaxy_runtime.hpp"
 #include "srhd/game/script/scr.hpp"
 #include "srhd/game/script_engine/script_engine.hpp"
+#include "srhd/game/script_fun/script_fun.hpp"
+#include "srhd/script/program.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -21,8 +23,26 @@ using srhd::game::script::ScriptVariable;
 using srhd::game::script::ScriptVariableKind;
 using srhd::game::script_engine::ActiveScript;
 using srhd::game::script_engine::ScriptEngine;
+using srhd::game::script_fun::ScriptFunState;
+using srhd::script::Program;
+using srhd::script::Value;
 
 int failures = 0;
+
+// A minimal program over the script-fun builtins, the way the script engine
+// runs its containers.
+Program make_program(const std::string& source, ScriptFunState& state) {
+  return Program(source, srhd::game::script_fun::make_script_fun_builtins(state));
+}
+
+void declare(Program& program,
+             const std::vector<std::string>& names) {
+  for (const std::string& name : names) {
+    if (!program.has_variable(name)) {
+      program.variables()[name] = Value();
+    }
+  }
+}
 
 void check(bool condition, const std::string& description) {
   if (!condition) {
@@ -271,6 +291,60 @@ void test_runtime_saves_scripts() {
               "the runtime hash survives the save and the load");
 }
 
+// D10b: RebuildEquipmentCache unequips items whose slot the hull lacks (the
+// fuel/engine pair is never touched), and the chaotic rule changes the Rnd path.
+void test_rebuild_cache_and_chaotic_rnd() {
+  ScriptFunState state;
+  const std::uint32_t player = state.AddShip(u"Ranger");
+  state.player_ship = player;
+  srhd::game::script_fun::ShipInfo* ship = state.ShipFor(player);
+  ship->slot_counts[static_cast<std::size_t>(srhd::game::script_fun::k_slot_fuel_tanks)] = 1;
+  ship->slot_counts[static_cast<std::size_t>(srhd::game::script_fun::k_slot_radar)] = 0;
+
+  const std::uint32_t tank = state.AddItemObject(
+      srhd::game::script_fun::ScriptItemClass::kEquipment,
+      srhd::game::script_fun::k_item_type_fuel_tanks);
+  const std::uint32_t radar = state.AddItemObject(
+      srhd::game::script_fun::ScriptItemClass::kEquipment,
+      srhd::game::script_fun::k_item_type_radar);
+  state.ItemObjectFor(tank)->equipped_flag = true;
+  state.ItemObjectFor(radar)->equipped_flag = true;
+  ship->inventory = {tank, radar};
+
+  state.rebuild_equipment_cache(*ship);
+  check(state.ItemObjectFor(tank)->equipped_flag,
+        "the fuel tank keeps its equipped flag");
+  check(!state.ItemObjectFor(radar)->equipped_flag,
+        "the radar is unequipped when the hull has no radar slot");
+
+  // The chaotic rule changes the Rnd draw path; both paths stay in range.
+  state.chaotic_random = true;
+  Program chaotic = make_program("r = Rnd(10, 20);\n", state);
+  declare(chaotic, {"r"});
+  chaotic.run();
+  const std::int64_t drawn = chaotic.variable("r").as_int();
+  check(drawn >= 10 && drawn <= 20, "the chaotic Rnd draw stays in range");
+  const std::int64_t seed_after = state.random_state;
+  chaotic.run();
+  check(state.random_state != seed_after,
+        "the chaotic Rnd still advances the state");
+}
+
+void test_runtime_syncs_chaotic_rule() {
+  GalaxyRuntime runtime;
+  runtime.galaxy.current_turn = 2;
+  runtime.galaxy.custom_rules.enabled = true;
+  runtime.galaxy.custom_rules.chaotic_random = true;
+  const std::size_t index = runtime.scripts.start_script(
+      make_definition(u"counter = counter + 1;\n", u"counter"), u"Chaos.scr");
+  runtime.scripts.scripts()[index].ships.push_back(1);
+  runtime.run_turn();
+  check(runtime.scripts.state().chaotic_random,
+        "the runtime publishes the chaotic rule to the scripts");
+  check_equal(runtime.scripts.scripts()[index].locals.at("counter").as_int(), 1,
+              "the turn code ran under the chaotic rule");
+}
+
 } // namespace
 
 int main() {
@@ -284,6 +358,8 @@ int main() {
   test_engine_save_load();
   test_engine_load_rejects_garbage();
   test_runtime_saves_scripts();
+  test_rebuild_cache_and_chaotic_rnd();
+  test_runtime_syncs_chaotic_rule();
   if (failures == 0) {
     std::printf("script_engine_tests: OK\n");
     return 0;

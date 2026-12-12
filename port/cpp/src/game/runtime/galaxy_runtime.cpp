@@ -180,7 +180,19 @@ turn::TurnAdvanceResult GalaxyRuntime::run_turn() {
   // D8b: the scripts of the galaxy run their turn code once per day, before
   // the turn counter grows (source/game/aGalaxy.pas:2316).
   scripts.state().turn = galaxy.current_turn;
+  // D10b: the custom-rules chaotic flag the seeded script helpers honor
+  // (TGalaxy.IsChaoticRandomEnabled, aGalaxy.pas:9829).
+  scripts.state().chaotic_random =
+      galaxy.custom_rules.enabled && galaxy.custom_rules.chaotic_random;
   scripts.run_turn_codes();
+  // D10b: the daily equipment cache rebuild of the player ship
+  // (aGalaxy.pas:2344).  The port keeps no cached equipment table, so the
+  // rebuild only applies the unequip pass.
+  if (scripts.state().player_ship != 0) {
+    if (auto* ship = scripts.state().ShipFor(scripts.state().player_ship)) {
+      scripts.state().rebuild_equipment_cache(*ship);
+    }
+  }
 
   remaining.current_turn = galaxy.current_turn;
   remaining.generation_seed = galaxy.generation_seed;

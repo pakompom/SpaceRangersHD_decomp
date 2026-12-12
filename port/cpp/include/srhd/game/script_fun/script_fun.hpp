@@ -303,6 +303,51 @@ inline constexpr std::int32_t k_order_teleport = 7;
 // TShipSlotKind.slot_afterburner (aConst.pas:76), the slot OrderForsage
 // requires before the afterburner flag sticks.
 inline constexpr std::size_t k_slot_afterburner = 9;
+// D10b: the full TShipSlotKind, zero-based (aConst.pas:66-77).  ItemTypeToSlotKind
+// and RebuildEquipmentCache index ShipInfo::slot_counts with these.
+inline constexpr std::int32_t k_slot_fuel_tanks = 0;
+inline constexpr std::int32_t k_slot_engine = 1;
+inline constexpr std::int32_t k_slot_radar = 2;
+inline constexpr std::int32_t k_slot_scanner = 3;
+inline constexpr std::int32_t k_slot_repair_robot = 4;
+inline constexpr std::int32_t k_slot_cargo_hook = 5;
+inline constexpr std::int32_t k_slot_defense_generator = 6;
+inline constexpr std::int32_t k_slot_weapon = 7;
+inline constexpr std::int32_t k_slot_artefact = 8;
+inline constexpr std::int32_t k_slot_unsupported = 10;
+
+// TShipSlotKind of a TItemType (source/game/aConst.pas:2019).  Goods answer
+// slot_unsupported, which is what keeps RebuildEquipmentCache from touching
+// them.
+inline constexpr std::int32_t item_type_to_slot_kind(std::uint32_t type) {
+  switch (type) {
+    case 43:  // item_fuel_tanks
+      return k_slot_fuel_tanks;
+    case 44:  // item_engine
+      return k_slot_engine;
+    case 45:  // item_radar
+      return k_slot_radar;
+    case 46:  // item_scanner
+      return k_slot_scanner;
+    case 47:  // item_repair_robot
+      return k_slot_repair_robot;
+    case 48:  // item_cargo_hook
+      return k_slot_cargo_hook;
+    case 49:  // item_defense_generator
+      return k_slot_defense_generator;
+    default:
+      break;
+  }
+  if (type >= static_cast<std::uint32_t>(k_item_type_weapon_first) &&
+      type <= static_cast<std::uint32_t>(k_item_type_custom_weapon)) {
+    return k_slot_weapon;
+  }
+  if (type >= static_cast<std::uint32_t>(k_item_type_artefact_first) &&
+      type <= static_cast<std::uint32_t>(k_item_type_artefact_last)) {
+    return k_slot_artefact;
+  }
+  return k_slot_unsupported;
+}
 
 // D40: screen ids EndGame requests (GlobalsV.pas); 0 means no request.
 inline constexpr std::int32_t k_screen_game_end = 27;
@@ -1060,6 +1105,10 @@ class ScriptFunState {
   std::uint32_t main_pirate_planet = 0;
   std::int32_t coalition_defeated_turn = 0;
   std::int32_t random_state = 1234567;
+  // D10b: TGalaxy.IsChaoticRandomEnabled (aGalaxy.pas:9829) - the custom-rules
+  // chaotic flag the seeded helpers honor by ignoring the seed.  A runtime
+  // host sets it from GalaxyState::custom_rules; scripts alone leave it false.
+  bool chaotic_random = false;
   // D30: TGalaxy.CurrentTurn, which the improvement paths seed their stat
   // rolls from, and GetPlayer.PilotRace, the owner id CreateDefaultItemByType
   // hands a fresh hull.  A new Ranger starts as oiHuman.
@@ -1217,6 +1266,11 @@ class ScriptFunState {
                      std::uint32_t offer_handle);
   // `ship` is a script handle; group_ships stores handles too.
   void SetGroupShip(std::int32_t group, std::uint32_t ship);
+  // D10b: TShip.RebuildEquipmentCache (aShip.pas:6462).  An equipped item whose
+  // item type has no slot on this hull - except the fuel/engine pair, which the
+  // original never unequips - loses its equipped flag.  Goods and other
+  // unsupported types are ignored.
+  void rebuild_equipment_cache(ShipInfo& ship);
   void Tip(std::size_t index, bool shown);
   bool TipState(std::size_t index) const;
   std::size_t CallCount(std::string_view name) const;

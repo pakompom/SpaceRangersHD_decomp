@@ -8,7 +8,7 @@
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `.local/vita-test/srhd_vita_slice.vpk` | 1 379 666 B | `2e90d4bf4db8b8c3e4d4e617da31fe75c67f7791867b280cf0d16f58deb7ddd3` |
+| `.local/vita-test/srhd_vita_slice.vpk` | 1 379 887 B | `7610bda132c9e294c1bab7ada622af5f0d915a0310cfafc7231a74dcdcd84ada` |
 | `.local/vita-test/srhd-vita-test-data.zip` | 246356675 B | см. `SHA256SUMS` |
 
 Контрольные суммы продублированы в `.local/vita-test/SHA256SUMS`.
@@ -317,6 +317,8 @@ Space Rangers внутри нет.** Title ID `SRHD00001`, имя `Space Rangers
   (`script engine: started 2 ran 2 left 2 shared 3`).
 - Срез D8c: активные скрипты и их scopes сериализуются в runtime save; хеш
   состояния теперь включает скриптовый блок (`hash 0_490693055`).
+- Срез D10b: runtime публикует chaotic-правило скриптам и выполняет
+  unequip-часть `RebuildEquipmentCache` для корабля игрока.
 - Emulator-only ориентир: frame p50/p95 ≈ 16 658/16 771 мкс, холодный decode
   ≈ 4.2 мс. На физической Vita значения будут другими — это baseline, а не
   норма.

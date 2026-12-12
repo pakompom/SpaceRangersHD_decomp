@@ -1,4 +1,5 @@
 #include "srhd/game/script_fun/script_fun.hpp"
+#include "srhd/core/rng.hpp"
 
 #include "srhd/core/text.hpp"
 #include "srhd/game/config/micro_module.hpp"
@@ -3338,6 +3339,29 @@ void ScriptFunState::Tip(std::size_t index, bool shown) {
     tips.resize(index + 1, 0);
   }
   tips[index] = shown ? 1 : 0;
+}
+
+// D10b: TShip.RebuildEquipmentCache (source/game/aShip.pas:6462).  An equipped
+// item whose item type has no slot on this hull - except the fuel/engine pair,
+// which the original never unequips - loses its equipped flag.  Goods and
+// unsupported types are ignored.
+void ScriptFunState::rebuild_equipment_cache(ShipInfo& ship) {
+  for (const std::uint32_t owned : ship.inventory) {
+    ScriptItemObject* item = ItemObjectFor(owned);
+    if (item == nullptr || item->freed || !item->equipped_flag) {
+      continue;
+    }
+    const std::int32_t kind = item_type_to_slot_kind(item->item_type);
+    if (kind == k_slot_unsupported) {
+      continue;
+    }
+    if (kind == k_slot_fuel_tanks || kind == k_slot_engine) {
+      continue;
+    }
+    if (ship.slot_counts[static_cast<std::size_t>(kind)] <= 0) {
+      item->equipped_flag = 0;
+    }
+  }
 }
 
 bool ScriptFunState::TipState(std::size_t index) const {
@@ -9406,15 +9430,36 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     record_call(state, "Rnd");
     const int low = arg_int(av[1]);
     const int high = arg_int(av[2]);
-    std::uint32_t seed = static_cast<std::uint32_t>(state.random_state);
-    if (argument_count(av) > 2) {
-      seed = arg_dword(av[3]);
+    // D10b: NextRandomIntRange (aMyFunction.pas:238).  The chaotic custom rule
+    // leaves the seed unchanged and draws from the Delphi Random() stream,
+    // which the port models with its own random_state.
+    if (state.chaotic_random) {
+      const int span = high >= low ? high - low + 1 : low - high + 1;
+      const int base = high >= low ? low : high;
+      std::uint32_t seed = static_cast<std::uint32_t>(state.random_state);
+      seed = seed * 1103515245u + 12345u;
+      state.random_state = static_cast<std::int32_t>(seed);
+      av[0] = Value::from_int(
+          base + static_cast<int>((seed >> 5) % static_cast<std::uint32_t>(span)));
+      return;
     }
-    seed = seed * 1103515245u + 12345u;
+    if (argument_count(av) > 2) {
+      std::uint32_t seed = arg_dword(av[3]);
+      av[0] = Value::from_int(
+          srhd::core::random_int_range(low, high, seed));
+      return;
+    }
+    std::uint32_t seed = static_cast<std::uint32_t>(state.random_state);
+    // AdvanceIntegerRandomSeed (aMyFunction.pas:221).
+    const std::uint32_t old_seed = seed;
+    seed = seed * 7981u + 567u + seed / 7981u;
+    if (seed == old_seed) {
+      seed = seed * 7281u + 517u + seed / 7181u;
+    }
     state.random_state = static_cast<std::int32_t>(seed);
-    const int span = high > low ? high - low + 1 : 1;
-    av[0] = Value::from_int(low + static_cast<int>((seed >> 5) %
-                                                   static_cast<std::uint32_t>(span)));
+    const int span = high > low ? high - low + 1 : low - high + 1;
+    const int base = high > low ? low : high;
+    av[0] = Value::from_int(base + static_cast<int>(seed % static_cast<std::uint32_t>(span)));
   });
 
   // SF_RobotSupport: RobotInterface.Support() == 0.

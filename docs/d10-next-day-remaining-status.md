@@ -46,3 +46,28 @@ stats рейнджеров (`ranger_spawn_quotas`, `average_ranger_capital`,
 Полный граф сущностей (создание станций/кораблей), рендер сцен, скрипты и
 `matrixgame.dll` остаются вне порта; для приёмки нужны PC-reference сценарии
 и физическая Vita.
+
+## D10b — закрытие остатков (2026-12-12)
+
+Из списка «Не портировано» закрыто:
+
+- **`GetPlayer.RebuildEquipmentCache`** (aGalaxy.pas:2344) —
+  `ScriptFunState::rebuild_equipment_cache` (aShip.pas:6462): equipped-предмет,
+  чей тип не имеет слота на корпусе, теряет флаг (пара fuel/engine никогда не
+  снимается, как в оригинале). `ItemTypeToSlotKind` (aConst.pas:2019) добавлена
+  как `item_type_to_slot_kind`. Порт не хранит кэш таблицу — применима только
+  unequip-часть.
+- **Chaotic random** (TGalaxy.IsChaoticRandomEnabled, aGalaxy.pas:9829) —
+  `ScriptFunState::chaotic_random`; runtime публикует правило из
+  `GalaxyState::custom_rules`, а `Rnd` (aMyFunction.pas:238) идёт по seeded или
+  chaotic-ветке как в оригинале.
+- **`CheckPlatformModules`** — задокументированный no-op (GR_Main.pas:760
+  «Startup integrity checks are disabled in this build»); реализация не нужна.
+
+Проверки: `script_engine_tests` (rebuild + chaotic Rnd + runtime sync);
+Release/ASan — 82/82; Vita3K — PASS. Scope coverage и корпус — 0 missing по
+всем трём счётчикам.
+
+Остаётся: создание станций/воинов (полный граф сущностей), news/локализация,
+equipment cache как хранимая таблица (для UI), `CheckMemoryUsage` (только
+метрика), `matrixgame.dll`.
