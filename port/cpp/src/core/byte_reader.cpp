@@ -88,4 +88,24 @@ void ByteReader::skip(std::size_t count) {
   offset_ += count;
 }
 
+double ByteReader::read_f64() {
+  require(8);
+  std::uint64_t bits = 0;
+  for (int byte = 0; byte < 8; ++byte) {
+    bits |= static_cast<std::uint64_t>(data_[offset_ + byte]) << (8 * byte);
+  }
+  offset_ += 8;
+  double value = 0.0;
+  std::memcpy(&value, &bits, sizeof(value));
+  return value;
+}
+
+void ByteReader::read_bytes(void* destination, std::size_t count) {
+  require(count);
+  if (count != 0) {
+    std::memcpy(destination, data_ + offset_, count);
+    offset_ += count;
+  }
+}
+
 } // namespace srhd::core

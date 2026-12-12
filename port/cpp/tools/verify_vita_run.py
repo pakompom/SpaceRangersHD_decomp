@@ -266,7 +266,7 @@ EXPECTED_HEAD = [
     ADVANCE_MARKER,
     ADVANCE_SUMMARY,
     "running game script",
-    "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_3452828733 roundtrip 1",
+    "script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_490693055 roundtrip 1",
     "loading script definition",
     "script definition: version 6 vars 12 stars 1 places 0 items 0 groups 1 "
     "relations 0 states 1 dialogs 1 messages 7 answers 7 init_code 0 turn_code 1",

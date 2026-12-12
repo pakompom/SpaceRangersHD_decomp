@@ -513,8 +513,11 @@ void load_dialogs(BufferReader& buffer, ScriptDefinition& definition) {
 } // namespace
 
 ScriptDefinition LoadScriptDefinition(std::vector<std::uint8_t> bytes) {
-  BufferReader buffer(std::move(bytes));
   ScriptDefinition definition;
+  // D8c: keep the container bytes so a running script can be restored from a
+  // save without the package.
+  definition.raw_bytes = bytes;
+  BufferReader buffer(std::move(bytes));
 
   definition.version = buffer.get_u32();
   if (definition.version < 5 || definition.version > 8) {

@@ -18,6 +18,8 @@ public:
   std::uint32_t read_u32();
   std::int32_t read_i32();
   float read_f32();
+  double read_f64();
+  void read_bytes(void* destination, std::size_t count);
 
   void skip(std::size_t count);
   std::size_t offset() const noexcept { return offset_; }

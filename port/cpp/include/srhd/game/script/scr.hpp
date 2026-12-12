@@ -224,6 +224,9 @@ struct ScriptDefinition {
   std::vector<ScriptDialog> dialogs;
   std::vector<ScriptDialogMessage> dialog_messages;
   std::vector<ScriptDialogAnswer> dialog_answers;
+  // D8c: the raw container bytes.  A running script keeps them so the
+  // container can be restored from a save without decoding it twice.
+  std::vector<std::uint8_t> raw_bytes;
 };
 
 ScriptDefinition LoadScriptDefinition(std::vector<std::uint8_t> bytes);

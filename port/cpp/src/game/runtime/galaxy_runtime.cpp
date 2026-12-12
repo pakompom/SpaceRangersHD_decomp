@@ -111,8 +111,10 @@ void read_star(srhd::core::ByteReader& reader, turn::StarTurnState& star) {
   }
 }
 
-std::vector<std::uint8_t> runtime_tail(const turn::GalaxyTurnState& state,
-                                       const std::vector<turn::StarTurnState>& stars) {
+std::vector<std::uint8_t> runtime_tail(
+    const turn::GalaxyTurnState& state,
+    const std::vector<turn::StarTurnState>& stars,
+    const std::vector<std::uint8_t>& script_bytes) {
   srhd::resources::ByteBuffer tail;
   append_scalars(tail, state);
   tail.add_u32(static_cast<std::uint32_t>(state.groups.size()));
@@ -123,6 +125,11 @@ std::vector<std::uint8_t> runtime_tail(const turn::GalaxyTurnState& state,
   tail.add_u32(static_cast<std::uint32_t>(stars.size()));
   for (const auto& star : stars) {
     append_star(tail, star);
+  }
+  // D8c: the scripts of the galaxy travel with the runtime tail.
+  tail.add_u32(static_cast<std::uint32_t>(script_bytes.size()));
+  if (!script_bytes.empty()) {
+    tail.add_bytes(script_bytes.data(), script_bytes.size());
   }
   return tail.bytes();
 }
@@ -212,7 +219,7 @@ std::vector<std::uint8_t> GalaxyRuntime::save() const {
   document.envelope.xor_seed = 12345;
   document.film_block =
       encode_film_block({FilmEntry{kRuntimeFilmTurn,
-                                   runtime_tail(turn_state, stars)}});
+                                   runtime_tail(turn_state, stars, scripts.save())}});
   return serialize_save(document);
 }
 
@@ -250,14 +257,29 @@ void GalaxyRuntime::load(const std::vector<std::uint8_t>& bytes) {
     read_star(tail, star);
     pending.stars.push_back(std::move(star));
   }
+  // D8c: the scripts of the galaxy ride in the tail; a save without the block
+  // is a runtime save from before the script engine, so it loads as empty.
+  if (tail.remaining() >= 4) {
+    const auto script_bytes_size = tail.read_u32();
+    if (script_bytes_size > tail.remaining()) {
+      throw SaveFormatError("truncated script state in runtime save");
+    }
+    std::vector<std::uint8_t> script_bytes(script_bytes_size);
+    if (script_bytes_size != 0) {
+      tail.read_bytes(script_bytes.data(), script_bytes.size());
+    }
+    pending.scripts.load(script_bytes);
+  }
   pending.sync_from_galaxy();
   // Commit only after every parser and allocation has succeeded.
   static_assert(std::is_nothrow_move_assignable_v<decltype(galaxy)>);
   static_assert(std::is_nothrow_move_assignable_v<decltype(turn_state)>);
   static_assert(std::is_nothrow_move_assignable_v<decltype(stars)>);
+  static_assert(std::is_nothrow_move_assignable_v<decltype(scripts)>);
   galaxy = std::move(pending.galaxy);
   turn_state = std::move(pending.turn_state);
   stars = std::move(pending.stars);
+  scripts = std::move(pending.scripts);
 }
 
 std::uint64_t GalaxyRuntime::state_hash() const {
@@ -268,6 +290,12 @@ std::uint64_t GalaxyRuntime::state_hash() const {
   buffer.add_u32(static_cast<std::uint32_t>(stars.size()));
   for (const auto& star : stars) {
     append_star(buffer, star);
+  }
+  // D8c: the script scopes are part of the state.
+  const auto script_bytes = scripts.save();
+  buffer.add_u32(static_cast<std::uint32_t>(script_bytes.size()));
+  if (!script_bytes.empty()) {
+    buffer.add_bytes(script_bytes.data(), script_bytes.size());
   }
   return srhd::core::crc32_compute(buffer.data(), buffer.size());
 }

@@ -2,6 +2,8 @@
 
 #include "srhd/game/script/scr.hpp"
 #include "srhd/game/script_fun/script_fun.hpp"
+#include "srhd/core/byte_reader.hpp"
+#include "srhd/resources/byte_buffer.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -78,7 +80,18 @@ class ScriptEngine {
   // The handle of the script whose file name matches, 0 = none.
   std::uint32_t find_script(const std::u16string& file_name) const;
 
+  // D8c: serializes the active scripts, their scopes and the shared scope into
+  // a self-contained blob (the containers travel with it), and restores the
+  // engine from such a blob.  The blob layout is private to the engine.
+  std::vector<std::uint8_t> save() const;
+  void load(const std::vector<std::uint8_t>& bytes);
+
  private:
+  // Creates the objects of a container, binds its groups and appends the
+  // script without running any code.  start_script() runs init_code on top.
+  std::size_t install_script(srhd::game::script::ScriptDefinition definition,
+                             std::u16string file_name);
+
   srhd::game::script_fun::ScriptFunState state_;
   std::vector<ActiveScript> scripts_;
 };

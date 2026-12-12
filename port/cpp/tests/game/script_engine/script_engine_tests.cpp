@@ -41,6 +41,14 @@ void check_equal(std::int64_t actual, std::int64_t expected,
   }
 }
 
+void check_text(const std::u16string& actual, const std::u16string& expected,
+                const std::string& description) {
+  if (actual != expected) {
+    ++failures;
+    std::fprintf(stderr, "FAIL: %s\n", description.c_str());
+  }
+}
+
 // A container with a turn code that counts its own turns and a local variable
 // the scope of the script keeps.
 ScriptDefinition make_definition(const std::u16string& turn_code,
@@ -192,6 +200,77 @@ void test_mission_turn_code_runs() {
               "the current ship is cleared after the turn code");
 }
 
+void test_engine_save_load() {
+  ScriptEngine engine;
+  ScriptDefinition definition = make_shared_definition();
+  definition.init_code = u"counter = counter + 10;\n";
+  definition.turn_code = u"counter = counter + 1;\nshared = shared + 1;\n";
+  engine.start_script(std::move(definition), u"Saved.scr");
+  engine.scripts()[0].ships.push_back(1);
+  engine.scripts()[0].ether_ids.push_back("bubble");
+  engine.scripts()[0].template_index = 3;
+  engine.run_turn_codes();
+  check_equal(engine.scripts()[0].locals.at("counter").as_int(), 11,
+              "the script counts before the save");
+
+  const auto bytes = engine.save();
+  ScriptEngine restored;
+  restored.load(bytes);
+  check_equal(static_cast<std::int64_t>(restored.scripts().size()), 1,
+              "the save restores the script list");
+  check_text(restored.scripts()[0].file_name, u"Saved.scr",
+             "the save restores the file name");  check_equal(restored.scripts()[0].locals.at("counter").as_int(), 11,
+              "the save restores the local scope");
+  check_equal(restored.state().shared_variables["shared"].as_int(), 1,
+              "the save restores the shared scope");
+  check_equal(static_cast<std::int64_t>(restored.scripts()[0].ether_ids.size()),
+              1, "the save restores the ether ids");
+  check_equal(restored.scripts()[0].template_index, 3,
+              "the save restores the template index");
+
+  // The restored script keeps running from the saved scope.
+  restored.scripts()[0].ships.push_back(1);
+  restored.run_turn_codes();
+  check_equal(restored.scripts()[0].locals.at("counter").as_int(), 12,
+              "the restored script continues its turn code");
+  check_equal(restored.state().shared_variables["shared"].as_int(), 2,
+              "the restored script shares the galaxy scope");
+}
+
+void test_engine_load_rejects_garbage() {
+  ScriptEngine engine;
+  bool threw = false;
+  try {
+    engine.load({1, 2, 3});
+  } catch (const std::exception&) {
+    threw = true;
+  }
+  check(threw, "a truncated script blob is rejected");
+}
+
+void test_runtime_saves_scripts() {
+  GalaxyRuntime runtime;
+  runtime.galaxy.current_turn = 5;
+  ScriptDefinition definition = make_shared_definition();
+  definition.init_code = u"counter = counter + 10;\n";
+  definition.turn_code = u"counter = counter + 1;\nshared = shared + 1;\n";
+  runtime.scripts.start_script(std::move(definition), u"Cycle.scr");
+  runtime.scripts.scripts()[0].ships.push_back(1);
+  runtime.run_turn();
+  const auto expected_hash = runtime.state_hash();
+  const auto bytes = runtime.save();
+
+  GalaxyRuntime restored;
+  restored.load(bytes);
+  check_equal(static_cast<std::int64_t>(restored.scripts.scripts().size()), 1,
+              "the runtime save restores the scripts");
+  check_equal(restored.scripts.scripts()[0].locals.at("counter").as_int(), 11,
+              "the runtime save restores the script init and turn results");
+  check_equal(static_cast<std::int64_t>(restored.state_hash()),
+              static_cast<std::int64_t>(expected_hash),
+              "the runtime hash survives the save and the load");
+}
+
 } // namespace
 
 int main() {
@@ -202,6 +281,9 @@ int main() {
   test_find_script();
   test_runtime_runs_the_scripts();
   test_mission_turn_code_runs();
+  test_engine_save_load();
+  test_engine_load_rejects_garbage();
+  test_runtime_saves_scripts();
   if (failures == 0) {
     std::printf("script_engine_tests: OK\n");
     return 0;
