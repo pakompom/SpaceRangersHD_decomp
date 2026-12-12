@@ -294,13 +294,21 @@ target_include_directories(srhd_game_economy PUBLIC include)
 target_compile_features(srhd_game_economy PUBLIC cxx_std_17)
 target_compile_options(srhd_game_economy PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(srhd_game_planet_battles STATIC
+  src/game/planet_battles/planet_battles.cpp
+)
+target_include_directories(srhd_game_planet_battles PUBLIC include)
+target_compile_features(srhd_game_planet_battles PUBLIC cxx_std_17)
+target_link_libraries(srhd_game_planet_battles PUBLIC srhd_core)
+target_compile_options(srhd_game_planet_battles PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(srhd_game_script_fun STATIC
   src/game/script_fun/script_fun.cpp
   src/game/script_fun/bridge.cpp
 )
 target_include_directories(srhd_game_script_fun PUBLIC include)
 target_compile_features(srhd_game_script_fun PUBLIC cxx_std_17)
-target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config srhd_game_space srhd_game_travel srhd_game_generation srhd_game_economy)
+target_link_libraries(srhd_game_script_fun PUBLIC srhd_game_config srhd_game_space srhd_game_travel srhd_game_generation srhd_game_economy srhd_game_planet_battles)
 target_compile_options(srhd_game_script_fun PRIVATE -Wall -Wextra -Wpedantic)
 
 
@@ -467,6 +475,15 @@ if(BUILD_TESTING AND NOT VITA)
   target_link_libraries(equipment_config_tests PRIVATE srhd_game_config)
   target_compile_options(equipment_config_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME equipment_config_tests COMMAND equipment_config_tests)
+
+  add_executable(planet_battles_tests
+    tests/game/planet_battles/planet_battles_tests.cpp)
+  target_link_libraries(planet_battles_tests PRIVATE
+    srhd_game_planet_battles srhd_game_script_fun srhd_script srhd_game_config
+    srhd_game_space srhd_game_travel srhd_game_generation srhd_game_economy
+    srhd_game_models srhd_game_item srhd_core)
+  target_compile_options(planet_battles_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME planet_battles_tests COMMAND planet_battles_tests)
 
   add_executable(hull_fragility_tests tests/game/config/hull_fragility_tests.cpp)
   target_link_libraries(hull_fragility_tests PRIVATE srhd_game_config)

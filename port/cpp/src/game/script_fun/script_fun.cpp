@@ -6806,10 +6806,34 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
     record_call(state, "ListBox");
     av[0] = Value::from_int(0);
   });
-  // D59: MarkRobotsMapAsUsed, registered with the original result type (void).
+  // D10c: MarkRobotsMapAsUsed (aScriptFun.pas:7444).  Every map whose `map`
+  // field matches appends a fresh PlanetBattleHistory entry with result code 1;
+  // a nonzero third argument stamps LastPlanetBattleTurn.  The original raises
+  // when no map matches; the port only records the miss.
   registry.add("MarkRobotsMapAsUsed", [&state](BuiltinArgumentList& av) {
-    require_min_argc(argument_count(av), 2, "MarkRobotsMapAsUsed");
+    require_min_argc(argument_count(av), 1, "MarkRobotsMapAsUsed");
     record_call(state, "MarkRobotsMapAsUsed");
+    const std::u16string name = ToUtf16(arg_text(av[1]));
+    bool matched = false;
+    for (const ScriptFunState::RobotMap& map : state.robot_maps) {
+      if (map.map != name) {
+        continue;
+      }
+      matched = true;
+      ScriptFunState::PlanetBattleHistoryEntry entry;
+      entry.map_id = map.id;
+      entry.result_code = 1;
+      entry.completion_mode = 0;
+      entry.date_turn = state.current_turn;
+      state.planet_battle_history.push_back(entry);
+      if (argument_count(av) > 1 && arg_int(av[2]) != 0) {
+        state.last_planet_battle_turn = state.current_turn;
+      }
+    }
+    if (!matched) {
+      throw ScriptError("Error.Script MarkRobotsMapAsUsed map not found " +
+                        arg_text(av[1]));
+    }
   });
   // D59: MayAddBonusToEq, registered with the original result type (Integer).
   registry.add("MayAddBonusToEq", [&state](BuiltinArgumentList& av) {

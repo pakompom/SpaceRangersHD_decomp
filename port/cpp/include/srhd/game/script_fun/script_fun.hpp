@@ -961,6 +961,52 @@ class ScriptFunState {
   std::array<std::int32_t, 3> chameleon_charges{};
   // D59: the per-ship script data slots GetData and SetData use.
   std::array<std::int32_t, 4> ship_data{};
+  // D10c: TPlanetBattleHistoryEntry (aPlayer.pas:8), the record
+  // MarkRobotsMapAsUsed appends and the planetary battle screens save into
+  // robotcomplate.dat.
+  struct PlanetBattleHistoryEntry {
+    std::int32_t map_id = 0;
+    std::int32_t signed_time_ms = 0;
+    std::int32_t robots_built = 0;
+    std::int32_t robots_destroyed = 0;
+    std::int32_t turrets_built = 0;
+    std::int32_t turrets_destroyed = 0;
+    std::int32_t buildings_destroyed = 0;
+    std::int32_t result_code = 0;
+    std::int32_t completion_mode = 0;
+    std::int32_t date_turn = 0;
+  };
+  std::vector<PlanetBattleHistoryEntry> planet_battle_history;
+  std::int32_t last_planet_battle_turn = 0;
+  // D10c: TRobotMap records (source/Globals.pas:312), loaded by
+  // game::planet_battles::load_robot_maps.  MarkRobotsMapAsUsed searches this
+  // list by the map field.
+  struct RobotMap {
+    std::int32_t id = 0;
+    std::u16string name;
+    std::int32_t group = -1;
+    std::int32_t access = 0;
+    std::int32_t side = 0;
+    std::int32_t length = 0;
+    std::u16string map;
+    std::uint32_t planet_race = 0;
+    std::uint32_t player_race = 0;
+    std::uint32_t player_status = 0;
+    std::int32_t min_wins = 0;
+    std::int32_t max_wins = 0;
+    std::int32_t reiteration = 0;
+    bool reinforcements_disabled = false;
+    bool terron = false;
+    bool demo = false;
+    bool after_liberation = false;
+    std::u16string gov_text_start;
+    std::u16string gov_text_win;
+    std::u16string gov_text_loss;
+    std::u16string robots_start;
+    std::u16string robots_win;
+    std::u16string robots_loss;
+  };
+  std::vector<RobotMap> robot_maps;
   // D59: the journal records AddJournalRecord appends and the script run
   // counters the G* builtins report.
   std::vector<std::u16string> journal_records;
