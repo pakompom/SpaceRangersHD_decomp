@@ -268,6 +268,9 @@ int main() {
     int route_origin_star = -1;
     int route_target_star = -1;
     int route_turns = 0;
+    // The frame index of the first drawn frame after the scripted route, for
+    // the frame dump below.
+    std::uint64_t route_done_frame = 0;
     constexpr int kRouteTurnCap = 24;
 
     // Picks the nearest star the ship can reach and makes it the jump target by
@@ -473,6 +476,37 @@ int main() {
         // The cursor the pad moves, so the route is followable by hand too.
         srhd::ui::fill_rect(frame, cursor_x - 2, cursor_y - 2, 4, 4,
                             srhd::ui::Color{255, 255, 255, 255});
+        // The first frame drawn after the scripted route completes is the
+        // star scene the route ended on.  Dumping it records what the CPU
+        // frame handed to GXM looked like on this device, so a rerun on real
+        // hardware can be compared with the emulator pixel for pixel; the
+        // FNV-1a checksum of the frame goes into the log next to it.
+        if (route_done_frame == 0 && !scripted) {
+          route_done_frame = frame_count;
+          std::uint64_t checksum = 1469598103934665603ULL;
+          for (const auto byte : frame.pixels) {
+            checksum ^= byte;
+            checksum *= 1099511628211ULL;
+          }
+          log_printf("frame dump %u checksum %u:%u",
+                     static_cast<unsigned>(route_done_frame),
+                     static_cast<unsigned>(checksum >> 32),
+                     static_cast<unsigned>(checksum & 0xffffffffu));
+          if (FILE* file = std::fopen("ux0:data/srhd/srhd-game-frame.ppm", "wb")) {
+            std::fprintf(file, "P6\n%u %u\n255\n",
+                         static_cast<unsigned>(frame.width),
+                         static_cast<unsigned>(frame.height));
+            // The frame is BGRA; PPM wants RGB.
+            for (std::size_t pixel = 0; pixel + 4 <= frame.pixels.size();
+                 pixel += 4) {
+              const unsigned char rgb[3] = {frame.pixels[pixel + 2],
+                                            frame.pixels[pixel + 1],
+                                            frame.pixels[pixel]};
+              std::fwrite(rgb, 1, 3, file);
+            }
+            std::fclose(file);
+          }
+        }
         if (texture == srhd::slice::kInvalidTexture) {
           texture = renderer.upload(frame);
           if (texture == srhd::slice::kInvalidTexture) {
