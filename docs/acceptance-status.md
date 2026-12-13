@@ -489,5 +489,10 @@ heap peak 6 972 016 Б, без ошибок. Лог содержит пять п
 
 1. Слить [PR #3](https://github.com/pakompom/SpaceRangersHD_decomp/pull/3)
    в `pakompom/SpaceRangersHD_decomp` — решение владельца репозитория.
+   PR проверен: `mergeable: true`, конфликтов с `7948700` нет, на PR
+   опубликована сводка верификации для ревью
+   ([комментарий](https://github.com/pakompom/SpaceRangersHD_decomp/pull/3#issuecomment-7667878343)).
+   Слить с этой машины нельзя: учётка `ing156` не имеет прав на пуш в
+   upstream.
 2. П.3 (достать reference-файлы/-windows toolchain) и только после этого
    считать порт принятым по полному игровому маршруту.
