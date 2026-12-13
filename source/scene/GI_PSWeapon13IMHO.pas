@@ -13,14 +13,14 @@ type
     Color: Word; // @offset $0C
     Alpha: Byte; // @offset $0E
     Velocity: TPointF; // @offset $10
+    Gap18: array[0..1] of Byte; { @offset 24 }
     Unknown1A: Byte; // @offset $1A  Initialized to zero; unused by this renderer.
   end;
 
   TIMHOPalette = array[0..7] of Word;
-  TIMHOPalettes = array of TIMHOPalette;
 
 var
-  IMHOPalettes: array of TIMHOPalette; // @addr $81B1B4
+  IMHOPalettes: array of TIMHOPalette; // @addr $81B164
 
 type
   TPSWeapon13IMHO = class(TPSWeaponGI) // @size $150
@@ -30,30 +30,34 @@ type
     ParticleCapacity: Integer; // @offset $138
     OriginalLength: Single; // @offset $13C
     Colors: TIMHOPalette; // @offset $140
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F02F0
-    destructor Destroy; override; // @addr $4F03DC
-    procedure Invalidate; override; // @addr $4F0408 @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4F040C
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F0438
-    procedure UpdateHitTestBounds; override; // @addr $4F0474
-    procedure ClearParticles; // @addr $4F0498
-    procedure GrowParticles; // @addr $4F04C4
-    function AddParticle: PIMHOParticle; // @addr $4F04E8
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4F0520
-    procedure Draw(ClipRect: TRect); override; // @addr $4F07DC
+    procedure UpdateHitTestBounds; override; // @addr $4E0B04
+    procedure SetPosition(Position: TPoint); override; // @addr $4E0A9C
+    procedure Invalidate; override; // @addr $4E0A98 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4E0E6C
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4E0AC8
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4E0BB0
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4E0980
+    destructor Destroy; override; // @addr $4E0A6C
+    procedure ClearParticles; // @addr $4E0B28
+    procedure GrowParticles; // @addr $4E0B54
+    function AddParticle: PIMHOParticle; // @addr $4E0B78
   end;
 
-procedure LoadIMHOPalettes; // @addr $4F0A30
+procedure LoadIMHOPalettes; // @addr $4E10C0
+
+{$IFDEF DECOMP_METADATA}
+type
+  TIMHOPalettes = array of TIMHOPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $806834
-// @unit-finalization $4F0CB8
+// @unit-finalization $4E1348
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $4F02F0 TPSWeapon13IMHO_Create }
+{ @routine $4E0980 TPSWeapon13IMHO_Create }
 constructor TPSWeapon13IMHO.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -68,39 +72,39 @@ begin
   Colors[6] := IMHOPalettes[APaletteIndex][6];
   Colors[7] := IMHOPalettes[APaletteIndex][7];
 end;
-{ @end $4F02F0 }
+{ @end $4E0980 }
 
-{ @routine $4F03DC TPSWeapon13IMHO_Destroy }
+{ @routine $4E0A6C TPSWeapon13IMHO_Destroy }
 destructor TPSWeapon13IMHO.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4F03DC }
+{ @end $4E0A6C }
 
-{ @routine $4F0408 TPSWeapon13IMHO_Invalidate }
+{ @routine $4E0A98 TPSWeapon13IMHO_Invalidate }
 procedure TPSWeapon13IMHO.Invalidate;
 begin
 end;
-{ @end $4F0408 }
+{ @end $4E0A98 }
 
-{ @routine $4F040C TPSWeapon13IMHO_SetPosition }
+{ @routine $4E0A9C TPSWeapon13IMHO_SetPosition }
 procedure TPSWeapon13IMHO.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
     inherited SetPosition(Position);
 end;
-{ @end $4F040C }
+{ @end $4E0A9C }
 
-{ @routine $4F0438 TPSWeapon13IMHO_SetTargetPoint }
+{ @routine $4E0AC8 TPSWeapon13IMHO_SetTargetPoint }
 procedure TPSWeapon13IMHO.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
     TargetPoint := Point;
 end;
-{ @end $4F0438 }
+{ @end $4E0AC8 }
 
-{ @routine $4F0474 TPSWeapon13IMHO_UpdateHitTestBounds }
+{ @routine $4E0B04 TPSWeapon13IMHO_UpdateHitTestBounds }
 procedure TPSWeapon13IMHO.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := 0;
@@ -108,9 +112,9 @@ begin
   HitTestBounds.Right := GameScreenWidth;
   HitTestBounds.Bottom := GameScreenHeight;
 end;
-{ @end $4F0474 }
+{ @end $4E0B04 }
 
-{ @routine $4F0498 TPSWeapon13IMHO_ClearParticles }
+{ @routine $4E0B28 TPSWeapon13IMHO_ClearParticles }
 procedure TPSWeapon13IMHO.ClearParticles;
 begin
   if Particles <> nil then
@@ -121,26 +125,26 @@ begin
   ParticleCount := 0;
   ParticleCapacity := 0;
 end;
-{ @end $4F0498 }
+{ @end $4E0B28 }
 
-{ @routine $4F04C4 TPSWeapon13IMHO_GrowParticles }
+{ @routine $4E0B54 TPSWeapon13IMHO_GrowParticles }
 procedure TPSWeapon13IMHO.GrowParticles;
 begin
   Inc(ParticleCapacity, 100);
   Particles := ReAllocREC(Particles, ParticleCapacity * SizeOf(TIMHOParticle));
 end;
-{ @end $4F04C4 }
+{ @end $4E0B54 }
 
-{ @routine $4F04E8 TPSWeapon13IMHO_AddParticle }
+{ @routine $4E0B78 TPSWeapon13IMHO_AddParticle }
 function TPSWeapon13IMHO.AddParticle: PIMHOParticle;
 begin
   if ParticleCount >= ParticleCapacity then GrowParticles;
   Result := AddPointerOffset(Particles, ParticleCount * SizeOf(TIMHOParticle));
   Inc(ParticleCount);
 end;
-{ @end $4F04E8 }
+{ @end $4E0B78 }
 
-{ @routine $4F0520 TPSWeapon13IMHO_Advance }
+{ @routine $4E0BB0 TPSWeapon13IMHO_Advance }
 procedure TPSWeapon13IMHO.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Particle: PIMHOParticle;
@@ -199,9 +203,9 @@ begin
   end;
   if RemainingTicks > 0 then Dec(RemainingTicks);
 end;
-{ @end $4F0520 }
+{ @end $4E0BB0 }
 
-{ @routine $4F07DC TPSWeapon13IMHO_Draw }
+{ @routine $4E0E6C TPSWeapon13IMHO_Draw }
 procedure TPSWeapon13IMHO.Draw(ClipRect: TRect);
 var
   X, Y: Integer;
@@ -253,9 +257,9 @@ begin
     end;
   end;
 end;
-{ @end $4F07DC }
+{ @end $4E0E6C }
 
-{ @routine $4F0A30 LoadIMHOPalettes }
+{ @routine $4E10C0 LoadIMHOPalettes }
 procedure LoadIMHOPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -284,6 +288,6 @@ begin
       end;
   end;
 end;
-{ @end $4F0A30 }
+{ @end $4E10C0 }
 
 end.

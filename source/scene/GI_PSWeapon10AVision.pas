@@ -19,13 +19,11 @@ type
   end;
 
   TAVisionPalette = array[0..3] of Word;
-  TAVisionPalettes = array of TAVisionPalette;
   TGAISet = array[0..0] of WideString;
-  TAVisionAnimationPaths = array of TGAISet;
 
 var
-  AVisionPalettes: array of TAVisionPalette; // @addr $81B1D0
-  AVisionAnimationPaths: array of TGAISet; // @addr $81B1D4
+  AVisionPalettes: array of TAVisionPalette; // @addr $81B180
+  AVisionAnimationPaths: array of TGAISet; // @addr $81B184
 
 type
   TPSWeapon10AVision = class(TPSWeaponGI) // @size $14C
@@ -36,30 +34,35 @@ type
     ParticleCapacity: Integer; // @offset $13C
     OriginalLength: Single; // @offset $140
     Colors: TAVisionPalette; // @offset $144
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F390C
-    destructor Destroy; override; // @addr $4F39B0
-    procedure Invalidate; override; // @addr $4F39DC @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4F39E0
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F3A0C
-    procedure UpdateHitTestBounds; override; // @addr $4F3A48
-    procedure ClearParticles; // @addr $4F3A6C
-    procedure GrowParticles; // @addr $4F3A98
-    function AddParticle: PAVisionParticle; // @addr $4F3ABC
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4F3AF4
-    procedure Draw(ClipRect: TRect); override; // @addr $4F3DDC
+    procedure UpdateHitTestBounds; override; // @addr $4E40D8
+    procedure SetPosition(Position: TPoint); override; // @addr $4E4070
+    procedure Invalidate; override; // @addr $4E406C @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4E446C
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4E409C
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4E4184
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4E3F9C
+    destructor Destroy; override; // @addr $4E4040
+    procedure ClearParticles; // @addr $4E40FC
+    procedure GrowParticles; // @addr $4E4128
+    function AddParticle: PAVisionParticle; // @addr $4E414C
   end;
 
-procedure LoadAVisionPalettes; // @addr $4F4030
+procedure LoadAVisionPalettes; // @addr $4E46C0
+
+{$IFDEF DECOMP_METADATA}
+type
+  TAVisionPalettes = array of TAVisionPalette;
+  TAVisionAnimationPaths = array of TGAISet;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $80684C
-// @unit-finalization $4F4308
+// @unit-finalization $4E4998
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $4F390C TPSWeapon10AVision_Create }
+{ @routine $4E3F9C TPSWeapon10AVision_Create }
 constructor TPSWeapon10AVision.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -71,39 +74,39 @@ begin
   Colors[2] := AVisionPalettes[APaletteIndex][2];
   Colors[3] := AVisionPalettes[APaletteIndex][3];
 end;
-{ @end $4F390C }
+{ @end $4E3F9C }
 
-{ @routine $4F39B0 TPSWeapon10AVision_Destroy }
+{ @routine $4E4040 TPSWeapon10AVision_Destroy }
 destructor TPSWeapon10AVision.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4F39B0 }
+{ @end $4E4040 }
 
-{ @routine $4F39DC TPSWeapon10AVision_Invalidate }
+{ @routine $4E406C TPSWeapon10AVision_Invalidate }
 procedure TPSWeapon10AVision.Invalidate;
 begin
 end;
-{ @end $4F39DC }
+{ @end $4E406C }
 
-{ @routine $4F39E0 TPSWeapon10AVision_SetPosition }
+{ @routine $4E4070 TPSWeapon10AVision_SetPosition }
 procedure TPSWeapon10AVision.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
     inherited SetPosition(Position);
 end;
-{ @end $4F39E0 }
+{ @end $4E4070 }
 
-{ @routine $4F3A0C TPSWeapon10AVision_SetTargetPoint }
+{ @routine $4E409C TPSWeapon10AVision_SetTargetPoint }
 procedure TPSWeapon10AVision.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
     TargetPoint := Point;
 end;
-{ @end $4F3A0C }
+{ @end $4E409C }
 
-{ @routine $4F3A48 TPSWeapon10AVision_UpdateHitTestBounds }
+{ @routine $4E40D8 TPSWeapon10AVision_UpdateHitTestBounds }
 procedure TPSWeapon10AVision.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := 0;
@@ -111,9 +114,9 @@ begin
   HitTestBounds.Right := GameScreenWidth;
   HitTestBounds.Bottom := GameScreenHeight;
 end;
-{ @end $4F3A48 }
+{ @end $4E40D8 }
 
-{ @routine $4F3A6C TPSWeapon10AVision_ClearParticles }
+{ @routine $4E40FC TPSWeapon10AVision_ClearParticles }
 procedure TPSWeapon10AVision.ClearParticles;
 begin
   if Particles <> nil then
@@ -124,26 +127,26 @@ begin
   ParticleCount := 0;
   ParticleCapacity := 0;
 end;
-{ @end $4F3A6C }
+{ @end $4E40FC }
 
-{ @routine $4F3A98 TPSWeapon10AVision_GrowParticles }
+{ @routine $4E4128 TPSWeapon10AVision_GrowParticles }
 procedure TPSWeapon10AVision.GrowParticles;
 begin
   Inc(ParticleCapacity, 100);
   Particles := ReAllocREC(Particles, ParticleCapacity * SizeOf(TAVisionParticle));
 end;
-{ @end $4F3A98 }
+{ @end $4E4128 }
 
-{ @routine $4F3ABC TPSWeapon10AVision_AddParticle }
+{ @routine $4E414C TPSWeapon10AVision_AddParticle }
 function TPSWeapon10AVision.AddParticle: PAVisionParticle;
 begin
   if ParticleCount >= ParticleCapacity then GrowParticles;
   Result := AddPointerOffset(Particles, ParticleCount * SizeOf(TAVisionParticle));
   Inc(ParticleCount);
 end;
-{ @end $4F3ABC }
+{ @end $4E414C }
 
-{ @routine $4F3AF4 TPSWeapon10AVision_Advance }
+{ @routine $4E4184 TPSWeapon10AVision_Advance }
 procedure TPSWeapon10AVision.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Particle: PAVisionParticle;
@@ -238,9 +241,9 @@ begin
   end;
   Dec(RemainingTicks);
 end;
-{ @end $4F3AF4 }
+{ @end $4E4184 }
 
-{ @routine $4F3DDC TPSWeapon10AVision_Draw }
+{ @routine $4E446C TPSWeapon10AVision_Draw }
 procedure TPSWeapon10AVision.Draw(ClipRect: TRect);
 var
   X, Y: Integer;
@@ -292,9 +295,9 @@ begin
     end;
   end;
 end;
-{ @end $4F3DDC }
+{ @end $4E446C }
 
-{ @routine $4F4030 LoadAVisionPalettes }
+{ @routine $4E46C0 LoadAVisionPalettes }
 procedure LoadAVisionPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -326,6 +329,6 @@ begin
       AVisionAnimationPaths[Index][0] := PaletteBlock.GetParam('GAI');
   end;
 end;
-{ @end $4F4030 }
+{ @end $4E46C0 }
 
 end.

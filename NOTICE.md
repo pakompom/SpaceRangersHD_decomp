@@ -9,13 +9,15 @@ the original game, its assets, or third-party software.
 - © 2013 Fulqrum Publishing Ltd. All rights reserved.
 - © 2024 СНК-Games.
 
-The MIT license covers original project-authored material in `toolchain/`,
-`tests/`, `docs/`, `.github/`, `port/cpp/` (excluding `port/cpp/third_party/`,
-which keeps its own licenses), and the root files listed in `LICENSE`.
-It excludes `source/`, `reference/`, `toolchain/delphi/native-*.tsv`, and any
+The MIT license covers original project-authored material in `setup/`,
+`tools/`, `tests/`, `docs/`, `.github/`, `port/cpp/` (excluding
+`port/cpp/third_party/`, which keeps its own licenses), and the root files
+listed in `LICENSE`.  It excludes `source/`, `reference/`,
+`setup/delphi/native-*.tsv`, and any
 recovered or third-party material elsewhere in the repository. Existing notices
 and license terms continue to apply, including Walied Othman's notices and terms
-in FGInt and FGIntRSA.
+in FGInt and FGIntRSA. The shared `pasmatch/` submodule has its own licensing
+terms.
 
 Adapted `port/cpp/` files derived from `platform/vita` of the Max Payne 2 Vita
 project (`/home/ing156/projects/maxPayne2VitaPC`, branch `t017-main-core-cpu`,

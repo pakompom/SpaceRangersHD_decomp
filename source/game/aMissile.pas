@@ -13,8 +13,6 @@ type
     missile_target_asteroid = 3,
     missile_target_missile = 4
   ); // @size $01
-
-type
   TMissile = class(TObjectEx) // @size 0x74
   public
     Graphic: TObjectSE; // @offset 0x04
@@ -46,45 +44,44 @@ type
     LastTargetPosition: TPointF; // @offset $64
     LastTargetDistance: Single; // @offset $6C Squared distance used to detect overshooting, not a random seed.
     OvershootTicks: Integer; // @offset $70
-
-    destructor Destroy; override; // @addr $5CD74C
-    procedure SaveToBuffer(Buffer: TBufEC); virtual; // @addr $5CDBCC @slot $00
-    procedure LoadFromBuffer(Buffer: TBufEC; World: TGalaxy); virtual; // @addr $5CDF58 @slot $04
-    procedure ResolveLoadedReferences(World: TGalaxy); // @addr $5CE300
-    procedure InitializeUnownedShot(Star: TStar; Target: TObject; X, Y: Integer; Direction: Single; MinDamage, MaxDamage: Integer; MaximumSpeed: Single; ItemType: TItemType; ModuleIndex, SpecialIndex: Integer); // @addr $5CDAB0
-    function CanBeHit(Attacker: TShip; UnusedWeapon: TWeapon): Boolean; // @addr $5D00F8
-    procedure RetargetTorpedo; // @addr $5CF818
-    function TryReturnToOwner(StepIndex: Integer; RecordFilm: Boolean; PreviousPosition: TPointF; Ship: TShip): Boolean; // @addr $5CF634
-    procedure ClearReferencesTo(Obj: TObject); // @addr 0x005D0178
-    constructor Create; // @addr 0x005CD6E4
-    procedure InitializeShot(Star: TStar; OwnerShip: TShip; Weapon: TWeapon; Target: TObject; ShotIndex: Integer); // @addr 0x005CD7AC @note "Registers the missile in Star, copies weapon data and initializes position, heading and speed."
-    procedure PrepareTurnMovement(StepIndex: Integer; RecordFilm, PlayShotSound: Boolean); // @addr 0x005CE528
-    function GetDisplayName: WideString; // @addr $5CF97C
-    function GetInfoText: WideString; // @addr $5CFA64
-    function GetGraphObject: TObjectSE; // @addr $5CE438 Lazily creates and initializes the retained missile scene object.
-    function GetGraphSuffix: WideString; virtual; // @addr $5D01D4 @slot $08
-    function GetWeaponInfo: PWeaponInfo; virtual; // @addr 0x005D02A4 @slot 0x0C
-    function GetShotVisual: Integer; // @addr 0x005D0198 @note "Special micromodule override unless -1, otherwise the weapon-info default."
-    function StepDay(StepIndex: Integer; RecordFilm: Boolean): TObject; // @addr 0x005CE9CC @note "Returns a hit ship, item or asteroid, or nil when no object was hit."
+    procedure SaveToBuffer(Buffer: TBufEC); virtual; // @addr $5BE274 @slot $00
+    procedure LoadFromBuffer(Buffer: TBufEC; World: TGalaxy); virtual; // @addr $5BE600 @slot $04
+    function GetGraphSuffix: WideString; virtual; // @addr $5C087C @slot $08
+    function GetWeaponInfo: PWeaponInfo; virtual; // @addr 0x005C094C @slot 0x0C
+    constructor Create; // @addr 0x005BDD8C
+    destructor Destroy; override; // @addr $5BDDF4
+    procedure InitializeShot(Star: TStar; OwnerShip: TShip; Weapon: TWeapon; Target: TObject; ShotIndex: Integer); // @addr 0x005BDE54 @note "Registers the missile in Star, copies weapon data and initializes position, heading and speed."
+    procedure InitializeUnownedShot(Star: TStar; Target: TObject; X: Integer; Y: Integer; Direction: Single; MinDamage: Integer; MaxDamage: Integer; MaximumSpeed: Single; ItemType: TItemType; ModuleIndex: Integer; SpecialIndex: Integer); // @addr $5BE158
+    procedure ResolveLoadedReferences(World: TGalaxy); // @addr $5BE9A8
+    function GetGraphObject: TObjectSE; // @addr $5BEAE0 Lazily creates and initializes the retained missile scene object.
+    procedure PrepareTurnMovement(StepIndex: Integer; RecordFilm: Boolean; PlayShotSound: Boolean); // @addr 0x005BEBD0
+    function StepDay(StepIndex: Integer; RecordFilm: Boolean): TObject; // @addr 0x005BF074 @note "Returns a hit ship, item or asteroid, or nil when no object was hit."
+    function TryReturnToOwner(StepIndex: Integer; RecordFilm: Boolean; PreviousPosition: TPointF; Ship: TShip): Boolean; // @addr $5BFCDC
+    procedure RetargetTorpedo; // @addr $5BFEC0
+    function GetDisplayName: WideString; // @addr $5C0024
+    function GetInfoText: WideString; // @addr $5C010C
+    function CanBeHit(Attacker: TShip; UnusedWeapon: TWeapon): Boolean; // @addr $5C07A0
+    procedure ClearReferencesTo(Obj: TObject); // @addr 0x005C0820
+    function GetShotVisual: Integer; // @addr 0x005C0840 @note "Special micromodule override unless -1, otherwise the weapon-info default."
   end;
 
   TCustomMissile = class(TMissile) // @size 0x78
   public
     WeaponInfo: PWeaponInfo; // @offset 0x74  Borrowed custom weapon definition.
 
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $5CDEF8
-    procedure LoadFromBuffer(Buffer: TBufEC; World: TGalaxy); override; // @addr $5CE29C
-    function GetGraphSuffix: WideString; override; // @addr $5D025C
-    procedure InitializeUnownedShot(Star: TStar; Target: TObject; X, Y: Integer; Direction: Single; MinDamage, MaxDamage: Integer; MaximumSpeed: Single; WeaponName: WideString; ModuleIndex, SpecialIndex: Integer); // @addr $5CDB40
-    function GetWeaponInfo: PWeaponInfo; override; // @addr 0x005D02C0 @slot 0x0C
-    procedure InitializeShot(Star: TStar; OwnerShip: TShip; Weapon: TWeapon; Target: TObject; ShotIndex: Integer); // @addr 0x005CDA78 @note "Caches Weapon.GetWeaponInfo before the base initializer."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $5BE5A0
+    procedure LoadFromBuffer(Buffer: TBufEC; World: TGalaxy); override; // @addr $5BE944
+    function GetGraphSuffix: WideString; override; // @addr $5C0904
+    function GetWeaponInfo: PWeaponInfo; override; // @addr 0x005C0968 @slot 0x0C
+    procedure InitializeShot(Star: TStar; OwnerShip: TShip; Weapon: TWeapon; Target: TObject; ShotIndex: Integer); // @addr 0x005BE120 @note "Caches Weapon.GetWeaponInfo before the base initializer."
+    procedure InitializeUnownedShot(Star: TStar; Target: TObject; X: Integer; Y: Integer; Direction: Single; MinDamage: Integer; MaxDamage: Integer; MaximumSpeed: Single; WeaponName: WideString; ModuleIndex: Integer; SpecialIndex: Integer); // @addr $5BE1E8
   end;
 
 implementation
 
-uses Classes, GR_Main, SE_Weapon, EC_BlockPar, Math, Globals, GlobalsV, SysUtils, aMyFunction, aAsteroid, aPlayer, aKling;
+uses SE_Process, Classes, GR_Main, SE_Weapon, EC_BlockPar, Math, Globals, GlobalsV, SysUtils, aMyFunction, aAsteroid, aPlayer, aKling;
 
-{ @routine $5CD6E4 TMissile_Create }
+{ @routine $5BDD8C TMissile_Create }
 constructor TMissile.Create;
 begin
   inherited Create;
@@ -97,9 +94,9 @@ begin
   PreviousTarget := nil;
   LastTargetDistance := 1E20;
 end;
-{ @end $5CD6E4 }
+{ @end $5BDD8C }
 
-{ @routine $5CD74C TMissile_Destroy }
+{ @routine $5BDDF4 TMissile_Destroy }
 destructor TMissile.Destroy;
 var
   Index: Integer;
@@ -113,9 +110,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $5CD74C }
+{ @end $5BDDF4 }
 
-{ @routine $5CD7AC TMissile_InitializeShot }
+{ @routine $5BDE54 TMissile_InitializeShot }
 procedure TMissile.InitializeShot(Star: TStar; OwnerShip: TShip; Weapon: TWeapon; Target: TObject; ShotIndex: Integer);
 var
   DY, DX: Single;
@@ -155,17 +152,17 @@ begin
   end;
   MaximumSpeed := Max(GetWeaponInfo.MissileMinSpeed div 10, RemapClamped(TechLevel, 1, 8, GetWeaponInfo.MissileMinSpeed, GetWeaponInfo.MissileMaxSpeed) + SpeedBonus);
 end;
-{ @end $5CD7AC }
+{ @end $5BDE54 }
 
-{ @routine $5CDA78 TCustomMissile_InitializeShot }
+{ @routine $5BE120 TCustomMissile_InitializeShot }
 procedure TCustomMissile.InitializeShot(Star: TStar; OwnerShip: TShip; Weapon: TWeapon; Target: TObject; ShotIndex: Integer);
 begin
   WeaponInfo := Weapon.GetWeaponInfo;
   inherited InitializeShot(Star, OwnerShip, Weapon, Target, ShotIndex);
 end;
-{ @end $5CDA78 }
+{ @end $5BE120 }
 
-{ @routine $5CDAB0 TMissile_InitializeUnownedShot }
+{ @routine $5BE158 TMissile_InitializeUnownedShot }
 procedure TMissile.InitializeUnownedShot(Star: TStar; Target: TObject; X, Y: Integer; Direction: Single; MinDamage, MaxDamage: Integer; MaximumSpeed: Single; ItemType: TItemType; ModuleIndex, SpecialIndex: Integer);
 begin
   Star.Missiles.Add(Self);
@@ -184,17 +181,17 @@ begin
   TechLevel := 1;
   ShotIndex := 0;
 end;
-{ @end $5CDAB0 }
+{ @end $5BE158 }
 
-{ @routine $5CDB40 TCustomMissile_InitializeUnownedShot }
+{ @routine $5BE1E8 TCustomMissile_InitializeUnownedShot }
 procedure TCustomMissile.InitializeUnownedShot(Star: TStar; Target: TObject; X, Y: Integer; Direction: Single; MinDamage, MaxDamage: Integer; MaximumSpeed: Single; WeaponName: WideString; ModuleIndex, SpecialIndex: Integer);
 begin
   WeaponInfo := Galaxy.RequireCustomWeaponInfo(WeaponName);
   inherited InitializeUnownedShot(Star, Target, X, Y, Direction, MinDamage, MaxDamage, MaximumSpeed, WeaponInfo.ItemType, ModuleIndex, SpecialIndex);
 end;
-{ @end $5CDB40 }
+{ @end $5BE1E8 }
 
-{ @routine $5CDBCC TMissile_SaveToBuffer }
+{ @routine $5BE274 TMissile_SaveToBuffer }
 procedure TMissile.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddDWord(Id);
@@ -266,22 +263,22 @@ begin
   Buffer.AddSingle(LastTargetPosition.Y);
   Buffer.AddSingle(LastTargetDistance);
 end;
-{ @end $5CDBCC }
+{ @end $5BE274 }
 
-{ @routine $5CDEF8 TCustomMissile_SaveToBuffer }
+{ @routine $5BE5A0 TCustomMissile_SaveToBuffer }
 procedure TCustomMissile.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(WeaponInfo.ConfigName);
   inherited SaveToBuffer(Buffer);
 end;
-{ @end $5CDEF8 }
+{ @end $5BE5A0 }
 
-{ @routine $5CDF58 TMissile_LoadFromBuffer }
+{ @routine $5BE600 TMissile_LoadFromBuffer }
 procedure TMissile.LoadFromBuffer(Buffer: TBufEC; World: TGalaxy);
 var
   ModuleNumber: Integer;
-// @nested $5CDF18 FindLegacyMissileMicroModuleIndex
-function FindLegacyMissileMicroModuleIndex(ConfigNumber: Integer): Integer; // @addr $5CDF18 @note "Nested legacy lookup; caller pops the unused static link."
+// @nested $5BE5C0 FindLegacyMissileMicroModuleIndex
+function FindLegacyMissileMicroModuleIndex(ConfigNumber: Integer): Integer; // @addr $5BE5C0 @note "Nested legacy lookup; caller pops the unused static link."
 var
   I: Integer;
 begin
@@ -372,17 +369,17 @@ begin
   LastTargetPosition.Y := Buffer.GetSingle;
   LastTargetDistance := Buffer.GetSingle;
 end;
-{ @end $5CDF58 }
+{ @end $5BE600 }
 
-{ @routine $5CE29C TCustomMissile_LoadFromBuffer }
+{ @routine $5BE944 TCustomMissile_LoadFromBuffer }
 procedure TCustomMissile.LoadFromBuffer(Buffer: TBufEC; World: TGalaxy);
 begin
   WeaponInfo := World.RequireCustomWeaponInfo(Buffer.ReadWideString);
   inherited LoadFromBuffer(Buffer, World);
 end;
-{ @end $5CE29C }
+{ @end $5BE944 }
 
-{ @routine $5CE300 TMissile_ResolveLoadedReferences }
+{ @routine $5BE9A8 TMissile_ResolveLoadedReferences }
 procedure TMissile.ResolveLoadedReferences(World: TGalaxy);
 begin
   CurrentStar := TObject(World.IdToStar(Cardinal(CurrentStar))) as TStar;
@@ -396,9 +393,9 @@ begin
   else if SavedPreviousTargetKind = missile_target_asteroid then PreviousTarget := TObject(World.IdToAsteroid(Cardinal(PreviousTarget))) as TAsteroid
   else if SavedPreviousTargetKind = missile_target_missile then PreviousTarget := TObject(World.IdToMissile(Cardinal(PreviousTarget))) as TMissile;
 end;
-{ @end $5CE300 }
+{ @end $5BE9A8 }
 
-{ @routine $5CE438 TMissile_GetGraphObject }
+{ @routine $5BEAE0 TMissile_GetGraphObject }
 function TMissile.GetGraphObject: TObjectSE;
 begin
   if Graphic = nil then
@@ -410,9 +407,9 @@ begin
   end;
   Result := Graphic;
 end;
-{ @end $5CE438 }
+{ @end $5BEAE0 }
 
-{ @routine $5CE528 TMissile_PrepareTurnMovement }
+{ @routine $5BEBD0 TMissile_PrepareTurnMovement }
 procedure TMissile.PrepareTurnMovement(StepIndex: Integer; RecordFilm, PlayShotSound: Boolean);
 var
   PathLength, TurnFraction: Single;
@@ -467,9 +464,9 @@ begin
   end;
   OvershootTicks := -1;
 end;
-{ @end $5CE528 }
+{ @end $5BEBD0 }
 
-{ @routine $5CE9CC TMissile_StepDay }
+{ @routine $5BF074 TMissile_StepDay }
 function TMissile.StepDay(StepIndex: Integer; RecordFilm: Boolean): TObject;
 var
   StepScale, TargetHeading, Delta, Separation: Double;
@@ -718,9 +715,9 @@ begin
     end;
   end;
 end;
-{ @end $5CE9CC }
+{ @end $5BF074 }
 
-{ @routine $5CF634 TMissile_TryReturnToOwner }
+{ @routine $5BFCDC TMissile_TryReturnToOwner }
 function TMissile.TryReturnToOwner(StepIndex: Integer; RecordFilm: Boolean; PreviousPosition: TPointF; Ship: TShip): Boolean;
 var
   I: Integer;
@@ -770,9 +767,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $5CF634 }
+{ @end $5BFCDC }
 
-{ @routine $5CF818 TMissile_RetargetTorpedo }
+{ @routine $5BFEC0 TMissile_RetargetTorpedo }
 procedure TMissile.RetargetTorpedo;
 var
   BestDistance, Distance: Single;
@@ -808,18 +805,18 @@ begin
     else Target := nil;
   end;
 end;
-{ @end $5CF818 }
+{ @end $5BFEC0 }
 
-{ @routine $5CF97C TMissile_GetDisplayName }
+{ @routine $5C0024 TMissile_GetDisplayName }
 function TMissile.GetDisplayName: WideString;
 begin
   Result := LocalizedText('Items.Weapon.Missile.' + GetGraphSuffix + '.Name');
   if SpecialModuleIndex <> 0 then
     Result := Result + ' ' + MicroModuleTemplates[SpecialModuleIndex - 1].Name;
 end;
-{ @end $5CF97C }
+{ @end $5C0024 }
 
-{ @routine $5CFA64 TMissile_GetInfoText }
+{ @routine $5C010C TMissile_GetInfoText }
 function TMissile.GetInfoText: WideString;
 var
   SpeedText, DamageText: WideString;
@@ -866,9 +863,9 @@ begin
         TextHighlightColorTag, '<Damage>', DamageText) + #13#10;
     end;
 end;
-{ @end $5CFA64 }
+{ @end $5C010C }
 
-{ @routine $5D00F8 TMissile_CanBeHit }
+{ @routine $5C07A0 TMissile_CanBeHit }
 function TMissile.CanBeHit(Attacker: TShip; UnusedWeapon: TWeapon): Boolean;
 var
   Roll: Integer;
@@ -885,56 +882,56 @@ begin
   end;
   Result := Roll <= GetWeaponInfo.MissileChanceToBeHit;
 end;
-{ @end $5D00F8 }
+{ @end $5C07A0 }
 
-{ @routine $5D0178 TMissile_ClearReferencesTo }
+{ @routine $5C0820 TMissile_ClearReferencesTo }
 procedure TMissile.ClearReferencesTo(Obj: TObject);
 begin
   if OwnerShip = Obj then OwnerShip := nil;
   if Target = Obj then Target := nil;
   if PreviousTarget = Obj then PreviousTarget := nil;
 end;
-{ @end $5D0178 }
+{ @end $5C0820 }
 
-{ @routine $5D0198 TMissile_GetShotVisual }
+{ @routine $5C0840 TMissile_GetShotVisual }
 function TMissile.GetShotVisual: Integer;
 begin
   if (SpecialModuleIndex = 0) or (MicroModuleTemplates[SpecialModuleIndex - 1].ShotVisual = -1) then
     Result := GetWeaponInfo.DefaultPalette
   else Result := MicroModuleTemplates[SpecialModuleIndex - 1].ShotVisual;
 end;
-{ @end $5D0198 }
+{ @end $5C0840 }
 
-{ @routine $5D01D4 TMissile_GetGraphSuffix }
+{ @routine $5C087C TMissile_GetGraphSuffix }
 function TMissile.GetGraphSuffix: WideString;
 begin
   Result := '';
   if SpecialModuleIndex <> 0 then Result := MicroModuleTemplates[SpecialModuleIndex - 1].MissileGraph;
   if Result = '' then Result := IntToStr(Ord(ItemType) - Ord(item_industrial_laser) + 1);
 end;
-{ @end $5D01D4 }
+{ @end $5C087C }
 
-{ @routine $5D025C TCustomMissile_GetGraphSuffix }
+{ @routine $5C0904 TCustomMissile_GetGraphSuffix }
 function TCustomMissile.GetGraphSuffix: WideString;
 begin
   Result := '';
   if SpecialModuleIndex <> 0 then Result := MicroModuleTemplates[SpecialModuleIndex - 1].MissileGraph;
   if Result = '' then Result := WeaponInfo.ConfigName;
 end;
-{ @end $5D025C }
+{ @end $5C0904 }
 
-{ @routine $5D02A4 TMissile_GetWeaponInfo }
+{ @routine $5C094C TMissile_GetWeaponInfo }
 function TMissile.GetWeaponInfo: PWeaponInfo;
 begin
   Result := @WeaponInfos[ItemType];
 end;
-{ @end $5D02A4 }
+{ @end $5C094C }
 
-{ @routine $5D02C0 TCustomMissile_GetWeaponInfo }
+{ @routine $5C0968 TCustomMissile_GetWeaponInfo }
 function TCustomMissile.GetWeaponInfo: PWeaponInfo;
 begin
   Result := WeaponInfo;
 end;
-{ @end $5D02C0 }
+{ @end $5C0968 }
 
 end.

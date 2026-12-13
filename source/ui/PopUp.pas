@@ -15,20 +15,21 @@ type
     TextQueue: TList; // @offset $134  Entries point to WideString cells.
     ImageQueue: TList; // @offset $138  Parallel WideString cells for image paths.
 
-    constructor Create; // @addr $4BF1E0
-    destructor Destroy; override; // @addr $4BF250 @note "Frees queued cells without finalizing their strings; does not call inherited Destroy."
-    function CreatePopup(Text, ImagePath: WideString): TObjectGI; // @addr $4BF300
-    procedure QueueNotification(Text, ImagePath: WideString); // @addr $4BF8F8 Enqueues parallel managed-string cells under QueueLock.
-    procedure AdvancePopups(Tick: Cardinal); // @addr $4BF514 @note "Drains queued notifications, advances their vertical animation, and retires off-screen controls."
+    constructor Create; // @addr $4AF870
+    destructor Destroy; override; // @addr $4AF8E0 @note "Frees queued cells without finalizing their strings; does not call inherited Destroy."
+    function CreatePopup(Text: WideString; ImagePath: WideString): TObjectGI; // @addr $4AF990
+    procedure AdvancePopups(Tick: Cardinal); // @addr $4AFBA4 @note "Drains queued notifications, advances their vertical animation, and retires off-screen controls."
+    procedure QueueNotification(Text: WideString; ImagePath: WideString); // @addr $4AFF88 Enqueues parallel managed-string cells under QueueLock.
   end;
 
 var
-  PopupController: TfPopUpController = nil; // @addr $80B70C
+  PopupController: TfPopUpController = nil; // @addr $80B6DC
+
 implementation
 
 uses GI_Panel, GI_Image, GI_Label, GI_Main, GR_Main, GlobalsV, Math, Types;
 
-{ @routine $4BF1E0 TfPopUpController_Create }
+{ @routine $4AF870 TfPopUpController_Create }
 constructor TfPopUpController.Create;
 begin
   inherited Create(nil);
@@ -36,9 +37,9 @@ begin
   TextQueue := TList.Create;
   ImageQueue := TList.Create;
 end;
-{ @end $4BF1E0 }
+{ @end $4AF870 }
 
-{ @routine $4BF250 TfPopUpController_Destroy }
+{ @routine $4AF8E0 TfPopUpController_Destroy }
 destructor TfPopUpController.Destroy;
 begin
   QueueLock.Enter;
@@ -58,9 +59,9 @@ begin
   QueueLock.Leave;
   QueueLock.Free;
 end;
-{ @end $4BF250 }
+{ @end $4AF8E0 }
 
-{ @routine $4BF300 TfPopUpController_CreatePopup }
+{ @routine $4AF990 TfPopUpController_CreatePopup }
 function TfPopUpController.CreatePopup(Text, ImagePath: WideString): TObjectGI;
 var LabelControl: TLabelGI; Icon, Background: TImageGI; Panel: TPanelGI;
 begin
@@ -88,9 +89,9 @@ begin
   LabelControl.IsActive := True;
   Result := Panel;
 end;
-{ @end $4BF300 }
+{ @end $4AF990 }
 
-{ @routine $4BF514 TfPopUpController_AdvancePopups }
+{ @routine $4AFBA4 TfPopUpController_AdvancePopups }
 procedure TfPopUpController.AdvancePopups(Tick: Cardinal);
 var Popup, Previous: TObjectGI; Movement, BottomOffset: Integer; Text, ImagePath: WideString;
 begin
@@ -171,9 +172,9 @@ begin
     if FirstChild = nil then IsActive := False;
   end;
 end;
-{ @end $4BF514 }
+{ @end $4AFBA4 }
 
-{ @routine $4BF8F8 TfPopUpController_QueueNotification }
+{ @routine $4AFF88 TfPopUpController_QueueNotification }
 procedure TfPopUpController.QueueNotification(Text, ImagePath: WideString);
 var Cell: PWideString;
 begin
@@ -186,6 +187,6 @@ begin
   ImageQueue.Add(Cell);
   QueueLock.Leave;
 end;
-{ @end $4BF8F8 }
+{ @end $4AFF88 }
 
 end.

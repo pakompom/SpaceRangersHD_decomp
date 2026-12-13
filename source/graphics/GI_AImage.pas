@@ -5,7 +5,7 @@ interface
 uses Classes, EC_BlockPar, GI_Main, GI_MessageLoop, Types;
 
 type
-  TAImageGI = class(TObjectGI) // @size 0x12C @methodorder source
+  TAImageGI = class(TObjectGI) // @size 0x12C
   public
     FrameTimer: TCallbackTimerIdGI; // @offset 0x120
     ImageKindX: TImageKindXGI; // @offset 0x124
@@ -13,47 +13,47 @@ type
     HalfAlphaValue: Boolean; // @offset 0x126
     CurrentFrame: TObjectGI; // @offset 0x128
 
-    constructor Create(Owner: TObjectGI); // @addr 0x00495C1C
-    destructor Destroy; override; // @addr 0x00495C58
-    procedure Clear; override; // @addr 0x00495C80 @note "Does not call inherited Clear."
-    function GetContentSize: TPoint; // @addr 0x00495CB0 @note "Returns the componentwise maximum size over child frames."
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x00495D34
+    constructor Create(Owner: TObjectGI); // @addr 0x004862AC
+    destructor Destroy; override; // @addr 0x004862E8
+    procedure Clear; override; // @addr 0x00486310 @note "Does not call inherited Clear."
+    function GetContentSize: TPoint; // @addr 0x00486340 @note "Returns the componentwise maximum size over child frames."
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x004863C4
     property KindX: TImageKindXGI read ImageKindX write SetImageKindX;
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x00495D6C
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x004863FC
     property KindY: TImageKindYGI read ImageKindY write SetImageKindY;
-    procedure SetHalfAlpha(Value: Boolean); // @addr 0x00495DA4
+    procedure SetHalfAlpha(Value: Boolean); // @addr 0x00486434
     property HalfAlpha: Boolean read HalfAlphaValue write SetHalfAlpha;
-    procedure SetSize(Size: TPoint); override; // @addr 0x00495DDC
-    procedure AdvanceFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00495E18
-    function HitTest(Point: TPoint): Boolean; // @addr 0x00495ECC @note "Uses rectangular child bounds, regardless of transparent pixels."
-    procedure OnActivate; override; // @addr 0x00495EF4
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00495F0C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00495F38
-    procedure LoadAnimationProperties(Block: TBlockParEC); // @addr 0x00495F54 @note "Numeric parameter names supply frame delays; values select child images."
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00496160
+    procedure SetSize(Size: TPoint); override; // @addr 0x0048646C
+    procedure AdvanceFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004864A8
+    function HitTest(Point: TPoint): Boolean; // @addr 0x0048655C @note "Uses rectangular child bounds, regardless of transparent pixels."
+    procedure OnActivate; override; // @addr 0x00486584
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0048659C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004865C8
+    procedure LoadAnimationProperties(Block: TBlockParEC); // @addr 0x004865E4 @note "Numeric parameter names supply frame delays; values select child images."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x004867F0
   end;
 
 implementation
 
-uses GI_Image, EC_Str, SysUtils, GlobalsV;
+uses GR_Main, GI_Image, EC_Str, SysUtils, GlobalsV;
 
 
-{ @routine $495C1C TAImageGI_Create }
+{ @routine $4862AC TAImageGI_Create }
 constructor TAImageGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
   HalfAlphaValue := False;
 end;
-{ @end $495C1C }
+{ @end $4862AC }
 
-{ @routine $495C58 TAImageGI_Destroy }
+{ @routine $4862E8 TAImageGI_Destroy }
 destructor TAImageGI.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $495C58 }
+{ @end $4862E8 }
 
-{ @routine $495C80 TAImageGI_Clear }
+{ @routine $486310 TAImageGI_Clear }
 procedure TAImageGI.Clear;
 begin
   HalfAlphaValue := False;
@@ -64,9 +64,9 @@ begin
   end;
   CurrentFrame := nil;
 end;
-{ @end $495C80 }
+{ @end $486310 }
 
-{ @routine $495CB0 TAImageGI_GetContentSize }
+{ @routine $486340 TAImageGI_GetContentSize }
 function TAImageGI.GetContentSize: TPoint;
 var Frame: TImageGI; Size: TPoint;
 begin
@@ -85,44 +85,44 @@ begin
     Frame := Frame.NextSibling as TImageGI;
   end;
 end;
-{ @end $495CB0 }
+{ @end $486340 }
 
-{ @routine $495D34 TAImageGI_SetImageKindX }
+{ @routine $4863C4 TAImageGI_SetImageKindX }
 procedure TAImageGI.SetImageKindX(Value: TImageKindXGI);
 begin
   if ImageKindX = Value then Exit;
   ImageKindX := Value;
   if CurrentFrame <> nil then (CurrentFrame as TImageGI).SetImageKindX(Value);
 end;
-{ @end $495D34 }
+{ @end $4863C4 }
 
-{ @routine $495D6C TAImageGI_SetImageKindY }
+{ @routine $4863FC TAImageGI_SetImageKindY }
 procedure TAImageGI.SetImageKindY(Value: TImageKindYGI);
 begin
   if ImageKindY = Value then Exit;
   ImageKindY := Value;
   if CurrentFrame <> nil then (CurrentFrame as TImageGI).SetImageKindY(Value);
 end;
-{ @end $495D6C }
+{ @end $4863FC }
 
-{ @routine $495DA4 TAImageGI_SetHalfAlpha }
+{ @routine $486434 TAImageGI_SetHalfAlpha }
 procedure TAImageGI.SetHalfAlpha(Value: Boolean);
 begin
   if HalfAlphaValue = Value then Exit;
   HalfAlphaValue := Value;
   if CurrentFrame <> nil then (CurrentFrame as TImageGI).SetHalfAlpha(Value);
 end;
-{ @end $495DA4 }
+{ @end $486434 }
 
-{ @routine $495DDC TAImageGI_SetSize }
+{ @routine $48646C TAImageGI_SetSize }
 procedure TAImageGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
   if CurrentFrame <> nil then (CurrentFrame as TImageGI).SetSize(Size);
 end;
-{ @end $495DDC }
+{ @end $48646C }
 
-{ @routine $495E18 TAImageGI_AdvanceFrame }
+{ @routine $4864A8 TAImageGI_AdvanceFrame }
 procedure TAImageGI.AdvanceFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Previous: TObjectGI; Next: TImageGI;
 begin
@@ -140,41 +140,41 @@ begin
   Next.SetHalfAlpha(HalfAlphaValue);
   CurrentFrame := Next;
 end;
-{ @end $495E18 }
+{ @end $4864A8 }
 
-{ @routine $495ECC TAImageGI_HitTest }
+{ @routine $48655C TAImageGI_HitTest }
 function TAImageGI.HitTest(Point: TPoint): Boolean;
 begin
   if CurrentFrame = nil then Result := False
   else Result := CurrentFrame.ContainsPoint(Point);
 end;
-{ @end $495ECC }
+{ @end $48655C }
 
-{ @routine $495EF4 TAImageGI_OnActivate }
+{ @routine $486584 TAImageGI_OnActivate }
 procedure TAImageGI.OnActivate;
 begin
   inherited OnActivate;
   AdvanceFrame(0, Integer(FirstChild));
 end;
-{ @end $495EF4 }
+{ @end $486584 }
 
-{ @routine $495F0C TAImageGI_LoadFromConfigPath }
+{ @routine $48659C TAImageGI_LoadFromConfigPath }
 procedure TAImageGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadAnimationProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $495F0C }
+{ @end $48659C }
 
-{ @routine $495F38 TAImageGI_LoadFromBlock }
+{ @routine $4865C8 TAImageGI_LoadFromBlock }
 procedure TAImageGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadAnimationProperties(Block);
 end;
-{ @end $495F38 }
+{ @end $4865C8 }
 
-{ @routine $495F54 TAImageGI_LoadAnimationProperties }
+{ @routine $4865E4 TAImageGI_LoadAnimationProperties }
 procedure TAImageGI.LoadAnimationProperties(Block: TBlockParEC);
 var Count, Index: Integer; HaveFrame: Boolean; Frame, First: TImageGI;
 begin
@@ -208,9 +208,9 @@ begin
   end;
   if Block.CountParams('HalfAlpha') > 0 then HalfAlpha := ParseEnabledNameGI(Block.GetParam('HalfAlpha'));
 end;
-{ @end $495F54 }
+{ @end $4865E4 }
 
-{ @routine $496160 TAImageGI_QueueImageLoad }
+{ @routine $4867F0 TAImageGI_QueueImageLoad }
 procedure TAImageGI.QueueImageLoad(PendingLoads: TList);
 var Frame: TImageGI;
 begin
@@ -221,6 +221,6 @@ begin
     Frame := Frame.NextSibling as TImageGI;
   end;
 end;
-{ @end $496160 }
+{ @end $4867F0 }
 
 end.

@@ -30,34 +30,32 @@ type
     ReferencedAsConflict: Boolean; // @offset $45
     ReferencedAsDependency: Boolean; // @offset $46
     Selected: Boolean; // @offset $47
-    constructor Create; // @addr $5271B4
-    destructor Destroy; override; // @addr $527290
-    function GetDisplayName: WideString; // @addr $5272E8
-    function GetConflict(Index, VariantIndex: Integer): TModInfo; // @addr $527334
-    function GetDependency(Index, VariantIndex: Integer): TModInfo; // @addr $527400
+    constructor Create; // @addr $517844
+    destructor Destroy; override; // @addr $517920
+    function GetDisplayName: WideString; // @addr $517978
+    function GetConflict(Index: Integer; VariantIndex: Integer): TModInfo; // @addr $5179C4
+    function GetDependency(Index: Integer; VariantIndex: Integer): TModInfo; // @addr $517A90
   end;
 
-function FindOrInsertModFolder(Folder: WideString): Integer; // @addr $5274CC
-function LoadModInfo(Folder: WideString; Info: TModInfo): Boolean; // @addr $527A08
-procedure ScanModFolders(Folder, Prefix: WideString); // @addr $5286B4
-procedure InitializeModInfos; // @addr $5288CC
-
 var
-  ModInfos: TList = nil; // @addr $80E96C @note "Owns the TModInfo objects."
-  SelectedModInfos: TList = nil; // @addr $80E970 @note "Non-owning references into ModInfos."
-  ModIdCounts: TBlockParEC = nil; // @addr $80E974
-  ModConflictIndex: TBlockParEC = nil; // @addr $80E978 @note "Maps declared conflict IDs to matching mod indices."
-  ModDependencyIndex: TBlockParEC = nil; // @addr $80E97C @note "Maps required mod IDs to matching mod indices."
-  ModInfosInitialized: Boolean = False; // @addr $80E980
-
-procedure ClearModInfoState; // @addr $529188 @note "Frees mod objects and clears the existing containers, retaining their allocation for reload."
+  ModInfos: TList = nil; // @addr $80E93C @note "Owns the TModInfo objects."
+  SelectedModInfos: TList = nil; // @addr $80E940 @note "Non-owning references into ModInfos."
+  ModIdCounts: TBlockParEC = nil; // @addr $80E944
+  ModConflictIndex: TBlockParEC = nil; // @addr $80E948 @note "Maps declared conflict IDs to matching mod indices."
+  ModDependencyIndex: TBlockParEC = nil; // @addr $80E94C @note "Maps required mod IDs to matching mod indices."
+  ModInfosInitialized: Boolean = False; // @addr $80E950
+function FindOrInsertModFolder(Folder: WideString): Integer; // @addr $517B5C
+function LoadModInfo(Folder: WideString; Info: TModInfo): Boolean; // @addr $518098
+procedure ScanModFolders(Folder: WideString; Prefix: WideString); // @addr $518D44
+procedure InitializeModInfos; // @addr $518F5C
+procedure ClearModInfoState; // @addr $519818 @note "Frees mod objects and clears the existing containers, retaining their allocation for reload."
 
 implementation
 
 uses Windows, SysUtils, EC_Str, EC_Expression, GR_Main;
 
 
-{ @routine $5271B4 TModInfo_Create }
+{ @routine $517844 TModInfo_Create }
 constructor TModInfo.Create;
 begin
   inherited Create;
@@ -84,26 +82,26 @@ begin
   ReferencedAsDependency := False;
   Selected := False;
 end;
-{ @end $5271B4 }
+{ @end $517844 }
 
-{ @routine $527290 TModInfo_Destroy }
+{ @routine $517920 TModInfo_Destroy }
 destructor TModInfo.Destroy;
 begin
   SetLength(Dependencies, 0);
   SetLength(Conflicts, 0);
   inherited Destroy;
 end;
-{ @end $527290 }
+{ @end $517920 }
 
-{ @routine $5272E8 TModInfo_GetDisplayName }
+{ @routine $517978 TModInfo_GetDisplayName }
 function TModInfo.GetDisplayName: WideString;
 begin
   if Name <> '' then Result := Name
   else Result := '[' + Folder + ']';
 end;
-{ @end $5272E8 }
+{ @end $517978 }
 
-{ @routine $527334 TModInfo_GetConflict }
+{ @routine $5179C4 TModInfo_GetConflict }
 function TModInfo.GetConflict(Index, VariantIndex: Integer): TModInfo;
 var
   Info: TModInfo;
@@ -124,9 +122,9 @@ begin
   if (VariantIndex < 0) or (VariantIndex >= Count) then Exit;
   Result := ModInfos[ExtractDigitsToIntW(ExtractDelimitedPartW(Indices, VariantIndex, ','))];
 end;
-{ @end $527334 }
+{ @end $5179C4 }
 
-{ @routine $527400 TModInfo_GetDependency }
+{ @routine $517A90 TModInfo_GetDependency }
 function TModInfo.GetDependency(Index, VariantIndex: Integer): TModInfo;
 var
   Info: TModInfo;
@@ -147,9 +145,9 @@ begin
   if (VariantIndex < 0) or (VariantIndex >= Count) then Exit;
   Result := ModInfos[ExtractDigitsToIntW(ExtractDelimitedPartW(Indices, VariantIndex, ','))];
 end;
-{ @end $527400 }
+{ @end $517A90 }
 
-{ @routine $5274CC FindOrInsertModFolder }
+{ @routine $517B5C FindOrInsertModFolder }
 function FindOrInsertModFolder(Folder: WideString): Integer;
 var
   Left, Right, Middle, Comparison: Integer;
@@ -208,9 +206,9 @@ begin
     if Comparison < 0 then Right := Middle else Left := Middle;
   end;
 end;
-{ @end $5274CC }
+{ @end $517B5C }
 
-{ @routine $527A08 LoadModInfo }
+{ @routine $518098 LoadModInfo }
 function LoadModInfo(Folder: WideString; Info: TModInfo): Boolean;
 var
   SavedDir: AnsiString;
@@ -219,8 +217,8 @@ var
   Language, Languages: WideString;
   I, Count: Integer;
 
-  // @nested $527654 HasOtherLanguageResources
-  function HasOtherLanguageResources: Boolean; // @addr $527654 @calls "0x00527B24,0x00527B6C,0x005281B4,0x005282DE"
+  // @nested $517CE4 HasOtherLanguageResources
+  function HasOtherLanguageResources: Boolean; // @addr $517CE4 @calls "0x005181B4,0x005181FC,0x00518844,0x0051896E"
   var
     FileName: WideString;
     Handle: THandle;
@@ -393,9 +391,9 @@ begin
     if Block <> nil then Block.Free;
   end;
 end;
-{ @end $527A08 }
+{ @end $518098 }
 
-{ @routine $5286B4 ScanModFolders }
+{ @routine $518D44 ScanModFolders }
 procedure ScanModFolders(Folder, Prefix: WideString);
 var
   FileName: WideString;
@@ -440,9 +438,9 @@ begin
   end;
   Info.Free;
 end;
-{ @end $5286B4 }
+{ @end $518D44 }
 
-{ @routine $5288CC InitializeModInfos }
+{ @routine $518F5C InitializeModInfos }
 procedure InitializeModInfos;
 var
   SavedDir: AnsiString;
@@ -600,9 +598,9 @@ begin
   end;
   ModInfosInitialized := True;
 end;
-{ @end $5288CC }
+{ @end $518F5C }
 
-{ @routine $529188 ClearModInfoState }
+{ @routine $519818 ClearModInfoState }
 procedure ClearModInfoState;
 var Index: Integer;
 begin
@@ -617,6 +615,6 @@ begin
   if ModConflictIndex <> nil then ModConflictIndex.Clear;
   if ModDependencyIndex <> nil then ModDependencyIndex.Clear;
 end;
-{ @end $529188 }
+{ @end $519818 }
 
 end.

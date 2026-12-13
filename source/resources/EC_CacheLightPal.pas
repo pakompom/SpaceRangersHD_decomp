@@ -10,31 +10,29 @@ type
 
   TCLightPalControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0048B4D4
-    function CreateData: TCacheDataEC; override; // @addr 0x0048B540
-    function AcquireData: TCacheDataEC; override; // @addr 0x0048B570
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0047BB64
+    function CreateData: TCacheDataEC; override; // @addr 0x0047BBD0
+    function AcquireData: TCacheDataEC; override; // @addr 0x0047BC00
   end;
 
   TCLightPalEC = class(TCacheDataEC) // @size 0x24
   public
     PaletteData: PWord; // @offset 0x20
-
-    constructor Create; // @addr 0x0048B72C
-    destructor Destroy; override; // @addr 0x0048B768
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0048B7A0
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0047BE30
+    constructor Create; // @addr 0x0047BDBC
+    destructor Destroy; override; // @addr 0x0047BDF8
   end;
 
-function AcquireOrCreateLightPalette(Control: TCacheControlEC): TCLightPalEC; // @addr 0x0048B550
-
-procedure GetLightPaletteMaskInfo(Mask: Cardinal; Shift, BitCount, LevelCount: PCardinal); // @addr $48B578
-function BuildLightPalette(Palette: PCardinal; ColorCount: Integer; RedMask, GreenMask, BlueMask: Cardinal): PWord; // @addr $48B5B8 @note "Returns 64 packed 16-bit brightness levels per source color."
-procedure FreeLightPalette(Palette: PWord); // @addr $48B720
+function AcquireOrCreateLightPalette(Control: TCacheControlEC): TCLightPalEC; // @addr 0x0047BBE0
+procedure GetLightPaletteMaskInfo(Mask: Cardinal; Shift: PCardinal; BitCount: PCardinal; LevelCount: PCardinal); // @addr $47BC08
+function BuildLightPalette(Palette: PCardinal; ColorCount: Integer; RedMask: Cardinal; GreenMask: Cardinal; BlueMask: Cardinal): PWord; // @addr $47BC48 @note "Returns 64 packed 16-bit brightness levels per source color."
+procedure FreeLightPalette(Palette: PWord); // @addr $47BDB0
 
 implementation
 
 uses GR_Main, GR_GraphBufPal, EC_Mem, SysUtils;
 
-{ @routine $48B4D4 TCLightPalControlEC_QueueLoadIfMissing }
+{ @routine $47BB64 TCLightPalControlEC_QueueLoadIfMissing }
 procedure TCLightPalControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var Control: TCLightPalControlEC;
 begin
@@ -47,30 +45,30 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $48B4D4 }
+{ @end $47BB64 }
 
-{ @routine $48B540 TCLightPalControlEC_CreateData }
+{ @routine $47BBD0 TCLightPalControlEC_CreateData }
 function TCLightPalControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCLightPalEC.Create;
 end;
-{ @end $48B540 }
+{ @end $47BBD0 }
 
-{ @routine $48B550 AcquireOrCreateLightPalette }
+{ @routine $47BBE0 AcquireOrCreateLightPalette }
 function AcquireOrCreateLightPalette(Control: TCacheControlEC): TCLightPalEC;
 begin
   Result := Control.AcquireDataFromConfig(TCLightPalEC) as TCLightPalEC;
 end;
-{ @end $48B550 }
+{ @end $47BBE0 }
 
-{ @routine $48B570 TCLightPalControlEC_AcquireData }
+{ @routine $47BC00 TCLightPalControlEC_AcquireData }
 function TCLightPalControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireOrCreateLightPalette(Self);
 end;
-{ @end $48B570 }
+{ @end $47BC00 }
 
-{ @routine $48B578 GetLightPaletteMaskInfo }
+{ @routine $47BC08 GetLightPaletteMaskInfo }
 procedure GetLightPaletteMaskInfo(Mask: Cardinal; Shift, BitCount, LevelCount: PCardinal);
 begin
   Shift^ := 0; BitCount^ := 0; LevelCount^ := 0;
@@ -85,9 +83,9 @@ begin
   end;
   LevelCount^ := 1 shl BitCount^;
 end;
-{ @end $48B578 }
+{ @end $47BC08 }
 
-{ @routine $48B5B8 BuildLightPalette }
+{ @routine $47BC48 BuildLightPalette }
 function BuildLightPalette(Palette: PCardinal; ColorCount: Integer; RedMask, GreenMask, BlueMask: Cardinal): PWord;
 const
   BrightnessBits = 6;
@@ -121,24 +119,24 @@ begin
   end;
   Result := First;
 end;
-{ @end $48B5B8 }
+{ @end $47BC48 }
 
-{ @routine $48B720 FreeLightPalette }
+{ @routine $47BDB0 FreeLightPalette }
 procedure FreeLightPalette(Palette: PWord);
 begin
   if Palette <> nil then FreeEC(Palette);
 end;
-{ @end $48B720 }
+{ @end $47BDB0 }
 
-{ @routine $48B72C TCLightPalEC_Create }
+{ @routine $47BDBC TCLightPalEC_Create }
 constructor TCLightPalEC.Create;
 begin
   inherited Create;
   PaletteData := nil;
 end;
-{ @end $48B72C }
+{ @end $47BDBC }
 
-{ @routine $48B768 TCLightPalEC_Destroy }
+{ @routine $47BDF8 TCLightPalEC_Destroy }
 destructor TCLightPalEC.Destroy;
 begin
   if PaletteData <> nil then
@@ -148,9 +146,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $48B768 }
+{ @end $47BDF8 }
 
-{ @routine $48B7A0 TCLightPalEC_LoadFromConfigBuffer }
+{ @routine $47BE30 TCLightPalEC_LoadFromConfigBuffer }
 procedure TCLightPalEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 var Bitmap: TGraphBufPalGR;
 begin
@@ -167,6 +165,6 @@ begin
     if Bitmap <> nil then Bitmap.Free;
   end;
 end;
-{ @end $48B7A0 }
+{ @end $47BE30 }
 
 end.

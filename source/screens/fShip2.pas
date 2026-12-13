@@ -2,11 +2,10 @@ unit fShip2;
 
 interface
 
-uses EC_CacheFont, aGalaxy, Classes, EC_BlockPar, GI_GAI, GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GI_MessageLoop, GI_Panel, GI_Window, GI_Zone, GR_Sound, Types, aItem, aNormalShip, aPlayer, aShip, fPanelMain;
+uses aConst, aGalaxyStruct, EC_CacheFont, aGalaxy, Classes, EC_BlockPar, GI_GAI, GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GI_MessageLoop, GI_Panel, GI_Window, GI_Zone, GR_Sound, Types, aItem, aNormalShip, aPlayer, aShip, fPanelMain;
 
 type
-  TArtefactSlotZones = array of TZoneGI;
-
+  {$Z4}
   TPlayerHoldKind = (hold_empty=0, hold_goods=1, hold_equipment=2, hold_artefact=3); // @size 0x4
   TCargoSort = (cargo_sort_type=0, cargo_sort_size=1, cargo_sort_value=2); // @size 0x4
 
@@ -46,8 +45,8 @@ type
     SkillProgressImages: array[0..5] of TImageGI; // @offset $1AC
     SkillGainImages: array[0..5] of TImageGI; // @offset $1C4
     HoldSlotZones: array[0..5] of TZoneGI; // @offset 0x1DC
-    EquipmentSlotZones: array[0..7,0..4] of TZoneGI; // @offset $1F4 Five slots per equipment category.
-    EquipmentSlotAnimations: array[0..7,0..4] of TgaiGI; // @offset $294 Five slots per equipment category.
+    EquipmentSlotZones: array[0..7] of array[0..4] of TZoneGI; // @offset $1F4 Five slots per equipment category.
+    EquipmentSlotAnimations: array[0..7] of array[0..4] of TgaiGI; // @offset $294 Five slots per equipment category.
     ArtefactSlotZones: array of TZoneGI; // @offset $334 Dynamically sized to the ship's artefact slot count.
     BackgroundBuffer: TGraphBufGI; // @offset 0x338
     ExitButton: TGraphButtonGI; // @offset $33C
@@ -94,6 +93,7 @@ type
     UseRightRestLeft: Integer; // @offset $3F0
     UsePanelSlideTimer: TCallbackTimerIdGI; // @offset $3F4
     UsePanelSlideOffset: Integer; // @offset $3F8
+    Gap3FC: array[0..7] of Byte; { @offset 1020 }
     SpecialSlot1Timer: TCallbackTimerIdGI; // @offset $404
     SpecialSlot2Timer: TCallbackTimerIdGI; // @offset $408
     SpecialSlot3Timer: TCallbackTimerIdGI; // @offset $40C
@@ -117,185 +117,186 @@ type
     RemoteHoldMode: Boolean; // @offset $4A4 ToggleRemoteHoldClicked switches between equipment/local cargo and the remote-hold panels.
     RemoteHoldImages: array[0..54] of TImageGI; // @offset $4A8
     RemoteHoldFirstOrder: Integer; // @offset $584
-
-    function CanUseLocalStorage: Boolean; // @addr $6A7008 Native Self/result stack ordering establishes this as a method.
-    function GetLocalStorageOwner: TObject; // @addr $6A7054 Borrows the current planet or docked ship.
-    function SlotToTip(SlotName: WideString): TItemType; // @addr 0x006A91E4 @note "Matches the second underscore-delimited component against eight equipment slot names; raises on no match."
-    constructor Create; // @addr 0x006A30D0
-    destructor Destroy; override; // @addr 0x006A3160
-    procedure ProcessWindowMessage(Message, WParam: Cardinal; LParam: Integer); override; // @addr 0x006BFE14
-    procedure OnOpen; override; // @addr 0x006A4B20
-    procedure OnClose; override; // @addr 0x006A6C24
-    procedure ProcessCallbackTimers; override; // @addr 0x006BFDE8
-    procedure SelectMusic; override; // @addr 0x006BFE64
-    procedure AdvanceScriptVideo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6B6D14
-    function StopScriptVideo: Boolean; // @addr $6B6DC4 Returns whether a video timer was active.
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x006B2548
-    procedure InitializeLayout; override; // @addr 0x006A3190
-    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x006AD7B8
-    function GetActionParentLoop: TMessageLoopGI; override; // @addr 0x006C1E20
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x006C1E24
-    procedure LayoutItemInfo(Window: TWindowGI; Title, Text: TLabelGI; KeepMinimumHeight, WordWrap: Boolean; MinimumWidth: Integer); // @addr $6B9D3C
-    procedure LayoutObjectInfo(Window: TWindowGI; Title: TLabelGI; Left1, Right1, Left2, Right2, Left3, Right3, Left4, Right4, Left5, Right5, Left6, Right6, Left7, Right7, Left8, Right8: TLabelGI; Emblem: TObjectGI; KeepMinimumHeight: Boolean; MinimumWidth: Integer); // @addr $6BA13C Two-column planet/ship statistics, shared with live and recorded star-map panels.
-    procedure CloseClicked(Sender: TObjectGI); // @addr $6A7BC8 Checks integrity outside inspection mode, restores the return screen, closes and raises BreakUiMessage.
-    procedure EnterBridgeClicked(Sender: TObjectGI); // @addr $6C1DDC
-    procedure HoldLeftReleased(Sender: TObjectGI); // @addr $6B1674
-    procedure HoldLeftPressed(Sender: TObjectGI); // @addr $6B1628
-    procedure HoldRightReleased(Sender: TObjectGI); // @addr $6B16E0
-    procedure HoldRightPressed(Sender: TObjectGI); // @addr $6B1694
-    function ConfigureChameleon: Boolean; // @addr $6B145C
-    procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $6B1EB4
-    procedure MainKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $6B24E4
-    procedure MainLeftButtonUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6B27B0
-    procedure MainRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6B3058
-    procedure GateMouseEnter(Sender: TObjectGI); // @addr $6BC7C0
-    procedure GateMouseLeave(Sender: TObjectGI); // @addr $6BC808
-    procedure GateMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6BC9D8
-    procedure UseMouseEnter(Sender: TObjectGI); // @addr $6BCA00
-    procedure UseMouseLeave(Sender: TObjectGI); // @addr $6BCA18
-    procedure DropSelectedInArcade; // @addr $6B4FF0 Transfers the selected cargo to arcade space, or destroys it in arcade view mode.
-    procedure UseMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6B6E74
-    procedure StorageUpClicked(Sender: TObjectGI); // @addr $6BD400
-    procedure StorageDownClicked(Sender: TObjectGI); // @addr $6BD380
-    procedure ToggleRemoteHoldClicked(Sender: TObjectGI); // @addr $6C0240
-    procedure RemoteHoldItemMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6AED70
-    procedure SortRemoteHoldClicked(Sender: TObjectGI); // @addr $6C05A4
-    procedure RemoteHoldUpPressed(Sender: TObjectGI); // @addr $6C03C0
-    procedure RemoteHoldUpReleased(Sender: TObjectGI); // @addr $6C041C
-    procedure RemoteHoldDownPressed(Sender: TObjectGI); // @addr $6C043C
-    procedure RemoteHoldDownReleased(Sender: TObjectGI); // @addr $6C04A0
-    procedure StorageToShipClicked(Sender: TObjectGI); // @addr $6C0688
-    procedure SellStorageClicked(Sender: TObjectGI); // @addr $6C0738
-    procedure ShipToStorageClicked(Sender: TObjectGI); // @addr $6C096C
-    procedure SortStorageByTypeClicked(Sender: TObjectGI); // @addr $6C0A18
-    procedure SortStorageBySizeClicked(Sender: TObjectGI); // @addr $6C0A30
-    procedure SortStorageByPriceClicked(Sender: TObjectGI); // @addr $6C0A48
-    procedure LoadHoldRocketsClicked(Sender: TObjectGI); // @addr $6C0A60
-    procedure SellHoldClicked(Sender: TObjectGI); // @addr $6C0A7C
-    procedure LoadEquippedRocketsClicked(Sender: TObjectGI); // @addr $6C0D60
-    procedure EquipmentConfigurationClicked(Sender: TObjectGI); // @addr $6B1E98
-    procedure RefreshShipView; // @addr $6A97F4
-    procedure ReturnSelectedHoldEntry; // @addr $6B178C
-    procedure ScrollHoldTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6B1700
-    procedure ScrollRemoteHoldTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6C04C0
-    function GetRemoteHoldScrollLimit: Integer; // @addr $6C0544
-    procedure SlideStorageTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6BD480
-    procedure OpenGate; // @addr $6BC810
-    procedure CloseGate; // @addr $6BC884
-    procedure OpenUsePanel; // @addr $6BCA20
-    procedure CloseUsePanel; // @addr $6BCA90
-    procedure SlideGateTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6BC8C4
-    procedure SlideUseTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6BCAD0
-    procedure SortStorage(Sort: TCargoSort); // @addr $6C0FF0
-    procedure RefreshStorageView; // @addr $6BD574
-    procedure LoadRockets(Equipped: Boolean); // @addr $6B8908
-    procedure SelectEquipmentConfiguration(Index: Integer); // @addr $6B1CF8
-    procedure ScrollStorageUp(Sender: TObjectGI); // @addr $6BD7EC
-    procedure ScrollStorageDown(Sender: TObjectGI); // @addr $6BD808
-    function IsHoldNormalShip: Boolean; // @addr $6C01C0
-    function CanUsePlayerExperience: Boolean; // @addr $6C01D4 Ruins with modernization sponsorship or a player-owned tranclucator.
-    procedure StorageItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6BD864
-    procedure RefreshRewards(Ship: TNormalShip); // @addr $6A7088
-    procedure RewardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A7558
-    procedure RewardsMouseLeave(Sender: TObjectGI); // @addr $6A76B0
-    procedure ShowRewardTooltip(Ship: TNormalShip; Award: Integer); // @addr $6A76B8
-    procedure HideRewardTooltip; // @addr $6A7AA8
-    procedure SlideRightPanelTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6A7AC0
-    procedure RewardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A7C1C
-    procedure UpdateInfoHint(First, Second: Integer); // @addr $6A91E0 Native empty three-register method; argument purposes unresolved.
-    procedure ShipNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A7D20
-    procedure RefreshEquipmentConfigurationButtons; // @addr $6B1BF0
-    procedure SlideUsePanelTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6BCC6C
-    procedure SpecialSlot1Clicked(Sender: TObjectGI); // @addr $6B55C0
-    procedure OpenSpecialSlot1; // @addr $6BCD38
-    procedure CloseSpecialSlot1; // @addr $6BCDF0
-    procedure AnimateSpecialSlot1(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6BCE74
-    procedure SpecialSlot2Clicked(Sender: TObjectGI); // @addr $6B5FE8
-    procedure OpenSpecialSlot2; // @addr $6BCF50
-    procedure CloseSpecialSlot2; // @addr $6BD008
-    procedure AnimateSpecialSlot2(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6BD08C
-    procedure SpecialSlot3Clicked(Sender: TObjectGI); // @addr $6B733C
-    procedure OpenSpecialSlot3; // @addr $6BD168
-    procedure CloseSpecialSlot3; // @addr $6BD220
-    procedure AnimateSpecialSlot3(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6BD2A4
-    function IsCompatibleSlot(ItemType, SlotType: TItemType): Boolean; // @addr $6A92A4
-    procedure RefreshActionPanels(Kind: TPlayerHoldKind; Good: Byte; Quantity, Cost: Integer; Item: TItem; Origin: Integer); // @addr $6AC90C
-    procedure RefreshEquipmentSlotControls; // @addr $6A92C0
-    procedure ShowShipPropertyInfo(Sender: TObjectGI); // @addr $6A7E6C
-    procedure TrainSkillClicked(Sender: TObjectGI); // @addr $6AD974
-    procedure RepairAllClicked(Sender: TObjectGI); // @addr $6B7EDC
-    procedure RepairAllMouseEnter(Sender: TObjectGI); // @addr $6B889C
-    procedure RepairAllMouseLeave(Sender: TObjectGI); // @addr $6B88F8
-    procedure HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6B9C98
-    procedure HideShipPropertyInfo(Sender: TObjectGI); // @addr $6A91B4
-    procedure ToggleAfterburner(Sender: TObjectGI); // @addr $6B9240
-    procedure ShowItemInfo; // @addr $6B93E4
-    procedure ShowItemInfoTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6B9C88
-    procedure RefreshMoneyWarning; // @addr $6BC4E0
-    procedure StartMoneyWarning; // @addr $6BC618
-    procedure AdvanceMoneyWarning(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6BC670
-    procedure ShowNoDropMessage(Code: Integer); // @addr $6BC6B0
-    procedure DropSelectedOutside(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6B4030
-    procedure OpenUseSidePanel; // @addr $6BCBE0
-    procedure CloseUseSidePanel; // @addr $6BCC2C
-    procedure HideSender(Sender: TObjectGI); // @addr $6BFDDC
-    procedure RefreshLoadEquippedRocketsButton; // @addr $6C118C
-    function TryDeployTranclucator(Ship: TShip): Boolean; // @addr $6B3F20
-    function CreateShipInfoImage(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $6BE388
-    procedure SellAllItems(Origin: Integer); // @addr $6C15A4 Zero sells hold contents; one sells local storage.
-    procedure TakeHoldEntry(Entry: TPlayerHoldUnit; Slot: Integer; UsesDisplayOrder: Boolean); // @addr $6B0B7C
-    procedure HullMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6B0CF8
-    procedure EquipmentSlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6ADAD4
-    procedure ArtefactSlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6AE7A4
-    procedure UseOnArtefactSlot(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6AEA48
-    procedure ShowEquipmentInfo(Item: TItem; FromStorage: Boolean); // @addr $6BA448
-    procedure ShowHoldGoodsInfo(Good: Byte); // @addr $6BB6D4
-    procedure ShowStoredGoodsInfo(Goods: TGoods); // @addr $6BBED0
-    procedure BuildAdditionalInfoPanel; // @addr 0x006BE86C
+    procedure ProcessWindowMessage(Message: Cardinal; WParam: Cardinal; LParam: Integer); override; // @addr 0x006B060C
+    procedure OnOpen; override; // @addr 0x00695318
+    procedure OnClose; override; // @addr 0x0069741C
+    procedure ProcessCallbackTimers; override; // @addr 0x006B05E0
+    procedure SelectMusic; override; // @addr 0x006B065C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x006A2D40
+    procedure InitializeLayout; override; // @addr 0x00693988
+    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x0069DFB0
+    function GetActionParentLoop: TMessageLoopGI; override; // @addr 0x006B2618
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x006B261C
+    constructor Create; // @addr 0x006938C8
+    destructor Destroy; override; // @addr 0x00693958
+    function CanUseLocalStorage: Boolean; // @addr $697800 Native Self/result stack ordering establishes this as a method.
+    function GetLocalStorageOwner: TObject; // @addr $69784C Borrows the current planet or docked ship.
+    procedure RefreshRewards(Ship: TNormalShip); // @addr $697880
+    procedure RewardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $697D50
+    procedure RewardsMouseLeave(Sender: TObjectGI); // @addr $697EA8
+    procedure ShowRewardTooltip(Ship: TNormalShip; Award: Integer); // @addr $697EB0
+    procedure HideRewardTooltip; // @addr $6982A0
+    procedure SlideRightPanelTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6982B8
+    procedure CloseClicked(Sender: TObjectGI); // @addr $6983C0 Checks integrity outside inspection mode, restores the return screen, closes and raises BreakUiMessage.
+    procedure RewardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $698414
+    procedure ShipNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $698518
+    procedure ShowShipPropertyInfo(Sender: TObjectGI); // @addr $698664
+    procedure HideShipPropertyInfo(Sender: TObjectGI); // @addr $6999AC
+    procedure UpdateInfoHint(First: Integer; Second: Integer); // @addr $6999D8 Native empty three-register method; argument purposes unresolved.
+    function SlotToTip(SlotName: WideString): TItemType; // @addr 0x006999DC @note "Matches the second underscore-delimited component against eight equipment slot names; raises on no match."
+    function IsCompatibleSlot(ItemType: TItemType; SlotType: TItemType): Boolean; // @addr $699A9C
+    procedure RefreshEquipmentSlotControls; // @addr $699AB8
+    procedure RefreshShipView; // @addr $699FEC
+    procedure RefreshActionPanels(Kind: TPlayerHoldKind; Good: Byte; Quantity: Integer; Cost: Integer; Item: TItem; Origin: Integer); // @addr $69D104
+    procedure TrainSkillClicked(Sender: TObjectGI); // @addr $69E16C
+    procedure EquipmentSlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $69E2CC
+    procedure ArtefactSlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $69EF9C
+    procedure UseOnArtefactSlot(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $69F240
+    procedure RemoteHoldItemMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $69F568
+    procedure TakeHoldEntry(Entry: TPlayerHoldUnit; Slot: Integer; UsesDisplayOrder: Boolean); // @addr $6A1374
+    procedure HullMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A14F0
+    function ConfigureChameleon: Boolean; // @addr $6A1C54
+    procedure HoldLeftPressed(Sender: TObjectGI); // @addr $6A1E20
+    procedure HoldLeftReleased(Sender: TObjectGI); // @addr $6A1E6C
+    procedure HoldRightPressed(Sender: TObjectGI); // @addr $6A1E8C
+    procedure HoldRightReleased(Sender: TObjectGI); // @addr $6A1ED8
+    procedure ScrollHoldTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6A1EF8
+    procedure ReturnSelectedHoldEntry; // @addr $6A1F84
+    procedure RefreshEquipmentConfigurationButtons; // @addr $6A23E8
+    procedure SelectEquipmentConfiguration(Index: Integer); // @addr $6A24F0
+    procedure EquipmentConfigurationClicked(Sender: TObjectGI); // @addr $6A2690
+    procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $6A26AC
+    procedure MainKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $6A2CDC
+    procedure MainLeftButtonUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A2FA8
+    procedure MainRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A3850
+    function TryDeployTranclucator(Ship: TShip): Boolean; // @addr $6A4718
+    procedure DropSelectedOutside(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A4828
+    procedure DropSelectedInArcade; // @addr $6A57E8 Transfers the selected cargo to arcade space, or destroys it in arcade view mode.
+    procedure SpecialSlot1Clicked(Sender: TObjectGI); // @addr $6A5DB8
+    procedure SpecialSlot2Clicked(Sender: TObjectGI); // @addr $6A67E0
+    procedure AdvanceScriptVideo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6A750C
+    function StopScriptVideo: Boolean; // @addr $6A75BC Returns whether a video timer was active.
+    procedure UseMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6A766C
+    procedure SpecialSlot3Clicked(Sender: TObjectGI); // @addr $6A7B34
+    procedure RepairAllClicked(Sender: TObjectGI); // @addr $6A86D4
+    procedure RepairAllMouseEnter(Sender: TObjectGI); // @addr $6A9094
+    procedure RepairAllMouseLeave(Sender: TObjectGI); // @addr $6A90F0
+    procedure LoadRockets(Equipped: Boolean); // @addr $6A9100
+    procedure ToggleAfterburner(Sender: TObjectGI); // @addr $6A9A38
+    procedure ShowItemInfo; // @addr $6A9BDC
+    procedure ShowItemInfoTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6AA480
+    procedure HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6AA490
+    procedure LayoutItemInfo(Window: TWindowGI; Title: TLabelGI; Text: TLabelGI; KeepMinimumHeight: Boolean; WordWrap: Boolean; MinimumWidth: Integer); // @addr $6AA534
+    procedure LayoutObjectInfo(Window: TWindowGI; Title: TLabelGI; Left1: TLabelGI; Right1: TLabelGI; Left2: TLabelGI; Right2: TLabelGI; Left3: TLabelGI; Right3: TLabelGI; Left4: TLabelGI; Right4: TLabelGI; Left5: TLabelGI; Right5: TLabelGI; Left6: TLabelGI; Right6: TLabelGI; Left7: TLabelGI; Right7: TLabelGI; Left8: TLabelGI; Right8: TLabelGI; Emblem: TObjectGI; KeepMinimumHeight: Boolean; MinimumWidth: Integer); // @addr $6AA934 Two-column planet/ship statistics, shared with live and recorded star-map panels.
+    procedure ShowEquipmentInfo(Item: TItem; FromStorage: Boolean); // @addr $6AAC40
+    procedure ShowHoldGoodsInfo(Good: Byte); // @addr $6ABECC
+    procedure ShowStoredGoodsInfo(Goods: TGoods); // @addr $6AC6C8
+    procedure RefreshMoneyWarning; // @addr $6ACCD8
+    procedure StartMoneyWarning; // @addr $6ACE10
+    procedure AdvanceMoneyWarning(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6ACE68
+    procedure ShowNoDropMessage(Code: Integer); // @addr $6ACEA8
+    procedure GateMouseEnter(Sender: TObjectGI); // @addr $6ACFB8
+    procedure GateMouseLeave(Sender: TObjectGI); // @addr $6AD000
+    procedure OpenGate; // @addr $6AD008
+    procedure CloseGate; // @addr $6AD07C
+    procedure SlideGateTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6AD0BC
+    procedure GateMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6AD1D0
+    procedure UseMouseEnter(Sender: TObjectGI); // @addr $6AD1F8
+    procedure UseMouseLeave(Sender: TObjectGI); // @addr $6AD210
+    procedure OpenUsePanel; // @addr $6AD218
+    procedure CloseUsePanel; // @addr $6AD288
+    procedure SlideUseTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6AD2C8
+    procedure OpenUseSidePanel; // @addr $6AD3D8
+    procedure CloseUseSidePanel; // @addr $6AD424
+    procedure SlideUsePanelTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6AD464
+    procedure OpenSpecialSlot1; // @addr $6AD530
+    procedure CloseSpecialSlot1; // @addr $6AD5E8
+    procedure AnimateSpecialSlot1(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6AD66C
+    procedure OpenSpecialSlot2; // @addr $6AD748
+    procedure CloseSpecialSlot2; // @addr $6AD800
+    procedure AnimateSpecialSlot2(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6AD884
+    procedure OpenSpecialSlot3; // @addr $6AD960
+    procedure CloseSpecialSlot3; // @addr $6ADA18
+    procedure AnimateSpecialSlot3(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6ADA9C
+    procedure StorageDownClicked(Sender: TObjectGI); // @addr $6ADB78
+    procedure StorageUpClicked(Sender: TObjectGI); // @addr $6ADBF8
+    procedure SlideStorageTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6ADC78
+    procedure RefreshStorageView; // @addr $6ADD6C
+    procedure ScrollStorageUp(Sender: TObjectGI); // @addr $6ADFE4
+    procedure ScrollStorageDown(Sender: TObjectGI); // @addr $6AE000
+    procedure StorageItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6AE05C
+    function CreateShipInfoImage(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $6AEB80
+    procedure BuildAdditionalInfoPanel; // @addr 0x006AF064
+    procedure HideSender(Sender: TObjectGI); // @addr $6B05D4
+    function IsHoldNormalShip: Boolean; // @addr $6B09B8
+    function CanUsePlayerExperience: Boolean; // @addr $6B09CC Ruins with modernization sponsorship or a player-owned tranclucator.
+    procedure ToggleRemoteHoldClicked(Sender: TObjectGI); // @addr $6B0A38
+    procedure RemoteHoldUpPressed(Sender: TObjectGI); // @addr $6B0BB8
+    procedure RemoteHoldUpReleased(Sender: TObjectGI); // @addr $6B0C14
+    procedure RemoteHoldDownPressed(Sender: TObjectGI); // @addr $6B0C34
+    procedure RemoteHoldDownReleased(Sender: TObjectGI); // @addr $6B0C98
+    procedure ScrollRemoteHoldTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $6B0CB8
+    function GetRemoteHoldScrollLimit: Integer; // @addr $6B0D3C
+    procedure SortRemoteHoldClicked(Sender: TObjectGI); // @addr $6B0D9C
+    procedure StorageToShipClicked(Sender: TObjectGI); // @addr $6B0E80
+    procedure SellStorageClicked(Sender: TObjectGI); // @addr $6B0F30
+    procedure ShipToStorageClicked(Sender: TObjectGI); // @addr $6B1164
+    procedure SortStorageByTypeClicked(Sender: TObjectGI); // @addr $6B1210
+    procedure SortStorageBySizeClicked(Sender: TObjectGI); // @addr $6B1228
+    procedure SortStorageByPriceClicked(Sender: TObjectGI); // @addr $6B1240
+    procedure LoadHoldRocketsClicked(Sender: TObjectGI); // @addr $6B1258
+    procedure SellHoldClicked(Sender: TObjectGI); // @addr $6B1274
+    procedure LoadEquippedRocketsClicked(Sender: TObjectGI); // @addr $6B1558
+    procedure SortStorage(Sort: TCargoSort); // @addr $6B17E8
+    procedure RefreshLoadEquippedRocketsButton; // @addr $6B1984
+    procedure SellAllItems(Origin: Integer); // @addr $6B1D9C Zero sells hold contents; one sells local storage.
+    procedure EnterBridgeClicked(Sender: TObjectGI); // @addr $6B25D4
   end;
 
-function RunShipEquipment(ParentLoop: TMessageLoopGI): Boolean; // @addr $6C05BC
-
-function CompareStoredItems(Left, Right: PStorageEntry; Sort: TCargoSort): Integer; // @addr $6C0DC0
-
-function RankToImage(Rank: TShipRank): WideString; // @addr $6A2258
-
-function RankToImageSmall(Rank: TShipRank): WideString; // @addr $6A2378
-
-function PirateRankToImage(Rank: TShipRank): WideString; // @addr $6A24A4
-
-function PirateRankToImageSmall(Rank: TShipRank): WideString; // @addr $6A25E0
-
-procedure InitializePlayerHoldView; // @addr 0x006A2740
-procedure FinalizePlayerHoldView; // @addr 0x006A2758
-procedure RefreshPlayerHoldView(IncludeFilteredItems: Boolean); // @addr 0x006A2778 @note "Uses PlayerHoldShip, or the player when nil; preserves display order."
-procedure RemoveEmptyPlayerHoldSlot(Index: Integer); // @addr 0x006A2B5C
-procedure ClearPlayerHoldEntries; // @addr 0x006A2B98
-procedure RemoveEmptyPlayerHoldSlots; // @addr 0x006A2BD8
-function IsPlayerHoldSlotEmpty(Index: Integer): Boolean; // @addr 0x006A2C1C @note "Returns true for out-of-range indices as well as empty slots."
-function ComparePlayerHoldEntries(Left, Right: TPlayerHoldUnit; Sort: TCargoSort): Integer; // @addr 0x006A2C48 @note "Ascending order; goods prices are total purchase costs, not unit prices."
-procedure SortPlayerHoldEntries(Sort: TCargoSort); // @addr 0x006A2EA4
-procedure RestorePlayerHoldDisplayOrder; // @addr 0x006A2FA0
-function FindPlayerHoldIndexByOrder(DisplayOrder: Integer): Integer; // @addr 0x006A3048 @note "Returns -1 when absent."
-function FindFreePlayerHoldOrder: Integer; // @addr 0x006A3084
-
 var
-  StorageImageCount: Integer = 21; // @addr $80FB30
-  PlayerHoldEntries: TList = nil; // @addr 0x0080FB34
-  PlayerHoldShip: TShip = nil; // @addr 0x0080FB38
+  StorageImageCount: Integer = 21; // @addr $80FB00
+  PlayerHoldEntries: TList = nil; // @addr 0x0080FB04
+  PlayerHoldShip: TShip = nil; // @addr 0x0080FB08
+function RankToImage(Rank: TShipRank): WideString; // @addr $692A50
+
+function RankToImageSmall(Rank: TShipRank): WideString; // @addr $692B70
+
+function PirateRankToImage(Rank: TShipRank): WideString; // @addr $692C9C
+
+function PirateRankToImageSmall(Rank: TShipRank): WideString; // @addr $692DD8
+
+procedure InitializePlayerHoldView; // @addr 0x00692F38
+procedure FinalizePlayerHoldView; // @addr 0x00692F50
+procedure RefreshPlayerHoldView(IncludeFilteredItems: Boolean); // @addr 0x00692F70 @note "Uses PlayerHoldShip, or the player when nil; preserves display order."
+procedure RemoveEmptyPlayerHoldSlot(Index: Integer); // @addr 0x00693354
+procedure ClearPlayerHoldEntries; // @addr 0x00693390
+procedure RemoveEmptyPlayerHoldSlots; // @addr 0x006933D0
+function IsPlayerHoldSlotEmpty(Index: Integer): Boolean; // @addr 0x00693414 @note "Returns true for out-of-range indices as well as empty slots."
+function ComparePlayerHoldEntries(Left: TPlayerHoldUnit; Right: TPlayerHoldUnit; Sort: TCargoSort): Integer; // @addr 0x00693440 @note "Ascending order; goods prices are total purchase costs, not unit prices."
+procedure SortPlayerHoldEntries(Sort: TCargoSort); // @addr 0x0069369C
+procedure RestorePlayerHoldDisplayOrder; // @addr 0x00693798
+function FindPlayerHoldIndexByOrder(DisplayOrder: Integer): Integer; // @addr 0x00693840 @note "Returns -1 when absent."
+function FindFreePlayerHoldOrder: Integer; // @addr 0x0069387C
+function RunShipEquipment(ParentLoop: TMessageLoopGI): Boolean; // @addr $6B0DB4
+function CompareStoredItems(Left: PStorageEntry; Right: PStorageEntry; Sort: TCargoSort): Integer; // @addr $6B15B8
+
+{$IFDEF DECOMP_METADATA}
+type
+  TArtefactSlotZones = array of TZoneGI;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $807970
-// @unit-finalization $6C1EA0
+// @unit-finalization $6B2698
 
-uses aAsteroid, aMissile, aRanger, SE_Ruins, SE_Weapon, aEFilmEnd, ab_Item, ab_Ship, GI_Tail, ab_Global, SE_Space, fChameleon, aKling, aGalaxyEvent, fHangar, GI_MessageBox, fTextBox, GR_GraphBuf, GR_gi, fRewards, aPlanet, aGalaxy, aConst, aScript, aMyFunction, ThreadCalc, SysUtils, Messages, fStarMap, aTranclucator, aRuins, aGalaxyStruct, fEquipmentShop, GI_PanelScrollBar, GI_ScrollBar, EC_Struct, EC_Str, Globals, GlobalsV, GR_Main, GR_Music, Math, GI_Main, GI_XviD, Windows, MMSystem;
+uses GI_GI, aCalc, fCount2, aAsteroid, aMissile, aRanger, SE_Ruins, SE_Weapon, aEFilmEnd, ab_Item, ab_Ship, GI_Tail, ab_Global, SE_Space, fChameleon, aKling, aGalaxyEvent, fHangar, GI_MessageBox, fTextBox, GR_GraphBuf, GR_gi, fRewards, aPlanet, aScript, aMyFunction, ThreadCalc, SysUtils, Messages, fStarMap, aTranclucator, aRuins, fEquipmentShop, GI_PanelScrollBar, GI_ScrollBar, EC_Struct, EC_Str, Globals, GlobalsV, GR_Main, GR_Music, Math, GI_Main, GI_XviD, Windows, MMSystem;
 
 var
-  SelfSkillPointColor: Cardinal; // @addr $81B8F0
-  OtherSkillPointColor: Cardinal; // @addr $81B8F4
+  SelfSkillPointColor: Cardinal; // @addr $81B8A0
+  OtherSkillPointColor: Cardinal; // @addr $81B8A4
 
-{ @routine $6A2258 RankToImage }
+{ @routine $692A50 RankToImage }
 function RankToImage(Rank: TShipRank): WideString;
 begin
   if Rank in [0..7] then
@@ -303,9 +304,9 @@ begin
   else
     RaiseWideMessage('No image for rank in function RankToImage(tr:TRank):WideString;');
 end;
-{ @end $6A2258 }
+{ @end $692A50 }
 
-{ @routine $6A2378 RankToImageSmall }
+{ @routine $692B70 RankToImageSmall }
 function RankToImageSmall(Rank: TShipRank): WideString;
 begin
   if Rank in [0..7] then
@@ -313,9 +314,9 @@ begin
   else
     RaiseWideMessage('No image for rank in function RankToImageSmall(tr:TRank):WideString;');
 end;
-{ @end $6A2378 }
+{ @end $692B70 }
 
-{ @routine $6A24A4 PirateRankToImage }
+{ @routine $692C9C PirateRankToImage }
 function PirateRankToImage(Rank: TShipRank): WideString;
 begin
   if Rank in [0..7] then
@@ -323,9 +324,9 @@ begin
   else
     RaiseWideMessage('No image for rank in function PirateRankToImage(tr: TPirateRank): WideString;');
 end;
-{ @end $6A24A4 }
+{ @end $692C9C }
 
-{ @routine $6A25E0 PirateRankToImageSmall }
+{ @routine $692DD8 PirateRankToImageSmall }
 function PirateRankToImageSmall(Rank: TShipRank): WideString;
 begin
   if Rank in [0..7] then
@@ -333,17 +334,17 @@ begin
   else
     RaiseWideMessage('No image for rank in function PirateRankToImageSmall(tr: TPirateRank): WideString;');
 end;
-{ @end $6A25E0 }
+{ @end $692DD8 }
 
-{ @routine $6A2740 InitializePlayerHoldView }
+{ @routine $692F38 InitializePlayerHoldView }
 procedure InitializePlayerHoldView;
 begin
   FinalizePlayerHoldView;
   PlayerHoldEntries := TList.Create;
 end;
-{ @end $6A2740 }
+{ @end $692F38 }
 
-{ @routine $6A2758 FinalizePlayerHoldView }
+{ @routine $692F50 FinalizePlayerHoldView }
 procedure FinalizePlayerHoldView;
 begin
   if PlayerHoldEntries <> nil then
@@ -353,9 +354,9 @@ begin
     PlayerHoldEntries := nil;
   end;
 end;
-{ @end $6A2758 }
+{ @end $692F50 }
 
-{ @routine $6A2778 RefreshPlayerHoldView }
+{ @routine $692F70 RefreshPlayerHoldView }
 procedure RefreshPlayerHoldView(IncludeFilteredItems: Boolean);
 var Ship: TShip; Goods: Byte; Entry, Other: TPlayerHoldUnit; I, J, Order: Integer; Item: TEquipment;
 begin
@@ -503,9 +504,9 @@ begin
     end;
   end;
 end;
-{ @end $6A2778 }
+{ @end $692F70 }
 
-{ @routine $6A2B5C RemoveEmptyPlayerHoldSlot }
+{ @routine $693354 RemoveEmptyPlayerHoldSlot }
 procedure RemoveEmptyPlayerHoldSlot(Index: Integer);
 var Entry: TPlayerHoldUnit;
 begin
@@ -517,9 +518,9 @@ begin
     Entry.Free;
   end;
 end;
-{ @end $6A2B5C }
+{ @end $693354 }
 
-{ @routine $6A2B98 ClearPlayerHoldEntries }
+{ @routine $693390 ClearPlayerHoldEntries }
 procedure ClearPlayerHoldEntries;
 var I: Integer; Entry: TPlayerHoldUnit;
 begin
@@ -531,9 +532,9 @@ begin
     Entry.Free;
   end;
 end;
-{ @end $6A2B98 }
+{ @end $693390 }
 
-{ @routine $6A2BD8 RemoveEmptyPlayerHoldSlots }
+{ @routine $6933D0 RemoveEmptyPlayerHoldSlots }
 procedure RemoveEmptyPlayerHoldSlots;
 var I: Integer; Entry: TPlayerHoldUnit;
 begin
@@ -548,9 +549,9 @@ begin
     end;
   end;
 end;
-{ @end $6A2BD8 }
+{ @end $6933D0 }
 
-{ @routine $6A2C1C IsPlayerHoldSlotEmpty }
+{ @routine $693414 IsPlayerHoldSlotEmpty }
 function IsPlayerHoldSlotEmpty(Index: Integer): Boolean;
 var Entry: TPlayerHoldUnit;
 begin
@@ -559,9 +560,9 @@ begin
   Entry := PlayerHoldEntries[Index];
   Result := Entry.Kind = hold_empty;
 end;
-{ @end $6A2C1C }
+{ @end $693414 }
 
-{ @routine $6A2C48 ComparePlayerHoldEntries }
+{ @routine $693440 ComparePlayerHoldEntries }
 function ComparePlayerHoldEntries(Left, Right: TPlayerHoldUnit; Sort: TCargoSort): Integer;
 var LeftValue, RightValue: Integer; LeftType, RightType: TItemType; LeftName, RightName: WideString; NameComparison: Integer;
 begin
@@ -601,9 +602,9 @@ begin
   if LeftValue < RightValue then begin Result := -1; Exit end;
   if LeftValue > RightValue then begin Result := 1; Exit end;
 end;
-{ @end $6A2C48 }
+{ @end $693440 }
 
-{ @routine $6A2EA4 SortPlayerHoldEntries }
+{ @routine $69369C SortPlayerHoldEntries }
 procedure SortPlayerHoldEntries(Sort: TCargoSort);
 var I, J: Integer; Entry: TPlayerHoldUnit;
 begin
@@ -629,9 +630,9 @@ begin
   end;
   Galaxy.PrimeIntegrityChecksum1(414);
 end;
-{ @end $6A2EA4 }
+{ @end $69369C }
 
-{ @routine $6A2FA0 RestorePlayerHoldDisplayOrder }
+{ @routine $693798 RestorePlayerHoldDisplayOrder }
 procedure RestorePlayerHoldDisplayOrder;
 var I, J: Integer; Entry: TPlayerHoldUnit;
 begin
@@ -645,9 +646,9 @@ begin
         PlayerHoldEntries[J] := Entry;
       end;
 end;
-{ @end $6A2FA0 }
+{ @end $693798 }
 
-{ @routine $6A3048 FindPlayerHoldIndexByOrder }
+{ @routine $693840 FindPlayerHoldIndexByOrder }
 function FindPlayerHoldIndexByOrder(DisplayOrder: Integer): Integer;
 var I: Integer; Entry: TPlayerHoldUnit;
 begin
@@ -662,9 +663,9 @@ begin
   end;
   Result := -1;
 end;
-{ @end $6A3048 }
+{ @end $693840 }
 
-{ @routine $6A3084 FindFreePlayerHoldOrder }
+{ @routine $69387C FindFreePlayerHoldOrder }
 function FindFreePlayerHoldOrder: Integer;
 var Order, I: Integer; Entry: TPlayerHoldUnit;
 begin
@@ -687,9 +688,9 @@ begin
     Inc(Order);
   end;
 end;
-{ @end $6A3084 }
+{ @end $69387C }
 
-{ @routine $6A30D0 TfShip2_Create }
+{ @routine $6938C8 TfShip2_Create }
 constructor TfShip2.Create;
 begin
   inherited Create;
@@ -698,17 +699,17 @@ begin
   ShipToInspect := nil;
   RemoteHoldMode := False;
 end;
-{ @end $6A30D0 }
+{ @end $6938C8 }
 
-{ @routine $6A3160 TfShip2_Destroy }
+{ @routine $693958 TfShip2_Destroy }
 destructor TfShip2.Destroy;
 begin
   ShipLoopSound.Free;
   inherited Destroy;
 end;
-{ @end $6A3160 }
+{ @end $693958 }
 
-{ @routine $6A3190 TfShip2_InitializeLayout }
+{ @routine $693988 TfShip2_InitializeLayout }
 procedure TfShip2.InitializeLayout;
 var
   Unused7C: Integer; // Native unused local at EBP-$7C, allocated after the live locals.
@@ -863,9 +864,9 @@ begin
   SelfSkillPointColor := GetStyleColorGI('Ship.ExpPointsToSpendOnSelf',45,105,124);
   OtherSkillPointColor := GetStyleColorGI('Ship.ExpPointsToSpendOnOther',180,60,60);
 end;
-{ @end $6A3190 }
+{ @end $693988 }
 
-{ @routine $6A4B20 TfShip2_OnOpen }
+{ @routine $695318 TfShip2_OnOpen }
 procedure TfShip2.OnOpen;
 var
   Reserved08, SlotCount: Integer;
@@ -1294,9 +1295,9 @@ begin
   Galaxy.PrimeIntegrityChecksum1(501);
   if not ReopenRequested then Galaxy.PrimeIntegrityChecksum2(502);
 end;
-{ @end $6A4B20 }
+{ @end $695318 }
 
-{ @routine $6A6C24 TfShip2_OnClose }
+{ @routine $69741C TfShip2_OnClose }
 procedure TfShip2.OnClose;
 var I: Integer; Binding: TScriptShip;
 begin
@@ -1415,26 +1416,26 @@ begin
   RemoteHoldVisible := False;
   MainPanel.OnClose;
 end;
-{ @end $6A6C24 }
+{ @end $69741C }
 
-{ @routine $6A7008 TfShip2_CanUseLocalStorage }
+{ @routine $697800 TfShip2_CanUseLocalStorage }
 function TfShip2.CanUseLocalStorage: Boolean;
 begin
   Result := ((GetPlayer.IsOnPlanet and (GetPlayer.CurrentPlanet.OwnerId <> owner_uninhabited)) or
     (GetPlayer.IsDockedToShip and (GetPlayer.RuinsMode = 0))) and (QueuedArcadeBattles.Count <= 0);
 end;
-{ @end $6A7008 }
+{ @end $697800 }
 
-{ @routine $6A7054 TfShip2_GetLocalStorageOwner }
+{ @routine $69784C TfShip2_GetLocalStorageOwner }
 function TfShip2.GetLocalStorageOwner: TObject;
 begin
   if GetPlayer.IsOnPlanet then Result := GetPlayer.CurrentPlanet
   else if GetPlayer.IsDockedToShip then Result := GetPlayer.DockedTo
   else Result := nil;
 end;
-{ @end $6A7054 }
+{ @end $69784C }
 
-{ @routine $6A7088 TfShip2_RefreshRewards }
+{ @routine $697880 TfShip2_RefreshRewards }
 procedure TfShip2.RefreshRewards(Ship: TNormalShip);
 var Index, I: Integer; Icon, Shadow: TGraphBufGR; Award: Byte; Path: WideString;
   IconSize: Integer; Spacing: Single; VisibleCount, Count: Integer;
@@ -1501,9 +1502,9 @@ begin
   Icon.Free;
   Shadow.Free;
 end;
-{ @end $6A7088 }
+{ @end $697880 }
 
-{ @routine $6A7558 TfShip2_RewardsMouseMove }
+{ @routine $697D50 TfShip2_RewardsMouseMove }
 procedure TfShip2.RewardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var IconSize: Integer; Spacing: Single; VisibleCount: Integer; Ship: TNormalShip;
   Index, I, X: Integer; Award: Byte; Count: Integer;
@@ -1532,16 +1533,16 @@ begin
   Award := Byte(Ship.AwardIds[Index]);
   ShowRewardTooltip(Ship,Award);
 end;
-{ @end $6A7558 }
+{ @end $697D50 }
 
-{ @routine $6A76B0 TfShip2_RewardsMouseLeave }
+{ @routine $697EA8 TfShip2_RewardsMouseLeave }
 procedure TfShip2.RewardsMouseLeave(Sender: TObjectGI);
 begin
   HideRewardTooltip;
 end;
-{ @end $6A76B0 }
+{ @end $697EA8 }
 
-{ @routine $6A76B8 TfShip2_ShowRewardTooltip }
+{ @routine $697EB0 TfShip2_ShowRewardTooltip }
 procedure TfShip2.ShowRewardTooltip(Ship: TNormalShip; Award: Integer);
 var Path: WideString;
 begin
@@ -1576,17 +1577,17 @@ begin
   end;
   UpdateInfoHint(0,0);
 end;
-{ @end $6A76B8 }
+{ @end $697EB0 }
 
-{ @routine $6A7AA8 TfShip2_HideRewardTooltip }
+{ @routine $6982A0 TfShip2_HideRewardTooltip }
 procedure TfShip2.HideRewardTooltip;
 begin
   SelectedReward := -1;
   RewardsWindow.SetActive(False);
 end;
-{ @end $6A7AA8 }
+{ @end $6982A0 }
 
-{ @routine $6A7AC0 TfShip2_SlideRightPanelTimer }
+{ @routine $6982B8 TfShip2_SlideRightPanelTimer }
 procedure TfShip2.SlideRightPanelTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var X: Integer; Panel, DestrPanel: TObjectGI;
 begin
@@ -1607,9 +1608,9 @@ begin
   DestrPanel.SetPosition(Classes.Point(DestrPanelRestLeft - RightPanelRestLeft + X,DestrPanel.LocalPosition.Y));
   Panel.SetPosition(Classes.Point(X,Panel.LocalPosition.Y));
 end;
-{ @end $6A7AC0 }
+{ @end $6982B8 }
 
-{ @routine $6A7BC8 TfShip2_CloseClicked }
+{ @routine $6983C0 TfShip2_CloseClicked }
 procedure TfShip2.CloseClicked(Sender: TObjectGI);
 begin
   if not ReopenRequested then
@@ -1622,9 +1623,9 @@ begin
   RequestClose(1);
   BreakUiMessage;
 end;
-{ @end $6A7BC8 }
+{ @end $6983C0 }
 
-{ @routine $6A7C1C TfShip2_RewardsMouseDown }
+{ @routine $698414 TfShip2_RewardsMouseDown }
 procedure TfShip2.RewardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if not AwardDialogsEnabled or PlayerHoldShip.InHyperspace or (QueuedArcadeBattles.Count > 0) or not RewardsBuffer.Active then Exit;
@@ -1650,9 +1651,9 @@ begin
     CloseClicked(nil);
   end;
 end;
-{ @end $6A7C1C }
+{ @end $698414 }
 
-{ @routine $6A7D20 TfShip2_ShipNameMouseDown }
+{ @routine $698518 TfShip2_ShipNameMouseDown }
 procedure TfShip2.ShipNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Name: WideString;
 begin
@@ -1668,9 +1669,9 @@ begin
     end;
   end;
 end;
-{ @end $6A7D20 }
+{ @end $698518 }
 
-{ @routine $6A7E6C TfShip2_ShowShipPropertyInfo }
+{ @routine $698664 TfShip2_ShowShipPropertyInfo }
 procedure TfShip2.ShowShipPropertyInfo(Sender: TObjectGI);
 var Ship: TNormalShip; Path, Title, Description, CustomDescription, CustomName: WideString;
   Skill: TPilotSkill; Window: TWindowGI; Afterburner: Boolean; Position: TPoint; Info: PCustomShipInfo;
@@ -1808,22 +1809,22 @@ begin
   end;
   HideItemInfo(0,0);
 end;
-{ @end $6A7E6C }
+{ @end $698664 }
 
-{ @routine $6A91B4 TfShip2_HideShipPropertyInfo }
+{ @routine $6999AC TfShip2_HideShipPropertyInfo }
 procedure TfShip2.HideShipPropertyInfo(Sender: TObjectGI);
 begin
   GetByName('RankWnd').SetActive(False);
 end;
-{ @end $6A91B4 }
+{ @end $6999AC }
 
-{ @routine $6A91E0 TfShip2_UpdateInfoHint }
+{ @routine $6999D8 TfShip2_UpdateInfoHint }
 procedure TfShip2.UpdateInfoHint(First, Second: Integer);
 begin
 end;
-{ @end $6A91E0 }
+{ @end $6999D8 }
 
-{ @routine $6A91E4 TfShip2_SlotToTip }
+{ @routine $6999DC TfShip2_SlotToTip }
 function TfShip2.SlotToTip(SlotName: WideString): TItemType;
 var Name: WideString; I: Integer;
 begin
@@ -1836,16 +1837,16 @@ begin
     end;
   raise Exception.Create('SlotToTip');
 end;
-{ @end $6A91E4 }
+{ @end $6999DC }
 
-{ @routine $6A92A4 TfShip2_IsCompatibleSlot }
+{ @routine $699A9C TfShip2_IsCompatibleSlot }
 function TfShip2.IsCompatibleSlot(ItemType, SlotType: TItemType): Boolean;
 begin
   Result := (ItemType = SlotType) or ((ItemType in WeaponItemTypes) and (SlotType in WeaponItemTypes));
 end;
-{ @end $6A92A4 }
+{ @end $699A9C }
 
-{ @routine $6A92C0 TfShip2_RefreshEquipmentSlotControls }
+{ @routine $699AB8 TfShip2_RefreshEquipmentSlotControls }
 procedure TfShip2.RefreshEquipmentSlotControls;
 var Count, MaximumSlots, I, Slot: Integer;
 begin
@@ -1883,9 +1884,9 @@ begin
     end;
   end;
 end;
-{ @end $6A92C0 }
+{ @end $699AB8 }
 
-{ @routine $6A97F4 TfShip2_RefreshShipView }
+{ @routine $699FEC TfShip2_RefreshShipView }
 procedure TfShip2.RefreshShipView;
 var
   I, Slot, SlotCount, DuplicateSlot, Column, Row: Integer;
@@ -2194,15 +2195,15 @@ begin
   ShowItemInfo;
   Galaxy.PrimeIntegrityChecksum1(433);
 end;
-{ @end $6A97F4 }
+{ @end $699FEC }
 
-{ @routine $6AC90C TfShip2_RefreshActionPanels }
+{ @routine $69D104 TfShip2_RefreshActionPanels }
 procedure TfShip2.RefreshActionPanels(Kind: TPlayerHoldKind; Good: Byte; Quantity, Cost: Integer; Item: TItem; Origin: Integer);
 var I, TotalRepair: Integer; Equipment: TEquipment;
   UnknownUnusedLocals: array[0..7] of Byte; { Existing native unused storage; original types are unknown. }
   OrdinaryShip: Boolean;
-  // @nested $6AC52C Skill
-  procedure Skill(Index, BaseLevel, EffectiveLevel: Integer; CanTrain: Boolean); // @addr $6AC52C @calls "0x006AC9F8,0x006ACA2A,0x006ACA5C,0x006ACA91,0x006ACAC6,0x006ACAFB" Nested in RefreshActionPanels; captures Self.
+  // @nested $69CD24 Skill
+  procedure Skill(Index, BaseLevel, EffectiveLevel: Integer; CanTrain: Boolean); // @addr $69CD24 @calls "0x0069D1F0,0x0069D222,0x0069D254,0x0069D289,0x0069D2BE,0x0069D2F3" Nested in RefreshActionPanels; captures Self.
   var Step, Gap, Height: Integer;
   begin
     Gap := 2;
@@ -2366,9 +2367,9 @@ begin
     MouseLeaveCallback := RepairAllMouseLeave;
   end;
 end;
-{ @end $6AC90C }
+{ @end $69D104 }
 
-{ @routine $6AD7B8 TfShip2_UpdateActionCursor }
+{ @routine $69DFB0 TfShip2_UpdateActionCursor }
 procedure TfShip2.UpdateActionCursor(CanTake: Boolean);
 begin
   if SelectedHoldKind = hold_empty then
@@ -2383,9 +2384,9 @@ begin
   else if SelectedHoldKind = hold_goods then SetCursorImage('GI,' + GetItemTypeBitmapPath(TItemType(SelectedGoodsIndex)),Classes.Point(16,16))
   else if SelectedHoldKind = hold_artefact then SetCursorImage('GI,' + GetShopItemIconName(SelectedHoldItem) + 's',Classes.Point(16,16));
 end;
-{ @end $6AD7B8 }
+{ @end $69DFB0 }
 
-{ @routine $6AD974 TfShip2_TrainSkillClicked }
+{ @routine $69E16C TfShip2_TrainSkillClicked }
 procedure TfShip2.TrainSkillClicked(Sender: TObjectGI);
 begin
   Galaxy.CheckIntegrityChecksum1(434);
@@ -2399,9 +2400,9 @@ begin
   PlayerHoldShip.ScriptItemsAct(event_player_skill_increase,nil,nil,0);
   Galaxy.PrimeIntegrityChecksum1(437);
 end;
-{ @end $6AD974 }
+{ @end $69E16C }
 
-{ @routine $6ADAD4 TfShip2_EquipmentSlotMouseDown }
+{ @routine $69E2CC TfShip2_EquipmentSlotMouseDown }
 procedure TfShip2.EquipmentSlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   ItemType: TItemType;
@@ -2568,9 +2569,9 @@ begin
     CloseClicked(nil);
   end;
 end;
-{ @end $6ADAD4 }
+{ @end $69E2CC }
 
-{ @routine $6AE7A4 TfShip2_ArtefactSlotMouseDown }
+{ @routine $69EF9C TfShip2_ArtefactSlotMouseDown }
 procedure TfShip2.ArtefactSlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Slot: Integer;
@@ -2634,9 +2635,9 @@ begin
     CloseClicked(nil);
   end;
 end;
-{ @end $6AE7A4 }
+{ @end $69EF9C }
 
-{ @routine $6AEA48 TfShip2_UseOnArtefactSlot }
+{ @routine $69F240 TfShip2_UseOnArtefactSlot }
 procedure TfShip2.UseOnArtefactSlot(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Slot, Quantity: Integer;
@@ -2707,9 +2708,9 @@ begin
     CloseClicked(nil);
   end;
 end;
-{ @end $6AEA48 }
+{ @end $69F240 }
 
-{ @routine $6AED70 TfShip2_RemoteHoldItemMouseDown }
+{ @routine $69F568 TfShip2_RemoteHoldItemMouseDown }
 procedure TfShip2.RemoteHoldItemMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 label
   TransferEquipment;
@@ -2723,8 +2724,8 @@ var
   FuelFrom, FuelTo: TFuelTanks;
   Expanded, NeedsRefresh: Boolean;
   ActionResult: Integer;
-  // @nested $6AECD4 RefreshAfterTransfer
-  procedure RefreshAfterTransfer; // @addr $6AECD4 @calls "0x006AEEF0,0x006AF459,0x006AFA69,0x006B04E4,0x006B08AC,0x006B08B5" Captures Self and NeedsRefresh.
+  // @nested $69F4CC RefreshAfterTransfer
+  procedure RefreshAfterTransfer; // @addr $69F4CC @calls "0x0069F6E8,0x0069FC51,0x006A0261,0x006A0CDC,0x006A10A4,0x006A10AD" Captures Self and NeedsRefresh.
   begin
     Galaxy.PrimeIntegrityChecksum1(445);
     if PlayerHoldShip.InHyperspace or (QueuedArcadeBattles.Count > 0) or
@@ -3353,9 +3354,9 @@ TransferEquipment:
   end;
   RefreshAfterTransfer;
 end;
-{ @end $6AED70 }
+{ @end $69F568 }
 
-{ @routine $6B0B7C TfShip2_TakeHoldEntry }
+{ @routine $6A1374 TfShip2_TakeHoldEntry }
 procedure TfShip2.TakeHoldEntry(Entry: TPlayerHoldUnit; Slot: Integer; UsesDisplayOrder: Boolean);
 begin
   if Entry.Kind = hold_equipment then
@@ -3397,9 +3398,9 @@ begin
   else SelectedHoldKind := hold_empty;
   Galaxy.PrimeIntegrityChecksum1(462);
 end;
-{ @end $6B0B7C }
+{ @end $6A1374 }
 
-{ @routine $6B0CF8 TfShip2_HullMouseDown }
+{ @routine $6A14F0 TfShip2_HullMouseDown }
 procedure TfShip2.HullMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Text: WideString;
@@ -3528,9 +3529,9 @@ begin
     CloseClicked(nil);
   end;
 end;
-{ @end $6B0CF8 }
+{ @end $6A14F0 }
 
-{ @routine $6B145C TfShip2_ConfigureChameleon }
+{ @routine $6A1C54 TfShip2_ConfigureChameleon }
 function TfShip2.ConfigureChameleon: Boolean;
 var
   Choice, ExpectedCharges, I: Integer;
@@ -3538,8 +3539,8 @@ var
   VisualType: TDominatorKind;
   Ship: TShip;
 
-  // @nested $6B143C ChameleonDialogChoiceToSeries
-  function ChameleonDialogChoiceToSeries(Choice: Integer): TDominatorSeries; // @addr $6B143C @calls "0x006B158B" @ida "unsigned __int8 __usercall $name@<al>(int Choice@<eax>, void *ParentFrame@<^0>);" @stackpop 0 Nested helper; does not access its parent frame.
+  // @nested $6A1C34 ChameleonDialogChoiceToSeries
+  function ChameleonDialogChoiceToSeries(Choice: Integer): TDominatorSeries; // @addr $6A1C34 @calls "0x006A1D83" @ida "unsigned __int8 __usercall $name@<al>(int Choice@<eax>, void *ParentFrame@<^0>);" @stackpop 0 Nested helper; does not access its parent frame.
   begin
     Result := series_blazer;
     case Choice of
@@ -3586,9 +3587,9 @@ begin
   end;
   Galaxy.PrimeIntegrityChecksum1(468);
 end;
-{ @end $6B145C }
+{ @end $6A1C54 }
 
-{ @routine $6B1628 TfShip2_HoldLeftPressed }
+{ @routine $6A1E20 TfShip2_HoldLeftPressed }
 procedure TfShip2.HoldLeftPressed(Sender: TObjectGI);
 begin
   Dec(HoldFirstIndex);
@@ -3600,9 +3601,9 @@ begin
   end;
   HoldScrollTimer := ScheduleCallbackTimer(500,50,ScrollHoldTimer);
 end;
-{ @end $6B1628 }
+{ @end $6A1E20 }
 
-{ @routine $6B1674 TfShip2_HoldLeftReleased }
+{ @routine $6A1E6C TfShip2_HoldLeftReleased }
 procedure TfShip2.HoldLeftReleased(Sender: TObjectGI);
 begin
   if HoldScrollTimer <> 0 then
@@ -3611,9 +3612,9 @@ begin
     HoldScrollTimer := 0;
   end;
 end;
-{ @end $6B1674 }
+{ @end $6A1E6C }
 
-{ @routine $6B1694 TfShip2_HoldRightPressed }
+{ @routine $6A1E8C TfShip2_HoldRightPressed }
 procedure TfShip2.HoldRightPressed(Sender: TObjectGI);
 begin
   Inc(HoldFirstIndex);
@@ -3625,9 +3626,9 @@ begin
   end;
   HoldScrollTimer := ScheduleCallbackTimer(500,50,ScrollHoldTimer,1);
 end;
-{ @end $6B1694 }
+{ @end $6A1E8C }
 
-{ @routine $6B16E0 TfShip2_HoldRightReleased }
+{ @routine $6A1ED8 TfShip2_HoldRightReleased }
 procedure TfShip2.HoldRightReleased(Sender: TObjectGI);
 begin
   if HoldScrollTimer <> 0 then
@@ -3636,9 +3637,9 @@ begin
     HoldScrollTimer := 0;
   end;
 end;
-{ @end $6B16E0 }
+{ @end $6A1ED8 }
 
-{ @routine $6B1700 TfShip2_ScrollHoldTimer }
+{ @routine $6A1EF8 TfShip2_ScrollHoldTimer }
 procedure TfShip2.ScrollHoldTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if UserData = 0 then Dec(HoldFirstIndex) else Inc(HoldFirstIndex);
@@ -3662,9 +3663,9 @@ begin
   end;
   RefreshShipView;
 end;
-{ @end $6B1700 }
+{ @end $6A1EF8 }
 
-{ @routine $6B178C TfShip2_ReturnSelectedHoldEntry }
+{ @routine $6A1F84 TfShip2_ReturnSelectedHoldEntry }
 procedure TfShip2.ReturnSelectedHoldEntry;
 var I, Count: Integer; Entry: TPlayerHoldUnit;
 begin
@@ -3786,9 +3787,9 @@ begin
   end
   else Galaxy.PrimeIntegrityChecksum1(428);
 end;
-{ @end $6B178C }
+{ @end $6A1F84 }
 
-{ @routine $6B1BF0 TfShip2_RefreshEquipmentConfigurationButtons }
+{ @routine $6A23E8 TfShip2_RefreshEquipmentConfigurationButtons }
 procedure TfShip2.RefreshEquipmentConfigurationButtons;
 var Button: TGraphButtonGI; I: Integer;
 begin
@@ -3803,9 +3804,9 @@ begin
       end;
     end;
 end;
-{ @end $6B1BF0 }
+{ @end $6A23E8 }
 
-{ @routine $6B1CF8 TfShip2_SelectEquipmentConfiguration }
+{ @routine $6A24F0 TfShip2_SelectEquipmentConfiguration }
 procedure TfShip2.SelectEquipmentConfiguration(Index: Integer);
 var Button: TGraphButtonGI;
 begin
@@ -3833,16 +3834,16 @@ begin
   GetPlayer.ScriptItemsAct(event_nonstandard_equipment_change,nil,nil,0);
   Galaxy.PrimeIntegrityChecksum1(471);
 end;
-{ @end $6B1CF8 }
+{ @end $6A24F0 }
 
-{ @routine $6B1E98 TfShip2_EquipmentConfigurationClicked }
+{ @routine $6A2690 TfShip2_EquipmentConfigurationClicked }
 procedure TfShip2.EquipmentConfigurationClicked(Sender: TObjectGI);
 begin
   SelectEquipmentConfiguration(ExtractDigitsToIntW(Sender.ControlName));
 end;
-{ @end $6B1E98 }
+{ @end $6A2690 }
 
-{ @routine $6B1EB4 TfShip2_MainKeyDown }
+{ @routine $6A26AC TfShip2_MainKeyDown }
 procedure TfShip2.MainKeyDown(Sender: TObjectGI; Key: Cardinal);
 var
   Index: Integer;
@@ -3955,18 +3956,18 @@ begin
     Galaxy.PrimeIntegrityChecksum1(471);
   end;
 end;
-{ @end $6B1EB4 }
+{ @end $6A26AC }
 
-{ @routine $6B24E4 TfShip2_MainKeyUp }
+{ @routine $6A2CDC TfShip2_MainKeyUp }
 procedure TfShip2.MainKeyUp(Sender: TObjectGI; Key: Cardinal);
 begin
   if (Key = VK_SHIFT) and (SelectedHoldKind = hold_equipment) then
     RefreshActionPanels(SelectedHoldKind,SelectedGoodsIndex,SelectedGoodsQuantity,SelectedGoodsCost,SelectedHoldItem,SelectedHoldOrigin)
   else if (Key = VK_CONTROL) and (GetPlayer.IsOnPlanet) then RefreshShipView;
 end;
-{ @end $6B24E4 }
+{ @end $6A2CDC }
 
-{ @routine $6B2548 TfShip2_ProcessMouseWheel }
+{ @routine $6A2D40 TfShip2_ProcessMouseWheel }
 procedure TfShip2.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if Delta = WHEEL_DELTA then
@@ -4008,9 +4009,9 @@ begin
     end;
   end;
 end;
-{ @end $6B2548 }
+{ @end $6A2D40 }
 
-{ @routine $6B27B0 TfShip2_MainLeftButtonUp }
+{ @routine $6A2FA8 TfShip2_MainLeftButtonUp }
 procedure TfShip2.MainLeftButtonUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Panels, Child: TObjectGI;
@@ -4045,16 +4046,16 @@ begin
   end;
   CloseClicked(nil);
 end;
-{ @end $6B27B0 }
+{ @end $6A2FA8 }
 
-{ @routine $6B3058 TfShip2_MainRightButtonDown }
+{ @routine $6A3850 TfShip2_MainRightButtonDown }
 procedure TfShip2.MainRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 const
   ShipEquipmentZoneNames: array[0..12] of WideString = (
     'S_Hull_0z', 'S_FuelTanks_0z', 'S_Engine_0z', 'S_Radar_0z',
     'S_Scaner_0z', 'S_RepairRobot_0z', 'S_CargoHook_0z', 'S_DefGenerator_0z',
     'S_Weapon_0z', 'S_Weapon_1z', 'S_Weapon_2z', 'S_Weapon_3z', 'S_Weapon_4z'
-  ); // @addr $80FB3C
+  ); // @addr $80FB0C
 var
   ItemType, OtherType: TItemType;
   Zone: TZoneGI;
@@ -4063,8 +4064,8 @@ var
   Button: TGraphButtonGI;
   Changed: Boolean;
 
-  // @nested $6B2D8C EquipSelected
-  procedure EquipSelected; // @addr $6B2D8C @calls "0x006B3701,0x006B37E7,0x006B38DA,0x006B3C10,0x006B3CCA" Nested helper captures selected item types, KeyState, Zone and Self.
+  // @nested $6A3584 EquipSelected
+  procedure EquipSelected; // @addr $6A3584 @calls "0x006A3EF9,0x006A3FDF,0x006A40D2,0x006A4408,0x006A44C2" Nested helper captures selected item types, KeyState, Zone and Self.
   var
     Slot, Index: Integer;
     Equipment: TEquipment;
@@ -4489,9 +4490,9 @@ begin
     CloseClicked(nil);
   end;
 end;
-{ @end $6B3058 }
+{ @end $6A3850 }
 
-{ @routine $6B3F20 TfShip2_TryDeployTranclucator }
+{ @routine $6A4718 TfShip2_TryDeployTranclucator }
 function TfShip2.TryDeployTranclucator(Ship: TShip): Boolean;
 var
   I: Integer;
@@ -4530,9 +4531,9 @@ begin
     end;
   end;
 end;
-{ @end $6B3F20 }
+{ @end $6A4718 }
 
-{ @routine $6B4030 TfShip2_DropSelectedOutside }
+{ @routine $6A4828 TfShip2_DropSelectedOutside }
 procedure TfShip2.DropSelectedOutside(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Item: TItem;
@@ -4757,9 +4758,9 @@ begin
     CloseClicked(nil);
   end;
 end;
-{ @end $6B4030 }
+{ @end $6A4828 }
 
-{ @routine $6B4FF0 TfShip2_DropSelectedInArcade }
+{ @routine $6A57E8 TfShip2_DropSelectedInArcade }
 procedure TfShip2.DropSelectedInArcade;
 var
   Item: TCountableItem;
@@ -4849,9 +4850,9 @@ begin
     end;
   BreakUiMessage;
 end;
-{ @end $6B4FF0 }
+{ @end $6A57E8 }
 
-{ @routine $6B55C0 TfShip2_SpecialSlot1Clicked }
+{ @routine $6A5DB8 TfShip2_SpecialSlot1Clicked }
 procedure TfShip2.SpecialSlot1Clicked(Sender: TObjectGI);
 var
   I, Nodes: Integer;
@@ -4967,9 +4968,9 @@ begin
   PlayTransitionSounds := False;
   CloseClicked(nil);
 end;
-{ @end $6B55C0 }
+{ @end $6A5DB8 }
 
-{ @routine $6B5FE8 TfShip2_SpecialSlot2Clicked }
+{ @routine $6A67E0 TfShip2_SpecialSlot2Clicked }
 procedure TfShip2.SpecialSlot2Clicked(Sender: TObjectGI);
 var
   Count, Price: Integer;
@@ -5114,9 +5115,9 @@ begin
   PlayTransitionSounds := False;
   CloseClicked(nil);
 end;
-{ @end $6B5FE8 }
+{ @end $6A67E0 }
 
-{ @routine $6B6D14 TfShip2_AdvanceScriptVideo }
+{ @routine $6A750C TfShip2_AdvanceScriptVideo }
 procedure TfShip2.AdvanceScriptVideo(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Progress: Double;
@@ -5128,9 +5129,9 @@ begin
   Video.SetFramePosition(Round(749 * Progress));
   if Progress >= 1 then StopScriptVideo;
 end;
-{ @end $6B6D14 }
+{ @end $6A750C }
 
-{ @routine $6B6DC4 TfShip2_StopScriptVideo }
+{ @routine $6A75BC TfShip2_StopScriptVideo }
 function TfShip2.StopScriptVideo: Boolean;
 var
   Video: TxvidGI;
@@ -5152,9 +5153,9 @@ begin
   InvalidateViewport;
   ShipLoopSound.SetVolume(1);
 end;
-{ @end $6B6DC4 }
+{ @end $6A75BC }
 
-{ @routine $6B6E74 TfShip2_UseMouseUp }
+{ @routine $6A766C TfShip2_UseMouseUp }
 procedure TfShip2.UseMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Text: WideString;
@@ -5257,9 +5258,9 @@ begin
     CloseClicked(nil);
   end;
 end;
-{ @end $6B6E74 }
+{ @end $6A766C }
 
-{ @routine $6B733C TfShip2_SpecialSlot3Clicked }
+{ @routine $6A7B34 TfShip2_SpecialSlot3Clicked }
 procedure TfShip2.SpecialSlot3Clicked(Sender: TObjectGI);
 var
   Limit, Cost, Affordable, Amount: Integer;
@@ -5411,9 +5412,9 @@ begin
     end;
   end;
 end;
-{ @end $6B733C }
+{ @end $6A7B34 }
 
-{ @routine $6B7EDC TfShip2_RepairAllClicked }
+{ @routine $6A86D4 TfShip2_RepairAllClicked }
 procedure TfShip2.RepairAllClicked(Sender: TObjectGI);
 var
   I, Cost, NodeCost, Nodes: Integer;
@@ -5522,25 +5523,25 @@ begin
   PlayTransitionSounds := False;
   CloseClicked(nil);
 end;
-{ @end $6B7EDC }
+{ @end $6A86D4 }
 
-{ @routine $6B889C TfShip2_RepairAllMouseEnter }
+{ @routine $6A9094 TfShip2_RepairAllMouseEnter }
 procedure TfShip2.RepairAllMouseEnter(Sender: TObjectGI);
 begin
   with GetByName('SC_RepareFull_But') as TGraphButtonGI do Self.HighlightRepairableEquipment := not Disabled;
   RefreshShipView;
 end;
-{ @end $6B889C }
+{ @end $6A9094 }
 
-{ @routine $6B88F8 TfShip2_RepairAllMouseLeave }
+{ @routine $6A90F0 TfShip2_RepairAllMouseLeave }
 procedure TfShip2.RepairAllMouseLeave(Sender: TObjectGI);
 begin
   HighlightRepairableEquipment := False;
   RefreshShipView;
 end;
-{ @end $6B88F8 }
+{ @end $6A90F0 }
 
-{ @routine $6B8908 TfShip2_LoadRockets }
+{ @routine $6A9100 TfShip2_LoadRockets }
 procedure TfShip2.LoadRockets(Equipped: Boolean);
 var
   I, Cost, Quantity: Integer;
@@ -5642,9 +5643,9 @@ begin
   PlayTransitionSounds := False;
   CloseClicked(nil);
 end;
-{ @end $6B8908 }
+{ @end $6A9100 }
 
-{ @routine $6B9240 TfShip2_ToggleAfterburner }
+{ @routine $6A9A38 TfShip2_ToggleAfterburner }
 procedure TfShip2.ToggleAfterburner(Sender: TObjectGI);
 begin
   Galaxy.CheckIntegrityChecksum1(506);
@@ -5658,9 +5659,9 @@ begin
   if PlayerHoldShip.AfterburnerActive then
     ShowMessageBoxGI(Self,LanguageDataConfig.GetParamByPathOrMarker('FormShip.ForsageActivate'),messagebox_ok);
 end;
-{ @end $6B9240 }
+{ @end $6A9A38 }
 
-{ @routine $6B93E4 TfShip2_ShowItemInfo }
+{ @routine $6A9BDC TfShip2_ShowItemInfo }
 procedure TfShip2.ShowItemInfo;
 var
   ReservedBeforeItem: Integer;
@@ -5841,16 +5842,16 @@ begin
     TObjectGI(HoveredEquipmentAnimation.UserData).SetActive(False);
   end;
 end;
-{ @end $6B93E4 }
+{ @end $6A9BDC }
 
-{ @routine $6B9C88 TfShip2_ShowItemInfoTimer }
+{ @routine $6AA480 TfShip2_ShowItemInfoTimer }
 procedure TfShip2.ShowItemInfoTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if RightPanelSlideTimer = 0 then ShowItemInfo;
 end;
-{ @end $6B9C88 }
+{ @end $6AA480 }
 
-{ @routine $6B9C98 TfShip2_HideItemInfo }
+{ @routine $6AA490 TfShip2_HideItemInfo }
 procedure TfShip2.HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   DisplayedItemKey := 0;
@@ -5863,9 +5864,9 @@ begin
   GetByName('InfoHull').SetActive(False);
   RefreshActionPanels(SelectedHoldKind,SelectedGoodsIndex,SelectedGoodsQuantity,SelectedGoodsCost,SelectedHoldItem,SelectedHoldOrigin);
 end;
-{ @end $6B9C98 }
+{ @end $6AA490 }
 
-{ @routine $6B9D3C TfShip2_LayoutItemInfo }
+{ @routine $6AA534 TfShip2_LayoutItemInfo }
 procedure TfShip2.LayoutItemInfo(Window: TWindowGI; Title, Text: TLabelGI; KeepMinimumHeight, WordWrap: Boolean; MinimumWidth: Integer);
 var
   TextSize, WindowSize, TargetSize: TPoint;
@@ -5915,9 +5916,9 @@ begin
   Text.SetPosition(Borders.TopLeft);
   Title.SetSize(Classes.Point(Window.ClientSize.X - Window.WorkSubRect.Right - Title.LocalPosition.X - 15, Title.ClientSize.Y));
 end;
-{ @end $6B9D3C }
+{ @end $6AA534 }
 
-{ @routine $6BA13C TfShip2_LayoutObjectInfo }
+{ @routine $6AA934 TfShip2_LayoutObjectInfo }
 procedure TfShip2.LayoutObjectInfo(Window: TWindowGI; Title: TLabelGI; Left1, Right1, Left2, Right2, Left3, Right3, Left4, Right4, Left5, Right5, Left6, Right6, Left7, Right7, Left8, Right8: TLabelGI; Emblem: TObjectGI; KeepMinimumHeight: Boolean; MinimumWidth: Integer);
 var
   Reserved: Integer; // Existing unknown four bytes.
@@ -5927,8 +5928,8 @@ var
   Borders: Windows.TRect;
   LeftWidth, RightWidth, TotalHeight, EmblemMargin, CenterX, CenterY, RowY: Integer;
 
-  // @nested $6B9F94 MeasurePair
-  procedure MeasurePair(Left, Right: TLabelGI); // @addr $6B9F94 @calls "0x006BA1A3,0x006BA1B0,0x006BA1BD,0x006BA1CA,0x006BA1D7,0x006BA1E4,0x006BA1F1,0x006BA1FE" @note "Nested in LayoutObjectInfo; captures column widths, total height and row count."
+  // @nested $6AA78C MeasurePair
+  procedure MeasurePair(Left, Right: TLabelGI); // @addr $6AA78C @calls "0x006AA99B,0x006AA9A8,0x006AA9B5,0x006AA9C2,0x006AA9CF,0x006AA9DC,0x006AA9E9,0x006AA9F6" @note "Nested in LayoutObjectInfo; captures column widths, total height and row count."
   begin
     if (Left <> nil) and (Right <> nil) and Left.Active and Right.Active then
     begin
@@ -5941,8 +5942,8 @@ var
     end;
   end;
 
-  // @nested $6BA00C PlacePair
-  procedure PlacePair(Left, Right: TLabelGI); // @addr $6BA00C @calls "0x006BA351,0x006BA35E,0x006BA36B,0x006BA378,0x006BA385,0x006BA392,0x006BA39F,0x006BA3AC" @note "Nested in LayoutObjectInfo; captures window, border dimensions and accumulated row position."
+  // @nested $6AA804 PlacePair
+  procedure PlacePair(Left, Right: TLabelGI); // @addr $6AA804 @calls "0x006AAB49,0x006AAB56,0x006AAB63,0x006AAB70,0x006AAB7D,0x006AAB8A,0x006AAB97,0x006AABA4" @note "Nested in LayoutObjectInfo; captures window, border dimensions and accumulated row position."
   begin
     if (Left <> nil) and (Right <> nil) and Left.Active and Right.Active then
     begin
@@ -6006,9 +6007,9 @@ begin
   if Emblem <> nil then
     Emblem.SetPosition(Classes.Point(Window.ClientSize.X + ItemRaceImagePosition.X, Window.ClientSize.Y + ItemRaceImagePosition.Y - GiScalePixels(5)));
 end;
-{ @end $6BA13C }
+{ @end $6AA934 }
 
-{ @routine $6BA448 TfShip2_ShowEquipmentInfo }
+{ @routine $6AAC40 TfShip2_ShowEquipmentInfo }
 procedure TfShip2.ShowEquipmentInfo(Item: TItem; FromStorage: Boolean);
 const
   DurableTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
@@ -6195,9 +6196,9 @@ begin
     end;
   end;
 end;
-{ @end $6BA448 }
+{ @end $6AAC40 }
 
-{ @routine $6BB6D4 TfShip2_ShowHoldGoodsInfo }
+{ @routine $6ABECC TfShip2_ShowHoldGoodsInfo }
 procedure TfShip2.ShowHoldGoodsInfo(Good: Byte);
 var
   Changed: Boolean;
@@ -6250,9 +6251,9 @@ begin
   ItemRaceImage.SetPosition(Classes.Point(ItemInfoWindow.ClientSize.X + ItemRaceImagePosition.X,ItemInfoWindow.ClientSize.Y + ItemRaceImagePosition.Y));
   if Changed then SoundManager.PlaySound('Sound.ShipItemInfo');
 end;
-{ @end $6BB6D4 }
+{ @end $6ABECC }
 
-{ @routine $6BBED0 TfShip2_ShowStoredGoodsInfo }
+{ @routine $6AC6C8 TfShip2_ShowStoredGoodsInfo }
 procedure TfShip2.ShowStoredGoodsInfo(Goods: TGoods);
 var
   Text: WideString;
@@ -6299,9 +6300,9 @@ begin
   ItemPriceLabel.SetPosition(Classes.Point(ItemPriceLabelPosition.X,ItemInfoWindow.ClientSize.Y + ItemPriceLabelPosition.Y));
   ItemRaceImage.SetPosition(Classes.Point(ItemInfoWindow.ClientSize.X + ItemRaceImagePosition.X,ItemInfoWindow.ClientSize.Y + ItemRaceImagePosition.Y));
 end;
-{ @end $6BBED0 }
+{ @end $6AC6C8 }
 
-{ @routine $6BC4E0 TfShip2_RefreshMoneyWarning }
+{ @routine $6ACCD8 TfShip2_RefreshMoneyWarning }
 procedure TfShip2.RefreshMoneyWarning;
 begin
   if MoneyWarningVisible and ((MoneyWarningTicks and 1) = 0) then
@@ -6320,9 +6321,9 @@ begin
     GetByName('ADD_Money').SetActive(False);
   end;
 end;
-{ @end $6BC4E0 }
+{ @end $6ACCD8 }
 
-{ @routine $6BC618 TfShip2_StartMoneyWarning }
+{ @routine $6ACE10 TfShip2_StartMoneyWarning }
 procedure TfShip2.StartMoneyWarning;
 begin
   if MoneyWarningTimer <> 0 then
@@ -6335,9 +6336,9 @@ begin
   MoneyWarningTicks := 6;
   RefreshMoneyWarning;
 end;
-{ @end $6BC618 }
+{ @end $6ACE10 }
 
-{ @routine $6BC670 TfShip2_AdvanceMoneyWarning }
+{ @routine $6ACE68 TfShip2_AdvanceMoneyWarning }
 procedure TfShip2.AdvanceMoneyWarning(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   Dec(MoneyWarningTicks);
@@ -6352,9 +6353,9 @@ begin
   end;
   RefreshMoneyWarning;
 end;
-{ @end $6BC670 }
+{ @end $6ACE68 }
 
-{ @routine $6BC6B0 TfShip2_ShowNoDropMessage }
+{ @routine $6ACEA8 TfShip2_ShowNoDropMessage }
 procedure TfShip2.ShowNoDropMessage(Code: Integer);
 var
   Text: WideString;
@@ -6370,24 +6371,24 @@ begin
   end;
   ShowMessageBoxGI(Self,Text,Options);
 end;
-{ @end $6BC6B0 }
+{ @end $6ACEA8 }
 
-{ @routine $6BC7C0 TfShip2_GateMouseEnter }
+{ @routine $6ACFB8 TfShip2_GateMouseEnter }
 procedure TfShip2.GateMouseEnter(Sender: TObjectGI);
 begin
   if (SelectedHoldKind = hold_equipment) and (SelectedHoldItem is THull) then CloseGate
   else if SelectedHoldKind <> hold_empty then OpenGate else CloseGate;
 end;
-{ @end $6BC7C0 }
+{ @end $6ACFB8 }
 
-{ @routine $6BC808 TfShip2_GateMouseLeave }
+{ @routine $6AD000 TfShip2_GateMouseLeave }
 procedure TfShip2.GateMouseLeave(Sender: TObjectGI);
 begin
   CloseGate;
 end;
-{ @end $6BC808 }
+{ @end $6AD000 }
 
-{ @routine $6BC810 TfShip2_OpenGate }
+{ @routine $6AD008 TfShip2_OpenGate }
 procedure TfShip2.OpenGate;
 begin
   if GateSlideTimer <> 0 then
@@ -6398,9 +6399,9 @@ begin
   GateSlideTimer := ScheduleCallbackTimer(20,20,SlideGateTimer,1);
   (GetByName('GateAnim') as TgaiGI).RestartPlayback;
 end;
-{ @end $6BC810 }
+{ @end $6AD008 }
 
-{ @routine $6BC884 TfShip2_CloseGate }
+{ @routine $6AD07C TfShip2_CloseGate }
 procedure TfShip2.CloseGate;
 begin
   if GateSlideTimer <> 0 then
@@ -6410,9 +6411,9 @@ begin
   end;
   GateSlideTimer := ScheduleCallbackTimer(20,20,SlideGateTimer,2);
 end;
-{ @end $6BC884 }
+{ @end $6AD07C }
 
-{ @routine $6BC8C4 TfShip2_SlideGateTimer }
+{ @routine $6AD0BC TfShip2_SlideGateTimer }
 procedure TfShip2.SlideGateTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if UserData = 1 then
@@ -6444,30 +6445,30 @@ begin
   with GetByName('GateLeft') do SetPosition(Classes.Point(Self.GateLeftRestLeft - Self.GateSlideOffset,LocalPosition.Y));
   with GetByName('GateRight') do SetPosition(Classes.Point(Self.GateRightRestLeft + Self.GateSlideOffset,LocalPosition.Y));
 end;
-{ @end $6BC8C4 }
+{ @end $6AD0BC }
 
-{ @routine $6BC9D8 TfShip2_GateMouseUp }
+{ @routine $6AD1D0 TfShip2_GateMouseUp }
 procedure TfShip2.GateMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   DropSelectedOutside(Sender,KeyState,Point);
 end;
-{ @end $6BC9D8 }
+{ @end $6AD1D0 }
 
-{ @routine $6BCA00 TfShip2_UseMouseEnter }
+{ @routine $6AD1F8 TfShip2_UseMouseEnter }
 procedure TfShip2.UseMouseEnter(Sender: TObjectGI);
 begin
   if SelectedHoldKind <> hold_empty then OpenUsePanel else CloseUsePanel;
 end;
-{ @end $6BCA00 }
+{ @end $6AD1F8 }
 
-{ @routine $6BCA18 TfShip2_UseMouseLeave }
+{ @routine $6AD210 TfShip2_UseMouseLeave }
 procedure TfShip2.UseMouseLeave(Sender: TObjectGI);
 begin
   CloseUsePanel;
 end;
-{ @end $6BCA18 }
+{ @end $6AD210 }
 
-{ @routine $6BCA20 TfShip2_OpenUsePanel }
+{ @routine $6AD218 TfShip2_OpenUsePanel }
 procedure TfShip2.OpenUsePanel;
 begin
   if UseSlideTimer <> 0 then
@@ -6478,9 +6479,9 @@ begin
   UseSlideTimer := ScheduleCallbackTimer(20,20,SlideUseTimer,1);
   (GetByName('UseAnim') as TgaiGI).RestartPlayback;
 end;
-{ @end $6BCA20 }
+{ @end $6AD218 }
 
-{ @routine $6BCA90 TfShip2_CloseUsePanel }
+{ @routine $6AD288 TfShip2_CloseUsePanel }
 procedure TfShip2.CloseUsePanel;
 begin
   if UseSlideTimer <> 0 then
@@ -6490,9 +6491,9 @@ begin
   end;
   UseSlideTimer := ScheduleCallbackTimer(20,20,SlideUseTimer,2);
 end;
-{ @end $6BCA90 }
+{ @end $6AD288 }
 
-{ @routine $6BCAD0 TfShip2_SlideUseTimer }
+{ @routine $6AD2C8 TfShip2_SlideUseTimer }
 procedure TfShip2.SlideUseTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if UserData = 1 then
@@ -6524,9 +6525,9 @@ begin
   with GetByName('UseLeft') do SetPosition(Classes.Point(Self.UseLeftRestLeft - Self.UseSlideOffset,LocalPosition.Y));
   with GetByName('UseRight') do SetPosition(Classes.Point(Self.UseRightRestLeft + Self.UseSlideOffset,LocalPosition.Y));
 end;
-{ @end $6BCAD0 }
+{ @end $6AD2C8 }
 
-{ @routine $6BCBE0 TfShip2_OpenUseSidePanel }
+{ @routine $6AD3D8 TfShip2_OpenUseSidePanel }
 procedure TfShip2.OpenUseSidePanel;
 begin
   if UsePanelSlideTimer <> 0 then
@@ -6537,9 +6538,9 @@ begin
   if IsHoldNormalShip then
     UsePanelSlideTimer := ScheduleCallbackTimer(20,20,SlideUsePanelTimer,1);
 end;
-{ @end $6BCBE0 }
+{ @end $6AD3D8 }
 
-{ @routine $6BCC2C TfShip2_CloseUseSidePanel }
+{ @routine $6AD424 TfShip2_CloseUseSidePanel }
 procedure TfShip2.CloseUseSidePanel;
 begin
   if UsePanelSlideTimer <> 0 then
@@ -6549,9 +6550,9 @@ begin
   end;
   UsePanelSlideTimer := ScheduleCallbackTimer(20,20,SlideUsePanelTimer,2);
 end;
-{ @end $6BCC2C }
+{ @end $6AD424 }
 
-{ @routine $6BCC6C TfShip2_SlideUsePanelTimer }
+{ @routine $6AD464 TfShip2_SlideUsePanelTimer }
 procedure TfShip2.SlideUsePanelTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Panel: TPanelGI;
 begin
@@ -6584,9 +6585,9 @@ begin
   end;
   Panel.SetPosition(Classes.Point(Panel.ClientSize.X - UsePanelSlideOffset,Panel.LocalPosition.Y));
 end;
-{ @end $6BCC6C }
+{ @end $6AD464 }
 
-{ @routine $6BCD38 TfShip2_OpenSpecialSlot1 }
+{ @routine $6AD530 TfShip2_OpenSpecialSlot1 }
 procedure TfShip2.OpenSpecialSlot1;
 begin
   if SpecialSlot1Timer <> 0 then
@@ -6598,9 +6599,9 @@ begin
   TgaiGI(GetByName('SC_Slot1_Anim')).RestartPlayback;
   (GetByName('SC_Slot1_But') as TGraphButtonGI).UpCallback := SpecialSlot1Clicked;
 end;
-{ @end $6BCD38 }
+{ @end $6AD530 }
 
-{ @routine $6BCDF0 TfShip2_CloseSpecialSlot1 }
+{ @routine $6AD5E8 TfShip2_CloseSpecialSlot1 }
 procedure TfShip2.CloseSpecialSlot1;
 begin
   if SpecialSlot1Timer <> 0 then
@@ -6611,9 +6612,9 @@ begin
   SpecialSlot1Timer := ScheduleCallbackTimer(20,20,AnimateSpecialSlot1,2);
   (GetByName('SC_Slot1_But') as TGraphButtonGI).UpCallback := nil;
 end;
-{ @end $6BCDF0 }
+{ @end $6AD5E8 }
 
-{ @routine $6BCE74 TfShip2_AnimateSpecialSlot1 }
+{ @routine $6AD66C TfShip2_AnimateSpecialSlot1 }
 procedure TfShip2.AnimateSpecialSlot1(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Animation: TgaiGI;
 begin
@@ -6645,9 +6646,9 @@ begin
     end;
   end;
 end;
-{ @end $6BCE74 }
+{ @end $6AD66C }
 
-{ @routine $6BCF50 TfShip2_OpenSpecialSlot2 }
+{ @routine $6AD748 TfShip2_OpenSpecialSlot2 }
 procedure TfShip2.OpenSpecialSlot2;
 begin
   if SpecialSlot2Timer <> 0 then
@@ -6659,9 +6660,9 @@ begin
   TgaiGI(GetByName('SC_Slot2_Anim')).RestartPlayback;
   (GetByName('SC_Slot2_But') as TGraphButtonGI).UpCallback := SpecialSlot2Clicked;
 end;
-{ @end $6BCF50 }
+{ @end $6AD748 }
 
-{ @routine $6BD008 TfShip2_CloseSpecialSlot2 }
+{ @routine $6AD800 TfShip2_CloseSpecialSlot2 }
 procedure TfShip2.CloseSpecialSlot2;
 begin
   if SpecialSlot2Timer <> 0 then
@@ -6672,9 +6673,9 @@ begin
   SpecialSlot2Timer := ScheduleCallbackTimer(20,20,AnimateSpecialSlot2,2);
   (GetByName('SC_Slot2_But') as TGraphButtonGI).UpCallback := nil;
 end;
-{ @end $6BD008 }
+{ @end $6AD800 }
 
-{ @routine $6BD08C TfShip2_AnimateSpecialSlot2 }
+{ @routine $6AD884 TfShip2_AnimateSpecialSlot2 }
 procedure TfShip2.AnimateSpecialSlot2(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Animation: TgaiGI;
 begin
@@ -6706,9 +6707,9 @@ begin
     end;
   end;
 end;
-{ @end $6BD08C }
+{ @end $6AD884 }
 
-{ @routine $6BD168 TfShip2_OpenSpecialSlot3 }
+{ @routine $6AD960 TfShip2_OpenSpecialSlot3 }
 procedure TfShip2.OpenSpecialSlot3;
 begin
   if SpecialSlot3Timer <> 0 then
@@ -6720,9 +6721,9 @@ begin
   TgaiGI(GetByName('SC_Slot3_Anim')).RestartPlayback;
   (GetByName('SC_Slot3_But') as TGraphButtonGI).UpCallback := SpecialSlot3Clicked;
 end;
-{ @end $6BD168 }
+{ @end $6AD960 }
 
-{ @routine $6BD220 TfShip2_CloseSpecialSlot3 }
+{ @routine $6ADA18 TfShip2_CloseSpecialSlot3 }
 procedure TfShip2.CloseSpecialSlot3;
 begin
   if SpecialSlot3Timer <> 0 then
@@ -6733,9 +6734,9 @@ begin
   SpecialSlot3Timer := ScheduleCallbackTimer(20,20,AnimateSpecialSlot3,2);
   (GetByName('SC_Slot3_But') as TGraphButtonGI).UpCallback := nil;
 end;
-{ @end $6BD220 }
+{ @end $6ADA18 }
 
-{ @routine $6BD2A4 TfShip2_AnimateSpecialSlot3 }
+{ @routine $6ADA9C TfShip2_AnimateSpecialSlot3 }
 procedure TfShip2.AnimateSpecialSlot3(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Animation: TgaiGI;
 begin
@@ -6767,9 +6768,9 @@ begin
     end;
   end;
 end;
-{ @end $6BD2A4 }
+{ @end $6ADA9C }
 
-{ @routine $6BD380 TfShip2_StorageDownClicked }
+{ @routine $6ADB78 TfShip2_StorageDownClicked }
 procedure TfShip2.StorageDownClicked(Sender: TObjectGI);
 begin
   if StorageSlideTimer <> 0 then
@@ -6781,9 +6782,9 @@ begin
   StorageUpButton.SetActive(True);
   (GetByName('SC_Down') as TGraphButtonGI).SetActive(False);
 end;
-{ @end $6BD380 }
+{ @end $6ADB78 }
 
-{ @routine $6BD400 TfShip2_StorageUpClicked }
+{ @routine $6ADBF8 TfShip2_StorageUpClicked }
 procedure TfShip2.StorageUpClicked(Sender: TObjectGI);
 begin
   if StorageSlideTimer <> 0 then
@@ -6795,9 +6796,9 @@ begin
   StorageUpButton.SetActive(False);
   (GetByName('SC_Down') as TGraphButtonGI).SetActive(True);
 end;
-{ @end $6BD400 }
+{ @end $6ADBF8 }
 
-{ @routine $6BD480 TfShip2_SlideStorageTimer }
+{ @routine $6ADC78 TfShip2_SlideStorageTimer }
 procedure TfShip2.SlideStorageTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Panel: TPanelGI;
 begin
@@ -6831,9 +6832,9 @@ begin
   Panel.SetPosition(Classes.Point(Panel.LocalPosition.X,StoragePanelSlideHeight + StorageSlideOffset));
   PostMouseMoveMessage;
 end;
-{ @end $6BD480 }
+{ @end $6ADC78 }
 
-{ @routine $6BD574 TfShip2_RefreshStorageView }
+{ @routine $6ADD6C TfShip2_RefreshStorageView }
 procedure TfShip2.RefreshStorageView;
 var I, Index: Integer; Entry: PStorageEntry;
 begin
@@ -6876,17 +6877,17 @@ begin
     UpCallback := ScrollStorageDown;
   end;
 end;
-{ @end $6BD574 }
+{ @end $6ADD6C }
 
-{ @routine $6BD7EC TfShip2_ScrollStorageUp }
+{ @routine $6ADFE4 TfShip2_ScrollStorageUp }
 procedure TfShip2.ScrollStorageUp(Sender: TObjectGI);
 begin
   StorageFirstSlot := Max(0,StorageFirstSlot - 3);
   RefreshStorageView;
 end;
-{ @end $6BD7EC }
+{ @end $6ADFE4 }
 
-{ @routine $6BD808 TfShip2_ScrollStorageDown }
+{ @routine $6AE000 TfShip2_ScrollStorageDown }
 procedure TfShip2.ScrollStorageDown(Sender: TObjectGI);
 var Limit: Integer;
 begin
@@ -6895,9 +6896,9 @@ begin
   if StorageFirstSlot > Limit then StorageFirstSlot := Limit;
   RefreshStorageView;
 end;
-{ @end $6BD808 }
+{ @end $6AE000 }
 
-{ @routine $6BD864 TfShip2_StorageItemMouseUp }
+{ @routine $6AE05C TfShip2_StorageItemMouseUp }
 procedure TfShip2.StorageItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Entry: PStorageEntry;
@@ -7088,9 +7089,9 @@ begin
     CloseClicked(nil);
   end;
 end;
-{ @end $6BD864 }
+{ @end $6AE05C }
 
-{ @routine $6BE388 TfShip2_CreateShipInfoImage }
+{ @routine $6AEB80 TfShip2_CreateShipInfoImage }
 function TfShip2.CreateShipInfoImage(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI;
 begin
   Result := TImageGI.Create(Sender);
@@ -7100,9 +7101,9 @@ begin
     KindX := image_x_left;
   end;
 end;
-{ @end $6BE388 }
+{ @end $6AEB80 }
 
-{ @routine $6BE86C TfShip2_BuildAdditionalInfoPanel }
+{ @routine $6AF064 TfShip2_BuildAdditionalInfoPanel }
 procedure TfShip2.BuildAdditionalInfoPanel;
 var
   Panel: TPanelScrollBarGI;
@@ -7114,8 +7115,8 @@ var
   Info: PCustomShipInfo;
   Block: TBlockParEC;
 
-  // @nested $6BE484 AddLine
-  procedure AddLine(Icon: Integer; Text, Hint: WideString; Data: Integer); // @addr $6BE484 @calls "0x006BE9FC,0x006BEB20,0x006BEBEC,0x006BECC0,0x006BEE20,0x006BEEBA,0x006BF1AC,0x006BF233,0x006BF52D" Nested helper captures the panel, accumulated height and Self.
+  // @nested $6AEC7C AddLine
+  procedure AddLine(Icon: Integer; Text, Hint: WideString; Data: Integer); // @addr $6AEC7C @calls "0x006AF1F4,0x006AF318,0x006AF3E4,0x006AF4B8,0x006AF618,0x006AF6B2,0x006AF9A4,0x006AFA2B,0x006AFD25" Nested helper captures the panel, accumulated height and Self.
   var
     LabelControl: TLabelGI;
   begin
@@ -7144,8 +7145,8 @@ var
     Panel.VerticalScrollBar.SetSmallChange(LabelControl.GetLineHeight);
   end;
 
-  // @nested $6BE7B4 ChameleonSeriesColor
-  function ChameleonSeriesColor(Series: TDominatorSeries): WideString; // @addr $6BE7B4 @calls "0x006BF12A" Nested in BuildAdditionalInfoPanel; does not access its parent frame.
+  // @nested $6AEFAC ChameleonSeriesColor
+  function ChameleonSeriesColor(Series: TDominatorSeries): WideString; // @addr $6AEFAC @calls "0x006AF922" Nested in BuildAdditionalInfoPanel; does not access its parent frame.
   begin
     Result := '';
     case Series of
@@ -7280,33 +7281,33 @@ begin
     Panel.VerticalScrollBar.SetPageSize(Panel.ClientSize.Y);
   end;
 end;
-{ @end $6BE86C }
+{ @end $6AF064 }
 
-{ @routine $6BFDDC TfShip2_HideSender }
+{ @routine $6B05D4 TfShip2_HideSender }
 procedure TfShip2.HideSender(Sender: TObjectGI);
 begin
   Sender.SetActive(False);
 end;
-{ @end $6BFDDC }
+{ @end $6B05D4 }
 
-{ @routine $6BFDE8 TfShip2_ProcessCallbackTimers }
+{ @routine $6B05E0 TfShip2_ProcessCallbackTimers }
 procedure TfShip2.ProcessCallbackTimers;
 begin
   inherited ProcessCallbackTimers;
   if (ParentLoop <> nil) and (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(2);
 end;
-{ @end $6BFDE8 }
+{ @end $6B05E0 }
 
-{ @routine $6BFE14 TfShip2_ProcessWindowMessage }
+{ @routine $6B060C TfShip2_ProcessWindowMessage }
 procedure TfShip2.ProcessWindowMessage(Message, WParam: Cardinal; LParam: Integer);
 begin
   if (Message = WM_LBUTTONDOWN) or (Message = WM_RBUTTONDOWN) or (Message = WM_MBUTTONDOWN) or (Message = WM_KEYDOWN) then
     if StopScriptVideo then Exit;
   inherited ProcessWindowMessage(Message, WParam, LParam);
 end;
-{ @end $6BFE14 }
+{ @end $6B060C }
 
-{ @routine $6BFE64 TfShip2_SelectMusic }
+{ @routine $6B065C TfShip2_SelectMusic }
 procedure TfShip2.SelectMusic;
 begin
   if GetPlayer = nil then MusicManager.PlayCategory('Base')
@@ -7346,25 +7347,25 @@ begin
     else MusicManager.RequestFadeOut;
   end;
 end;
-{ @end $6BFE64 }
+{ @end $6B065C }
 
-{ @routine $6C01C0 TfShip2_IsHoldNormalShip }
+{ @routine $6B09B8 TfShip2_IsHoldNormalShip }
 function TfShip2.IsHoldNormalShip: Boolean;
 begin
   Result := PlayerHoldShip is TNormalShip;
 end;
-{ @end $6C01C0 }
+{ @end $6B09B8 }
 
-{ @routine $6C01D4 TfShip2_CanUsePlayerExperience }
+{ @routine $6B09CC TfShip2_CanUsePlayerExperience }
 function TfShip2.CanUsePlayerExperience: Boolean;
 begin
   Result := True;
   if not ((PlayerHoldShip is TRuins) and (PlayerHoldShip as TRuins).ModernizationSponsor) and
     not ((PlayerHoldShip is TTranclucator) and ((PlayerHoldShip as TTranclucator).OwnerShip = GetPlayer)) then Result := False;
 end;
-{ @end $6C01D4 }
+{ @end $6B09CC }
 
-{ @routine $6C0240 TfShip2_ToggleRemoteHoldClicked }
+{ @routine $6B0A38 TfShip2_ToggleRemoteHoldClicked }
 procedure TfShip2.ToggleRemoteHoldClicked(Sender: TObjectGI);
 begin
   RemoteHoldMode := not RemoteHoldMode;
@@ -7383,9 +7384,9 @@ begin
   with GetByName('PanelDestr') do SetActive(not Self.RemoteHoldMode and (GetPlayer = PlayerHoldShip) and (GetPlayer.GetHull.CapitalShip = 1));
   MainPanel.ShowControlHelp(nil,False);
 end;
-{ @end $6C0240 }
+{ @end $6B0A38 }
 
-{ @routine $6C03C0 TfShip2_RemoteHoldUpPressed }
+{ @routine $6B0BB8 TfShip2_RemoteHoldUpPressed }
 procedure TfShip2.RemoteHoldUpPressed(Sender: TObjectGI);
 begin
   RemoteHoldFirstOrder := Max(0, RemoteHoldFirstOrder - 5);
@@ -7397,9 +7398,9 @@ begin
   end;
   HoldScrollTimer := ScheduleCallbackTimer(500,50,ScrollRemoteHoldTimer);
 end;
-{ @end $6C03C0 }
+{ @end $6B0BB8 }
 
-{ @routine $6C041C TfShip2_RemoteHoldUpReleased }
+{ @routine $6B0C14 TfShip2_RemoteHoldUpReleased }
 procedure TfShip2.RemoteHoldUpReleased(Sender: TObjectGI);
 begin
   if HoldScrollTimer <> 0 then
@@ -7408,9 +7409,9 @@ begin
     HoldScrollTimer := 0;
   end;
 end;
-{ @end $6C041C }
+{ @end $6B0C14 }
 
-{ @routine $6C043C TfShip2_RemoteHoldDownPressed }
+{ @routine $6B0C34 TfShip2_RemoteHoldDownPressed }
 procedure TfShip2.RemoteHoldDownPressed(Sender: TObjectGI);
 begin
   RemoteHoldFirstOrder := Min(GetRemoteHoldScrollLimit, RemoteHoldFirstOrder + 5);
@@ -7422,9 +7423,9 @@ begin
   end;
   HoldScrollTimer := ScheduleCallbackTimer(500,50,ScrollRemoteHoldTimer,1);
 end;
-{ @end $6C043C }
+{ @end $6B0C34 }
 
-{ @routine $6C04A0 TfShip2_RemoteHoldDownReleased }
+{ @routine $6B0C98 TfShip2_RemoteHoldDownReleased }
 procedure TfShip2.RemoteHoldDownReleased(Sender: TObjectGI);
 begin
   if HoldScrollTimer <> 0 then
@@ -7433,9 +7434,9 @@ begin
     HoldScrollTimer := 0;
   end;
 end;
-{ @end $6C04A0 }
+{ @end $6B0C98 }
 
-{ @routine $6C04C0 TfShip2_ScrollRemoteHoldTimer }
+{ @routine $6B0CB8 TfShip2_ScrollRemoteHoldTimer }
 procedure TfShip2.ScrollRemoteHoldTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if UserData = 0 then Dec(RemoteHoldFirstOrder,5) else Inc(RemoteHoldFirstOrder,5);
@@ -7459,9 +7460,9 @@ begin
   end;
   RefreshShipView;
 end;
-{ @end $6C04C0 }
+{ @end $6B0CB8 }
 
-{ @routine $6C0544 TfShip2_GetRemoteHoldScrollLimit }
+{ @routine $6B0D3C TfShip2_GetRemoteHoldScrollLimit }
 function TfShip2.GetRemoteHoldScrollLimit: Integer;
 var Entry: TPlayerHoldUnit; I: Integer;
 begin
@@ -7473,17 +7474,17 @@ begin
   end;
   Result := Max(0, (Result div 5 + 1) * 5 - 50);
 end;
-{ @end $6C0544 }
+{ @end $6B0D3C }
 
-{ @routine $6C05A4 TfShip2_SortRemoteHoldClicked }
+{ @routine $6B0D9C TfShip2_SortRemoteHoldClicked }
 procedure TfShip2.SortRemoteHoldClicked(Sender: TObjectGI);
 begin
   SortPlayerHoldEntries(TCargoSort(Sender.UserValue));
   RefreshShipView;
 end;
-{ @end $6C05A4 }
+{ @end $6B0D9C }
 
-{ @routine $6C05BC RunShipEquipment }
+{ @routine $6B0DB4 RunShipEquipment }
 function RunShipEquipment(ParentLoop: TMessageLoopGI): Boolean;
 var
   State: TCursorStateGI;
@@ -7503,9 +7504,9 @@ begin
   ParentLoop.RootUiObject.OnModalResume;
   PostMouseMoveMessage;
 end;
-{ @end $6C05BC }
+{ @end $6B0DB4 }
 
-{ @routine $6C0688 TfShip2_StorageToShipClicked }
+{ @routine $6B0E80 TfShip2_StorageToShipClicked }
 procedure TfShip2.StorageToShipClicked(Sender: TObjectGI);
 begin
   if not PlayerHoldShip.InHyperspace and (QueuedArcadeBattles.Count <= 0) and ((GetPlayer = PlayerHoldShip) or (PlayerHoldShip is TTranclucator)) and (GetPlayer.RuinsMode <= 0) then
@@ -7521,9 +7522,9 @@ begin
     end;
   end;
 end;
-{ @end $6C0688 }
+{ @end $6B0E80 }
 
-{ @routine $6C0738 TfShip2_SellStorageClicked }
+{ @routine $6B0F30 TfShip2_SellStorageClicked }
 procedure TfShip2.SellStorageClicked(Sender: TObjectGI);
 var
   Text: WideString;
@@ -7556,9 +7557,9 @@ begin
     if ShowMessageBoxGI(Self,Text,messagebox_ok or messagebox_cancel or messagebox_question) <> 2 then SellAllItems(1);
   end;
 end;
-{ @end $6C0738 }
+{ @end $6B0F30 }
 
-{ @routine $6C096C TfShip2_ShipToStorageClicked }
+{ @routine $6B1164 TfShip2_ShipToStorageClicked }
 procedure TfShip2.ShipToStorageClicked(Sender: TObjectGI);
 begin
   if ((GetPlayer = PlayerHoldShip) or (PlayerHoldShip is TTranclucator)) and (GetPlayer.RuinsMode <= 0) and not GetPlayer.InHyperspace and (QueuedArcadeBattles.Count <= 0) then
@@ -7574,40 +7575,40 @@ begin
     end;
   end;
 end;
-{ @end $6C096C }
+{ @end $6B1164 }
 
-{ @routine $6C0A18 TfShip2_SortStorageByTypeClicked }
+{ @routine $6B1210 TfShip2_SortStorageByTypeClicked }
 procedure TfShip2.SortStorageByTypeClicked(Sender: TObjectGI);
 begin
   SortStorage(cargo_sort_type);
   RefreshStorageView;
 end;
-{ @end $6C0A18 }
+{ @end $6B1210 }
 
-{ @routine $6C0A30 TfShip2_SortStorageBySizeClicked }
+{ @routine $6B1228 TfShip2_SortStorageBySizeClicked }
 procedure TfShip2.SortStorageBySizeClicked(Sender: TObjectGI);
 begin
   SortStorage(cargo_sort_size);
   RefreshStorageView;
 end;
-{ @end $6C0A30 }
+{ @end $6B1228 }
 
-{ @routine $6C0A48 TfShip2_SortStorageByPriceClicked }
+{ @routine $6B1240 TfShip2_SortStorageByPriceClicked }
 procedure TfShip2.SortStorageByPriceClicked(Sender: TObjectGI);
 begin
   SortStorage(cargo_sort_value);
   RefreshStorageView;
 end;
-{ @end $6C0A48 }
+{ @end $6B1240 }
 
-{ @routine $6C0A60 TfShip2_LoadHoldRocketsClicked }
+{ @routine $6B1258 TfShip2_LoadHoldRocketsClicked }
 procedure TfShip2.LoadHoldRocketsClicked(Sender: TObjectGI);
 begin
   if GetPlayer.RuinsMode <= 0 then LoadRockets(False);
 end;
-{ @end $6C0A60 }
+{ @end $6B1258 }
 
-{ @routine $6C0A7C TfShip2_SellHoldClicked }
+{ @routine $6B1274 TfShip2_SellHoldClicked }
 procedure TfShip2.SellHoldClicked(Sender: TObjectGI);
 var
   Text: WideString;
@@ -7646,22 +7647,22 @@ begin
       end;
     end;
 end;
-{ @end $6C0A7C }
+{ @end $6B1274 }
 
-{ @routine $6C0D60 TfShip2_LoadEquippedRocketsClicked }
+{ @routine $6B1558 TfShip2_LoadEquippedRocketsClicked }
 procedure TfShip2.LoadEquippedRocketsClicked(Sender: TObjectGI);
 begin
   if GetPlayer.RuinsMode <= 0 then LoadRockets(True);
 end;
-{ @end $6C0D60 }
+{ @end $6B1558 }
 
-{ @routine $6C0DC0 CompareStoredItems }
+{ @routine $6B15B8 CompareStoredItems }
 function CompareStoredItems(Left, Right: PStorageEntry; Sort: TCargoSort): Integer;
 var LeftValue, RightValue: Integer; LeftType, RightType: Byte; LeftClass, RightClass: Integer;
   LeftName, RightName: WideString; NameComparison: Integer;
 
-  // @nested $6C0D7C Classify
-  function Classify(ItemType: Byte): Integer; // @addr $6C0D7C @calls "0x006C0E2B,0x006C0E37" Nested helper; does not read the parent frame.
+  // @nested $6B1574 Classify
+  function Classify(ItemType: Byte): Integer; // @addr $6B1574 @calls "0x006B1623,0x006B162F" Nested helper; does not read the parent frame.
   begin
     Result := 0;
     if ItemType in [Ord(item_food)..Ord(item_narcotics)] then Result := 1
@@ -7709,9 +7710,9 @@ begin
   if LeftValue < RightValue then begin Result := -1; Exit end
   else if LeftValue > RightValue then begin Result := 1; Exit end;
 end;
-{ @end $6C0DC0 }
+{ @end $6B15B8 }
 
-{ @routine $6C0FF0 TfShip2_SortStorage }
+{ @routine $6B17E8 TfShip2_SortStorage }
 procedure TfShip2.SortStorage(Sort: TCargoSort);
 var I, J, Count: Integer; Entry: PStorageEntry; LeftIndex, RightIndex: Integer;
 begin
@@ -7753,9 +7754,9 @@ begin
     end;
   Galaxy.PrimeIntegrityChecksum1(516);
 end;
-{ @end $6C0FF0 }
+{ @end $6B17E8 }
 
-{ @routine $6C118C TfShip2_RefreshLoadEquippedRocketsButton }
+{ @routine $6B1984 TfShip2_RefreshLoadEquippedRocketsButton }
 procedure TfShip2.RefreshLoadEquippedRocketsButton;
 var
   I: Integer;
@@ -7774,9 +7775,9 @@ begin
         Break;
       end;
 end;
-{ @end $6C118C }
+{ @end $6B1984 }
 
-{ @routine $6C15A4 TfShip2_SellAllItems }
+{ @routine $6B1D9C TfShip2_SellAllItems }
 procedure TfShip2.SellAllItems(Origin: Integer);
 var
   PlaySaleSound, Changed: Boolean;
@@ -7786,8 +7787,8 @@ var
   Good: Byte;
   Entry: PStorageEntry;
 
-  // @nested $6C1268 SellItem
-  function SellItem(Item: TItem; IgnoreRequiredEquipment: Boolean): Boolean; // @addr $6C1268 @calls "0x006C17A8,0x006C18A1,0x006C1BB7" Nested helper captures sale/change flags.
+  // @nested $6B1A60 SellItem
+  function SellItem(Item: TItem; IgnoreRequiredEquipment: Boolean): Boolean; // @addr $6B1A60 @calls "0x006B1FA0,0x006B2099,0x006B23AF" Nested helper captures sale/change flags.
   var
     Count, Cost, Price: Integer;
     Event: TGalaxyEvent;
@@ -7971,9 +7972,9 @@ begin
     CloseClicked(nil);
   end;
 end;
-{ @end $6C15A4 }
+{ @end $6B1D9C }
 
-{ @routine $6C1DDC TfShip2_EnterBridgeClicked }
+{ @routine $6B25D4 TfShip2_EnterBridgeClicked }
 procedure TfShip2.EnterBridgeClicked(Sender: TObjectGI);
 begin
   Galaxy.CheckIntegrityChecksum1(416);
@@ -7981,16 +7982,16 @@ begin
   GetPlayer.EnterRuinsMode(0);
   Galaxy.PrimeIntegrityChecksum1(471);
 end;
-{ @end $6C1DDC }
+{ @end $6B25D4 }
 
-{ @routine $6C1E20 TfShip2_GetActionParentLoop }
+{ @routine $6B2618 TfShip2_GetActionParentLoop }
 function TfShip2.GetActionParentLoop: TMessageLoopGI;
 begin
   Result := ParentLoop;
 end;
-{ @end $6C1E20 }
+{ @end $6B2618 }
 
-{ @routine $6C1E24 TfShip2_ExecuteUiCode }
+{ @routine $6B261C TfShip2_ExecuteUiCode }
 procedure TfShip2.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not ExitScreenLoop and (TurnCalculationPhase in [turn_idle, turn_galaxy_finished, turn_player_star_finished, turn_player_star_prepared]) then
@@ -8002,6 +8003,6 @@ begin
     Galaxy.PrimeIntegrityChecksum2(20013);
   end;
 end;
-{ @end $6C1E24 }
+{ @end $6B261C }
 
 end.

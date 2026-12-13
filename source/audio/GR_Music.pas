@@ -17,13 +17,13 @@ type
     Stream: TFileStreamEC; // @offset $48
     StartPlaybackEvent: Cardinal; // @offset $4C
     CompletionEvent: Cardinal; // @offset $50
-    constructor Create(LibraryName: PWideChar); // @addr $4D4804
-    destructor Destroy; override; // @addr $4D4B04
-    procedure Clear; // @addr $4D4B84
-    procedure LoadFile(const FileName: WideString; Deferred: Boolean); // @addr $4D4BC8
-    function GetFileName: WideString; // @addr $4D4CD0
-    function IsIntroTrack: Boolean; // @addr $4D4D18
-    procedure Execute; override; // @addr $4D4E18
+    procedure Execute; override; // @addr $4C54A8
+    constructor Create(LibraryName: PWideChar); // @addr $4C4E94
+    destructor Destroy; override; // @addr $4C5194
+    procedure Clear; // @addr $4C5214
+    procedure LoadFile(const FileName: WideString; Deferred: Boolean); // @addr $4C5258
+    function GetFileName: WideString; // @addr $4C5360
+    function IsIntroTrack: Boolean; // @addr $4C53A8
   end;
   TMusicControl = class(TThreadEC) // @size $48
   public
@@ -31,31 +31,31 @@ type
     ControlLock: TCriticalSection; // @offset $30
     Current: TMusicUnit; // @offset $34
     Queued: TMusicUnit; // @offset $38
+    Gap3C: array[0..3] of Byte; { @offset 60 }
     CurrentFileName: WideString; // @offset $40
     CategoryOverride: WideString; // @offset $44
-    constructor Create; // @addr $4D5040
-    destructor Destroy; override; // @addr $4D518C
-    procedure Clear; // @addr $4D5204
-    procedure Execute; override; // @addr $4D5298
-    procedure PlayFile(const FileName: WideString); // @addr $4D5360
-    procedure PlayCategory(const Category: WideString); // @addr $4D5434
-    procedure RequestFadeOut; // @addr $4D5594
-    procedure StopImmediately; // @addr $4D55B8
-    function HasSelectedMusic: Boolean; // @addr $4D55E4
-    function IsPlaying: Boolean; // @addr $4D56A4
+    procedure Execute; override; // @addr $4C5928
+    constructor Create; // @addr $4C56D0
+    destructor Destroy; override; // @addr $4C581C
+    procedure Clear; // @addr $4C5894
+    procedure PlayFile(const FileName: WideString); // @addr $4C59F0
+    procedure PlayCategory(const Category: WideString); // @addr $4C5AC4
+    procedure RequestFadeOut; // @addr $4C5C24
+    procedure StopImmediately; // @addr $4C5C48
+    function HasSelectedMusic: Boolean; // @addr $4C5C74
+    function IsPlaying: Boolean; // @addr $4C5D34
   end;
-
-function ChooseMusicFile(const Category, CurrentFile: WideString): WideString; // @addr $4D5734
+function ChooseMusicFile(const Category: WideString; const CurrentFile: WideString): WideString; // @addr $4C5DC4
 
 implementation
 
-uses Windows, SysUtils, DirectSound, EC_Str, EC_BlockPar, GR_Main;
+uses GlobalsV, Windows, SysUtils, DirectSound, EC_Str, EC_BlockPar, GR_Main;
 
 const
   MusicChunkBytes = 2 * VorbisOutputBytesPerSecond;
   MusicEndFadeThresholdBytes = $C800;
 
-{ @routine $4D4804 TMusicUnit_Create }
+{ @routine $4C4E94 TMusicUnit_Create }
 constructor TMusicUnit.Create(LibraryName: PWideChar);
 begin
   inherited Create;
@@ -91,9 +91,9 @@ begin
     Buffer := SoundManager.AddBuffer;
   end;
 end;
-{ @end $4D4804 }
+{ @end $4C4E94 }
 
-{ @routine $4D4B04 TMusicUnit_Destroy }
+{ @routine $4C5194 TMusicUnit_Destroy }
 destructor TMusicUnit.Destroy;
 begin
   if IsRunning then
@@ -116,9 +116,9 @@ begin
   // The native destructor leaves Decoder and DecoderLibrary allocated.
   inherited Destroy;
 end;
-{ @end $4D4B04 }
+{ @end $4C5194 }
 
-{ @routine $4D4B84 TMusicUnit_Clear }
+{ @routine $4C5214 TMusicUnit_Clear }
 procedure TMusicUnit.Clear;
 begin
   ImmediateStop := False;
@@ -136,9 +136,9 @@ begin
   end;
   DecodeLock.Leave;
 end;
-{ @end $4D4B84 }
+{ @end $4C5214 }
 
-{ @routine $4D4BC8 TMusicUnit_LoadFile }
+{ @routine $4C5258 TMusicUnit_LoadFile }
 procedure TMusicUnit.LoadFile(const FileName: WideString; Deferred: Boolean);
 begin
   if GetFileName = FileName then Exit;
@@ -160,9 +160,9 @@ begin
   else SetPriority(priority_above_normal);
   Start;
 end;
-{ @end $4D4BC8 }
+{ @end $4C5258 }
 
-{ @routine $4D4CD0 TMusicUnit_GetFileName }
+{ @routine $4C5360 TMusicUnit_GetFileName }
 function TMusicUnit.GetFileName: WideString;
 begin
   if not IsRunning then Result := '';
@@ -171,17 +171,17 @@ begin
   else Result := Stream.SourceFile.GetFileName;
   DecodeLock.Leave;
 end;
-{ @end $4D4CD0 }
+{ @end $4C5360 }
 
-{ @routine $4D4D18 TMusicUnit_IsIntroTrack }
+{ @routine $4C53A8 TMusicUnit_IsIntroTrack }
 function TMusicUnit.IsIntroTrack: Boolean;
 begin
   Result := (GetFileName = 'music\1c.dat') or
     (GetFileName = 'music\logo.dat') or (GetFileName = 'music\intro.dat');
 end;
-{ @end $4D4D18 }
+{ @end $4C53A8 }
 
-{ @routine $4D4E18 TMusicUnit_Execute }
+{ @routine $4C54A8 TMusicUnit_Execute }
 procedure TMusicUnit.Execute;
 var
   Ended: Boolean;
@@ -241,9 +241,9 @@ begin
   Clear;
   SetEvent(CompletionEvent);
 end;
-{ @end $4D4E18 }
+{ @end $4C54A8 }
 
-{ @routine $4D5040 TMusicControl_Create }
+{ @routine $4C56D0 TMusicControl_Create }
 constructor TMusicControl.Create;
 begin
   inherited Create;
@@ -267,9 +267,9 @@ begin
     AppendLogLineThreadSafe('Pre-fetching music.... ok!');
   end;
 end;
-{ @end $4D5040 }
+{ @end $4C56D0 }
 
-{ @routine $4D518C TMusicControl_Destroy }
+{ @routine $4C581C TMusicControl_Destroy }
 destructor TMusicControl.Destroy;
 begin
   RequestStop;
@@ -288,9 +288,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4D518C }
+{ @end $4C581C }
 
-{ @routine $4D5204 TMusicControl_Clear }
+{ @routine $4C5894 TMusicControl_Clear }
 procedure TMusicControl.Clear;
 begin
   if Current <> nil then
@@ -318,9 +318,9 @@ begin
     Queued := nil;
   end;
 end;
-{ @end $4D5204 }
+{ @end $4C5894 }
 
-{ @routine $4D5298 TMusicControl_Execute }
+{ @routine $4C5928 TMusicControl_Execute }
 procedure TMusicControl.Execute;
 var Previous: TMusicUnit;
 begin
@@ -343,9 +343,9 @@ begin
     ControlLock.Leave;
   end;
 end;
-{ @end $4D5298 }
+{ @end $4C5928 }
 
-{ @routine $4D5360 TMusicControl_PlayFile }
+{ @routine $4C59F0 TMusicControl_PlayFile }
 procedure TMusicControl.PlayFile(const FileName: WideString);
 begin
   if not MusicEnabled then Exit;
@@ -365,9 +365,9 @@ begin
     ControlLock.Leave;
   end;
 end;
-{ @end $4D5360 }
+{ @end $4C59F0 }
 
-{ @routine $4D5434 TMusicControl_PlayCategory }
+{ @routine $4C5AC4 TMusicControl_PlayCategory }
 procedure TMusicControl.PlayCategory(const Category: WideString);
 var
   Attempts: Integer;
@@ -396,25 +396,25 @@ begin
     ControlLock.Leave;
   end;
 end;
-{ @end $4D5434 }
+{ @end $4C5AC4 }
 
-{ @routine $4D5594 TMusicControl_RequestFadeOut }
+{ @routine $4C5C24 TMusicControl_RequestFadeOut }
 procedure TMusicControl.RequestFadeOut;
 begin
   if MusicEnabled and Current.IsRunning then Current.RequestStop;
 end;
-{ @end $4D5594 }
+{ @end $4C5C24 }
 
-{ @routine $4D55B8 TMusicControl_StopImmediately }
+{ @routine $4C5C48 TMusicControl_StopImmediately }
 procedure TMusicControl.StopImmediately;
 begin
   if not MusicEnabled or not Current.IsRunning then Exit;
   Current.RequestStop;
   Current.ImmediateStop := True;
 end;
-{ @end $4D55B8 }
+{ @end $4C5C48 }
 
-{ @routine $4D55E4 TMusicControl_HasSelectedMusic }
+{ @routine $4C5C74 TMusicControl_HasSelectedMusic }
 function TMusicControl.HasSelectedMusic: Boolean;
 begin
   ControlLock.Enter;
@@ -424,9 +424,9 @@ begin
     ControlLock.Leave;
   end;
 end;
-{ @end $4D55E4 }
+{ @end $4C5C74 }
 
-{ @routine $4D56A4 TMusicControl_IsPlaying }
+{ @routine $4C5D34 TMusicControl_IsPlaying }
 function TMusicControl.IsPlaying: Boolean;
 begin
   ControlLock.Enter;
@@ -437,9 +437,9 @@ begin
     ControlLock.Leave;
   end;
 end;
-{ @end $4D56A4 }
+{ @end $4C5D34 }
 
-{ @routine $4D5734 ChooseMusicFile }
+{ @routine $4C5DC4 ChooseMusicFile }
 function ChooseMusicFile(const Category, CurrentFile: WideString): WideString;
 var
   Block: TBlockParEC;
@@ -475,6 +475,6 @@ begin
     Result := '';
   end;
 end;
-{ @end $4D5734 }
+{ @end $4C5DC4 }
 
 end.

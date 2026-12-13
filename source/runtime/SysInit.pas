@@ -2,6 +2,9 @@ unit SysInit;
 
 interface
 
+var
+  HInstance: Cardinal; // @addr $8177F4
+
 procedure InitThreadTLS; // @note "Allocates this thread's Delphi TLS block when the module has TLS data; raises the RTL error on failure."
 
 function _GetTls: Pointer;

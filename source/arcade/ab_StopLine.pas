@@ -6,6 +6,7 @@ uses EC_Buf, EC_Struct, GI_PolyLine, GI_Tail, ab_Global, ab_WorldImage, ab_World
 
 type
   PabStopPoint = ^TabStopPoint;
+  PabStopLine = ^TabStopLine;
   TabStopPoint = record // @size $70
     Prev: PabStopPoint; // @offset $00
     Next: PabStopPoint; // @offset $04
@@ -18,11 +19,10 @@ type
     Projected: Boolean; // @offset $40
     Kind: Integer; // @offset $44  Set to 1 by the latitude-ring builder; wider meaning unresolved.
     WorldImage: PabWorldImage; // @offset $48
+    Gap4C: array[0..7] of Byte; { @offset 76 }
     Segments: array[0..3] of PPolyLineSegmentGI; // @offset $54
+    Gap64: array[0..11] of Byte; { @offset 100 }
   end;
-  TabStopPointArray = array of PabStopPoint;
-
-  PabStopLine = ^TabStopLine;
   TabStopLine = record // @size $34
     Prev: PabStopLine; // @offset $00
     Next: PabStopLine; // @offset $04
@@ -36,51 +36,56 @@ type
     Collidable: Boolean; // @offset $24
     Visible: Boolean; // @offset $25
     Segments: array[0..1] of PPolyLineSegmentGI; // @offset $28
+    Gap30: array[0..3] of Byte; { @offset 48 }
   end;
 
-procedure ab_StopPoint_Clear; // @addr $661B14
-function ab_StopPoint_Add: PabStopPoint; // @addr $661B4C @note "Allocates and links a node owned by the world list."
-procedure ab_StopPoint_Delete(Point: PabStopPoint); // @addr $661BFC
-procedure ab_StopPoint_UpdatePosition(Point: PabStopPoint); // @addr $661C9C @note "Nil updates every point."
-procedure ab_StopPoint_ClearImages; // @addr $661D4C
-procedure ab_StopPoint_ClearSegments(Point: PabStopPoint); // @addr $661D78
-procedure ab_StopPoint_BuildIndex; // @addr $661DAC
-procedure ab_StopPoint_ClearIndex; // @addr $661DF0
-function ab_StopPoint_Count: Integer; // @addr $661E04
-procedure ab_StopLine_Clear; // @addr $661E1C
-function ab_StopLine_Add: PabStopLine; // @addr $661E50 @note "Allocates and links a node owned by the world list."
-procedure ab_StopLine_Delete(Line: PabStopLine); // @addr $661F00
-procedure ab_StopLine_AddLatitude(PolarAngle, Step: Double); // @addr $661F78
-procedure ab_StopLine_UpdateWorldLines; // @addr $662038
-procedure ab_StopLine_UpdateColors; // @addr $6620D4
-procedure ab_StopLine_ClearSegments(Line: PabStopLine); // @addr $6620FC
-procedure ab_StopLine_PrepareCollision(Line: PabStopLine); // @addr $662130 @note "Empty in this native version."
-procedure ab_StopLine_BuildCollisionList; // @addr $662134
-function ab_StopLine_ReflectMovement(Source, Target: TSphericalBearingState; var HeadingDelta, Speed, BearingAdjustment: Double): Boolean; // @addr $6622BC
-procedure ab_StopLine_GetDistances(Source: TSphericalBearingState; var ForwardDistance, BackwardDistance: Double); // @addr $6628A8
-function ab_StopLine_IsBlocked(SourceLongitude, SourcePolarAngle, TargetLongitude, TargetPolarAngle: Double): Boolean; // @addr $662C74
-procedure ab_StopLine_Load(Buffer: TBufEC); // @addr $662CE8
-
 var
-  StopPointHeap: Cardinal = 0; // @addr $80F76C
-  FirstStopPoint: PabStopPoint = nil; // @addr $80F770
-  LastStopPoint: PabStopPoint = nil; // @addr $80F774
-  SelectedStopPoint: PabStopPoint = nil; // @addr $80F778
-  StopLineHeap: Cardinal = 0; // @addr $80F77C
-  FirstStopLine: PabStopLine = nil; // @addr $80F780
-  LastStopLine: PabStopLine = nil; // @addr $80F784
-  SelectedStopLine: PabStopLine = nil; // @addr $80F788
-  FirstCollisionLine: PabStopLine = nil; // @addr $80F78C
-  StopPointIndex: array of PabStopPoint; // @addr $81B8D8
+  StopPointHeap: Cardinal = 0; // @addr $80F73C
+  FirstStopPoint: PabStopPoint = nil; // @addr $80F740
+  LastStopPoint: PabStopPoint = nil; // @addr $80F744
+  SelectedStopPoint: PabStopPoint = nil; // @addr $80F748
+  StopLineHeap: Cardinal = 0; // @addr $80F74C
+  FirstStopLine: PabStopLine = nil; // @addr $80F750
+  LastStopLine: PabStopLine = nil; // @addr $80F754
+  SelectedStopLine: PabStopLine = nil; // @addr $80F758
+  FirstCollisionLine: PabStopLine = nil; // @addr $80F75C
+  StopPointIndex: array of PabStopPoint; // @addr $81B888
+procedure ab_StopPoint_Clear; // @addr $652300
+function ab_StopPoint_Add: PabStopPoint; // @addr $652338 @note "Allocates and links a node owned by the world list."
+procedure ab_StopPoint_Delete(Point: PabStopPoint); // @addr $6523E8
+procedure ab_StopPoint_UpdatePosition(Point: PabStopPoint); // @addr $652488 @note "Nil updates every point."
+procedure ab_StopPoint_ClearImages; // @addr $652538
+procedure ab_StopPoint_ClearSegments(Point: PabStopPoint); // @addr $652564
+procedure ab_StopPoint_BuildIndex; // @addr $652598
+procedure ab_StopPoint_ClearIndex; // @addr $6525DC
+function ab_StopPoint_Count: Integer; // @addr $6525F0
+procedure ab_StopLine_Clear; // @addr $652608
+function ab_StopLine_Add: PabStopLine; // @addr $65263C @note "Allocates and links a node owned by the world list."
+procedure ab_StopLine_Delete(Line: PabStopLine); // @addr $6526EC
+procedure ab_StopLine_AddLatitude(PolarAngle: Double; Step: Double); // @addr $652764
+procedure ab_StopLine_UpdateWorldLines; // @addr $652824
+procedure ab_StopLine_UpdateColors; // @addr $6528C0
+procedure ab_StopLine_ClearSegments(Line: PabStopLine); // @addr $6528E8
+procedure ab_StopLine_PrepareCollision(Line: PabStopLine); // @addr $65291C @note "Empty in this native version."
+procedure ab_StopLine_BuildCollisionList; // @addr $652920
+function ab_StopLine_ReflectMovement(Source: TSphericalBearingState; Target: TSphericalBearingState; var HeadingDelta: Double; var Speed: Double; var BearingAdjustment: Double): Boolean; // @addr $652AA8
+procedure ab_StopLine_GetDistances(Source: TSphericalBearingState; var ForwardDistance: Double; var BackwardDistance: Double); // @addr $653094
+function ab_StopLine_IsBlocked(SourceLongitude: Double; SourcePolarAngle: Double; TargetLongitude: Double; TargetPolarAngle: Double): Boolean; // @addr $653460
+procedure ab_StopLine_Load(Buffer: TBufEC); // @addr $6534D4
+
+{$IFDEF DECOMP_METADATA}
+type
+  TabStopPointArray = array of PabStopPoint;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $806904
-// @unit-finalization $662DC8
+// @unit-finalization $6535B4
 
-uses Windows, SysUtils, Math, EC_Mem, Globals, GlobalsV;
+uses aMyFunction, Windows, SysUtils, Math, EC_Mem, Globals, GlobalsV;
 
-{ @routine $661B14 ab_StopPoint_Clear }
+{ @routine $652300 ab_StopPoint_Clear }
 procedure ab_StopPoint_Clear;
 begin
   ab_StopPoint_ClearIndex;
@@ -91,9 +96,9 @@ begin
     StopPointHeap := 0;
   end;
 end;
-{ @end $661B14 }
+{ @end $652300 }
 
-{ @routine $661B4C ab_StopPoint_Add }
+{ @routine $652338 ab_StopPoint_Add }
 function ab_StopPoint_Add: PabStopPoint;
 var
   Entry: PabStopPoint;
@@ -112,9 +117,9 @@ begin
   if FirstStopPoint = nil then FirstStopPoint := Entry;
   Result := Entry;
 end;
-{ @end $661B4C }
+{ @end $652338 }
 
-{ @routine $661BFC ab_StopPoint_Delete }
+{ @routine $6523E8 ab_StopPoint_Delete }
 procedure ab_StopPoint_Delete(Point: PabStopPoint);
 var
   Line, NextLine: PabStopLine;
@@ -139,9 +144,9 @@ begin
   if SelectedStopPoint = Point then SelectedStopPoint := nil;
   if StopPointHeap <> 0 then FreeFromHeapEC(StopPointHeap, Point);
 end;
-{ @end $661BFC }
+{ @end $6523E8 }
 
-{ @routine $661C9C ab_StopPoint_UpdatePosition }
+{ @routine $652488 ab_StopPoint_UpdatePosition }
 procedure ab_StopPoint_UpdatePosition(Point: PabStopPoint);
 begin
   if Point = nil then
@@ -155,9 +160,9 @@ begin
   end
   else Point.Position := SphericalToVector3D(HeadingDegreesToRadians(Point.Longitude), HeadingDegreesToRadians(Point.PolarAngle), Point.Radius);
 end;
-{ @end $661C9C }
+{ @end $652488 }
 
-{ @routine $661D4C ab_StopPoint_ClearImages }
+{ @routine $652538 ab_StopPoint_ClearImages }
 procedure ab_StopPoint_ClearImages;
 var
   Point: PabStopPoint;
@@ -173,9 +178,9 @@ begin
     Point := Point.Next;
   end;
 end;
-{ @end $661D4C }
+{ @end $652538 }
 
-{ @routine $661D78 ab_StopPoint_ClearSegments }
+{ @routine $652564 ab_StopPoint_ClearSegments }
 procedure ab_StopPoint_ClearSegments(Point: PabStopPoint);
 var
   Index: Integer;
@@ -187,9 +192,9 @@ begin
       Point.Segments[Index] := nil;
     end;
 end;
-{ @end $661D78 }
+{ @end $652564 }
 
-{ @routine $661DAC ab_StopPoint_BuildIndex }
+{ @routine $652598 ab_StopPoint_BuildIndex }
 procedure ab_StopPoint_BuildIndex;
 var
   Index, Count: Integer;
@@ -207,16 +212,16 @@ begin
     Point := Point.Next;
   end;
 end;
-{ @end $661DAC }
+{ @end $652598 }
 
-{ @routine $661DF0 ab_StopPoint_ClearIndex }
+{ @routine $6525DC ab_StopPoint_ClearIndex }
 procedure ab_StopPoint_ClearIndex;
 begin
   StopPointIndex := nil;
 end;
-{ @end $661DF0 }
+{ @end $6525DC }
 
-{ @routine $661E04 ab_StopPoint_Count }
+{ @routine $6525F0 ab_StopPoint_Count }
 function ab_StopPoint_Count: Integer;
 var
   Point: PabStopPoint;
@@ -229,9 +234,9 @@ begin
     Point := Point.Next;
   end;
 end;
-{ @end $661E04 }
+{ @end $6525F0 }
 
-{ @routine $661E1C ab_StopLine_Clear }
+{ @routine $652608 ab_StopLine_Clear }
 procedure ab_StopLine_Clear;
 begin
   while FirstStopLine <> nil do ab_StopLine_Delete(LastStopLine);
@@ -241,9 +246,9 @@ begin
     StopLineHeap := 0;
   end;
 end;
-{ @end $661E1C }
+{ @end $652608 }
 
-{ @routine $661E50 ab_StopLine_Add }
+{ @routine $65263C ab_StopLine_Add }
 function ab_StopLine_Add: PabStopLine;
 var
   Entry: PabStopLine;
@@ -264,9 +269,9 @@ begin
   Entry.BarrierLine := nil;
   Result := Entry;
 end;
-{ @end $661E50 }
+{ @end $65263C }
 
-{ @routine $661F00 ab_StopLine_Delete }
+{ @routine $6526EC ab_StopLine_Delete }
 procedure ab_StopLine_Delete(Line: PabStopLine);
 begin
   if Line.Prev <> nil then Line.Prev.Next := Line.Next;
@@ -282,9 +287,9 @@ begin
   if SelectedStopLine = Line then SelectedStopLine := nil;
   if StopLineHeap <> 0 then FreeFromHeapEC(StopLineHeap, Line);
 end;
-{ @end $661F00 }
+{ @end $6526EC }
 
-{ @routine $661F78 ab_StopLine_AddLatitude }
+{ @routine $652764 ab_StopLine_AddLatitude }
 procedure ab_StopLine_AddLatitude(PolarAngle, Step: Double);
 var
   Longitude: Double;
@@ -315,9 +320,9 @@ begin
   Line.First := Previous;
   Line.Last := First;
 end;
-{ @end $661F78 }
+{ @end $652764 }
 
-{ @routine $662038 ab_StopLine_UpdateWorldLines }
+{ @routine $652824 ab_StopLine_UpdateWorldLines }
 procedure ab_StopLine_UpdateWorldLines;
 var
   Line: PabStopLine;
@@ -343,9 +348,9 @@ begin
     Line := Line.Next;
   end;
 end;
-{ @end $662038 }
+{ @end $652824 }
 
-{ @routine $6620D4 ab_StopLine_UpdateColors }
+{ @routine $6528C0 ab_StopLine_UpdateColors }
 procedure ab_StopLine_UpdateColors;
 var
   Line: PabStopLine;
@@ -361,9 +366,9 @@ begin
     Line := Line.Next;
   end;
 end;
-{ @end $6620D4 }
+{ @end $6528C0 }
 
-{ @routine $6620FC ab_StopLine_ClearSegments }
+{ @routine $6528E8 ab_StopLine_ClearSegments }
 procedure ab_StopLine_ClearSegments(Line: PabStopLine);
 var
   Index: Integer;
@@ -375,15 +380,15 @@ begin
       Line.Segments[Index] := nil;
     end;
 end;
-{ @end $6620FC }
+{ @end $6528E8 }
 
-{ @routine $662130 ab_StopLine_PrepareCollision }
+{ @routine $65291C ab_StopLine_PrepareCollision }
 procedure ab_StopLine_PrepareCollision(Line: PabStopLine);
 begin
 end;
-{ @end $662130 }
+{ @end $65291C }
 
-{ @routine $662134 ab_StopLine_BuildCollisionList }
+{ @routine $652920 ab_StopLine_BuildCollisionList }
 procedure ab_StopLine_BuildCollisionList;
 var
   Line, Previous: PabStopLine;
@@ -404,9 +409,9 @@ begin
     Line := Line.Next;
   end;
 end;
-{ @end $662134 }
+{ @end $652920 }
 
-{ @routine $6622BC ab_StopLine_ReflectMovement }
+{ @routine $652AA8 ab_StopLine_ReflectMovement }
 function ab_StopLine_ReflectMovement(Source, Target: TSphericalBearingState; var HeadingDelta, Speed, BearingAdjustment: Double): Boolean;
 var
   InverseLengthSquared, LineLength: Single;
@@ -416,8 +421,8 @@ var
   Matrix: TMatrix4D;
   Normal, A, B, Direction, Movement: TVector3D;
 
-  // @nested $662178 IntersectCollisionParameters
-  function IntersectCollisionParameters(A, B, C, D: TVector3D; var FirstT, SecondT: Double): Boolean; // @addr $662178 @calls "0x00662607"
+  // @nested $652964 IntersectCollisionParameters
+  function IntersectCollisionParameters(A, B, C, D: TVector3D; var FirstT, SecondT: Double): Boolean; // @addr $652964 @calls "0x00652DF3"
   begin
     FirstT := (B.X - A.X) * (D.Y - C.Y) - (B.Y - A.Y) * (D.X - C.X);
     if FirstT = 0 then
@@ -431,8 +436,8 @@ var
     Result := True;
   end;
 
-  // @nested $662250 CollisionLineDistance
-  function CollisionLineDistance(A, B, Point: TVector3D): Double; // @addr $662250 @calls "0x0066258D"
+  // @nested $652A3C CollisionLineDistance
+  function CollisionLineDistance(A, B, Point: TVector3D): Double; // @addr $652A3C @calls "0x00652D79"
   var
     Cross: Double;
   begin
@@ -510,9 +515,9 @@ begin
     Speed := Sqrt(Sqr(Movement.X) + Sqr(Movement.Y));
   end;
 end;
-{ @end $6622BC }
+{ @end $652AA8 }
 
-{ @routine $6628A8 ab_StopLine_GetDistances }
+{ @routine $653094 ab_StopLine_GetDistances }
 procedure ab_StopLine_GetDistances(Source: TSphericalBearingState; var ForwardDistance, BackwardDistance: Double);
 var
   CenterDepth: Double;
@@ -520,8 +525,8 @@ var
   Matrix, View, Rotation: TMatrix4D;
   A, B, Hit: TVector3D;
 
-  // @nested $6627A8 IntersectCollisionLines
-  function IntersectCollisionLines(A, B, C, D: TVector3D; var Hit: TVector3D): Boolean; // @addr $6627A8 @calls "0x00662B1D"
+  // @nested $652F94 IntersectCollisionLines
+  function IntersectCollisionLines(A, B, C, D: TVector3D; var Hit: TVector3D): Boolean; // @addr $652F94 @calls "0x00653309"
   var
     DX1, DY1, DX2, DY2, Denominator: Double;
   begin
@@ -587,9 +592,9 @@ begin
     if (BackwardDistance <> 0) then
     BackwardDistance := RadiansToHeadingDegrees(Math.ArcSin(BackwardDistance / SphereRadius)) * (Pi * SphereRadius / 180);
 end;
-{ @end $6628A8 }
+{ @end $653094 }
 
-{ @routine $662C74 ab_StopLine_IsBlocked }
+{ @routine $653460 ab_StopLine_IsBlocked }
 function ab_StopLine_IsBlocked(SourceLongitude, SourcePolarAngle, TargetLongitude, TargetPolarAngle: Double): Boolean;
 var
   BearingDelta, Distance, ForwardDistance, BackwardDistance: Double;
@@ -598,9 +603,9 @@ begin
   ab_StopLine_GetDistances(MakeSphericalBearingState(SourceLongitude, SourcePolarAngle, BearingDelta), ForwardDistance, BackwardDistance);
   Result := ForwardDistance < Distance;
 end;
-{ @end $662C74 }
+{ @end $653460 }
 
-{ @routine $662CE8 ab_StopLine_Load }
+{ @routine $6534D4 ab_StopLine_Load }
 procedure ab_StopLine_Load(Buffer: TBufEC);
 var
   Index, Count, FirstIndex, LastIndex: Integer;
@@ -636,6 +641,6 @@ begin
     end;
   end;
 end;
-{ @end $662CE8 }
+{ @end $6534D4 }
 
 end.

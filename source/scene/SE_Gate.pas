@@ -5,9 +5,9 @@ interface
 uses SE_Space, Types, Classes, EC_BlockPar, GI_MessageLoop, GI_RotateImageGAI, GI_Label;
 
 type
+  {$Z4}
   TGateState = (gate_closed, gate_opening, gate_open, gate_closing); // @size $04
-
-  TGateSE = class(TObjectSE) // @size $74 @methodorder source
+  TGateSE = class(TObjectSE) // @size $74
   public
     FAngle: Byte; // @offset $4C
     State: TGateState; // @offset $50
@@ -20,51 +20,51 @@ type
     TextBlue: Single; // @offset $6C
     TickCount: Integer; // @offset $70
 
-    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $4D855C
-    destructor Destroy; override; // @addr $4D8600
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $4D8628
-    procedure DetachFromSpace; override; // @addr $4D8848
-    procedure SetSize(Value: TPoint); override; // @addr $4D8894
-    procedure Advance; override; // @addr $4D8C04
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $4D8C30
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $4D8C38
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $4D8C40
-    procedure Open; // @addr $4D8930 Starts opening a closed gate.
-    procedure Close; // @addr $4D895C Starts closing an open gate.
-    procedure SetState(Value: TGateState); // @addr $4D8988 Resets StateStep and rebuilds attached graphics.
-    procedure RebuildStateGraphics; // @addr $4D89A8
-    procedure AdvanceAnimation(UnusedTimer: Pointer; UnusedData: Integer); // @addr $4D8B68 Both native callers pass nil, 0; timer payload is unused.
-    function GetAngle: Byte; override; // @addr $4D88C0
-    procedure SetAngle(Value: Byte); override; // @addr $4D88C8
-    function GetText: WideString; override; // @addr $4D88EC
-    procedure SetText(const Value: WideString); override; // @addr $4D8900
+    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $4C8BEC
+    destructor Destroy; override; // @addr $4C8C90
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $4C8CB8
+    procedure DetachFromSpace; override; // @addr $4C8ED8
+    procedure SetSize(Value: TPoint); override; // @addr $4C8F24
+    procedure Advance; override; // @addr $4C9294
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $4C92C0
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $4C92C8
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $4C92D0
+    procedure Open; // @addr $4C8FC0 Starts opening a closed gate.
+    procedure Close; // @addr $4C8FEC Starts closing an open gate.
+    procedure SetState(Value: TGateState); // @addr $4C9018 Resets StateStep and rebuilds attached graphics.
+    procedure RebuildStateGraphics; // @addr $4C9038
+    procedure AdvanceAnimation(UnusedTimer: Pointer; UnusedData: Integer); // @addr $4C91F8 Both native callers pass nil, 0; timer payload is unused.
+    function GetAngle: Byte; override; // @addr $4C8F50
+    procedure SetAngle(Value: Byte); override; // @addr $4C8F58
+    function GetText: WideString; override; // @addr $4C8F7C
+    procedure SetText(const Value: WideString); override; // @addr $4C8F90
   end;
   TGateEffectSE = class(TObjectSE) // @size $5C
   public
-    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $4D8C44
     FAngle: Byte; // @offset $4C
     StateStep: Integer; // @offset $50
     Image: TRotateImageGaiGI; // @offset $54
     TickCount: Integer; // @offset $58
-    destructor Destroy; override; // @addr $4D8CCC
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $4D8CF4
-    procedure DetachFromSpace; override; // @addr $4D8E2C
-    procedure SetSize(Value: TPoint); override; // @addr $4D8E60
-    function GetAngle: Byte; override; // @addr $4D8E8C
-    procedure SetAngle(Value: Byte); override; // @addr $4D8E94
-    procedure RebuildStateGraphics; // @addr $4D8EB8
-    procedure AdvanceAnimation(UnusedTimer: Pointer; UnusedData: Integer); // @addr $4D8EEC Both native callers pass nil, 0; timer payload is unused.
-    procedure Advance; override; // @addr $4D8F24
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $4D8F50
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $4D8F58
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $4D8F60
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $4C9384
+    procedure DetachFromSpace; override; // @addr $4C94BC
+    function GetAngle: Byte; override; // @addr $4C951C
+    procedure SetAngle(Value: Byte); override; // @addr $4C9524
+    procedure Advance; override; // @addr $4C95B4
+    procedure SetSize(Value: TPoint); override; // @addr $4C94F0
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $4C95E0
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $4C95E8
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $4C95F0
+    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $4C92D4
+    destructor Destroy; override; // @addr $4C935C
+    procedure RebuildStateGraphics; // @addr $4C9548
+    procedure AdvanceAnimation(UnusedTimer: Pointer; UnusedData: Integer); // @addr $4C957C Both native callers pass nil, 0; timer payload is unused.
   end;
 
 implementation
 
-uses Math, GR_Main, GR_GraphBuf, GlobalsV;
+uses GI_Main, Math, GR_Main, GR_GraphBuf, GlobalsV;
 
-{ @routine $4D855C TGateSE_Create }
+{ @routine $4C8BEC TGateSE_Create }
 constructor TGateSE.Create(GraphKey: WideString; UnusedPosition: TPoint);
 begin
   inherited Create(GraphKey, UnusedPosition);
@@ -73,16 +73,16 @@ begin
   TextGreen := 1;
   TextBlue := 1;
 end;
-{ @end $4D855C }
+{ @end $4C8BEC }
 
-{ @routine $4D8600 TGateSE_Destroy }
+{ @routine $4C8C90 TGateSE_Destroy }
 destructor TGateSE.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $4D8600 }
+{ @end $4C8C90 }
 
-{ @routine $4D8628 TGateSE_AttachToSpace }
+{ @routine $4C8CB8 TGateSE_AttachToSpace }
 procedure TGateSE.AttachToSpace(ASpace: TSpaceSE);
 var
   ImageSize: Integer;
@@ -113,9 +113,9 @@ begin
   TextLabel.SetTextAlignY(text_y_fit_height);
   RebuildStateGraphics;
 end;
-{ @end $4D8628 }
+{ @end $4C8CB8 }
 
-{ @routine $4D8848 TGateSE_DetachFromSpace }
+{ @routine $4C8ED8 TGateSE_DetachFromSpace }
 procedure TGateSE.DetachFromSpace;
 begin
   if IsAttachedToSpace then
@@ -132,47 +132,47 @@ begin
     inherited DetachFromSpace;
   end;
 end;
-{ @end $4D8848 }
+{ @end $4C8ED8 }
 
-{ @routine $4D8894 TGateSE_SetSize }
+{ @routine $4C8F24 TGateSE_SetSize }
 procedure TGateSE.SetSize(Value: TPoint);
 begin
   if (Size.X <> Value.X) or (Size.Y <> Value.Y) then inherited SetSize(Value);
 end;
-{ @end $4D8894 }
+{ @end $4C8F24 }
 
-{ @routine $4D88C0 TGateSE_GetAngle }
+{ @routine $4C8F50 TGateSE_GetAngle }
 function TGateSE.GetAngle: Byte;
 begin
   Result := FAngle;
 end;
-{ @end $4D88C0 }
+{ @end $4C8F50 }
 
-{ @routine $4D88C8 TGateSE_SetAngle }
+{ @routine $4C8F58 TGateSE_SetAngle }
 procedure TGateSE.SetAngle(Value: Byte);
 begin
   FAngle := Value;
   if IsAttachedToSpace then Image.SetAngle(FAngle + 128);
 end;
-{ @end $4D88C8 }
+{ @end $4C8F58 }
 
-{ @routine $4D88EC TGateSE_GetText }
+{ @routine $4C8F7C TGateSE_GetText }
 function TGateSE.GetText: WideString;
 begin
   Result := LabelText;
 end;
-{ @end $4D88EC }
+{ @end $4C8F7C }
 
-{ @routine $4D8900 TGateSE_SetText }
+{ @routine $4C8F90 TGateSE_SetText }
 procedure TGateSE.SetText(const Value: WideString);
 begin
   LabelText := Value;
   if IsAttachedToSpace then
     if TextLabel <> nil then TextLabel.Text := LabelText;
 end;
-{ @end $4D8900 }
+{ @end $4C8F90 }
 
-{ @routine $4D8930 TGateSE_Open }
+{ @routine $4C8FC0 TGateSE_Open }
 procedure TGateSE.Open;
 begin
   if State = gate_closed then
@@ -182,9 +182,9 @@ begin
     if IsAttachedToSpace then RebuildStateGraphics;
   end;
 end;
-{ @end $4D8930 }
+{ @end $4C8FC0 }
 
-{ @routine $4D895C TGateSE_Close }
+{ @routine $4C8FEC TGateSE_Close }
 procedure TGateSE.Close;
 begin
   if State = gate_open then
@@ -194,18 +194,18 @@ begin
     if IsAttachedToSpace then RebuildStateGraphics;
   end;
 end;
-{ @end $4D895C }
+{ @end $4C8FEC }
 
-{ @routine $4D8988 TGateSE_SetState }
+{ @routine $4C9018 TGateSE_SetState }
 procedure TGateSE.SetState(Value: TGateState);
 begin
   State := Value;
   StateStep := 0;
   if IsAttachedToSpace then RebuildStateGraphics;
 end;
-{ @end $4D8988 }
+{ @end $4C9018 }
 
-{ @routine $4D89A8 TGateSE_RebuildStateGraphics }
+{ @routine $4C9038 TGateSE_RebuildStateGraphics }
 procedure TGateSE.RebuildStateGraphics;
 begin
   if State = gate_closed then
@@ -272,9 +272,9 @@ begin
     end;
   end;
 end;
-{ @end $4D89A8 }
+{ @end $4C9038 }
 
-{ @routine $4D8B68 TGateSE_AdvanceAnimation }
+{ @routine $4C91F8 TGateSE_AdvanceAnimation }
 procedure TGateSE.AdvanceAnimation(UnusedTimer: Pointer; UnusedData: Integer);
 begin
   Inc(StateStep);
@@ -309,53 +309,53 @@ begin
     else Image.SetFrame(StateStep);
   end;
 end;
-{ @end $4D8B68 }
+{ @end $4C91F8 }
 
-{ @routine $4D8C04 TGateSE_Advance }
+{ @routine $4C9294 TGateSE_Advance }
 procedure TGateSE.Advance;
 begin
   inherited Advance;
   Inc(TickCount);
   if TickCount mod 5 = 0 then AdvanceAnimation(nil, 0);
 end;
-{ @end $4D8C04 }
+{ @end $4C9294 }
 
-{ @routine $4D8C30 TGateSE_LoadTemplate }
+{ @routine $4C92C0 TGateSE_LoadTemplate }
 procedure TGateSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
 end;
-{ @end $4D8C30 }
+{ @end $4C92C0 }
 
-{ @routine $4D8C38 TGateSE_ApplyConfig }
+{ @routine $4C92C8 TGateSE_ApplyConfig }
 procedure TGateSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
 end;
-{ @end $4D8C38 }
+{ @end $4C92C8 }
 
-{ @routine $4D8C40 TGateSE_QueueImageLoad }
+{ @routine $4C92D0 TGateSE_QueueImageLoad }
 procedure TGateSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
 
 end;
-{ @end $4D8C40 }
+{ @end $4C92D0 }
 
-{ @routine $4D8C44 TGateEffectSE_Create }
+{ @routine $4C92D4 TGateEffectSE_Create }
 constructor TGateEffectSE.Create(GraphKey: WideString; UnusedPosition: TPoint);
 begin
   inherited Create(GraphKey, UnusedPosition);
 end;
-{ @end $4D8C44 }
+{ @end $4C92D4 }
 
-{ @routine $4D8CCC TGateEffectSE_Destroy }
+{ @routine $4C935C TGateEffectSE_Destroy }
 destructor TGateEffectSE.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $4D8CCC }
+{ @end $4C935C }
 
-{ @routine $4D8CF4 TGateEffectSE_AttachToSpace }
+{ @routine $4C9384 TGateEffectSE_AttachToSpace }
 procedure TGateEffectSE.AttachToSpace(ASpace: TSpaceSE);
 var
   ImageSize: Integer;
@@ -374,9 +374,9 @@ begin
   Image.SetImage('Bm.Gate2.GateEffect?NoConvertPF', Classes.Point(ImageSize, ImageSize), Classes.Point(ImageSize div 2, ImageSize div 2));
   RebuildStateGraphics;
 end;
-{ @end $4D8CF4 }
+{ @end $4C9384 }
 
-{ @routine $4D8E2C TGateEffectSE_DetachFromSpace }
+{ @routine $4C94BC TGateEffectSE_DetachFromSpace }
 procedure TGateEffectSE.DetachFromSpace;
 begin
   if IsAttachedToSpace then
@@ -388,31 +388,31 @@ begin
     inherited DetachFromSpace;
   end;
 end;
-{ @end $4D8E2C }
+{ @end $4C94BC }
 
-{ @routine $4D8E60 TGateEffectSE_SetSize }
+{ @routine $4C94F0 TGateEffectSE_SetSize }
 procedure TGateEffectSE.SetSize(Value: TPoint);
 begin
   if (Size.X <> Value.X) or (Size.Y <> Value.Y) then inherited SetSize(Value);
 end;
-{ @end $4D8E60 }
+{ @end $4C94F0 }
 
-{ @routine $4D8E8C TGateEffectSE_GetAngle }
+{ @routine $4C951C TGateEffectSE_GetAngle }
 function TGateEffectSE.GetAngle: Byte;
 begin
   Result := FAngle;
 end;
-{ @end $4D8E8C }
+{ @end $4C951C }
 
-{ @routine $4D8E94 TGateEffectSE_SetAngle }
+{ @routine $4C9524 TGateEffectSE_SetAngle }
 procedure TGateEffectSE.SetAngle(Value: Byte);
 begin
   FAngle := Value;
   if IsAttachedToSpace then Image.SetAngle(FAngle + 128);
 end;
-{ @end $4D8E94 }
+{ @end $4C9524 }
 
-{ @routine $4D8EB8 TGateEffectSE_RebuildStateGraphics }
+{ @routine $4C9548 TGateEffectSE_RebuildStateGraphics }
 procedure TGateEffectSE.RebuildStateGraphics;
 begin
   Image.AnimationIndex := 0;
@@ -420,9 +420,9 @@ begin
   Image.IsActive := True;
   Image.SetFrame(StateStep);
 end;
-{ @end $4D8EB8 }
+{ @end $4C9548 }
 
-{ @routine $4D8EEC TGateEffectSE_AdvanceAnimation }
+{ @routine $4C957C TGateEffectSE_AdvanceAnimation }
 procedure TGateEffectSE.AdvanceAnimation(UnusedTimer: Pointer; UnusedData: Integer);
 begin
   if IsAttachedToSpace then
@@ -436,36 +436,36 @@ begin
     else RebuildStateGraphics;
   end;
 end;
-{ @end $4D8EEC }
+{ @end $4C957C }
 
-{ @routine $4D8F24 TGateEffectSE_Advance }
+{ @routine $4C95B4 TGateEffectSE_Advance }
 procedure TGateEffectSE.Advance;
 begin
   inherited Advance;
   Inc(TickCount);
   if TickCount mod 5 = 0 then AdvanceAnimation(nil, 0);
 end;
-{ @end $4D8F24 }
+{ @end $4C95B4 }
 
-{ @routine $4D8F50 TGateEffectSE_LoadTemplate }
+{ @routine $4C95E0 TGateEffectSE_LoadTemplate }
 procedure TGateEffectSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
 end;
-{ @end $4D8F50 }
+{ @end $4C95E0 }
 
-{ @routine $4D8F58 TGateEffectSE_ApplyConfig }
+{ @routine $4C95E8 TGateEffectSE_ApplyConfig }
 procedure TGateEffectSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
 end;
-{ @end $4D8F58 }
+{ @end $4C95E8 }
 
-{ @routine $4D8F60 TGateEffectSE_QueueImageLoad }
+{ @routine $4C95F0 TGateEffectSE_QueueImageLoad }
 procedure TGateEffectSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
 
 end;
-{ @end $4D8F60 }
+{ @end $4C95F0 }
 
 end.

@@ -44,51 +44,51 @@ type
     IncomingThreat: Boolean; // @offset $384
     RetreatRequested: Boolean; // @offset $385
     AIEnabled: Boolean; // @offset $386
-    constructor Create; // @addr $657B90
-    destructor Destroy; override; // @addr $657BD8
-    function GetRewardItem(Preview: Boolean): TItem; // @addr $657C14
-    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $6580EC
-    procedure UpdateState; override; // @addr $658C28
-    procedure Advance; override; // @addr $658C98
-    procedure ResetIntent; // @addr $658F60
-    procedure DecideActions; // @addr $658FA0
-    procedure SetDirectDestination(Longitude, PolarAngle: Single); // @addr $65990C
-    procedure FollowDirectDestination; // @addr $6599D0
-    procedure AvoidImmediateObstacle; // @addr $659A40
-    procedure ClearRoute; // @addr $659AA4
-    procedure SetRoute(Target: PabZone); // @addr $659AB4
-    procedure FollowRoute; // @addr $659B00
-    function TryMoveToDestination(Zone: PabZone; Longitude, PolarAngle: Double): Boolean; // @addr $65A250
-    procedure SetAndFollowRoute(Target: PabZone); // @addr $65A348
-    procedure FollowDestinationRoute; // @addr $65A3A8
-    procedure ApproachTarget; // @addr $659DA8
-    function ScoreApproach: Integer; // @addr $659E5C
-    procedure EvadeCloseTarget; // @addr $659E7C
-    function ScoreCloseEvasion: Integer; // @addr $659ED8
-    procedure FlankTarget; // @addr $659F30
-    function ScoreFlanking: Integer; // @addr $659FCC
-    procedure ReverseTowardTarget; // @addr $65A0DC
-    function ScoreReverseTurn: Integer; // @addr $65A108
-    procedure MatchReversingTarget; // @addr $65A1A8
-    function ScoreReverseFollowing: Integer; // @addr $65A1B0
-    procedure NoticeCollision; // @addr $658F08
-    procedure NoticeDamagingZone(Zone: PabZone); // @addr $658F40
+    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $6488D8
+    procedure UpdateState; override; // @addr $649414
+    procedure Advance; override; // @addr $649484
+    constructor Create; // @addr $64837C
+    destructor Destroy; override; // @addr $6483C4
+    function GetRewardItem(Preview: Boolean): TItem; // @addr $648400
+    procedure NoticeCollision; // @addr $6496F4
+    procedure NoticeDamagingZone(Zone: PabZone); // @addr $64972C
+    procedure ResetIntent; // @addr $64974C
+    procedure DecideActions; // @addr $64978C
+    procedure SetDirectDestination(Longitude: Single; PolarAngle: Single); // @addr $64A0F8
+    procedure FollowDirectDestination; // @addr $64A1BC
+    procedure AvoidImmediateObstacle; // @addr $64A22C
+    procedure ClearRoute; // @addr $64A290
+    procedure SetRoute(Target: PabZone); // @addr $64A2A0
+    procedure FollowRoute; // @addr $64A2EC
+    procedure ApproachTarget; // @addr $64A594
+    function ScoreApproach: Integer; // @addr $64A648
+    procedure EvadeCloseTarget; // @addr $64A668
+    function ScoreCloseEvasion: Integer; // @addr $64A6C4
+    procedure FlankTarget; // @addr $64A71C
+    function ScoreFlanking: Integer; // @addr $64A7B8
+    procedure ReverseTowardTarget; // @addr $64A8C8
+    function ScoreReverseTurn: Integer; // @addr $64A8F4
+    procedure MatchReversingTarget; // @addr $64A994
+    function ScoreReverseFollowing: Integer; // @addr $64A99C
+    function TryMoveToDestination(Zone: PabZone; Longitude: Double; PolarAngle: Double): Boolean; // @addr $64AA3C
+    procedure SetAndFollowRoute(Target: PabZone); // @addr $64AB34
+    procedure FollowDestinationRoute; // @addr $64AB94
   end;
 
 implementation
 
 uses Math, aMyFunction, ab_StopLine, GlobalsV, Globals, aGalaxy, aGalaxyEvent, aGalaxyStruct, aPlayer, aShip, aConst, aTranclucator, ab_Space, fShip2, Achievements, aNormalShip;
 
-{ @routine $657B90 TabShipAI_Create }
+{ @routine $64837C TabShipAI_Create }
 constructor TabShipAI.Create;
 begin
   inherited Create;
   CombatManeuver := maneuver_unselected;
   AIEnabled := True;
 end;
-{ @end $657B90 }
+{ @end $64837C }
 
-{ @routine $657BD8 TabShipAI_Destroy }
+{ @routine $6483C4 TabShipAI_Destroy }
 destructor TabShipAI.Destroy;
 begin
   if RewardObject <> nil then
@@ -98,9 +98,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $657BD8 }
+{ @end $6483C4 }
 
-{ @routine $657C14 TabShipAI_GetRewardItem }
+{ @routine $648400 TabShipAI_GetRewardItem }
 function TabShipAI.GetRewardItem(Preview: Boolean): TItem;
 var
   Reward: TItem;
@@ -200,9 +200,9 @@ begin
       Result := Reward;
     end;
 end;
-{ @end $657C14 }
+{ @end $648400 }
 
-{ @routine $6580EC TabShipAI_ApplyDamage }
+{ @routine $6488D8 TabShipAI_ApplyDamage }
 procedure TabShipAI.ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean);
 var
   Index, Attempts: Integer;
@@ -223,8 +223,8 @@ var
   MinSize, MaxSize: Single;
   MinLevel, MaxLevel, WeaponTech: Integer;
 
-  // @nested $6580D4 AddArcadeRewardToList
-  procedure AddArcadeRewardToList(Item: TObject); // @addr $6580D4 @calls "0x006583A6,0x00658423,0x00658910,0x00658AD0"
+  // @nested $6488C0 AddArcadeRewardToList
+  procedure AddArcadeRewardToList(Item: TObject); // @addr $6488C0 @calls "0x00648B92,0x00648C0F,0x006490FC,0x006492BC"
   begin
     ArcadeBattleScreen.ListedObjects.Add(Item);
   end;
@@ -374,9 +374,9 @@ begin
     Exit;
   end;
 end;
-{ @end $6580EC }
+{ @end $6488D8 }
 
-{ @routine $658C28 TabShipAI_UpdateState }
+{ @routine $649414 TabShipAI_UpdateState }
 procedure TabShipAI.UpdateState;
 begin
   inherited UpdateState;
@@ -387,9 +387,9 @@ begin
     if not InsideCurrentZone then
       HeadingInsideCurrentZone := ab_Zone_IsHeadingInside(State, CurrentZone, CurrentZoneBearing, CurrentZoneAngularRadius);
 end;
-{ @end $658C28 }
+{ @end $649414 }
 
-{ @routine $658C98 TabShipAI_Advance }
+{ @routine $649484 TabShipAI_Advance }
 procedure TabShipAI.Advance;
 var
   ForwardDistance, BackwardDistance: Double;
@@ -430,9 +430,9 @@ begin
   end;
   DecideActions;
 end;
-{ @end $658C98 }
+{ @end $649484 }
 
-{ @routine $658F08 TabShipAI_NoticeCollision }
+{ @routine $6496F4 TabShipAI_NoticeCollision }
 procedure TabShipAI.NoticeCollision;
 begin
   if (PlayerArcadeShip = Self) or (CurrentZone = nil) then
@@ -442,16 +442,16 @@ begin
   end;
   AvoidanceZone := ab_Zone_RandomRoute(CurrentZone, 2);
 end;
-{ @end $658F08 }
+{ @end $6496F4 }
 
-{ @routine $658F40 TabShipAI_NoticeDamagingZone }
+{ @routine $64972C TabShipAI_NoticeDamagingZone }
 procedure TabShipAI.NoticeDamagingZone(Zone: PabZone);
 begin
   if RandomIntRange(0, 10) = 0 then DamagingZone := Zone;
 end;
-{ @end $658F40 }
+{ @end $64972C }
 
-{ @routine $658F60 TabShipAI_ResetIntent }
+{ @routine $64974C TabShipAI_ResetIntent }
 procedure TabShipAI.ResetIntent;
 begin
   Intent := 0;
@@ -463,9 +463,9 @@ begin
   LastDamageTick := 0;
   RetreatRequested := False;
 end;
-{ @end $658F60 }
+{ @end $64974C }
 
-{ @routine $658FA0 TabShipAI_DecideActions }
+{ @routine $64978C TabShipAI_DecideActions }
 procedure TabShipAI.DecideActions;
 const
   // These weapons wait until thrust drops or the ship starts turning.
@@ -658,9 +658,9 @@ begin
     end;
   end;
 end;
-{ @end $658FA0 }
+{ @end $64978C }
 
-{ @routine $65990C TabShipAI_SetDirectDestination }
+{ @routine $64A0F8 TabShipAI_SetDirectDestination }
 procedure TabShipAI.SetDirectDestination(Longitude, PolarAngle: Single);
 var
   ForwardDistance, BackwardDistance: Double;
@@ -674,9 +674,9 @@ begin
     WrapHeadingDegrees(State.BearingDegrees + DirectBearing.BearingDeltaDegrees)), ForwardDistance, BackwardDistance);
   DirectPathClear := DirectBearing.Distance < ForwardDistance;
 end;
-{ @end $65990C }
+{ @end $64A0F8 }
 
-{ @routine $6599D0 TabShipAI_FollowDirectDestination }
+{ @routine $64A1BC TabShipAI_FollowDirectDestination }
 procedure TabShipAI.FollowDirectDestination;
 begin
   if not DirectPathClear then Exit;
@@ -685,26 +685,26 @@ begin
     Thrust := RemapClamped(Abs(DirectBearing.BearingDeltaDegrees), 0, 45, 2.5, 0)
   else StopThrust;
 end;
-{ @end $6599D0 }
+{ @end $64A1BC }
 
-{ @routine $659A40 TabShipAI_AvoidImmediateObstacle }
+{ @routine $64A22C TabShipAI_AvoidImmediateObstacle }
 procedure TabShipAI.AvoidImmediateObstacle;
 begin
   if not ((Thrust > 0) and ((ObstacleLevels[0] >= 3) or (ObstacleLevels[1] >= 3) or (ObstacleLevels[7] >= 3))) then Exit;
   if ObstacleLevels[1] < ObstacleLevels[7] then SetTurnInput(100)
   else if ObstacleLevels[7] < ObstacleLevels[1] then SetTurnInput(-100);
 end;
-{ @end $659A40 }
+{ @end $64A22C }
 
-{ @routine $659AA4 TabShipAI_ClearRoute }
+{ @routine $64A290 TabShipAI_ClearRoute }
 procedure TabShipAI.ClearRoute;
 begin
   RouteZone := nil;
   HeadingInsideRoute := False;
 end;
-{ @end $659AA4 }
+{ @end $64A290 }
 
-{ @routine $659AB4 TabShipAI_SetRoute }
+{ @routine $64A2A0 TabShipAI_SetRoute }
 procedure TabShipAI.SetRoute(Target: PabZone);
 begin
   RouteZone := ab_Zone_GetRoute(CurrentZone, Target);
@@ -712,9 +712,9 @@ begin
   if RouteZone <> nil then
     HeadingInsideRoute := ab_Zone_IsHeadingInside(State, RouteZone, RouteBearing, RouteAngularRadius);
 end;
-{ @end $659AB4 }
+{ @end $64A2A0 }
 
-{ @routine $659B00 TabShipAI_FollowRoute }
+{ @routine $64A2EC TabShipAI_FollowRoute }
 procedure TabShipAI.FollowRoute;
 begin
   if RouteZone = nil then Exit;
@@ -755,9 +755,9 @@ begin
     else if RouteBearing > 0 then SetTurnInput(100);
   end;
 end;
-{ @end $659B00 }
+{ @end $64A2EC }
 
-{ @routine $659DA8 TabShipAI_ApproachTarget }
+{ @routine $64A594 TabShipAI_ApproachTarget }
 procedure TabShipAI.ApproachTarget;
 begin
   CombatManeuver := maneuver_approach;
@@ -770,17 +770,17 @@ begin
   end;
   StartReverseThrust;
 end;
-{ @end $659DA8 }
+{ @end $64A594 }
 
-{ @routine $659E5C TabShipAI_ScoreApproach }
+{ @routine $64A648 TabShipAI_ScoreApproach }
 function TabShipAI.ScoreApproach: Integer;
 begin
   Result := 1;
   Inc(Result, RandomRange(-1, 1));
 end;
-{ @end $659E5C }
+{ @end $64A648 }
 
-{ @routine $659E7C TabShipAI_EvadeCloseTarget }
+{ @routine $64A668 TabShipAI_EvadeCloseTarget }
 procedure TabShipAI.EvadeCloseTarget;
 begin
   CombatManeuver := maneuver_evade_close;
@@ -788,9 +788,9 @@ begin
   else SetTurnInput(TargetBearing.BearingDeltaDegrees);
   StartReverseThrust;
 end;
-{ @end $659E7C }
+{ @end $64A668 }
 
-{ @routine $659ED8 TabShipAI_ScoreCloseEvasion }
+{ @routine $64A6C4 TabShipAI_ScoreCloseEvasion }
 function TabShipAI.ScoreCloseEvasion: Integer;
 begin
   Result := 0;
@@ -801,9 +801,9 @@ begin
   end
   else if Abs(TargetBearing.BearingDeltaDegrees) > 90 then Result := -1;
 end;
-{ @end $659ED8 }
+{ @end $64A6C4 }
 
-{ @routine $659F30 TabShipAI_FlankTarget }
+{ @routine $64A71C TabShipAI_FlankTarget }
 procedure TabShipAI.FlankTarget;
 begin
   CombatManeuver := maneuver_flank;
@@ -812,9 +812,9 @@ begin
   StartThrust;
   Thrust := RemapClamped(TargetBearing.Distance, 100, 1000, 0.5, 1) * Thrust;
 end;
-{ @end $659F30 }
+{ @end $64A71C }
 
-{ @routine $659FCC TabShipAI_ScoreFlanking }
+{ @routine $64A7B8 TabShipAI_ScoreFlanking }
 function TabShipAI.ScoreFlanking: Integer;
 begin
   Result := RandomRange(0, 2);
@@ -829,18 +829,18 @@ begin
   if TargetBearing.Distance > 500 then Dec(Result);
   if Health > MaxHealth * 0.7 then Dec(Result, 2);
 end;
-{ @end $659FCC }
+{ @end $64A7B8 }
 
-{ @routine $65A0DC TabShipAI_ReverseTowardTarget }
+{ @routine $64A8C8 TabShipAI_ReverseTowardTarget }
 procedure TabShipAI.ReverseTowardTarget;
 begin
   CombatManeuver := maneuver_reverse_turn;
   SetTurnInput(TargetBearing.BearingDeltaDegrees);
   StartReverseThrust;
 end;
-{ @end $65A0DC }
+{ @end $64A8C8 }
 
-{ @routine $65A108 TabShipAI_ScoreReverseTurn }
+{ @routine $64A8F4 TabShipAI_ScoreReverseTurn }
 function TabShipAI.ScoreReverseTurn: Integer;
 begin
   Result := 0;
@@ -853,16 +853,16 @@ begin
   end
   else Result := -1;
 end;
-{ @end $65A108 }
+{ @end $64A8F4 }
 
-{ @routine $65A1A8 TabShipAI_MatchReversingTarget }
+{ @routine $64A994 TabShipAI_MatchReversingTarget }
 procedure TabShipAI.MatchReversingTarget;
 begin
   StartReverseThrust;
 end;
-{ @end $65A1A8 }
+{ @end $64A994 }
 
-{ @routine $65A1B0 TabShipAI_ScoreReverseFollowing }
+{ @routine $64A99C TabShipAI_ScoreReverseFollowing }
 function TabShipAI.ScoreReverseFollowing: Integer;
 begin
   Result := 0;
@@ -875,9 +875,9 @@ begin
   end
   else Result := -1;
 end;
-{ @end $65A1B0 }
+{ @end $64A99C }
 
-{ @routine $65A250 TabShipAI_TryMoveToDestination }
+{ @routine $64AA3C TabShipAI_TryMoveToDestination }
 function TabShipAI.TryMoveToDestination(Zone: PabZone; Longitude, PolarAngle: Double): Boolean;
 var
   ForwardDistance, BackwardDistance, Distance, Bearing: Double;
@@ -896,9 +896,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $65A250 }
+{ @end $64AA3C }
 
-{ @routine $65A348 TabShipAI_SetAndFollowRoute }
+{ @routine $64AB34 TabShipAI_SetAndFollowRoute }
 procedure TabShipAI.SetAndFollowRoute(Target: PabZone);
 begin
   if Target = nil then RouteZone := nil
@@ -908,9 +908,9 @@ begin
     HeadingInsideRoute := ab_Zone_IsHeadingInside(State, RouteZone, RouteBearing, RouteAngularRadius);
   FollowDestinationRoute;
 end;
-{ @end $65A348 }
+{ @end $64AB34 }
 
-{ @routine $65A3A8 TabShipAI_FollowDestinationRoute }
+{ @routine $64AB94 TabShipAI_FollowDestinationRoute }
 procedure TabShipAI.FollowDestinationRoute;
 begin
   if RouteZone = nil then Exit;
@@ -951,6 +951,6 @@ begin
     else if RouteBearing > 0 then SetTurnInput(100);
   end;
 end;
-{ @end $65A3A8 }
+{ @end $64AB94 }
 
 end.

@@ -7,8 +7,7 @@ uses Classes, EC_BlockPar, EC_CacheFont, EC_Str, GI_Image, GI_Main, GI_MessageLo
 type
   TLabelGI = class;
   TCreateLabelControlEventGI = function(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI of object;
-
-  TLabelGI = class(TObjectGI) // @size 0x16C @methodorder source
+  TLabelGI = class(TObjectGI) // @size 0x16C
   public
     FontCache: TCFontControlEC; // @offset 0x120
     EmbeddedImage: TImageGI; // @offset 0x124
@@ -30,57 +29,56 @@ type
     CreateEmbeddedControl: TCreateLabelControlEventGI; // @offset $160
     TextTexture: TTextureGR; // @offset 0x168
 
-    constructor Create(Owner: TObjectGI); // @addr 0x0049DDD4
-    destructor Destroy; override; // @addr 0x0049DED4
-    procedure Clear; override; // @addr 0x0049DF38
-    procedure SetFontName(const FontName: WideString); // @addr 0x0049DFE8
-    procedure SetTextBorderWidth(Value: Integer); // @addr 0x0049E024
-    procedure SetTextBorderColor(Value: Cardinal); // @addr 0x0049E050
-    procedure SetShadowOffset(Value: Integer); // @addr 0x0049E07C
-    procedure SetShadowColor(Value: Cardinal); // @addr 0x0049E0B0
-    procedure SetText(const Text: WideString); // @addr 0x0049E0D0
-    procedure LoadTextLinesFromBlockParam(Block: TBlockParEC; const ParamName: WideString); // @addr 0x0049E164
-    function GetText: WideString; // @addr 0x0049E320
-    procedure SetTextAlignX(Value: TTextAlignXGI); // @addr 0x0049E338
-    procedure SetTextAlignY(Value: TTextAlignYGI); // @addr 0x0049E374
-    procedure SetWordWrapEnabled(Value: Boolean); // @addr 0x0049E3B0
-    procedure SetAutoHeightPadding(Value: Integer); // @addr 0x0049E3EC
-    procedure SetEmbeddedImagePath(const ImagePath: WideString); // @addr 0x0049E428 @note "An empty path frees the embedded child."
-    procedure SetEmbeddedImageKindX(Value: TImageKindXGI); // @addr 0x0049E4B8
-    procedure SetEmbeddedImageKindY(Value: TImageKindYGI); // @addr 0x0049E4CC
-    procedure SetEmbeddedImageHalfAlpha(Value: Boolean); // @addr 0x0049E4E0
-    procedure SetTextColor(Value: Cardinal); // @addr 0x0049E4F4
-    procedure SetBorderLightColor(Value: Cardinal); // @addr 0x0049E524
-    procedure SetBorderDarkColor(Value: Cardinal); // @addr 0x0049E544
-    function MeasureContentSize(TopAdjustment: PInteger): TPoint; // @addr 0x0049E564 @note "TopAdjustment is optional; includes text outline/shadow padding."
-    function GetLineHeight: Integer; // @addr 0x0049E870
-    function GetRenderedLineCount: Integer; // @addr 0x0049E8D4 @note "Includes word wrapping when enabled."
-    procedure UpdateHitTestBounds; override; // @addr 0x0049EA08 @note "May resize the control to fit its text."
-    procedure SetSize(Size: TPoint); override; // @addr 0x0049EB54
-    procedure UpdateEmbeddedControls(Font: TCFontEC); // @addr 0x0049EB88 @note "Missing embedded controls are requested through the creation callback."
-    procedure RemoveUnusedEmbeddedControls(Font: TCFontEC); // @addr 0x0049ECB4
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0049EDB0
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0049F198
-    procedure Draw(ClipRect: TRect); override; // @addr 0x0049F71C
-    procedure OnMouseEnter; override; // @addr $49ED04
-    procedure OnMouseLeave; override; // @addr $49ED48
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $49ED80
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $49ED98
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x004A0D60
+    constructor Create(Owner: TObjectGI); // @addr 0x0048E464
+    destructor Destroy; override; // @addr 0x0048E564
+    procedure Clear; override; // @addr 0x0048E5C8
+    procedure SetFontName(const FontName: WideString); // @addr 0x0048E678
+    procedure SetTextBorderWidth(Value: Integer); // @addr 0x0048E6B4
+    procedure SetTextBorderColor(Value: Cardinal); // @addr 0x0048E6E0
+    procedure SetShadowOffset(Value: Integer); // @addr 0x0048E70C
+    procedure SetShadowColor(Value: Cardinal); // @addr 0x0048E740
+    procedure SetText(const Text: WideString); // @addr 0x0048E760
+    procedure LoadTextLinesFromBlockParam(Block: TBlockParEC; const ParamName: WideString); // @addr 0x0048E7F4
+    function GetText: WideString; // @addr 0x0048E9B0
+    procedure SetTextAlignX(Value: TTextAlignXGI); // @addr 0x0048E9C8
+    procedure SetTextAlignY(Value: TTextAlignYGI); // @addr 0x0048EA04
+    procedure SetWordWrapEnabled(Value: Boolean); // @addr 0x0048EA40
+    procedure SetAutoHeightPadding(Value: Integer); // @addr 0x0048EA7C
+    procedure SetEmbeddedImagePath(const ImagePath: WideString); // @addr 0x0048EAB8 @note "An empty path frees the embedded child."
+    procedure SetEmbeddedImageKindX(Value: TImageKindXGI); // @addr 0x0048EB48
+    procedure SetEmbeddedImageKindY(Value: TImageKindYGI); // @addr 0x0048EB5C
+    procedure SetEmbeddedImageHalfAlpha(Value: Boolean); // @addr 0x0048EB70
+    procedure SetTextColor(Value: Cardinal); // @addr 0x0048EB84
+    procedure SetBorderLightColor(Value: Cardinal); // @addr 0x0048EBB4
+    procedure SetBorderDarkColor(Value: Cardinal); // @addr 0x0048EBD4
+    function MeasureContentSize(TopAdjustment: PInteger): TPoint; // @addr 0x0048EBF4 @note "TopAdjustment is optional; includes text outline/shadow padding."
+    function GetLineHeight: Integer; // @addr 0x0048EF00
+    function GetRenderedLineCount: Integer; // @addr 0x0048EF64 @note "Includes word wrapping when enabled."
+    procedure UpdateHitTestBounds; override; // @addr 0x0048F098 @note "May resize the control to fit its text."
+    procedure SetSize(Size: TPoint); override; // @addr 0x0048F1E4
+    procedure UpdateEmbeddedControls(Font: TCFontEC); // @addr 0x0048F218 @note "Missing embedded controls are requested through the creation callback."
+    procedure RemoveUnusedEmbeddedControls(Font: TCFontEC); // @addr 0x0048F344
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0048F440
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0048F828
+    procedure Draw(ClipRect: TRect); override; // @addr 0x0048FDAC
+    procedure OnMouseEnter; override; // @addr $48F394
+    procedure OnMouseLeave; override; // @addr $48F3D8
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $48F410
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $48F428
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x004913F0
 
     property Text: WideString read GetText write SetText;
   end;
-
-function MeasureLabelTextBounds(const Text, FontName: WideString): TRect; // @addr $4A0D6C Includes the native right/bottom padding.
-function MeasureWrappedLabelBounds(Width: Integer; TextLines: TStringsEC; Font: TCFontEC): TRect; // @addr $4A0E38
-procedure DrawWrappedLabelLines(Buffer: TGraphBufGR; Width, X, Y: Integer; TextLines: TStringsEC; Font: TCFontEC); // @addr $4A0FC0
-procedure RenderLabelTextToBuffer(Buffer: TGraphBufGR; Width, BorderWidth, ShadowOffset: Integer; const Text, FontName: WideString; TextColor, BorderColor, ShadowColor: Cardinal); // @addr $4A113C
+function MeasureLabelTextBounds(const Text: WideString; const FontName: WideString): TRect; // @addr $4913FC Includes the native right/bottom padding.
+function MeasureWrappedLabelBounds(Width: Integer; TextLines: TStringsEC; Font: TCFontEC): TRect; // @addr $4914C8
+procedure DrawWrappedLabelLines(Buffer: TGraphBufGR; Width: Integer; X: Integer; Y: Integer; TextLines: TStringsEC; Font: TCFontEC); // @addr $491650
+procedure RenderLabelTextToBuffer(Buffer: TGraphBufGR; Width: Integer; BorderWidth: Integer; ShadowOffset: Integer; const Text: WideString; const FontName: WideString; TextColor: Cardinal; BorderColor: Cardinal; ShadowColor: Cardinal); // @addr $4917CC
 
 implementation
 
 uses EC_Cache, GR_Main, Math, Windows, SysUtils, GlobalsV, Direct3D9;
 
-{ @routine $49DDD4 TLabelGI_Create }
+{ @routine $48E464 TLabelGI_Create }
 constructor TLabelGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -99,9 +97,9 @@ begin
   AutoHeightPadding := 4;
   TextTexture := nil;
 end;
-{ @end $49DDD4 }
+{ @end $48E464 }
 
-{ @routine $49DED4 TLabelGI_Destroy }
+{ @routine $48E564 TLabelGI_Destroy }
 destructor TLabelGI.Destroy;
 begin
   FontCache.Free;
@@ -115,9 +113,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $49DED4 }
+{ @end $48E564 }
 
-{ @routine $49DF38 TLabelGI_Clear }
+{ @routine $48E5C8 TLabelGI_Clear }
 procedure TLabelGI.Clear;
 begin
   inherited Clear;
@@ -139,9 +137,9 @@ begin
     TextTexture := nil;
   end;
 end;
-{ @end $49DF38 }
+{ @end $48E5C8 }
 
-{ @routine $49DFE8 TLabelGI_SetFontName }
+{ @routine $48E678 TLabelGI_SetFontName }
 procedure TLabelGI.SetFontName(const FontName: WideString);
 begin
   Invalidate;
@@ -149,9 +147,9 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $49DFE8 }
+{ @end $48E678 }
 
-{ @routine $49E024 TLabelGI_SetTextBorderWidth }
+{ @routine $48E6B4 TLabelGI_SetTextBorderWidth }
 procedure TLabelGI.SetTextBorderWidth(Value: Integer);
 begin
   if Value = TextBorderWidth then Exit;
@@ -159,9 +157,9 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $49E024 }
+{ @end $48E6B4 }
 
-{ @routine $49E050 TLabelGI_SetTextBorderColor }
+{ @routine $48E6E0 TLabelGI_SetTextBorderColor }
 procedure TLabelGI.SetTextBorderColor(Value: Cardinal);
 begin
   if Value = TextBorderColor then Exit;
@@ -169,9 +167,9 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $49E050 }
+{ @end $48E6E0 }
 
-{ @routine $49E07C TLabelGI_SetShadowOffset }
+{ @routine $48E70C TLabelGI_SetShadowOffset }
 procedure TLabelGI.SetShadowOffset(Value: Integer);
 begin
   if Value = TextShadowOffset then Exit;
@@ -179,18 +177,18 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.SetSurface(nil, 1);
 end;
-{ @end $49E07C }
+{ @end $48E70C }
 
-{ @routine $49E0B0 TLabelGI_SetShadowColor }
+{ @routine $48E740 TLabelGI_SetShadowColor }
 procedure TLabelGI.SetShadowColor(Value: Cardinal);
 begin
   if Value = TextShadowColor then Exit;
   TextShadowColor := Value;
   Invalidate;
 end;
-{ @end $49E0B0 }
+{ @end $48E740 }
 
-{ @routine $49E0D0 TLabelGI_SetText }
+{ @routine $48E760 TLabelGI_SetText }
 procedure TLabelGI.SetText(const Text: WideString);
 begin
   if TextLines.Text = Text then Exit;
@@ -201,9 +199,9 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $49E0D0 }
+{ @end $48E760 }
 
-{ @routine $49E164 TLabelGI_LoadTextLinesFromBlockParam }
+{ @routine $48E7F4 TLabelGI_LoadTextLinesFromBlockParam }
 procedure TLabelGI.LoadTextLinesFromBlockParam(Block: TBlockParEC; const ParamName: WideString);
 var Index, Count: Integer; Key: WideString;
 begin
@@ -227,16 +225,16 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $49E164 }
+{ @end $48E7F4 }
 
-{ @routine $49E320 TLabelGI_GetText }
+{ @routine $48E9B0 TLabelGI_GetText }
 function TLabelGI.GetText: WideString;
 begin
   Result := TextLines.Text;
 end;
-{ @end $49E320 }
+{ @end $48E9B0 }
 
-{ @routine $49E338 TLabelGI_SetTextAlignX }
+{ @routine $48E9C8 TLabelGI_SetTextAlignX }
 procedure TLabelGI.SetTextAlignX(Value: TTextAlignXGI);
 begin
   if TextAlignX = Value then Exit;
@@ -246,9 +244,9 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $49E338 }
+{ @end $48E9C8 }
 
-{ @routine $49E374 TLabelGI_SetTextAlignY }
+{ @routine $48EA04 TLabelGI_SetTextAlignY }
 procedure TLabelGI.SetTextAlignY(Value: TTextAlignYGI);
 begin
   if TextAlignY = Value then Exit;
@@ -258,9 +256,9 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $49E374 }
+{ @end $48EA04 }
 
-{ @routine $49E3B0 TLabelGI_SetWordWrapEnabled }
+{ @routine $48EA40 TLabelGI_SetWordWrapEnabled }
 procedure TLabelGI.SetWordWrapEnabled(Value: Boolean);
 begin
   if WordWrapEnabled = Value then Exit;
@@ -270,9 +268,9 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $49E3B0 }
+{ @end $48EA40 }
 
-{ @routine $49E3EC TLabelGI_SetAutoHeightPadding }
+{ @routine $48EA7C TLabelGI_SetAutoHeightPadding }
 procedure TLabelGI.SetAutoHeightPadding(Value: Integer);
 begin
   if AutoHeightPadding = Value then Exit;
@@ -282,9 +280,9 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $49E3EC }
+{ @end $48EA7C }
 
-{ @routine $49E428 TLabelGI_SetEmbeddedImagePath }
+{ @routine $48EAB8 TLabelGI_SetEmbeddedImagePath }
 procedure TLabelGI.SetEmbeddedImagePath(const ImagePath: WideString);
 begin
   Invalidate;
@@ -305,30 +303,30 @@ begin
     EmbeddedImage.ObjectSize := ClientSize;
   end;
 end;
-{ @end $49E428 }
+{ @end $48EAB8 }
 
-{ @routine $49E4B8 TLabelGI_SetEmbeddedImageKindX }
+{ @routine $48EB48 TLabelGI_SetEmbeddedImageKindX }
 procedure TLabelGI.SetEmbeddedImageKindX(Value: TImageKindXGI);
 begin
   if EmbeddedImage <> nil then EmbeddedImage.KindX := Value;
 end;
-{ @end $49E4B8 }
+{ @end $48EB48 }
 
-{ @routine $49E4CC TLabelGI_SetEmbeddedImageKindY }
+{ @routine $48EB5C TLabelGI_SetEmbeddedImageKindY }
 procedure TLabelGI.SetEmbeddedImageKindY(Value: TImageKindYGI);
 begin
   if EmbeddedImage <> nil then EmbeddedImage.KindY := Value;
 end;
-{ @end $49E4CC }
+{ @end $48EB5C }
 
-{ @routine $49E4E0 TLabelGI_SetEmbeddedImageHalfAlpha }
+{ @routine $48EB70 TLabelGI_SetEmbeddedImageHalfAlpha }
 procedure TLabelGI.SetEmbeddedImageHalfAlpha(Value: Boolean);
 begin
   if EmbeddedImage <> nil then EmbeddedImage.HalfAlpha := Value;
 end;
-{ @end $49E4E0 }
+{ @end $48EB70 }
 
-{ @routine $49E4F4 TLabelGI_SetTextColor }
+{ @routine $48EB84 TLabelGI_SetTextColor }
 procedure TLabelGI.SetTextColor(Value: Cardinal);
 begin
   if TextColor = Value then Exit;
@@ -336,27 +334,27 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.SetSurface(nil, 0);
 end;
-{ @end $49E4F4 }
+{ @end $48EB84 }
 
-{ @routine $49E524 TLabelGI_SetBorderLightColor }
+{ @routine $48EBB4 TLabelGI_SetBorderLightColor }
 procedure TLabelGI.SetBorderLightColor(Value: Cardinal);
 begin
   if BorderLightColor = Value then Exit;
   BorderLightColor := Value;
   Invalidate;
 end;
-{ @end $49E524 }
+{ @end $48EBB4 }
 
-{ @routine $49E544 TLabelGI_SetBorderDarkColor }
+{ @routine $48EBD4 TLabelGI_SetBorderDarkColor }
 procedure TLabelGI.SetBorderDarkColor(Value: Cardinal);
 begin
   if BorderDarkColor = Value then Exit;
   BorderDarkColor := Value;
   Invalidate;
 end;
-{ @end $49E544 }
+{ @end $48EBD4 }
 
-{ @routine $49E564 TLabelGI_MeasureContentSize }
+{ @routine $48EBF4 TLabelGI_MeasureContentSize }
 function TLabelGI.MeasureContentSize(TopAdjustment: PInteger): TPoint;
 var Font: TCFontEC; Y: Integer; Lines: TStringsEC; FirstLine: Boolean; Padding: Integer; Bounds, LineBounds: TRect;
 begin
@@ -427,9 +425,9 @@ begin
   Result := Classes.Point(Bounds.Right - Bounds.Left + TextBorderWidth + Max(TextBorderWidth, TextShadowOffset),
     Padding + Bounds.Bottom - Bounds.Top + TextBorderWidth + Max(TextBorderWidth, TextShadowOffset));
 end;
-{ @end $49E564 }
+{ @end $48EBF4 }
 
-{ @routine $49E870 TLabelGI_GetLineHeight }
+{ @routine $48EF00 TLabelGI_GetLineHeight }
 function TLabelGI.GetLineHeight: Integer;
 var Font: TCFontEC;
 begin
@@ -441,9 +439,9 @@ begin
     FontCache.Release;
   end;
 end;
-{ @end $49E870 }
+{ @end $48EF00 }
 
-{ @routine $49E8D4 TLabelGI_GetRenderedLineCount }
+{ @routine $48EF64 TLabelGI_GetRenderedLineCount }
 function TLabelGI.GetRenderedLineCount: Integer;
 var Font: TCFontEC; Lines: TStringsEC;
 begin
@@ -471,9 +469,9 @@ begin
     end;
   end;
 end;
-{ @end $49E8D4 }
+{ @end $48EF64 }
 
-{ @routine $49EA08 TLabelGI_UpdateHitTestBounds }
+{ @routine $48F098 TLabelGI_UpdateHitTestBounds }
 procedure TLabelGI.UpdateHitTestBounds;
 var Size: TPoint; TopAdjustment: Integer;
 begin
@@ -497,17 +495,17 @@ begin
   end;
   inherited UpdateHitTestBounds;
 end;
-{ @end $49EA08 }
+{ @end $48F098 }
 
-{ @routine $49EB54 TLabelGI_SetSize }
+{ @routine $48F1E4 TLabelGI_SetSize }
 procedure TLabelGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
   if EmbeddedImage <> nil then EmbeddedImage.ObjectSize := Size;
 end;
-{ @end $49EB54 }
+{ @end $48F1E4 }
 
-{ @routine $49EB88 TLabelGI_UpdateEmbeddedControls }
+{ @routine $48F218 TLabelGI_UpdateEmbeddedControls }
 procedure TLabelGI.UpdateEmbeddedControls(Font: TCFontEC);
 var Index: Integer; Child: TObjectGI; Item: PFontObjectEC; Position: TPoint;
 begin
@@ -540,9 +538,9 @@ begin
     end;
   end;
 end;
-{ @end $49EB88 }
+{ @end $48F218 }
 
-{ @routine $49ECB4 TLabelGI_RemoveUnusedEmbeddedControls }
+{ @routine $48F344 TLabelGI_RemoveUnusedEmbeddedControls }
 procedure TLabelGI.RemoveUnusedEmbeddedControls(Font: TCFontEC);
 var Index: Integer; Child, Previous: TObjectGI;
 begin
@@ -560,9 +558,9 @@ begin
     if Index >= Font.ObjectCount then Previous.Free;
   end;
 end;
-{ @end $49ECB4 }
+{ @end $48F344 }
 
-{ @routine $49ED04 TLabelGI_OnMouseEnter }
+{ @routine $48F394 TLabelGI_OnMouseEnter }
 procedure TLabelGI.OnMouseEnter;
 begin
   inherited OnMouseEnter;
@@ -572,9 +570,9 @@ begin
     if Assigned(HelpCallback) then HelpCallback(Self, True);
   end;
 end;
-{ @end $49ED04 }
+{ @end $48F394 }
 
-{ @routine $49ED48 TLabelGI_OnMouseLeave }
+{ @routine $48F3D8 TLabelGI_OnMouseLeave }
 procedure TLabelGI.OnMouseLeave;
 begin
   if MessageLoop.HoveredControl = Self then
@@ -584,23 +582,23 @@ begin
   end;
   inherited OnMouseLeave;
 end;
-{ @end $49ED48 }
+{ @end $48F3D8 }
 
-{ @routine $49ED80 TLabelGI_ProcessLeftButtonDown }
+{ @routine $48F410 TLabelGI_ProcessLeftButtonDown }
 procedure TLabelGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonDown(KeyState, Point);
 end;
-{ @end $49ED80 }
+{ @end $48F410 }
 
-{ @routine $49ED98 TLabelGI_ProcessLeftButtonUp }
+{ @routine $48F428 TLabelGI_ProcessLeftButtonUp }
 procedure TLabelGI.ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonUp(KeyState, Point);
 end;
-{ @end $49ED98 }
+{ @end $48F428 }
 
-{ @routine $49EDB0 TLabelGI_LoadFromConfigPath }
+{ @routine $48F440 TLabelGI_LoadFromConfigPath }
 procedure TLabelGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC; Alignment: WideString;
 begin
@@ -635,9 +633,9 @@ begin
     SetTextAlignX(ParseTextAlignXName(Alignment));
   end;
 end;
-{ @end $49EDB0 }
+{ @end $48F440 }
 
-{ @routine $49F198 TLabelGI_LoadFromBlock }
+{ @routine $48F828 TLabelGI_LoadFromBlock }
 procedure TLabelGI.LoadFromBlock(Block: TBlockParEC);
 var Alignment: WideString;
 begin
@@ -675,14 +673,14 @@ begin
   if Block.CountParams('TextBorder') > 0 then SetTextBorderWidth(ExtractDigitsToIntW(Block.GetParam('TextBorder')));
   if Block.CountParams('TextShadow') > 0 then SetShadowOffset(ExtractDigitsToIntW(Block.GetParam('TextShadow')));
 end;
-{ @end $49F198 }
+{ @end $48F828 }
 
-{ @routine $49F71C TLabelGI_Draw }
+{ @routine $48FDAC TLabelGI_Draw }
 procedure TLabelGI.Draw(ClipRect: TRect);
 var Font: TCFontEC; Y: Integer; Lines: TStringsEC; Color: Cardinal; Texture: IDirect3DTexture9; Bounds: TRect;
 
-  // @nested $49F6B0 SwitchLabelDrawFont
-  procedure SwitchLabelDrawFont(FontName: WideString); // @addr 0x0049F6B0 @calls "0x0049F78C,0x0049F7BA,0x0049F7E8,0x0049F81A,0x0049F83F,0x0049F86A,0x0049F895,0x0049F8C0" @note "Nested Draw helper; caller removes the parent-frame argument."
+  // @nested $48FD40 SwitchLabelDrawFont
+  procedure SwitchLabelDrawFont(FontName: WideString); // @addr 0x0048FD40 @calls "0x0048FE1C,0x0048FE4A,0x0048FE78,0x0048FEAA,0x0048FECF,0x0048FEFA,0x0048FF25,0x0048FF50" @note "Nested Draw helper; caller removes the parent-frame argument."
   begin
     FontCache.SetCacheKey(FontName);
     if TextTexture <> nil then TextTexture.ReleaseSurfaces;
@@ -919,16 +917,16 @@ begin
   end;
   inherited Draw(ClipRect);
 end;
-{ @end $49F71C }
+{ @end $48FDAC }
 
-{ @routine $4A0D60 TLabelGI_QueueImageLoad }
+{ @routine $4913F0 TLabelGI_QueueImageLoad }
 procedure TLabelGI.QueueImageLoad(PendingLoads: TList);
 begin
   FontCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $4A0D60 }
+{ @end $4913F0 }
 
-{ @routine $4A0D6C MeasureLabelTextBounds }
+{ @routine $4913FC MeasureLabelTextBounds }
 function MeasureLabelTextBounds(const Text, FontName: WideString): TRect;
 var
   Control: TCFontControlEC;
@@ -952,9 +950,9 @@ begin
   Inc(Result.Bottom, 2);
   Inc(Result.Right, 4);
 end;
-{ @end $4A0D6C }
+{ @end $4913FC }
 
-{ @routine $4A0E38 MeasureWrappedLabelBounds }
+{ @routine $4914C8 MeasureWrappedLabelBounds }
 function MeasureWrappedLabelBounds(Width: Integer; TextLines: TStringsEC; Font: TCFontEC): TRect;
 var
   Lines: TStringsEC;
@@ -1001,9 +999,9 @@ begin
   Inc(Bounds.Right, 4);
   Result := Bounds;
 end;
-{ @end $4A0E38 }
+{ @end $4914C8 }
 
-{ @routine $4A0FC0 DrawWrappedLabelLines }
+{ @routine $491650 DrawWrappedLabelLines }
 procedure DrawWrappedLabelLines(Buffer: TGraphBufGR; Width, X, Y: Integer; TextLines: TStringsEC; Font: TCFontEC);
 var
   Lines: TStringsEC;
@@ -1033,9 +1031,9 @@ begin
   end;
   Lines.Free;
 end;
-{ @end $4A0FC0 }
+{ @end $491650 }
 
-{ @routine $4A113C RenderLabelTextToBuffer }
+{ @routine $4917CC RenderLabelTextToBuffer }
 procedure RenderLabelTextToBuffer(Buffer: TGraphBufGR; Width, BorderWidth, ShadowOffset: Integer; const Text, FontName: WideString; TextColor, BorderColor, ShadowColor: Cardinal);
 var
   Control: TCFontControlEC;
@@ -1090,6 +1088,6 @@ begin
     if Lines <> nil then Lines.Free;
   end;
 end;
-{ @end $4A113C }
+{ @end $4917CC }
 
 end.

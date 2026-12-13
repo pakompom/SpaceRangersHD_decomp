@@ -10,9 +10,9 @@ type
 
   TCAlphaBitmapControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x00494994
-    function CreateData: TCacheDataEC; override; // @addr 0x00494A00
-    function AcquireData: TCacheDataEC; override; // @addr 0x00494A30
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x00485024
+    function CreateData: TCacheDataEC; override; // @addr 0x00485090
+    function AcquireData: TCacheDataEC; override; // @addr 0x004850C0
   end;
 
   TCAlphaBitmapEC = class(TCacheDataEC) // @size 0x38
@@ -22,22 +22,21 @@ type
     AlphaBuf: Pointer; // @offset 0x28
     PixelSize: TPoint; // @offset $2C  Native controls copy these dimensions as one point.
     SurfaceCache: TTextureGR; // @offset 0x34
-
-    procedure Draw16(Dest: Pointer; Pitch, X, Y: Integer; Clip: TRect); // @addr $494C60
-    procedure DecodeToGraphBuf(Buffer: TGraphBufGR); // @addr $494CE4
-    function GetTexture: IDirect3DTexture9; // @addr $494D38
-    constructor Create; // @addr 0x00494A38
-    destructor Destroy; override; // @addr 0x00494A74
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x00494AE0
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x00485170
+    constructor Create; // @addr 0x004850C8
+    destructor Destroy; override; // @addr 0x00485104
+    procedure Draw16(Dest: Pointer; Pitch: Integer; X: Integer; Y: Integer; Clip: TRect); // @addr $4852F0
+    procedure DecodeToGraphBuf(Buffer: TGraphBufGR); // @addr $485374
+    function GetTexture: IDirect3DTexture9; // @addr $4853C8
   end;
 
-function AcquireOrCreateAlphaBitmap(Control: TCacheControlEC): TCAlphaBitmapEC; // @addr 0x00494A10
+function AcquireOrCreateAlphaBitmap(Control: TCacheControlEC): TCAlphaBitmapEC; // @addr 0x004850A0
 
 implementation
 
 uses SysUtils, EC_Mem, GR_Main, Windows;
 
-{ @routine $494994 TCAlphaBitmapControlEC_QueueLoadIfMissing }
+{ @routine $485024 TCAlphaBitmapControlEC_QueueLoadIfMissing }
 procedure TCAlphaBitmapControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var Control: TCAlphaBitmapControlEC;
 begin
@@ -50,38 +49,38 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $494994 }
+{ @end $485024 }
 
-{ @routine $494A00 TCAlphaBitmapControlEC_CreateData }
+{ @routine $485090 TCAlphaBitmapControlEC_CreateData }
 function TCAlphaBitmapControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCAlphaBitmapEC.Create;
 end;
-{ @end $494A00 }
+{ @end $485090 }
 
-{ @routine $494A10 AcquireOrCreateAlphaBitmap }
+{ @routine $4850A0 AcquireOrCreateAlphaBitmap }
 function AcquireOrCreateAlphaBitmap(Control: TCacheControlEC): TCAlphaBitmapEC;
 begin
   Result := Control.AcquireDataFromConfig(TCAlphaBitmapEC) as TCAlphaBitmapEC;
 end;
-{ @end $494A10 }
+{ @end $4850A0 }
 
-{ @routine $494A30 TCAlphaBitmapControlEC_AcquireData }
+{ @routine $4850C0 TCAlphaBitmapControlEC_AcquireData }
 function TCAlphaBitmapControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireOrCreateAlphaBitmap(Self);
 end;
-{ @end $494A30 }
+{ @end $4850C0 }
 
-{ @routine $494A38 TCAlphaBitmapEC_Create }
+{ @routine $4850C8 TCAlphaBitmapEC_Create }
 constructor TCAlphaBitmapEC.Create;
 begin
   SurfaceCache := nil;
   inherited Create;
 end;
-{ @end $494A38 }
+{ @end $4850C8 }
 
-{ @routine $494A74 TCAlphaBitmapEC_Destroy }
+{ @routine $485104 TCAlphaBitmapEC_Destroy }
 destructor TCAlphaBitmapEC.Destroy;
 begin
   if TransBuf16 <> nil then
@@ -106,9 +105,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $494A74 }
+{ @end $485104 }
 
-{ @routine $494AE0 TCAlphaBitmapEC_LoadFromConfigBuffer }
+{ @routine $485170 TCAlphaBitmapEC_LoadFromConfigBuffer }
 procedure TCAlphaBitmapEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 var Bitmap: TGraphBufGR; ByteCount: Cardinal;
 begin
@@ -134,9 +133,9 @@ begin
   PixelSize.Y := Bitmap.Height;
   Bitmap.Free;
 end;
-{ @end $494AE0 }
+{ @end $485170 }
 
-{ @routine $494C60 TCAlphaBitmapEC_Draw16 }
+{ @routine $4852F0 TCAlphaBitmapEC_Draw16 }
 procedure TCAlphaBitmapEC.Draw16(Dest: Pointer; Pitch, X, Y: Integer; Clip: TRect);
 var InclusiveClip: TRect;
 begin
@@ -148,9 +147,9 @@ begin
   Ex_OKGR_TransAlphaBuf_DrawClip_WORD(Dest, Pitch, X, Y, TransAlphaBuf16, InclusiveClip);
   Ex_OKGR_TransBuf_DrawClip_WORD(Dest, Pitch, X, Y, TransBuf16, InclusiveClip);
 end;
-{ @end $494C60 }
+{ @end $4852F0 }
 
-{ @routine $494CE4 TCAlphaBitmapEC_DecodeToGraphBuf }
+{ @routine $485374 TCAlphaBitmapEC_DecodeToGraphBuf }
 procedure TCAlphaBitmapEC.DecodeToGraphBuf(Buffer: TGraphBufGR);
 begin
   Buffer.AllocateRgbaTight(PixelSize.X, PixelSize.Y);
@@ -159,9 +158,9 @@ begin
   Ex_OKGR_TransAlphaBuf_Draw_RGBA(Buffer.GetPixels, Buffer.PitchBytes, TransAlphaBuf16);
   Ex_OKGR_TransBuf_Draw_RGBA(Buffer.GetPixels, Buffer.PitchBytes, TransBuf16);
 end;
-{ @end $494CE4 }
+{ @end $485374 }
 
-{ @routine $494D38 TCAlphaBitmapEC_GetTexture }
+{ @routine $4853C8 TCAlphaBitmapEC_GetTexture }
 function TCAlphaBitmapEC.GetTexture: IDirect3DTexture9;
 var Buffer: TGraphBufGR; Texture: IDirect3DTexture9;
 begin
@@ -177,6 +176,6 @@ begin
   end;
   Result := Texture;
 end;
-{ @end $494D38 }
+{ @end $4853C8 }
 
 end.

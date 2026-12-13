@@ -13,86 +13,82 @@ type
     ActiveProgramId: TProgramIndex; // @offset 0x4D8
     AuraEffectShownThisTurn: Boolean; // @offset 0x4D9
 
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $5B2F88 @slot $00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $5B2FD4 @slot $04
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $5B3030 @slot $08
-    procedure AssignWeaponTargetsInStar; override; // @addr $5B7284 @slot $20
-    procedure RepairBrokenEquipmentAtLocation; override; // @addr $5B6D94 @slot $60
-    procedure BuildReachablePlanetQueue; override; // @addr $5B4CD8 @slot $64
-    procedure SelectEnemyShipInStar; override; // @addr $5B7980 @slot $6C
-    procedure EngageEnemyShip; override; // @addr $5B7B38 @slot $70
-    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $5B721C @slot $74
-    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $5B722C @slot $78
-    procedure ReactToAttack(Attacker: TShip); override; // @addr $5B7230 @slot $7C
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $5B71D0 @slot $80
-    function RecomputeFearState: Boolean; override; // @addr $5B726C @slot $84
-    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $5B7270 @slot $88
-    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $5B7274 @slot $8C
-    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $5B7278 @slot $90
-    procedure UpdateAfterburnerState; override; // @addr $5B7BC8 @slot $9C
-    procedure ProcessCombatDialogue; override; // @addr $5B7C20 @slot $A0
-    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $5B7C24 @slot $A4
-    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $5B7C28 @slot $A8
-    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $5B7C34 @slot $AC
-    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $5B7C38 @slot $B0
-    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $5B7C44 @slot $B4
-    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5B7C50 @slot $B8
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5B7C94 @slot $BC
-    procedure RefreshCurrentStanding; override; // @addr $5B8014 @slot $C4
-    destructor Destroy; override; // @addr $5B13BC
-    function LandOnRandomFriendlyPlanet(OverrideScriptOrder: Boolean): Boolean; // @addr $5B4C8C
-    function RetreatToReinforcedStar: Boolean; // @addr $5B4D74
-    function RetreatIfHullCritical: Boolean; // @addr $5B4F0C
-    procedure MoveToRandomPatrolPoint; // @addr $5B6C0C
-    procedure MoveNearKellerMissionHole; // @addr $5B6CB8
-    procedure SetInventoryDominatorOwner; // @addr $5B7028
-    procedure ImproveStandardEquipment; // @addr $5B7064
-    procedure RefreshCombatSkills; // @addr $5B7CD8
-
-    procedure InitBlazer(Star: TStar); // @addr $5B1428
-    procedure InitKeller(Star: TStar); // @addr $5B1860
-    procedure InitTerron(Star: TStar); // @addr $5B1C50
-    procedure InitializeDominator(Kind: TDominatorKind; Planet: TPlanet; Series: TDominatorSeries); // @addr $5B218C
-    procedure InitGenerated(Kind: TDominatorKind; Planet: TPlanet; Series: TDominatorSeries); // @addr 0x005B2684 @note "Initializes type/series and location through 0x005B218C, then builds the generated loadout. Series occupies one four-byte stack slot."
-
-    function SelectBertorLeader: TShip; // @addr $5B4A04
-    function RelocateBertorWithinConstellation: Boolean; // @addr $5B5AA0
-    function SpawnEscortShips(Kind: TDominatorKind; DesiredCount: Integer): Integer; // @addr $5B5CBC
-    procedure CoordinateSeriesInvasions(Series: TDominatorSeries); // @addr $5B67BC
-    function FindKellerAttackTarget: TStar; // @addr $5B4F54
-    function FindKellerReinforcementTarget: TStar; // @addr $5B5258
-    procedure SelectKellerMission; // @addr $5B53D8
-    procedure SelectKellerReinforcementMission; // @addr $5B55F8
-    procedure MiniBossNextDayLogic; // @addr 0x005B3954
-    procedure BlazerNextDayLogic; // @addr 0x005B3EB4
-    procedure KellerNextDayLogic; // @addr 0x005B42B4
-    procedure TerronNextDayLogic; // @addr 0x005B4700
-    procedure NextDay; override; // @addr 0x005B3038 @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x005B32E0 @slot 0x1C
-    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $5B6FD8 @slot $30
-    function GetHomeStar: TStar; override; // @addr $5B6E00 @slot $34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5B6FE0 @slot $3C
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x005B6FDC @slot 0x38 @note "Always career_warrior."
-    function GetName: WideString; override; // @addr 0x005B6E04 @slot 0x24
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x005B6E18 @slot 0x28
-
-    function IsProgramActive(ProgramId: TProgramIndex): Boolean; // @addr 0x005B6FE8 @note "Checks the stored active flag and ID; expiration is handled by the daily ship update."
-    function ShouldKamikaze: Boolean; // @addr 0x005B4BE8 @note "Requires a live enemy in the same star and KlingType=dominator_klig. Existing kamikaze mode bypasses the proximity/strength test."
-    procedure OpenKellerMissionHole; // @addr 0x005B5790 @note "Advances mission state 2 to 3, creates the type-4 hole and sends Keller through it with generated reinforcements."
-    procedure DetectAttackingPlayer(Attacker: TShip); // @addr $5B77C8 Marks this series as aware of the player's camouflage and reports a matching active disguise.
-    function HasNearbyBertorAura: Boolean; // @addr 0x005B7F2C
-
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x005B6FE4 @slot 0x40
-    procedure RefuelAtLocation; override; // @addr 0x005B7000 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
-    function CalculateSpeed: Integer; override; // @addr 0x005B7F08 @slot 0x4C @note "Bosses have a minimum calculated speed of 350."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x005B4D6C @slot 0x68 @note "AI ownership check only; does not test travel range."
-    function IsPlayerCamouflageEffective(Ship: TShip): Boolean; // @addr 0x005B78DC @note "Can mark the player's camouflage as detected by this Dominator series. Returns false for non-player ships."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $5A3630 @slot $00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $5A367C @slot $04
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $5A36D8 @slot $08
+    procedure NextDay; override; // @addr 0x005A36E0 @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x005A3988 @slot 0x1C
+    procedure AssignWeaponTargetsInStar; override; // @addr $5A792C @slot $20
+    function GetName: WideString; override; // @addr 0x005A74AC @slot 0x24
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x005A74C0 @slot 0x28
+    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $5A7680 @slot $30
+    function GetHomeStar: TStar; override; // @addr $5A74A8 @slot $34
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x005A7684 @slot 0x38 @note "Always career_warrior."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5A7688 @slot $3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x005A768C @slot 0x40
+    procedure RefuelAtLocation; override; // @addr 0x005A76A8 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
+    function CalculateSpeed: Integer; override; // @addr 0x005A85B0 @slot 0x4C @note "Bosses have a minimum calculated speed of 350."
+    procedure RepairBrokenEquipmentAtLocation; override; // @addr $5A743C @slot $60
+    procedure BuildReachablePlanetQueue; override; // @addr $5A5380 @slot $64
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x005A5414 @slot 0x68 @note "AI ownership check only; does not test travel range."
+    procedure SelectEnemyShipInStar; override; // @addr $5A8028 @slot $6C
+    procedure EngageEnemyShip; override; // @addr $5A81E0 @slot $70
+    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $5A78C4 @slot $74
+    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $5A78D4 @slot $78
+    procedure ReactToAttack(Attacker: TShip); override; // @addr $5A78D8 @slot $7C
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $5A7878 @slot $80
+    function RecomputeFearState: Boolean; override; // @addr $5A7914 @slot $84
+    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $5A7918 @slot $88
+    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $5A791C @slot $8C
+    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $5A7920 @slot $90
+    procedure UpdateAfterburnerState; override; // @addr $5A8270 @slot $9C
+    procedure ProcessCombatDialogue; override; // @addr $5A82C8 @slot $A0
+    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $5A82CC @slot $A4
+    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $5A82D0 @slot $A8
+    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $5A82DC @slot $AC
+    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $5A82E0 @slot $B0
+    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $5A82EC @slot $B4
+    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5A82F8 @slot $B8
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5A833C @slot $BC
+    procedure RefreshCurrentStanding; override; // @addr $5A86BC @slot $C4
+    destructor Destroy; override; // @addr $5A1A64
+    procedure InitBlazer(Star: TStar); // @addr $5A1AD0
+    procedure InitKeller(Star: TStar); // @addr $5A1F08
+    procedure InitTerron(Star: TStar); // @addr $5A22F8
+    procedure InitializeDominator(Kind: TDominatorKind; Planet: TPlanet; Series: TDominatorSeries); // @addr $5A2834
+    procedure InitGenerated(Kind: TDominatorKind; Planet: TPlanet; Series: TDominatorSeries); // @addr 0x005A2D2C @note "Initializes type/series and location through 0x005A2834, then builds the generated loadout. Series occupies one four-byte stack slot."
+    procedure MiniBossNextDayLogic; // @addr 0x005A3FFC
+    procedure BlazerNextDayLogic; // @addr 0x005A455C
+    procedure KellerNextDayLogic; // @addr 0x005A495C
+    procedure TerronNextDayLogic; // @addr 0x005A4DA8
+    function SelectBertorLeader: TShip; // @addr $5A50AC
+    function ShouldKamikaze: Boolean; // @addr 0x005A5290 @note "Requires a live enemy in the same star and KlingType=dominator_klig. Existing kamikaze mode bypasses the proximity/strength test."
+    function LandOnRandomFriendlyPlanet(OverrideScriptOrder: Boolean): Boolean; // @addr $5A5334
+    function RetreatToReinforcedStar: Boolean; // @addr $5A541C
+    function RetreatIfHullCritical: Boolean; // @addr $5A55B4
+    function FindKellerAttackTarget: TStar; // @addr $5A55FC
+    function FindKellerReinforcementTarget: TStar; // @addr $5A5900
+    procedure SelectKellerMission; // @addr $5A5A80
+    procedure SelectKellerReinforcementMission; // @addr $5A5CA0
+    procedure OpenKellerMissionHole; // @addr 0x005A5E38 @note "Advances mission state 2 to 3, creates the type-4 hole and sends Keller through it with generated reinforcements."
+    function RelocateBertorWithinConstellation: Boolean; // @addr $5A6148
+    function SpawnEscortShips(Kind: TDominatorKind; DesiredCount: Integer): Integer; // @addr $5A6364
+    procedure CoordinateSeriesInvasions(Series: TDominatorSeries); // @addr $5A6E64
+    procedure MoveToRandomPatrolPoint; // @addr $5A72B4
+    procedure MoveNearKellerMissionHole; // @addr $5A7360
+    function IsProgramActive(ProgramId: TProgramIndex): Boolean; // @addr 0x005A7690 @note "Checks the stored active flag and ID; expiration is handled by the daily ship update."
+    procedure SetInventoryDominatorOwner; // @addr $5A76D0
+    procedure ImproveStandardEquipment; // @addr $5A770C
+    procedure DetectAttackingPlayer(Attacker: TShip); // @addr $5A7E70 Marks this series as aware of the player's camouflage and reports a matching active disguise.
+    function IsPlayerCamouflageEffective(Ship: TShip): Boolean; // @addr 0x005A7F84 @note "Can mark the player's camouflage as detected by this Dominator series. Returns false for non-player ships."
+    procedure RefreshCombatSkills; // @addr $5A8380
+    function HasNearbyBertorAura: Boolean; // @addr 0x005A85D4
   end;
 
 var
-  DominatorEquipmentSizeIndices: array[TDominatorKind, 0..1] of Integer = ((1, 1), (1, 3), (2, 4), (3, 4), (3, 5), (4, 5), (1, 1), (4, 5)); // @addr $80EB14 Maximum-size index followed by minimum-size index.
-  DominatorWeaponDistributionByTier: array[1..7] of Integer = (1, 1, 2, 2, 3, 3, 4); // @addr $80EB54
-  DominatorWeaponWeights: array[1..4, TDominatorKind, item_industrial_laser..item_torpedo_tube] of Integer = (
+  DominatorEquipmentSizeIndices: array[TDominatorKind] of array[0..1] of Integer = ((1, 1), (1, 3), (2, 4), (3, 4), (3, 5), (4, 5), (1, 1), (4, 5)); // @addr $80EAE4 Maximum-size index followed by minimum-size index.
+  DominatorWeaponDistributionByTier: array[1..7] of Integer = (1, 1, 2, 2, 3, 3, 4); // @addr $80EB24
+  DominatorWeaponWeights: array[1..4] of array[TDominatorKind] of array[item_industrial_laser..item_torpedo_tube] of Integer = (
     ((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 25, 50),
      (0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 5, 30, 5, 25, 5),
      (0, 0, 0, 30, 0, 0, 0, 0, 25, 5, 5, 0, 30, 0, 5),
@@ -125,8 +121,8 @@ var
      (5, 0, 30, 0, 10, 0, 0, 0, 0, 5, 50, 0, 0, 0, 0),
      (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 25, 50),
      (0, 0, 10, 0, 40, 0, 15, 30, 5, 0, 0, 0, 0, 0, 0))
-  ); // @addr $80EB70
-  DominatorGenerationTuning: array[1..7, 1..19] of Integer = (
+  ); // @addr $80EB40
+  DominatorGenerationTuning: array[1..7] of array[1..19] of Integer = (
     (65, 1, 3, 1, 3, 1, 3, 1, 3, 1, 5, 1, 2, 5, 25, 5, 20, 0, 10),
     (75, 1, 5, 1, 5, 1, 5, 1, 5, 2, 6, 1, 3, 15, 50, 10, 40, 0, 20),
     (85, 2, 7, 2, 7, 2, 7, 2, 7, 3, 7, 2, 4, 30, 75, 20, 60, 15, 40),
@@ -134,24 +130,19 @@ var
     (95, 4, 8, 4, 8, 4, 8, 4, 8, 6, 8, 3, 5, 50, 95, 50, 95, 40, 95),
     (95, 6, 8, 6, 8, 6, 8, 6, 8, 7, 8, 4, 5, 75, 95, 75, 95, 70, 95),
     (95, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 95, 95, 95, 95, 95, 95)
-  ); // @addr $80F2F0 Control threshold and paired equipment/weapon generation bounds.
-
-var
-  BlazerShip: TKling; // @addr $81B7D0
-  KellerShip: TKling; // @addr $81B7D4
-  TerronShip: TKling; // @addr $81B7D8
-var
-  PieceCreatorTargetStarId: Cardinal; // @addr $81B7DC @note "PIECECREATOR target selected during new-game generation and persisted with the galaxy."
-var
-
-  DominatorSpawnPlanet: TPlanet; // @addr $81B7E0
+  ); // @addr $80F2C0 Control threshold and paired equipment/weapon generation bounds.
+  BlazerShip: TKling; // @addr $81B780
+  KellerShip: TKling; // @addr $81B784
+  TerronShip: TKling; // @addr $81B788
+  PieceCreatorTargetStarId: Cardinal; // @addr $81B78C @note "PIECECREATOR target selected during new-game generation and persisted with the galaxy."
+  DominatorSpawnPlanet: TPlanet; // @addr $81B790
 
 implementation
 
 // @unit-initialization $8068B0
-// @unit-finalization $5B805C
+// @unit-finalization $5A8704
 
-uses SE_Hole, SysUtils, aAsteroid, aMissile, aScript, Classes, aRanger, aMyFunction, Globals, GlobalsV, EC_Str, Math, EC_Struct, aPlayer;
+uses GR_Main, SE_Hole, SysUtils, aAsteroid, aMissile, aScript, Classes, aRanger, aMyFunction, Globals, GlobalsV, EC_Str, Math, EC_Struct, aPlayer;
 
 const
   // Native ANSI exception text contains UTF-8 bytes; ordinary Russian literals
@@ -159,7 +150,7 @@ const
   DominatorZeroSpeedError =
     #$D0#$9A#$D0#$BB#$D0#$B8#$D0#$BD#$D0#$B3#$20#$D0#$B2#$D1#$8B#$D0#$BF#$D1#$83#$D1#$81#$D1#$82#$D0#$B8#$D0#$BB#$D1#$81#$D1#$8F#$20#$D1#$81#$D0#$BE#$20#$D1#$81#$D0#$BA#$D0#$BE#$D1#$80#$D0#$BE#$D1#$81#$D1#$82#$D1#$8C#$D1#$8E#$20#$30;
 
-{ @routine $5B13BC TKling_Destroy }
+{ @routine $5A1A64 TKling_Destroy }
 destructor TKling.Destroy;
 var I: Integer; Ranger: TRanger;
 begin
@@ -170,9 +161,9 @@ begin
     end;
   inherited;
 end;
-{ @end $5B13BC }
+{ @end $5A1A64 }
 
-{ @routine $5B1428 TKling_InitBlazer }
+{ @routine $5A1AD0 TKling_InitBlazer }
 procedure TKling.InitBlazer(Star: TStar);
 begin
   TypeId := ship_dominator;
@@ -215,9 +206,9 @@ begin
   RefreshCurrentStanding;
   if Speed = 0 then raise Exception.Create(DominatorZeroSpeedError);
 end;
-{ @end $5B1428 }
+{ @end $5A1AD0 }
 
-{ @routine $5B1860 TKling_InitKeller }
+{ @routine $5A1F08 TKling_InitKeller }
 procedure TKling.InitKeller(Star: TStar);
 begin
   TypeId := ship_dominator;
@@ -263,9 +254,9 @@ begin
   RefreshCurrentStanding;
   if Speed = 0 then raise Exception.Create(DominatorZeroSpeedError);
 end;
-{ @end $5B1860 }
+{ @end $5A1F08 }
 
-{ @routine $5B1C50 TKling_InitTerron }
+{ @routine $5A22F8 TKling_InitTerron }
 procedure TKling.InitTerron(Star: TStar);
 var I: Integer; Planet: TPlanet; Weapon: TWeapon;
 begin
@@ -325,9 +316,9 @@ begin
   RefreshCurrentStanding;
   if Speed = 0 then raise Exception.Create(DominatorZeroSpeedError);
 end;
-{ @end $5B1C50 }
+{ @end $5A22F8 }
 
-{ @routine $5B218C TKling_InitializeDominator }
+{ @routine $5A2834 TKling_InitializeDominator }
 procedure TKling.InitializeDominator(Kind: TDominatorKind; Planet: TPlanet; Series: TDominatorSeries);
 begin
   TypeId := ship_dominator;
@@ -355,9 +346,9 @@ begin
   ActiveProgramAppliedTurn := 0;
   RefreshCombatSkills;
 end;
-{ @end $5B218C }
+{ @end $5A2834 }
 
-{ @routine $5B2684 TKling_InitGenerated }
+{ @routine $5A2D2C TKling_InitGenerated }
 procedure TKling.InitGenerated(Kind: TDominatorKind; Planet: TPlanet; Series: TDominatorSeries);
 var
   ControlPercent, MinimumControl, MiddleControl, Tier, MaximumControl: Integer;
@@ -366,25 +357,25 @@ var
   Equipment: TEquipment;
   WeaponType: TItemType;
   Chosen, Accepted: Boolean;
-  // @nested $5B2478 RandomInteger
-  function RandomInteger(BoundA, BoundB: Integer): Integer; // @addr $5B2478
+  // @nested $5A2B20 RandomInteger
+  function RandomInteger(BoundA, BoundB: Integer): Integer; // @addr $5A2B20
   begin
     Result := NextRandomIntRange(BoundA, BoundB, RandomState);
   end;
-  // @nested $5B2490 RandomEquipmentSize
-  function RandomEquipmentSize(BaseSize, MinimumSizeIndex, MaximumSizeIndex: Integer): Integer; // @addr $5B2490
+  // @nested $5A2B38 RandomEquipmentSize
+  function RandomEquipmentSize(BaseSize, MinimumSizeIndex, MaximumSizeIndex: Integer): Integer; // @addr $5A2B38
   begin
     Result := RandomInteger(Round(BaseSize * EquipmentSizeFactors[MinimumSizeIndex] * 0.9),
       Round(BaseSize * EquipmentSizeFactors[MaximumSizeIndex]));
   end;
-  // @nested $5B24F0 SizeForKind
-  function SizeForKind(BaseSize: Integer): Integer; // @addr $5B24F0
+  // @nested $5A2B98 SizeForKind
+  function SizeForKind(BaseSize: Integer): Integer; // @addr $5A2B98
   begin
     Result := RandomEquipmentSize(BaseSize, DominatorEquipmentSizeIndices[KlingType, 1],
       DominatorEquipmentSizeIndices[KlingType, 0]);
   end;
-  // @nested $5B2520 RandomTuning
-  function RandomTuning(MinimumColumn, MaximumColumn: Integer): Integer; // @addr $5B2520
+  // @nested $5A2BC8 RandomTuning
+  function RandomTuning(MinimumColumn, MaximumColumn: Integer): Integer; // @addr $5A2BC8
   var A, B: Integer;
   begin
     A := Round(RemapClamped(ControlPercent, MinimumControl, MiddleControl,
@@ -394,8 +385,8 @@ var
     A := Min(A, B);
     Result := RandomInteger(A, B);
   end;
-  // @nested $5B2614 InterpolatedTuning
-  function InterpolatedTuning(MinimumColumn, MaximumColumn: Integer): Integer; // @addr $5B2614
+  // @nested $5A2CBC InterpolatedTuning
+  function InterpolatedTuning(MinimumColumn, MaximumColumn: Integer): Integer; // @addr $5A2CBC
   begin
     Result := Round(RemapClamped(ControlPercent, MinimumControl, MaximumControl,
       DominatorGenerationTuning[Tier, MaximumColumn], DominatorGenerationTuning[Tier, MinimumColumn]));
@@ -409,7 +400,7 @@ begin
   DistanceRating := 0;
   for I := 0 to Galaxy.Stars.Count - 1 do
     if (TStar(CurrentStar.StarDistances[I].Star).ControlFaction <> faction_dominators) or
-      (TStar(CurrentStar.StarDistances[I].Star).Status.CustomFaction <> '') then begin
+      (TStar(CurrentStar.StarDistances[I].Star).Status.HostileFaction <> '') then begin
       DistanceRating := 40 * I;
       Break;
     end;
@@ -504,9 +495,9 @@ begin
   RefreshDerivedStats(True);
   RefreshCurrentStanding;
 end;
-{ @end $5B2684 }
+{ @end $5A2D2C }
 
-{ @routine $5B2F88 TKling_SaveToBuffer }
+{ @routine $5A3630 TKling_SaveToBuffer }
 procedure TKling.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited;
@@ -515,9 +506,9 @@ begin
   Buffer.AddIntegerValue(ActiveProgramAppliedTurn);
   Buffer.AddAnsiChar(AnsiChar(ActiveProgramId));
 end;
-{ @end $5B2F88 }
+{ @end $5A3630 }
 
-{ @routine $5B2FD4 TKling_LoadFromBuffer }
+{ @routine $5A367C TKling_LoadFromBuffer }
 procedure TKling.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 begin
   inherited;
@@ -527,14 +518,14 @@ begin
   ActiveProgramId := TProgramIndex(Buffer.GetByte);
   if LoadedSaveVersion <= 147 then ClearRecentlyDroppedItems;
 end;
-{ @end $5B2FD4 }
+{ @end $5A367C }
 
-{ @routine $5B3030 TKling_ResolveLoadedReferences }
+{ @routine $5A36D8 TKling_ResolveLoadedReferences }
 procedure TKling.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin inherited; end;
-{ @end $5B3030 }
+{ @end $5A36D8 }
 
-{ @routine $5B3038 TKling_NextDay }
+{ @routine $5A36E0 TKling_NextDay }
 procedure TKling.NextDay;
 begin
   try
@@ -559,9 +550,9 @@ begin
     end;
   end;
 end;
-{ @end $5B3038 }
+{ @end $5A36E0 }
 
-{ @routine $5B32E0 TKling_NextDayLogic }
+{ @routine $5A3988 TKling_NextDayLogic }
 procedure TKling.NextDayLogic;
 var Stage: Integer; Ship: TShip;
 
@@ -628,9 +619,9 @@ begin
     end;
   end;
 end;
-{ @end $5B32E0 }
+{ @end $5A3988 }
 
-{ @routine $5B3954 TKling_MiniBossNextDayLogic }
+{ @routine $5A3FFC TKling_MiniBossNextDayLogic }
 procedure TKling.MiniBossNextDayLogic;
 var Stage: Integer;
 begin
@@ -680,9 +671,9 @@ begin
     end;
   end;
 end;
-{ @end $5B3954 }
+{ @end $5A3FFC }
 
-{ @routine $5B3EB4 TKling_BlazerNextDayLogic }
+{ @routine $5A455C TKling_BlazerNextDayLogic }
 procedure TKling.BlazerNextDayLogic;
 var Stage: Integer;
 begin
@@ -730,9 +721,9 @@ begin
     end;
   end;
 end;
-{ @end $5B3EB4 }
+{ @end $5A455C }
 
-{ @routine $5B42B4 TKling_KellerNextDayLogic }
+{ @routine $5A495C TKling_KellerNextDayLogic }
 procedure TKling.KellerNextDayLogic;
 var IntervalBonus: Integer; Hole: THole; Stage: Integer;
 begin
@@ -773,9 +764,9 @@ begin
     end;
   end;
 end;
-{ @end $5B42B4 }
+{ @end $5A495C }
 
-{ @routine $5B4700 TKling_TerronNextDayLogic }
+{ @routine $5A4DA8 TKling_TerronNextDayLogic }
 procedure TKling.TerronNextDayLogic;
 var Stage: Integer;
 begin
@@ -802,9 +793,9 @@ begin
     end;
   end;
 end;
-{ @end $5B4700 }
+{ @end $5A4DA8 }
 
-{ @routine $5B4A04 TKling_SelectBertorLeader }
+{ @routine $5A50AC TKling_SelectBertorLeader }
 function TKling.SelectBertorLeader: TShip;
 var Ship: TShip; I: Integer; Count: Cardinal; PlayerIsBertor: Boolean;
 begin
@@ -836,9 +827,9 @@ begin
     end;
   end;
 end;
-{ @end $5B4A04 }
+{ @end $5A50AC }
 
-{ @routine $5B4BE8 TKling_ShouldKamikaze }
+{ @routine $5A5290 TKling_ShouldKamikaze }
 function TKling.ShouldKamikaze: Boolean;
 begin
   Result := False;
@@ -855,9 +846,9 @@ begin
   if PointDistance(Position, EnemyShip.Position) > Speed * 1.5 then Exit;
   if ChanceToWin(EnemyShip) <= 0.2 then Result := True;
 end;
-{ @end $5B4BE8 }
+{ @end $5A5290 }
 
-{ @routine $5B4C8C TKling_LandOnRandomFriendlyPlanet }
+{ @routine $5A5334 TKling_LandOnRandomFriendlyPlanet }
 function TKling.LandOnRandomFriendlyPlanet(OverrideScriptOrder: Boolean): Boolean;
 begin
   BuildReachablePlanetQueue;
@@ -866,31 +857,31 @@ begin
     Result := True;
   end else Result := False;
 end;
-{ @end $5B4C8C }
+{ @end $5A5334 }
 
-{ @routine $5B4CD8 TKling_BuildReachablePlanetQueue }
+{ @routine $5A5380 TKling_BuildReachablePlanetQueue }
 procedure TKling.BuildReachablePlanetQueue;
 var I: Integer; Planet: TPlanet;
 begin
   ClearPlanetQueue;
   PlanetQueue := TList.Create;
   if (Speed <> 0) then
-    if (CurrentStar.Status.CustomFaction = '') then
+    if (CurrentStar.Status.HostileFaction = '') then
     for I := 0 to CurrentStar.Planets.Count - 1 do begin
       Planet := CurrentStar.Planets[I];
       if (Planet.OwnerId = owner_dominator) or ((Planet.CurrentStar.Id = Galaxy.KellerResearchTargetStarId) and (Planet.OwnerId <> owner_uninhabited) and (KellerShip <> nil)) then PlanetQueue.Add(Planet);
     end;
 end;
-{ @end $5B4CD8 }
+{ @end $5A5380 }
 
-{ @routine $5B4D6C TKling_CanQueueReachablePlanet }
+{ @routine $5A5414 TKling_CanQueueReachablePlanet }
 function TKling.CanQueueReachablePlanet(Planet: TPlanet): Boolean;
 begin
   Result := Planet.OwnerId = owner_dominator;
 end;
-{ @end $5B4D6C }
+{ @end $5A5414 }
 
-{ @routine $5B4D74 TKling_RetreatToReinforcedStar }
+{ @routine $5A541C TKling_RetreatToReinforcedStar }
 function TKling.RetreatToReinforcedStar: Boolean;
 const DominatorShipMask = [ship_dominator];
 var I: Integer; Star: TStar; Stars: TList;
@@ -904,7 +895,7 @@ begin
       (Star.ShipTypeCounts[ship_dominator] >= 6) and
       ((KellerShip = nil) or not KellerShip.InNormalSpace or (KellerShip.CurrentStar <> Star)) and
       ((TerronShip = nil) or not TerronShip.InNormalSpace or (TerronShip.CurrentStar <> Star)) and
-      (Star.ControlFaction = faction_dominators) and (Star.DominatorSeries = DominatorSeries) and (Star.Status.CustomFaction = '') and (Star.Battle = 0) then Stars.Add(Star);
+      (Star.ControlFaction = faction_dominators) and (Star.DominatorSeries = DominatorSeries) and (Star.Status.HostileFaction = '') and (Star.Battle = 0) then Stars.Add(Star);
   end;
   if Stars.Count > 2 then begin
     I := Stars.IndexOf(TransitOriginStar);
@@ -916,9 +907,9 @@ begin
   end;
   Stars.Free;
 end;
-{ @end $5B4D74 }
+{ @end $5A541C }
 
-{ @routine $5B4F0C TKling_RetreatIfHullCritical }
+{ @routine $5A55B4 TKling_RetreatIfHullCritical }
 function TKling.RetreatIfHullCritical: Boolean;
 begin
   Result := False;
@@ -927,9 +918,9 @@ begin
     if (Order <> order_jump) and not RetreatToReinforcedStar then Result := False;
   end;
 end;
-{ @end $5B4F0C }
+{ @end $5A55B4 }
 
-{ @routine $5B4F54 TKling_FindKellerAttackTarget }
+{ @routine $5A55FC TKling_FindKellerAttackTarget }
 function TKling.FindKellerAttackTarget: TStar;
 const CoalitionShipMask = [ship_ranger..ship_tranclucator];
 var I, J, Score, BestScore, Index: Integer; BestStar, Star, Neighbor: TStar;
@@ -947,7 +938,7 @@ begin
         Score := 0;
         for J := 1 to Galaxy.Stars.Count - 1 do begin
           Neighbor := Star.StarDistances[J].Star as TStar;
-          if (Neighbor.ControlFaction = faction_coalition) and (Neighbor.Status.CustomFaction = '') then Inc(Score, Star.StarDistances[J].Distance)
+          if (Neighbor.ControlFaction = faction_coalition) and (Neighbor.Status.HostileFaction = '') then Inc(Score, Star.StarDistances[J].Distance)
           else if Neighbor.Battle <> 0 then Inc(Score, 2 * Star.StarDistances[J].Distance);
         end;
         if (Star.Battle <> 0) and (Star.DominatorSeries <> series_keller) then Score := Round(2 * Score);
@@ -960,9 +951,9 @@ begin
   end;
   Result := BestStar;
 end;
-{ @end $5B4F54 }
+{ @end $5A55FC }
 
-{ @routine $5B5258 TKling_FindKellerReinforcementTarget }
+{ @routine $5A5900 TKling_FindKellerReinforcementTarget }
 function TKling.FindKellerReinforcementTarget: TStar;
 var I, J, Score, BestScore, Index: Integer; BestStar, Star: TStar; Ship: TShip;
 begin
@@ -974,7 +965,7 @@ begin
     Star := Galaxy.Stars[Index];
     if (Star.Constellation.Id = 20) or ((BlazerShip <> nil) and (BlazerShip.CurrentStar = Star)) or
       ((TerronShip <> nil) and (TerronShip.CurrentStar = Star)) or (Star.ControlFaction <> faction_dominators) or
-      ((Star.DominatorSeries = series_keller) and (Star.Status.CustomFaction = '')) or IsStarProtectedByScript(Star) then Continue;
+      ((Star.DominatorSeries = series_keller) and (Star.Status.HostileFaction = '')) or IsStarProtectedByScript(Star) then Continue;
     Score := 0;
     for J := 0 to Star.Ships.Count - 1 do begin
       Ship := Star.Ships[J];
@@ -985,9 +976,9 @@ begin
   end;
   Result := BestStar;
 end;
-{ @end $5B5258 }
+{ @end $5A5900 }
 
-{ @routine $5B53D8 TKling_SelectKellerMission }
+{ @routine $5A5A80 TKling_SelectKellerMission }
 procedure TKling.SelectKellerMission;
 var Text: WideString;
 begin
@@ -1004,9 +995,9 @@ begin
   Text := FormatText1(LocalizedColorText('Artefacts.ArtAnalyzer.KellerHole'), TextHighlightColorTag, '<Star>', Galaxy.KellerTargetStar.Name);
   if Text <> '' then AddOrUpdatePlayerBubble(message_galaxy_news, Galaxy.CurrentTurn, Text, '');
 end;
-{ @end $5B53D8 }
+{ @end $5A5A80 }
 
-{ @routine $5B55F8 TKling_SelectKellerReinforcementMission }
+{ @routine $5A5CA0 TKling_SelectKellerReinforcementMission }
 procedure TKling.SelectKellerReinforcementMission;
 begin
   if (((Galaxy.KellerMissionState = 0) and (Galaxy.KellerResearchTargetStarId = 0) and (Galaxy.KellerLeaveTurn = 0) and
@@ -1016,13 +1007,13 @@ begin
         if Galaxy.KellerTargetStar <> nil then Galaxy.KellerMissionState := 1;
       end;
 end;
-{ @end $5B55F8 }
+{ @end $5A5CA0 }
 
-{ @routine $5B5790 TKling_OpenKellerMissionHole }
+{ @routine $5A5E38 TKling_OpenKellerMissionHole }
 procedure TKling.OpenKellerMissionHole;
 var Ship: TKling; Hole: THole; Angle, Radius: Single; I, Count, Threshold, RandomMaximum: Integer; Series: TDominatorSeries;
-  // @nested $5B5718 SpawnReinforcement
-  procedure SpawnReinforcement(OrderData: Integer); // @addr $5B5718
+  // @nested $5A5DC0 SpawnReinforcement
+  procedure SpawnReinforcement(OrderData: Integer); // @addr $5A5DC0
   begin
     Ship := TObject(DominatorSpawnPlanet.SpawnWeightedDominatorShip) as TKling;
     Ship.Order := order_black_hole;
@@ -1074,9 +1065,9 @@ begin
     Hole.Star1.DominatorSeries := Series;
   end;
 end;
-{ @end $5B5790 }
+{ @end $5A5E38 }
 
-{ @routine $5B5AA0 TKling_RelocateBertorWithinConstellation }
+{ @routine $5A6148 TKling_RelocateBertorWithinConstellation }
 function TKling.RelocateBertorWithinConstellation: Boolean;
 var I: Integer; Star: TStar; Stars: TList; Constellation: TConstellation; EscortCount: Integer; Ship: TShip;
 begin
@@ -1104,7 +1095,7 @@ begin
       ((KellerShip = nil) or not KellerShip.InNormalSpace or (KellerShip.CurrentStar <> Star)) and
       ((TerronShip = nil) or not TerronShip.InNormalSpace or (TerronShip.CurrentStar <> Star)) and
       ((BlazerShip = nil) or not BlazerShip.InNormalSpace or (BlazerShip.CurrentStar <> Star)) and
-      (Star.ControlFaction in [faction_dominators]) and (Star.DominatorSeries = DominatorSeries) and (Star.Battle = 0) and (Star.Status.CustomFaction = '') then Stars.Add(Star);
+      (Star.ControlFaction in [faction_dominators]) and (Star.DominatorSeries = DominatorSeries) and (Star.Battle = 0) and (Star.Status.HostileFaction = '') then Stars.Add(Star);
   end;
   if Stars.Count > 2 then begin
     I := Stars.IndexOf(TransitOriginStar);
@@ -1116,9 +1107,9 @@ begin
   end;
   Stars.Free;
 end;
-{ @end $5B5AA0 }
+{ @end $5A6148 }
 
-{ @routine $5B5CBC TKling_SpawnEscortShips }
+{ @routine $5A6364 TKling_SpawnEscortShips }
 function TKling.SpawnEscortShips(Kind: TDominatorKind; DesiredCount: Integer): Integer;
 var Series: TDominatorSeries; I, EscortCount, SpawnTimer: Integer; Ship: TShip;
 begin
@@ -1152,7 +1143,7 @@ begin
   CurrentStar.DominatorSeries := Series;
   CurrentStar.DaysSinceLastNpcShipSpawn := SpawnTimer;
 end;
-{ @end $5B5CBC }
+{ @end $5A6364 }
 
 // Diagnostic text contains UTF-8 decoded as Windows-1251, then widened to UTF-16.
 // Numeric escapes preserve the native code points; comments show the decoded Russian.
@@ -1171,42 +1162,42 @@ var
     // Decoded text: Надо расширять границы
     #1056#1116#1056#176#1056#1169#1056#1109#32#1057#1026#1056#176#1057#1027#1057#8364#1056#1105#1057#1026#1057#1039#1057#8218#1057#1034#32#1056#1110#1057#1026#1056#176#1056#1029#1056#1105#1057#8224#1057#8249,
     ''
-  ); // @addr $80F504 Unused Terron AI diagnostics; preserves the native UTF-16 mojibake.
+  ); // @addr $80F4D4 Unused Terron AI diagnostics; preserves the native UTF-16 mojibake.
 
-{ @routine $5B67BC TKling_CoordinateSeriesInvasions }
+{ @routine $5A6E64 TKling_CoordinateSeriesInvasions }
 procedure TKling.CoordinateSeriesInvasions(Series: TDominatorSeries);
 var TargetStar: TStar; TargetCount, NonDominatorCount, OtherSeriesCount, Action: Integer; Origin: TStar;
   NearbyRange, OriginCount: Integer; TargetStrength, NonDominatorStrength, OtherSeriesStrength, OriginStrength: Extended;
   SendCount, SendIndex, Sent: Integer; Ship: TShip; BaseChance: Integer; ControlPercent: Byte; Chance, MinimumPopulation, I, Attempts, NearbyIndex: Integer;
   Strength: Extended; ControlThreshold: Integer;
-  // @nested $5B6028 NonDominatorDistanceIndex
-  function NonDominatorDistanceIndex(Star: TStar): Integer; // @addr $5B6028
+  // @nested $5A66D0 NonDominatorDistanceIndex
+  function NonDominatorDistanceIndex(Star: TStar): Integer; // @addr $5A66D0
   var I: Integer;
   begin
     Result := 1000;
     for I := 0 to Galaxy.Stars.Count - 1 do
-      if (TStar(Star.StarDistances[I].Star).ControlFaction <> faction_dominators) and (TStar(Star.StarDistances[I].Star).Status.CustomFaction = '') then begin
+      if (TStar(Star.StarDistances[I].Star).ControlFaction <> faction_dominators) and (TStar(Star.StarDistances[I].Star).Status.HostileFaction = '') then begin
         Result := I;
         Exit;
       end;
   end;
-  // @nested $5B6088 OtherSeriesDistanceIndex
-  function OtherSeriesDistanceIndex(Star: TStar): Integer; // @addr $5B6088
+  // @nested $5A6730 OtherSeriesDistanceIndex
+  function OtherSeriesDistanceIndex(Star: TStar): Integer; // @addr $5A6730
   var I: Integer; OtherStar: TStar;
   begin
     Result := 1000;
     for I := 0 to Galaxy.Stars.Count - 1 do begin
       OtherStar := TStar(Star.StarDistances[I].Star);
-      if (OtherStar.ControlFaction <> faction_dominators) or (Series <> OtherStar.DominatorSeries) or (OtherStar.Status.CustomFaction <> '') then begin
+      if (OtherStar.ControlFaction <> faction_dominators) or (Series <> OtherStar.DominatorSeries) or (OtherStar.Status.HostileFaction <> '') then begin
         Result := I;
         Exit;
       end;
     end;
   end;
-  // @nested $5B6118 ChooseAction
-  procedure ChooseAction; // @addr $5B6118
-    // @nested $5B60F0 TargetIsNotTerron
-    function TargetIsNotTerron: Boolean; // @addr $5B60F0
+  // @nested $5A67C0 ChooseAction
+  procedure ChooseAction; // @addr $5A67C0
+    // @nested $5A6798 TargetIsNotTerron
+    function TargetIsNotTerron: Boolean; // @addr $5A6798
     begin
       Result := True;
       if (TerronShip <> nil) and (TerronShip.CurrentStar = TargetStar) then Result := False;
@@ -1216,7 +1207,7 @@ var TargetStar: TStar; TargetCount, NonDominatorCount, OtherSeriesCount, Action:
     if (Series = series_terron) and (TerronShip.CurrentStar = TargetStar) and
       ((TargetCount < NonDominatorCount) or (TargetCount < OtherSeriesCount)) then Action := 1
     else if TargetStar.ControlFaction = faction_dominators then begin
-      if (TargetStar.DominatorSeries = Series) and (TargetStar.Status.CustomFaction = '') then begin
+      if (TargetStar.DominatorSeries = Series) and (TargetStar.Status.HostileFaction = '') then begin
         if OtherSeriesDistanceIndex(Origin) > NearbyRange then
           if (OtherSeriesDistanceIndex(Origin) > OtherSeriesDistanceIndex(TargetStar)) and
             (OtherSeriesCount = 0) and (TargetCount > 0) and (OriginCount > TargetCount * 0.8) then Action := 7;
@@ -1238,8 +1229,8 @@ var TargetStar: TStar; TargetCount, NonDominatorCount, OtherSeriesCount, Action:
         ((NonDominatorCount < OriginCount) or (NonDominatorStrength < OriginStrength)) then Action := 6;
     end;
   end;
-  // @nested $5B64E8 SendShips
-  procedure SendShips; // @addr $5B64E8
+  // @nested $5A6B90 SendShips
+  procedure SendShips; // @addr $5A6B90
   var Text: WideString;
   begin
     if Action = 2 then SendCount := OriginCount div 4
@@ -1263,7 +1254,7 @@ var TargetStar: TStar; TargetCount, NonDominatorCount, OtherSeriesCount, Action:
       Ship.OrderJump(TargetStar, True);
       Inc(Sent);
     end;
-    if (Action = 6) and (Sent > 0) and (TargetStar.ControlFaction <> faction_dominators) and (TargetStar.Status.CustomFaction = '') then
+    if (Action = 6) and (Sent > 0) and (TargetStar.ControlFaction <> faction_dominators) and (TargetStar.Status.HostileFaction = '') then
       if (GetPlayer <> nil) and (GetPlayer.CountActiveArtefacts(artefact_analyzer) > 0) then begin
         Text := FormatText1(LocalizedText('Artefacts.ArtAnalyzer.AttackDomik'), TextHighlightColorTag, '<Star>', TargetStar.Name);
         if Text <> '' then AddOrUpdatePlayerBubble(message_galaxy_news, Galaxy.CurrentTurn, Text, '');
@@ -1298,7 +1289,7 @@ begin
     if Origin.ControlFaction <> faction_dominators then Continue;
     if Origin.Battle <> 0 then Continue;
     if Origin.DominatorSeries <> Series then Continue;
-    if Origin.Status.CustomFaction <> '' then Continue;
+    if Origin.Status.HostileFaction <> '' then Continue;
     if NextRandomIntRange(1, 1000, Galaxy.RandomState) > Chance then Continue;
     if Origin.CountForcesByOwnerGroups(Strength, True, False, True, True) > 0 then Continue;
     if Origin.CountDominatorForces(Series, False, True, Strength) > 0 then Continue;
@@ -1327,9 +1318,9 @@ begin
     end;
   end;
 end;
-{ @end $5B67BC }
+{ @end $5A6E64 }
 
-{ @routine $5B6C0C TKling_MoveToRandomPatrolPoint }
+{ @routine $5A72B4 TKling_MoveToRandomPatrolPoint }
 procedure TKling.MoveToRandomPatrolPoint;
 var Planet: TPlanet; Polar: TPolarPoint;
 begin
@@ -1340,9 +1331,9 @@ begin
     Polar.Radius := CurrentStar.ComputeMapDiameter / 2;
   OrderMove(PolarToPoint(Polar), False);
 end;
-{ @end $5B6C0C }
+{ @end $5A72B4 }
 
-{ @routine $5B6CB8 TKling_MoveNearKellerMissionHole }
+{ @routine $5A7360 TKling_MoveNearKellerMissionHole }
 procedure TKling.MoveNearKellerMissionHole;
 var Destination: TPointF; Hole: THole; Angle, Radius: Single;
 begin
@@ -1356,9 +1347,9 @@ begin
     OrderMove(Destination, False);
   end;
 end;
-{ @end $5B6CB8 }
+{ @end $5A7360 }
 
-{ @routine $5B6D94 TKling_RepairBrokenEquipmentAtLocation }
+{ @routine $5A743C TKling_RepairBrokenEquipmentAtLocation }
 procedure TKling.RepairBrokenEquipmentAtLocation;
 var I: Integer; Equipment: TEquipment;
 begin
@@ -1368,23 +1359,23 @@ begin
     if (Equipment.BrokenFlag <> 0) or (Equipment.ConditionPercent < 10) then Equipment.Repair;
   end;
 end;
-{ @end $5B6D94 }
+{ @end $5A743C }
 
-{ @routine $5B6E00 TKling_GetHomeStar }
+{ @routine $5A74A8 TKling_GetHomeStar }
 function TKling.GetHomeStar: TStar;
 begin
   Result := nil;
 end;
-{ @end $5B6E00 }
+{ @end $5A74A8 }
 
-{ @routine $5B6E04 TKling_GetName }
+{ @routine $5A74AC TKling_GetName }
 function TKling.GetName: WideString;
 begin
   Result := Name;
 end;
-{ @end $5B6E04 }
+{ @end $5A74AC }
 
-{ @routine $5B6E18 TKling_GetFullName }
+{ @routine $5A74C0 TKling_GetFullName }
 function TKling.GetFullName(const Separator: WideString): WideString;
 var
   Path, Text: WideString;
@@ -1399,51 +1390,51 @@ begin
   else if KlingType = dominator_boss then Result := DominatorShipDefinitions[KlingType].DisplayNames[DominatorSeries]
   else Result := DominatorShipDefinitions[KlingType].DisplayNames[DominatorSeries] + Separator + Name;
 end;
-{ @end $5B6E18 }
+{ @end $5A74C0 }
 
-{ @routine $5B6FD8 TKling_GetGreetingShipCategory }
+{ @routine $5A7680 TKling_GetGreetingShipCategory }
 function TKling.GetGreetingShipCategory: TGreetingShipCategory;
 begin
   Result := greeting_ship_dominator;
 end;
-{ @end $5B6FD8 }
+{ @end $5A7680 }
 
-{ @routine $5B6FDC TKling_GetDominantCareer }
+{ @routine $5A7684 TKling_GetDominantCareer }
 function TKling.GetDominantCareer: TRangerCareer;
 begin
   Result := career_warrior;
 end;
-{ @end $5B6FDC }
+{ @end $5A7684 }
 
-{ @routine $5B6FE0 TKling_GetStrengthScaledPirateStatus }
+{ @routine $5A7688 TKling_GetStrengthScaledPirateStatus }
 function TKling.GetStrengthScaledPirateStatus: TPercent;
 begin
   Result := 100;
 end;
-{ @end $5B6FE0 }
+{ @end $5A7688 }
 
-{ @routine $5B6FE4 TKling_GetDesiredCargoFreeSpace }
+{ @routine $5A768C TKling_GetDesiredCargoFreeSpace }
 function TKling.GetDesiredCargoFreeSpace: Integer;
 begin
   Result := 0;
 end;
-{ @end $5B6FE4 }
+{ @end $5A768C }
 
-{ @routine $5B6FE8 TKling_IsProgramActive }
+{ @routine $5A7690 TKling_IsProgramActive }
 function TKling.IsProgramActive(ProgramId: TProgramIndex): Boolean;
 begin
   Result := (ActiveProgramAppliedTurn > 0) and (ProgramId = ActiveProgramId);
 end;
-{ @end $5B6FE8 }
+{ @end $5A7690 }
 
-{ @routine $5B7000 TKling_RefuelAtLocation }
+{ @routine $5A76A8 TKling_RefuelAtLocation }
 procedure TKling.RefuelAtLocation;
 begin
   if GetFuelTanks <> nil then GetFuelTanks.Fuel := GetFuelTanks.Capacity;
 end;
-{ @end $5B7000 }
+{ @end $5A76A8 }
 
-{ @routine $5B7028 TKling_SetInventoryDominatorOwner }
+{ @routine $5A76D0 TKling_SetInventoryDominatorOwner }
 procedure TKling.SetInventoryDominatorOwner;
 var I: Integer; Equipment: TEquipment;
 begin
@@ -1453,9 +1444,9 @@ begin
     Equipment.DominatorSeries := DominatorSeries;
   end;
 end;
-{ @end $5B7028 }
+{ @end $5A76D0 }
 
-{ @routine $5B7064 TKling_ImproveStandardEquipment }
+{ @routine $5A770C TKling_ImproveStandardEquipment }
 procedure TKling.ImproveStandardEquipment;
 var I: Integer; Equipment: TEquipment;
 begin
@@ -1471,9 +1462,9 @@ begin
       end;
   end;
 end;
-{ @end $5B7064 }
+{ @end $5A770C }
 
-{ @routine $5B71D0 TKling_RelationToNonRanger }
+{ @routine $5A7878 TKling_RelationToNonRanger }
 function TKling.RelationToNonRanger(Ship: TShip): Byte;
 begin
   if Ship is TKling then
@@ -1481,50 +1472,50 @@ begin
   else Result := 0;
   if CurrentStanding = standing_neutral then Result := 100;
 end;
-{ @end $5B71D0 }
+{ @end $5A7878 }
 
-{ @routine $5B721C TKling_RelationToRanger }
+{ @routine $5A78C4 TKling_RelationToRanger }
 function TKling.RelationToRanger(Ranger: Pointer): Byte;
 begin
   Result := 0;
   if CurrentStanding = standing_neutral then Result := 100;
 end;
-{ @end $5B721C }
+{ @end $5A78C4 }
 
-{ @routine $5B722C TKling_ChangeRelationToRanger }
+{ @routine $5A78D4 TKling_ChangeRelationToRanger }
 procedure TKling.ChangeRelationToRanger(Ranger: Pointer; Amount: Integer);
 begin end;
-{ @end $5B722C }
+{ @end $5A78D4 }
 
-{ @routine $5B7230 TKling_ReactToAttack }
+{ @routine $5A78D8 TKling_ReactToAttack }
 procedure TKling.ReactToAttack(Attacker: TShip);
 begin
   if Attacker.OwnerId <> owner_dominator then EnemyShip := Attacker
   else if (Attacker as TKling).DominatorSeries <> DominatorSeries then EnemyShip := Attacker;
 end;
-{ @end $5B7230 }
+{ @end $5A78D8 }
 
-{ @routine $5B726C TKling_RecomputeFearState }
+{ @routine $5A7914 TKling_RecomputeFearState }
 function TKling.RecomputeFearState: Boolean;
 begin Result := False; end;
-{ @end $5B726C }
+{ @end $5A7914 }
 
-{ @routine $5B7270 TKling_AcceptsRansomDemandFrom }
+{ @routine $5A7918 TKling_AcceptsRansomDemandFrom }
 function TKling.AcceptsRansomDemandFrom(Ship: TShip): Boolean;
 begin Result := False; end;
-{ @end $5B7270 }
+{ @end $5A7918 }
 
-{ @routine $5B7274 TKling_TrustsAttackRequester }
+{ @routine $5A791C TKling_TrustsAttackRequester }
 function TKling.TrustsAttackRequester(Ship: TShip): Boolean;
 begin Result := False; end;
-{ @end $5B7274 }
+{ @end $5A791C }
 
-{ @routine $5B7278 TKling_AcceptsAppealFrom }
+{ @routine $5A7920 TKling_AcceptsAppealFrom }
 function TKling.AcceptsAppealFrom(Ship: TShip): Boolean;
 begin Result := Ship.OwnerId = OwnerId; end;
-{ @end $5B7278 }
+{ @end $5A7920 }
 
-{ @routine $5B7284 TKling_AssignWeaponTargetsInStar }
+{ @routine $5A792C TKling_AssignWeaponTargetsInStar }
 procedure TKling.AssignWeaponTargetsInStar;
 var I, J, Assigned: Integer; Ship: TShip; Weapon: TWeapon; Item: TItem; Asteroid: TAsteroid; Distance: Single; Missile: TMissile;
 begin
@@ -1602,9 +1593,9 @@ begin
         end;
     end;
 end;
-{ @end $5B7284 }
+{ @end $5A792C }
 
-{ @routine $5B77C8 TKling_DetectAttackingPlayer }
+{ @routine $5A7E70 TKling_DetectAttackingPlayer }
 procedure TKling.DetectAttackingPlayer(Attacker: TShip);
 begin
   if (GetPlayer = Attacker) and (Attacker.CurrentStar = CurrentStar) and
@@ -1617,9 +1608,9 @@ begin
         LocalizedText('ShipInfo.AddInfo.Chameleon.Detect'), '');
   end;
 end;
-{ @end $5B77C8 }
+{ @end $5A7E70 }
 
-{ @routine $5B78DC TKling_IsPlayerCamouflageEffective }
+{ @routine $5A7F84 TKling_IsPlayerCamouflageEffective }
 function TKling.IsPlayerCamouflageEffective(Ship: TShip): Boolean;
 begin
   Result := False;
@@ -1630,9 +1621,9 @@ begin
     else Result := True;
   end;
 end;
-{ @end $5B78DC }
+{ @end $5A7F84 }
 
-{ @routine $5B7980 TKling_SelectEnemyShipInStar }
+{ @routine $5A8028 TKling_SelectEnemyShipInStar }
 procedure TKling.SelectEnemyShipInStar;
 var I: Integer; Ship: TShip; Distance, BestDistance: Double;
 begin
@@ -1659,9 +1650,9 @@ begin
       end;
     end;
 end;
-{ @end $5B7980 }
+{ @end $5A8028 }
 
-{ @routine $5B7B38 TKling_EngageEnemyShip }
+{ @routine $5A81E0 TKling_EngageEnemyShip }
 procedure TKling.EngageEnemyShip;
 begin
   if Order = order_follow_ship then OrderNone(False);
@@ -1670,71 +1661,71 @@ begin
       if ShouldKamikaze then OrderFollowShip(EnemyShip, follow_kamikaze, False) else OrderFollowShip(EnemyShip, follow_min_weapon_range, False)
     else if EnemyShip.CurrentPlanet <> nil then OrderMove(EnemyShip.CurrentPlanet.GetPosition, False);
 end;
-{ @end $5B7B38 }
+{ @end $5A81E0 }
 
-{ @routine $5B7BC8 TKling_UpdateAfterburnerState }
+{ @routine $5A8270 TKling_UpdateAfterburnerState }
 procedure TKling.UpdateAfterburnerState;
 begin
   AfterburnerActive := ShouldKamikaze and (GetSlotCount(slot_afterburner) > 0) and (GetEngine <> nil) and (GetEngine.ConditionPercent > 10);
   RefreshDerivedStats(True);
 end;
-{ @end $5B7BC8 }
+{ @end $5A8270 }
 
-{ @routine $5B7C20 TKling_ProcessCombatDialogue }
+{ @routine $5A82C8 TKling_ProcessCombatDialogue }
 procedure TKling.ProcessCombatDialogue;
 begin end;
-{ @end $5B7C20 }
+{ @end $5A82C8 }
 
-{ @routine $5B7C24 TKling_ReactToExtortionDemand }
+{ @routine $5A82CC TKling_ReactToExtortionDemand }
 procedure TKling.ReactToExtortionDemand(Ranger: Pointer);
 begin end;
-{ @end $5B7C24 }
+{ @end $5A82CC }
 
-{ @routine $5B7C28 TKling_BuildMoneyExtortionResponse }
+{ @routine $5A82D0 TKling_BuildMoneyExtortionResponse }
 function TKling.BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean;
 begin
   Result := False;
 end;
-{ @end $5B7C28 }
+{ @end $5A82D0 }
 
-{ @routine $5B7C34 TKling_BuildCargoExtortionResponse }
+{ @routine $5A82DC TKling_BuildCargoExtortionResponse }
 function TKling.BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean;
 begin
   Result := False;
 end;
-{ @end $5B7C34 }
+{ @end $5A82DC }
 
-{ @routine $5B7C38 TKling_BuildTrucePaymentResponse }
+{ @routine $5A82E0 TKling_BuildTrucePaymentResponse }
 function TKling.BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean;
 begin
   Result := False;
 end;
-{ @end $5B7C38 }
+{ @end $5A82E0 }
 
-{ @routine $5B7C44 TKling_BuildAttackRequestResponse }
+{ @routine $5A82EC TKling_BuildAttackRequestResponse }
 function TKling.BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean;
 begin
   Result := False;
 end;
-{ @end $5B7C44 }
+{ @end $5A82EC }
 
-{ @routine $5B7C50 TKling_AcceptPartnershipOffer }
+{ @routine $5A82F8 TKling_AcceptPartnershipOffer }
 function TKling.AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Not supporting';
 end;
-{ @end $5B7C50 }
+{ @end $5A82F8 }
 
-{ @routine $5B7C94 TKling_BuildPartnershipOfferResponse }
+{ @routine $5A833C TKling_BuildPartnershipOfferResponse }
 function TKling.BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Not supporting';
 end;
-{ @end $5B7C94 }
+{ @end $5A833C }
 
-{ @routine $5B7CD8 TKling_RefreshCombatSkills }
+{ @routine $5A8380 TKling_RefreshCombatSkills }
 procedure TKling.RefreshCombatSkills;
 var Percent: Byte; Lower, Upper, Maximum, Minimum, Threshold, StartPercent, MidPercent: Integer;
 begin
@@ -1764,9 +1755,9 @@ begin
   end;
   TechKnowledge := 8;
 end;
-{ @end $5B7CD8 }
+{ @end $5A8380 }
 
-{ @routine $5B7F08 TKling_CalculateSpeed }
+{ @routine $5A85B0 TKling_CalculateSpeed }
 function TKling.CalculateSpeed: Integer;
 var
   Speed: Integer;
@@ -1775,9 +1766,9 @@ begin
   if KlingType = dominator_boss then Speed := Max(350, Speed);
   Result := Speed;
 end;
-{ @end $5B7F08 }
+{ @end $5A85B0 }
 
-{ @routine $5B7F2C TKling_HasNearbyBertorAura }
+{ @routine $5A85D4 TKling_HasNearbyBertorAura }
 function TKling.HasNearbyBertorAura: Boolean;
 var
   I: Integer;
@@ -1800,9 +1791,9 @@ begin
     end;
   end;
 end;
-{ @end $5B7F2C }
+{ @end $5A85D4 }
 
-{ @routine $5B8014 TKling_RefreshCurrentStanding }
+{ @routine $5A86BC TKling_RefreshCurrentStanding }
 procedure TKling.RefreshCurrentStanding;
 var StandingMode: TStandingOverride;
 begin
@@ -1812,6 +1803,6 @@ begin
     if (Self = BlazerShip) and (Galaxy.BlazerLandingPlanetId <> 0) then CurrentStanding := standing_neutral
     else CurrentStanding := standing_dominator;
 end;
-{ @end $5B8014 }
+{ @end $5A86BC }
 
 end.

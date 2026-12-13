@@ -12,15 +12,13 @@ type
     AutoHeightMinimum: Integer; // @offset 0x04
     AutoHeight: Boolean; // @offset 0x08
   end;
-  PGridRowGI = ^TGridRowGI;
-  TGridRowsGI = array of TGridRowGI;
   TGridCanSelectCellEventGI = function(Sender: TObjectGI; Cell: TPoint): Boolean of object;
 
   TGridGI = class(TPanelScrollBarGI) // @size 0x1C0
   public
     ColumnCount: Integer; // @offset 0x170
     RowCount: Integer; // @offset 0x174
-    ColumnWidths: ^Integer; // @offset 0x178
+    ColumnWidths: PInteger; // @offset 0x178
     Rows: array of TGridRowGI; // @offset 0x17C
     FontName: WideString; // @offset 0x180
     TextColor: Cardinal; // @offset 0x184
@@ -35,44 +33,50 @@ type
     SelectionChangedCallback: TObjectNotifyEventGI; // @offset $1A8
     CanSelectCellCallback: TGridCanSelectCellEventGI; // @offset $1B0
     RepeatedCellClickCallback: TObjectNotifyEventGI; // @offset $1B8
+    procedure Clear; override; // @addr 0x00495D00
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0049741C
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $497334
+    procedure OnFocusGained; override; // @addr $497374
+    procedure OnFocusLost; override; // @addr $49737C
+    procedure ProcessKeyDown(Key: Integer); override; // @addr $497384
+    procedure Draw(ClipRect: TRect); override; // @addr $49831C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00497448
     // Rows points into a Delphi dynamic array. ColumnWidths uses the EC heap.
     // Each cell is a TLabelGI child with column/row packed into the dword at +0x8C.
 
-    constructor Create(Owner: TObjectGI); // @addr 0x004A5540
-    destructor Destroy; override; // @addr 0x004A5644
-    procedure Clear; override; // @addr 0x004A5670
-    procedure LayoutCell(Child: TObjectGI); // @addr 0x004A5730
-    procedure LayoutCells; // @addr 0x004A587C
-    procedure UpdateGridExtent; // @addr 0x004A58A0
-    procedure RebuildGridLines; // @addr 0x004A5970 @note "Type 0 hides lines, 1 draws both axes, 2 horizontal separators, 3 vertical separators; nonzero types include the outer border."
-    procedure UpdateRowAutoHeight(RowIndex: Integer); // @addr 0x004A5DA8
-    procedure UpdateActiveCellVisibility; // @addr 0x004A5E2C
-    procedure SetColumnCount(Value: Integer); // @addr 0x004A5EF8 @note "New columns default to 100 pixels."
-    procedure SetRowCount(Value: Integer); // @addr 0x004A6008 @note "New rows default to 15 pixels."
-    procedure SetGridType(Value: TGridLineModeGI); // @addr 0x004A6130
-    function GetColumnWidth(ColumnIndex: Integer): Integer; // @addr 0x004A615C
-    procedure SetColumnWidth(ColumnIndex, Width: Integer); // @addr 0x004A6278
-    function GetRowHeight(RowIndex: Integer): Integer; // @addr 0x004A62CC
-    procedure SetRowHeight(RowIndex, Height: Integer); // @addr 0x004A63D4 @note "Also updates AutoHeightMinimum when the row's AutoHeight flag is set."
-    procedure SetRowAutoHeightEnabled(RowIndex: Integer; Enabled: Boolean); // @addr 0x004A6460 @note "Does not validate RowIndex."
-    function GetCell(CellX, CellY: Integer): TLabelGI; // @addr 0x004A6484 @note "Raises for out-of-range coordinates or a missing cell label."
-    procedure SetRowSelectEnabled(Value: Boolean); // @addr 0x004A6678
-    procedure SetColSelectEnabled(Value: Boolean); // @addr 0x004A6698
-    procedure SetBackgroundImagePath(Path: WideString); // @addr 0x004A66B8
-    procedure SetActiveCellImagePath(Path: WideString); // @addr 0x004A6770
-    procedure SetActiveCellImageHalfAlpha(Value: Boolean); // @addr 0x004A6860
-    procedure SetActiveCell(Cell: TPoint); // @addr 0x004A6874 @note "Invalid coordinates become (-1,-1); valid cells are scrolled into view."
-    procedure SelectCell(Cell: TPoint); // @addr 0x004A6B44 @note "Selection can be vetoed by the callback."
-    procedure CellClick(Sender: TObjectGI; MouseState: Cardinal; Point: TPoint); // @addr 0x004A6BBC
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004A6D8C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004A6DB8
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A6CA4
-    procedure OnFocusGained; override; // @addr $4A6CE4
-    procedure OnFocusLost; override; // @addr $4A6CEC
-    procedure ProcessKeyDown(Key: Integer); override; // @addr $4A6CF4
-    procedure Draw(ClipRect: TRect); override; // @addr $4A7C8C
-    procedure LoadGridProperties(Block: TBlockParEC); // @addr 0x004A6DD4
+    constructor Create(Owner: TObjectGI); // @addr 0x00495BD0
+    destructor Destroy; override; // @addr 0x00495CD4
+    procedure LayoutCell(Child: TObjectGI); // @addr 0x00495DC0
+    procedure LayoutCells; // @addr 0x00495F0C
+    procedure UpdateGridExtent; // @addr 0x00495F30
+    procedure RebuildGridLines; // @addr 0x00496000 @note "Type 0 hides lines, 1 draws both axes, 2 horizontal separators, 3 vertical separators; nonzero types include the outer border."
+    procedure UpdateRowAutoHeight(RowIndex: Integer); // @addr 0x00496438
+    procedure UpdateActiveCellVisibility; // @addr 0x004964BC
+    procedure SetColumnCount(Value: Integer); // @addr 0x00496588 @note "New columns default to 100 pixels."
+    procedure SetRowCount(Value: Integer); // @addr 0x00496698 @note "New rows default to 15 pixels."
+    procedure SetGridType(Value: TGridLineModeGI); // @addr 0x004967C0
+    function GetColumnWidth(ColumnIndex: Integer): Integer; // @addr 0x004967EC
+    procedure SetColumnWidth(ColumnIndex: Integer; Width: Integer); // @addr 0x00496908
+    function GetRowHeight(RowIndex: Integer): Integer; // @addr 0x0049695C
+    procedure SetRowHeight(RowIndex: Integer; Height: Integer); // @addr 0x00496A64 @note "Also updates AutoHeightMinimum when the row's AutoHeight flag is set."
+    procedure SetRowAutoHeightEnabled(RowIndex: Integer; Enabled: Boolean); // @addr 0x00496AF0 @note "Does not validate RowIndex."
+    function GetCell(CellX: Integer; CellY: Integer): TLabelGI; // @addr 0x00496B14 @note "Raises for out-of-range coordinates or a missing cell label."
+    procedure SetRowSelectEnabled(Value: Boolean); // @addr 0x00496D08
+    procedure SetColSelectEnabled(Value: Boolean); // @addr 0x00496D28
+    procedure SetBackgroundImagePath(Path: WideString); // @addr 0x00496D48
+    procedure SetActiveCellImagePath(Path: WideString); // @addr 0x00496E00
+    procedure SetActiveCellImageHalfAlpha(Value: Boolean); // @addr 0x00496EF0
+    procedure SetActiveCell(Cell: TPoint); // @addr 0x00496F04 @note "Invalid coordinates become (-1,-1); valid cells are scrolled into view."
+    procedure SelectCell(Cell: TPoint); // @addr 0x004971D4 @note "Selection can be vetoed by the callback."
+    procedure CellClick(Sender: TObjectGI; MouseState: Cardinal; Point: TPoint); // @addr 0x0049724C
+    procedure LoadGridProperties(Block: TBlockParEC); // @addr 0x00497464
   end;
+
+{$IFDEF DECOMP_METADATA}
+type
+  PGridRowGI = ^TGridRowGI;
+  TGridRowsGI = array of TGridRowGI;
+{$ENDIF}
 
 implementation
 
@@ -84,7 +88,7 @@ const
   GridCellRowShift = 16;
   grid_decoration_tag = -1;
 
-{ @routine $4A5540 TGridGI_Create }
+{ @routine $495BD0 TGridGI_Create }
 constructor TGridGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -101,17 +105,17 @@ begin
   SetScrollbarsOutside(True);
   SetUnlimitedWorldEnabled(False);
 end;
-{ @end $4A5540 }
+{ @end $495BD0 }
 
-{ @routine $4A5644 TGridGI_Destroy }
+{ @routine $495CD4 TGridGI_Destroy }
 destructor TGridGI.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $4A5644 }
+{ @end $495CD4 }
 
-{ @routine $4A5670 TGridGI_Clear }
+{ @routine $495D00 TGridGI_Clear }
 procedure TGridGI.Clear;
 begin
   if ControlName = 'DebugGrid' then SetColumnCount(0);
@@ -127,9 +131,9 @@ begin
   ActiveCell.X := -1;
   ActiveCell.Y := -1;
 end;
-{ @end $4A5670 }
+{ @end $495D00 }
 
-{ @routine $4A5730 TGridGI_LayoutCell }
+{ @routine $495DC0 TGridGI_LayoutCell }
 procedure TGridGI.LayoutCell(Child: TObjectGI);
 var X, Y, I: Integer;
 begin
@@ -154,9 +158,9 @@ begin
     end;
   end;
 end;
-{ @end $4A5730 }
+{ @end $495DC0 }
 
-{ @routine $4A587C TGridGI_LayoutCells }
+{ @routine $495F0C TGridGI_LayoutCells }
 procedure TGridGI.LayoutCells;
 var Child, Current: TObjectGI;
 begin
@@ -168,9 +172,9 @@ begin
     LayoutCell(Current);
   end;
 end;
-{ @end $4A587C }
+{ @end $495F0C }
 
-{ @routine $4A58A0 TGridGI_UpdateGridExtent }
+{ @routine $495F30 TGridGI_UpdateGridExtent }
 procedure TGridGI.UpdateGridExtent;
 var X, Y, I: Integer;
 begin
@@ -184,9 +188,9 @@ begin
   RebuildGridLines;
   UpdateScrollRanges;
 end;
-{ @end $4A58A0 }
+{ @end $495F30 }
 
-{ @routine $4A5970 TGridGI_RebuildGridLines }
+{ @routine $496000 TGridGI_RebuildGridLines }
 procedure TGridGI.RebuildGridLines;
 var Child, Current: TObjectGI; X, Y, I, Position: Integer; Line: TLineGI;
 begin
@@ -261,9 +265,9 @@ begin
   Line.SetDepth(-2);
   Line.UserValue := grid_decoration_tag;
 end;
-{ @end $4A5970 }
+{ @end $496000 }
 
-{ @routine $4A5DA8 TGridGI_UpdateRowAutoHeight }
+{ @routine $496438 TGridGI_UpdateRowAutoHeight }
 procedure TGridGI.UpdateRowAutoHeight(RowIndex: Integer);
 var Child: TObjectGI; Height, CellHeight: Integer;
 begin
@@ -280,9 +284,9 @@ begin
   end;
   SetRowHeight(RowIndex, Height);
 end;
-{ @end $4A5DA8 }
+{ @end $496438 }
 
-{ @routine $4A5E2C TGridGI_UpdateActiveCellVisibility }
+{ @routine $4964BC TGridGI_UpdateActiveCellVisibility }
 procedure TGridGI.UpdateActiveCellVisibility;
 var Rect: TRect;
 begin
@@ -302,9 +306,9 @@ begin
     if ActiveCellImage <> nil then ActiveCellImage.IsActive := True;
   end;
 end;
-{ @end $4A5E2C }
+{ @end $4964BC }
 
-{ @routine $4A5EF8 TGridGI_SetColumnCount }
+{ @routine $496588 TGridGI_SetColumnCount }
 procedure TGridGI.SetColumnCount(Value: Integer);
 var Child, Current: TObjectGI; X, Y, OldCount: Integer;
 begin
@@ -338,9 +342,9 @@ begin
   UpdateGridExtent;
   Invalidate;
 end;
-{ @end $4A5EF8 }
+{ @end $496588 }
 
-{ @routine $4A6008 TGridGI_SetRowCount }
+{ @routine $496698 TGridGI_SetRowCount }
 procedure TGridGI.SetRowCount(Value: Integer);
 var Child, Current: TObjectGI; X, Y, OldCount: Integer;
 begin
@@ -377,9 +381,9 @@ begin
   UpdateGridExtent;
   Invalidate;
 end;
-{ @end $4A6008 }
+{ @end $496698 }
 
-{ @routine $4A6130 TGridGI_SetGridType }
+{ @routine $4967C0 TGridGI_SetGridType }
 procedure TGridGI.SetGridType(Value: TGridLineModeGI);
 begin
   if Value = GridType then Exit;
@@ -388,18 +392,18 @@ begin
   UpdateGridExtent;
   Invalidate;
 end;
-{ @end $4A6130 }
+{ @end $4967C0 }
 
-{ @routine $4A615C TGridGI_GetColumnWidth }
+{ @routine $4967EC TGridGI_GetColumnWidth }
 function TGridGI.GetColumnWidth(ColumnIndex: Integer): Integer;
 begin
   if (ColumnIndex < 0) or (ColumnIndex >= ColumnCount) then
     raise Exception.Create('TGridGI.GetSizeX. (' + IntToStr(ColumnIndex) + '<0) or (' + IntToStr(ColumnIndex) + '>0' + IntToStr(ColumnCount) + ')');
   Result := ReadIntegerEC(AddPointerOffset(ColumnWidths, ColumnIndex * SizeOf(Integer)));
 end;
-{ @end $4A615C }
+{ @end $4967EC }
 
-{ @routine $4A6278 TGridGI_SetColumnWidth }
+{ @routine $496908 TGridGI_SetColumnWidth }
 procedure TGridGI.SetColumnWidth(ColumnIndex, Width: Integer);
 begin
   if GetColumnWidth(ColumnIndex) = Width then Exit;
@@ -408,18 +412,18 @@ begin
   UpdateGridExtent;
   Invalidate;
 end;
-{ @end $4A6278 }
+{ @end $496908 }
 
-{ @routine $4A62CC TGridGI_GetRowHeight }
+{ @routine $49695C TGridGI_GetRowHeight }
 function TGridGI.GetRowHeight(RowIndex: Integer): Integer;
 begin
   if (RowIndex < 0) or (RowIndex >= RowCount) then
     raise Exception.Create('TGridGI.GetSizeX. (' + IntToStr(RowIndex) + '<0) or (' + IntToStr(RowIndex) + '>=' + IntToStr(RowCount) + ')');
   Result := Rows[RowIndex].Height;
 end;
-{ @end $4A62CC }
+{ @end $49695C }
 
-{ @routine $4A63D4 TGridGI_SetRowHeight }
+{ @routine $496A64 TGridGI_SetRowHeight }
 procedure TGridGI.SetRowHeight(RowIndex, Height: Integer);
 var Cell: TPoint;
 begin
@@ -433,18 +437,18 @@ begin
   SetActiveCell(Cell);
   Invalidate;
 end;
-{ @end $4A63D4 }
+{ @end $496A64 }
 
-{ @routine $4A6460 TGridGI_SetRowAutoHeightEnabled }
+{ @routine $496AF0 TGridGI_SetRowAutoHeightEnabled }
 procedure TGridGI.SetRowAutoHeightEnabled(RowIndex: Integer; Enabled: Boolean);
 begin
   if Rows[RowIndex].AutoHeight = Enabled then Exit;
   Rows[RowIndex].AutoHeight := Enabled;
   UpdateRowAutoHeight(RowIndex);
 end;
-{ @end $4A6460 }
+{ @end $496AF0 }
 
-{ @routine $4A6484 TGridGI_GetCell }
+{ @routine $496B14 TGridGI_GetCell }
 function TGridGI.GetCell(CellX, CellY: Integer): TLabelGI;
 var Child: TObjectGI;
 begin
@@ -462,27 +466,27 @@ begin
   end;
   raise Exception.Create('TGridGI.GetCell. Cell=' + IntToStr(CellX) + ',' + IntToStr(CellY) + '  Count=' + IntToStr(ColumnCount) + ',' + IntToStr(RowCount));
 end;
-{ @end $4A6484 }
+{ @end $496B14 }
 
-{ @routine $4A6678 TGridGI_SetRowSelectEnabled }
+{ @routine $496D08 TGridGI_SetRowSelectEnabled }
 procedure TGridGI.SetRowSelectEnabled(Value: Boolean);
 begin
   if RowSelect = Value then Exit;
   RowSelect := Value;
   Invalidate;
 end;
-{ @end $4A6678 }
+{ @end $496D08 }
 
-{ @routine $4A6698 TGridGI_SetColSelectEnabled }
+{ @routine $496D28 TGridGI_SetColSelectEnabled }
 procedure TGridGI.SetColSelectEnabled(Value: Boolean);
 begin
   if ColSelect = Value then Exit;
   ColSelect := Value;
   Invalidate;
 end;
-{ @end $4A6698 }
+{ @end $496D28 }
 
-{ @routine $4A66B8 TGridGI_SetBackgroundImagePath }
+{ @routine $496D48 TGridGI_SetBackgroundImagePath }
 procedure TGridGI.SetBackgroundImagePath(Path: WideString);
 var Image: TImageGI;
 begin
@@ -501,9 +505,9 @@ begin
   BackgroundImage := Image;
   UpdateGridExtent;
 end;
-{ @end $4A66B8 }
+{ @end $496D48 }
 
-{ @routine $4A6770 TGridGI_SetActiveCellImagePath }
+{ @routine $496E00 TGridGI_SetActiveCellImagePath }
 procedure TGridGI.SetActiveCellImagePath(Path: WideString);
 begin
   if Path = '' then
@@ -526,16 +530,16 @@ begin
   UpdateGridExtent;
   Invalidate;
 end;
-{ @end $4A6770 }
+{ @end $496E00 }
 
-{ @routine $4A6860 TGridGI_SetActiveCellImageHalfAlpha }
+{ @routine $496EF0 TGridGI_SetActiveCellImageHalfAlpha }
 procedure TGridGI.SetActiveCellImageHalfAlpha(Value: Boolean);
 begin
   if ActiveCellImage <> nil then ActiveCellImage.HalfAlpha := Value;
 end;
-{ @end $4A6860 }
+{ @end $496EF0 }
 
-{ @routine $4A6874 TGridGI_SetActiveCell }
+{ @routine $496F04 TGridGI_SetActiveCell }
 procedure TGridGI.SetActiveCell(Cell: TPoint);
 var LabelControl: TLabelGI;
 begin
@@ -586,9 +590,9 @@ begin
   UpdateActiveCellVisibility;
   Invalidate;
 end;
-{ @end $4A6874 }
+{ @end $496F04 }
 
-{ @routine $4A6B44 TGridGI_SelectCell }
+{ @routine $4971D4 TGridGI_SelectCell }
 procedure TGridGI.SelectCell(Cell: TPoint);
 begin
   if (Cell.X < 0) or (Cell.X >= ColumnCount) or (Cell.Y < 0) or (Cell.Y >= RowCount) then Exit;
@@ -597,14 +601,14 @@ begin
   SetActiveCell(Cell);
   if Assigned(SelectionChangedCallback) then SelectionChangedCallback(Self);
 end;
-{ @end $4A6B44 }
+{ @end $4971D4 }
 
-{ @routine $4A6BBC TGridGI_CellClick }
+{ @routine $49724C TGridGI_CellClick }
 procedure TGridGI.CellClick(Sender: TObjectGI; MouseState: Cardinal; Point: TPoint);
 var Cell: TPoint; Repeated: Boolean;
 begin
   Cell := Classes.Point(Sender.UserValue and GridCellCoordinateMask, Sender.UserValue shr GridCellRowShift);
-  // Native $4914CF..$4914F2 enters the callback block when there is no veto
+  // Native $481B5F..$481B82 enters the callback block when there is no veto
   // callback, or when the callback accepts the candidate cell.
   if (not Assigned(CanSelectCellCallback)) or CanSelectCellCallback(Self, Cell) then
   begin
@@ -617,32 +621,32 @@ begin
       if Assigned(SelectionChangedCallback) then SelectionChangedCallback(Self);
   end;
 end;
-{ @end $4A6BBC }
+{ @end $49724C }
 
-{ @routine $4A6CA4 TGridGI_ProcessLeftButtonDown }
+{ @routine $497334 TGridGI_ProcessLeftButtonDown }
 procedure TGridGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   if IsOccludedAtPoint(Point) then Exit;
   inherited ProcessLeftButtonDown(KeyState, Point);
   if Active = True then MessageLoop.SetFocusedControl(Self);
 end;
-{ @end $4A6CA4 }
+{ @end $497334 }
 
-{ @routine $4A6CE4 TGridGI_OnFocusGained }
+{ @routine $497374 TGridGI_OnFocusGained }
 procedure TGridGI.OnFocusGained;
 begin
   inherited OnFocusGained;
 end;
-{ @end $4A6CE4 }
+{ @end $497374 }
 
-{ @routine $4A6CEC TGridGI_OnFocusLost }
+{ @routine $49737C TGridGI_OnFocusLost }
 procedure TGridGI.OnFocusLost;
 begin
   inherited OnFocusLost;
 end;
-{ @end $4A6CEC }
+{ @end $49737C }
 
-{ @routine $4A6CF4 TGridGI_ProcessKeyDown }
+{ @routine $497384 TGridGI_ProcessKeyDown }
 procedure TGridGI.ProcessKeyDown(Key: Integer);
 begin
   if Key = VK_LEFT then SelectCell(Classes.Point(ActiveCell.X - 1, ActiveCell.Y))
@@ -650,9 +654,9 @@ begin
   else if Key = VK_UP then SelectCell(Classes.Point(ActiveCell.X, ActiveCell.Y - 1))
   else if Key = VK_DOWN then SelectCell(Classes.Point(ActiveCell.X, ActiveCell.Y + 1));
 end;
-{ @end $4A6CF4 }
+{ @end $497384 }
 
-{ @routine $4A6D8C TGridGI_LoadFromConfigPath }
+{ @routine $49741C TGridGI_LoadFromConfigPath }
 procedure TGridGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC;
 begin
@@ -660,17 +664,17 @@ begin
   Block := UiStyleConfig.GetBlockByPath(Path);
   LoadGridProperties(Block);
 end;
-{ @end $4A6D8C }
+{ @end $49741C }
 
-{ @routine $4A6DB8 TGridGI_LoadFromBlock }
+{ @routine $497448 TGridGI_LoadFromBlock }
 procedure TGridGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadGridProperties(Block);
 end;
-{ @end $4A6DB8 }
+{ @end $497448 }
 
-{ @routine $4A6DD4 TGridGI_LoadGridProperties }
+{ @routine $497464 TGridGI_LoadGridProperties }
 procedure TGridGI.LoadGridProperties(Block: TBlockParEC);
 var
   Text: WideString;
@@ -783,13 +787,13 @@ begin
   end;
   if Block.CountParams('ActiveCellImageHalfAlpha') > 0 then SetActiveCellImageHalfAlpha(ParseEnabledNameGI(Block.GetParam('ActiveCellImageHalfAlpha')));
 end;
-{ @end $4A6DD4 }
+{ @end $497464 }
 
-{ @routine $4A7C8C TGridGI_Draw }
+{ @routine $49831C TGridGI_Draw }
 procedure TGridGI.Draw(ClipRect: TRect);
 begin
   inherited Draw(ClipRect);
 end;
-{ @end $4A7C8C }
+{ @end $49831C }
 
 end.

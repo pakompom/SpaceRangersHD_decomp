@@ -59,6 +59,8 @@ const
   D3DTEXF_LINEAR = 2;
 
 type
+  IDirect3DDevice9 = interface;
+  IDirect3DSurface9 = interface;
   TD3DAdapterIdentifier9 = packed record // @size $44C
     Driver: array[0..511] of AnsiChar; // @offset $00
     Description: array[0..511] of AnsiChar; // @offset $200
@@ -121,9 +123,6 @@ type
     Width: Cardinal; // @offset 24
     Height: Cardinal; // @offset 28
   end;
-
-  IDirect3DDevice9 = interface;
-  IDirect3DSurface9 = interface;
   // SDK order and ABI checked against native vtable calls and Wine include/d3d9.h:
   // https://github.com/wine-mirror/wine/blob/master/include/d3d9.h
   IDirect3D9 = interface(IInterface)
@@ -307,6 +306,7 @@ const
 
 type
   TDirect3DCreate9 = function(SDKVersion: Cardinal): Pointer; stdcall;
+
 var
   Direct3DCreate9: TDirect3DCreate9; // @addr $819E08 @note "Native DLL export returns an unowned COM interface pointer in EAX."
 

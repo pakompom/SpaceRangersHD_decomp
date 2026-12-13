@@ -20,7 +20,6 @@ type
     CacheControl: TObject; // @offset $08 Owned, released by UI shutdown.
     CachedData: TObject; // @offset $0C Borrowed during rendering.
   end;
-  TSpaceImageTemplates = array of TSpaceImageTemplate;
 
   TStarFieldImageTemplate = record // @size $10
     Reserved: Integer; // @offset $00 Zero-initialized; use not yet established.
@@ -28,7 +27,6 @@ type
     CacheControl: TObject; // @offset $08 Owned, released by UI shutdown.
     CachedData: TObject; // @offset $0C Borrowed during rendering.
   end;
-  TStarFieldImageTemplates = array of TStarFieldImageTemplate;
 
   TGameScreenId = (
     screen_none=0,
@@ -69,6 +67,7 @@ type
     screen_arcade_selection=40,
     screen_achievements=41
   ); // @size 0x01
+  {$Z4}
   TGalaxyMapFontChoice = (
     map_font_ranger=1,
     map_font_mini=2,
@@ -78,11 +77,6 @@ type
     map_font_normal_bold=6
   ); // @size 0x04
   TGameScreenTable = array[TGameScreenId] of TObject;
-
-function FormToId(Screen: TObject): TGameScreenId; // @addr 0x0045E874 @note "Raises when absent; nil matches the first empty slot."
-function GetRegisteredScreenLoop(ScreenId: TGameScreenId): TObject; // @addr 0x0045E8B8 @note "No bounds check."
-function IsSpaceBackdropScreen(ScreenId: TGameScreenId): Boolean; // @addr 0x0045E8C4
-function ScreenUsesCompositeLoadAssets(ScreenId: TGameScreenId): Boolean; // @addr 0x0045E8DC
 
 var
   DumpLoadedConfig: Boolean = False; // @addr $80A7F0
@@ -98,7 +92,6 @@ var
   SkipGiper: Boolean = False; // @addr $80A818
   Wind: Integer = 2; // @addr $80A81C
   PendingQuestName: WideString = 'Prison'; // @addr $80A820 @note "Native default; standalone selector replaces it with a numeric quest ID or a quest resource name."
-var
   RegisteredScreens: TGameScreenTable; // @addr 0x00819D00
   SkipSavedPixelRestore: Boolean; // @addr $819DA8
   HardwareRenderingRequested: Boolean; // @addr $819DA9
@@ -124,10 +117,8 @@ var
   SmoothHugeFontName: WideString; // @addr $819DEC
   SmoothIntroFontName: WideString; // @addr $819DF0
   PendingLoadFileName: AnsiString; // @addr 0x00819DF4
-var
   LoadedFilmCount: Integer; // @addr 0x00819DF8
   GameEndReason: Integer; // @addr $819DFC @note "ger* ending codes; values 5..18 select the localized WinPirate epilogues. SF_EndGame can supply arbitrary integers."
-var
   ShipTail: Integer = 0; // @addr $80A824
   ThreeDimensionalModeEnabled: Boolean = False; // @addr $80A828 @note "3D setting, cleared on EDirectXRender during device startup."
   AnimCaptain: Boolean = False; // @addr $80A82C
@@ -222,7 +213,6 @@ var
   AnimMainFon: Boolean = True; // @addr $80A990
   SputnikShow: Boolean = True; // @addr $80A994
   SatelliteLightMapPath: WideString = 'Bm.Planet.S.Light094'; // @addr $80A998 Used by TPlanetGI.SetImageFromTemplate when creating its light buffers.
-var
   SatelliteSurfaceTextureWidth: Integer = 128; // @addr $80A99C
   SatelliteSurfaceTextureHeight: Integer = 60; // @addr $80A9A0
   MinimumSatelliteTemplateRadius: Integer = 10; // @addr $80A9A4
@@ -231,8 +221,17 @@ var
   SatelliteRenderTemplates: TList = nil; // @addr $80A9B0 Owns TSputnikTempl instances.
   SpaceImageTemplates: array of TSpaceImageTemplate = nil; // @addr $80A9B4
   StarFieldImageTemplates: array of TStarFieldImageTemplate = nil; // @addr $80A9B8
-var
   ForcedPlanetQuestId: Integer = -1; // @addr $80A9BC Nonnegative forces this quest ID in government offers; native default is -1.
+function FormToId(Screen: TObject): TGameScreenId; // @addr 0x0045E874 @note "Raises when absent; nil matches the first empty slot."
+function GetRegisteredScreenLoop(ScreenId: TGameScreenId): TObject; // @addr 0x0045E8B8 @note "No bounds check."
+function IsSpaceBackdropScreen(ScreenId: TGameScreenId): Boolean; // @addr 0x0045E8C4
+function ScreenUsesCompositeLoadAssets(ScreenId: TGameScreenId): Boolean; // @addr 0x0045E8DC
+
+{$IFDEF DECOMP_METADATA}
+type
+  TSpaceImageTemplates = array of TSpaceImageTemplate;
+  TStarFieldImageTemplates = array of TStarFieldImageTemplate;
+{$ENDIF}
 
 implementation
 

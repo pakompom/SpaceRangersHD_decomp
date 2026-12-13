@@ -10,27 +10,26 @@ type
 
   TCRotateBufControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0048AD90
-    function CreateData: TCacheDataEC; override; // @addr 0x0048ADFC
-    function AcquireData: TCacheDataEC; override; // @addr 0x0048AE2C
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0047B420
+    function CreateData: TCacheDataEC; override; // @addr 0x0047B48C
+    function AcquireData: TCacheDataEC; override; // @addr 0x0047B4BC
   end;
 
   TCRotateBufEC = class(TCacheDataEC) // @size 0x24
   public
     Buffer: Pointer; // @offset 0x20
-
-    constructor Create; // @addr 0x0048AE34
-    destructor Destroy; override; // @addr 0x0048AE70
-    procedure LoadFromKey(const Key: WideString); override; // @addr 0x0048AEA8 @note "Key contains width,height,source width,source height,center X,center Y as comma-delimited integers."
+    procedure LoadFromKey(const Key: WideString); override; // @addr 0x0047B538 @note "Key contains width,height,source width,source height,center X,center Y as comma-delimited integers."
+    constructor Create; // @addr 0x0047B4C4
+    destructor Destroy; override; // @addr 0x0047B500
   end;
 
-function AcquireOrCreateRotateBuf(Control: TCacheControlEC): TCRotateBufEC; // @addr 0x0048AE0C
+function AcquireOrCreateRotateBuf(Control: TCacheControlEC): TCRotateBufEC; // @addr 0x0047B49C
 
 implementation
 
 uses SysUtils, EC_Str, GR_Main, GR_GraphBuf;
 
-{ @routine $48AD90 TCRotateBufControlEC_QueueLoadIfMissing }
+{ @routine $47B420 TCRotateBufControlEC_QueueLoadIfMissing }
 procedure TCRotateBufControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var Control: TCRotateBufControlEC;
 begin
@@ -43,38 +42,38 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $48AD90 }
+{ @end $47B420 }
 
-{ @routine $48ADFC TCRotateBufControlEC_CreateData }
+{ @routine $47B48C TCRotateBufControlEC_CreateData }
 function TCRotateBufControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCRotateBufEC.Create;
 end;
-{ @end $48ADFC }
+{ @end $47B48C }
 
-{ @routine $48AE0C AcquireOrCreateRotateBuf }
+{ @routine $47B49C AcquireOrCreateRotateBuf }
 function AcquireOrCreateRotateBuf(Control: TCacheControlEC): TCRotateBufEC;
 begin
   Result := Control.AcquireDataFromDirectKey(TCRotateBufEC) as TCRotateBufEC;
 end;
-{ @end $48AE0C }
+{ @end $47B49C }
 
-{ @routine $48AE2C TCRotateBufControlEC_AcquireData }
+{ @routine $47B4BC TCRotateBufControlEC_AcquireData }
 function TCRotateBufControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireOrCreateRotateBuf(Self);
 end;
-{ @end $48AE2C }
+{ @end $47B4BC }
 
-{ @routine $48AE34 TCRotateBufEC_Create }
+{ @routine $47B4C4 TCRotateBufEC_Create }
 constructor TCRotateBufEC.Create;
 begin
   inherited Create;
   Buffer := nil;
 end;
-{ @end $48AE34 }
+{ @end $47B4C4 }
 
-{ @routine $48AE70 TCRotateBufEC_Destroy }
+{ @routine $47B500 TCRotateBufEC_Destroy }
 destructor TCRotateBufEC.Destroy;
 begin
   if Buffer <> nil then
@@ -84,9 +83,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $48AE70 }
+{ @end $47B500 }
 
-{ @routine $48AEA8 TCRotateBufEC_LoadFromKey }
+{ @routine $47B538 TCRotateBufEC_LoadFromKey }
 procedure TCRotateBufEC.LoadFromKey(const Key: WideString);
 begin
   if CountDelimitedPartsW(Key, ',') <> 6 then
@@ -101,6 +100,6 @@ begin
   if Buffer = nil then
     raise Exception.Create('TCRotateBufEC.Load. Error create rotate buf.');
 end;
-{ @end $48AEA8 }
+{ @end $47B538 }
 
 end.

@@ -307,15 +307,15 @@ type
   TWineGetBuildId = function: PAnsiChar; stdcall;
   TAD = class(TObject) // @size $04
   public
-    procedure ApplicationActivated(Sender: TObject); // @addr $8040C8
-    procedure ApplicationDeactivated(Sender: TObject); // @addr $80424C
+    procedure ApplicationActivated(Sender: TObject); // @addr $804520
+    procedure ApplicationDeactivated(Sender: TObject); // @addr $8046A4
   end;
 
   TSteamCallbacksThread = class(TThreadEC) // @size 0x2C
   public
 
 
-    procedure Execute; override; // @addr 0x00803E00
+    procedure Execute; override; // @addr 0x00804258
   end;
 
 var
@@ -339,7 +339,7 @@ var
   StartupText: WideString; // @addr $81D2E8
   LanguageFile: TextFile; // @addr $81D2EC
 
-{ @routine $803E00 TSteamCallbacksThread_Execute }
+{ @routine $804258 TSteamCallbacksThread_Execute }
 procedure TSteamCallbacksThread.Execute;
 var
   CurrentTick, LastCallbackTick: Cardinal;
@@ -356,10 +356,10 @@ begin
     SysUtils.Sleep(100);
   end;
 end;
-{ @end $803E00 }
+{ @end $804258 }
 
-{ @routine $803E44 ClearReadOnlyAttributesRecursive }
-procedure ClearReadOnlyAttributesRecursive(DirectoryPath: WideString); // @addr 0x00803E44 @note "Changes the process working directory and does not restore it; paths pass through the ANSI filesystem API."
+{ @routine $80429C ClearReadOnlyAttributesRecursive }
+procedure ClearReadOnlyAttributesRecursive(DirectoryPath: WideString); // @addr 0x0080429C @note "Changes the process working directory and does not restore it; paths pass through the ANSI filesystem API."
 var
   SearchHandle: THandle;
   FindData: TWin32FindDataA;
@@ -386,10 +386,10 @@ begin
     Windows.FindClose(SearchHandle);
   end;
 end;
-{ @end $803E44 }
+{ @end $80429C }
 
-{ @routine $804024 HandleApplicationActivated }
-procedure HandleApplicationActivated; // @addr 0x00804024
+{ @routine $80447C HandleApplicationActivated }
+procedure HandleApplicationActivated; // @addr 0x0080447C
 var
   Buffer: TSoundBuffer;
 begin
@@ -411,17 +411,17 @@ begin
   end;
   if MemorySnapshotActive then RestoreGameFromMemorySnapshot;
 end;
-{ @end $804024 }
+{ @end $80447C }
 
-{ @routine $8040C8 TAD_ApplicationActivated }
+{ @routine $804520 TAD_ApplicationActivated }
 procedure TAD.ApplicationActivated(Sender: TObject);
 begin
   HandleApplicationActivated;
 end;
-{ @end $8040C8 }
+{ @end $804520 }
 
-{ @routine $8040D0 HandleApplicationDeactivated }
-procedure HandleApplicationDeactivated; // @addr 0x008040D0
+{ @routine $804528 HandleApplicationDeactivated }
+procedure HandleApplicationDeactivated; // @addr 0x00804528
 var
   WaitResult: Cardinal;
   Events: array[0..1] of THandle;
@@ -477,17 +477,17 @@ begin
     GameLoadScreen.LoadThread.WaitForIdle(INFINITE);
   if not MemorySnapshotActive then SaveGameToMemorySnapshot;
 end;
-{ @end $8040D0 }
+{ @end $804528 }
 
-{ @routine $80424C TAD_ApplicationDeactivated }
+{ @routine $8046A4 TAD_ApplicationDeactivated }
 procedure TAD.ApplicationDeactivated(Sender: TObject);
 begin
   HandleApplicationDeactivated;
 end;
-{ @end $80424C }
+{ @end $8046A4 }
 
-{ @routine $804254 HandleMessageIdle }
-procedure HandleMessageIdle; // @addr $804254 @note "Checks background work, but this build performs no idle action. Assigned to GR_Main.OnMessageIdle. Removing the empty tests changes native behavior and bytes."
+{ @routine $8046AC HandleMessageIdle }
+procedure HandleMessageIdle; // @addr $8046AC @note "Checks background work, but this build performs no idle action. Assigned to GR_Main.OnMessageIdle. Removing the empty tests changes native behavior and bytes."
 begin
   if MemorySnapshotActive then Exit;
   if Galaxy = nil then Exit;
@@ -495,18 +495,18 @@ begin
   if (GameLoadScreen <> nil) and GameLoadScreen.IsLoading then Exit;
   if IsTurnCalculationRunning then Exit;
 end;
-{ @end $804254 }
+{ @end $8046AC }
 
-{ @routine $8042A4 HandleMessageResume }
-procedure HandleMessageResume; // @addr $8042A4 @note "Empty conditional callback assigned to GR_Main.OnMessageResume."
+{ @routine $8046FC HandleMessageResume }
+procedure HandleMessageResume; // @addr $8046FC @note "Empty conditional callback assigned to GR_Main.OnMessageResume."
 begin
   if MemorySnapshotActive then Exit;
   if Galaxy = nil then Exit;
 end;
-{ @end $8042A4 }
+{ @end $8046FC }
 
-{ @routine $8042B8 PurgeCacheDirectoryFiles }
-procedure PurgeCacheDirectoryFiles; // @addr 0x008042B8 @note "Nonrecursive; restores the previous working directory."
+{ @routine $804710 PurgeCacheDirectoryFiles }
+procedure PurgeCacheDirectoryFiles; // @addr 0x00804710 @note "Nonrecursive; restores the previous working directory."
 var
   FileName, OldDirectory: AnsiString;
   Search: TSearchRec;
@@ -524,10 +524,10 @@ begin
   end;
   SetCurrentDir(OldDirectory);
 end;
-{ @end $8042B8 }
+{ @end $804710 }
 
-{ @routine $8044CC CollectInstallLanguageCodes }
-function CollectInstallLanguageCodes: WideString; // @addr 0x008044CC @note "Comma-separated lowercase names from INSTALL_*.txt in the current directory."
+{ @routine $804924 CollectInstallLanguageCodes }
+function CollectInstallLanguageCodes: WideString; // @addr 0x00804924 @note "Comma-separated lowercase names from INSTALL_*.txt in the current directory."
 var
   FileName, LanguageCode: WideString;
   LowerCode: AnsiString;
@@ -548,14 +548,14 @@ begin
     SysUtils.FindClose(Search);
   end;
 end;
-{ @end $8044CC }
+{ @end $804924 }
 
 
 {$I RecoveredExports.inc}
 
 { @routine $807A08 start }
 begin
-  // @unit-finalization $804650
+  // @unit-finalization $804AA8
   DecimalSeparator := '.';
   MainRuntimeThreadId := GetCurrentThreadId;
   GR_Main.CCInterface := TCCInterface.Create;

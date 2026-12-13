@@ -12,17 +12,17 @@ type
     Music: TTextField; // @offset 0x0C
     Sound: TTextField; // @offset 0x10
 
-    constructor Create; // @addr 0x004DA3C0
-    destructor Destroy; override; // @addr 0x004DA458
-    procedure ClearTextFields; // @addr 0x004DA4B4
-    procedure Assign(Source: TEvent); // @addr 0x004DA4E8 @note "Trims the copied text."
+    constructor Create; // @addr 0x004CAA50
+    destructor Destroy; override; // @addr 0x004CAAE8
+    procedure ClearTextFields; // @addr 0x004CAB44
+    procedure Assign(Source: TEvent); // @addr 0x004CAB78 @note "Trims the copied text."
   end;
 
 implementation
 
 uses EC_Str;
 
-{ @routine $4DA3C0 TEvent_Create }
+{ @routine $4CAA50 TEvent_Create }
 constructor TEvent.Create;
 begin
   inherited Create;
@@ -35,9 +35,9 @@ begin
   Sound := TTextField.Create;
   Sound.ClearText;
 end;
-{ @end $4DA3C0 }
+{ @end $4CAA50 }
 
-{ @routine $4DA458 TEvent_Destroy }
+{ @routine $4CAAE8 TEvent_Destroy }
 destructor TEvent.Destroy;
 begin
   Text.Free;
@@ -50,9 +50,9 @@ begin
   Sound := nil;
   inherited Destroy;
 end;
-{ @end $4DA458 }
+{ @end $4CAAE8 }
 
-{ @routine $4DA4B4 TEvent_ClearTextFields }
+{ @routine $4CAB44 TEvent_ClearTextFields }
 procedure TEvent.ClearTextFields;
 begin
   Text.Text := '';
@@ -60,9 +60,9 @@ begin
   Music.Text := '';
   Sound.Text := '';
 end;
-{ @end $4DA4B4 }
+{ @end $4CAB44 }
 
-{ @routine $4DA4E8 TEvent_Assign }
+{ @routine $4CAB78 TEvent_Assign }
 procedure TEvent.Assign(Source: TEvent);
 begin
   Text.Text := TrimWideString(Source.Text.Text);
@@ -70,6 +70,6 @@ begin
   Music.Text := TrimWideString(Source.Music.Text);
   Sound.Text := TrimWideString(Source.Sound.Text);
 end;
-{ @end $4DA4E8 }
+{ @end $4CAB78 }
 
 end.

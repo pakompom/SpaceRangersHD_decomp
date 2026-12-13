@@ -2,7 +2,7 @@ unit fLoad;
 
 interface
 
-uses Classes, EC_Thread, EC_BlockPar, GI_MessageLoop, fPanelLoad;
+uses Types, Classes, EC_Thread, EC_BlockPar, GI_MessageLoop, fPanelLoad;
 
 type
   TCacheLoader = class(TThreadEC) // @size 0x38
@@ -10,8 +10,8 @@ type
     PendingLoads: TList; // @offset 0x2C  Owns the list and its load-request entries.
     TotalLoadCount: Integer; // @offset 0x30
     CompletedLoadCount: Integer; // @offset 0x34
-    procedure Execute; override; // @addr 0x005E8DE0
-    procedure SetPendingLoads(Loads: TList; StartImmediately: Boolean); // @addr 0x005E8E94 @note "Takes ownership; waits for the previous run before replacing the list."
+    procedure Execute; override; // @addr 0x005D9488
+    procedure SetPendingLoads(Loads: TList; StartImmediately: Boolean); // @addr 0x005D953C @note "Takes ownership; waits for the previous run before replacing the list."
   end;
 
   TfLoad = class(TMessageLoopGI) // @size 0x108
@@ -30,37 +30,34 @@ type
     IntroImageKind: Integer; // @offset $FC  0 video, 1 GAI.
     LoadPanel: TfPanelLoad; // @offset 0x100
     BackgroundStyle: Integer; // @offset $104
-
-    constructor Create; // @addr 0x005E8EDC
-    destructor Destroy; override; // @addr 0x005E8F24
-    procedure InitializeLayout; override; // @addr 0x005E8F60
-    procedure OnOpen; override; // @addr 0x005E90E0
-    procedure OnClose; override; // @addr 0x005E92BC
-    procedure UpdateLoadingProgress(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005E9540
-    procedure IntroMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5E9654
-    procedure IntroKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5E9678
-    procedure StartIntroItem(Index: Integer); // @addr $5E9694
-    procedure UpdateIntro(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5E9BC0
+    procedure OnOpen; override; // @addr 0x005D9788
+    procedure OnClose; override; // @addr 0x005D9964
+    procedure InitializeLayout; override; // @addr 0x005D9608
+    constructor Create; // @addr 0x005D9584
+    destructor Destroy; override; // @addr 0x005D95CC
+    procedure UpdateLoadingProgress(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005D9BE8
+    procedure IntroMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5D9CFC
+    procedure IntroKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5D9D20
+    procedure StartIntroItem(Index: Integer); // @addr $5D9D3C
+    procedure UpdateIntro(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5DA268
   end;
 
-procedure QueueCommonLoadingAssets(PendingLoads: TList; Owner: TObjectGI); // @addr $5E8548
-procedure QueueSpaceLoadingAssets(PendingLoads: TList; Owner: TObjectGI); // @addr $5E89C0
-procedure QueueHyperspaceLoadingAssets(PendingLoads: TList; Owner: TObjectGI); // @addr $5E8B98
-procedure QueueArcadeLoadingAssets(PendingLoads: TList; Owner: TObjectGI); // @addr $5E8BB4
-procedure RemoveDuplicateCacheLoads(PendingLoads: TList); // @addr $5E8BE0
-procedure QueueConfiguredLoadingAssets(PendingLoads: TList; Path: WideString); // @addr $5E8C80
-procedure LoadPendingAssets(PendingLoads: TList); // @addr $5E8D9C
-
 var
-  IntroFinished: Boolean = False; // @addr $80F650
-  IntroPlaying: Boolean; // @addr $81B834
+  IntroFinished: Boolean = False; // @addr $80F620
+  IntroPlaying: Boolean; // @addr $81B7E4
+procedure QueueCommonLoadingAssets(PendingLoads: TList; Owner: TObjectGI); // @addr $5D8BF0
+procedure QueueSpaceLoadingAssets(PendingLoads: TList; Owner: TObjectGI); // @addr $5D9068
+procedure QueueHyperspaceLoadingAssets(PendingLoads: TList; Owner: TObjectGI); // @addr $5D9240
+procedure QueueArcadeLoadingAssets(PendingLoads: TList; Owner: TObjectGI); // @addr $5D925C
+procedure RemoveDuplicateCacheLoads(PendingLoads: TList); // @addr $5D9288
+procedure QueueConfiguredLoadingAssets(PendingLoads: TList; Path: WideString); // @addr $5D9328
+procedure LoadPendingAssets(PendingLoads: TList); // @addr $5D9444
 
 implementation
 
-uses Windows, SysUtils, Math, MMSystem, EC_Cache, EC_Str, GR_Main, Globals,
-  GlobalsV, GI_GAI, GI_XviD, ab_Object, aGalaxy, SE_Gate;
+uses EC_CacheGAI, Windows, SysUtils, Math, MMSystem, EC_Cache, EC_Str, GR_Main, Globals, GlobalsV, GI_GAI, GI_XviD, ab_Object, aGalaxy, SE_Gate;
 
-{ @routine $5E8548 QueueCommonLoadingAssets }
+{ @routine $5D8BF0 QueueCommonLoadingAssets }
 procedure QueueCommonLoadingAssets(PendingLoads: TList; Owner: TObjectGI);
 begin
   if ScreenLoadMode <> 4 then
@@ -93,9 +90,9 @@ begin
   GlobalCache.QueueNamedLoadIfMissing(PendingLoads, 'GI', 'Bm.FormMain3.2BG');
   if ScreenLoadMode = 4 then begin end;
 end;
-{ @end $5E8548 }
+{ @end $5D8BF0 }
 
-{ @routine $5E89C0 QueueSpaceLoadingAssets }
+{ @routine $5D9068 QueueSpaceLoadingAssets }
 procedure QueueSpaceLoadingAssets(PendingLoads: TList; Owner: TObjectGI);
 var
   Template: TSputnikTempl;
@@ -122,26 +119,26 @@ begin
   if SoundEnabled then QueueConfiguredLoadingAssets(PendingLoads, 'SpaceSound');
   RemoveDuplicateCacheLoads(PendingLoads);
 end;
-{ @end $5E89C0 }
+{ @end $5D9068 }
 
-{ @routine $5E8B98 QueueHyperspaceLoadingAssets }
+{ @routine $5D9240 QueueHyperspaceLoadingAssets }
 procedure QueueHyperspaceLoadingAssets(PendingLoads: TList; Owner: TObjectGI);
 begin
   PlayerStar.QueueHyperspaceShipImageLoads(PendingLoads, Owner);
   RemoveDuplicateCacheLoads(PendingLoads);
 end;
-{ @end $5E8B98 }
+{ @end $5D9240 }
 
-{ @routine $5E8BB4 QueueArcadeLoadingAssets }
+{ @routine $5D925C QueueArcadeLoadingAssets }
 procedure QueueArcadeLoadingAssets(PendingLoads: TList; Owner: TObjectGI);
 begin
   ab_Object_QueueImageLoads(PendingLoads, Owner);
   QueueConfiguredLoadingAssets(PendingLoads, 'AB');
   RemoveDuplicateCacheLoads(PendingLoads);
 end;
-{ @end $5E8BB4 }
+{ @end $5D925C }
 
-{ @routine $5E8BE0 RemoveDuplicateCacheLoads }
+{ @routine $5D9288 RemoveDuplicateCacheLoads }
 procedure RemoveDuplicateCacheLoads(PendingLoads: TList);
 var
   I, J: Integer;
@@ -165,9 +162,9 @@ begin
     Inc(I);
   end;
 end;
-{ @end $5E8BE0 }
+{ @end $5D9288 }
 
-{ @routine $5E8C80 QueueConfiguredLoadingAssets }
+{ @routine $5D9328 QueueConfiguredLoadingAssets }
 procedure QueueConfiguredLoadingAssets(PendingLoads: TList; Path: WideString);
 var
   I, Count: Integer;
@@ -182,9 +179,9 @@ begin
     GlobalCache.QueueNamedLoadIfMissing(PendingLoads,
       Block.GetParamName(I), Block.GetParamValue(I));
 end;
-{ @end $5E8C80 }
+{ @end $5D9328 }
 
-{ @routine $5E8D9C LoadPendingAssets }
+{ @routine $5D9444 LoadPendingAssets }
 procedure LoadPendingAssets(PendingLoads: TList);
 var
   I, Count: Integer;
@@ -200,9 +197,9 @@ begin
   end;
   PendingLoads.Clear;
 end;
-{ @end $5E8D9C }
+{ @end $5D9444 }
 
-{ @routine $5E8DE0 TCacheLoader_Execute }
+{ @routine $5D9488 TCacheLoader_Execute }
 procedure TCacheLoader.Execute;
 var
   I, Count: Integer;
@@ -226,9 +223,9 @@ begin
   PendingLoads.Free;
   PendingLoads := nil;
 end;
-{ @end $5E8DE0 }
+{ @end $5D9488 }
 
-{ @routine $5E8E94 TCacheLoader_SetPendingLoads }
+{ @routine $5D953C TCacheLoader_SetPendingLoads }
 procedure TCacheLoader.SetPendingLoads(Loads: TList; StartImmediately: Boolean);
 begin
   if IsRunning then WaitForIdle(INFINITE);
@@ -238,17 +235,17 @@ begin
   SetPriority(priority_lowest);
   if StartImmediately then Start;
 end;
-{ @end $5E8E94 }
+{ @end $5D953C }
 
-{ @routine $5E8EDC TfLoad_Create }
+{ @routine $5D9584 TfLoad_Create }
 constructor TfLoad.Create;
 begin
   inherited Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $5E8EDC }
+{ @end $5D9584 }
 
-{ @routine $5E8F24 TfLoad_Destroy }
+{ @routine $5D95CC TfLoad_Destroy }
 destructor TfLoad.Destroy;
 begin
   if LoadPanel <> nil then
@@ -258,9 +255,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $5E8F24 }
+{ @end $5D95CC }
 
-{ @routine $5E8F60 TfLoad_InitializeLayout }
+{ @routine $5D9608 TfLoad_InitializeLayout }
 procedure TfLoad.InitializeLayout;
 var Root: TObjectGI;
 begin
@@ -276,9 +273,9 @@ begin
   AppendLogLineThreadSafe('ok');
   LoadPanel.InitializeLayout(Self);
 end;
-{ @end $5E8F60 }
+{ @end $5D9608 }
 
-{ @routine $5E90E0 TfLoad_OnOpen }
+{ @routine $5D9788 TfLoad_OnOpen }
 procedure TfLoad.OnOpen;
 var Loads: TList;
 begin
@@ -330,9 +327,9 @@ begin
   end;
   CheckPlatformModules;
 end;
-{ @end $5E90E0 }
+{ @end $5D9788 }
 
-{ @routine $5E92BC TfLoad_OnClose }
+{ @routine $5D9964 TfLoad_OnClose }
 procedure TfLoad.OnClose;
 begin
   with GetByName('Film') as TxvidGI do ImageClose;
@@ -392,9 +389,9 @@ begin
   RequestedScreenId := PostLoadScreenId;
   PostLoadScreenId := screen_none;
 end;
-{ @end $5E92BC }
+{ @end $5D9964 }
 
-{ @routine $5E9540 TfLoad_UpdateLoadingProgress }
+{ @routine $5D9BE8 TfLoad_UpdateLoadingProgress }
 procedure TfLoad.UpdateLoadingProgress(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if not LoadingFinished then
@@ -421,16 +418,16 @@ begin
     RequestClose(1);
   end;
 end;
-{ @end $5E9540 }
+{ @end $5D9BE8 }
 
-{ @routine $5E9654 TfLoad_IntroMouseDown }
+{ @routine $5D9CFC TfLoad_IntroMouseDown }
 procedure TfLoad.IntroMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   IntroSkipRequest := 1;
 end;
-{ @end $5E9654 }
+{ @end $5D9CFC }
 
-{ @routine $5E9678 TfLoad_IntroKeyDown }
+{ @routine $5D9D20 TfLoad_IntroKeyDown }
 procedure TfLoad.IntroKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if Key <> 0 then
@@ -439,9 +436,9 @@ begin
     if Key = VK_ESCAPE then Inc(IntroSkipRequest);
   end;
 end;
-{ @end $5E9678 }
+{ @end $5D9D20 }
 
-{ @routine $5E9694 TfLoad_StartIntroItem }
+{ @routine $5D9D3C TfLoad_StartIntroItem }
 procedure TfLoad.StartIntroItem(Index: Integer);
 var
   Block: TBlockParEC;
@@ -523,9 +520,9 @@ begin
   IntroSkipRequest := 0;
   IntroTimer := ScheduleCallbackTimer(5, 5, UpdateIntro);
 end;
-{ @end $5E9694 }
+{ @end $5D9D3C }
 
-{ @routine $5E9BC0 TfLoad_UpdateIntro }
+{ @routine $5DA268 TfLoad_UpdateIntro }
 procedure TfLoad.UpdateIntro(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Fraction: Double;
 begin
@@ -559,6 +556,6 @@ begin
       SetFramePosition(Round((SequenceFrameCount - 1) * Fraction), True);
   end;
 end;
-{ @end $5E9BC0 }
+{ @end $5DA268 }
 
 end.

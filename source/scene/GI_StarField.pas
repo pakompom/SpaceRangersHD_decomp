@@ -5,6 +5,8 @@ interface
 uses EC_Struct, GI_Panel, GI_MessageLoop, EC_CacheGAI, EC_BlockPar, Types;
 
 type
+  PStarFieldPoint = ^TStarFieldPoint;
+  PStarFieldPixel = ^TStarFieldPixel;
   TStarFieldPoint = record // @size $14
     X: Single; // @offset $00
     Y: Single; // @offset $04
@@ -12,7 +14,6 @@ type
     InverseDepth: Single; // @offset $0C
     Color: Word; // @offset $10
   end;
-  PStarFieldPoint = ^TStarFieldPoint;
 
   TStarFieldPixel = record // @size $10
     ByteOffset: Integer; // @offset $00
@@ -20,18 +21,17 @@ type
     Color: Word; // @offset $0C
     SavedPixel: Word; // @offset $0E
   end;
-  PStarFieldPixel = ^TStarFieldPixel;
 
   TStarFieldList = class(TObject) // @size $10
   public
     Points: PStarFieldPoint; // @offset $04
     Count: Integer; // @offset $08
     Capacity: Integer; // @offset $0C
-    constructor Create; // @addr $48CD74
-    destructor Destroy; override; // @addr $48CDAC
-    procedure Clear; // @addr $48CDD8
-    function AllocatePoint: PStarFieldPoint; // @addr $48CDF8 @note "Grows by 100 when incremented Count reaches Capacity."
-    procedure AddPoint(AX, AY, ADepth: Single; AColor: Integer); // @addr $48CE3C @ida "void __userpurge $name(TStarFieldList *Self@<eax>, int Color@<edx>, float X@<^8>, float Y@<^4>, float Depth@<^0>);" @note "Depth must be nonzero; retains the low 16 bits of Color."
+    constructor Create; // @addr $47D404
+    destructor Destroy; override; // @addr $47D43C
+    procedure Clear; // @addr $47D468
+    function AllocatePoint: PStarFieldPoint; // @addr $47D488 @note "Grows by 100 when incremented Count reaches Capacity."
+    procedure AddPoint(AX: Single; AY: Single; ADepth: Single; AColor: Integer); // @addr $47D4CC @ida "void __userpurge $name(TStarFieldList *Self@<eax>, int Color@<edx>, float X@<^8>, float Y@<^4>, float Depth@<^0>);" @note "Depth must be nonzero; retains the low 16 bits of Color."
   end;
 
   TStarFieldGI = class(TPanelGI) // @size $190
@@ -49,49 +49,48 @@ type
     BackgroundScale: Single; // @offset $16C
     PreviousBackgroundBounds: TRect; // @offset $170
     BackgroundBounds: TRect; // @offset $180
-
-    constructor Create(Owner: TObjectGI); // @addr $48CE78
-    destructor Destroy; override; // @addr $48CF0C
-    procedure SetBackgroundImage(const Path: WideString); // @addr $48CFA0
-    procedure ClearProjectedPixels; // @addr $48CFC0
-    procedure GrowPixelBuffers; // @addr $48CFCC
-    procedure RebuildProjectedPixels; // @addr $48D00C
-    procedure SetViewPosition(Position: TPointF); // @addr $48D138
-    procedure SetSize(Size: TPoint); override; // @addr $48D19C
-    procedure MarkViewDirty; // @addr $48D1D4
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $48D1DC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $48D208
-    procedure LoadStarFieldProperties(Block: TBlockParEC); // @addr $48D224
-    procedure Invalidate; override; // @addr $48D298 @note "Empty in native code."
-    procedure UpdateBackgroundBounds; // @addr $48D29C @note "Updates GlobalsV.SkipSavedPixelRestore from the background rectangle change."
-    procedure ErasePreviousFrame; override; // @addr $48D3E4
-    procedure DrawBackground(ClipRect: TRect); // @addr $48D4C8
-    procedure PrepareFrameDraw; override; // @addr $48D940
-    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $48D9B8
-    procedure Draw(ClipRect: TRect); override; // @addr $48D9F0 @note "Draws all projected pixels, ignoring ClipRect."
-    procedure CommitFrameDraw; override; // @addr $48DA88
+    procedure SetSize(Size: TPoint); override; // @addr $47D82C
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $47D86C
+    procedure Invalidate; override; // @addr $47D928 @note "Empty in native code."
+    procedure Draw(ClipRect: TRect); override; // @addr $47E080 @note "Draws all projected pixels, ignoring ClipRect."
+    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $47E048
+    procedure CommitFrameDraw; override; // @addr $47E118
+    procedure ErasePreviousFrame; override; // @addr $47DA74
+    procedure PrepareFrameDraw; override; // @addr $47DFD0
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $47D898
+    constructor Create(Owner: TObjectGI); // @addr $47D508
+    destructor Destroy; override; // @addr $47D59C
+    procedure SetBackgroundImage(const Path: WideString); // @addr $47D630
+    procedure ClearProjectedPixels; // @addr $47D650
+    procedure GrowPixelBuffers; // @addr $47D65C
+    procedure RebuildProjectedPixels; // @addr $47D69C
+    procedure SetViewPosition(Position: TPointF); // @addr $47D7C8
+    procedure MarkViewDirty; // @addr $47D864
+    procedure LoadStarFieldProperties(Block: TBlockParEC); // @addr $47D8B4
+    procedure UpdateBackgroundBounds; // @addr $47D92C @note "Updates GlobalsV.SkipSavedPixelRestore from the background rectangle change."
+    procedure DrawBackground(ClipRect: TRect); // @addr $47DB58
   end;
 
 implementation
 
-uses EC_Mem, EC_Cache, GR_Main, GR_DX, GR_Gi, GR_GraphBuf, GlobalsV, Classes, SysUtils, Windows;
+uses EC_Mem, EC_Cache, GR_Main, GR_DX, GR_gi, GR_GraphBuf, GlobalsV, Classes, SysUtils, Windows;
 
-{ @routine $48CD74 TStarFieldList_Create }
+{ @routine $47D404 TStarFieldList_Create }
 constructor TStarFieldList.Create;
 begin
   inherited Create;
 end;
-{ @end $48CD74 }
+{ @end $47D404 }
 
-{ @routine $48CDAC TStarFieldList_Destroy }
+{ @routine $47D43C TStarFieldList_Destroy }
 destructor TStarFieldList.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $48CDAC }
+{ @end $47D43C }
 
-{ @routine $48CDD8 TStarFieldList_Clear }
+{ @routine $47D468 TStarFieldList_Clear }
 procedure TStarFieldList.Clear;
 begin
   if Points <> nil then
@@ -102,9 +101,9 @@ begin
   Capacity := 0;
   Count := 0;
 end;
-{ @end $48CDD8 }
+{ @end $47D468 }
 
-{ @routine $48CDF8 TStarFieldList_AllocatePoint }
+{ @routine $47D488 TStarFieldList_AllocatePoint }
 function TStarFieldList.AllocatePoint: PStarFieldPoint;
 begin
   Inc(Count);
@@ -115,9 +114,9 @@ begin
   end;
   Result := AddPointerOffset(Points, (Count - 1) * SizeOf(TStarFieldPoint));
 end;
-{ @end $48CDF8 }
+{ @end $47D488 }
 
-{ @routine $48CE3C TStarFieldList_AddPoint }
+{ @routine $47D4CC TStarFieldList_AddPoint }
 procedure TStarFieldList.AddPoint(AX, AY, ADepth: Single; AColor: Integer);
 begin
   with AllocatePoint^ do
@@ -129,9 +128,9 @@ begin
     Color := AColor;
   end;
 end;
-{ @end $48CE3C }
+{ @end $47D4CC }
 
-{ @routine $48CE78 TStarFieldGI_Create }
+{ @routine $47D508 TStarFieldGI_Create }
 constructor TStarFieldGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -143,9 +142,9 @@ begin
   Unknown150 := 0;
   BackgroundScale := 8.0;
 end;
-{ @end $48CE78 }
+{ @end $47D508 }
 
-{ @routine $48CF0C TStarFieldGI_Destroy }
+{ @routine $47D59C TStarFieldGI_Destroy }
 destructor TStarFieldGI.Destroy;
 begin
   MessageLoop.RegionDrawControl := nil;
@@ -167,33 +166,33 @@ begin
   BackgroundCache := nil;
   inherited Destroy;
 end;
-{ @end $48CF0C }
+{ @end $47D59C }
 
-{ @routine $48CFA0 TStarFieldGI_SetBackgroundImage }
+{ @routine $47D630 TStarFieldGI_SetBackgroundImage }
 procedure TStarFieldGI.SetBackgroundImage(const Path: WideString);
 begin
   inherited Invalidate;
   BackgroundCache.SetCacheKey(Path);
 end;
-{ @end $48CFA0 }
+{ @end $47D630 }
 
-{ @routine $48CFC0 TStarFieldGI_ClearProjectedPixels }
+{ @routine $47D650 TStarFieldGI_ClearProjectedPixels }
 procedure TStarFieldGI.ClearProjectedPixels;
 begin
   PixelCount := 0;
 end;
-{ @end $48CFC0 }
+{ @end $47D650 }
 
-{ @routine $48CFCC TStarFieldGI_GrowPixelBuffers }
+{ @routine $47D65C TStarFieldGI_GrowPixelBuffers }
 procedure TStarFieldGI.GrowPixelBuffers;
 begin
   Inc(PixelCapacity, 64);
   Pixels := ReAllocREC(Pixels, PixelCapacity * SizeOf(TStarFieldPixel));
   PreviousPixels := ReAllocREC(PreviousPixels, PixelCapacity * SizeOf(TStarFieldPixel));
 end;
-{ @end $48CFCC }
+{ @end $47D65C }
 
-{ @routine $48D00C TStarFieldGI_RebuildProjectedPixels }
+{ @routine $47D69C TStarFieldGI_RebuildProjectedPixels }
 procedure TStarFieldGI.RebuildProjectedPixels;
 var
   Point: PStarFieldPoint;
@@ -224,9 +223,9 @@ begin
     Point := AddPointerOffset(Point, SizeOf(TStarFieldPoint));
   end;
 end;
-{ @end $48D00C }
+{ @end $47D69C }
 
-{ @routine $48D138 TStarFieldGI_SetViewPosition }
+{ @routine $47D7C8 TStarFieldGI_SetViewPosition }
 procedure TStarFieldGI.SetViewPosition(Position: TPointF);
 begin
   if (ViewPosition.X <> Position.X) or (ViewPosition.Y <> Position.Y) then
@@ -237,9 +236,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $48D138 }
+{ @end $47D7C8 }
 
-{ @routine $48D19C TStarFieldGI_SetSize }
+{ @routine $47D82C TStarFieldGI_SetSize }
 procedure TStarFieldGI.SetSize(Size: TPoint);
 begin
   if (ClientSize.X <> Size.X) or (ClientSize.Y <> Size.Y) then
@@ -248,45 +247,45 @@ begin
     ViewDirty := True;
   end;
 end;
-{ @end $48D19C }
+{ @end $47D82C }
 
-{ @routine $48D1D4 TStarFieldGI_MarkViewDirty }
+{ @routine $47D864 TStarFieldGI_MarkViewDirty }
 procedure TStarFieldGI.MarkViewDirty;
 begin
   ViewDirty := True;
 end;
-{ @end $48D1D4 }
+{ @end $47D864 }
 
-{ @routine $48D1DC TStarFieldGI_LoadFromConfigPath }
+{ @routine $47D86C TStarFieldGI_LoadFromConfigPath }
 procedure TStarFieldGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadStarFieldProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $48D1DC }
+{ @end $47D86C }
 
-{ @routine $48D208 TStarFieldGI_LoadFromBlock }
+{ @routine $47D898 TStarFieldGI_LoadFromBlock }
 procedure TStarFieldGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadStarFieldProperties(Block);
 end;
-{ @end $48D208 }
+{ @end $47D898 }
 
-{ @routine $48D224 TStarFieldGI_LoadStarFieldProperties }
+{ @routine $47D8B4 TStarFieldGI_LoadStarFieldProperties }
 procedure TStarFieldGI.LoadStarFieldProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('Image') > 0 then SetBackgroundImage(Block.GetParam('Image'));
 end;
-{ @end $48D224 }
+{ @end $47D8B4 }
 
-{ @routine $48D298 TStarFieldGI_Invalidate }
+{ @routine $47D928 TStarFieldGI_Invalidate }
 procedure TStarFieldGI.Invalidate;
 begin
 end;
-{ @end $48D298 }
+{ @end $47D928 }
 
-{ @routine $48D29C TStarFieldGI_UpdateBackgroundBounds }
+{ @routine $47D92C TStarFieldGI_UpdateBackgroundBounds }
 procedure TStarFieldGI.UpdateBackgroundBounds;
 var Data: TCGaiEC; X, Y, Width, Height: Integer; Bounds: TRect;
 begin
@@ -313,9 +312,9 @@ begin
       SkipSavedPixelRestore := not CompareMem(@BackgroundBounds, @PreviousBackgroundBounds, SizeOf(TRect));
     end;
 end;
-{ @end $48D29C }
+{ @end $47D92C }
 
-{ @routine $48D3E4 TStarFieldGI_ErasePreviousFrame }
+{ @routine $47DA74 TStarFieldGI_ErasePreviousFrame }
 procedure TStarFieldGI.ErasePreviousFrame;
 var Pixel: PStarFieldPixel; Buffer: Pointer; I: Integer;
 begin
@@ -350,9 +349,9 @@ begin
     end;
   end;
 end;
-{ @end $48D3E4 }
+{ @end $47DA74 }
 
-{ @routine $48D4C8 TStarFieldGI_DrawBackground }
+{ @routine $47DB58 TStarFieldGI_DrawBackground }
 procedure TStarFieldGI.DrawBackground(ClipRect: TRect);
 var
   I, X, Y, Width, Height: Integer;
@@ -448,9 +447,9 @@ begin
     end;
   end;
 end;
-{ @end $48D4C8 }
+{ @end $47DB58 }
 
-{ @routine $48D940 TStarFieldGI_PrepareFrameDraw }
+{ @routine $47DFD0 TStarFieldGI_PrepareFrameDraw }
 procedure TStarFieldGI.PrepareFrameDraw;
 var Pixel: PStarFieldPixel; I: Integer; Buffer: Pointer;
 begin
@@ -467,16 +466,16 @@ begin
         end;
       end;
 end;
-{ @end $48D940 }
+{ @end $47DFD0 }
 
-{ @routine $48D9B8 TStarFieldGI_DrawUpdateRects }
+{ @routine $47E048 TStarFieldGI_DrawUpdateRects }
 procedure TStarFieldGI.DrawUpdateRects(ClipRect: TRect);
 begin
   Draw(Classes.Rect(0, 0, GameScreenWidth, GameScreenHeight));
 end;
-{ @end $48D9B8 }
+{ @end $47E048 }
 
-{ @routine $48D9F0 TStarFieldGI_Draw }
+{ @routine $47E080 TStarFieldGI_Draw }
 procedure TStarFieldGI.Draw(ClipRect: TRect);
 var Pixel: PStarFieldPixel; Buffer: Pointer; Count: Integer;
 begin
@@ -503,9 +502,9 @@ begin
     end;
   end;
 end;
-{ @end $48D9F0 }
+{ @end $47E080 }
 
-{ @routine $48DA88 TStarFieldGI_CommitFrameDraw }
+{ @routine $47E118 TStarFieldGI_CommitFrameDraw }
 procedure TStarFieldGI.CommitFrameDraw;
 begin
   if not HardwareRenderingEnabled then
@@ -515,6 +514,6 @@ begin
     PreviousBackgroundBounds := BackgroundBounds;
   end;
 end;
-{ @end $48DA88 }
+{ @end $47E118 }
 
 end.

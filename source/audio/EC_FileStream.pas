@@ -18,18 +18,18 @@ type
     FileSize: Integer; // @offset $4C
     EndOfFile: Boolean; // @offset $50
     BufferLock: TCriticalSection; // @offset $54
-    constructor Create(BufferBytes: Integer; const FileName: WideString); // @addr $481E60
-    destructor Destroy; override; // @addr $481F24
-    procedure SwapBuffers; // @addr $481FB4
-    function Read(Destination: Pointer; ByteCount: Integer): Integer; // @addr $482088
-    procedure Execute; override; // @addr $481FD4
+    procedure Execute; override; // @addr $472664
+    constructor Create(BufferBytes: Integer; const FileName: WideString); // @addr $4724F0
+    destructor Destroy; override; // @addr $4725B4
+    procedure SwapBuffers; // @addr $472644
+    function Read(Destination: Pointer; ByteCount: Integer): Integer; // @addr $472718
   end;
 
 implementation
 
 uses SysUtils, EC_Mem, Windows;
 
-{ @routine $481E60 TFileStreamEC_Create }
+{ @routine $4724F0 TFileStreamEC_Create }
 constructor TFileStreamEC.Create(BufferBytes: Integer; const FileName: WideString);
 begin
   inherited Create;
@@ -46,9 +46,9 @@ begin
   SetPriority(priority_lowest);
   Start;
 end;
-{ @end $481E60 }
+{ @end $4724F0 }
 
-{ @routine $481F24 TFileStreamEC_Destroy }
+{ @routine $4725B4 TFileStreamEC_Destroy }
 destructor TFileStreamEC.Destroy;
 begin
   RequestStop;
@@ -77,9 +77,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $481F24 }
+{ @end $4725B4 }
 
-{ @routine $481FB4 TFileStreamEC_SwapBuffers }
+{ @routine $472644 TFileStreamEC_SwapBuffers }
 procedure TFileStreamEC.SwapBuffers;
 var
   Buffer: Pointer;
@@ -93,9 +93,9 @@ begin
   FillAvailable := Available;
   ReadPosition := 0;
 end;
-{ @end $481FB4 }
+{ @end $472644 }
 
-{ @routine $481FD4 TFileStreamEC_Execute }
+{ @routine $472664 TFileStreamEC_Execute }
 procedure TFileStreamEC.Execute;
 var
   ByteCount: Integer;
@@ -127,9 +127,9 @@ begin
     SysUtils.Sleep(0);
   end;
 end;
-{ @end $481FD4 }
+{ @end $472664 }
 
-{ @routine $482088 TFileStreamEC_Read }
+{ @routine $472718 TFileStreamEC_Read }
 function TFileStreamEC.Read(Destination: Pointer; ByteCount: Integer): Integer;
 var
   Chunk, Total: Integer;
@@ -200,6 +200,6 @@ begin
   if not EndOfFile then Start;
   Result := Total;
 end;
-{ @end $482088 }
+{ @end $472718 }
 
 end.

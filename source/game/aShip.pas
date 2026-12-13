@@ -2,9 +2,12 @@ unit aShip;
 
 interface
 
-uses Classes, EC_BlockPar, EC_Buf, EC_Struct, SE_Space, Windows, aAsteroid, aEFilm, aGalaxy, aGalaxyStruct, aItem, aMyFunction, aPath, aPlanet;
+uses aConst, Classes, EC_BlockPar, EC_Buf, EC_Struct, SE_Space, Windows, aAsteroid, aEFilm, aGalaxy, aGalaxyStruct, aItem, aMyFunction, aPath, aPlanet;
 
 type
+  PCombatStatusEffect = ^TCombatStatusEffect;
+  PCustomShipInfo = ^TCustomShipInfo;
+  PShipStatBonusEntry = ^TShipStatBonusEntry;
   // Fixed equipment slots occupy the contiguous cache at $F8..$114.
   TShipEquipmentCache = record // @size $20
     case Boolean of
@@ -35,7 +38,6 @@ type
     ActionCodeInitialized: Boolean; // @offset 0x25
     DeleteQueued: Boolean; // @offset 0x26
   end;
-  PCustomShipInfo = ^TCustomShipInfo;
 
   TShipOrder = (
     order_none = 0, order_move = 1, order_land = 2, order_jump = 3,
@@ -54,7 +56,6 @@ type
     BonusKind: TEquipmentBonusKind; // @offset 0x00
     BonusValue: Integer; // @offset 0x04
   end;
-  PShipStatBonusEntry = ^TShipStatBonusEntry;
 
   TItemWearKind = (wear_combat = 0, wear_use = 1, wear_external = 2, wear_afterburner = 3); // @size 0x1
 
@@ -63,7 +64,6 @@ type
     Strength: Single; // @offset 0x04
     SourceShipId: Cardinal; // @offset 0x08  Zero for no source; an ID, not a pointer.
   end;
-  PCombatStatusEffect = ^TCombatStatusEffect;
 
   TWeaponCount = 0..5;
   TPilotSkillLevel = 0..6;
@@ -83,8 +83,7 @@ type
     ExpireTurn: Integer; // @offset 0x0C
     ApplicationCount: Integer; // @offset 0x10
   end;
-
-  TShip = class(TObjectEx) // @size 0x4D0 @methodorder source
+  TShip = class(TObjectEx) // @size 0x4D0
   public
     Id: Cardinal; // @offset 0x04
     Name: WideString; // @offset 0x08
@@ -175,10 +174,12 @@ type
     ChameleonActive: Boolean; // @offset 0x461
     ChameleonSeries: TDominatorSeries; // @offset 0x462
     ChameleonVisualType: TDominatorKind; // @offset 0x463  Hull-dependent disguise silhouette.
-    ChameleonDisplayCount: Integer; // @offset $464 Serialized counter displayed in active chameleon info ($6BE86C); no gameplay update recovered.
+    ChameleonDisplayCount: Integer; // @offset $464 Serialized counter displayed in active chameleon info ($6AF064); no gameplay update recovered.
     ChameleonDetected: array[TDominatorSeries] of Boolean; // @offset 0x468  TDominatorSeries order.
     ChameleonCharges: array[TDominatorSeries] of Integer; // @offset 0x46C  TDominatorSeries order.
+    Gap478: array[0..3] of Byte; { @offset 1144 }
     RepulsionPosition: TPointF; // @offset 0x47C  Predicted position adjusted when separating following ships.
+    Gap484: array[0..3] of Byte; { @offset 1156 }
     FilmAlpha: Single; // @offset 0x488  May extend beyond 0..255; clamped when emitting film commands.
     FilmAlphaStep: Single; // @offset 0x48C
     EncodedMoney: Dword; // @offset 0x490  Money xor 0xA4A576AD.
@@ -204,43 +205,43 @@ type
     SmoothedFreeCapacityFraction: Single; // @offset 0x4C8  Hull capacity less equipped item mass; excludes loose cargo.
     EquipmentPriceSensitivity: Single; // @offset 0x4CC  Smoothed affordability state; ranger item evaluation uses it to scale resale/cost penalties.
 
-    constructor Create; // @addr 0x006C27E4
-    destructor Destroy; override; // @addr 0x006C2B18
-    procedure SaveToBuffer(Buffer: TBufEC); virtual; // @addr 0x006C30AC @slot 0x00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); virtual; // @addr 0x006C3C14 @slot 0x04
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); virtual; // @addr 0x006C73A4 @slot 0x08 @note "Converts saved IDs to object references; requires all referenced objects to have been loaded."
-    procedure ClearObjectReferences; virtual; // @addr 0x006C7860 @slot 0x0C @note "Clears navigation, docking and ship references, including item references; preserves CurrentStar, ScriptShip and LiberationGroup."
-    procedure SaveToBlock(Block: TBlockParEC); virtual; // @addr 0x006C4CC4 @slot 0x10 @note "Editable subset; not a full save."
-    procedure LoadFromBlock(Block: TBlockParEC); virtual; // @addr 0x006C5D9C @slot 0x14 @note "Applies edits to existing state and can append items or issue new orders. Cargo quantities change without updating cost basis."
-    procedure NextDay; virtual; // @addr 0x006C8034 @slot 0x18
-    procedure NextDayLogic; virtual; // @addr 0x006C8C34 @slot 0x1C
-    procedure ProcessBrokenFuelTankLeak; // @addr 0x006C79E0 @note "Can cancel the player's jump when remaining fuel is insufficient."
-    procedure RefreshTechKnowledgeAtLocation; // @addr 0x006C7CC8 @note "Can unlock carried equipment use/repair and notify the player."
-    procedure DerivedStateCompatibilityHook; // @addr 0x006C8C60 @note "Native no-op, called after loading/editing and refreshing derived stats."
-    procedure AssignWeaponTargetsInStar; virtual; // @addr 0x006C8C38 @slot 0x20 @note "The base implementation clears all weapon targets."
+    constructor Create; // @addr 0x006B2FDC
+    destructor Destroy; override; // @addr 0x006B3310
+    procedure SaveToBuffer(Buffer: TBufEC); virtual; // @addr 0x006B38A4 @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); virtual; // @addr 0x006B440C @slot 0x04
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); virtual; // @addr 0x006B7B9C @slot 0x08 @note "Converts saved IDs to object references; requires all referenced objects to have been loaded."
+    procedure ClearObjectReferences; virtual; // @addr 0x006B8058 @slot 0x0C @note "Clears navigation, docking and ship references, including item references; preserves CurrentStar, ScriptShip and LiberationGroup."
+    procedure SaveToBlock(Block: TBlockParEC); virtual; // @addr 0x006B54BC @slot 0x10 @note "Editable subset; not a full save."
+    procedure LoadFromBlock(Block: TBlockParEC); virtual; // @addr 0x006B6594 @slot 0x14 @note "Applies edits to existing state and can append items or issue new orders. Cargo quantities change without updating cost basis."
+    procedure NextDay; virtual; // @addr 0x006B882C @slot 0x18
+    procedure NextDayLogic; virtual; // @addr 0x006B942C @slot 0x1C
+    procedure ProcessBrokenFuelTankLeak; // @addr 0x006B81D8 @note "Can cancel the player's jump when remaining fuel is insufficient."
+    procedure RefreshTechKnowledgeAtLocation; // @addr 0x006B84C0 @note "Can unlock carried equipment use/repair and notify the player."
+    procedure DerivedStateCompatibilityHook; // @addr 0x006B9458 @note "Native no-op, called after loading/editing and refreshing derived stats."
+    procedure AssignWeaponTargetsInStar; virtual; // @addr 0x006B9430 @slot 0x20 @note "The base implementation clears all weapon targets."
 
     function GetName: WideString; virtual; abstract; // @slot 0x24
     function GetFullName(const Separator: WideString): WideString; virtual; abstract; // @slot 0x28
-    function GetTypeNameKey: WideString; virtual; // @addr 0x006C8C64 @slot 0x2C
+    function GetTypeNameKey: WideString; virtual; // @addr 0x006B945C @slot 0x2C
     function GetGreetingShipCategory: TGreetingShipCategory; virtual; abstract; // @slot 0x30 Category bit in ship-greeting ShipType, ToShipType and ShipBadType filters.
     function GetHomeStar: TStar; virtual; abstract; // @slot 0x34
     function GetDominantCareer: TRangerCareer; virtual; abstract; // @slot 0x38
     function GetStrengthScaledPirateStatus: TPercent; virtual; abstract; // @slot 0x3C
-    function GetDesiredCargoFreeSpace: Integer; virtual; // @addr 0x006C9898 @slot 0x40
-    function GetEstimatedMemoryUsage: Integer; virtual; // @addr 0x006C98EC @slot 0x44 @note "Counts the instance and selected list storage; excludes item objects and managed strings."
+    function GetDesiredCargoFreeSpace: Integer; virtual; // @addr 0x006BA090 @slot 0x40
+    function GetEstimatedMemoryUsage: Integer; virtual; // @addr 0x006BA0E4 @slot 0x44 @note "Counts the instance and selected list storage; excludes item objects and managed strings."
     procedure RefuelAtLocation; virtual; abstract; // @slot 0x48
-    function CalculateSpeed: Integer; virtual; // @addr 0x006F10E8 @slot 0x4C
-    function CalculateItemEffectiveness(Item: TItem): Single; // @addr 0x006D938C @note "Temporarily changes weapon installation and disables ChaoticRandom while evaluating equipment; restores them on the normal path."
-    function EstimateWeaponDamageAgainstTypicalDefense(Item: TWeapon): Single; // @addr 0x006D9D40 @note "Returns one for a non-weapon; adjusts weapon damage for galaxy technology and accuracy."
-    function GetItemFuelTankCapacity(Item: TItem): Integer; // @addr 0x006DA0FC @note "Zero unless Item is fuel tanks."
-    function GetEquipmentEvaluationSynergyBonus(Item: TEquipment): Single; // @addr 0x006DA7CC
-    function GetWeaponArtefactDamageFactor(Weapon: TWeapon): Single; // @addr 0x006DB168
-    procedure RefreshEquipmentEvaluationMetrics; // @addr 0x006DB45C
-    function EvaluateItem(Item: TItem; PriceMode: Byte): Single; // @addr 0x006DB708
-    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; virtual; // @addr 0x006DB73C @slot 0x50 @note "Price modes: 1 negated item cost, 3 resale value, 4 item cost; other modes omit the price term. Mode 0 also omits weight/fragility penalties; the supplied effectiveness is recomputed."
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; virtual; // @addr 0x006DBB78 @slot 0x54
-    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; virtual; // @addr 0x006DC5E4 @slot 0x58
-    function EvaluateMicroModuleGain(Item: TEquipment; ModuleIndex: Integer): Single; virtual; // @addr 0x006DCBEC @slot 0x5C @note "Evaluates a temporary clone; restores NextItemId but leaves LoadedSaveVersion set to CurrentSaveVersion. ModuleIndex is zero-based."
+    function CalculateSpeed: Integer; virtual; // @addr 0x006E18E8 @slot 0x4C
+    function CalculateItemEffectiveness(Item: TItem): Single; // @addr 0x006C9B84 @note "Temporarily changes weapon installation and disables ChaoticRandom while evaluating equipment; restores them on the normal path."
+    function EstimateWeaponDamageAgainstTypicalDefense(Item: TWeapon): Single; // @addr 0x006CA53C @note "Returns one for a non-weapon; adjusts weapon damage for galaxy technology and accuracy."
+    function GetItemFuelTankCapacity(Item: TItem): Integer; // @addr 0x006CA8F8 @note "Zero unless Item is fuel tanks."
+    function GetEquipmentEvaluationSynergyBonus(Item: TEquipment): Single; // @addr 0x006CAFC8
+    function GetWeaponArtefactDamageFactor(Weapon: TWeapon): Single; // @addr 0x006CB964
+    procedure RefreshEquipmentEvaluationMetrics; // @addr 0x006CBC58
+    function EvaluateItem(Item: TItem; PriceMode: Byte): Single; // @addr 0x006CBF04
+    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; virtual; // @addr 0x006CBF38 @slot 0x50 @note "Price modes: 1 negated item cost, 3 resale value, 4 item cost; other modes omit the price term. Mode 0 also omits weight/fragility penalties; the supplied effectiveness is recomputed."
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; virtual; // @addr 0x006CC374 @slot 0x54
+    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; virtual; // @addr 0x006CCDE0 @slot 0x58
+    function EvaluateMicroModuleGain(Item: TEquipment; ModuleIndex: Integer): Single; virtual; // @addr 0x006CD3E8 @slot 0x5C @note "Evaluates a temporary clone; restores NextItemId but leaves LoadedSaveVersion set to CurrentSaveVersion. ModuleIndex is zero-based."
     property Hull: THull read EquipmentCache.Hull write EquipmentCache.Hull;
     property FuelTanks: TFuelTanks read EquipmentCache.FuelTanks write EquipmentCache.FuelTanks;
     property Engine: TEngine read EquipmentCache.Engine write EquipmentCache.Engine;
@@ -259,494 +260,488 @@ type
     procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); virtual; abstract; // @slot 0x78
     procedure ReactToAttack(Attacker: TShip); virtual; abstract; // @slot 0x7C
     function RelationToNonRanger(Ship: TShip): Byte; virtual; abstract; // @slot 0x80
-    function RelationToShip(Ship: TShip): TPercent; // @addr 0x006F3664
-    function GetRelationLevelToShip(Ship: TShip): TRelationLevel; // @addr 0x006D42A4
-    function GetRelationLevelTextToShip(Ship: TShip): WideString; // @addr 0x006D42E4 @note "Stations can display their stored ranger relation instead of the effective relation."
+    function RelationToShip(Ship: TShip): TPercent; // @addr 0x006E3E64
+    function GetRelationLevelToShip(Ship: TShip): TRelationLevel; // @addr 0x006C4A9C
+    function GetRelationLevelTextToShip(Ship: TShip): WideString; // @addr 0x006C4ADC @note "Stations can display their stored ranger relation instead of the effective relation."
     function RecomputeFearState: Boolean; virtual; abstract; // @slot 0x84
     function AcceptsRansomDemandFrom(Ship: TShip): Boolean; virtual; abstract; // @slot 0x88
     function TrustsAttackRequester(Ship: TShip): Boolean; virtual; abstract; // @slot 0x8C
     function AcceptsAppealFrom(Ship: TShip): Boolean; virtual; abstract; // @slot 0x90 Relation/strength gate for protecting a ship or sparing pickup targets; other dialogue conditions are checked by the caller.
 
-    procedure TransferToStar(Star: TStar); // @addr 0x006CB9A8 @note "Moves Self and docked ships between star lists; does not clear InHyperspace."
-    procedure TryRelocateUnseenShip; // @addr 0x006CBBC8 @note "Can subsidize and queue an unseen NPC for relocation to a peaceful Coalition system; excludes protected quest/script/partner ships."
-    procedure LeaveLiberationGroup; // @addr 0x006D633C @note "Requires a current liberation group."
-    procedure ProcessLiberationGroupRoute; // @addr 0x006D5E78 @note "Requires an in-range route index when a group is assigned; may leave the group or issue travel/combat orders."
-    procedure ReassignActiveItemSlots(ItemType: TItemType); // @addr 0x006E9980 @note "Repairs duplicate/out-of-range equipped slots; unequips overflow and preserves slot flag bit 7."
-    procedure RefreshAssignedItemSlots; // @addr 0x006E9B74
-    procedure RefreshInactiveItemSlotAssignments; // @addr 0x006E9C80
-    procedure RepairDuplicateSatelliteTrajectoryIndices; // @addr 0x006E9D44
-    function GetSatelliteTrajectoryIndexLimit: Integer; // @addr 0x006E9E0C @note "One past the largest carried satellite index, or zero."
-    function FindFreeSatelliteTrajectoryIndex: Integer; // @addr 0x006E9E6C
-    function FindSatelliteByTrajectoryIndex(Index: Integer): TSatellite; // @addr 0x006E9EC8
-    procedure InsertSatelliteTrajectoryIndex(Index: Integer); // @addr 0x006E9F20 @note "Shifts indices at or above Index upward."
-    procedure RemoveEmptySatelliteTrajectoryIndex(Index: Integer); // @addr 0x006E9F80 @note "Does nothing if Index is occupied."
-    procedure CompactSatelliteTrajectoryIndices; // @addr 0x006E9FF0
-    procedure AssignSatelliteIndicesFromHoldOrder; // @addr 0x006EA040 @note "Uses and refreshes global hold-view state."
-    procedure ArrangeHoldSatellitesByTrajectoryIndex; // @addr 0x006EA258 @note "Reorders the satellite entries in the global hold view."
-    function UseDominatorTransmitter(Artefact: TArtefactTransmitter): Boolean; // @addr 0x006EA534 @note "Requires minimum charge; records a galaxy event and consumes charge even if no Dominators respond."
-    function HasMatchingArtefactOrCustomItem(Item: TItem): Boolean; // @addr 0x006EAAD8 @note "Custom items match by configuration name; generic artefacts also compare names."
-    procedure ApplyNanoArtefactRepair; // @addr 0x006EB7B8 @note "Prefers installed inventory equipment; selects at most one repairable item and may clear BrokenFlag."
-    function CanContactShip(OtherShip: TShip): Boolean; // @addr 0x006EBA6C @note "Uses Self's radar with a 500-unit minimum and both NoTalk flags; does not test system membership."
-    function OpenPlayerConversation(RespectChameleon: Boolean): Boolean; // @addr 0x006EBFAC @note "Turn-worker/UI handshake; waits for conversation completion or shutdown. Requires an active visible-space turn."
-    function ShowPlayerDialogue(Kind: TTalkEventKind; const Text: WideString; Amount: Integer): Byte; // @addr 0x006EC0F0 @note "Returns the global dialogue response, or zero when conversation cannot open. Amount only replaces the global amount when positive."
-    procedure NotifyMoneyDemand(OtherShip: TShip; Response: WideString; Amount: Integer); // @addr 0x006EC144
-    procedure NotifyCargoDemand(OtherShip: TShip; Response: WideString); // @addr 0x006EC3DC
-    procedure NotifyFearCargoDrop(OtherShip: TShip); // @addr 0x006EC628
-    procedure NotifyTruceOffer(OtherShip: TShip; Response: WideString; Amount: Integer); // @addr 0x006EC908
-    procedure NotifyAttackRequest(OtherShip: TShip; Response: WideString; Target: TShip); // @addr 0x006ECBE4
-    procedure NotifyPartnershipOffer(OtherShip: TShip; Response: WideString; Amount: Integer); // @addr 0x006ECEBC
-    procedure NotifyPartnerBreak(Leader: TShip); // @addr 0x006ED174
-    procedure NotifyPartnershipExpired(Leader: TShip); // @addr 0x006ED474
-    procedure NotifyPartnerRebellion(Leader: TShip); // @addr 0x006ED858
-    procedure ShowMessageToPlayer(Text: WideString); // @addr 0x006EDB54
-    procedure NotifyPiratePartnerRelationBreak(Leader: TShip); // @addr 0x006EDC70
-    procedure NotifyPiratePartnerRatingBreak(Leader: TShip); // @addr 0x006EDF7C
-    procedure NotifyPiratePartnershipExpired(Leader: TShip); // @addr 0x006EE284
-    procedure NotifyPiratePartnerRebellion(Leader: TShip); // @addr 0x006EE660
-    function AcceptPickupItem(Item: TItem): Boolean; virtual; // @addr 0x006E1C8C @slot 0x94 @note "Base implementation returns false."
-    function CalculatePartnershipMonths(Amount: Integer; OtherShip: TShip): Integer; // @addr 0x006EE95C @note "Payment/wealth and relation determine contract months; a player stimulant can double the result."
-    function GetGreetingText: WideString; // @addr 0x006EEA48
-    procedure InitializeScriptStateOrders; // @addr 0x006EF508 @note "Requires ScriptShip; clears EndState, applies state orders and refreshes completion/pickup state."
-    procedure ApplyScriptStateOrders; // @addr 0x006EF530 @note "Requires ScriptShip; may issue travel orders and assign script-selected weapon targets."
-    procedure UpdateScriptStateCompletionAndPickups; // @addr 0x006EF9E0 @note "Requires ScriptShip; updates EndState and queues state-requested pickups."
-    function FindScriptFollowTarget: TShip; // @addr 0x006EFF94 @note "Requires ScriptShip; matches the state's group in the current system."
-    procedure RemoveExperience(Amount: Integer); // @addr 0x006F01B8 @note "Subtracts independently from total and free experience, capped at each current balance."
-    function CanTrainSkill(Skill: TPilotSkill): Boolean; // @addr 0x006F03BC
-    function GetRelativeStrengthCategory: Byte; // @addr 0x006F0724 @note "Returns a category from 1 to 5 using StrengthInBestRanger."
-    function GetHullConditionCategory: Byte; // @addr 0x006F0864 @note "Categories 1..5 split rounded hull percentage at 20, 50, 70 and 90."
-    function IsFemaleHumanPilot: Boolean; // @addr 0x006F1728 @note "Human portrait IDs 25..32 on normal NPC ships; excludes special simulation mode."
-    function UsesVeteranHumanRangerAppearance: Boolean; // @addr 0x006F1780 @note "Native resource key RangerOldFag; deterministic ID/creation-turn selection, excluding female pilots and the player."
-    function SelectInterceptorTarget: TShip; // @addr 0x006F19AC
-    procedure LaunchInterceptors; // @addr 0x006F1B1C @note "Clears an explicit target before checking energy; successful launch installs source/pass state and a graphic on the target."
-    procedure ClearIncomingInterceptors; // @addr 0x006F1C4C @note "Clears source/pass state and releases the interceptor graphic."
-    function CountActiveInterceptorTargets: Integer; // @addr 0x006F1C80 @note "Counts ships referring to Self as interceptor source across all galaxy systems."
-    function GetHullEnergyRegeneration: Integer; // @addr 0x006F1D00
-    function GetInterceptorEnergyCost: Integer; // @addr 0x006F1DE4
-    function GetInterceptorPassCount: Byte; // @addr 0x006F1DFC @note "Hull override or five when zero."
-    procedure SetStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer); // @addr 0x006F1F18 @note "Zero removes and frees the matching bonus entry; nonzero inserts or replaces it."
-    function AcceptPickupDistance(Item: TItem; Distance: Double): Boolean; virtual; // @addr 0x006E1FE0 @slot 0x98 @note "Base implementation returns true."
-    function HasScriptStateText: Boolean; // @addr 0x006F2A20
-    procedure UpdateAfterburnerState; virtual; // @addr 0x006F29F4 @slot 0x9C @note "Native base implementation is a no-op."
+    procedure TransferToStar(Star: TStar); // @addr 0x006BC1A0 @note "Moves Self and docked ships between star lists; does not clear InHyperspace."
+    procedure TryRelocateUnseenShip; // @addr 0x006BC3C0 @note "Can subsidize and queue an unseen NPC for relocation to a peaceful Coalition system; excludes protected quest/script/partner ships."
+    procedure LeaveLiberationGroup; // @addr 0x006C6B34 @note "Requires a current liberation group."
+    procedure ProcessLiberationGroupRoute; // @addr 0x006C6670 @note "Requires an in-range route index when a group is assigned; may leave the group or issue travel/combat orders."
+    procedure ReassignActiveItemSlots(ItemType: TItemType); // @addr 0x006DA180 @note "Repairs duplicate/out-of-range equipped slots; unequips overflow and preserves slot flag bit 7."
+    procedure RefreshAssignedItemSlots; // @addr 0x006DA374
+    procedure RefreshInactiveItemSlotAssignments; // @addr 0x006DA480
+    procedure RepairDuplicateSatelliteTrajectoryIndices; // @addr 0x006DA544
+    function GetSatelliteTrajectoryIndexLimit: Integer; // @addr 0x006DA60C @note "One past the largest carried satellite index, or zero."
+    function FindFreeSatelliteTrajectoryIndex: Integer; // @addr 0x006DA66C
+    function FindSatelliteByTrajectoryIndex(Index: Integer): TSatellite; // @addr 0x006DA6C8
+    procedure InsertSatelliteTrajectoryIndex(Index: Integer); // @addr 0x006DA720 @note "Shifts indices at or above Index upward."
+    procedure RemoveEmptySatelliteTrajectoryIndex(Index: Integer); // @addr 0x006DA780 @note "Does nothing if Index is occupied."
+    procedure CompactSatelliteTrajectoryIndices; // @addr 0x006DA7F0
+    procedure AssignSatelliteIndicesFromHoldOrder; // @addr 0x006DA840 @note "Uses and refreshes global hold-view state."
+    procedure ArrangeHoldSatellitesByTrajectoryIndex; // @addr 0x006DAA58 @note "Reorders the satellite entries in the global hold view."
+    function UseDominatorTransmitter(Artefact: TArtefactTransmitter): Boolean; // @addr 0x006DAD34 @note "Requires minimum charge; records a galaxy event and consumes charge even if no Dominators respond."
+    function HasMatchingArtefactOrCustomItem(Item: TItem): Boolean; // @addr 0x006DB2D8 @note "Custom items match by configuration name; generic artefacts also compare names."
+    procedure ApplyNanoArtefactRepair; // @addr 0x006DBFB8 @note "Prefers installed inventory equipment; selects at most one repairable item and may clear BrokenFlag."
+    function CanContactShip(OtherShip: TShip): Boolean; // @addr 0x006DC26C @note "Uses Self's radar with a 500-unit minimum and both NoTalk flags; does not test system membership."
+    function OpenPlayerConversation(RespectChameleon: Boolean): Boolean; // @addr 0x006DC7AC @note "Turn-worker/UI handshake; waits for conversation completion or shutdown. Requires an active visible-space turn."
+    function ShowPlayerDialogue(Kind: TTalkEventKind; const Text: WideString; Amount: Integer): Byte; // @addr 0x006DC8F0 @note "Returns the global dialogue response, or zero when conversation cannot open. Amount only replaces the global amount when positive."
+    procedure NotifyMoneyDemand(OtherShip: TShip; Response: WideString; Amount: Integer); // @addr 0x006DC944
+    procedure NotifyCargoDemand(OtherShip: TShip; Response: WideString); // @addr 0x006DCBDC
+    procedure NotifyFearCargoDrop(OtherShip: TShip); // @addr 0x006DCE28
+    procedure NotifyTruceOffer(OtherShip: TShip; Response: WideString; Amount: Integer); // @addr 0x006DD108
+    procedure NotifyAttackRequest(OtherShip: TShip; Response: WideString; Target: TShip); // @addr 0x006DD3E4
+    procedure NotifyPartnershipOffer(OtherShip: TShip; Response: WideString; Amount: Integer); // @addr 0x006DD6BC
+    procedure NotifyPartnerBreak(Leader: TShip); // @addr 0x006DD974
+    procedure NotifyPartnershipExpired(Leader: TShip); // @addr 0x006DDC74
+    procedure NotifyPartnerRebellion(Leader: TShip); // @addr 0x006DE058
+    procedure ShowMessageToPlayer(Text: WideString); // @addr 0x006DE354
+    procedure NotifyPiratePartnerRelationBreak(Leader: TShip); // @addr 0x006DE470
+    procedure NotifyPiratePartnerRatingBreak(Leader: TShip); // @addr 0x006DE77C
+    procedure NotifyPiratePartnershipExpired(Leader: TShip); // @addr 0x006DEA84
+    procedure NotifyPiratePartnerRebellion(Leader: TShip); // @addr 0x006DEE60
+    function AcceptPickupItem(Item: TItem): Boolean; virtual; // @addr 0x006D248C @slot 0x94 @note "Base implementation returns false."
+    function CalculatePartnershipMonths(Amount: Integer; OtherShip: TShip): Integer; // @addr 0x006DF15C @note "Payment/wealth and relation determine contract months; a player stimulant can double the result."
+    function GetGreetingText: WideString; // @addr 0x006DF248
+    procedure InitializeScriptStateOrders; // @addr 0x006DFD08 @note "Requires ScriptShip; clears EndState, applies state orders and refreshes completion/pickup state."
+    procedure ApplyScriptStateOrders; // @addr 0x006DFD30 @note "Requires ScriptShip; may issue travel orders and assign script-selected weapon targets."
+    procedure UpdateScriptStateCompletionAndPickups; // @addr 0x006E01E0 @note "Requires ScriptShip; updates EndState and queues state-requested pickups."
+    function FindScriptFollowTarget: TShip; // @addr 0x006E0794 @note "Requires ScriptShip; matches the state's group in the current system."
+    procedure RemoveExperience(Amount: Integer); // @addr 0x006E09B8 @note "Subtracts independently from total and free experience, capped at each current balance."
+    function CanTrainSkill(Skill: TPilotSkill): Boolean; // @addr 0x006E0BBC
+    function GetRelativeStrengthCategory: Byte; // @addr 0x006E0F24 @note "Returns a category from 1 to 5 using StrengthInBestRanger."
+    function GetHullConditionCategory: Byte; // @addr 0x006E1064 @note "Categories 1..5 split rounded hull percentage at 20, 50, 70 and 90."
+    function IsFemaleHumanPilot: Boolean; // @addr 0x006E1F28 @note "Human portrait IDs 25..32 on normal NPC ships; excludes special simulation mode."
+    function UsesVeteranHumanRangerAppearance: Boolean; // @addr 0x006E1F80 @note "Native resource key RangerOldFag; deterministic ID/creation-turn selection, excluding female pilots and the player."
+    function SelectInterceptorTarget: TShip; // @addr 0x006E21AC
+    procedure LaunchInterceptors; // @addr 0x006E231C @note "Clears an explicit target before checking energy; successful launch installs source/pass state and a graphic on the target."
+    procedure ClearIncomingInterceptors; // @addr 0x006E244C @note "Clears source/pass state and releases the interceptor graphic."
+    function CountActiveInterceptorTargets: Integer; // @addr 0x006E2480 @note "Counts ships referring to Self as interceptor source across all galaxy systems."
+    function GetHullEnergyRegeneration: Integer; // @addr 0x006E2500
+    function GetInterceptorEnergyCost: Integer; // @addr 0x006E25E4
+    function GetInterceptorPassCount: Byte; // @addr 0x006E25FC @note "Hull override or five when zero."
+    procedure SetStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer); // @addr 0x006E2718 @note "Zero removes and frees the matching bonus entry; nonzero inserts or replaces it."
+    function AcceptPickupDistance(Item: TItem; Distance: Double): Boolean; virtual; // @addr 0x006D27E0 @slot 0x98 @note "Base implementation returns true."
+    function HasScriptStateText: Boolean; // @addr 0x006E3220
+    procedure UpdateAfterburnerState; virtual; // @addr 0x006E31F4 @slot 0x9C @note "Native base implementation is a no-op."
 
-    procedure ScriptNextDay; // @addr 0x006EFB4C @note "Requires ScriptShip; script execution can remove the binding."
-    function ScriptItemsAct(ActionType: TScriptEventKind; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x006F2B98 @note "Returns Param after script handlers modify it; object slots may carry event-specific integer values."
+    procedure ScriptNextDay; // @addr 0x006E034C @note "Requires ScriptShip; script execution can remove the binding."
+    function ScriptItemsAct(ActionType: TScriptEventKind; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x006E3398 @note "Returns Param after script handlers modify it; object slots may carry event-specific integer values."
     procedure ProcessCombatDialogue; virtual; abstract; // @slot 0xA0
-    function ScanForCollectableItems: Boolean; // @addr 0x006E1720
-    function TryCollectBestFloatingItem(MaximumTravelTurns: Integer): Boolean; // @addr 0x006E1860 @note "May queue nearby pickups and issue/cancel a move order; true means a move order remains."
+    function ScanForCollectableItems: Boolean; // @addr 0x006D1F20
+    function TryCollectBestFloatingItem(MaximumTravelTurns: Integer): Boolean; // @addr 0x006D2060 @note "May queue nearby pickups and issue/cancel a move order; true means a move order remains."
     procedure ReactToExtortionDemand(Ranger: Pointer); virtual; abstract; // @slot 0xA4
     function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; virtual; abstract; // @slot 0xA8
-    procedure RemoveInvalidPickupTargets; // @addr 0x006E20A4 @note "Frees the target list when it becomes empty."
-    function GetPickupApproachPosition(ItemPosition: TPointF): TPointF; // @addr 0x006E237C
-    function GetCurrentPickupItem: TItem; // @addr 0x006E2400
-    function GetArrivalPosition(DestinationStar: TStar): TPointF; // @addr 0x006E2694 @note "Point on the destination map boundary facing the current system."
-    function GetMovementPathTurnCount: Integer; // @addr 0x006E2E78 @note "Ceiling of active path-node count times the star's MovementStepScale."
-    function IsTravelCompletionPathReady: Boolean; // @addr 0x006E69D0 @note "Tests landing, jump, hole and teleport completion conditions against the prepared path."
-    procedure RepelFollowingShips; // @addr 0x006E6B84 @note "Adjusts RepulsionPosition on Self and nearby following ships using their collision radii."
-    procedure RebuildMovePath; // @addr 0x006E7140 @note "Uses the current turn's step limit; rewrites OrderDestination to the resulting endpoint."
-    procedure BuildFullPathTo(Destination: TPointF); // @addr 0x006E7198 @note "Clears the old path and uses aGroup, a 999999-node limit."
-    procedure BuildPlanetLandingPath; // @addr 0x006E71E0
-    procedure BuildOrderMovementPath(MaximumNodes: Integer); // @addr 0x006E72B4 @note "Clears the path, normalizes heading and handles the current order; may commit jump departure or adjust the destination."
-    procedure AppendPathToWithTurnPadding(Destination: TPointF; MaximumNodes: Integer); // @addr 0x006E7FC0 @note "Turning then straight movement; may pad the player's visible turn to 200 nodes."
-    procedure AppendPathTo(Destination: TPointF; MaximumNodes: Integer); // @addr 0x006E80A8
-    procedure AppendStarAvoidingPathWithTurnPadding(Destination: TPointF; MaximumNodes: Integer); // @addr 0x006E8138
-    procedure AppendOrbitalPath(MaximumNodes: Integer); // @addr 0x006E820C @note "Appends up to 200 nodes around the system origin, with visible-turn padding."
-    procedure AppendTurningPath(Destination: TPointF; AvoidStar: Boolean; MaximumNodes: Integer); // @addr 0x006E836C
-    procedure AppendStraightPath(Destination: TPointF; MaximumNodes: Integer); // @addr 0x006E8B28
-    procedure AppendHyperspaceTransitionPath(Direction: Single); // @addr 0x006E8E70 @note "Positive/negative Direction selects the outgoing/incoming transition path."
-    procedure AppendStarAvoidingPath(Destination: TPointF; MaximumNodes: Integer); // @addr 0x006E9014
-    procedure AppendCircularDetour(Destination: TPointF; MaximumNodes: Integer; Radius: Double); // @addr 0x006E939C
+    procedure RemoveInvalidPickupTargets; // @addr 0x006D28A4 @note "Frees the target list when it becomes empty."
+    function GetPickupApproachPosition(ItemPosition: TPointF): TPointF; // @addr 0x006D2B7C
+    function GetCurrentPickupItem: TItem; // @addr 0x006D2C00
+    function GetArrivalPosition(DestinationStar: TStar): TPointF; // @addr 0x006D2E94 @note "Point on the destination map boundary facing the current system."
+    function GetMovementPathTurnCount: Integer; // @addr 0x006D3678 @note "Ceiling of active path-node count times the star's MovementStepScale."
+    function IsTravelCompletionPathReady: Boolean; // @addr 0x006D71D0 @note "Tests landing, jump, hole and teleport completion conditions against the prepared path."
+    procedure RepelFollowingShips; // @addr 0x006D7384 @note "Adjusts RepulsionPosition on Self and nearby following ships using their collision radii."
+    procedure RebuildMovePath; // @addr 0x006D7940 @note "Uses the current turn's step limit; rewrites OrderDestination to the resulting endpoint."
+    procedure BuildFullPathTo(Destination: TPointF); // @addr 0x006D7998 @note "Clears the old path and uses aGroup, a 999999-node limit."
+    procedure BuildPlanetLandingPath; // @addr 0x006D79E0
+    procedure BuildOrderMovementPath(MaximumNodes: Integer); // @addr 0x006D7AB4 @note "Clears the path, normalizes heading and handles the current order; may commit jump departure or adjust the destination."
+    procedure AppendPathToWithTurnPadding(Destination: TPointF; MaximumNodes: Integer); // @addr 0x006D87C0 @note "Turning then straight movement; may pad the player's visible turn to 200 nodes."
+    procedure AppendPathTo(Destination: TPointF; MaximumNodes: Integer); // @addr 0x006D88A8
+    procedure AppendStarAvoidingPathWithTurnPadding(Destination: TPointF; MaximumNodes: Integer); // @addr 0x006D8938
+    procedure AppendOrbitalPath(MaximumNodes: Integer); // @addr 0x006D8A0C @note "Appends up to 200 nodes around the system origin, with visible-turn padding."
+    procedure AppendTurningPath(Destination: TPointF; AvoidStar: Boolean; MaximumNodes: Integer); // @addr 0x006D8B6C
+    procedure AppendStraightPath(Destination: TPointF; MaximumNodes: Integer); // @addr 0x006D9328
+    procedure AppendHyperspaceTransitionPath(Direction: Single); // @addr 0x006D9670 @note "Positive/negative Direction selects the outgoing/incoming transition path."
+    procedure AppendStarAvoidingPath(Destination: TPointF; MaximumNodes: Integer); // @addr 0x006D9814
+    procedure AppendCircularDetour(Destination: TPointF; MaximumNodes: Integer; Radius: Double); // @addr 0x006D9B9C
 
-    procedure PrepareTurnMovement(StartStepIndex: Integer; RecordFilm: Boolean); // @addr 0x006E2FD0
-    function ProcessMovementStep(StepIndex: Integer; RecordFilm: Boolean): Boolean; // @addr 0x006E5C6C @note "The native result remains false."
-    procedure ClearCompletedTakeoffOrHoleOrder(UnusedStepIndex: Integer; UnusedRecordFilm: Boolean); // @addr 0x006E698C
-    procedure RefreshDerivedStats(UpdateRelativeRatings: Boolean); // @addr 0x006D798C
-    procedure UpdateBestRangerRelativeRatings; // @addr 0x006C9BD8
-    procedure UpdateAverageRangerRelativeStrength; // @addr 0x006C9C4C @note "Does not guard against zero AverageRangerStrength."
-    function GetRangerRatingBand: Byte; // @addr 0x006F0960 @note "Zero for non-rangers; otherwise 1..5 from the rounded experience-rank percentile. Uses all galaxy rangers, including excluded entries."
-    function GetCaptainPortraitResourceBase: WideString; // @addr 0x006CA2E4 @note "May assign PortraitFaceId lazily. Returns a resource base without the GI prefix or animation suffix."
-    function IsInPrison: Boolean; // @addr 0x006D4CE4
-    function GetPrisonTermRemaining: Integer; // @addr 0x006D4D44 @note "Rangers and pirates only; other classes return zero."
-    procedure ClearPrisonTerm; // @addr 0x006D4D84
-    function GetPrisonReleaseCost: Integer; // @addr 0x006D4DC4 @note "Zero without a positive term; otherwise at least 100, using cached Wealth."
-    function CalculateStrength: Double; // @addr 0x006CA0AC @note "Updates Strength; calculating the player's strength also refreshes galaxy ranger strength statistics."
-    function CalculateAttackStrength: Double; // @addr 0x006C9D78
-    function CalculateDefenseStrength: Double; // @addr 0x006C9F68
-    function GetRepairStrengthFactor: Double; // @addr 0x006CA054
-    function GetFullHullRelativeStrengthPercent: Byte; // @addr 0x006CA110 @note "Temporarily restores hull points. Leaves cached Strength and player galaxy-strength statistics at the full-hull values; byte result is not clamped."
+    procedure PrepareTurnMovement(StartStepIndex: Integer; RecordFilm: Boolean); // @addr 0x006D37D0
+    function ProcessMovementStep(StepIndex: Integer; RecordFilm: Boolean): Boolean; // @addr 0x006D646C @note "The native result remains false."
+    procedure ClearCompletedTakeoffOrHoleOrder(UnusedStepIndex: Integer; UnusedRecordFilm: Boolean); // @addr 0x006D718C
+    procedure RefreshDerivedStats(UpdateRelativeRatings: Boolean); // @addr 0x006C8184
+    procedure UpdateBestRangerRelativeRatings; // @addr 0x006BA3D0
+    procedure UpdateAverageRangerRelativeStrength; // @addr 0x006BA444 @note "Does not guard against zero AverageRangerStrength."
+    function GetRangerRatingBand: Byte; // @addr 0x006E1160 @note "Zero for non-rangers; otherwise 1..5 from the rounded experience-rank percentile. Uses all galaxy rangers, including excluded entries."
+    function GetCaptainPortraitResourceBase: WideString; // @addr 0x006BAADC @note "May assign PortraitFaceId lazily. Returns a resource base without the GI prefix or animation suffix."
+    function IsInPrison: Boolean; // @addr 0x006C54DC
+    function GetPrisonTermRemaining: Integer; // @addr 0x006C553C @note "Rangers and pirates only; other classes return zero."
+    procedure ClearPrisonTerm; // @addr 0x006C557C
+    function GetPrisonReleaseCost: Integer; // @addr 0x006C55BC @note "Zero without a positive term; otherwise at least 100, using cached Wealth."
+    function CalculateStrength: Double; // @addr 0x006BA8A4 @note "Updates Strength; calculating the player's strength also refreshes galaxy ranger strength statistics."
+    function CalculateAttackStrength: Double; // @addr 0x006BA570
+    function CalculateDefenseStrength: Double; // @addr 0x006BA760
+    function GetRepairStrengthFactor: Double; // @addr 0x006BA84C
+    function GetFullHullRelativeStrengthPercent: Byte; // @addr 0x006BA908 @note "Temporarily restores hull points. Leaves cached Strength and player galaxy-strength statistics at the full-hull values; byte result is not clamped."
     function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; virtual; abstract; // @slot 0xAC
-    function NextRandomInteger(Minimum, Maximum: Integer): Integer; // @addr 0x006C8EE0
-    function GetTurnSeedFraction(TurnOffset: Integer): Single; // @addr 0x006C98B0 @note "Fractional part of signed Seed divided by CurrentTurn + TurnOffset; denominator must be nonzero. Does not advance RandomState."
-    function GetWealthScaledAmount(ScaleIndex: Byte): Integer; // @addr 0x006CA168 @note "Uses cached Wealth and the configured scale table; no index validation."
+    function NextRandomInteger(Minimum: Integer; Maximum: Integer): Integer; // @addr 0x006B96D8
+    function GetTurnSeedFraction(TurnOffset: Integer): Single; // @addr 0x006BA0A8 @note "Fractional part of signed Seed divided by CurrentTurn + TurnOffset; denominator must be nonzero. Does not advance RandomState."
+    function GetWealthScaledAmount(ScaleIndex: Byte): Integer; // @addr 0x006BA960 @note "Uses cached Wealth and the configured scale table; no index validation."
     function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; virtual; abstract; // @slot 0xB0
-    function GetLocalizedTypeName: WideString; // @addr 0x006C8C84
-    function GetFactionNameKey: WideString; // @addr 0x006C8DA8
-    function GetDefaultHullType: THullType; // @addr 0x006C8E20
-    function SelectRandomHullSeries: Integer; // @addr 0x006E1440 @note "Normal ships use PilotRace rather than OwnerId; selects rarity 1..100 through the galaxy RNG."
-    function GetSpaceInfoText: WideString; // @addr 0x006C8EF0 @note "Requires a player; includes current order, hull, speed and relation information."
-    function GetShipPortraitImagePath: WideString; // @addr 0x006CA214 @note "Leaves the result storage unchanged when Graphic is not a supported graphic class."
-    procedure RefreshGraphicSize; // @addr 0x006D7ADC @note "Requires Graphic; chooses dimensions from ship class, hull and special equipment."
-    function GetCargoGoodsWeight: Integer; // @addr 0x006D8110
-    function CalculateFollowRadius: Integer; // @addr 0x006D8128 @note "Requires a follow order; uses weapon ranges or the ships' collision radii."
-    function GetFollowMode: TFollowMode; // @addr 0x006D8294 @note "Requires a follow order."
-    function GetEffectiveFollowMode: TFollowMode; // @addr 0x006D82E0 @note "Requires a follow order; adjusts the mode for tactics and map boundaries without changing the order."
-    function NeedsEquipmentType(ItemType: TItemType): Boolean; // @addr 0x006D83FC
-    function CountCarriedEquipmentByType(ItemType: TItemType): Integer; // @addr 0x006D84A0 @note "Skips inventory index zero; any weapon request counts all weapon types."
-    function SelectBestUnequippedWeapon: TWeapon; // @addr 0x006D8500
-    procedure DropUnequippedItemsAndGoods; // @addr 0x006D86FC @note "Preserves named script items; drops through the normal item/artefact helpers."
-    procedure AddItemToPlayerStorage(Item: TItem; Location: TObject; Slot: Integer); // @addr 0x006D87A4 @note "Always adds to the player's storage, even when Self is an NPC. Caller must detach the item from its previous owner. Negative Slot allocates a free slot."
-    procedure MergeItemIntoPlayerStorage(Item: TItem; Location: TObject; Slot: Integer); // @addr 0x006D8868 @note "Transfers ownership; a successful goods/countable merge frees Item."
-    procedure AddGoodsToPlayerStorage(Good: Byte; Quantity, Cost: Integer; Location: TObject; Slot: Integer); // @addr 0x006D89E4 @note "Positive quantities only; Cost is the total cost basis, not a unit price."
-    function StoreLooseInventoryAt(Location: TObject): Boolean; // @addr 0x006D8B64 @note "Uses the player's storage filters. Returns true for an eligible location even if nothing was moved."
-    function RetrieveStoredItems(Location: TObject): Boolean; // @addr 0x006D8CD8 @note "Transfers matching player storage entries into Self; returns location eligibility, not whether items were retrieved."
-    procedure AutoEquipArtefacts; // @addr 0x006D902C
+    function GetLocalizedTypeName: WideString; // @addr 0x006B947C
+    function GetFactionNameKey: WideString; // @addr 0x006B95A0
+    function GetDefaultHullType: THullType; // @addr 0x006B9618
+    function SelectRandomHullSeries: Integer; // @addr 0x006D1C40 @note "Normal ships use PilotRace rather than OwnerId; selects rarity 1..100 through the galaxy RNG."
+    function GetSpaceInfoText: WideString; // @addr 0x006B96E8 @note "Requires a player; includes current order, hull, speed and relation information."
+    function GetShipPortraitImagePath: WideString; // @addr 0x006BAA0C @note "Leaves the result storage unchanged when Graphic is not a supported graphic class."
+    procedure RefreshGraphicSize; // @addr 0x006C82D4 @note "Requires Graphic; chooses dimensions from ship class, hull and special equipment."
+    function GetCargoGoodsWeight: Integer; // @addr 0x006C8908
+    function CalculateFollowRadius: Integer; // @addr 0x006C8920 @note "Requires a follow order; uses weapon ranges or the ships' collision radii."
+    function GetFollowMode: TFollowMode; // @addr 0x006C8A8C @note "Requires a follow order."
+    function GetEffectiveFollowMode: TFollowMode; // @addr 0x006C8AD8 @note "Requires a follow order; adjusts the mode for tactics and map boundaries without changing the order."
+    function NeedsEquipmentType(ItemType: TItemType): Boolean; // @addr 0x006C8BF4
+    function CountCarriedEquipmentByType(ItemType: TItemType): Integer; // @addr 0x006C8C98 @note "Skips inventory index zero; any weapon request counts all weapon types."
+    function SelectBestUnequippedWeapon: TWeapon; // @addr 0x006C8CF8
+    procedure DropUnequippedItemsAndGoods; // @addr 0x006C8EF4 @note "Preserves named script items; drops through the normal item/artefact helpers."
+    procedure AddItemToPlayerStorage(Item: TItem; Location: TObject; Slot: Integer); // @addr 0x006C8F9C @note "Always adds to the player's storage, even when Self is an NPC. Caller must detach the item from its previous owner. Negative Slot allocates a free slot."
+    procedure MergeItemIntoPlayerStorage(Item: TItem; Location: TObject; Slot: Integer); // @addr 0x006C9060 @note "Transfers ownership; a successful goods/countable merge frees Item."
+    procedure AddGoodsToPlayerStorage(Good: Byte; Quantity: Integer; Cost: Integer; Location: TObject; Slot: Integer); // @addr 0x006C91DC @note "Positive quantities only; Cost is the total cost basis, not a unit price."
+    function StoreLooseInventoryAt(Location: TObject): Boolean; // @addr 0x006C935C @note "Uses the player's storage filters. Returns true for an eligible location even if nothing was moved."
+    function RetrieveStoredItems(Location: TObject): Boolean; // @addr 0x006C94D0 @note "Transfers matching player storage entries into Self; returns location eligibility, not whether items were retrieved."
+    procedure AutoEquipArtefacts; // @addr 0x006C9824
 
     function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; virtual; abstract; // @slot 0xB4
     function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; virtual; abstract; // @slot 0xB8
     function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; virtual; abstract; // @slot 0xBC
-    function RefusesFactionNegotiation(OtherShip: TShip): Boolean; virtual; // @addr 0x006EE958 @slot 0xC0 @note "Rejects truce, extortion and protection negotiations for faction enemies. Base returns false; warrior/pirate overrides inspect OtherShip.CurrentStanding and system control."
-    procedure AutoApplyMicroModules; // @addr 0x006DCD88 @note "Consumes beneficial carried modules, preferring installed equipment; refreshes derived stats after each application."
-    procedure DropCargoUntilNotOverloaded; // @addr 0x006DD374 @note "Sells at a location or jettisons in space. May flag a long-stranded NPC for destruction when overload cannot be resolved."
-    procedure DropRandomCheapItemsOnDestruction(Count: Integer); // @addr 0x006DDB8C
-    procedure DropRandomValuableItemsOnDestruction(Count: Integer); // @addr 0x006DDDD4
-    procedure DropItemsForDominatorProgram(Count: Integer); // @addr 0x006DDE1C @note "Requires a Dominator; used by dialogue and Script.DomikProgramm. Attempts at most 100 selections."
+    function RefusesFactionNegotiation(OtherShip: TShip): Boolean; virtual; // @addr 0x006DF158 @slot 0xC0 @note "Rejects truce, extortion and protection negotiations for faction enemies. Base returns false; warrior/pirate overrides inspect OtherShip.CurrentStanding and system control."
+    procedure AutoApplyMicroModules; // @addr 0x006CD584 @note "Consumes beneficial carried modules, preferring installed equipment; refreshes derived stats after each application."
+    procedure DropCargoUntilNotOverloaded; // @addr 0x006CDB70 @note "Sells at a location or jettisons in space. May flag a long-stranded NPC for destruction when overload cannot be resolved."
+    procedure DropRandomCheapItemsOnDestruction(Count: Integer); // @addr 0x006CE388
+    procedure DropRandomValuableItemsOnDestruction(Count: Integer); // @addr 0x006CE5D0
+    procedure DropItemsForDominatorProgram(Count: Integer); // @addr 0x006CE618 @note "Requires a Dominator; used by dialogue and Script.DomikProgramm. Attempts at most 100 selections."
 
-    procedure RefreshGraphic; // @addr 0x006CAFD0 @note "ScriptChameleon preserves the assigned graphic while updating GraphDominator."
-    procedure CreateNormalGraphic; // @addr 0x006CB03C
-    procedure CreateDominatorGraphic; // @addr 0x006CB834
-    function SelectChameleonVisualType: TDominatorKind; // @addr 0x006CAE18
-    function HasPlayerChameleonCharges: Boolean; // @addr 0x006CADE8 @note "Reads the player rather than Self; requires a player."
-    function IsPlayerChameleonEffectiveAgainstSelf: Boolean; // @addr 0x006CAEE0 @note "Requires a player; action-17 script handlers can override the default result."
+    procedure RefreshGraphic; // @addr 0x006BB7C8 @note "ScriptChameleon preserves the assigned graphic while updating GraphDominator."
+    procedure CreateNormalGraphic; // @addr 0x006BB834
+    procedure CreateDominatorGraphic; // @addr 0x006BC02C
+    function SelectChameleonVisualType: TDominatorKind; // @addr 0x006BB610
+    function HasPlayerChameleonCharges: Boolean; // @addr 0x006BB5E0 @note "Reads the player rather than Self; requires a player."
+    function IsPlayerChameleonEffectiveAgainstSelf: Boolean; // @addr 0x006BB6D8 @note "Requires a player; action-17 script handlers can override the default result."
 
     // Except OrderJumpHole, new orders respect AbsoluteScriptOrder.
-    procedure OrderNone(OverrideScriptOrder: Boolean); // @addr 0x006E2534
-    procedure OrderMove(Destination: TPointF; Absolute: Boolean); // @addr 0x006E2560
-    procedure OrderJump(Star: TStar; Absolute: Boolean); // @addr 0x006E27AC
-    procedure OrderJumpHole(Hole: THole; Absolute: Boolean); // @addr 0x006E2828 @note "Does not check AbsoluteScriptOrder."
-    procedure OrderLanding(Location: TObject; Absolute: Boolean); // @addr 0x006E28F4 @note "Location is a planet or dockable ship."
-    procedure OrderTakeoff; // @addr 0x006E2968
-    procedure OrderFollowShip(Ship: TShip; FollowMode: TFollowMode; Absolute: Boolean); // @addr 0x006E2E30
-    procedure OrderTeleport(Star: TStar; Destination: TPointF; TransitionData: Integer; Absolute: Boolean); // @addr 0x006E28A0
-    procedure ClearMovementPath; // @addr 0x006E9638
-    function HasLockedOrFollowOrder: Boolean; // @addr 0x006C9A44 @note "True for OrderAbsolute, AbsoluteScriptOrder, or a follow-ship order."
-    procedure CancelInvalidTravelOrder; // @addr 0x006CC054 @note "Checks only ships in star space; clears the player auto-follow target when cancelling."
-    procedure SynchronizeDockedLocation; // @addr 0x006CBEC8 @note "Copies the carrier's star and position, moving star-list membership when necessary. Does nothing without DockedTo."
-    procedure OrderRandomFreeFlightMove; // @addr 0x006CC900
-    function TryMirrorPartnerTravelOrders: Boolean; // @addr 0x006CC3E0 @note "Requires a ranger PartnerShip. True reports handled travel, not necessarily a changed or accepted order."
-    function CanEscapePursuer(Pursuer: TShip): Boolean; // @addr 0x006CC9A8 @note "AI estimate using range, hull and travel time. Pursuer weapon range is evaluated using Self's bonuses."
-    function FindNextStarTowardDestination(Destination: TStar; RequireFuelMargin: Boolean): TStar; // @addr 0x006CCC70 @note "Returns a borrowed intermediate star or nil. Uses raw full-fuel range and current distance caches; excludes sector 20. A direct reachable destination returns the current star."
-    function IsTargetStillPursuable(Target: TShip): Boolean; // @addr 0x006CC96C @note "False only when Target is jumping and its distance is at least twice Self.Speed; does not validate shared star or speed."
-    function HasLandablePlanetInStar(Star: TStar): Boolean; // @addr 0x006CCBFC
-    function FindFirstInhabitedPlanetInStar: TPlanet; // @addr 0x006CC298 @note "Requires a nonempty planet list; returns the last planet if all are uninhabited."
-    function FindNearestDockableStation(StandingMask: TShipStandings): TShip; // @addr 0x006CC1C8 @note "Types 6..13 whose CanDock(Self) succeeds. Zero mask permits every standing; does not independently filter hyperspace/docking."
-    function GetFullFuelBaseJumpRange: Integer; // @addr 0x006CCC4C @note "Minimum of raw tank Capacity and engine JumpRange; requires both items and ignores bonuses/condition."
-    function DistanceToNearestShipByTypeMask(ShipTypeMask: TShipTypeMask): Double; // @addr 0x006CCF14 @note "Excludes Self but includes docked/hyperspace entries; no match returns sqrt(1000000000)."
-    function EstimateOrderTravelTurns: Integer; // @addr 0x006CCFA8 @note "Uses rounded distance / (Speed + 1) + 1; unsupported orders return zero."
-    function EstimateTravelTurnsToObject(Target: TObject): Integer; // @addr 0x006CD114 @note "Accepts planet, ship or star; a star estimates travel to the current system boundary, excluding hyperspace transit. Other classes return zero."
-    function EstimateTravelTurnsToPlanet(Planet: TPlanet): Integer; // @addr 0x006CD294 @note "Returns -1 for zero speed, nil planet/star, or a different star."
-    procedure RefreshCurrentStanding; virtual; // @addr 0x006F29F8 @slot 0xC4
-    function CalculateJumpTravelDays(Origin, Destination: TStar): Integer; // @addr 0x006E2734 @note "Minimum two days; independent of equipment and fuel."
-    function GetJumpDeparturePoint(Destination: TStar): TPointF; // @addr 0x006E25C0
+    procedure OrderNone(OverrideScriptOrder: Boolean); // @addr 0x006D2D34
+    procedure OrderMove(Destination: TPointF; Absolute: Boolean); // @addr 0x006D2D60
+    procedure OrderJump(Star: TStar; Absolute: Boolean); // @addr 0x006D2FAC
+    procedure OrderJumpHole(Hole: THole; Absolute: Boolean); // @addr 0x006D3028 @note "Does not check AbsoluteScriptOrder."
+    procedure OrderLanding(Location: TObject; Absolute: Boolean); // @addr 0x006D30F4 @note "Location is a planet or dockable ship."
+    procedure OrderTakeoff; // @addr 0x006D3168
+    procedure OrderFollowShip(Ship: TShip; FollowMode: TFollowMode; Absolute: Boolean); // @addr 0x006D3630
+    procedure OrderTeleport(Star: TStar; Destination: TPointF; TransitionData: Integer; Absolute: Boolean); // @addr 0x006D30A0
+    procedure ClearMovementPath; // @addr 0x006D9E38
+    function HasLockedOrFollowOrder: Boolean; // @addr 0x006BA23C @note "True for OrderAbsolute, AbsoluteScriptOrder, or a follow-ship order."
+    procedure CancelInvalidTravelOrder; // @addr 0x006BC84C @note "Checks only ships in star space; clears the player auto-follow target when cancelling."
+    procedure SynchronizeDockedLocation; // @addr 0x006BC6C0 @note "Copies the carrier's star and position, moving star-list membership when necessary. Does nothing without DockedTo."
+    procedure OrderRandomFreeFlightMove; // @addr 0x006BD0F8
+    function TryMirrorPartnerTravelOrders: Boolean; // @addr 0x006BCBD8 @note "Requires a ranger PartnerShip. True reports handled travel, not necessarily a changed or accepted order."
+    function CanEscapePursuer(Pursuer: TShip): Boolean; // @addr 0x006BD1A0 @note "AI estimate using range, hull and travel time. Pursuer weapon range is evaluated using Self's bonuses."
+    function FindNextStarTowardDestination(Destination: TStar; RequireFuelMargin: Boolean): TStar; // @addr 0x006BD468 @note "Returns a borrowed intermediate star or nil. Uses raw full-fuel range and current distance caches; excludes sector 20. A direct reachable destination returns the current star."
+    function IsTargetStillPursuable(Target: TShip): Boolean; // @addr 0x006BD164 @note "False only when Target is jumping and its distance is at least twice Self.Speed; does not validate shared star or speed."
+    function HasLandablePlanetInStar(Star: TStar): Boolean; // @addr 0x006BD3F4
+    function FindFirstInhabitedPlanetInStar: TPlanet; // @addr 0x006BCA90 @note "Requires a nonempty planet list; returns the last planet if all are uninhabited."
+    function FindNearestDockableStation(StandingMask: TShipStandings): TShip; // @addr 0x006BC9C0 @note "Types 6..13 whose CanDock(Self) succeeds. Zero mask permits every standing; does not independently filter hyperspace/docking."
+    function GetFullFuelBaseJumpRange: Integer; // @addr 0x006BD444 @note "Minimum of raw tank Capacity and engine JumpRange; requires both items and ignores bonuses/condition."
+    function DistanceToNearestShipByTypeMask(ShipTypeMask: TShipTypeMask): Double; // @addr 0x006BD70C @note "Excludes Self but includes docked/hyperspace entries; no match returns sqrt(1000000000)."
+    function EstimateOrderTravelTurns: Integer; // @addr 0x006BD7A0 @note "Uses rounded distance / (Speed + 1) + 1; unsupported orders return zero."
+    function EstimateTravelTurnsToObject(Target: TObject): Integer; // @addr 0x006BD90C @note "Accepts planet, ship or star; a star estimates travel to the current system boundary, excluding hyperspace transit. Other classes return zero."
+    function EstimateTravelTurnsToPlanet(Planet: TPlanet): Integer; // @addr 0x006BDA8C @note "Returns -1 for zero speed, nil planet/star, or a different star."
+    procedure RefreshCurrentStanding; virtual; // @addr 0x006E31F8 @slot 0xC4
+    function CalculateJumpTravelDays(Origin: TStar; Destination: TStar): Integer; // @addr 0x006D2F34 @note "Minimum two days; independent of equipment and fuel."
+    function GetJumpDeparturePoint(Destination: TStar): TPointF; // @addr 0x006D2DC0
 
-    function LookupTalkText(const Path: WideString): WideString; // @addr 0x006EBB6C @note "Selects among at most ten contiguous variants using ship seed and turn; substitutes ship names and HomePlanet. Missing text returns an unavailable marker."
-    function LookupVisibleTalkText(const Path: WideString; OtherShip: TShip): WideString; // @addr 0x006C9AF8 @note "Returns empty unless the player shares CurrentStar. Substitutes OtherShip for <TalkShip>."
+    function LookupTalkText(const Path: WideString): WideString; // @addr 0x006DC36C @note "Selects among at most ten contiguous variants using ship seed and turn; substitutes ship names and HomePlanet. Missing text returns an unavailable marker."
+    function LookupVisibleTalkText(const Path: WideString; OtherShip: TShip): WideString; // @addr 0x006BA2F0 @note "Returns empty unless the player shares CurrentStar. Substitutes OtherShip for <TalkShip>."
 
-    function InNormalSpace: Boolean; // @addr 0x006CBF48
-    function IsOutsideStarSpace: Boolean; // @addr 0x006CBFB0 @note "True without a current star, while docked/in hyperspace, or with a saved player ruins docking target."
-    function IsOnPlanet: Boolean; // @addr 0x006CBFFC
-    function IsDockedToShip: Boolean; // @addr 0x006CC004
-    function IsDocked: Boolean; // @addr 0x006CC00C
-    function IsHullDestroyed: Boolean; // @addr 0x006C989C
-    function HasPositiveSpeed: Boolean; // @addr 0x006CC020
-    procedure UpdateSpeedTrackingMetrics; // @addr 0x006DB3F4
-    function HasHullDamageOrBrokenEquippedItems: Boolean; // @addr 0x006C9A68
-    procedure FireWeaponAtAsteroid(Weapon: TWeapon; Target: TObject; RecordFilm: Boolean); // @addr 0x006D2138 @note "Ignores non-asteroid targets. Respawning preserves the target object but invalidates its previous motion and mineral reserve."
-    procedure FireWeaponAtMissile(Weapon: TWeapon; Target: TObject; RecordFilm: Boolean); // @addr 0x006CFE04 @note "Ignores non-missile targets; can free the target and nearby missiles."
-    procedure FireWeaponAtShip(Weapon: TWeapon; Target: TShip; RecordFilm: Boolean); // @addr 0x006D08CC @note "Can affect additional ships through chained, area or penetrating fire."
-    procedure FireWeaponAtItem(Weapon: TWeapon; Target: TItem; RecordFilm: Boolean); // @addr 0x006D1B2C @note "Weapon may be nil. Script handlers can change the target; a destroyed item may explode and be freed."
-    function ApplyDamage(Source: TObject; Damage: Integer; HitRange: Single; out DamageColor: Cardinal; DamageFlags: TDamageFlagSet): Integer; // @addr 0x006CD5E0 @ida "int __userpurge $name@<eax>(TShip *Self@<eax>, TObject *Source@<edx>, int Damage@<ecx>, float HitRange@<^8>, unsigned int *DamageColor@<^4>, unsigned int DamageFlags@<^0>);" @note "Source may be nil, ship or missile. HitRange=-1 selects direct-hit rules; other values select area-hit rules. Returns adjusted damage, zero for rejection, or negative damage for an impulse-shield block; not actual hull loss. May run death handling without freeing Self."
-    function ApplyWeaponHit(Source: TShip; Weapon: TWeapon; HitRange: Single; out DamageColor: Cardinal; out DamageFlags: TDamageFlagSet; DamageScale: Single; FixedDamage: Integer): Integer; // @addr 0x006CF4B4 @note "Returns ApplyDamage's signed result. Positive FixedDamage bypasses the initial roll/armor stage unless weapon flag 0x800 is already set; later effects still apply."
-    function ApplyMissileHit(Missile: TObject; out DamageColor: Cardinal; out DamageFlags: TDamageFlagSet): Integer; // @addr 0x006CFB10 @note "Requires a TMissile; returns ApplyDamage's signed result."
-    function ApplyInterceptorDamage(out DamageColor: Cardinal): Integer; // @addr 0x006D2360 @note "Uses InterceptorSourceShip; absent source gives base damage 25. Returns ApplyDamage's signed result."
-    function GetInterceptorDamage: Integer; // @addr 0x006F1D94
-    function ApplyShockStatusDamage(out DamageColor: Cardinal): Integer; // @addr 0x006D2464 @note "Uses rounded shock strength and nonlethal flag 0x1000; returns ApplyDamage's signed result."
-    function ApplyExplosionDamage(SourceShip: TShip; ExplodingObject: TObject; ExtraDamage: Integer; Missile: TObject): Integer; // @addr 0x006D27F4 @note "ExplodingObject may be an item or ship; SourceShip and Missile may be nil. Returns script-adjusted damage, not actual hull loss; can trigger death handling without freeing Self."
-    function ApplyStarHeatDamage: Integer; // @addr 0x006D2C58 @note "Also refuels up to five units inside the damage radius. Returns script-adjusted damage; Dominator bosses survive with at least one hull point."
-    procedure NotifyCompanionDeath; // @addr 0x006CD2F0 @note "Ranger, pirate or Tranclucator death notification; does not itself check player partnership."
-    function ApplyAsteroidImpactDamage(Asteroid: TAsteroid; out DamageColor: Cardinal): Integer; // @addr 0x006D2498 @note "Returns script-adjusted damage, which may exceed actual hull loss. DamageColor uses the current packed pixel format and is zero for nonpositive damage."
-    function CanDock(Ship: TShip): Boolean; virtual; // @addr 0x006F3650 @slot 0xC8 @note "Base implementation always returns false."
-    procedure ClearPlanetQueue; // @addr 0x006CC0E4
-    procedure TruceWithShip(Ship: TShip); // @addr 0x006D45F4 @note "Cancels reciprocal attacks and pursuers, including wingmen/Tranclucators and missiles. Only the player's TruceShip is set reciprocally."
-    procedure SetJointAttackTarget(Ally, Target: TShip); // @addr 0x006D3EC8 @note "Assigns both ships' enemies and eligible weapons, then issues pursuit orders where possible."
-    function IsEnemyPursuingSelf: Boolean; // @addr 0x006D4060
-    function TryExtortShip(Target: TShip): Boolean; // @addr 0x006D4390 @note "Attempts a cargo or money demand through the target's dialogue handler; requires a player."
-    procedure RequestAlliesAttackShip(Target: TShip); // @addr 0x006D490C @note "May ask the player or nearby allied NPCs; requires a player."
-    procedure SetStoredRangerRelationLevel(Ranger: TShip; Level: TRelationLevel); // @addr 0x006D4144 @note "Requires a non-nil relation list; nonempty lists require a registered ranger. Stores representative values 5, 20, 45, 70 or 90."
-    function SelectNearestQueuedPlanet: TPlanet; // @addr 0x006CC100 @note "Requires a non-nil queue ordered with current-star planets first; otherwise falls back to the first entry. Empty queue returns nil."
-    function NavigateToQueuedPlanet(Absolute: Boolean): TPlanet; // @addr 0x006CC2E0 @note "Can build PlanetQueue and issue a landing or jump order. Result is borrowed and may be nil."
-    function NavigateToEscapePlanet(Absolute: Boolean): Boolean; // @addr 0x006CC344 @note "Uses the existing PlanetQueue; false means it is nil or empty. True does not guarantee that the order was accepted."
-    procedure SetMoney(Value: Integer); // @addr 0x006C7938 @note "Clamps to 0..100000000."
-    function CalculateWealth: Integer; // @addr 0x006C9C68 @note "Updates Wealth. Includes player storage and accrued deposit but does not subtract debt; capped at MaxInt."
-    function CalculateEquippedItemCostWithoutHull: Integer; // @addr 0x006D8438 @note "Includes equipped artefacts."
+    function InNormalSpace: Boolean; // @addr 0x006BC740
+    function IsOutsideStarSpace: Boolean; // @addr 0x006BC7A8 @note "True without a current star, while docked/in hyperspace, or with a saved player ruins docking target."
+    function IsOnPlanet: Boolean; // @addr 0x006BC7F4
+    function IsDockedToShip: Boolean; // @addr 0x006BC7FC
+    function IsDocked: Boolean; // @addr 0x006BC804
+    function IsHullDestroyed: Boolean; // @addr 0x006BA094
+    function HasPositiveSpeed: Boolean; // @addr 0x006BC818
+    procedure UpdateSpeedTrackingMetrics; // @addr 0x006CBBF0
+    function HasHullDamageOrBrokenEquippedItems: Boolean; // @addr 0x006BA260
+    procedure FireWeaponAtAsteroid(Weapon: TWeapon; Target: TObject; RecordFilm: Boolean); // @addr 0x006C2930 @note "Ignores non-asteroid targets. Respawning preserves the target object but invalidates its previous motion and mineral reserve."
+    procedure FireWeaponAtMissile(Weapon: TWeapon; Target: TObject; RecordFilm: Boolean); // @addr 0x006C05FC @note "Ignores non-missile targets; can free the target and nearby missiles."
+    procedure FireWeaponAtShip(Weapon: TWeapon; Target: TShip; RecordFilm: Boolean); // @addr 0x006C10C4 @note "Can affect additional ships through chained, area or penetrating fire."
+    procedure FireWeaponAtItem(Weapon: TWeapon; Target: TItem; RecordFilm: Boolean); // @addr 0x006C2324 @note "Weapon may be nil. Script handlers can change the target; a destroyed item may explode and be freed."
+    function ApplyDamage(Source: TObject; Damage: Integer; HitRange: Single; out DamageColor: Cardinal; DamageFlags: TDamageFlagSet): Integer; // @addr 0x006BDDD8 @ida "int __userpurge $name@<eax>(TShip *Self@<eax>, TObject *Source@<edx>, int Damage@<ecx>, float HitRange@<^8>, unsigned int *DamageColor@<^4>, unsigned int DamageFlags@<^0>);" @note "Source may be nil, ship or missile. HitRange=-1 selects direct-hit rules; other values select area-hit rules. Returns adjusted damage, zero for rejection, or negative damage for an impulse-shield block; not actual hull loss. May run death handling without freeing Self."
+    function ApplyWeaponHit(Source: TShip; Weapon: TWeapon; HitRange: Single; out DamageColor: Cardinal; out DamageFlags: TDamageFlagSet; DamageScale: Single; FixedDamage: Integer): Integer; // @addr 0x006BFCAC @note "Returns ApplyDamage's signed result. Positive FixedDamage bypasses the initial roll/armor stage unless weapon flag 0x800 is already set; later effects still apply."
+    function ApplyMissileHit(Missile: TObject; out DamageColor: Cardinal; out DamageFlags: TDamageFlagSet): Integer; // @addr 0x006C0308 @note "Requires a TMissile; returns ApplyDamage's signed result."
+    function ApplyInterceptorDamage(out DamageColor: Cardinal): Integer; // @addr 0x006C2B58 @note "Uses InterceptorSourceShip; absent source gives base damage 25. Returns ApplyDamage's signed result."
+    function GetInterceptorDamage: Integer; // @addr 0x006E2594
+    function ApplyShockStatusDamage(out DamageColor: Cardinal): Integer; // @addr 0x006C2C5C @note "Uses rounded shock strength and nonlethal flag 0x1000; returns ApplyDamage's signed result."
+    function ApplyExplosionDamage(SourceShip: TShip; ExplodingObject: TObject; ExtraDamage: Integer; Missile: TObject): Integer; // @addr 0x006C2FEC @note "ExplodingObject may be an item or ship; SourceShip and Missile may be nil. Returns script-adjusted damage, not actual hull loss; can trigger death handling without freeing Self."
+    function ApplyStarHeatDamage: Integer; // @addr 0x006C3450 @note "Also refuels up to five units inside the damage radius. Returns script-adjusted damage; Dominator bosses survive with at least one hull point."
+    procedure NotifyCompanionDeath; // @addr 0x006BDAE8 @note "Ranger, pirate or Tranclucator death notification; does not itself check player partnership."
+    function ApplyAsteroidImpactDamage(Asteroid: TAsteroid; out DamageColor: Cardinal): Integer; // @addr 0x006C2C90 @note "Returns script-adjusted damage, which may exceed actual hull loss. DamageColor uses the current packed pixel format and is zero for nonpositive damage."
+    function CanDock(Ship: TShip): Boolean; virtual; // @addr 0x006E3E50 @slot 0xC8 @note "Base implementation always returns false."
+    procedure ClearPlanetQueue; // @addr 0x006BC8DC
+    procedure TruceWithShip(Ship: TShip); // @addr 0x006C4DEC @note "Cancels reciprocal attacks and pursuers, including wingmen/Tranclucators and missiles. Only the player's TruceShip is set reciprocally."
+    procedure SetJointAttackTarget(Ally: TShip; Target: TShip); // @addr 0x006C46C0 @note "Assigns both ships' enemies and eligible weapons, then issues pursuit orders where possible."
+    function IsEnemyPursuingSelf: Boolean; // @addr 0x006C4858
+    function TryExtortShip(Target: TShip): Boolean; // @addr 0x006C4B88 @note "Attempts a cargo or money demand through the target's dialogue handler; requires a player."
+    procedure RequestAlliesAttackShip(Target: TShip); // @addr 0x006C5104 @note "May ask the player or nearby allied NPCs; requires a player."
+    procedure SetStoredRangerRelationLevel(Ranger: TShip; Level: TRelationLevel); // @addr 0x006C493C @note "Requires a non-nil relation list; nonempty lists require a registered ranger. Stores representative values 5, 20, 45, 70 or 90."
+    function SelectNearestQueuedPlanet: TPlanet; // @addr 0x006BC8F8 @note "Requires a non-nil queue ordered with current-star planets first; otherwise falls back to the first entry. Empty queue returns nil."
+    function NavigateToQueuedPlanet(Absolute: Boolean): TPlanet; // @addr 0x006BCAD8 @note "Can build PlanetQueue and issue a landing or jump order. Result is borrowed and may be nil."
+    function NavigateToEscapePlanet(Absolute: Boolean): Boolean; // @addr 0x006BCB3C @note "Uses the existing PlanetQueue; false means it is nil or empty. True does not guarantee that the order was accepted."
+    procedure SetMoney(Value: Integer); // @addr 0x006B8130 @note "Clamps to 0..100000000."
+    function CalculateWealth: Integer; // @addr 0x006BA460 @note "Updates Wealth. Includes player storage and accrued deposit but does not subtract debt; capped at MaxInt."
+    function CalculateEquippedItemCostWithoutHull: Integer; // @addr 0x006C8C30 @note "Includes equipped artefacts."
 
-    function GetHull: THull; // @addr 0x006D6550
-    function GetFuelTanks: TFuelTanks; // @addr 0x006D6558
-    function GetEngine: TEngine; // @addr 0x006D6560
-    function GetRadar: TRadar; // @addr 0x006D6568
-    function GetScanner: TScaner; // @addr 0x006D6570
-    function GetRepairRobot: TRepairRobot; // @addr 0x006D6578
-    function GetCargoHook: TCargoHook; // @addr 0x006D6580
-    function GetDefGenerator: TDefGenerator; // @addr 0x006D6588
-    function CanUseEquipmentTech(Item: TEquipment): Boolean; // @addr 0x006D6604
-    function CanRepairEquipmentTech(Item: TEquipment): Boolean; // @addr 0x006D66A8
-    function IsEquipmentUsable(Item: TEquipment): Boolean; // @addr 0x006D6768 @note "Does not require EquippedFlag."
-    procedure RebuildEquipmentCache; // @addr 0x006D7F5C @note "Can unequip items whose slots are unavailable."
-    procedure EquipItem(Item: TEquipment); // @addr 0x006D67A0 @note "Does not add Item to the inventory."
-    procedure UnequipSlot(ItemType: TItemType; WeaponIndex: Integer); // @addr 0x006D6828 @note "Direct types 42..49 require a populated slot; weapon types 50..68 require a valid one-based WeaponIndex. Compacts the weapon cache; does not remove/free inventory."
-    procedure UnequipItem(Item: TEquipment); // @addr 0x006D68B0 @note "Only affects cached installed equipment. Requires non-nil Item."
-    function CanRepairArtefactsAtLocation: Boolean; // @addr 0x006D6590 @note "Pirate/science bases, licensed station names and the main pirate planet; follows DockedTo recursively."
-    function CountEquippedWeapons: TWeaponCount; // @addr 0x006D3138
-    function CountMissileWeapons: TWeaponCount; // @addr 0x006D317C @note "Counts torpedo/missile/rocket shot types; does not check usability or ammunition."
-    function CountDirectFireWeapons: Byte; // @addr 0x006D31B8 @note "Complement of CountMissileWeapons over cached equipped weapons."
-    function CountWeaponsByDamageFlags(Flags: TDamageFlagSet): TWeaponCount; // @addr 0x006D3260 @note "Counts any intersection; does not check usability or ammunition."
-    procedure ClearUnequippedWeaponTargets; // @addr 0x006D31F4
-    procedure ClearWeaponTargets(Target: TObject); // @addr 0x006D3880 @note "Nil clears every cached weapon target; otherwise clears only matches."
-    function IsAttackingShip(Target: TShip): Boolean; // @addr 0x006D38D4 @note "Includes weapon targets, interceptor attribution and shock/acid source IDs; requires non-nil Target."
-    function CanSafelyDetonateItem(Item: TItem): Boolean; // @addr 0x006D4098 @note "Rejects bomb/explosive cargo near non-hostile normal-space ships, including Self. Does not test shot range."
-    function GetWeaponDamageSummary: WideString; // @addr 0x006D32A8
-    function GetManeuverabilitySummary: WideString; // @addr 0x006D358C
-    function GetRepairPointsSummary: WideString; // @addr 0x006D3624
-    function HasScannerArtefact(UnusedTarget: TShip): Boolean; // @addr 0x006D36A0 @note "Callers pass the target ship in EDX. This routine ignores it and only checks Self's active scanner artefact count."
-    function GetWeaponActionRange(Weapon: TWeapon): Integer; // @addr 0x006D36B4 @note "Same result as GetWeaponRange in this binary."
-    function HasNoUsableWeapons: Boolean; // @addr 0x006F1E5C
-    function GetWeaponRange(Weapon: TEquipment): Integer; // @addr 0x006D9F3C
-    function GetWeaponSlotRange(SlotIndex: Integer): Integer; // @addr 0x006D36BC @note "Weapon slots are numbered 1..5."
-    function GetMaxWeaponRange: Integer; // @addr 0x006D3830
-    function ChanceToWin(Target: TShip): Double; // @addr 0x006D3938 @note "Returns a combat strength ratio, not a probability."
-    function GetWinChancePercent(Target: TShip): TPercent; // @addr 0x006D3E4C
-    function GetWeaponMinDamage(Weapon: TWeapon): Integer; // @addr 0x006D36CC
-    function GetWeaponMaxDamage(Weapon: TWeapon): Integer; // @addr 0x006D36F4
-    function GetAttackMultiplier: Integer; // @addr 0x006D78C8
-    procedure ReloadWeaponAmmo; // @addr 0x006DF580
+    function GetHull: THull; // @addr 0x006C6D48
+    function GetFuelTanks: TFuelTanks; // @addr 0x006C6D50
+    function GetEngine: TEngine; // @addr 0x006C6D58
+    function GetRadar: TRadar; // @addr 0x006C6D60
+    function GetScanner: TScaner; // @addr 0x006C6D68
+    function GetRepairRobot: TRepairRobot; // @addr 0x006C6D70
+    function GetCargoHook: TCargoHook; // @addr 0x006C6D78
+    function GetDefGenerator: TDefGenerator; // @addr 0x006C6D80
+    function CanUseEquipmentTech(Item: TEquipment): Boolean; // @addr 0x006C6DFC
+    function CanRepairEquipmentTech(Item: TEquipment): Boolean; // @addr 0x006C6EA0
+    function IsEquipmentUsable(Item: TEquipment): Boolean; // @addr 0x006C6F60 @note "Does not require EquippedFlag."
+    procedure RebuildEquipmentCache; // @addr 0x006C8754 @note "Can unequip items whose slots are unavailable."
+    procedure EquipItem(Item: TEquipment); // @addr 0x006C6F98 @note "Does not add Item to the inventory."
+    procedure UnequipSlot(ItemType: TItemType; WeaponIndex: Integer); // @addr 0x006C7020 @note "Direct types 42..49 require a populated slot; weapon types 50..68 require a valid one-based WeaponIndex. Compacts the weapon cache; does not remove/free inventory."
+    procedure UnequipItem(Item: TEquipment); // @addr 0x006C70A8 @note "Only affects cached installed equipment. Requires non-nil Item."
+    function CanRepairArtefactsAtLocation: Boolean; // @addr 0x006C6D88 @note "Pirate/science bases, licensed station names and the main pirate planet; follows DockedTo recursively."
+    function CountEquippedWeapons: TWeaponCount; // @addr 0x006C3930
+    function CountMissileWeapons: TWeaponCount; // @addr 0x006C3974 @note "Counts torpedo/missile/rocket shot types; does not check usability or ammunition."
+    function CountDirectFireWeapons: Byte; // @addr 0x006C39B0 @note "Complement of CountMissileWeapons over cached equipped weapons."
+    function CountWeaponsByDamageFlags(Flags: TDamageFlagSet): TWeaponCount; // @addr 0x006C3A58 @note "Counts any intersection; does not check usability or ammunition."
+    procedure ClearUnequippedWeaponTargets; // @addr 0x006C39EC
+    procedure ClearWeaponTargets(Target: TObject); // @addr 0x006C4078 @note "Nil clears every cached weapon target; otherwise clears only matches."
+    function IsAttackingShip(Target: TShip): Boolean; // @addr 0x006C40CC @note "Includes weapon targets, interceptor attribution and shock/acid source IDs; requires non-nil Target."
+    function CanSafelyDetonateItem(Item: TItem): Boolean; // @addr 0x006C4890 @note "Rejects bomb/explosive cargo near non-hostile normal-space ships, including Self. Does not test shot range."
+    function GetWeaponDamageSummary: WideString; // @addr 0x006C3AA0
+    function GetManeuverabilitySummary: WideString; // @addr 0x006C3D84
+    function GetRepairPointsSummary: WideString; // @addr 0x006C3E1C
+    function HasScannerArtefact(UnusedTarget: TShip): Boolean; // @addr 0x006C3E98 @note "Callers pass the target ship in EDX. This routine ignores it and only checks Self's active scanner artefact count."
+    function GetWeaponActionRange(Weapon: TWeapon): Integer; // @addr 0x006C3EAC @note "Same result as GetWeaponRange in this binary."
+    function HasNoUsableWeapons: Boolean; // @addr 0x006E265C
+    function GetWeaponRange(Weapon: TEquipment): Integer; // @addr 0x006CA738
+    function GetWeaponSlotRange(SlotIndex: Integer): Integer; // @addr 0x006C3EB4 @note "Weapon slots are numbered 1..5."
+    function GetMaxWeaponRange: Integer; // @addr 0x006C4028
+    function ChanceToWin(Target: TShip): Double; // @addr 0x006C4130 @note "Returns a combat strength ratio, not a probability."
+    function GetWinChancePercent(Target: TShip): TPercent; // @addr 0x006C4644
+    function GetWeaponMinDamage(Weapon: TWeapon): Integer; // @addr 0x006C3EC4
+    function GetWeaponMaxDamage(Weapon: TWeapon): Integer; // @addr 0x006C3EEC
+    function GetAttackMultiplier: Integer; // @addr 0x006C80C0
+    procedure ReloadWeaponAmmo; // @addr 0x006CFD7C
 
-    function CreateAndEquipHull(Capacity: Word; Level: Byte; Owner: TOwnerId; Series: Integer; PirateBuilt: Boolean): THull; // @addr 0x006E13D4
-    function CreateAndEquipFuelTanks(Weight: Integer; Level: Byte; Owner: TOwnerId): TFuelTanks; // @addr 0x006E149C
-    function CreateAndEquipEngine(Weight: Integer; Level: Byte; Owner: TOwnerId): TEngine; // @addr 0x006E14EC
-    function CreateAndEquipRadar(Weight: Integer; Level: Byte; Owner: TOwnerId): TRadar; // @addr 0x006E153C
-    function CreateAndEquipScanner(Weight: Integer; Level: Byte; Owner: TOwnerId): TScaner; // @addr 0x006E158C
-    function CreateAndEquipRepairRobot(Weight: Integer; Level: Byte; Owner: TOwnerId): TRepairRobot; // @addr 0x006E15DC
-    function CreateAndEquipCargoHook(Weight: Integer; Level: Byte; Owner: TOwnerId): TCargoHook; // @addr 0x006E162C
-    function CreateAndEquipDefGenerator(Weight: Integer; Level: Byte; Owner: TOwnerId): TDefGenerator; // @addr 0x006E167C
-    function CreateAndEquipWeapon(ItemType: TItemType; Weight: Integer; Level: Byte; Owner: TOwnerId): TWeapon; // @addr 0x006E16CC
+    function CreateAndEquipHull(Capacity: Word; Level: Byte; Owner: TOwnerId; Series: Integer; PirateBuilt: Boolean): THull; // @addr 0x006D1BD4
+    function CreateAndEquipFuelTanks(Weight: Integer; Level: Byte; Owner: TOwnerId): TFuelTanks; // @addr 0x006D1C9C
+    function CreateAndEquipEngine(Weight: Integer; Level: Byte; Owner: TOwnerId): TEngine; // @addr 0x006D1CEC
+    function CreateAndEquipRadar(Weight: Integer; Level: Byte; Owner: TOwnerId): TRadar; // @addr 0x006D1D3C
+    function CreateAndEquipScanner(Weight: Integer; Level: Byte; Owner: TOwnerId): TScaner; // @addr 0x006D1D8C
+    function CreateAndEquipRepairRobot(Weight: Integer; Level: Byte; Owner: TOwnerId): TRepairRobot; // @addr 0x006D1DDC
+    function CreateAndEquipCargoHook(Weight: Integer; Level: Byte; Owner: TOwnerId): TCargoHook; // @addr 0x006D1E2C
+    function CreateAndEquipDefGenerator(Weight: Integer; Level: Byte; Owner: TOwnerId): TDefGenerator; // @addr 0x006D1E7C
+    function CreateAndEquipWeapon(ItemType: TItemType; Weight: Integer; Level: Byte; Owner: TOwnerId): TWeapon; // @addr 0x006D1ECC
 
-    function GetEquipmentStatBonus(BonusKind: TEquipmentBonusKind; Item: TEquipment): Integer; // @addr 0x006D7158
-    function GetTotalStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x006D718C
-    function GetOwnStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x006F1EC8
+    function GetEquipmentStatBonus(BonusKind: TEquipmentBonusKind; Item: TEquipment): Integer; // @addr 0x006C7950
+    function GetTotalStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x006C7984
+    function GetOwnStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x006E26C8
 
-    function CalculateHullArmor(Hull: THull): Integer; // @addr 0x006DA070
-    function CalculateEngineSpeed(Engine: TEngine; ApplyBrokenPenalty: Boolean): Integer; // @addr 0x006DA10C
-    function CalculateEngineJumpRange(Engine: TEngine): Integer; // @addr 0x006DA224
-    function CalculateRadarRange(Radar: TRadar): Integer; // @addr 0x006DA330
-    function CalculateScannerPower(Scanner: TScaner): Integer; // @addr 0x006DA3A8
-    function CalculateRepairPoints(RepairRobot: TRepairRobot): Integer; // @addr 0x006DA424
-    function CalculateCargoHookPower(CargoHook: TCargoHook): Integer; // @addr 0x006DA4A0
-    procedure AutoEquipInventory; // @addr 0x006DD014
-    function DropCarriedItemAsMovingLoot(Item: TItem): Boolean; // @addr 0x006DE054 @note "Requires membership in Inventory; honors ship/item NoDrop and rejects the hull. True means accepted, even if a script consumes the drop."
-    function DropCarriedArtefactAsMovingLoot(Item: TArtefact): Boolean; // @addr 0x006DE0B4 @note "Requires membership in Artefacts; honors ship/item NoDrop."
-    procedure DropGuaranteedDeathDropItems; // @addr 0x006DE134
-    function CanDropTreasureMap: Boolean; // @addr 0x006DE18C @note "Deterministic eligibility roll for an ordinary pirate without a script binding or player partnership."
-    function SelectTreasureMapPlanet: TPlanet; // @addr 0x006DE1F0 @note "Searches reachable uninhabited planets with accessible artefact/module loot; excludes maps already carried or stored by the player."
-    function TryDropTreasureMap: Boolean; // @addr 0x006DE430
-    function DropItemIntoStar(Item: TItem): Boolean; // @addr 0x006DE49C @note "Player drops are placed immediately and may be consumed by scripts or stellar heat. Native artefact branch mistakenly deletes Inventory at the Artefacts index."
-    procedure DropAllArtefactsOnDestruction; // @addr 0x006DE7B8
-    procedure DropGoodsIntoSpace(Good: Byte; Count: Integer); // @addr 0x006DE7EC @note "Caller supplies a valid good and quantity; does not itself honor ship NoDrop."
-    function JettisonCargoGoodsTowardTargetValue(TargetValue: Integer): Boolean; // @addr 0x006DE85C
-    procedure DropAllCargoGoods; // @addr 0x006DE9B4
-    procedure QueueMovingItemDrop(Item: TItem; DeployTranclucator: Byte); // @addr 0x006DE9DC @note "Caller detaches Item first. Script action 33 can suppress transfer or free Item; otherwise the moving-drop descriptor takes ownership."
-    function SelectLeastValuableInventoryItem: TItem; // @addr 0x006DEC48 @note "Considers protection, essential equipment and value per mass; can return the hull when no alternative qualifies."
-    function SelectLeastValuableArtefact: TArtefact; // @addr 0x006DEDA0 @note "Native scan starts at index one; an artefact list with one element yields nil."
-    function SelectCheapestCargoGood: Byte; // @addr 0x006DEE44 @note "Returns 255 if no cargo qualifies."
-    procedure LiquidateInventoryItem(Item: TItem); // @addr 0x006DF2D0 @note "Normally credits resale value and frees Item; eligible NPC node stacks instead feed DepositCarriedNodes and automatic training."
-    procedure LiquidateArtefact(Item: TArtefact); // @addr 0x006DF3C0 @note "Removes and frees Item after crediting resale value."
-    procedure ApplyCombatItemDegradation(BaseDurabilityDamage: Double); // @addr 0x006DF5C0
-    procedure ApplyArtefactUseDegradation(BaseDurabilityDamage: Double); // @addr 0x006DF824
-    procedure ApplyAfterburnerItemDegradation; // @addr 0x006DF8C8
-    function ApplyItemDegradation(Item: TEquipment; Kind: TItemWearKind; DurabilityDamage: Double): Boolean; // @addr 0x006DF93C @note "True only when the item becomes newly broken. Nil is accepted; script actions 36..39 can modify the damage."
-    function CanGenerateMicroModuleForLoadout: Boolean; // @addr 0x006DFDCC
-    function CanGenerateSpecialHullModule: Boolean; // @addr 0x006DFEE0 @note "True for the player or when the current hull already has a special module."
-    procedure ImproveRandomEquipment(ResolveOverload: Boolean); // @addr 0x006DFF04
-    procedure GenerateAndApplyMicroModule(Item: TEquipment; ResolveOverload: Boolean); // @addr 0x006E028C @note "Selects up to three qualifying candidates within 51 attempts, applies the best positive gain, then auto-equips. Nil Item is accepted."
-    procedure GenerateExtraWeapon; // @addr 0x006E03D8 @note "Adds a generated weapon, may improve/module it, then auto-equips and optimizes inventory."
-    function NeedsMicroModule(ModuleIndexPlusOne: Integer): Boolean; // @addr 0x006E05B0 @note "Requires an installable target and no carried module of the same index."
-    function GetSatelliteLimit: Integer; // @addr 0x006E0698
-    function IsEssentialInventoryItem(Item: TItem): Boolean; // @addr 0x006E06C4 @note "Includes protected/script-named items and indispensable installed equipment; nil is false."
-    function IsOptionalUtilityEquipment(Item: TItem): Boolean; // @addr 0x006E0744 @note "Radar/scanner, or cargo hook on a ship other than a ranger or pirate. Nil is false."
+    function CalculateHullArmor(Hull: THull): Integer; // @addr 0x006CA86C
+    function CalculateEngineSpeed(Engine: TEngine; ApplyBrokenPenalty: Boolean): Integer; // @addr 0x006CA908
+    function CalculateEngineJumpRange(Engine: TEngine): Integer; // @addr 0x006CAA20
+    function CalculateRadarRange(Radar: TRadar): Integer; // @addr 0x006CAB2C
+    function CalculateScannerPower(Scanner: TScaner): Integer; // @addr 0x006CABA4
+    function CalculateRepairPoints(RepairRobot: TRepairRobot): Integer; // @addr 0x006CAC20
+    function CalculateCargoHookPower(CargoHook: TCargoHook): Integer; // @addr 0x006CAC9C
+    procedure AutoEquipInventory; // @addr 0x006CD810
+    function DropCarriedItemAsMovingLoot(Item: TItem): Boolean; // @addr 0x006CE850 @note "Requires membership in Inventory; honors ship/item NoDrop and rejects the hull. True means accepted, even if a script consumes the drop."
+    function DropCarriedArtefactAsMovingLoot(Item: TArtefact): Boolean; // @addr 0x006CE8B0 @note "Requires membership in Artefacts; honors ship/item NoDrop."
+    procedure DropGuaranteedDeathDropItems; // @addr 0x006CE930
+    function CanDropTreasureMap: Boolean; // @addr 0x006CE988 @note "Deterministic eligibility roll for an ordinary pirate without a script binding or player partnership."
+    function SelectTreasureMapPlanet: TPlanet; // @addr 0x006CE9EC @note "Searches reachable uninhabited planets with accessible artefact/module loot; excludes maps already carried or stored by the player."
+    function TryDropTreasureMap: Boolean; // @addr 0x006CEC2C
+    function DropItemIntoStar(Item: TItem): Boolean; // @addr 0x006CEC98 @note "Player drops are placed immediately and may be consumed by scripts or stellar heat. Native artefact branch mistakenly deletes Inventory at the Artefacts index."
+    procedure DropAllArtefactsOnDestruction; // @addr 0x006CEFB4
+    procedure DropGoodsIntoSpace(Good: Byte; Count: Integer); // @addr 0x006CEFE8 @note "Caller supplies a valid good and quantity; does not itself honor ship NoDrop."
+    function JettisonCargoGoodsTowardTargetValue(TargetValue: Integer): Boolean; // @addr 0x006CF058
+    procedure DropAllCargoGoods; // @addr 0x006CF1B0
+    procedure QueueMovingItemDrop(Item: TItem; DeployTranclucator: Byte); // @addr 0x006CF1D8 @note "Caller detaches Item first. Script action 33 can suppress transfer or free Item; otherwise the moving-drop descriptor takes ownership."
+    function SelectLeastValuableInventoryItem: TItem; // @addr 0x006CF444 @note "Considers protection, essential equipment and value per mass; can return the hull when no alternative qualifies."
+    function SelectLeastValuableArtefact: TArtefact; // @addr 0x006CF59C @note "Native scan starts at index one; an artefact list with one element yields nil."
+    function SelectCheapestCargoGood: Byte; // @addr 0x006CF640 @note "Returns 255 if no cargo qualifies."
+    procedure LiquidateInventoryItem(Item: TItem); // @addr 0x006CFACC @note "Normally credits resale value and frees Item; eligible NPC node stacks instead feed DepositCarriedNodes and automatic training."
+    procedure LiquidateArtefact(Item: TArtefact); // @addr 0x006CFBBC @note "Removes and frees Item after crediting resale value."
+    procedure ApplyCombatItemDegradation(BaseDurabilityDamage: Double); // @addr 0x006CFDBC
+    procedure ApplyArtefactUseDegradation(BaseDurabilityDamage: Double); // @addr 0x006D0020
+    procedure ApplyAfterburnerItemDegradation; // @addr 0x006D00C4
+    function ApplyItemDegradation(Item: TEquipment; Kind: TItemWearKind; DurabilityDamage: Double): Boolean; // @addr 0x006D0138 @note "True only when the item becomes newly broken. Nil is accepted; script actions 36..39 can modify the damage."
+    function CanGenerateMicroModuleForLoadout: Boolean; // @addr 0x006D05CC
+    function CanGenerateSpecialHullModule: Boolean; // @addr 0x006D06E0 @note "True for the player or when the current hull already has a special module."
+    procedure ImproveRandomEquipment(ResolveOverload: Boolean); // @addr 0x006D0704
+    procedure GenerateAndApplyMicroModule(Item: TEquipment; ResolveOverload: Boolean); // @addr 0x006D0A8C @note "Selects up to three qualifying candidates within 51 attempts, applies the best positive gain, then auto-equips. Nil Item is accepted."
+    procedure GenerateExtraWeapon; // @addr 0x006D0BD8 @note "Adds a generated weapon, may improve/module it, then auto-equips and optimizes inventory."
+    function NeedsMicroModule(ModuleIndexPlusOne: Integer): Boolean; // @addr 0x006D0DB0 @note "Requires an installable target and no carried module of the same index."
+    function GetSatelliteLimit: Integer; // @addr 0x006D0E98
+    function IsEssentialInventoryItem(Item: TItem): Boolean; // @addr 0x006D0EC4 @note "Includes protected/script-named items and indispensable installed equipment; nil is false."
+    function IsOptionalUtilityEquipment(Item: TItem): Boolean; // @addr 0x006D0F44 @note "Radar/scanner, or cargo hook on a ship other than a ranger or pirate. Nil is false."
 
-    procedure OptimizeInventory; // @addr 0x006DEF7C @note "Can sell equipment, artefacts and excess cargo; outside a market, excess goods are refunded at their cost basis."
-    function RepairHullAtLocation: Boolean; // @addr 0x006DF418 @note "Returns whether AI should remain docked; false does not guarantee full repair. Does not charge Money."
-    function NeedsEssentialEquipment: Boolean; // @addr 0x006E0778
-    procedure RestoreEssentialEquipment; // @addr 0x006E07BC @note "Can subsidize equipment purchases; does not guarantee success."
-    procedure BuyEquipmentAtLocation(ForceGeneratedOffers: Boolean); // @addr 0x006E09A4
-    function CalculateDefGeneratorFactor(DefGenerator: TDefGenerator): Single; // @addr 0x006DA518
-    function GetRadarRange: Integer; // @addr 0x006D7288
-    function GetScannerPower: Integer; // @addr 0x006D72FC
-    function CanResolveObjectWithScanner(Target: TObject): Boolean; // @addr 0x006D7348 @note "Ignores radar range and Dominator scanner series; non-ship targets require only a usable scanner."
-    function GetCargoHookRange: Integer; // @addr 0x006D77E4
-    function GetCargoHookMinPullSpeed: Single; // @addr 0x006D7614
-    function GetCargoHookMaxPullSpeed: Single; // @addr 0x006D76FC
-    function GetDefenseDamageFactor: Double; // @addr 0x006D786C @note "1 means no damage reduction."
-    procedure ApplyRepairDroidHealing; // @addr 0x006D73F8
-    function GetHullIntegrityPercent: TPercent; // @addr 0x006D6B64 @note "Not clamped to 0..100."
-    function GetArmor: Integer; // @addr 0x006D6B9C
-    function GetJumpRange: Integer; // @addr 0x006D6E6C @note "Ignores fuel; broken engines retain 60% range."
-    function GetFuelLimitedJumpRange: Integer; // @addr 0x006D6E00
-    function GetCarriedItemWeight: Integer; // @addr 0x006D80B4 @note "Excludes the hull."
-    function CalculateMass: Integer; // @addr 0x006D6920 @note "Uses cached CargoFreeSpace; includes cargo, artefact and status modifiers."
-    function CalculateEquippedMass(ItemForModule: TEquipment): Integer; // @addr 0x006D6A34 @note "Excludes cargo and unequipped items. Uses the current hull, adding ItemForModule's micromodule mass bonus when supplied."
-    function GetCargoFreeSpace: Integer; // @addr 0x006D8090 @note "Can be negative."
-    function GetCarriedNodeCount: Integer; // @addr 0x006C9A08
-    function HasCargoGoods: Boolean; // @addr 0x006C99CC
-    function CountCargoGoodsTypes: Byte; // @addr 0x006C99EC @note "Counts positive cargo quantities."
-    function FindCarriedItemById(Id: Cardinal): TItem; // @addr 0x006CBA34 @note "Includes artefacts, guaranteed drops, stored Tranclucator inventories and station shop stock; result is borrowed."
-    function CanRefuel: Boolean; // @addr 0x006C9AC4
-    function GetFullRefuelCost: Integer; // @addr 0x006D6C04 @note "Zero without tanks. Uses current planet owner, or owner six off-planet; overfilled tanks can produce a negative cost."
-    function GetJumpDestinationDistance: Integer; // @addr 0x006D6BCC @note "Truncated map distance for a jump order; zero otherwise."
-    function GetAfterburnerWear: Integer; // @addr 0x006D6D30 @note "Uses engine owner and current turn; no engine gives one before artefact modifiers."
-    function HasLooseNonScriptItemsOrGoods: Boolean; // @addr 0x006D8658
-    function GetAverageCargoCost(Good: TGoodsIndex): Double; // @addr 0x006D5548 @note "Returns 0 for an empty cargo entry."
-    function GetLocationGoodsEntry(Good: Byte): PGoodsTradePriceEntry; // @addr 0x006D4E10 @note "Result is borrowed; raises when no market is available."
-    function ShopGoodsPurchasePrice(Good: Byte; Location: TObject): Integer; // @addr 0x006D5094 @note "Location is a planet or station; nil selects the current trade context."
-    function ShopGoodsSellPrice(Good: Byte; Location: TObject): Integer; // @addr 0x006D52AC @note "Includes the Trading skill bonus. Location=nil selects the current trade context."
-    procedure ConsumeCargoGoods(Good: Byte; Count: Integer); // @addr 0x006D557C @note "Count is not clamped; remaining cost basis uses the previous average price."
-    procedure BuyGoodsFromLocation(Good: Byte; Count: Integer); // @addr 0x006D5BFC @note "Checks stock and cash, but not free cargo space or negative Count."
-    procedure SellGoodsToLocation(Good: Byte; Count: Integer); // @addr 0x006D5638 @note "Rejects Count above carried stock; does not reject a negative Count. Player trade losses offset later profit before trade experience is awarded."
-    function IsCargoGoodIllegalOnCurrentPlanet(Good: Byte): Boolean; // @addr 0x006D55C8
+    procedure OptimizeInventory; // @addr 0x006CF778 @note "Can sell equipment, artefacts and excess cargo; outside a market, excess goods are refunded at their cost basis."
+    function RepairHullAtLocation: Boolean; // @addr 0x006CFC14 @note "Returns whether AI should remain docked; false does not guarantee full repair. Does not charge Money."
+    function NeedsEssentialEquipment: Boolean; // @addr 0x006D0F78
+    procedure RestoreEssentialEquipment; // @addr 0x006D0FBC @note "Can subsidize equipment purchases; does not guarantee success."
+    procedure BuyEquipmentAtLocation(ForceGeneratedOffers: Boolean); // @addr 0x006D11A4
+    function CalculateDefGeneratorFactor(DefGenerator: TDefGenerator): Single; // @addr 0x006CAD14
+    function GetRadarRange: Integer; // @addr 0x006C7A80
+    function GetScannerPower: Integer; // @addr 0x006C7AF4
+    function CanResolveObjectWithScanner(Target: TObject): Boolean; // @addr 0x006C7B40 @note "Ignores radar range and Dominator scanner series; non-ship targets require only a usable scanner."
+    function GetCargoHookRange: Integer; // @addr 0x006C7FDC
+    function GetCargoHookMinPullSpeed: Single; // @addr 0x006C7E0C
+    function GetCargoHookMaxPullSpeed: Single; // @addr 0x006C7EF4
+    function GetDefenseDamageFactor: Double; // @addr 0x006C8064 @note "1 means no damage reduction."
+    procedure ApplyRepairDroidHealing; // @addr 0x006C7BF0
+    function GetHullIntegrityPercent: TPercent; // @addr 0x006C735C @note "Not clamped to 0..100."
+    function GetArmor: Integer; // @addr 0x006C7394
+    function GetJumpRange: Integer; // @addr 0x006C7664 @note "Ignores fuel; broken engines retain 60% range."
+    function GetFuelLimitedJumpRange: Integer; // @addr 0x006C75F8
+    function GetCarriedItemWeight: Integer; // @addr 0x006C88AC @note "Excludes the hull."
+    function CalculateMass: Integer; // @addr 0x006C7118 @note "Uses cached CargoFreeSpace; includes cargo, artefact and status modifiers."
+    function CalculateEquippedMass(ItemForModule: TEquipment): Integer; // @addr 0x006C722C @note "Excludes cargo and unequipped items. Uses the current hull, adding ItemForModule's micromodule mass bonus when supplied."
+    function GetCargoFreeSpace: Integer; // @addr 0x006C8888 @note "Can be negative."
+    function GetCarriedNodeCount: Integer; // @addr 0x006BA200
+    function HasCargoGoods: Boolean; // @addr 0x006BA1C4
+    function CountCargoGoodsTypes: Byte; // @addr 0x006BA1E4 @note "Counts positive cargo quantities."
+    function FindCarriedItemById(Id: Cardinal): TItem; // @addr 0x006BC22C @note "Includes artefacts, guaranteed drops, stored Tranclucator inventories and station shop stock; result is borrowed."
+    function CanRefuel: Boolean; // @addr 0x006BA2BC
+    function GetFullRefuelCost: Integer; // @addr 0x006C73FC @note "Zero without tanks. Uses current planet owner, or owner six off-planet; overfilled tanks can produce a negative cost."
+    function GetJumpDestinationDistance: Integer; // @addr 0x006C73C4 @note "Truncated map distance for a jump order; zero otherwise."
+    function GetAfterburnerWear: Integer; // @addr 0x006C7528 @note "Uses engine owner and current turn; no engine gives one before artefact modifiers."
+    function HasLooseNonScriptItemsOrGoods: Boolean; // @addr 0x006C8E50
+    function GetAverageCargoCost(Good: TGoodsIndex): Double; // @addr 0x006C5D40 @note "Returns 0 for an empty cargo entry."
+    function GetLocationGoodsEntry(Good: Byte): PGoodsTradePriceEntry; // @addr 0x006C5608 @note "Result is borrowed; raises when no market is available."
+    function ShopGoodsPurchasePrice(Good: Byte; Location: TObject): Integer; // @addr 0x006C588C @note "Location is a planet or station; nil selects the current trade context."
+    function ShopGoodsSellPrice(Good: Byte; Location: TObject): Integer; // @addr 0x006C5AA4 @note "Includes the Trading skill bonus. Location=nil selects the current trade context."
+    procedure ConsumeCargoGoods(Good: Byte; Count: Integer); // @addr 0x006C5D74 @note "Count is not clamped; remaining cost basis uses the previous average price."
+    procedure BuyGoodsFromLocation(Good: Byte; Count: Integer); // @addr 0x006C63F4 @note "Checks stock and cash, but not free cargo space or negative Count."
+    procedure SellGoodsToLocation(Good: Byte; Count: Integer); // @addr 0x006C5E30 @note "Rejects Count above carried stock; does not reject a negative Count. Player trade losses offset later profit before trade experience is awarded."
+    function IsCargoGoodIllegalOnCurrentPlanet(Good: Byte): Boolean; // @addr 0x006C5DC0
 
-    function GetSlotCount(SlotKind: TShipSlotKind): Integer; // @addr 0x006E9644
-    function GetSlotCountForItemType(ItemType: TItemType): Integer; // @addr 0x006E9964
+    function GetSlotCount(SlotKind: TShipSlotKind): Integer; // @addr 0x006D9E44
+    function GetSlotCountForItemType(ItemType: TItemType): Integer; // @addr 0x006DA164
     // Slot indices are zero-based.
-    function FindEquippedItemInSlot(ItemType: TItemType; SlotIndex: Integer): TEquipment; // @addr 0x006E9BD4
-    function CountUnequippedItemsInSlot(SlotIndex: Integer): Integer; // @addr 0x006E9CDC
-    function FindFreeUnequippedSlot: Integer; // @addr 0x006E9D28
-    function HasScriptControl: Boolean; // @addr 0x006F1E24
-    function HasScriptBindings: Boolean; // @addr 0x006CA1E4 @note "For the player, checks the script-binding list; for NPC ships, checks ScriptShip."
-    function HasIndependentScriptFaction: Boolean; // @addr 0x006F2A44 @note "Requires a nonempty faction not beginning with SubFaction. The native substring result is used as Boolean, so absence also returns true."
-    function HasNamedScriptFaction: Boolean; // @addr 0x006F2A98 @note "Requires a nonempty faction other than the exact SubFactionFixedStanding marker."
-    function GetScriptStandingOverrideMode: TStandingOverride; // @addr 0x006F2B00 @note "0 normal, 1 independent faction, 2 fixed standing. The SubFaction substring test accepts absence as mode one."
+    function FindEquippedItemInSlot(ItemType: TItemType; SlotIndex: Integer): TEquipment; // @addr 0x006DA3D4
+    function CountUnequippedItemsInSlot(SlotIndex: Integer): Integer; // @addr 0x006DA4DC
+    function FindFreeUnequippedSlot: Integer; // @addr 0x006DA528
+    function HasScriptControl: Boolean; // @addr 0x006E2624
+    function HasScriptBindings: Boolean; // @addr 0x006BA9DC @note "For the player, checks the script-binding list; for NPC ships, checks ScriptShip."
+    function HasIndependentScriptFaction: Boolean; // @addr 0x006E3244 @note "Requires a nonempty faction not beginning with SubFaction. The native substring result is used as Boolean, so absence also returns true."
+    function HasNamedScriptFaction: Boolean; // @addr 0x006E3298 @note "Requires a nonempty faction other than the exact SubFactionFixedStanding marker."
+    function GetScriptStandingOverrideMode: TStandingOverride; // @addr 0x006E3300 @note "0 normal, 1 independent faction, 2 fixed standing. The SubFaction substring test accepts absence as mode one."
 
-    function CountActiveArtefacts(ArtefactType: TItemType): Integer; // @addr 0x006EAB98 @note "Uses custom SharedEffect types and excludes broken items. Activation exceptions can count some unequipped artefacts."
-    function HasEquippedArtefactOfSameUseGroup(Item: TItem): Boolean; // @addr 0x006EAC4C @note "Uses custom SharedUse and ConfigBlockName. Includes Item itself if equipped, and does not exclude broken items."
-    function CanBoostArtefact(ArtefactType: TItemType; Item: TEquipment; IgnoreArtefactAvailability: Boolean): Boolean; // @addr 0x006EAD84 @note "Item=nil checks cached installed equipment. A supplied item need not be equipped; eligible equipment types depend on ArtefactType."
+    function CountActiveArtefacts(ArtefactType: TItemType): Integer; // @addr 0x006DB398 @note "Uses custom SharedEffect types and excludes broken items. Activation exceptions can count some unequipped artefacts."
+    function HasEquippedArtefactOfSameUseGroup(Item: TItem): Boolean; // @addr 0x006DB44C @note "Uses custom SharedUse and ConfigBlockName. Includes Item itself if equipped, and does not exclude broken items."
+    function CanBoostArtefact(ArtefactType: TItemType; Item: TEquipment; IgnoreArtefactAvailability: Boolean): Boolean; // @addr 0x006DB584 @note "Item=nil checks cached installed equipment. A supplied item need not be equipped; eligible equipment types depend on ArtefactType."
 
-    procedure AddPickupTarget(Item: TItem; Prioritize: Boolean); // @addr 0x006E1FEC @note "Existing targets keep their position."
-    procedure RemovePickupTarget(Item: TItem); // @addr 0x006E2048
-    procedure ClearPickupTargets; // @addr 0x006E2088
-    function HasPickupTarget(Item: TItem): Boolean; // @addr 0x006E21FC
-    function GetReservedPickupWeight: Integer; // @addr 0x006E1C0C
-    function CountOtherShipsTargetingItem(Item: TItem): Integer; // @addr 0x006E2228
-    procedure TogglePickupTargets(IgnoreRange: Boolean); // @addr 0x006E2144 @note "Adds missing eligible targets; removes eligible targets only if none were added."
-    procedure QueueItemsWithinPickupRange; // @addr 0x006E17D0
-    function IsItemInPickupRange(Item: TItem): Boolean; // @addr 0x006E1C44 @note "Also checks hook eligibility."
-    function GetCargoHookRangeSquared: Integer; // @addr 0x006D783C
-    function GetBaseCargoHookPower: Integer; // @addr 0x006D784C @note "Raw PickupPower; zero without a hook. Does not check usability."
-    function GetDefensePercent: TPercent; // @addr 0x006D78B0
-    function IsMicroModuleRaciallyRestricted(ModuleIndex: Integer): Boolean; // @addr 0x006D6ED4 @note "Zero-based template index; true means disallowed. Includes custom faction, Dominator series and pilot-race restrictions."
-    procedure AddAward(AwardId: Byte); // @addr 0x006D78E0 @note "Rejects ID 255 and appends without deduplication; stops when list count equals 255. Extends the visible prefix only when all previous awards were visible."
-    function ShouldPickUpItem(Item: TItem): Boolean; // @addr 0x006E1C90
-    function CanReachItemBeforeOtherShips(Item: TItem): Boolean; // @addr 0x006E228C @note "Ties are allowed; requires positive speed."
-    procedure AddRecentlyDroppedItem(Item: TItem); // @addr 0x006E24C4
-    procedure ClearRecentlyDroppedItems; // @addr 0x006E24A8
-    function IsRecentlyDroppedItem(Item: TItem): Boolean; // @addr 0x006E2508
+    procedure AddPickupTarget(Item: TItem; Prioritize: Boolean); // @addr 0x006D27EC @note "Existing targets keep their position."
+    procedure RemovePickupTarget(Item: TItem); // @addr 0x006D2848
+    procedure ClearPickupTargets; // @addr 0x006D2888
+    function HasPickupTarget(Item: TItem): Boolean; // @addr 0x006D29FC
+    function GetReservedPickupWeight: Integer; // @addr 0x006D240C
+    function CountOtherShipsTargetingItem(Item: TItem): Integer; // @addr 0x006D2A28
+    procedure TogglePickupTargets(IgnoreRange: Boolean); // @addr 0x006D2944 @note "Adds missing eligible targets; removes eligible targets only if none were added."
+    procedure QueueItemsWithinPickupRange; // @addr 0x006D1FD0
+    function IsItemInPickupRange(Item: TItem): Boolean; // @addr 0x006D2444 @note "Also checks hook eligibility."
+    function GetCargoHookRangeSquared: Integer; // @addr 0x006C8034
+    function GetBaseCargoHookPower: Integer; // @addr 0x006C8044 @note "Raw PickupPower; zero without a hook. Does not check usability."
+    function GetDefensePercent: TPercent; // @addr 0x006C80A8
+    function IsMicroModuleRaciallyRestricted(ModuleIndex: Integer): Boolean; // @addr 0x006C76CC @note "Zero-based template index; true means disallowed. Includes custom faction, Dominator series and pilot-race restrictions."
+    procedure AddAward(AwardId: Byte); // @addr 0x006C80D8 @note "Rejects ID 255 and appends without deduplication; stops when list count equals 255. Extends the visible prefix only when all previous awards were visible."
+    function ShouldPickUpItem(Item: TItem): Boolean; // @addr 0x006D2490
+    function CanReachItemBeforeOtherShips(Item: TItem): Boolean; // @addr 0x006D2A8C @note "Ties are allowed; requires positive speed."
+    procedure AddRecentlyDroppedItem(Item: TItem); // @addr 0x006D2CC4
+    procedure ClearRecentlyDroppedItems; // @addr 0x006D2CA8
+    function IsRecentlyDroppedItem(Item: TItem): Boolean; // @addr 0x006D2D08
 
-    function HasActiveDisease: Boolean; // @addr 0x006F0A88
-    function CountActiveDiseases: Integer; // @addr 0x006F0AB8
-    function HasPresentDisease: Boolean; // @addr 0x006F0AE8
-    function CountPresentDiseases: Integer; // @addr 0x006F0B18
-    function HasActiveStimulant: Boolean; // @addr 0x006F0B48
-    function CountActiveStimulants: Integer; // @addr 0x006F0B78
-    function CountPresentDiseasesAndActiveStimulants: Integer; // @addr 0x006F0BA8
-    function IsHealthEffectActive(Index: TCaptainHealthEffect): Boolean; // @addr 0x006F0D04 @note "Active when Progress = 100."
-    function HasRadiationSickness: Boolean; // @addr 0x006F10CC
-    function HasDiseaseFromCurrentPlanet: Boolean; // @addr 0x006F0BC4
-    function HasDiseaseFromCurrentDockedShip: Boolean; // @addr 0x006F0C6C
-    procedure SimulateNpcHealthEffects; // @addr 0x006F0D24
-    procedure ClearCombatStatusEffects; // @addr 0x006F2200 @note "Frees entries but keeps the list."
-    function FindCombatStatusEffect(EffectType: TCombatEffectKind): Integer; // @addr 0x006F1FFC @note "Returns the list index, or -1."
-    procedure AddCombatStatusStrength(EffectType: TCombatEffectKind; Strength: Single; Source: TShip); // @addr 0x006F204C @note "Scales by hull and existing strength. Always replaces the source ID, including clearing it for nil Source; no sign validation."
-    procedure ReduceCombatStatusStrength(EffectType: TCombatEffectKind; Amount: Single); // @addr 0x006F218C @note "Removes only entries reduced below zero; exactly zero remains. Negative Amount increases strength."
-    procedure DecayCombatStatusEffects; // @addr 0x006F2244 @note "Daily decay; exactly zero remains until a subsequent reduction."
-    function GetShockStatusDecay(Strength: Single): Single; // @addr 0x006F235C
-    function GetAcidStatusDecay(UnusedStrength: Single): Single; // @addr 0x006F2400
-    function GetMagneticStatusDecay(Strength: Single): Single; // @addr 0x006F24B4
-    function GetWeaponBlockStatusDecay(Strength: Single): Single; // @addr 0x006F2514
-    function GetDroidBlockStatusDecay(Strength: Single): Single; // @addr 0x006F2534
-    function GetBWBuffStatusDecay(Strength: Single): Single; // @addr 0x006F2554
-    function GetBWRepairDebuffStatusDecay(Strength: Single): Single; // @addr 0x006F2584
-    procedure ClearCombatStatusSourceReferences(Source: TShip); // @addr 0x006F25B4 @note "Requires non-nil Source; clears matching IDs without changing effect strengths."
-    function GetCombatStatusStrength(EffectType: TCombatEffectKind): Single; // @addr 0x006F2608 @note "Zero when absent."
-    function GetCombatStatusSourceId(EffectType: TCombatEffectKind): Cardinal; // @addr 0x006F263C @note "Zero when absent or unattributed."
-    function GetCombatStatusDescription(out Count: Integer; ShowStrength: Boolean): WideString; // @addr 0x006F2780 @note "Includes rounded-positive shock, acid, magnetic, BW buff and custom status entries; omits transient blocking effects."
+    function HasActiveDisease: Boolean; // @addr 0x006E1288
+    function CountActiveDiseases: Integer; // @addr 0x006E12B8
+    function HasPresentDisease: Boolean; // @addr 0x006E12E8
+    function CountPresentDiseases: Integer; // @addr 0x006E1318
+    function HasActiveStimulant: Boolean; // @addr 0x006E1348
+    function CountActiveStimulants: Integer; // @addr 0x006E1378
+    function CountPresentDiseasesAndActiveStimulants: Integer; // @addr 0x006E13A8
+    function IsHealthEffectActive(Index: TCaptainHealthEffect): Boolean; // @addr 0x006E1504 @note "Active when Progress = 100."
+    function HasRadiationSickness: Boolean; // @addr 0x006E18CC
+    function HasDiseaseFromCurrentPlanet: Boolean; // @addr 0x006E13C4
+    function HasDiseaseFromCurrentDockedShip: Boolean; // @addr 0x006E146C
+    procedure SimulateNpcHealthEffects; // @addr 0x006E1524
+    procedure ClearCombatStatusEffects; // @addr 0x006E2A00 @note "Frees entries but keeps the list."
+    function FindCombatStatusEffect(EffectType: TCombatEffectKind): Integer; // @addr 0x006E27FC @note "Returns the list index, or -1."
+    procedure AddCombatStatusStrength(EffectType: TCombatEffectKind; Strength: Single; Source: TShip); // @addr 0x006E284C @note "Scales by hull and existing strength. Always replaces the source ID, including clearing it for nil Source; no sign validation."
+    procedure ReduceCombatStatusStrength(EffectType: TCombatEffectKind; Amount: Single); // @addr 0x006E298C @note "Removes only entries reduced below zero; exactly zero remains. Negative Amount increases strength."
+    procedure DecayCombatStatusEffects; // @addr 0x006E2A44 @note "Daily decay; exactly zero remains until a subsequent reduction."
+    function GetShockStatusDecay(Strength: Single): Single; // @addr 0x006E2B5C
+    function GetAcidStatusDecay(UnusedStrength: Single): Single; // @addr 0x006E2C00
+    function GetMagneticStatusDecay(Strength: Single): Single; // @addr 0x006E2CB4
+    function GetWeaponBlockStatusDecay(Strength: Single): Single; // @addr 0x006E2D14
+    function GetDroidBlockStatusDecay(Strength: Single): Single; // @addr 0x006E2D34
+    function GetBWBuffStatusDecay(Strength: Single): Single; // @addr 0x006E2D54
+    function GetBWRepairDebuffStatusDecay(Strength: Single): Single; // @addr 0x006E2D84
+    procedure ClearCombatStatusSourceReferences(Source: TShip); // @addr 0x006E2DB4 @note "Requires non-nil Source; clears matching IDs without changing effect strengths."
+    function GetCombatStatusStrength(EffectType: TCombatEffectKind): Single; // @addr 0x006E2E08 @note "Zero when absent."
+    function GetCombatStatusSourceId(EffectType: TCombatEffectKind): Cardinal; // @addr 0x006E2E3C @note "Zero when absent or unattributed."
+    function GetCombatStatusDescription(out Count: Integer; ShowStrength: Boolean): WideString; // @addr 0x006E2F80 @note "Includes rounded-positive shock, acid, magnetic, BW buff and custom status entries; omits transient blocking effects."
 
-    function GetBaseSkillLevel(Skill: TPilotSkill): Byte; // @addr 0x006F03F8
-    function GetEffectiveSkillLevel(Skill: TPilotSkill; IgnoreStatusEffects: Boolean = False): TPilotSkillLevel; // @addr 0x006F0404 @note "Clamps to 0..6; equipment bonuses still apply when status effects are ignored."
-    function CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean; virtual; // @addr 0x006F3654 @slot 0xCC @note "Base implementation clears Response and returns false."
-    function CountUnequippedDominatorEquipment: Integer; // @addr 0x006E0658 @note "Skips inventory index 0."
-    function TrainSkill(Skill: TPilotSkill): Boolean; // @addr 0x006F02C0
-    procedure GainExperience(Amount: Integer; SourceKind: TExperienceSource); // @addr 0x006EFFFC @note "experience_unscaled bypasses diminishing returns."
-    procedure DepositCarriedNodes; // @addr 0x006F01E0 @note "Deposits every carried stack and awards experience."
+    function GetBaseSkillLevel(Skill: TPilotSkill): Byte; // @addr 0x006E0BF8
+    function GetEffectiveSkillLevel(Skill: TPilotSkill; IgnoreStatusEffects: Boolean = False): TPilotSkillLevel; // @addr 0x006E0C04 @note "Clamps to 0..6; equipment bonuses still apply when status effects are ignored."
+    function CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean; virtual; // @addr 0x006E3E54 @slot 0xCC @note "Base implementation clears Response and returns false."
+    function CountUnequippedDominatorEquipment: Integer; // @addr 0x006D0E58 @note "Skips inventory index 0."
+    function TrainSkill(Skill: TPilotSkill): Boolean; // @addr 0x006E0AC0
+    procedure GainExperience(Amount: Integer; SourceKind: TExperienceSource); // @addr 0x006E07FC @note "experience_unscaled bypasses diminishing returns."
+    procedure DepositCarriedNodes; // @addr 0x006E09E0 @note "Deposits every carried stack and awards experience."
 
 
 
   end;
 
 var
-  SimulationContext: ShortInt = 0; // @addr $80FB70  Suppresses duplicate Pirate Clan abduction effects during turn simulation.
-  DamageScriptActionTypes: array[TWeaponDamageClass] of TScriptEventKind = (event_take_energy_damage, event_take_splinter_damage, event_take_missile_damage); // @addr $80FB74 Energy, splinter and missile hit callbacks.
-  TradeGoodsSold: TGoods = nil; // @addr $80FB78 Reused script-event payload for the goods leaving the ship.
-  TradeGoodsCostBasis: TGoods = nil; // @addr $80FB7C Reused payload for the purchased portion of the sale.
-  DominatorShipSmallSizes: array[TDominatorSeries, TDominatorKind] of Integer = ((127, 110, 70, 60, 45, 40, 130, 40), (127, 110, 70, 60, 45, 40, 130, 40), (127, 110, 70, 60, 45, 40, 130, 40)); // @addr $80FB80
-  DominatorShipLargeSizes: array[TDominatorSeries, TDominatorKind] of Integer = ((127, 127, 100, 90, 65, 60, 160, 60), (127, 127, 100, 90, 65, 60, 160, 60), (127, 127, 100, 90, 65, 60, 160, 60)); // @addr $80FBE0
-  RangerSmallSizes: array[TOwnerId] of Integer = (50, 50, 50, 50, 50, 50, 50, 50); // @addr $80FC40
-  RangerLargeSizes: array[TOwnerId] of Integer = (80, 80, 80, 80, 80, 80, 80, 80); // @addr $80FC60
-  TransportSmallSizes: array[hull_transport..hull_diplomat, TOwnerId] of Integer = ((50, 50, 50, 50, 50, 50, 50, 50), (50, 50, 50, 50, 50, 50, 50, 50), (50, 50, 50, 50, 50, 50, 50, 50)); // @addr $80FC80
-  TransportLargeSizes: array[hull_transport..hull_diplomat, TOwnerId] of Integer = ((90, 90, 90, 90, 90, 90, 90, 90), (90, 90, 90, 90, 90, 90, 90, 90), (90, 90, 90, 90, 90, 90, 90, 90)); // @addr $80FCE0
-  PirateSmallSizes: array[TOwnerId] of Integer = (45, 45, 45, 55, 45, 45, 45, 45); // @addr $80FD40
-  PirateLargeSizes: array[TOwnerId] of Integer = (80, 80, 80, 90, 80, 80, 80, 80); // @addr $80FD60
-  PirateClanSmallSizes: array[TOwnerId] of Integer = (45, 45, 45, 55, 45, 45, 45, 45); // @addr $80FD80
-  PirateClanLargeSizes: array[TOwnerId] of Integer = (80, 80, 80, 90, 80, 80, 80, 80); // @addr $80FDA0
-  WarriorSmallSizes: array[TOwnerId] of Integer = (45, 45, 45, 55, 45, 45, 45, 45); // @addr $80FDC0
-  WarriorLargeSizes: array[TOwnerId] of Integer = (80, 80, 80, 80, 80, 80, 80, 80); // @addr $80FDE0
-  BigWarriorSmallSizes: array[TOwnerId] of Integer = (80, 80, 80, 80, 80, 80, 80, 80); // @addr $80FE00
-  BigWarriorLargeSizes: array[TOwnerId] of Integer = (130, 130, 130, 130, 130, 130, 130, 130); // @addr $80FE20
-  TranclucatorSmallSize: Integer = 40; // @addr $80FE40
-  TranclucatorLargeSize: Integer = 50; // @addr $80FE44
-  SpecialHullSmallSize: Integer = 50; // @addr $80FE48
-
-var
-  SpecialHullLargeSize: Integer = 80; // @addr $80FE4C
-  StationSize: Integer = 128; // @addr $80FE50
-  DefaultShipSmallSize: Integer = 50; // @addr $80FE54
-  DefaultShipLargeSize: Integer = 80; // @addr $80FE58
-  SkillBonusEvaluationWeights: array[bonus_accuracy..bonus_leadership] of Integer = (100, 100, 80, 80, 60, 60); // @addr $80FE5C bonus_accuracy..bonus_leadership.
-  SlotBonusEvaluationWeights: array[bonus_radar_slots..bonus_afterburner_slots] of Integer = (100, 100, 200, 100, 200, 75, 10, 30); // @addr $80FE74 bonus_radar_slots..bonus_afterburner_slots.
-
-function CreateShipByType(ShipType: TShipType): TShip; // @addr 0x006D643C @note "Allocates an unregistered instance; caller must initialize or deserialize it."
-
-function CompareShipGroupsStrength(Ships, Opponents: TList): Single; // @addr 0x006D638C @note "Lists contain TShip. Sum of pairwise ChanceToWin divided by Opponents.Count squared; requires nonempty Opponents when Ships is nonempty."
-function CalculateFuelCost(Amount: Integer; OwnerId: TOwnerId): Single; // @addr 0x006D6C74 @note "Owner six skips racial scaling. Uses active galaxy turn and difficulty."
-function CalculateRoundedFuelCost(Amount: Integer; OwnerId: TOwnerId): Integer; // @addr 0x006D6D18
-
-var
-  KlingCheapDropValueFactors: array[TDominatorKind] of Double = (0.1, 0.85, 0.9, 1, 1.2, 1.5, 0.7, 4); // @addr $80FE94 Indexed by KlingType.
-  KlingValuableDropValueFactors: array[TDominatorKind] of Double = (0.1, 0.8, 0.9, 1, 2, 4, 0.7, 8); // @addr $80FED4 Indexed by KlingType.
+  SimulationContext: ShortInt = 0; // @addr $80FB40  Suppresses duplicate Pirate Clan abduction effects during turn simulation.
+  DamageScriptActionTypes: array[TWeaponDamageClass] of TScriptEventKind = (event_take_energy_damage, event_take_splinter_damage, event_take_missile_damage); // @addr $80FB44 Energy, splinter and missile hit callbacks.
+  TradeGoodsSold: TGoods = nil; // @addr $80FB48 Reused script-event payload for the goods leaving the ship.
+  TradeGoodsCostBasis: TGoods = nil; // @addr $80FB4C Reused payload for the purchased portion of the sale.
+  DominatorShipSmallSizes: array[TDominatorSeries] of array[TDominatorKind] of Integer = ((127, 110, 70, 60, 45, 40, 130, 40), (127, 110, 70, 60, 45, 40, 130, 40), (127, 110, 70, 60, 45, 40, 130, 40)); // @addr $80FB50
+  DominatorShipLargeSizes: array[TDominatorSeries] of array[TDominatorKind] of Integer = ((127, 127, 100, 90, 65, 60, 160, 60), (127, 127, 100, 90, 65, 60, 160, 60), (127, 127, 100, 90, 65, 60, 160, 60)); // @addr $80FBB0
+  RangerSmallSizes: array[TOwnerId] of Integer = (50, 50, 50, 50, 50, 50, 50, 50); // @addr $80FC10
+  RangerLargeSizes: array[TOwnerId] of Integer = (80, 80, 80, 80, 80, 80, 80, 80); // @addr $80FC30
+  TransportSmallSizes: array[hull_transport..hull_diplomat] of array[TOwnerId] of Integer = ((50, 50, 50, 50, 50, 50, 50, 50), (50, 50, 50, 50, 50, 50, 50, 50), (50, 50, 50, 50, 50, 50, 50, 50)); // @addr $80FC50
+  TransportLargeSizes: array[hull_transport..hull_diplomat] of array[TOwnerId] of Integer = ((90, 90, 90, 90, 90, 90, 90, 90), (90, 90, 90, 90, 90, 90, 90, 90), (90, 90, 90, 90, 90, 90, 90, 90)); // @addr $80FCB0
+  PirateSmallSizes: array[TOwnerId] of Integer = (45, 45, 45, 55, 45, 45, 45, 45); // @addr $80FD10
+  PirateLargeSizes: array[TOwnerId] of Integer = (80, 80, 80, 90, 80, 80, 80, 80); // @addr $80FD30
+  PirateClanSmallSizes: array[TOwnerId] of Integer = (45, 45, 45, 55, 45, 45, 45, 45); // @addr $80FD50
+  PirateClanLargeSizes: array[TOwnerId] of Integer = (80, 80, 80, 90, 80, 80, 80, 80); // @addr $80FD70
+  WarriorSmallSizes: array[TOwnerId] of Integer = (45, 45, 45, 55, 45, 45, 45, 45); // @addr $80FD90
+  WarriorLargeSizes: array[TOwnerId] of Integer = (80, 80, 80, 80, 80, 80, 80, 80); // @addr $80FDB0
+  BigWarriorSmallSizes: array[TOwnerId] of Integer = (80, 80, 80, 80, 80, 80, 80, 80); // @addr $80FDD0
+  BigWarriorLargeSizes: array[TOwnerId] of Integer = (130, 130, 130, 130, 130, 130, 130, 130); // @addr $80FDF0
+  TranclucatorSmallSize: Integer = 40; // @addr $80FE10
+  TranclucatorLargeSize: Integer = 50; // @addr $80FE14
+  SpecialHullSmallSize: Integer = 50; // @addr $80FE18
+  SpecialHullLargeSize: Integer = 80; // @addr $80FE1C
+  StationSize: Integer = 128; // @addr $80FE20
+  DefaultShipSmallSize: Integer = 50; // @addr $80FE24
+  DefaultShipLargeSize: Integer = 80; // @addr $80FE28
+  SkillBonusEvaluationWeights: array[bonus_accuracy..bonus_leadership] of Integer = (100, 100, 80, 80, 60, 60); // @addr $80FE2C bonus_accuracy..bonus_leadership.
+  SlotBonusEvaluationWeights: array[bonus_radar_slots..bonus_afterburner_slots] of Integer = (100, 100, 200, 100, 200, 75, 10, 30); // @addr $80FE44 bonus_radar_slots..bonus_afterburner_slots.
+  KlingCheapDropValueFactors: array[TDominatorKind] of Double = (0.1, 0.85, 0.9, 1, 1.2, 1.5, 0.7, 4); // @addr $80FE64 Indexed by KlingType.
+  KlingValuableDropValueFactors: array[TDominatorKind] of Double = (0.1, 0.8, 0.9, 1, 2, 4, 0.7, 8); // @addr $80FEA4 Indexed by KlingType.
 
 const
-  DominatorProgramDropCostFactors: array[TDominatorKind] of Double = (0.2, 1.6, 1.8, 2.0, 4.0, 8.0, 1.4, 16.0); // @addr $80FF14 TDominatorKind order.
+  DominatorProgramDropCostFactors: array[TDominatorKind] of Double = (0.2, 1.6, 1.8, 2.0, 4.0, 8.0, 1.4, 16.0); // @addr $80FEE4 TDominatorKind order.
+function CompareShipGroupsStrength(Ships: TList; Opponents: TList): Single; // @addr 0x006C6B84 @note "Lists contain TShip. Sum of pairwise ChanceToWin divided by Opponents.Count squared; requires nonempty Opponents when Ships is nonempty."
+function CreateShipByType(ShipType: TShipType): TShip; // @addr 0x006C6C34 @note "Allocates an unregistered instance; caller must initialize or deserialize it."
+function CalculateFuelCost(Amount: Integer; OwnerId: TOwnerId): Single; // @addr 0x006C746C @note "Owner six skips racial scaling. Uses active galaxy turn and difficulty."
+function CalculateRoundedFuelCost(Amount: Integer; OwnerId: TOwnerId): Integer; // @addr 0x006C7510
 
 implementation
 
-uses fShip2, aGalaxyEvent, fEquipmentShop, fGoodsShop2, ThreadCalc, EC_Mem, aEFilmEnd, SE_Weapon, fScore, SE_Ruins, Achievements, SE_GAIEffect, Dialogs, SE_Ship2, EC_Str, GR_Main, Globals, GlobalsV, Math, SysUtils, aConst, aKling, aMissile, aNormalShip, aPirate, aPlayer, aRanger, aRuins, aScript, aTranclucator, aTransport, aWarrior;
+uses SE_Process, aCalc, aGroup, fShip2, aGalaxyEvent, fEquipmentShop, fGoodsShop2, ThreadCalc, EC_Mem, aEFilmEnd, SE_Weapon, fScore, SE_Ruins, Achievements, SE_GAIEffect, Dialogs, SE_Ship2, EC_Str, GR_Main, Globals, GlobalsV, Math, SysUtils, aKling, aMissile, aNormalShip, aPirate, aPlayer, aRanger, aRuins, aScript, aTranclucator, aTransport, aWarrior;
 
-{ @routine $6C27E4 TShip_Create }
+{ @routine $6B2FDC TShip_Create }
 constructor TShip.Create;
 var
   I: Integer;
@@ -832,9 +827,9 @@ begin
   Graphic := nil;
   EquipmentPriceSensitivity := 1.0;
 end;
-{ @end $6C27E4 }
+{ @end $6B2FDC }
 
-{ @routine $6C2B18 TShip_Destroy }
+{ @routine $6B3310 TShip_Destroy }
 destructor TShip.Destroy;
 var
   I, J, PartnerIndex: Integer;
@@ -954,9 +949,9 @@ begin
   Id := 0;
   inherited Destroy;
 end;
-{ @end $6C2B18 }
+{ @end $6B3310 }
 
-{ @routine $6C30AC TShip_SaveToBuffer }
+{ @routine $6B38A4 TShip_SaveToBuffer }
 procedure TShip.SaveToBuffer(Buffer: TBufEC);
 var
   Good: Byte;
@@ -1199,9 +1194,9 @@ begin
   Buffer.AddSingle(SmoothedFreeCapacityFraction);
   Buffer.AddSingle(EquipmentPriceSensitivity);
 end;
-{ @end $6C30AC }
+{ @end $6B38A4 }
 
-{ @routine $6C3C14 TShip_LoadFromBuffer }
+{ @routine $6B440C TShip_LoadFromBuffer }
 procedure TShip.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 var
   Good: Byte;
@@ -1524,9 +1519,9 @@ begin
     EquipmentPriceSensitivity := 1.0;
   end;
 end;
-{ @end $6C3C14 }
+{ @end $6B440C }
 
-{ @routine $6C4CC4 TShip_SaveToBlock }
+{ @routine $6B54BC TShip_SaveToBlock }
 procedure TShip.SaveToBlock(Block: TBlockParEC);
 var
   I, RemainingTurns: Integer;
@@ -1618,9 +1613,9 @@ begin
   Block.AddParam(DecodeTextW('NtorSickamn'), BoolToWideString(NoScan)); // 'NoScan'
   Block.AddParam(DecodeTextW('Sokoilna'), GraphName); // 'Skin'
 end;
-{ @end $6C4CC4 }
+{ @end $6B54BC }
 
-{ @routine $6C5D9C TShip_LoadFromBlock }
+{ @routine $6B6594 TShip_LoadFromBlock }
 procedure TShip.LoadFromBlock(Block: TBlockParEC);
 var
   I, OldTurns, NewTurns: Integer;
@@ -1803,9 +1798,9 @@ begin
   RefreshGraphicSize;
   DerivedStateCompatibilityHook;
 end;
-{ @end $6C5D9C }
+{ @end $6B6594 }
 
-{ @routine $6C73A4 TShip_ResolveLoadedReferences }
+{ @routine $6B7B9C TShip_ResolveLoadedReferences }
 procedure TShip.ResolveLoadedReferences(Galaxy: TGalaxy);
 var
   I, Count: Integer;
@@ -1876,9 +1871,9 @@ begin
     RefreshGraphic;
   end;
 end;
-{ @end $6C73A4 }
+{ @end $6B7B9C }
 
-{ @routine $6C7860 TShip_ClearObjectReferences }
+{ @routine $6B8058 TShip_ClearObjectReferences }
 procedure TShip.ClearObjectReferences;
 var
   I, Count: Integer;
@@ -1914,9 +1909,9 @@ begin
     Item.ClearReferences;
   end;
 end;
-{ @end $6C7860 }
+{ @end $6B8058 }
 
-{ @routine $6C7938 TShip_SetMoney }
+{ @routine $6B8130 TShip_SetMoney }
 procedure TShip.SetMoney(Value: Integer);
 begin
   if Value > MaxMonetaryValue then Value := MaxMonetaryValue
@@ -1933,9 +1928,9 @@ begin
   end;
   EncodedMoney := Value xor $A4A576AD;
 end;
-{ @end $6C7938 }
+{ @end $6B8130 }
 
-{ @routine $6C79E0 TShip_ProcessBrokenFuelTankLeak }
+{ @routine $6B81D8 TShip_ProcessBrokenFuelTankLeak }
 procedure TShip.ProcessBrokenFuelTankLeak;
 var
   Lost: Integer;
@@ -1963,9 +1958,9 @@ begin
       OrderMove(OrderDestination, False);
     end;
 end;
-{ @end $6C79E0 }
+{ @end $6B81D8 }
 
-{ @routine $6C7CC8 TShip_RefreshTechKnowledgeAtLocation }
+{ @routine $6B84C0 TShip_RefreshTechKnowledgeAtLocation }
 procedure TShip.RefreshTechKnowledgeAtLocation;
 var
   UseList, RepairList: TList;
@@ -2024,9 +2019,9 @@ begin
   RepairList.Free;
   GetPlayer.RefreshStorageBubbles;
 end;
-{ @end $6C7CC8 }
+{ @end $6B84C0 }
 
-{ @routine $6C8034 TShip_NextDay }
+{ @routine $6B882C TShip_NextDay }
 procedure TShip.NextDay;
 var
   I: Integer;
@@ -2180,39 +2175,39 @@ end;
 
 procedure EndMarker;
 begin end;
-{ @end $6C8034 }
+{ @end $6B882C }
 
-{ @routine $6C8C34 TShip_NextDayLogic }
+{ @routine $6B942C TShip_NextDayLogic }
 procedure TShip.NextDayLogic;
 begin
 
 end;
-{ @end $6C8C34 }
+{ @end $6B942C }
 
-{ @routine $6C8C38 TShip_AssignWeaponTargetsInStar }
+{ @routine $6B9430 TShip_AssignWeaponTargetsInStar }
 procedure TShip.AssignWeaponTargetsInStar;
 var
   I: Integer;
 begin
   for I := 1 to WeaponCount do Weapons[I].Target := nil;
 end;
-{ @end $6C8C38 }
+{ @end $6B9430 }
 
-{ @routine $6C8C60 TShip_DerivedStateCompatibilityHook }
+{ @routine $6B9458 TShip_DerivedStateCompatibilityHook }
 procedure TShip.DerivedStateCompatibilityHook;
 begin
 
 end;
-{ @end $6C8C60 }
+{ @end $6B9458 }
 
-{ @routine $6C8C64 TShip_GetTypeNameKey }
+{ @routine $6B945C TShip_GetTypeNameKey }
 function TShip.GetTypeNameKey: WideString;
 begin
   Result := ShipTypeNames[TypeId].Name;
 end;
-{ @end $6C8C64 }
+{ @end $6B945C }
 
-{ @routine $6C8C84 TShip_GetLocalizedTypeName }
+{ @routine $6B947C TShip_GetLocalizedTypeName }
 function TShip.GetLocalizedTypeName: WideString;
 begin
   if TypeNameOverrideKey <> '' then
@@ -2221,18 +2216,18 @@ begin
     Result := LocalizedText('ShipType.TypeName.' + GetTypeNameKey + 'Big')
   else Result := LocalizedText('ShipType.TypeName.' + GetTypeNameKey);
 end;
-{ @end $6C8C84 }
+{ @end $6B947C }
 
-{ @routine $6C8DA8 TShip_GetFactionNameKey }
+{ @routine $6B95A0 TShip_GetFactionNameKey }
 function TShip.GetFactionNameKey: WideString;
 begin
   if HasNamedScriptFaction then Result := TScriptShip(ScriptShip).StateText
   else if Self is TKling then Result := DominatorSeriesNames[(Self as TKling).DominatorSeries]
   else Result := OwnerInfo[OwnerId].InternalName;
 end;
-{ @end $6C8DA8 }
+{ @end $6B95A0 }
 
-{ @routine $6C8E20 TShip_GetDefaultHullType }
+{ @routine $6B9618 TShip_GetDefaultHullType }
 function TShip.GetDefaultHullType: THullType;
 var
   Kind: THullType;
@@ -2260,16 +2255,16 @@ begin
   end;
   Result := Kind;
 end;
-{ @end $6C8E20 }
+{ @end $6B9618 }
 
-{ @routine $6C8EE0 TShip_NextRandomInteger }
+{ @routine $6B96D8 TShip_NextRandomInteger }
 function TShip.NextRandomInteger(Minimum, Maximum: Integer): Integer;
 begin
   Result := NextRandomIntRange(Minimum, Maximum, RandomState);
 end;
-{ @end $6C8EE0 }
+{ @end $6B96D8 }
 
-{ @routine $6C8EF0 TShip_GetSpaceInfoText }
+{ @routine $6B96E8 TShip_GetSpaceInfoText }
 function TShip.GetSpaceInfoText: WideString;
 begin
   Result := GetName;
@@ -2305,30 +2300,30 @@ begin
       Result := Result + #13#10 + FormatText1(LookupLocalizedTextByKey('Artefacts.Analyzer.TextToRadar'), TextHighlightColorTag, '<ChanceToWin>', IntToStr(GetPlayer.GetWinChancePercent(Self)));
   end;
 end;
-{ @end $6C8EF0 }
+{ @end $6B96E8 }
 
-{ @routine $6C9898 TShip_GetDesiredCargoFreeSpace }
+{ @routine $6BA090 TShip_GetDesiredCargoFreeSpace }
 function TShip.GetDesiredCargoFreeSpace: Integer;
 begin
   Result := 0;
 end;
-{ @end $6C9898 }
+{ @end $6BA090 }
 
-{ @routine $6C989C TShip_IsHullDestroyed }
+{ @routine $6BA094 TShip_IsHullDestroyed }
 function TShip.IsHullDestroyed: Boolean;
 begin
   Result := GetHull.HullPoints <= 0;
 end;
-{ @end $6C989C }
+{ @end $6BA094 }
 
-{ @routine $6C98B0 TShip_GetTurnSeedFraction }
+{ @routine $6BA0A8 TShip_GetTurnSeedFraction }
 function TShip.GetTurnSeedFraction(TurnOffset: Integer): Single;
 begin
   Result := Frac(Integer(Seed) / (Galaxy.CurrentTurn + TurnOffset));
 end;
-{ @end $6C98B0 }
+{ @end $6BA0A8 }
 
-{ @routine $6C98EC TShip_GetEstimatedMemoryUsage }
+{ @routine $6BA0E4 TShip_GetEstimatedMemoryUsage }
 function TShip.GetEstimatedMemoryUsage: Integer;
 begin
   Result := InstanceSize;
@@ -2339,9 +2334,9 @@ begin
   if RecentlyDroppedItemIds <> nil then Result := Result + RecentlyDroppedItemIds.InstanceSize + RecentlyDroppedItemIds.Count * 4;
   if PlanetQueue <> nil then Result := Result + PlanetQueue.InstanceSize + PlanetQueue.Count * 4;
 end;
-{ @end $6C98EC }
+{ @end $6BA0E4 }
 
-{ @routine $6C99CC TShip_HasCargoGoods }
+{ @routine $6BA1C4 TShip_HasCargoGoods }
 function TShip.HasCargoGoods: Boolean;
 var
   Good: Byte;
@@ -2354,9 +2349,9 @@ begin
       Break;
     end;
 end;
-{ @end $6C99CC }
+{ @end $6BA1C4 }
 
-{ @routine $6C99EC TShip_CountCargoGoodsTypes }
+{ @routine $6BA1E4 TShip_CountCargoGoodsTypes }
 function TShip.CountCargoGoodsTypes: Byte;
 var
   Good: Byte;
@@ -2364,9 +2359,9 @@ begin
   Result := 0;
   for Good := Low(TGoodsIndex) to High(TGoodsIndex) do if CargoGoods[Good].Count > 0 then Inc(Result);
 end;
-{ @end $6C99EC }
+{ @end $6BA1E4 }
 
-{ @routine $6C9A08 TShip_GetCarriedNodeCount }
+{ @routine $6BA200 TShip_GetCarriedNodeCount }
 function TShip.GetCarriedNodeCount: Integer;
 var
   I: Integer;
@@ -2379,17 +2374,17 @@ begin
     if Item.ItemType = item_nodes then Inc(Result, Item.Weight);
   end;
 end;
-{ @end $6C9A08 }
+{ @end $6BA200 }
 
-{ @routine $6C9A44 TShip_HasLockedOrFollowOrder }
+{ @routine $6BA23C TShip_HasLockedOrFollowOrder }
 function TShip.HasLockedOrFollowOrder: Boolean;
 begin
   if OrderAbsolute or (AbsoluteScriptOrder > 0) or (Order = order_follow_ship) then Result := True
   else Result := False;
 end;
-{ @end $6C9A44 }
+{ @end $6BA23C }
 
-{ @routine $6C9A68 TShip_HasHullDamageOrBrokenEquippedItems }
+{ @routine $6BA260 TShip_HasHullDamageOrBrokenEquippedItems }
 function TShip.HasHullDamageOrBrokenEquippedItems: Boolean;
 var
   I: Integer;
@@ -2407,17 +2402,17 @@ begin
     end;
   end;
 end;
-{ @end $6C9A68 }
+{ @end $6BA260 }
 
-{ @routine $6C9AC4 TShip_CanRefuel }
+{ @routine $6BA2BC TShip_CanRefuel }
 function TShip.CanRefuel: Boolean;
 begin
   if GetFuelTanks <> nil then Result := GetFuelTanks.Fuel < GetFuelTanks.Capacity
   else Result := False;
 end;
-{ @end $6C9AC4 }
+{ @end $6BA2BC }
 
-{ @routine $6C9AF8 TShip_LookupVisibleTalkText }
+{ @routine $6BA2F0 TShip_LookupVisibleTalkText }
 function TShip.LookupVisibleTalkText(const Path: WideString; OtherShip: TShip): WideString;
 begin
   if (GetPlayer <> nil) and (GetPlayer.CurrentStar = CurrentStar) then begin
@@ -2425,9 +2420,9 @@ begin
     ReplaceTextToken(Result, '<TalkShip>', OtherShip.GetName, TextHighlightColorTag);
   end else Result := '';
 end;
-{ @end $6C9AF8 }
+{ @end $6BA2F0 }
 
-{ @routine $6C9BD8 TShip_UpdateBestRangerRelativeRatings }
+{ @routine $6BA3D0 TShip_UpdateBestRangerRelativeRatings }
 procedure TShip.UpdateBestRangerRelativeRatings;
 begin
   if Galaxy.MaxRangerWealth <> 0 then WealthInBestRanger := Wealth / Galaxy.MaxRangerWealth
@@ -2435,16 +2430,16 @@ begin
   if Galaxy.BestRangerStrength <> 0 then StrengthInBestRanger := Strength / Galaxy.BestRangerStrength
   else StrengthInBestRanger := 0;
 end;
-{ @end $6C9BD8 }
+{ @end $6BA3D0 }
 
-{ @routine $6C9C4C TShip_UpdateAverageRangerRelativeStrength }
+{ @routine $6BA444 TShip_UpdateAverageRangerRelativeStrength }
 procedure TShip.UpdateAverageRangerRelativeStrength;
 begin
   StrengthInAverageRanger := Strength / Galaxy.AverageRangerStrength;
 end;
-{ @end $6C9C4C }
+{ @end $6BA444 }
 
-{ @routine $6C9C68 TShip_CalculateWealth }
+{ @routine $6BA460 TShip_CalculateWealth }
 function TShip.CalculateWealth: Integer;
 var
   I: Integer;
@@ -2477,9 +2472,9 @@ begin
   if Capital > MaxInt then Result := MaxInt else Result := Capital;
   Wealth := Result;
 end;
-{ @end $6C9C68 }
+{ @end $6BA460 }
 
-{ @routine $6C9D78 TShip_CalculateAttackStrength }
+{ @routine $6BA570 TShip_CalculateAttackStrength }
 function TShip.CalculateAttackStrength: Double;
 var
   I: Integer;
@@ -2498,35 +2493,35 @@ begin
     end;
   Result := Max(0.0000001, Result * (UsableWeaponCount + 7) * GetAttackMultiplier);
 end;
-{ @end $6C9D78 }
+{ @end $6BA570 }
 
-{ @routine $6C9F68 TShip_CalculateDefenseStrength }
+{ @routine $6BA760 TShip_CalculateDefenseStrength }
 function TShip.CalculateDefenseStrength: Double;
 begin
   Result := GetHull.HullPoints / Max(0.01, GetHull.GetFragilityFactor([])) * (GetArmor + 5) / DefenseDamageFactor;
   if (Self is TKling) and ((Self as TKling).KlingType = dominator_klig) then Result := Result * 3;
 end;
-{ @end $6C9F68 }
+{ @end $6BA760 }
 
-{ @routine $6CA054 TShip_GetRepairStrengthFactor }
+{ @routine $6BA84C TShip_GetRepairStrengthFactor }
 function TShip.GetRepairStrengthFactor: Double;
 begin
   if (GetHullIntegrityPercent > 50) and IsEquipmentUsable(GetRepairRobot) then
     Result := GetRepairRobot.TechLevel + 5
   else Result := 5;
 end;
-{ @end $6CA054 }
+{ @end $6BA84C }
 
-{ @routine $6CA0AC TShip_CalculateStrength }
+{ @routine $6BA8A4 TShip_CalculateStrength }
 function TShip.CalculateStrength: Double;
 begin
   Result := CalculateAttackStrength * CalculateDefenseStrength * GetRepairStrengthFactor;
   Strength := Result;
   if (GetPlayer = Self) and (Galaxy <> nil) then Galaxy.RefreshRangerStrengthStats;
 end;
-{ @end $6CA0AC }
+{ @end $6BA8A4 }
 
-{ @routine $6CA110 TShip_GetFullHullRelativeStrengthPercent }
+{ @routine $6BA908 TShip_GetFullHullRelativeStrengthPercent }
 function TShip.GetFullHullRelativeStrengthPercent: Byte;
 var
   HullPoints: Integer;
@@ -2536,9 +2531,9 @@ begin
   Result := Round(CalculateStrength * 100 / Galaxy.AverageRangerStrength);
   GetHull.HullPoints := HullPoints;
 end;
-{ @end $6CA110 }
+{ @end $6BA908 }
 
-{ @routine $6CA168 TShip_GetWealthScaledAmount }
+{ @routine $6BA960 TShip_GetWealthScaledAmount }
 function TShip.GetWealthScaledAmount(ScaleIndex: Byte): Integer;
 var Value: Single;
 begin
@@ -2546,25 +2541,25 @@ begin
   if Value < 5000 then Result := Round(Value)
   else Result := Round((Value - 5000) * 0.3 + 5000);
 end;
-{ @end $6CA168 }
+{ @end $6BA960 }
 
-{ @routine $6CA1E4 TShip_HasScriptBindings }
+{ @routine $6BA9DC TShip_HasScriptBindings }
 function TShip.HasScriptBindings: Boolean;
 begin
   if Self is TPlayer then Result := TPlayer(Self).ScriptShipBindings.Count > 0
   else Result := ScriptShip <> nil;
 end;
-{ @end $6CA1E4 }
+{ @end $6BA9DC }
 
-{ @routine $6CA214 TShip_GetShipPortraitImagePath }
+{ @routine $6BAA0C TShip_GetShipPortraitImagePath }
 function TShip.GetShipPortraitImagePath: WideString;
 begin
   if Graphic is TShip2SE then Result := GameDataConfig.GetParamByPathOrMarker('SE.' + Graphic.GraphKey + '.2ImageP')
   else if Graphic is TRuinsSE then Result := (Graphic as TRuinsSE).StaticImagePath;
 end;
-{ @end $6CA214 }
+{ @end $6BAA0C }
 
-{ @routine $6CA2E4 TShip_GetCaptainPortraitResourceBase }
+{ @routine $6BAADC TShip_GetCaptainPortraitResourceBase }
 function TShip.GetCaptainPortraitResourceBase: WideString;
 var
   PlanetIndex, FaceIndex, ShipIndex, I, Limit: Integer;
@@ -2680,9 +2675,9 @@ begin
   end;
   Result := 'Bm.Captain.2' + OwnerInfo[Owner].InternalName + IntToStr(PortraitFaceId);
 end;
-{ @end $6CA2E4 }
+{ @end $6BAADC }
 
-{ @routine $6CADE8 TShip_HasPlayerChameleonCharges }
+{ @routine $6BB5E0 TShip_HasPlayerChameleonCharges }
 function TShip.HasPlayerChameleonCharges: Boolean;
 var I: TDominatorSeries;
 begin
@@ -2690,9 +2685,9 @@ begin
   for I := Low(TDominatorSeries) to High(TDominatorSeries) do
     if GetPlayer.ChameleonCharges[I] > 0 then begin Result := True; Exit; end;
 end;
-{ @end $6CADE8 }
+{ @end $6BB5E0 }
 
-{ @routine $6CAE18 TShip_SelectChameleonVisualType }
+{ @routine $6BB610 TShip_SelectChameleonVisualType }
 function TShip.SelectChameleonVisualType: TDominatorKind;
 var HullSize, AverageSize: Integer; Distance, BestDistance: Double; Kind, BestKind: TDominatorKind;
 begin
@@ -2712,9 +2707,9 @@ begin
     end;
   Result := BestKind;
 end;
-{ @end $6CAE18 }
+{ @end $6BB610 }
 
-{ @routine $6CAEE0 TShip_IsPlayerChameleonEffectiveAgainstSelf }
+{ @routine $6BB6D8 TShip_IsPlayerChameleonEffectiveAgainstSelf }
 function TShip.IsPlayerChameleonEffectiveAgainstSelf: Boolean;
 begin
   if not GetPlayer.ChameleonActive or (GetPlayer = Self) then begin Result := False; Exit; end;
@@ -2724,9 +2719,9 @@ begin
   Result := GetPlayer.ScriptItemsAct(event_chameleon_confusion, Self, nil, Ord(Result)) <> 0;
   Result := ScriptItemsAct(event_chameleon_confusion, nil, nil, Ord(Result)) <> 0;
 end;
-{ @end $6CAEE0 }
+{ @end $6BB6D8 }
 
-{ @routine $6CAFD0 TShip_RefreshGraphic }
+{ @routine $6BB7C8 TShip_RefreshGraphic }
 procedure TShip.RefreshGraphic;
 var
   Dominator: Boolean;
@@ -2741,9 +2736,9 @@ begin
     if Dominator then CreateDominatorGraphic
     else CreateNormalGraphic;
 end;
-{ @end $6CAFD0 }
+{ @end $6BB7C8 }
 
-{ @routine $6CB03C TShip_CreateNormalGraphic }
+{ @routine $6BB834 TShip_CreateNormalGraphic }
 procedure TShip.CreateNormalGraphic;
 begin
   if (Graphic <> nil) and not GraphDominator then Exit;
@@ -2830,9 +2825,9 @@ begin
   GraphDominator := False;
   RefreshGraphicSize;
 end;
-{ @end $6CB03C }
+{ @end $6BB834 }
 
-{ @routine $6CB834 TShip_CreateDominatorGraphic }
+{ @routine $6BC02C TShip_CreateDominatorGraphic }
 procedure TShip.CreateDominatorGraphic;
 var
   Series: TDominatorSeries;
@@ -2875,9 +2870,9 @@ begin
   GraphDominator := True;
   RefreshGraphicSize;
 end;
-{ @end $6CB834 }
+{ @end $6BC02C }
 
-{ @routine $6CB9A8 TShip_TransferToStar }
+{ @routine $6BC1A0 TShip_TransferToStar }
 procedure TShip.TransferToStar(Star: TStar);
 var
   PreviousStar: TStar;
@@ -2902,9 +2897,9 @@ begin
     Dec(I);
   end;
 end;
-{ @end $6CB9A8 }
+{ @end $6BC1A0 }
 
-{ @routine $6CBA34 TShip_FindCarriedItemById }
+{ @routine $6BC22C TShip_FindCarriedItemById }
 function TShip.FindCarriedItemById(Id: Cardinal): TItem;
 var I, Count: Integer; Item: TItem; Station: TRuins;
 begin
@@ -2941,9 +2936,9 @@ begin
     end;
   end;
 end;
-{ @end $6CBA34 }
+{ @end $6BC22C }
 
-{ @routine $6CBBC8 TShip_TryRelocateUnseenShip }
+{ @routine $6BC3C0 TShip_TryRelocateUnseenShip }
 procedure TShip.TryRelocateUnseenShip;
 var I: Integer; Candidate, Destination: TStar; Planet: TPlanet;
     Distance, BestDistance: Single;
@@ -2965,7 +2960,7 @@ begin
   begin
     Candidate := Galaxy.Stars[I];
     if (Candidate <> CurrentStar) and (Candidate.ControlFaction = faction_coalition) and
-      (Candidate.Status.CustomFaction = '') and (Candidate.Battle = 0) and (GetPlayer.CurrentStar <> Candidate) and
+      (Candidate.Status.HostileFaction = '') and (Candidate.Battle = 0) and (GetPlayer.CurrentStar <> Candidate) and
       (Candidate.ShipTypeCounts[ship_ranger] < 3) then
     begin
       Distance := PointDistanceSquared(CurrentStar.Position, Candidate.Position);
@@ -3002,9 +2997,9 @@ begin
     CalculateWealth;
   end;
 end;
-{ @end $6CBBC8 }
+{ @end $6BC3C0 }
 
-{ @routine $6CBEC8 TShip_SynchronizeDockedLocation }
+{ @routine $6BC6C0 TShip_SynchronizeDockedLocation }
 procedure TShip.SynchronizeDockedLocation;
 begin
   if DockedTo = nil then Exit;
@@ -3017,57 +3012,57 @@ begin
   if DockedTo.CurrentPlanet = nil then Position := DockedTo.Position
   else Position := DockedTo.CurrentPlanet.GetPosition;
 end;
-{ @end $6CBEC8 }
+{ @end $6BC6C0 }
 
-{ @routine $6CBF48 TShip_InNormalSpace }
+{ @routine $6BC740 TShip_InNormalSpace }
 function TShip.InNormalSpace: Boolean;
 begin
   if (GetPlayer <> Self) or (GetPlayer.RuinsMode = 0) then
     Result := (CurrentStar <> nil) and (CurrentPlanet = nil) and (DockedTo = nil) and not InHyperspace
   else Result := (CurrentStar <> nil) and (GetPlayer.RuinsSavedPlanet = nil) and (GetPlayer.RuinsSavedDockedTo = nil);
 end;
-{ @end $6CBF48 }
+{ @end $6BC740 }
 
-{ @routine $6CBFB0 TShip_IsOutsideStarSpace }
+{ @routine $6BC7A8 TShip_IsOutsideStarSpace }
 function TShip.IsOutsideStarSpace: Boolean;
 begin
   Result := (CurrentPlanet <> nil) or (DockedTo <> nil) or InHyperspace or (CurrentStar = nil) or
     ((GetPlayer = Self) and ((GetPlayer.RuinsSavedPlanet <> nil) or (GetPlayer.RuinsSavedDockedTo <> nil)));
 end;
-{ @end $6CBFB0 }
+{ @end $6BC7A8 }
 
-{ @routine $6CBFFC TShip_IsOnPlanet }
+{ @routine $6BC7F4 TShip_IsOnPlanet }
 function TShip.IsOnPlanet: Boolean;
 begin
   Result := CurrentPlanet <> nil;
 end;
-{ @end $6CBFFC }
+{ @end $6BC7F4 }
 
-{ @routine $6CC004 TShip_IsDockedToShip }
+{ @routine $6BC7FC TShip_IsDockedToShip }
 function TShip.IsDockedToShip: Boolean;
 begin
   Result := DockedTo <> nil;
 end;
-{ @end $6CC004 }
+{ @end $6BC7FC }
 
-{ @routine $6CC00C TShip_IsDocked }
+{ @routine $6BC804 TShip_IsDocked }
 function TShip.IsDocked: Boolean;
 begin
   Result := (DockedTo <> nil) or (CurrentPlanet <> nil);
 end;
-{ @end $6CC00C }
+{ @end $6BC804 }
 
-{ @routine $6CC020 TShip_HasPositiveSpeed }
+{ @routine $6BC818 TShip_HasPositiveSpeed }
 function TShip.HasPositiveSpeed: Boolean;
 begin
   Result := Speed > 0;
 end;
-{ @end $6CC020 }
+{ @end $6BC818 }
 
-{ @routine $6CC054 TShip_CancelInvalidTravelOrder }
+{ @routine $6BC84C TShip_CancelInvalidTravelOrder }
 procedure TShip.CancelInvalidTravelOrder;
-  // @nested $6CC02C Cancel
-  procedure Cancel; // @addr 0x006CC02C @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship at ParentFrame-4."
+  // @nested $6BC824 Cancel
+  procedure Cancel; // @addr 0x006BC824 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship at ParentFrame-4."
   begin
     if GetPlayer = Self then PendingPlayerFollowTarget := nil;
     OrderNone(False);
@@ -3079,9 +3074,9 @@ begin
   if (GetEngine = nil) or (GetFuelTanks = nil) then Cancel;
   if (CalculateSpeed <= 0) and (Order <> order_teleport) then Cancel;
 end;
-{ @end $6CC054 }
+{ @end $6BC84C }
 
-{ @routine $6CC0E4 TShip_ClearPlanetQueue }
+{ @routine $6BC8DC TShip_ClearPlanetQueue }
 procedure TShip.ClearPlanetQueue;
 begin
   if PlanetQueue <> nil then
@@ -3090,9 +3085,9 @@ begin
     PlanetQueue := nil;
   end;
 end;
-{ @end $6CC0E4 }
+{ @end $6BC8DC }
 
-{ @routine $6CC100 TShip_SelectNearestQueuedPlanet }
+{ @routine $6BC8F8 TShip_SelectNearestQueuedPlanet }
 function TShip.SelectNearestQueuedPlanet: TPlanet;
 var Planet: TPlanet; I: Integer; BestDistance, Distance: Double;
 begin
@@ -3109,9 +3104,9 @@ begin
     end;
   end;
 end;
-{ @end $6CC100 }
+{ @end $6BC8F8 }
 
-{ @routine $6CC1C8 TShip_FindNearestDockableStation }
+{ @routine $6BC9C0 TShip_FindNearestDockableStation }
 function TShip.FindNearestDockableStation(StandingMask: TShipStandings): TShip;
 var I: Integer; Ship: TShip; BestDistance, Distance: Double;
 begin
@@ -3126,9 +3121,9 @@ begin
     end;
   end;
 end;
-{ @end $6CC1C8 }
+{ @end $6BC9C0 }
 
-{ @routine $6CC298 TShip_FindFirstInhabitedPlanetInStar }
+{ @routine $6BCA90 TShip_FindFirstInhabitedPlanetInStar }
 function TShip.FindFirstInhabitedPlanetInStar: TPlanet;
 var I: Integer;
 begin
@@ -3139,9 +3134,9 @@ begin
     if Result.OwnerId <> owner_uninhabited then Break;
   end;
 end;
-{ @end $6CC298 }
+{ @end $6BCA90 }
 
-{ @routine $6CC2E0 TShip_NavigateToQueuedPlanet }
+{ @routine $6BCAD8 TShip_NavigateToQueuedPlanet }
 function TShip.NavigateToQueuedPlanet(Absolute: Boolean): TPlanet;
 var Planet: TPlanet;
 begin
@@ -3156,9 +3151,9 @@ begin
   Result := Planet;
   end else Result := nil;
 end;
-{ @end $6CC2E0 }
+{ @end $6BCAD8 }
 
-{ @routine $6CC344 TShip_NavigateToEscapePlanet }
+{ @routine $6BCB3C TShip_NavigateToEscapePlanet }
 function TShip.NavigateToEscapePlanet(Absolute: Boolean): Boolean;
 var Planet: TPlanet;
 begin
@@ -3171,9 +3166,9 @@ begin
   Result := True;
   end else Result := False;
 end;
-{ @end $6CC344 }
+{ @end $6BCB3C }
 
-{ @routine $6CC3E0 TShip_TryMirrorPartnerTravelOrders }
+{ @routine $6BCBD8 TShip_TryMirrorPartnerTravelOrders }
 function TShip.TryMirrorPartnerTravelOrders: Boolean;
 var Star: TStar;
 begin
@@ -3215,11 +3210,11 @@ begin
     end;
   end else begin
     if PartnerShip.OrderTarget is TStar then Star := PartnerShip.OrderTarget as TStar else Star := nil;
-    if (Star <> nil) and (((Star.ControlFaction = faction_coalition) and (Star.Status.CustomFaction = '')) or
+    if (Star <> nil) and (((Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = '')) or
       (GetFuelTanks.Fuel div 2 >= PointDistance(CurrentStar.Position, Star.Position))) then begin
       if (Star <> CurrentStar) and
         (((JumpRange * JumpRange) >= PointDistanceSquared(CurrentStar.Position, Star.Position)) or (GetFuelTanks.Fuel = GetFuelTanks.Capacity)) and
-        (not (Self is TPirate) or ((Star.ControlFaction = faction_coalition) and (Star.Status.CustomFaction = ''))) then begin
+        (not (Self is TPirate) or ((Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = ''))) then begin
         OrderJump(Star, True);
         Result := True;
         Exit;
@@ -3227,9 +3222,9 @@ begin
     end else begin
       Star := PartnerShip.CurrentStar;
       if (((JumpRange * JumpRange) >= PointDistanceSquared(CurrentStar.Position, Star.Position)) or (GetFuelTanks.Fuel = GetFuelTanks.Capacity)) and
-        (((Star.ControlFaction = faction_coalition) and (Star.Status.CustomFaction = '')) or
+        (((Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = '')) or
           (GetFuelTanks.Fuel div 2 >= PointDistance(CurrentStar.Position, Star.Position))) and
-        (not (Self is TPirate) or ((Star.ControlFaction = faction_coalition) and (Star.Status.CustomFaction = ''))) then begin
+        (not (Self is TPirate) or ((Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = ''))) then begin
         OrderJump(Star, True);
         Result := True;
         Exit;
@@ -3238,9 +3233,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $6CC3E0 }
+{ @end $6BCBD8 }
 
-{ @routine $6CC900 TShip_OrderRandomFreeFlightMove }
+{ @routine $6BD0F8 TShip_OrderRandomFreeFlightMove }
 procedure TShip.OrderRandomFreeFlightMove;
 var
   Polar: TPolarPoint;
@@ -3249,17 +3244,17 @@ begin
   Polar.AngleDegrees := NextRandomUnitFloat(RandomState) * 360;
   OrderMove(PolarToPoint(Polar), False);
 end;
-{ @end $6CC900 }
+{ @end $6BD0F8 }
 
-{ @routine $6CC96C TShip_IsTargetStillPursuable }
+{ @routine $6BD164 TShip_IsTargetStillPursuable }
 function TShip.IsTargetStillPursuable(Target: TShip): Boolean;
 begin
   if (Target.Order <> order_jump) or (PointDistance(Position, Target.Position) < Speed * 2) then Result := True
   else Result := False;
 end;
-{ @end $6CC96C }
+{ @end $6BD164 }
 
-{ @routine $6CC9A8 TShip_CanEscapePursuer }
+{ @routine $6BD1A0 TShip_CanEscapePursuer }
 function TShip.CanEscapePursuer(Pursuer: TShip): Boolean;
 var I: Integer; Weapon: TWeapon; Distance: Double;
 begin
@@ -3280,9 +3275,9 @@ begin
     end else if PointDistance((OrderTarget as TPlanet).GetPosition, Position) / (Speed + 1) > 3 then begin Result := False; Exit; end;
   end else if (Pursuer.Order = order_jump) and (PointDistance(OrderDestination, Position) / (Speed + 1) > 6) then begin Result := False; Exit; end;
 end;
-{ @end $6CC9A8 }
+{ @end $6BD1A0 }
 
-{ @routine $6CCBFC TShip_HasLandablePlanetInStar }
+{ @routine $6BD3F4 TShip_HasLandablePlanetInStar }
 function TShip.HasLandablePlanetInStar(Star: TStar): Boolean;
 var I: Integer; Planet: TPlanet;
 begin
@@ -3292,16 +3287,16 @@ begin
   end;
   Result := False;
 end;
-{ @end $6CCBFC }
+{ @end $6BD3F4 }
 
-{ @routine $6CCC4C TShip_GetFullFuelBaseJumpRange }
+{ @routine $6BD444 TShip_GetFullFuelBaseJumpRange }
 function TShip.GetFullFuelBaseJumpRange: Integer;
 begin
   Result := Min(GetFuelTanks.Capacity, GetEngine.JumpRange);
 end;
-{ @end $6CCC4C }
+{ @end $6BD444 }
 
-{ @routine $6CCC70 TShip_FindNextStarTowardDestination }
+{ @routine $6BD468 TShip_FindNextStarTowardDestination }
 function TShip.FindNextStarTowardDestination(Destination: TStar; RequireFuelMargin: Boolean): TStar;
 const CoalitionShips = [ship_ranger..ship_tranclucator];
 var I, J, K, RangeSquared, CapacitySquared: Integer; Origin, Star: TStar; Predecessors: TList; Previous: Integer;
@@ -3340,9 +3335,9 @@ begin
   Result := nil;
   Predecessors.Free;
 end;
-{ @end $6CCC70 }
+{ @end $6BD468 }
 
-{ @routine $6CCF14 TShip_DistanceToNearestShipByTypeMask }
+{ @routine $6BD70C TShip_DistanceToNearestShipByTypeMask }
 function TShip.DistanceToNearestShipByTypeMask(ShipTypeMask: TShipTypeMask): Double;
 var I: Integer; Ship: TShip; BestDistance, Distance: Single;
 begin
@@ -3356,9 +3351,9 @@ begin
   end;
   Result := Sqrt(BestDistance);
 end;
-{ @end $6CCF14 }
+{ @end $6BD70C }
 
-{ @routine $6CCFA8 TShip_EstimateOrderTravelTurns }
+{ @routine $6BD7A0 TShip_EstimateOrderTravelTurns }
 function TShip.EstimateOrderTravelTurns: Integer;
 begin
   case Order of
@@ -3373,9 +3368,9 @@ begin
   else Result := 0;
   end;
 end;
-{ @end $6CCFA8 }
+{ @end $6BD7A0 }
 
-{ @routine $6CD114 TShip_EstimateTravelTurnsToObject }
+{ @routine $6BD90C TShip_EstimateTravelTurnsToObject }
 function TShip.EstimateTravelTurnsToObject(Target: TObject): Integer;
 var Angle, Radius: Double; Point: TPointF;
 begin
@@ -3389,17 +3384,17 @@ begin
     Result := Round(PointDistance(Point, Position) / (Speed + 1)) + 1;
   end else Result := 0;
 end;
-{ @end $6CD114 }
+{ @end $6BD90C }
 
-{ @routine $6CD294 TShip_EstimateTravelTurnsToPlanet }
+{ @routine $6BDA8C TShip_EstimateTravelTurnsToPlanet }
 function TShip.EstimateTravelTurnsToPlanet(Planet: TPlanet): Integer;
 begin
   if (Speed = 0) or (Planet = nil) or (Planet.CurrentStar = nil) or (Planet.CurrentStar <> CurrentStar) then begin Result := -1; Exit; end;
   Result := Round(PointDistance(Planet.GetPosition, Position) / (Speed + 1)) + 1;
 end;
-{ @end $6CD294 }
+{ @end $6BDA8C }
 
-{ @routine $6CD2F0 TShip_NotifyCompanionDeath }
+{ @routine $6BDAE8 TShip_NotifyCompanionDeath }
 procedure TShip.NotifyCompanionDeath;
 var
   Text: WideString;
@@ -3415,9 +3410,9 @@ begin
   ReplaceTextToken(Text, '<FullName>', GetFullName(' '), TextHighlightColorTag);
   AddOrUpdatePlayerBubble(message_galaxy_news, Galaxy.CurrentTurn, Text, '');
 end;
-{ @end $6CD2F0 }
+{ @end $6BDAE8 }
 
-{ @routine $6CD5E0 TShip_ApplyDamage }
+{ @routine $6BDDD8 TShip_ApplyDamage }
 function TShip.ApplyDamage(Source: TObject; Damage: Integer; HitRange: Single; out DamageColor: Cardinal; DamageFlags: TDamageFlagSet): Integer;
 const
   ScannerDamageFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -3820,9 +3815,9 @@ begin
   if (GetHull.HullPoints <> ExpectedHullPoints) and not GR_Main.CCInterface.GetTamperDetected then GR_Main.CCInterface.SetTamperDetected(True);
   if IsHullDestroyed then CurrentStar.ClearShipReferences(Self);
 end;
-{ @end $6CD5E0 }
+{ @end $6BDDD8 }
 
-{ @routine $6CF4B4 TShip_ApplyWeaponHit }
+{ @routine $6BFCAC TShip_ApplyWeaponHit }
 function TShip.ApplyWeaponHit(Source: TShip; Weapon: TWeapon; HitRange: Single; out DamageColor: Cardinal; out DamageFlags: TDamageFlagSet; DamageScale: Single; FixedDamage: Integer): Integer;
 const
   EnergyDamageFlags = [damage_flag_energy];
@@ -3914,9 +3909,9 @@ begin
     ScoreScreen.RecordPlayerResult(False);
   end;
 end;
-{ @end $6CF4B4 }
+{ @end $6BFCAC }
 
-{ @routine $6CFB10 TShip_ApplyMissileHit }
+{ @routine $6C0308 TShip_ApplyMissileHit }
 function TShip.ApplyMissileHit(Missile: TObject; out DamageColor: Cardinal; out DamageFlags: TDamageFlagSet): Integer;
 var
   Shot: TMissile;
@@ -3967,9 +3962,9 @@ begin
     Event.AddTextData('KilledByMissile');
   end;
 end;
-{ @end $6CFB10 }
+{ @end $6C0308 }
 
-{ @routine $6CFE04 TShip_FireWeaponAtMissile }
+{ @routine $6C05FC TShip_FireWeaponAtMissile }
 procedure TShip.FireWeaponAtMissile(Weapon: TWeapon; Target: TObject; RecordFilm: Boolean);
 var
   Star: TStar;
@@ -4080,9 +4075,9 @@ begin
     end;
   end;
 end;
-{ @end $6CFE04 }
+{ @end $6C05FC }
 
-{ @routine $6D08CC TShip_FireWeaponAtShip }
+{ @routine $6C10C4 TShip_FireWeaponAtShip }
 procedure TShip.FireWeaponAtShip(Weapon: TWeapon; Target: TShip; RecordFilm: Boolean);
 var
   Color: Cardinal;
@@ -4106,8 +4101,8 @@ var
   J: Integer;
   Reflect: Boolean;
 
-  // @nested $6D0394 ApplyChainExplosion
-  function ApplyChainExplosion(ExplodingShip: TShip): Integer; // @addr 0x006D0394 @note "Caller-popped static link; recursively damages nearby hostiles. Returns the accumulated signed damage results."
+  // @nested $6C0B8C ApplyChainExplosion
+  function ApplyChainExplosion(ExplodingShip: TShip): Integer; // @addr 0x006C0B8C @note "Caller-popped static link; recursively damages nearby hostiles. Returns the accumulated signed damage results."
   var
     I: Integer;
     Ship: TShip;
@@ -4157,8 +4152,8 @@ var
     end;
   end;
 
-  // @nested $6D070C FinishChainExplosionFilm
-  procedure FinishChainExplosionFilm; // @addr 0x006D070C @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; merges repeated targets' damage in the parent's film lists."
+  // @nested $6C0F04 FinishChainExplosionFilm
+  procedure FinishChainExplosionFilm; // @addr 0x006C0F04 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; merges repeated targets' damage in the parent's film lists."
   var
     Damage: Integer;
     Color: Cardinal;
@@ -4473,9 +4468,9 @@ begin
     end;
   end;
 end;
-{ @end $6D08CC }
+{ @end $6C10C4 }
 
-{ @routine $6D1B2C TShip_FireWeaponAtItem }
+{ @routine $6C2324 TShip_FireWeaponAtItem }
 procedure TShip.FireWeaponAtItem(Weapon: TWeapon; Target: TItem; RecordFilm: Boolean);
 var
   Star: TStar;
@@ -4583,9 +4578,9 @@ begin
     Target.Free;
   end;
 end;
-{ @end $6D1B2C }
+{ @end $6C2324 }
 
-{ @routine $6D2138 TShip_FireWeaponAtAsteroid }
+{ @routine $6C2930 TShip_FireWeaponAtAsteroid }
 procedure TShip.FireWeaponAtAsteroid(Weapon: TWeapon; Target: TObject; RecordFilm: Boolean);
 var
   Star: TStar;
@@ -4624,9 +4619,9 @@ begin
     if Galaxy.StasisModEnabled = 1 then Asteroid.AdvanceOrbitStep(StepIndex, RecordFilm);
   end;
 end;
-{ @end $6D2138 }
+{ @end $6C2930 }
 
-{ @routine $6D2360 TShip_ApplyInterceptorDamage }
+{ @routine $6C2B58 TShip_ApplyInterceptorDamage }
 function TShip.ApplyInterceptorDamage(out DamageColor: Cardinal): Integer;
 const
   InterceptorDamageFlags = [damage_flag_energy];
@@ -4646,18 +4641,18 @@ begin
     Event.AddTextData('KilledByInterceptor');
   end;
 end;
-{ @end $6D2360 }
+{ @end $6C2B58 }
 
-{ @routine $6D2464 TShip_ApplyShockStatusDamage }
+{ @routine $6C2C5C TShip_ApplyShockStatusDamage }
 function TShip.ApplyShockStatusDamage(out DamageColor: Cardinal): Integer;
 const
   ShockDamageFlags = [damage_flag_energy, damage_flag_nonlethal];
 begin
   Result := ApplyDamage(nil, Round(GetCombatStatusStrength(combat_effect_shock)), -1, DamageColor, ShockDamageFlags);
 end;
-{ @end $6D2464 }
+{ @end $6C2C5C }
 
-{ @routine $6D2498 TShip_ApplyAsteroidImpactDamage }
+{ @routine $6C2C90 TShip_ApplyAsteroidImpactDamage }
 function TShip.ApplyAsteroidImpactDamage(Asteroid: TAsteroid; out DamageColor: Cardinal): Integer;
 var
   Damage: Integer;
@@ -4708,9 +4703,9 @@ begin
   end;
   if IsHullDestroyed then CurrentStar.ClearShipReferences(Self);
 end;
-{ @end $6D2498 }
+{ @end $6C2C90 }
 
-{ @routine $6D27F4 TShip_ApplyExplosionDamage }
+{ @routine $6C2FEC TShip_ApplyExplosionDamage }
 function TShip.ApplyExplosionDamage(SourceShip: TShip; ExplodingObject: TObject; ExtraDamage: Integer; Missile: TObject): Integer;
 var
   Damage: Integer;
@@ -4785,9 +4780,9 @@ begin
     if IsHullDestroyed then CurrentStar.ClearShipReferences(Self);
   end;
 end;
-{ @end $6D27F4 }
+{ @end $6C2FEC }
 
-{ @routine $6D2C58 TShip_ApplyStarHeatDamage }
+{ @routine $6C3450 TShip_ApplyStarHeatDamage }
 function TShip.ApplyStarHeatDamage: Integer;
 var
   Damage, DistanceSquared: Single;
@@ -4847,9 +4842,9 @@ begin
     if IsHullDestroyed then CurrentStar.ClearShipReferences(Self);
   end;
 end;
-{ @end $6D2C58 }
+{ @end $6C3450 }
 
-{ @routine $6D3138 TShip_CountEquippedWeapons }
+{ @routine $6C3930 TShip_CountEquippedWeapons }
 function TShip.CountEquippedWeapons: TWeaponCount;
 var
   I, Count: Integer;
@@ -4863,9 +4858,9 @@ begin
   end;
   Result := Count;
 end;
-{ @end $6D3138 }
+{ @end $6C3930 }
 
-{ @routine $6D317C TShip_CountMissileWeapons }
+{ @routine $6C3974 TShip_CountMissileWeapons }
 function TShip.CountMissileWeapons: TWeaponCount;
 var
   I: Integer;
@@ -4874,9 +4869,9 @@ begin
   for I := 1 to WeaponCount do
     if (Weapons[I].GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket]) then Inc(Result);
 end;
-{ @end $6D317C }
+{ @end $6C3974 }
 
-{ @routine $6D31B8 TShip_CountDirectFireWeapons }
+{ @routine $6C39B0 TShip_CountDirectFireWeapons }
 function TShip.CountDirectFireWeapons: Byte;
 var
   I: Integer;
@@ -4885,9 +4880,9 @@ begin
   for I := 1 to WeaponCount do
     if not (Weapons[I].GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket]) then Inc(Result);
 end;
-{ @end $6D31B8 }
+{ @end $6C39B0 }
 
-{ @routine $6D31F4 TShip_ClearUnequippedWeaponTargets }
+{ @routine $6C39EC TShip_ClearUnequippedWeaponTargets }
 procedure TShip.ClearUnequippedWeaponTargets;
 var
   I: Integer;
@@ -4900,9 +4895,9 @@ begin
       (Item as TWeapon).Target := nil;
   end;
 end;
-{ @end $6D31F4 }
+{ @end $6C39EC }
 
-{ @routine $6D3260 TShip_CountWeaponsByDamageFlags }
+{ @routine $6C3A58 TShip_CountWeaponsByDamageFlags }
 function TShip.CountWeaponsByDamageFlags(Flags: TDamageFlagSet): TWeaponCount;
 var
   I: Integer;
@@ -4910,9 +4905,9 @@ begin
   Result := 0;
   for I := 1 to WeaponCount do if (Weapons[I].GetDamageFlags * Flags) <> [] then Inc(Result);
 end;
-{ @end $6D3260 }
+{ @end $6C3A58 }
 
-{ @routine $6D32A8 TShip_GetWeaponDamageSummary }
+{ @routine $6C3AA0 TShip_GetWeaponDamageSummary }
 function TShip.GetWeaponDamageSummary: WideString;
 var
   DifficultyFactor: Extended;
@@ -4951,53 +4946,53 @@ begin
   Result := WideString(IntToStr(MinimumDamage)) + WrapTextInColor('-', GrayColorTag) + WideString(IntToStr(MaximumDamage));
   Result := WideString('(' + IntToStr(GetEffectiveSkillLevel(skill_accuracy)) + ') ') + Result;
 end;
-{ @end $6D32A8 }
+{ @end $6C3AA0 }
 
-{ @routine $6D358C TShip_GetManeuverabilitySummary }
+{ @routine $6C3D84 TShip_GetManeuverabilitySummary }
 function TShip.GetManeuverabilitySummary: WideString;
 begin
   Result := '(' + IntToStr(GetEffectiveSkillLevel(skill_maneuverability)) + ') ';
 end;
-{ @end $6D358C }
+{ @end $6C3D84 }
 
-{ @routine $6D3624 TShip_GetRepairPointsSummary }
+{ @routine $6C3E1C TShip_GetRepairPointsSummary }
 function TShip.GetRepairPointsSummary: WideString;
 begin
   Result := '0';
   if GetRepairRobot <> nil then Result := IntToStr(CalculateRepairPoints(GetRepairRobot));
 end;
-{ @end $6D3624 }
+{ @end $6C3E1C }
 
-{ @routine $6D36A0 TShip_HasScannerArtefact }
+{ @routine $6C3E98 TShip_HasScannerArtefact }
 function TShip.HasScannerArtefact(UnusedTarget: TShip): Boolean;
 begin
   Result := CountActiveArtefacts(artefact_scanner) > 0;
 end;
-{ @end $6D36A0 }
+{ @end $6C3E98 }
 
-{ @routine $6D36B4 TShip_GetWeaponActionRange }
+{ @routine $6C3EAC TShip_GetWeaponActionRange }
 function TShip.GetWeaponActionRange(Weapon: TWeapon): Integer;
 begin
   Result := GetWeaponRange(Weapon);
 end;
-{ @end $6D36B4 }
+{ @end $6C3EAC }
 
-{ @routine $6D36BC TShip_GetWeaponSlotRange }
+{ @routine $6C3EB4 TShip_GetWeaponSlotRange }
 function TShip.GetWeaponSlotRange(SlotIndex: Integer): Integer;
 begin
   Result := GetWeaponRange(Weapons[SlotIndex]);
 end;
-{ @end $6D36BC }
+{ @end $6C3EB4 }
 
-{ @routine $6D36CC TShip_GetWeaponMinDamage }
+{ @routine $6C3EC4 TShip_GetWeaponMinDamage }
 function TShip.GetWeaponMinDamage(Weapon: TWeapon): Integer;
 begin
   if (Cardinal(Weapon.GetDamageFlags) and damage_no_spread_mask) <> 0 then Result := GetWeaponMaxDamage(Weapon)
   else Result := Weapon.MinDamage;
 end;
-{ @end $6D36CC }
+{ @end $6C3EC4 }
 
-{ @routine $6D36F4 TShip_GetWeaponMaxDamage }
+{ @routine $6C3EEC TShip_GetWeaponMaxDamage }
 function TShip.GetWeaponMaxDamage(Weapon: TWeapon): Integer;
 var
   BonusKind: TEquipmentBonusKind;
@@ -5025,9 +5020,9 @@ begin
     end;
   Result := Max(Weapon.MinDamage, Result + Bonus);
 end;
-{ @end $6D36F4 }
+{ @end $6C3EEC }
 
-{ @routine $6D3830 TShip_GetMaxWeaponRange }
+{ @routine $6C4028 TShip_GetMaxWeaponRange }
 function TShip.GetMaxWeaponRange: Integer;
 var
   I: Integer;
@@ -5037,9 +5032,9 @@ begin
     if IsEquipmentUsable(Weapons[I]) and (GetWeaponSlotRange(I) > Result) then
       Result := GetWeaponSlotRange(I);
 end;
-{ @end $6D3830 }
+{ @end $6C4028 }
 
-{ @routine $6D3880 TShip_ClearWeaponTargets }
+{ @routine $6C4078 TShip_ClearWeaponTargets }
 procedure TShip.ClearWeaponTargets(Target: TObject);
 var
   I: Integer;
@@ -5051,9 +5046,9 @@ begin
   else
     for I := 1 to WeaponCount do if Weapons[I].Target = Target then Weapons[I].Target := nil;
 end;
-{ @end $6D3880 }
+{ @end $6C4078 }
 
-{ @routine $6D38D4 TShip_IsAttackingShip }
+{ @routine $6C40CC TShip_IsAttackingShip }
 function TShip.IsAttackingShip(Target: TShip): Boolean;
 var I: Integer;
 begin
@@ -5080,9 +5075,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $6D38D4 }
+{ @end $6C40CC }
 
-{ @routine $6D3938 TShip_ChanceToWin }
+{ @routine $6C4130 TShip_ChanceToWin }
 function TShip.ChanceToWin(Target: TShip): Double;
 var Index: Integer; Damage, OwnDamage, TargetDamage, DefenseFactor, Armor: Double;
 begin
@@ -5120,9 +5115,9 @@ begin
     end;
   end;
 end;
-{ @end $6D3938 }
+{ @end $6C4130 }
 
-{ @routine $6D3E4C TShip_GetWinChancePercent }
+{ @routine $6C4644 TShip_GetWinChancePercent }
 function TShip.GetWinChancePercent(Target: TShip): TPercent;
 var Value: Double;
 begin
@@ -5130,9 +5125,9 @@ begin
   if Value >= 1 then Result := Round(RemapClamped(Value, 1, 4, 50, 100))
   else Result := Round(RemapClamped(Value, 0, 1, 0, 50));
 end;
-{ @end $6D3E4C }
+{ @end $6C4644 }
 
-{ @routine $6D3EC8 TShip_SetJointAttackTarget }
+{ @routine $6C46C0 TShip_SetJointAttackTarget }
 procedure TShip.SetJointAttackTarget(Ally, Target: TShip);
 var I: Integer; Weapon: TWeapon;
 begin
@@ -5155,17 +5150,17 @@ begin
     if GetPlayer = Ally then begin GetPlayer.OrderNone(False); PendingPlayerFollowTarget := Target; end
     else Ally.OrderFollowShip(Ally.EnemyShip, follow_min_weapon_range, True);
 end;
-{ @end $6D3EC8 }
+{ @end $6C46C0 }
 
-{ @routine $6D4060 TShip_IsEnemyPursuingSelf }
+{ @routine $6C4858 TShip_IsEnemyPursuingSelf }
 function TShip.IsEnemyPursuingSelf: Boolean;
 begin
   if (EnemyShip = nil) or (EnemyShip.CurrentStar <> CurrentStar) or not EnemyShip.InNormalSpace then Result := False
   else Result := EnemyShip.OrderTarget = Self;
 end;
-{ @end $6D4060 }
+{ @end $6C4858 }
 
-{ @routine $6D4098 TShip_CanSafelyDetonateItem }
+{ @routine $6C4890 TShip_CanSafelyDetonateItem }
 function TShip.CanSafelyDetonateItem(Item: TItem): Boolean;
 var I: Integer; Ship: TShip; Distance: Single;
 begin
@@ -5179,9 +5174,9 @@ begin
       end;
     end;
 end;
-{ @end $6D4098 }
+{ @end $6C4890 }
 
-{ @routine $6D4144 TShip_SetStoredRangerRelationLevel }
+{ @routine $6C493C TShip_SetStoredRangerRelationLevel }
 procedure TShip.SetStoredRangerRelationLevel(Ranger: TShip; Level: TRelationLevel);
 begin
   if RangerRelations.Count < 1 then Exit;
@@ -5194,9 +5189,9 @@ begin
   else RangerRelations[Galaxy.Rangers.IndexOf(Ranger as TRanger)] := Pointer(5);
   end;
 end;
-{ @end $6D4144 }
+{ @end $6C493C }
 
-{ @routine $6D42A4 TShip_GetRelationLevelToShip }
+{ @routine $6C4A9C TShip_GetRelationLevelToShip }
 function TShip.GetRelationLevelToShip(Ship: TShip): TRelationLevel;
 begin
   case RelationToShip(Ship) of
@@ -5208,9 +5203,9 @@ begin
   else Result := relation_level_normal;
   end;
 end;
-{ @end $6D42A4 }
+{ @end $6C4A9C }
 
-{ @routine $6D42E4 TShip_GetRelationLevelTextToShip }
+{ @routine $6C4ADC TShip_GetRelationLevelTextToShip }
 function TShip.GetRelationLevelTextToShip(Ship: TShip): WideString;
 var Level: TRelationLevel;
 begin
@@ -5223,9 +5218,9 @@ begin
     if Level <> relation_level_hostile then Result := RelationInfo[Level].DisplayName;
   end;
 end;
-{ @end $6D42E4 }
+{ @end $6C4ADC }
 
-{ @routine $6D4390 TShip_TryExtortShip }
+{ @routine $6C4B88 TShip_TryExtortShip }
 function TShip.TryExtortShip(Target: TShip): Boolean;
 var Amount: Integer; Response: WideString;
 begin
@@ -5251,9 +5246,9 @@ begin
     end;
   end;
 end;
-{ @end $6D4390 }
+{ @end $6C4B88 }
 
-{ @routine $6D45F4 TShip_TruceWithShip }
+{ @routine $6C4DEC TShip_TruceWithShip }
 procedure TShip.TruceWithShip(Ship: TShip);
 var I: Integer; Weapon: TWeapon; Missile: TMissile; Other: TShip;
 begin
@@ -5298,9 +5293,9 @@ begin
     if (Missile.OwnerShip = Ship) and (Missile.Target = Self) then Missile.Target := nil;
   end;
 end;
-{ @end $6D45F4 }
+{ @end $6C4DEC }
 
-{ @routine $6D490C TShip_RequestAlliesAttackShip }
+{ @routine $6C5104 TShip_RequestAlliesAttackShip }
 procedure TShip.RequestAlliesAttackShip(Target: TShip);
 var I, Requests: Integer; Other: TShip; Response: WideString;
 begin
@@ -5326,10 +5321,10 @@ begin
     if Target.PartnerShip = Other then Continue;
     if not (NextRandomUnitFloat(RandomState) <= 0.9) then Continue;
     if (Other is TWarrior) and ((Other as TWarrior).WarriorType = warrior_flagship) then Continue;
-    if not ((GetPlayer <> Other) or (CurrentStar.ControlFaction <> faction_coalition) or (CurrentStar.Status.CustomFaction <> '') or
+    if not ((GetPlayer <> Other) or (CurrentStar.ControlFaction <> faction_coalition) or (CurrentStar.Status.HostileFaction <> '') or
         (TypeId <> ship_warrior) or (GetPlayer.OwnerId <> owner_pirate) or not (Target is TNormalShip) or
         (not (Target.TypeId in [ship_transport, ship_warrior]) and ((Target.TypeId <> ship_ranger) or (Target.GetDominantCareer = career_pirate)))) then Continue;
-    if not ((GetPlayer <> Other) or (CurrentStar.ControlFaction <> faction_pirates) or (CurrentStar.Status.CustomFaction <> '') or
+    if not ((GetPlayer <> Other) or (CurrentStar.ControlFaction <> faction_pirates) or (CurrentStar.Status.HostileFaction <> '') or
         (TypeId <> ship_pirate) or (OwnerId <> owner_pirate) or (GetPlayer.OwnerId = owner_pirate) or not (Target is TNormalShip) or (Target.OwnerId <> owner_pirate)) then Continue;
     if (GetPlayer = Other) and not PlayerAutomaticControl then begin
       if TurnsSinceLastRequestToPlayer < 7 then Continue;
@@ -5346,9 +5341,9 @@ begin
     if Requests = 2 then Break;
   end;
 end;
-{ @end $6D490C }
+{ @end $6C5104 }
 
-{ @routine $6D4CE4 TShip_IsInPrison }
+{ @routine $6C54DC TShip_IsInPrison }
 function TShip.IsInPrison: Boolean;
 begin
   if GetPlayer = Self then
@@ -5364,9 +5359,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $6D4CE4 }
+{ @end $6C54DC }
 
-{ @routine $6D4D44 TShip_GetPrisonTermRemaining }
+{ @routine $6C553C TShip_GetPrisonTermRemaining }
 function TShip.GetPrisonTermRemaining: Integer;
 begin
   Result := 0;
@@ -5375,9 +5370,9 @@ begin
     ship_pirate: Result := (Self as TPirate).PrisonTermRemaining;
   end;
 end;
-{ @end $6D4D44 }
+{ @end $6C553C }
 
-{ @routine $6D4D84 TShip_ClearPrisonTerm }
+{ @routine $6C557C TShip_ClearPrisonTerm }
 procedure TShip.ClearPrisonTerm;
 begin
   case TypeId of
@@ -5385,9 +5380,9 @@ begin
     ship_pirate: (Self as TPirate).PrisonTermRemaining := 0;
   end;
 end;
-{ @end $6D4D84 }
+{ @end $6C557C }
 
-{ @routine $6D4DC4 TShip_GetPrisonReleaseCost }
+{ @routine $6C55BC TShip_GetPrisonReleaseCost }
 function TShip.GetPrisonReleaseCost: Integer;
 var Divisor, Term: Integer;
 begin
@@ -5400,9 +5395,9 @@ begin
     if Result < 100 then Result := 100;
   end;
 end;
-{ @end $6D4DC4 }
+{ @end $6C55BC }
 
-{ @routine $6D4E10 TShip_GetLocationGoodsEntry }
+{ @routine $6C5608 TShip_GetLocationGoodsEntry }
 function TShip.GetLocationGoodsEntry(Good: Byte): PGoodsTradePriceEntry;
 begin
   if IsOnPlanet then Result := @CurrentPlanet.Goods[Good]
@@ -5417,9 +5412,9 @@ begin
     raise Exception.Create('Error in TShip.ShopGoods');
   end;
 end;
-{ @end $6D4E10 }
+{ @end $6C5608 }
 
-{ @routine $6D5094 TShip_ShopGoodsPurchasePrice }
+{ @routine $6C588C TShip_ShopGoodsPurchasePrice }
 function TShip.ShopGoodsPurchasePrice(Good: Byte; Location: TObject): Integer;
 var Entry: PGoodsTradePriceEntry;
 begin
@@ -5436,9 +5431,9 @@ begin
   end;
   Result := Max(1, Entry.PurchasePrice);
 end;
-{ @end $6D5094 }
+{ @end $6C588C }
 
-{ @routine $6D52AC TShip_ShopGoodsSellPrice }
+{ @routine $6C5AA4 TShip_ShopGoodsSellPrice }
 function TShip.ShopGoodsSellPrice(Good: Byte; Location: TObject): Integer;
 var Entry: PGoodsTradePriceEntry;
 begin
@@ -5456,17 +5451,17 @@ begin
   Result := Max(1, Round(TradingSkillSalePercent[GetEffectiveSkillLevel(skill_trading)] *
     (Entry.PurchasePrice - Entry.BaseSalePrice) * 0.01 + Entry.BaseSalePrice));
 end;
-{ @end $6D52AC }
+{ @end $6C5AA4 }
 
-{ @routine $6D5548 TShip_GetAverageCargoCost }
+{ @routine $6C5D40 TShip_GetAverageCargoCost }
 function TShip.GetAverageCargoCost(Good: TGoodsIndex): Double;
 begin
   if CargoGoods[Good].Count > 0 then Result := CargoGoods[Good].TotalCost / CargoGoods[Good].Count
   else Result := 0;
 end;
-{ @end $6D5548 }
+{ @end $6C5D40 }
 
-{ @routine $6D557C TShip_ConsumeCargoGoods }
+{ @routine $6C5D74 TShip_ConsumeCargoGoods }
 procedure TShip.ConsumeCargoGoods(Good: Byte; Count: Integer);
 begin
   if CargoGoods[Good].Count = Count then
@@ -5480,9 +5475,9 @@ begin
     Dec(CargoGoods[Good].Count, Count);
   end;
 end;
-{ @end $6D557C }
+{ @end $6C5D74 }
 
-{ @routine $6D55C8 TShip_IsCargoGoodIllegalOnCurrentPlanet }
+{ @routine $6C5DC0 TShip_IsCargoGoodIllegalOnCurrentPlanet }
 function TShip.IsCargoGoodIllegalOnCurrentPlanet(Good: Byte): Boolean;
 begin
   Result := False;
@@ -5491,9 +5486,9 @@ begin
     else if not GoodsLegalOnPlanet[Good, CurrentPlanet.RaceId, CurrentPlanet.Government] then Result := True
     else if (Good in [Ord(item_food)..Ord(item_medicine)]) and IsHealthEffectActive(disease_new_molizone) then Result := True;
 end;
-{ @end $6D55C8 }
+{ @end $6C5DC0 }
 
-{ @routine $6D5638 TShip_SellGoodsToLocation }
+{ @routine $6C5E30 TShip_SellGoodsToLocation }
 procedure TShip.SellGoodsToLocation(Good: Byte; Count: Integer);
 var
   PurchasedCount, PurchasedCost, Profit, ProfitableCount, UnitCost: Integer;
@@ -5590,9 +5585,9 @@ begin
   if (GetLocationGoodsEntry(Good).Count <> LocationCount) or (CargoGoods[Good].Count <> ShipCount) then
     GR_Main.CCInterface.SetTamperDetected(True);
 end;
-{ @end $6D5638 }
+{ @end $6C5E30 }
 
-{ @routine $6D5BFC TShip_BuyGoodsFromLocation }
+{ @routine $6C63F4 TShip_BuyGoodsFromLocation }
 procedure TShip.BuyGoodsFromLocation(Good: Byte; Count: Integer);
 var
   LocationCount, ShipCount, Value: Integer;
@@ -5641,9 +5636,9 @@ begin
       (CargoGoods[Good].Count <> ShipCount) then GR_Main.CCInterface.SetTamperDetected(True);
   end;
 end;
-{ @end $6D5BFC }
+{ @end $6C63F4 }
 
-{ @routine $6D5E78 TShip_ProcessLiberationGroupRoute }
+{ @routine $6C6670 TShip_ProcessLiberationGroupRoute }
 procedure TShip.ProcessLiberationGroupRoute;
 var Destination: TPointF; I: Integer; Ship: TShip; RouteOrder: TGroupRouteOrder;
 begin
@@ -5740,18 +5735,18 @@ begin
   end;
   end;
 end;
-{ @end $6D5E78 }
+{ @end $6C6670 }
 
-{ @routine $6D633C TShip_LeaveLiberationGroup }
+{ @routine $6C6B34 TShip_LeaveLiberationGroup }
 procedure TShip.LeaveLiberationGroup;
 begin
   (LiberationGroup as TGroup).Ships.Delete((LiberationGroup as TGroup).Ships.IndexOf(Self));
   LiberationGroup := nil;
   LiberationGroupRouteIndex := 0;
 end;
-{ @end $6D633C }
+{ @end $6C6B34 }
 
-{ @routine $6D638C CompareShipGroupsStrength }
+{ @routine $6C6B84 CompareShipGroupsStrength }
 function CompareShipGroupsStrength(Ships, Opponents: TList): Single;
 var I, J, ShipCount, Count: Integer; Ship, Target: TShip; Sum, Chance: Single;
 begin
@@ -5769,9 +5764,9 @@ begin
     Result := Sum / Count / Count + Result;
   end;
 end;
-{ @end $6D638C }
+{ @end $6C6B84 }
 
-{ @routine $6D643C CreateShipByType }
+{ @routine $6C6C34 CreateShipByType }
 function CreateShipByType(ShipType: TShipType): TShip;
 begin
   Result := nil;
@@ -5788,66 +5783,66 @@ begin
     Exception.Create('function CreateShipByType(shiptype: tShipType): TShip;');
   end;
 end;
-{ @end $6D643C }
+{ @end $6C6C34 }
 
-{ @routine $6D6550 TShip_GetHull }
+{ @routine $6C6D48 TShip_GetHull }
 function TShip.GetHull: THull;
 begin
   Result := Self.Hull;
   Exit;
 end;
-{ @end $6D6550 }
+{ @end $6C6D48 }
 
-{ @routine $6D6558 TShip_GetFuelTanks }
+{ @routine $6C6D50 TShip_GetFuelTanks }
 function TShip.GetFuelTanks: TFuelTanks;
 begin
   Result := FuelTanks;
 end;
-{ @end $6D6558 }
+{ @end $6C6D50 }
 
-{ @routine $6D6560 TShip_GetEngine }
+{ @routine $6C6D58 TShip_GetEngine }
 function TShip.GetEngine: TEngine;
 begin
   Result := Engine;
 end;
-{ @end $6D6560 }
+{ @end $6C6D58 }
 
-{ @routine $6D6568 TShip_GetRadar }
+{ @routine $6C6D60 TShip_GetRadar }
 function TShip.GetRadar: TRadar;
 begin
   Result := Radar;
 end;
-{ @end $6D6568 }
+{ @end $6C6D60 }
 
-{ @routine $6D6570 TShip_GetScanner }
+{ @routine $6C6D68 TShip_GetScanner }
 function TShip.GetScanner: TScaner;
 begin
   Result := Scanner;
 end;
-{ @end $6D6570 }
+{ @end $6C6D68 }
 
-{ @routine $6D6578 TShip_GetRepairRobot }
+{ @routine $6C6D70 TShip_GetRepairRobot }
 function TShip.GetRepairRobot: TRepairRobot;
 begin
   Result := RepairRobot;
 end;
-{ @end $6D6578 }
+{ @end $6C6D70 }
 
-{ @routine $6D6580 TShip_GetCargoHook }
+{ @routine $6C6D78 TShip_GetCargoHook }
 function TShip.GetCargoHook: TCargoHook;
 begin
   Result := CargoHook;
 end;
-{ @end $6D6580 }
+{ @end $6C6D78 }
 
-{ @routine $6D6588 TShip_GetDefGenerator }
+{ @routine $6C6D80 TShip_GetDefGenerator }
 function TShip.GetDefGenerator: TDefGenerator;
 begin
   Result := DefGenerator;
 end;
-{ @end $6D6588 }
+{ @end $6C6D80 }
 
-{ @routine $6D6590 TShip_CanRepairArtefactsAtLocation }
+{ @routine $6C6D88 TShip_CanRepairArtefactsAtLocation }
 function TShip.CanRepairArtefactsAtLocation: Boolean;
 begin
   if TypeId in [station_pirate_base, station_science_base] then begin Result := True; Exit; end;
@@ -5860,9 +5855,9 @@ begin
   end;
   Result := DockedTo.CanRepairArtefactsAtLocation;
 end;
-{ @end $6D6590 }
+{ @end $6C6D88 }
 
-{ @routine $6D6604 TShip_CanUseEquipmentTech }
+{ @routine $6C6DFC TShip_CanUseEquipmentTech }
 function TShip.CanUseEquipmentTech(Item: TEquipment): Boolean;
 var
   Level: Integer;
@@ -5884,9 +5879,9 @@ begin
   Dec(Level, 4);
   Result := TechKnowledge >= Level;
 end;
-{ @end $6D6604 }
+{ @end $6C6DFC }
 
-{ @routine $6D66A8 TShip_CanRepairEquipmentTech }
+{ @routine $6C6EA0 TShip_CanRepairEquipmentTech }
 function TShip.CanRepairEquipmentTech(Item: TEquipment): Boolean;
 var
   Level: Integer;
@@ -5903,17 +5898,17 @@ begin
     Result := TechKnowledge >= Level;
   end;
 end;
-{ @end $6D66A8 }
+{ @end $6C6EA0 }
 
-{ @routine $6D6768 TShip_IsEquipmentUsable }
+{ @routine $6C6F60 TShip_IsEquipmentUsable }
 function TShip.IsEquipmentUsable(Item: TEquipment): Boolean;
 begin
   Result := (Item <> nil) and
     ((not (Item.ItemType in [item_fuel_tanks..item_custom_weapon, item_satellite])) or (Item.BrokenFlag = 0)) and CanUseEquipmentTech(Item);
 end;
-{ @end $6D6768 }
+{ @end $6C6F60 }
 
-{ @routine $6D67A0 TShip_EquipItem }
+{ @routine $6C6F98 TShip_EquipItem }
 procedure TShip.EquipItem(Item: TEquipment);
 begin
   if Item.ItemType in [item_hull..item_defense_generator] then
@@ -5930,9 +5925,9 @@ begin
   end;
   Item.Equip;
 end;
-{ @end $6D67A0 }
+{ @end $6C6F98 }
 
-{ @routine $6D6828 TShip_UnequipSlot }
+{ @routine $6C7020 TShip_UnequipSlot }
 procedure TShip.UnequipSlot(ItemType: TItemType; WeaponIndex: Integer);
 var
   I: Integer;
@@ -5954,9 +5949,9 @@ begin
     Dec(WeaponCount);
   end;
 end;
-{ @end $6D6828 }
+{ @end $6C7020 }
 
-{ @routine $6D68B0 TShip_UnequipItem }
+{ @routine $6C70A8 TShip_UnequipItem }
 procedure TShip.UnequipItem(Item: TEquipment);
 var
   I: Integer;
@@ -5973,9 +5968,9 @@ begin
   else if (Item.ItemType in [item_hull..item_defense_generator]) and
     (EquipmentCache.Slots[Item.ItemType] = Item) then UnequipSlot(Item.ItemType, 0);
 end;
-{ @end $6D68B0 }
+{ @end $6C70A8 }
 
-{ @routine $6D6920 TShip_CalculateMass }
+{ @routine $6C7118 TShip_CalculateMass }
 function TShip.CalculateMass: Integer;
 var
   Mass: Double;
@@ -5991,9 +5986,9 @@ begin
   Mass := Mass * (1 + Bonus / 100);
   Result := Round(Mass);
 end;
-{ @end $6D6920 }
+{ @end $6C7118 }
 
-{ @routine $6D6A34 TShip_CalculateEquippedMass }
+{ @routine $6C722C TShip_CalculateEquippedMass }
 function TShip.CalculateEquippedMass(ItemForModule: TEquipment): Integer;
 var
   I: Integer;
@@ -6021,32 +6016,32 @@ begin
       Mass := Mass * (AntigravityArtefactMassFactor + AntigravityArtefactBoostFactor * ShortInt(CanBoostArtefact(artefact_antigravity, nil, False)));
   Result := Round(Mass);
 end;
-{ @end $6D6A34 }
+{ @end $6C722C }
 
-{ @routine $6D6B64 TShip_GetHullIntegrityPercent }
+{ @routine $6C735C TShip_GetHullIntegrityPercent }
 function TShip.GetHullIntegrityPercent: TPercent;
 begin
   Result := Round(GetHull.HullPoints / GetHull.Weight * 100);
 end;
-{ @end $6D6B64 }
+{ @end $6C735C }
 
-{ @routine $6D6B9C TShip_GetArmor }
+{ @routine $6C7394 TShip_GetArmor }
 function TShip.GetArmor: Integer;
 begin
   Result := CalculateHullArmor(GetHull) - Integer(Round(GetCombatStatusStrength(combat_effect_acid)));
   Result := Max(0, Result);
 end;
-{ @end $6D6B9C }
+{ @end $6C7394 }
 
-{ @routine $6D6BCC TShip_GetJumpDestinationDistance }
+{ @routine $6C73C4 TShip_GetJumpDestinationDistance }
 function TShip.GetJumpDestinationDistance: Integer;
 begin
   if Order = order_jump then Result := Trunc(PointDistance(CurrentStar.Position, (OrderTarget as TStar).Position))
   else Result := 0;
 end;
-{ @end $6D6BCC }
+{ @end $6C73C4 }
 
-{ @routine $6D6C04 TShip_GetFullRefuelCost }
+{ @routine $6C73FC TShip_GetFullRefuelCost }
 function TShip.GetFullRefuelCost: Integer;
 begin
   if GetFuelTanks <> nil then
@@ -6056,9 +6051,9 @@ begin
   end
   else Result := 0;
 end;
-{ @end $6D6C04 }
+{ @end $6C73FC }
 
-{ @routine $6D6C74 CalculateFuelCost }
+{ @routine $6C746C CalculateFuelCost }
 function CalculateFuelCost(Amount: Integer; OwnerId: TOwnerId): Single;
 var Value: Single; BaseCost: Integer;
 begin
@@ -6069,16 +6064,16 @@ begin
   Value := Value * GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor;
   Result := Value;
 end;
-{ @end $6D6C74 }
+{ @end $6C746C }
 
-{ @routine $6D6D18 CalculateRoundedFuelCost }
+{ @routine $6C7510 CalculateRoundedFuelCost }
 function CalculateRoundedFuelCost(Amount: Integer; OwnerId: TOwnerId): Integer;
 begin
   Result := Round(CalculateFuelCost(Amount, OwnerId));
 end;
-{ @end $6D6D18 }
+{ @end $6C7510 }
 
-{ @routine $6D6D30 TShip_GetAfterburnerWear }
+{ @routine $6C7528 TShip_GetAfterburnerWear }
 function TShip.GetAfterburnerWear: Integer;
 var
   I, Count: Integer;
@@ -6095,27 +6090,27 @@ begin
   for I := 1 to Count do Wear := Wear * Factor;
   Result := Round(Wear);
 end;
-{ @end $6D6D30 }
+{ @end $6C7528 }
 
-{ @routine $6D6E00 TShip_GetFuelLimitedJumpRange }
+{ @routine $6C75F8 TShip_GetFuelLimitedJumpRange }
 function TShip.GetFuelLimitedJumpRange: Integer;
 begin
   if (GetFuelTanks = nil) or not CanUseEquipmentTech(GetFuelTanks) or (GetEngine = nil) or not CanUseEquipmentTech(GetEngine) then
   begin Result := 0; Exit; end;
   Result := Min(GetFuelTanks.Fuel + GetOwnStatBonus(bonus_fuel_capacity), GetJumpRange);
 end;
-{ @end $6D6E00 }
+{ @end $6C75F8 }
 
-{ @routine $6D6E6C TShip_GetJumpRange }
+{ @routine $6C7664 TShip_GetJumpRange }
 function TShip.GetJumpRange: Integer;
 begin
   if GetEngine = nil then begin Result := 0; Exit; end;
   if GetEngine.BrokenFlag <> 0 then Result := Round(CalculateEngineJumpRange(GetEngine) * 0.6)
   else Result := CalculateEngineJumpRange(GetEngine);
 end;
-{ @end $6D6E6C }
+{ @end $6C7664 }
 
-{ @routine $6D6ED4 TShip_IsMicroModuleRaciallyRestricted }
+{ @routine $6C76CC TShip_IsMicroModuleRaciallyRestricted }
 function TShip.IsMicroModuleRaciallyRestricted(ModuleIndex: Integer): Boolean;
 const
   AllSeries = [series_blazer..series_terron];
@@ -6165,18 +6160,18 @@ begin
     Result := True;
   end;
 end;
-{ @end $6D6ED4 }
+{ @end $6C76CC }
 
-{ @routine $6D7158 TShip_GetEquipmentStatBonus }
+{ @routine $6C7950 TShip_GetEquipmentStatBonus }
 function TShip.GetEquipmentStatBonus(BonusKind: TEquipmentBonusKind; Item: TEquipment): Integer;
 begin
   if (Item.SpecialModuleIndex <> 0) and
      IsMicroModuleRaciallyRestricted(Item.SpecialModuleIndex - 1) then Result := 0
   else Result := Item.GetStatBonus(BonusKind);
 end;
-{ @end $6D7158 }
+{ @end $6C7950 }
 
-{ @routine $6D718C TShip_GetTotalStatBonus }
+{ @routine $6C7984 TShip_GetTotalStatBonus }
 function TShip.GetTotalStatBonus(BonusKind: TEquipmentBonusKind): Integer;
 var
   Item: TEquipment;
@@ -6204,9 +6199,9 @@ begin
       bonus_radar_range: Dec(Result, Strength * 100);
     end;
 end;
-{ @end $6D718C }
+{ @end $6C7984 }
 
-{ @routine $6D7288 TShip_GetRadarRange }
+{ @routine $6C7A80 TShip_GetRadarRange }
 function TShip.GetRadarRange: Integer;
 begin
   if not IsEquipmentUsable(GetRadar) then Result := 0 else Result := CalculateRadarRange(GetRadar);
@@ -6216,17 +6211,17 @@ begin
     if Galaxy.UltraScanModEnabled <> 0 then Result := Max(Result, 25000);
   end;
 end;
-{ @end $6D7288 }
+{ @end $6C7A80 }
 
-{ @routine $6D72FC TShip_GetScannerPower }
+{ @routine $6C7AF4 TShip_GetScannerPower }
 function TShip.GetScannerPower: Integer;
 begin
   Result := 0;
   if IsEquipmentUsable(GetScanner) then Result := CalculateScannerPower(GetScanner) + 12 * Ord(IsHealthEffectActive(stimulant_psychotropic_cache));
 end;
-{ @end $6D72FC }
+{ @end $6C7AF4 }
 
-{ @routine $6D7348 TShip_CanResolveObjectWithScanner }
+{ @routine $6C7B40 TShip_CanResolveObjectWithScanner }
 function TShip.CanResolveObjectWithScanner(Target: TObject): Boolean;
 begin
   if not IsEquipmentUsable(GetScanner) then begin Result := False; Exit; end;
@@ -6239,9 +6234,9 @@ begin
   end
   else Result := True;
 end;
-{ @end $6D7348 }
+{ @end $6C7B40 }
 
-{ @routine $6D73F8 TShip_ApplyRepairDroidHealing }
+{ @routine $6C7BF0 TShip_ApplyRepairDroidHealing }
 procedure TShip.ApplyRepairDroidHealing;
 var
   Repair: Integer;
@@ -6271,73 +6266,73 @@ begin
   else Exit;
   if Repair > 0 then Inc(GetHull.HullPoints, Min(Repair, GetHull.Weight - GetHull.HullPoints));
 end;
-{ @end $6D73F8 }
+{ @end $6C7BF0 }
 
-{ @routine $6D7614 TShip_GetCargoHookMinPullSpeed }
+{ @routine $6C7E0C TShip_GetCargoHookMinPullSpeed }
 function TShip.GetCargoHookMinPullSpeed: Single;
 begin
   Result := 0;
   if GetCargoHook <> nil then
     Result := Max(0.1, GetCargoHook.MinPullSpeed + CountActiveArtefacts(artefact_cargo_hook) * (CargoHookArtefactSpeed + CargoHookArtefactBoostSpeed * Ord(CanBoostArtefact(artefact_cargo_hook, nil, False))) + GetTotalStatBonus(bonus_hook_min_speed));
 end;
-{ @end $6D7614 }
+{ @end $6C7E0C }
 
-{ @routine $6D76FC TShip_GetCargoHookMaxPullSpeed }
+{ @routine $6C7EF4 TShip_GetCargoHookMaxPullSpeed }
 function TShip.GetCargoHookMaxPullSpeed: Single;
 begin
   Result := 0;
   if GetCargoHook <> nil then
     Result := Max(0.1, GetCargoHook.MaxPullSpeed + CountActiveArtefacts(artefact_cargo_hook) * (CargoHookArtefactSpeed + CargoHookArtefactBoostSpeed * Ord(CanBoostArtefact(artefact_cargo_hook, nil, False))) + GetTotalStatBonus(bonus_hook_max_speed));
 end;
-{ @end $6D76FC }
+{ @end $6C7EF4 }
 
-{ @routine $6D77E4 TShip_GetCargoHookRange }
+{ @routine $6C7FDC TShip_GetCargoHookRange }
 function TShip.GetCargoHookRange: Integer;
 begin
   Result := 0;
   if GetCargoHook <> nil then
     Result := GetCargoHook.Range + CountActiveArtefacts(artefact_cargo_hook) * (CargoHookArtefactRange + CargoHookArtefactBoostRange * Ord(CanBoostArtefact(artefact_cargo_hook, nil, False))) + GetTotalStatBonus(bonus_hook_range);
 end;
-{ @end $6D77E4 }
+{ @end $6C7FDC }
 
-{ @routine $6D783C TShip_GetCargoHookRangeSquared }
+{ @routine $6C8034 TShip_GetCargoHookRangeSquared }
 function TShip.GetCargoHookRangeSquared: Integer;
 begin
   Result := Sqr(GetCargoHookRange);
 end;
-{ @end $6D783C }
+{ @end $6C8034 }
 
-{ @routine $6D784C TShip_GetBaseCargoHookPower }
+{ @routine $6C8044 TShip_GetBaseCargoHookPower }
 function TShip.GetBaseCargoHookPower: Integer;
 begin
   if GetCargoHook <> nil then Result := GetCargoHook.PickupPower
   else Result := 0;
 end;
-{ @end $6D784C }
+{ @end $6C8044 }
 
-{ @routine $6D786C TShip_GetDefenseDamageFactor }
+{ @routine $6C8064 TShip_GetDefenseDamageFactor }
 function TShip.GetDefenseDamageFactor: Double;
 begin
   if not IsEquipmentUsable(GetDefGenerator) then begin Result := 1; Exit; end;
   Result := CalculateDefGeneratorFactor(GetDefGenerator);
 end;
-{ @end $6D786C }
+{ @end $6C8064 }
 
-{ @routine $6D78B0 TShip_GetDefensePercent }
+{ @routine $6C80A8 TShip_GetDefensePercent }
 function TShip.GetDefensePercent: TPercent;
 begin
   Result := DefenseDamageFactorToPercent(GetDefenseDamageFactor);
 end;
-{ @end $6D78B0 }
+{ @end $6C80A8 }
 
-{ @routine $6D78C8 TShip_GetAttackMultiplier }
+{ @routine $6C80C0 TShip_GetAttackMultiplier }
 function TShip.GetAttackMultiplier: Integer;
 begin
   Result := Max(0, 1 + GetOwnStatBonus(bonus_attack_count));
 end;
-{ @end $6D78C8 }
+{ @end $6C80C0 }
 
-{ @routine $6D78E0 TShip_AddAward }
+{ @routine $6C80D8 TShip_AddAward }
 procedure TShip.AddAward(AwardId: Byte);
 begin
   if AwardId = AwardNotFound then RaiseWideMessage('Error RewardNumber=255');
@@ -6347,9 +6342,9 @@ begin
   AwardIds.Add(Pointer(AwardId));
   if GetPlayer = Self then GetPlayer.AchievementStats.CheckAllAwardsAchievement;
 end;
-{ @end $6D78E0 }
+{ @end $6C80D8 }
 
-{ @routine $6D798C TShip_RefreshDerivedStats }
+{ @routine $6C8184 TShip_RefreshDerivedStats }
 procedure TShip.RefreshDerivedStats(UpdateRelativeRatings: Boolean);
 begin
   RebuildEquipmentCache;
@@ -6377,9 +6372,9 @@ begin
   else MovementSpeed := 0;
   DerivedStateCompatibilityHook;
 end;
-{ @end $6D798C }
+{ @end $6C8184 }
 
-{ @routine $6D7ADC TShip_RefreshGraphicSize }
+{ @routine $6C82D4 TShip_RefreshGraphicSize }
 procedure TShip.RefreshGraphicSize;
 var
   Size, Small, Large: Integer;
@@ -6456,9 +6451,9 @@ begin
   if GiResourceVariant = 1 then Size := Round(Size * 0.78125);
   Graphic.SetSize(Classes.Point(Size, Size));
 end;
-{ @end $6D7ADC }
+{ @end $6C82D4 }
 
-{ @routine $6D7F5C TShip_RebuildEquipmentCache }
+{ @routine $6C8754 TShip_RebuildEquipmentCache }
 procedure TShip.RebuildEquipmentCache;
 var
   I: Integer;
@@ -6491,16 +6486,16 @@ begin
   end;
   RemoveInvalidPickupTargets;
 end;
-{ @end $6D7F5C }
+{ @end $6C8754 }
 
-{ @routine $6D8090 TShip_GetCargoFreeSpace }
+{ @routine $6C8888 TShip_GetCargoFreeSpace }
 function TShip.GetCargoFreeSpace: Integer;
 begin
   Result := GetHull.Weight - GetCarriedItemWeight - GetCargoGoodsWeight;
 end;
-{ @end $6D8090 }
+{ @end $6C8888 }
 
-{ @routine $6D80B4 TShip_GetCarriedItemWeight }
+{ @routine $6C88AC TShip_GetCarriedItemWeight }
 function TShip.GetCarriedItemWeight: Integer;
 var
   Item: TItem;
@@ -6519,9 +6514,9 @@ begin
   end;
   Result := Weight;
 end;
-{ @end $6D80B4 }
+{ @end $6C88AC }
 
-{ @routine $6D8110 TShip_GetCargoGoodsWeight }
+{ @routine $6C8908 TShip_GetCargoGoodsWeight }
 function TShip.GetCargoGoodsWeight: Integer;
 var
   Good: Byte;
@@ -6529,9 +6524,9 @@ begin
   Result := 0;
   for Good := Low(TGoodsIndex) to High(TGoodsIndex) do Inc(Result, CargoGoods[Good].Count);
 end;
-{ @end $6D8110 }
+{ @end $6C8908 }
 
-{ @routine $6D8128 TShip_CalculateFollowRadius }
+{ @routine $6C8920 TShip_CalculateFollowRadius }
 function TShip.CalculateFollowRadius: Integer;
 const NoWeaponRange = 999999;
 var Mode: TFollowMode; I: Integer; Target: TShip; Weapon: TWeapon;
@@ -6561,17 +6556,17 @@ begin
   if (Result > 0) and (Result < NoWeaponRange) then Result := Round(Result * 0.85)
   else Result := Trunc(CollisionRadius + Target.CollisionRadius) + 15;
 end;
-{ @end $6D8128 }
+{ @end $6C8920 }
 
-{ @routine $6D8294 TShip_GetFollowMode }
+{ @routine $6C8A8C TShip_GetFollowMode }
 function TShip.GetFollowMode: TFollowMode;
 begin
   if Order <> order_follow_ship then raise Exception.Create('TShip.CalcFollowRadius()');
   Result := TFollowMode(Byte(OrderStateData));
 end;
-{ @end $6D8294 }
+{ @end $6C8A8C }
 
-{ @routine $6D82E0 TShip_GetEffectiveFollowMode }
+{ @routine $6C8AD8 TShip_GetEffectiveFollowMode }
 function TShip.GetEffectiveFollowMode: TFollowMode;
 var Mode: TFollowMode; BoundarySquared, DistanceSquared, TargetDistanceSquared: Single;
 begin
@@ -6586,17 +6581,17 @@ begin
   if (DistanceSquared > BoundarySquared) and (TargetDistanceSquared > DistanceSquared) then Exit;
   Result := Mode;
 end;
-{ @end $6D82E0 }
+{ @end $6C8AD8 }
 
-{ @routine $6D83FC TShip_NeedsEquipmentType }
+{ @routine $6C8BF4 TShip_NeedsEquipmentType }
 function TShip.NeedsEquipmentType(ItemType: TItemType): Boolean;
 begin
   Result := False;
   if ((ItemType in [item_fuel_tanks, item_engine, item_repair_robot, item_defense_generator]) or (ItemType in WeaponItemTypes)) and (CountCarriedEquipmentByType(ItemType) <= 0) then Result := True;
 end;
-{ @end $6D83FC }
+{ @end $6C8BF4 }
 
-{ @routine $6D8438 TShip_CalculateEquippedItemCostWithoutHull }
+{ @routine $6C8C30 TShip_CalculateEquippedItemCostWithoutHull }
 function TShip.CalculateEquippedItemCostWithoutHull: Integer;
 var I: Integer; Item: TEquipment; Artefact: TArtefact;
 begin
@@ -6610,9 +6605,9 @@ begin
     if Artefact.EquippedFlag <> 0 then Inc(Result, Artefact.Cost);
   end;
 end;
-{ @end $6D8438 }
+{ @end $6C8C30 }
 
-{ @routine $6D84A0 TShip_CountCarriedEquipmentByType }
+{ @routine $6C8C98 TShip_CountCarriedEquipmentByType }
 function TShip.CountCarriedEquipmentByType(ItemType: TItemType): Integer;
 var
   I: Integer;
@@ -6626,9 +6621,9 @@ begin
       if (Item.ItemType = ItemType) or ((ItemType in WeaponItemTypes) and (Item.ItemType in WeaponItemTypes)) then Inc(Result);
     end;
 end;
-{ @end $6D84A0 }
+{ @end $6C8C98 }
 
-{ @routine $6D8500 TShip_SelectBestUnequippedWeapon }
+{ @routine $6C8CF8 TShip_SelectBestUnequippedWeapon }
 function TShip.SelectBestUnequippedWeapon: TWeapon;
 var
   Index: Integer;
@@ -6662,9 +6657,9 @@ begin
     end;
   end;
 end;
-{ @end $6D8500 }
+{ @end $6C8CF8 }
 
-{ @routine $6D8658 TShip_HasLooseNonScriptItemsOrGoods }
+{ @routine $6C8E50 TShip_HasLooseNonScriptItemsOrGoods }
 function TShip.HasLooseNonScriptItemsOrGoods: Boolean;
 var I: Integer; Item: TEquipment; Artefact: TArtefact;
 begin
@@ -6679,9 +6674,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $6D8658 }
+{ @end $6C8E50 }
 
-{ @routine $6D86FC TShip_DropUnequippedItemsAndGoods }
+{ @routine $6C8EF4 TShip_DropUnequippedItemsAndGoods }
 procedure TShip.DropUnequippedItemsAndGoods;
 var I: Integer; Item: TEquipment; Artefact: TArtefact;
 begin
@@ -6695,9 +6690,9 @@ begin
     if (Artefact.EquippedFlag = 0) and ((Artefact.ScriptItem = nil) or (TScriptItem(Artefact.ScriptItem).Name = '')) then DropCarriedArtefactAsMovingLoot(Artefact);
   end;
 end;
-{ @end $6D86FC }
+{ @end $6C8EF4 }
 
-{ @routine $6D87A4 TShip_AddItemToPlayerStorage }
+{ @routine $6C8F9C TShip_AddItemToPlayerStorage }
 procedure TShip.AddItemToPlayerStorage(Item: TItem; Location: TObject; Slot: Integer);
 var Entry: PStorageEntry;
 begin
@@ -6719,9 +6714,9 @@ begin
   if Item.ScriptItem <> nil then TScriptItem(Item.ScriptItem).RunActionCode(event_move_item_to_storage, nil, Item, Location, 0);
   ScriptItemsAct(event_move_item_to_storage, Item, Location, 0);
 end;
-{ @end $6D87A4 }
+{ @end $6C8F9C }
 
-{ @routine $6D8868 TShip_MergeItemIntoPlayerStorage }
+{ @routine $6C9060 TShip_MergeItemIntoPlayerStorage }
 procedure TShip.MergeItemIntoPlayerStorage(Item: TItem; Location: TObject; Slot: Integer);
 var Index, Occupant: Integer; Entry: PStorageEntry;
 begin
@@ -6756,9 +6751,9 @@ begin
   end;
   AddItemToPlayerStorage(Item, Location, Slot);
 end;
-{ @end $6D8868 }
+{ @end $6C9060 }
 
-{ @routine $6D89E4 TShip_AddGoodsToPlayerStorage }
+{ @routine $6C91DC TShip_AddGoodsToPlayerStorage }
 procedure TShip.AddGoodsToPlayerStorage(Good: Byte; Quantity, Cost: Integer; Location: TObject; Slot: Integer);
 var Index, Occupant: Integer; Entry: PStorageEntry;
 begin
@@ -6792,9 +6787,9 @@ begin
     ScriptItemsAct(event_move_item_to_storage, Entry.Item, Location, 0);
   end;
 end;
-{ @end $6D89E4 }
+{ @end $6C91DC }
 
-{ @routine $6D8B64 TShip_StoreLooseInventoryAt }
+{ @routine $6C935C TShip_StoreLooseInventoryAt }
 function TShip.StoreLooseInventoryAt(Location: TObject): Boolean;
 var I: Integer; Good: TItemType; Item: TEquipment; Artefact: TArtefact; Goods: TGoods;
 begin
@@ -6828,9 +6823,9 @@ begin
       Result := True;
     end;
 end;
-{ @end $6D8B64 }
+{ @end $6C935C }
 
-{ @routine $6D8CD8 TShip_RetrieveStoredItems }
+{ @routine $6C94D0 TShip_RetrieveStoredItems }
 function TShip.RetrieveStoredItems(Location: TObject): Boolean;
 var I, J: Integer; Item: TItem; Entry: PStorageEntry; Stack: TCountableItem;
 begin
@@ -6863,9 +6858,9 @@ begin
   end;
   Result := True;
 end;
-{ @end $6D8CD8 }
+{ @end $6C94D0 }
 
-{ @routine $6D902C TShip_AutoEquipArtefacts }
+{ @routine $6C9824 TShip_AutoEquipArtefacts }
 procedure TShip.AutoEquipArtefacts;
 const
   EnergyFlags = [damage_flag_energy];
@@ -6876,8 +6871,8 @@ var
   Item: TEquipment;
   HasEnergy, HasSplinter, HasMissiles: Boolean;
 
-  // @nested $6D8F2C EquipType
-  procedure EquipType(ArtefactType: TItemType); // @addr 0x006D8F2C @ida "void __usercall $name(unsigned __int8 ArtefactType@<al>, void *ParentFrame@<^0>);" @note "Caller-popped static link; remaining slots -4, ship -8."
+  // @nested $6C9724 EquipType
+  procedure EquipType(ArtefactType: TItemType); // @addr 0x006C9724 @ida "void __usercall $name(unsigned __int8 ArtefactType@<al>, void *ParentFrame@<^0>);" @note "Caller-popped static link; remaining slots -4, ship -8."
   var
     I: Integer;
     Score, BestScore: Single;
@@ -6971,9 +6966,9 @@ begin
   end;
   RefreshDerivedStats(True);
 end;
-{ @end $6D902C }
+{ @end $6C9824 }
 
-{ @routine $6D938C TShip_CalculateItemEffectiveness }
+{ @routine $6C9B84 TShip_CalculateItemEffectiveness }
 function TShip.CalculateItemEffectiveness(Item: TItem): Single;
 var
   Equipment: TEquipment;
@@ -6997,7 +6992,7 @@ begin
   if not (Item.ItemType in [item_hull..item_custom_weapon]) then
   begin
     if Item is TArtefact then
-      Result := 5000 / Max(1, Item.Weight) / Max(0.25, TEquipment(Item).GetFragilityFactor([]))
+      Result := 5000 / Max(1, Item.Weight) / Max(0.25, TEquipment(Item).GetFragilityFactor)
     else
       Result := Item.Cost / Max(1, Item.Weight);
     Exit;
@@ -7094,9 +7089,9 @@ begin
     for I := 1 to 5 do Weapons[I] := SavedWeapons[I];
   end;
 end;
-{ @end $6D938C }
+{ @end $6C9B84 }
 
-{ @routine $6D9D40 TShip_EstimateWeaponDamageAgainstTypicalDefense }
+{ @routine $6CA53C TShip_EstimateWeaponDamageAgainstTypicalDefense }
 function TShip.EstimateWeaponDamageAgainstTypicalDefense(Item: TWeapon): Single;
 var
   MinimumDamage, MaximumDamage, Level: Integer;
@@ -7127,9 +7122,9 @@ begin
       (3 * MinimumDamage + MaximumDamage) div 4, (MinimumDamage + 3 * MaximumDamage) div 4);
   end;
 end;
-{ @end $6D9D40 }
+{ @end $6CA53C }
 
-{ @routine $6D9F3C TShip_GetWeaponRange }
+{ @routine $6CA738 TShip_GetWeaponRange }
 function TShip.GetWeaponRange(Weapon: TEquipment): Integer;
 var
   Range, I, TemplateRange: Integer;
@@ -7157,9 +7152,9 @@ begin
   end;
   Result := Max(100, Range);
 end;
-{ @end $6D9F3C }
+{ @end $6CA738 }
 
-{ @routine $6DA070 TShip_CalculateHullArmor }
+{ @routine $6CA86C TShip_CalculateHullArmor }
 function TShip.CalculateHullArmor(Hull: THull): Integer;
 var
   Bonus, Value: Integer;
@@ -7175,17 +7170,17 @@ begin
   Value := Value + CountActiveArtefacts(artefact_hull) * (HullArtefactArmor + HullArtefactBoostArmor * Ord(CanBoostArtefact(artefact_hull, Hull, False)));
   Result := Max(0, Value);
 end;
-{ @end $6DA070 }
+{ @end $6CA86C }
 
-{ @routine $6DA0FC TShip_GetItemFuelTankCapacity }
+{ @routine $6CA8F8 TShip_GetItemFuelTankCapacity }
 function TShip.GetItemFuelTankCapacity(Item: TItem): Integer;
 begin
   if Item.ItemType <> item_fuel_tanks then Result := 0
   else Result := TFuelTanks(Item).Capacity;
 end;
-{ @end $6DA0FC }
+{ @end $6CA8F8 }
 
-{ @routine $6DA10C TShip_CalculateEngineSpeed }
+{ @routine $6CA908 TShip_CalculateEngineSpeed }
 function TShip.CalculateEngineSpeed(Engine: TEngine; ApplyBrokenPenalty: Boolean): Integer;
 var
   Bonus, Value, I: Integer;
@@ -7202,9 +7197,9 @@ begin
     Value := Round(Value * (SpeedArtefactFactor + SpeedArtefactBoostFactor * ShortInt(CanBoostArtefact(artefact_speed, nil, False))));
   Result := Max(0, Value);
 end;
-{ @end $6DA10C }
+{ @end $6CA908 }
 
-{ @routine $6DA224 TShip_CalculateEngineJumpRange }
+{ @routine $6CAA20 TShip_CalculateEngineJumpRange }
 function TShip.CalculateEngineJumpRange(Engine: TEngine): Integer;
 var
   Bonus, Value: Integer;
@@ -7220,9 +7215,9 @@ begin
       (HyperJumpArtefactRange + HyperJumpArtefactBoostRange * Ord(CanBoostArtefact(artefact_hyperjump, Engine, False)))));
   Result := Max(0, Value + Bonus);
 end;
-{ @end $6DA224 }
+{ @end $6CAA20 }
 
-{ @routine $6DA330 TShip_CalculateRadarRange }
+{ @routine $6CAB2C TShip_CalculateRadarRange }
 function TShip.CalculateRadarRange(Radar: TRadar): Integer;
 var
   Bonus, Value: Integer;
@@ -7235,9 +7230,9 @@ begin
   Value := Value + CountActiveArtefacts(artefact_radar) * (RadarArtefactRange + RadarArtefactBoostRange * Ord(CanBoostArtefact(artefact_radar, Radar, False)));
   Result := Max(0, Value + Bonus);
 end;
-{ @end $6DA330 }
+{ @end $6CAB2C }
 
-{ @routine $6DA3A8 TShip_CalculateScannerPower }
+{ @routine $6CABA4 TShip_CalculateScannerPower }
 function TShip.CalculateScannerPower(Scanner: TScaner): Integer;
 var
   Bonus, Value: Integer;
@@ -7250,9 +7245,9 @@ begin
   Value := Value + CountActiveArtefacts(artefact_scanner) * (ScannerArtefactPower + ScannerArtefactBoostPower * Ord(CanBoostArtefact(artefact_scanner, Scanner, False)));
   Result := Max(0, Value + Bonus);
 end;
-{ @end $6DA3A8 }
+{ @end $6CABA4 }
 
-{ @routine $6DA424 TShip_CalculateRepairPoints }
+{ @routine $6CAC20 TShip_CalculateRepairPoints }
 function TShip.CalculateRepairPoints(RepairRobot: TRepairRobot): Integer;
 var
   Bonus, Value: Integer;
@@ -7265,9 +7260,9 @@ begin
   Value := Value + CountActiveArtefacts(artefact_repair_robot) * (DroidArtefactRepair + DroidArtefactBoostRepair * Ord(CanBoostArtefact(artefact_repair_robot, RepairRobot, False)));
   Result := Max(0, Value + Bonus);
 end;
-{ @end $6DA424 }
+{ @end $6CAC20 }
 
-{ @routine $6DA4A0 TShip_CalculateCargoHookPower }
+{ @routine $6CAC9C TShip_CalculateCargoHookPower }
 function TShip.CalculateCargoHookPower(CargoHook: TCargoHook): Integer;
 var
   Bonus, Value: Integer;
@@ -7280,9 +7275,9 @@ begin
   Value := Value + CountActiveArtefacts(artefact_cargo_hook) * (CargoHookArtefactPower + CargoHookArtefactBoostPower * Ord(CanBoostArtefact(artefact_cargo_hook, CargoHook, False)));
   Result := Max(0, Value + Bonus);
 end;
-{ @end $6DA4A0 }
+{ @end $6CAC9C }
 
-{ @routine $6DA518 TShip_CalculateDefGeneratorFactor }
+{ @routine $6CAD14 TShip_CalculateDefGeneratorFactor }
 function TShip.CalculateDefGeneratorFactor(DefGenerator: TDefGenerator): Single;
 var
   Percent, I: Integer;
@@ -7301,9 +7296,9 @@ begin
     for I := 1 to CountActiveArtefacts(artefact_defense_to_weapon_slot) do Factor := Min(1, Factor + (1 - Factor) * DefenseToWeaponPenalty);
   Result := Min(1, Max(0.01, Factor));
 end;
-{ @end $6DA518 }
+{ @end $6CAD14 }
 
-{ @routine $6DA7CC TShip_GetEquipmentEvaluationSynergyBonus }
+{ @routine $6CAFC8 TShip_GetEquipmentEvaluationSynergyBonus }
 function TShip.GetEquipmentEvaluationSynergyBonus(Item: TEquipment): Single;
 var
   Positive, Nonpositive: Single;
@@ -7311,8 +7306,8 @@ var
   Module: PMicroModuleTemplate;
   I, ModuleIndex: Integer;
   ItemType: TItemType;
-  // @nested $6DA790 AccumulateEquipmentBonus
-  procedure AccumulateEquipmentBonus(Value: Single); // @addr 0x006DA790 @calls "0x006DA84D,0x006DA870,0x006DA88D,0x006DA8BB,0x006DA8E9,0x006DA917,0x006DA98A,0x006DA9A7,0x006DAA2B,0x006DAA5F,0x006DAB51,0x006DAB7A,0x006DAB97,0x006DABB4,0x006DABD1,0x006DABEE,0x006DAC0E,0x006DAC3B,0x006DAC63,0x006DAC85,0x006DACB8,0x006DACEB,0x006DAD1E,0x006DAD9A,0x006DADBC,0x006DAE4B,0x006DAE84,0x006DAF85,0x006DAFB3,0x006DAFD5,0x006DAFF7,0x006DB019,0x006DB03B,0x006DB05D,0x006DB07A,0x006DB0B7" @ida "void __usercall $name(float Value@<^0>, void *ParentFrame@<^4>);" @stackpop 0x4 @note "Adds positive and nonpositive values to separate Single accumulators at ParentFrame-4/-8."
+  // @nested $6CAF8C AccumulateEquipmentBonus
+  procedure AccumulateEquipmentBonus(Value: Single); // @addr 0x006CAF8C @calls "0x006CB049,0x006CB06C,0x006CB089,0x006CB0B7,0x006CB0E5,0x006CB113,0x006CB186,0x006CB1A3,0x006CB227,0x006CB25B,0x006CB34D,0x006CB376,0x006CB393,0x006CB3B0,0x006CB3CD,0x006CB3EA,0x006CB40A,0x006CB437,0x006CB45F,0x006CB481,0x006CB4B4,0x006CB4E7,0x006CB51A,0x006CB596,0x006CB5B8,0x006CB647,0x006CB680,0x006CB781,0x006CB7AF,0x006CB7D1,0x006CB7F3,0x006CB815,0x006CB837,0x006CB859,0x006CB876,0x006CB8B3" @ida "void __usercall $name(float Value@<^0>, void *ParentFrame@<^4>);" @stackpop 0x4 @note "Adds positive and nonpositive values to separate Single accumulators at ParentFrame-4/-8."
   begin
     if Value > 0 then Positive := Positive + Value
     else Nonpositive := Nonpositive + Value;
@@ -7418,9 +7413,9 @@ begin
     end;
   end;
 end;
-{ @end $6DA7CC }
+{ @end $6CAFC8 }
 
-{ @routine $6DB168 TShip_GetWeaponArtefactDamageFactor }
+{ @routine $6CB964 TShip_GetWeaponArtefactDamageFactor }
 function TShip.GetWeaponArtefactDamageFactor(Weapon: TWeapon): Single;
 const
   EnergyDamageFlags = [damage_flag_energy];
@@ -7447,18 +7442,18 @@ begin
     for I := 1 to CountActiveArtefacts(artefact_splinter) do
       Result := Result * (SplinterArtefactFactor + ShortInt(CanBoostArtefact(artefact_splinter, Weapon, False)) * SplinterArtefactBoostFactor);
 end;
-{ @end $6DB168 }
+{ @end $6CB964 }
 
-{ @routine $6DB3F4 TShip_UpdateSpeedTrackingMetrics }
+{ @routine $6CBBF0 TShip_UpdateSpeedTrackingMetrics }
 procedure TShip.UpdateSpeedTrackingMetrics;
 begin
   SmoothedSpeed := (29 * SmoothedSpeed + Speed) div 30;
   if (EnemyShip <> nil) and EnemyShip.InNormalSpace and (EnemyShip.CurrentStar = CurrentStar) then
     SmoothedEnemySpeed := (29 * SmoothedEnemySpeed + EnemyShip.Speed) div 30;
 end;
-{ @end $6DB3F4 }
+{ @end $6CBBF0 }
 
-{ @routine $6DB45C TShip_RefreshEquipmentEvaluationMetrics }
+{ @routine $6CBC58 TShip_RefreshEquipmentEvaluationMetrics }
 procedure TShip.RefreshEquipmentEvaluationMetrics;
 var
   I, EquippedCount: Integer;
@@ -7501,16 +7496,16 @@ begin
   else
     SmoothedFreeCapacityFraction := (4 * SmoothedFreeCapacityFraction + Max(0.0, FreeCapacity / Max(1, GetHull.Weight))) * 0.2;
 end;
-{ @end $6DB45C }
+{ @end $6CBC58 }
 
-{ @routine $6DB708 TShip_EvaluateItem }
+{ @routine $6CBF04 TShip_EvaluateItem }
 function TShip.EvaluateItem(Item: TItem; PriceMode: Byte): Single;
 begin
   Result := AdjustItemEvaluation(Item, PriceMode, CalculateItemEffectiveness(Item));
 end;
-{ @end $6DB708 }
+{ @end $6CBF04 }
 
-{ @routine $6DB73C TShip_AdjustItemEvaluation }
+{ @routine $6CBF38 TShip_AdjustItemEvaluation }
 function TShip.AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single;
 const
   NoFlags = [];
@@ -7551,9 +7546,9 @@ begin
     Result := (Item.Weight * HullValueScale / Max(0.01, TEquipment(Item).GetFragilityFactor(NoFlags)) + Effectiveness) * EffectivenessScale +
       Item.Weight * WeightPenalty - Price * 0.25 * MoneyPenalty;
 end;
-{ @end $6DB73C }
+{ @end $6CBF38 }
 
-{ @routine $6DBB78 TShip_EvaluateStatBonus }
+{ @routine $6CC374 TShip_EvaluateStatBonus }
 function TShip.EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single;
 const
   ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -7630,9 +7625,9 @@ begin
   else Result := 0;
   end;
 end;
-{ @end $6DBB78 }
+{ @end $6CC374 }
 
-{ @routine $6DC5E4 TShip_EvaluateWeaponDamage }
+{ @routine $6CCDE0 TShip_EvaluateWeaponDamage }
 function TShip.EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single;
 const
   ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -7692,9 +7687,9 @@ begin
   Result := Result * Weapon.GetAttackCount;
   Result := Result * 0.01 * (100 + SeededRandomIntRange(-20, 20, Seed + Weapon.GetWeaponInfo.TypeHash));
 end;
-{ @end $6DC5E4 }
+{ @end $6CCDE0 }
 
-{ @routine $6DCBEC TShip_EvaluateMicroModuleGain }
+{ @routine $6CD3E8 TShip_EvaluateMicroModuleGain }
 function TShip.EvaluateMicroModuleGain(Item: TEquipment; ModuleIndex: Integer): Single;
 var
   CopyItem: TEquipment;
@@ -7716,9 +7711,9 @@ begin
   Galaxy.NextItemId := SavedNextId;
   Buffer.Free;
 end;
-{ @end $6DCBEC }
+{ @end $6CD3E8 }
 
-{ @routine $6DCD88 TShip_AutoApplyMicroModules }
+{ @routine $6CD584 TShip_AutoApplyMicroModules }
 procedure TShip.AutoApplyMicroModules;
 var
   Candidate: TEquipment;
@@ -7728,8 +7723,8 @@ var
   Changed: Boolean;
   Score, BestScore: Single;
 
-  // @nested $6DCCB0 FitsMicroModuleCapacity
-  function FitsMicroModuleCapacity: Boolean; // @addr 0x006DCCB0 @ida "bool __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; equipment -4, module item -8, ship -12."
+  // @nested $6CD4AC FitsMicroModuleCapacity
+  function FitsMicroModuleCapacity: Boolean; // @addr 0x006CD4AC @ida "bool __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; equipment -4, module item -8, ship -12."
   begin
     if Candidate.ItemType <> item_hull then
       Result := Candidate.Weight * (MicroModuleTemplates[(Module as TMicroModule).MicroModuleIndex - 1].SizePercent - 100) * 0.01 <= CargoFreeSpace + 1
@@ -7797,9 +7792,9 @@ begin
     end;
   end;
 end;
-{ @end $6DCD88 }
+{ @end $6CD584 }
 
-{ @routine $6DD014 TShip_AutoEquipInventory }
+{ @routine $6CD810 TShip_AutoEquipInventory }
 procedure TShip.AutoEquipInventory;
 var
   I: Integer;
@@ -7865,9 +7860,9 @@ begin
   end;
   RefreshDerivedStats(True);
 end;
-{ @end $6DD014 }
+{ @end $6CD810 }
 
-{ @routine $6DD374 TShip_DropCargoUntilNotOverloaded }
+{ @routine $6CDB70 TShip_DropCargoUntilNotOverloaded }
 procedure TShip.DropCargoUntilNotOverloaded;
 var
   Count: Integer;
@@ -7969,15 +7964,15 @@ begin
       end;
     end;
 end;
-{ @end $6DD374 }
+{ @end $6CDB70 }
 
-{ @routine $6DDB8C TShip_DropRandomCheapItemsOnDestruction }
+{ @routine $6CE388 TShip_DropRandomCheapItemsOnDestruction }
 procedure TShip.DropRandomCheapItemsOnDestruction(Count: Integer);
 var
   Index, I: Integer;
   Item: TItem;
-  // @nested $6DD9A4 SelectCheapItem
-  function SelectCheapItem: TItem; // @addr 0x006DD9A4 @ida "TItem *__cdecl $name(void *ParentFrame);" @note "Caller-popped static link; cycling inventory index -4, ship -8."
+  // @nested $6CE1A0 SelectCheapItem
+  function SelectCheapItem: TItem; // @addr 0x006CE1A0 @ida "TItem *__cdecl $name(void *ParentFrame);" @note "Caller-popped static link; cycling inventory index -4, ship -8."
   var
     Attempt: Integer;
     Candidate: TItem;
@@ -8007,15 +8002,15 @@ begin
       if Item <> nil then DropCarriedItemAsMovingLoot(Item);
     end;
 end;
-{ @end $6DDB8C }
+{ @end $6CE388 }
 
-{ @routine $6DDDD4 TShip_DropRandomValuableItemsOnDestruction }
+{ @routine $6CE5D0 TShip_DropRandomValuableItemsOnDestruction }
 procedure TShip.DropRandomValuableItemsOnDestruction(Count: Integer);
 var
   Index, I: Integer;
   Item: TItem;
-  // @nested $6DDBD4 SelectValuableItem
-  function SelectValuableItem: TItem; // @addr 0x006DDBD4 @ida "TItem *__cdecl $name(void *ParentFrame);" @note "Caller-popped static link; cycling inventory index -4, ship -8."
+  // @nested $6CE3D0 SelectValuableItem
+  function SelectValuableItem: TItem; // @addr 0x006CE3D0 @ida "TItem *__cdecl $name(void *ParentFrame);" @note "Caller-popped static link; cycling inventory index -4, ship -8."
   var
     Attempt: Integer;
     Candidate: TItem;
@@ -8046,9 +8041,9 @@ begin
       if Item <> nil then DropCarriedItemAsMovingLoot(Item);
     end;
 end;
-{ @end $6DDDD4 }
+{ @end $6CE5D0 }
 
-{ @routine $6DDE1C TShip_DropItemsForDominatorProgram }
+{ @routine $6CE618 TShip_DropItemsForDominatorProgram }
 procedure TShip.DropItemsForDominatorProgram(Count: Integer);
 var I, Attempts, Dropped: Integer; Item, Cheapest: TEquipment; Value: Double;
 begin
@@ -8083,9 +8078,9 @@ begin
     if Dropped >= Count then Break;
   end;
 end;
-{ @end $6DDE1C }
+{ @end $6CE618 }
 
-{ @routine $6DE054 TShip_DropCarriedItemAsMovingLoot }
+{ @routine $6CE850 TShip_DropCarriedItemAsMovingLoot }
 function TShip.DropCarriedItemAsMovingLoot(Item: TItem): Boolean;
 begin
   Result := False;
@@ -8101,9 +8096,9 @@ begin
   RefreshDerivedStats(True);
   Result := True;
 end;
-{ @end $6DE054 }
+{ @end $6CE850 }
 
-{ @routine $6DE0B4 TShip_DropCarriedArtefactAsMovingLoot }
+{ @routine $6CE8B0 TShip_DropCarriedArtefactAsMovingLoot }
 function TShip.DropCarriedArtefactAsMovingLoot(Item: TArtefact): Boolean;
 begin
   Result := False;
@@ -8116,9 +8111,9 @@ begin
   RefreshDerivedStats(True);
   Result := True;
 end;
-{ @end $6DE0B4 }
+{ @end $6CE8B0 }
 
-{ @routine $6DE134 TShip_DropGuaranteedDeathDropItems }
+{ @routine $6CE930 TShip_DropGuaranteedDeathDropItems }
 procedure TShip.DropGuaranteedDeathDropItems;
 var
   I, Count: Integer;
@@ -8134,9 +8129,9 @@ begin
   end;
   GuaranteedDeathDropItems.Clear;
 end;
-{ @end $6DE134 }
+{ @end $6CE930 }
 
-{ @routine $6DE18C TShip_CanDropTreasureMap }
+{ @routine $6CE988 TShip_CanDropTreasureMap }
 function TShip.CanDropTreasureMap: Boolean;
 begin
   Result := False;
@@ -8144,9 +8139,9 @@ begin
     (GetPlayer <> PartnerShip) and (ScriptShip = nil) then
     if SeededRandomIntRange(1, 100, Seed) <= 15 then Result := True;
 end;
-{ @end $6DE18C }
+{ @end $6CE988 }
 
-{ @routine $6DE1F0 TShip_SelectTreasureMapPlanet }
+{ @routine $6CE9EC TShip_SelectTreasureMapPlanet }
 function TShip.SelectTreasureMapPlanet: TPlanet;
 var
   I, J, K, Last, Index: Integer;
@@ -8204,9 +8199,9 @@ begin
     end;
   end;
 end;
-{ @end $6DE1F0 }
+{ @end $6CE9EC }
 
-{ @routine $6DE430 TShip_TryDropTreasureMap }
+{ @routine $6CEC2C TShip_TryDropTreasureMap }
 function TShip.TryDropTreasureMap: Boolean;
 var Planet: TPlanet; Item: TItem;
 begin
@@ -8220,9 +8215,9 @@ begin
   DropCarriedItemAsMovingLoot(Item);
   Result := True;
 end;
-{ @end $6DE430 }
+{ @end $6CEC2C }
 
-{ @routine $6DE49C TShip_DropItemIntoStar }
+{ @routine $6CEC98 TShip_DropItemIntoStar }
 function TShip.DropItemIntoStar(Item: TItem): Boolean;
 var
   Angle: Double;
@@ -8284,9 +8279,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $6DE49C }
+{ @end $6CEC98 }
 
-{ @routine $6DE7B8 TShip_DropAllArtefactsOnDestruction }
+{ @routine $6CEFB4 TShip_DropAllArtefactsOnDestruction }
 procedure TShip.DropAllArtefactsOnDestruction;
 var
   Item: TArtefact;
@@ -8298,9 +8293,9 @@ begin
     DropCarriedArtefactAsMovingLoot(Item);
   end;
 end;
-{ @end $6DE7B8 }
+{ @end $6CEFB4 }
 
-{ @routine $6DE7EC TShip_DropGoodsIntoSpace }
+{ @routine $6CEFE8 TShip_DropGoodsIntoSpace }
 procedure TShip.DropGoodsIntoSpace(Good: Byte; Count: Integer);
 var
   Goods: TGoods;
@@ -8313,9 +8308,9 @@ begin
   ConsumeCargoGoods(Good, Count);
   RefreshDerivedStats(True);
 end;
-{ @end $6DE7EC }
+{ @end $6CEFE8 }
 
-{ @routine $6DE85C TShip_JettisonCargoGoodsTowardTargetValue }
+{ @routine $6CF058 TShip_JettisonCargoGoodsTowardTargetValue }
 function TShip.JettisonCargoGoodsTowardTargetValue(TargetValue: Integer): Boolean;
 var
   Good: Byte;
@@ -8349,9 +8344,9 @@ begin
   end;
   Result := Drops > 0;
 end;
-{ @end $6DE85C }
+{ @end $6CF058 }
 
-{ @routine $6DE9B4 TShip_DropAllCargoGoods }
+{ @routine $6CF1B0 TShip_DropAllCargoGoods }
 procedure TShip.DropAllCargoGoods;
 var
   Good: Byte;
@@ -8364,9 +8359,9 @@ begin
       DropGoodsIntoSpace(Good, Quantity);
     end;
 end;
-{ @end $6DE9B4 }
+{ @end $6CF1B0 }
 
-{ @routine $6DE9DC TShip_QueueMovingItemDrop }
+{ @routine $6CF1D8 TShip_QueueMovingItemDrop }
 procedure TShip.QueueMovingItemDrop(Item: TItem; DeployTranclucator: Byte);
 var
   OtherItem: TItem;
@@ -8427,9 +8422,9 @@ begin
     if ActionResult < 0 then Item.Free;
   end;
 end;
-{ @end $6DE9DC }
+{ @end $6CF1D8 }
 
-{ @routine $6DEC48 TShip_SelectLeastValuableInventoryItem }
+{ @routine $6CF444 TShip_SelectLeastValuableInventoryItem }
 function TShip.SelectLeastValuableInventoryItem: TItem;
 var
   I: Integer;
@@ -8469,9 +8464,9 @@ begin
     end;
   end;
 end;
-{ @end $6DEC48 }
+{ @end $6CF444 }
 
-{ @routine $6DEDA0 TShip_SelectLeastValuableArtefact }
+{ @routine $6CF59C TShip_SelectLeastValuableArtefact }
 function TShip.SelectLeastValuableArtefact: TArtefact;
 var
   I: Integer;
@@ -8503,9 +8498,9 @@ begin
     end;
   end;
 end;
-{ @end $6DEDA0 }
+{ @end $6CF59C }
 
-{ @routine $6DEE44 TShip_SelectCheapestCargoGood }
+{ @routine $6CF640 TShip_SelectCheapestCargoGood }
 function TShip.SelectCheapestCargoGood: Byte;
 var
   BestValue, Value: Double;
@@ -8524,9 +8519,9 @@ begin
     end;
   end;
 end;
-{ @end $6DEE44 }
+{ @end $6CF640 }
 
-{ @routine $6DEF7C TShip_OptimizeInventory }
+{ @routine $6CF778 TShip_OptimizeInventory }
 procedure TShip.OptimizeInventory;
 var
   Index: Integer;
@@ -8537,8 +8532,8 @@ var
   Good: Byte;
   Artefact: TArtefact;
 
-  // @nested $6DEEA8 GetRetainedCapacity
-  function GetRetainedCapacity: Integer; // @addr 0x006DEEA8 @ida "int __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4. Hull capacity minus equipped and protected items."
+  // @nested $6CF6A4 GetRetainedCapacity
+  function GetRetainedCapacity: Integer; // @addr 0x006CF6A4 @ida "int __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4. Hull capacity minus equipped and protected items."
   var Entry: TEquipment; I: Integer;
   begin
     Result := GetHull.Weight;
@@ -8631,9 +8626,9 @@ begin
         if CargoFreeSpace >= 0 then Break;
       end;
 end;
-{ @end $6DEF7C }
+{ @end $6CF778 }
 
-{ @routine $6DF2D0 TShip_LiquidateInventoryItem }
+{ @routine $6CFACC TShip_LiquidateInventoryItem }
 procedure TShip.LiquidateInventoryItem(Item: TItem);
 begin
   if (Item.ItemType = item_nodes) and (GetPlayer <> Self) and
@@ -8652,9 +8647,9 @@ begin
     RefreshDerivedStats(True);
   end;
 end;
-{ @end $6DF2D0 }
+{ @end $6CFACC }
 
-{ @routine $6DF3C0 TShip_LiquidateArtefact }
+{ @routine $6CFBBC TShip_LiquidateArtefact }
 procedure TShip.LiquidateArtefact(Item: TArtefact);
 begin
   SetMoney(Money + Item.CalculateResaleValue(GetEffectiveSkillLevel(skill_trading)));
@@ -8662,9 +8657,9 @@ begin
   Item.Free;
   RefreshDerivedStats(True);
 end;
-{ @end $6DF3C0 }
+{ @end $6CFBBC }
 
-{ @routine $6DF418 TShip_RepairHullAtLocation }
+{ @routine $6CFC14 TShip_RepairHullAtLocation }
 function TShip.RepairHullAtLocation: Boolean;
 var
   Repair, FriendlyCount, I: Integer;
@@ -8696,9 +8691,9 @@ begin
     else Result := True;
   end;
 end;
-{ @end $6DF418 }
+{ @end $6CFC14 }
 
-{ @routine $6DF580 TShip_ReloadWeaponAmmo }
+{ @routine $6CFD7C TShip_ReloadWeaponAmmo }
 procedure TShip.ReloadWeaponAmmo;
 var
   I: Integer;
@@ -8710,9 +8705,9 @@ begin
     if Weapon.GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then Weapon.Ammo := Weapon.AmmoCapacity;
   end;
 end;
-{ @end $6DF580 }
+{ @end $6CFD7C }
 
-{ @routine $6DF5C0 TShip_ApplyCombatItemDegradation }
+{ @routine $6CFDBC TShip_ApplyCombatItemDegradation }
 procedure TShip.ApplyCombatItemDegradation(BaseDurabilityDamage: Double);
 const
   WearableTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
@@ -8742,9 +8737,9 @@ begin
     end;
   end;
 end;
-{ @end $6DF5C0 }
+{ @end $6CFDBC }
 
-{ @routine $6DF824 TShip_ApplyArtefactUseDegradation }
+{ @routine $6D0020 TShip_ApplyArtefactUseDegradation }
 procedure TShip.ApplyArtefactUseDegradation(BaseDurabilityDamage: Double);
 const
   WearableTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
@@ -8761,9 +8756,9 @@ begin
       ApplyItemDegradation(Item, wear_use, BaseDurabilityDamage);
   end;
 end;
-{ @end $6DF824 }
+{ @end $6D0020 }
 
-{ @routine $6DF8C8 TShip_ApplyAfterburnerItemDegradation }
+{ @routine $6D00C4 TShip_ApplyAfterburnerItemDegradation }
 procedure TShip.ApplyAfterburnerItemDegradation;
 var
   I: Integer;
@@ -8780,9 +8775,9 @@ begin
     end;
   end;
 end;
-{ @end $6DF8C8 }
+{ @end $6D00C4 }
 
-{ @routine $6DF93C TShip_ApplyItemDegradation }
+{ @routine $6D0138 TShip_ApplyItemDegradation }
 function TShip.ApplyItemDegradation(Item: TEquipment; Kind: TItemWearKind; DurabilityDamage: Double): Boolean;
 var
   BeforeScript, AfterScript, AttackCount: Integer;
@@ -8806,7 +8801,7 @@ begin
   end;
   if CanUseEquipmentTech(Item) and (GetEffectiveSkillLevel(skill_technical) > 0) then
     DurabilityDamage := DurabilityDamage / (1 + GetEffectiveSkillLevel(skill_technical) * 0.2);
-  DurabilityDamage := DurabilityDamage * Item.GetFragilityFactor([]);
+  DurabilityDamage := DurabilityDamage * Item.GetFragilityFactor;
   BeforeScript := Round(DurabilityDamage * 1000);
   case Kind of
     wear_combat: AfterScript := ScriptItemsAct(event_equipment_combat_wear, Item, nil, BeforeScript);
@@ -8855,9 +8850,9 @@ begin
       GR_Main.CCInterface.SetTamperDetected(True);
   end;
 end;
-{ @end $6DF93C }
+{ @end $6D0138 }
 
-{ @routine $6DFDCC TShip_CanGenerateMicroModuleForLoadout }
+{ @routine $6D05CC TShip_CanGenerateMicroModuleForLoadout }
 function TShip.CanGenerateMicroModuleForLoadout: Boolean;
 var I, Equipped, Specials: Integer; Item: TEquipment;
 begin
@@ -8883,16 +8878,16 @@ begin
   end;
   Result := Specials * 100 < RemapClamped(Galaxy.TechLevel, 1, 8, 0, 100) * Equipped;
 end;
-{ @end $6DFDCC }
+{ @end $6D05CC }
 
-{ @routine $6DFEE0 TShip_CanGenerateSpecialHullModule }
+{ @routine $6D06E0 TShip_CanGenerateSpecialHullModule }
 function TShip.CanGenerateSpecialHullModule: Boolean;
 begin
   Result := (GetPlayer = Self) or (GetHull.SpecialModuleIndex <> 0);
 end;
-{ @end $6DFEE0 }
+{ @end $6D06E0 }
 
-{ @routine $6DFF04 TShip_ImproveRandomEquipment }
+{ @routine $6D0704 TShip_ImproveRandomEquipment }
 procedure TShip.ImproveRandomEquipment(ResolveOverload: Boolean);
 var Index, Cost: Integer; Item, Best: TEquipment; BestCost: Integer;
 begin
@@ -8937,22 +8932,22 @@ begin
   if (Best <> nil) and (NextRandomUnitFloat(RandomState) < 0.9) then
     GenerateAndApplyMicroModule(Best, ResolveOverload);
 end;
-{ @end $6DFF04 }
+{ @end $6D0704 }
 
-{ @routine $6E028C TShip_GenerateAndApplyMicroModule }
+{ @routine $6D0A8C TShip_GenerateAndApplyMicroModule }
 procedure TShip.GenerateAndApplyMicroModule(Item: TEquipment; ResolveOverload: Boolean);
 var ModuleIndex, Attempts, Priority, Accepted, BestModule: Integer; Gain, BestGain: Single;
 
-  // @nested $6E0168 FitsGeneratedModuleCapacity
-  function FitsGeneratedModuleCapacity: Boolean; // @addr 0x006E0168 @ida "bool __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; equipment -4, zero-based module index -8, ship -12. Uses strict remaining-capacity comparison."
+  // @nested $6D0968 FitsGeneratedModuleCapacity
+  function FitsGeneratedModuleCapacity: Boolean; // @addr 0x006D0968 @ida "bool __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; equipment -4, zero-based module index -8, ship -12. Uses strict remaining-capacity comparison."
   begin
     if Item.ItemType <> item_hull then
       Result := (MicroModuleTemplates[ModuleIndex].SizePercent - 100) * Item.Weight * 0.01 < CargoFreeSpace
     else Result := (MicroModuleTemplates[ModuleIndex].SizePercent - 100) * (-Item.Weight) * 0.01 < CargoFreeSpace;
   end;
 
-  // @nested $6E0218 AcceptDuplicate
-  function AcceptDuplicate: Boolean; // @addr 0x006E0218 @ida "bool __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; module index -8, ship -12. Random rejection for matching installed modules."
+  // @nested $6D0A18 AcceptDuplicate
+  function AcceptDuplicate: Boolean; // @addr 0x006D0A18 @ida "bool __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; module index -8, ship -12. Random rejection for matching installed modules."
   var Index: Integer; Entry: TEquipment;
   begin
     Result := False;
@@ -8992,9 +8987,9 @@ begin
     if ResolveOverload then DropCargoUntilNotOverloaded;
   end;
 end;
-{ @end $6E028C }
+{ @end $6D0A8C }
 
-{ @routine $6E03D8 TShip_GenerateExtraWeapon }
+{ @routine $6D0BD8 TShip_GenerateExtraWeapon }
 procedure TShip.GenerateExtraWeapon;
 var MinimumLevel, MaximumLevel: Integer; Weapon: TWeapon; Info: PWeaponInfo;
 begin
@@ -9018,9 +9013,9 @@ begin
   AutoEquipInventory;
   OptimizeInventory;
 end;
-{ @end $6E03D8 }
+{ @end $6D0BD8 }
 
-{ @routine $6E05B0 TShip_NeedsMicroModule }
+{ @routine $6D0DB0 TShip_NeedsMicroModule }
 function TShip.NeedsMicroModule(ModuleIndexPlusOne: Integer): Boolean;
 var
   I: Integer;
@@ -9046,9 +9041,9 @@ begin
   end;
   Result := True;
 end;
-{ @end $6E05B0 }
+{ @end $6D0DB0 }
 
-{ @routine $6E0658 TShip_CountUnequippedDominatorEquipment }
+{ @routine $6D0E58 TShip_CountUnequippedDominatorEquipment }
 function TShip.CountUnequippedDominatorEquipment: Integer;
 var I: Integer; Item: TEquipment;
 begin
@@ -9058,16 +9053,16 @@ begin
     if (Item.OwnerId = owner_dominator) and (Item.EquippedFlag = 0) then Inc(Result);
   end;
 end;
-{ @end $6E0658 }
+{ @end $6D0E58 }
 
-{ @routine $6E0698 TShip_GetSatelliteLimit }
+{ @routine $6D0E98 TShip_GetSatelliteLimit }
 function TShip.GetSatelliteLimit: Integer;
 begin
   Result := TechnicalSkillSatelliteLimits[GetEffectiveSkillLevel(skill_technical)] + GetTotalStatBonus(bonus_satellite_limit);
 end;
-{ @end $6E0698 }
+{ @end $6D0E98 }
 
-{ @routine $6E06C4 TShip_IsEssentialInventoryItem }
+{ @routine $6D0EC4 TShip_IsEssentialInventoryItem }
 function TShip.IsEssentialInventoryItem(Item: TItem): Boolean;
 begin
   Result := False;
@@ -9084,9 +9079,9 @@ begin
   if (Item.ItemType = item_cargo_hook) and (TypeId in [ship_ranger, ship_pirate]) and (GetSlotCount(slot_cargo_hook) > 0) then Exit;
   Result := False;
 end;
-{ @end $6E06C4 }
+{ @end $6D0EC4 }
 
-{ @routine $6E0744 TShip_IsOptionalUtilityEquipment }
+{ @routine $6D0F44 TShip_IsOptionalUtilityEquipment }
 function TShip.IsOptionalUtilityEquipment(Item: TItem): Boolean;
 begin
   Result := False;
@@ -9103,18 +9098,18 @@ begin
 
   end;
 end;
-{ @end $6E0744 }
+{ @end $6D0F44 }
 
-{ @routine $6E0778 TShip_NeedsEssentialEquipment }
+{ @routine $6D0F78 TShip_NeedsEssentialEquipment }
 function TShip.NeedsEssentialEquipment: Boolean;
 begin
   Result := True;
   if (Speed > 0) and (WeaponCount > 0) and
     (not (TypeId in [ship_ranger, ship_pirate]) or (GetCargoHook <> nil) or (GetSlotCount(slot_cargo_hook) <= 0)) then Result := False;
 end;
-{ @end $6E0778 }
+{ @end $6D0F78 }
 
-{ @routine $6E07BC TShip_RestoreEssentialEquipment }
+{ @routine $6D0FBC TShip_RestoreEssentialEquipment }
 procedure TShip.RestoreEssentialEquipment;
 var Subsidy, OriginalMoney: Integer;
 begin
@@ -9134,9 +9129,9 @@ begin
     CalculateWealth;
   end;
 end;
-{ @end $6E07BC }
+{ @end $6D0FBC }
 
-{ @routine $6E09A4 TShip_BuyEquipmentAtLocation }
+{ @routine $6D11A4 TShip_BuyEquipmentAtLocation }
 procedure TShip.BuyEquipmentAtLocation(ForceGeneratedOffers: Boolean);
 label
   InstallNewEquipment, FinishShopping;
@@ -9156,8 +9151,8 @@ var
   SavedNextItemId: Cardinal;
   Bought: Boolean;
 
-  // @nested $6E0858 SelectReplacedWeapon
-  function SelectReplacedWeapon: TWeapon; // @addr 0x006E0858 @ida "TWeapon *__cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4. Selects the lowest evaluated weapon when all slots are occupied."
+  // @nested $6D1058 SelectReplacedWeapon
+  function SelectReplacedWeapon: TWeapon; // @addr 0x006D1058 @ida "TWeapon *__cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4. Selects the lowest evaluated weapon when all slots are occupied."
   var J, Best: Integer;
   begin
     Result := nil;
@@ -9168,8 +9163,8 @@ var
     Result := Weapons[Best];
   end;
 
-  // @nested $6E08F8 TemporarilyUnequipWeapon
-  procedure TemporarilyUnequipWeapon(Weapon: TWeapon); // @addr 0x006E08F8 @note "Caller-popped static link; ship -4, fallback weapon -8; saves five weapon pointers and target at -32."
+  // @nested $6D10F8 TemporarilyUnequipWeapon
+  procedure TemporarilyUnequipWeapon(Weapon: TWeapon); // @addr 0x006D10F8 @note "Caller-popped static link; ship -4, fallback weapon -8; saves five weapon pointers and target at -32."
   var WeaponIndex, J: Integer; Selected: TWeapon;
   begin
     Selected := Weapon;
@@ -9185,8 +9180,8 @@ var
     UnequipSlot(Selected.ItemType, WeaponIndex);
   end;
 
-  // @nested $6E0958 RestoreWeapon
-  procedure RestoreWeapon; // @addr 0x006E0958 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4, weapon -8; restores saved target and weapon pointers."
+  // @nested $6D1158 RestoreWeapon
+  procedure RestoreWeapon; // @addr 0x006D1158 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4, weapon -8; restores saved target and weapon pointers."
   var J: Integer;
   begin
     EquipItem(ReplacementWeapon);
@@ -9384,9 +9379,9 @@ FinishShopping:
   RefreshDerivedStats(True);
   if Money > OriginalMoney then BuyEquipmentAtLocation(ForceGeneratedOffers);
 end;
-{ @end $6E09A4 }
+{ @end $6D11A4 }
 
-{ @routine $6E13D4 TShip_CreateAndEquipHull }
+{ @routine $6D1BD4 TShip_CreateAndEquipHull }
 function TShip.CreateAndEquipHull(Capacity: Word; Level: Byte; Owner: TOwnerId; Series: Integer; PirateBuilt: Boolean): THull;
 var
   Item: THull;
@@ -9401,17 +9396,17 @@ begin
   Result := Item;
   RefreshGraphic;
 end;
-{ @end $6E13D4 }
+{ @end $6D1BD4 }
 
-{ @routine $6E1440 TShip_SelectRandomHullSeries }
+{ @routine $6D1C40 TShip_SelectRandomHullSeries }
 function TShip.SelectRandomHullSeries: Integer;
 begin
   if Self is TNormalShip then Result := Galaxy.SelectHullSeries(RaceToOwner(PilotRace), GetDefaultHullType, 1, 100)
   else Result := Galaxy.SelectHullSeries(OwnerId, GetDefaultHullType, 1, 100);
 end;
-{ @end $6E1440 }
+{ @end $6D1C40 }
 
-{ @routine $6E149C TShip_CreateAndEquipFuelTanks }
+{ @routine $6D1C9C TShip_CreateAndEquipFuelTanks }
 function TShip.CreateAndEquipFuelTanks(Weight: Integer; Level: Byte; Owner: TOwnerId): TFuelTanks;
 var
   Item: TFuelTanks;
@@ -9422,9 +9417,9 @@ begin
   EquipItem(Item);
   Result := Item;
 end;
-{ @end $6E149C }
+{ @end $6D1C9C }
 
-{ @routine $6E14EC TShip_CreateAndEquipEngine }
+{ @routine $6D1CEC TShip_CreateAndEquipEngine }
 function TShip.CreateAndEquipEngine(Weight: Integer; Level: Byte; Owner: TOwnerId): TEngine;
 var
   Item: TEngine;
@@ -9435,9 +9430,9 @@ begin
   EquipItem(Item);
   Result := Item;
 end;
-{ @end $6E14EC }
+{ @end $6D1CEC }
 
-{ @routine $6E153C TShip_CreateAndEquipRadar }
+{ @routine $6D1D3C TShip_CreateAndEquipRadar }
 function TShip.CreateAndEquipRadar(Weight: Integer; Level: Byte; Owner: TOwnerId): TRadar;
 var
   Item: TRadar;
@@ -9448,9 +9443,9 @@ begin
   EquipItem(Item);
   Result := Item;
 end;
-{ @end $6E153C }
+{ @end $6D1D3C }
 
-{ @routine $6E158C TShip_CreateAndEquipScanner }
+{ @routine $6D1D8C TShip_CreateAndEquipScanner }
 function TShip.CreateAndEquipScanner(Weight: Integer; Level: Byte; Owner: TOwnerId): TScaner;
 var
   Item: TScaner;
@@ -9461,9 +9456,9 @@ begin
   EquipItem(Item);
   Result := Item;
 end;
-{ @end $6E158C }
+{ @end $6D1D8C }
 
-{ @routine $6E15DC TShip_CreateAndEquipRepairRobot }
+{ @routine $6D1DDC TShip_CreateAndEquipRepairRobot }
 function TShip.CreateAndEquipRepairRobot(Weight: Integer; Level: Byte; Owner: TOwnerId): TRepairRobot;
 var
   Item: TRepairRobot;
@@ -9474,9 +9469,9 @@ begin
   EquipItem(Item);
   Result := Item;
 end;
-{ @end $6E15DC }
+{ @end $6D1DDC }
 
-{ @routine $6E162C TShip_CreateAndEquipCargoHook }
+{ @routine $6D1E2C TShip_CreateAndEquipCargoHook }
 function TShip.CreateAndEquipCargoHook(Weight: Integer; Level: Byte; Owner: TOwnerId): TCargoHook;
 var
   Item: TCargoHook;
@@ -9487,9 +9482,9 @@ begin
   EquipItem(Item);
   Result := Item;
 end;
-{ @end $6E162C }
+{ @end $6D1E2C }
 
-{ @routine $6E167C TShip_CreateAndEquipDefGenerator }
+{ @routine $6D1E7C TShip_CreateAndEquipDefGenerator }
 function TShip.CreateAndEquipDefGenerator(Weight: Integer; Level: Byte; Owner: TOwnerId): TDefGenerator;
 var
   Item: TDefGenerator;
@@ -9500,9 +9495,9 @@ begin
   EquipItem(Item);
   Result := Item;
 end;
-{ @end $6E167C }
+{ @end $6D1E7C }
 
-{ @routine $6E16CC TShip_CreateAndEquipWeapon }
+{ @routine $6D1ECC TShip_CreateAndEquipWeapon }
 function TShip.CreateAndEquipWeapon(ItemType: TItemType; Weight: Integer; Level: Byte; Owner: TOwnerId): TWeapon;
 var
   Item: TWeapon;
@@ -9513,9 +9508,9 @@ begin
   EquipItem(Item);
   Result := Item;
 end;
-{ @end $6E16CC }
+{ @end $6D1ECC }
 
-{ @routine $6E1720 TShip_ScanForCollectableItems }
+{ @routine $6D1F20 TShip_ScanForCollectableItems }
 function TShip.ScanForCollectableItems: Boolean;
 var I: Integer; Item: TItem;
 begin
@@ -9527,9 +9522,9 @@ begin
         (CountOtherShipsTargetingItem(Item) <= 0) and AcceptPickupDistance(Item, PointDistance(Position, Item.Position)) then begin Result := True; Exit; end;
     end;
 end;
-{ @end $6E1720 }
+{ @end $6D1F20 }
 
-{ @routine $6E17D0 TShip_QueueItemsWithinPickupRange }
+{ @routine $6D1FD0 TShip_QueueItemsWithinPickupRange }
 procedure TShip.QueueItemsWithinPickupRange;
 var I: Integer; Item: TItem;
 begin
@@ -9539,9 +9534,9 @@ begin
       if IsItemInPickupRange(Item) and not IsRecentlyDroppedItem(Item) and AcceptPickupItem(Item) and ShouldPickUpItem(Item) then AddPickupTarget(Item, False);
     end;
 end;
-{ @end $6E17D0 }
+{ @end $6D1FD0 }
 
-{ @routine $6E1860 TShip_TryCollectBestFloatingItem }
+{ @routine $6D2060 TShip_TryCollectBestFloatingItem }
 function TShip.TryCollectBestFloatingItem(MaximumTravelTurns: Integer): Boolean;
 var I: Integer; Item, BestItem: TItem; Found: Boolean; Distance, BestDistance: Double; Drop: PMovingDropItemEntry; ItemPosition: TPointF;
 begin
@@ -9602,9 +9597,9 @@ begin
     if Order = order_move then Result := True;
   end;
 end;
-{ @end $6E1860 }
+{ @end $6D2060 }
 
-{ @routine $6E1C0C TShip_GetReservedPickupWeight }
+{ @routine $6D240C TShip_GetReservedPickupWeight }
 function TShip.GetReservedPickupWeight: Integer;
 var I: Integer; Item: TItem;
 begin
@@ -9615,24 +9610,24 @@ begin
       Inc(Result, Item.Weight);
     end;
 end;
-{ @end $6E1C0C }
+{ @end $6D240C }
 
-{ @routine $6E1C44 TShip_IsItemInPickupRange }
+{ @routine $6D2444 TShip_IsItemInPickupRange }
 function TShip.IsItemInPickupRange(Item: TItem): Boolean;
 begin
   Result := CanCargoHookHandleItem(Item, Self) and
     (PointDistanceSquared(Position, Item.Position) <= GetCargoHookRangeSquared);
 end;
-{ @end $6E1C44 }
+{ @end $6D2444 }
 
-{ @routine $6E1C8C TShip_AcceptPickupItem }
+{ @routine $6D248C TShip_AcceptPickupItem }
 function TShip.AcceptPickupItem(Item: TItem): Boolean;
 begin
   Result := False;
 end;
-{ @end $6E1C8C }
+{ @end $6D248C }
 
-{ @routine $6E1C90 TShip_ShouldPickUpItem }
+{ @routine $6D2490 TShip_ShouldPickUpItem }
 function TShip.ShouldPickUpItem(Item: TItem): Boolean;
 var I, EquippedWeight: Integer; Other: TEquipment; EquippedValue: Single; LooseWeight, LooseCost: Integer;
 begin
@@ -9673,25 +9668,25 @@ begin
   Result := (LooseWeight + CargoFreeSpace >= Item.Weight) and
     (Item.Cost / Max(1, Item.Weight) > LooseCost / Max(1, LooseWeight));
 end;
-{ @end $6E1C90 }
+{ @end $6D2490 }
 
-{ @routine $6E1FE0 TShip_AcceptPickupDistance }
+{ @routine $6D27E0 TShip_AcceptPickupDistance }
 function TShip.AcceptPickupDistance(Item: TItem; Distance: Double): Boolean;
 begin
   Result := True;
 end;
-{ @end $6E1FE0 }
+{ @end $6D27E0 }
 
-{ @routine $6E1FEC TShip_AddPickupTarget }
+{ @routine $6D27EC TShip_AddPickupTarget }
 procedure TShip.AddPickupTarget(Item: TItem; Prioritize: Boolean);
 begin
   if PickupTargets = nil then PickupTargets := TList.Create;
   if PickupTargets.IndexOf(Item) < 0 then
     if Prioritize then PickupTargets.Insert(0, Item) else PickupTargets.Add(Item);
 end;
-{ @end $6E1FEC }
+{ @end $6D27EC }
 
-{ @routine $6E2048 TShip_RemovePickupTarget }
+{ @routine $6D2848 TShip_RemovePickupTarget }
 procedure TShip.RemovePickupTarget(Item: TItem);
 var
   I: Integer;
@@ -9708,9 +9703,9 @@ begin
     end;
   end;
 end;
-{ @end $6E2048 }
+{ @end $6D2848 }
 
-{ @routine $6E2088 TShip_ClearPickupTargets }
+{ @routine $6D2888 TShip_ClearPickupTargets }
 procedure TShip.ClearPickupTargets;
 begin
   if PickupTargets <> nil then
@@ -9719,9 +9714,9 @@ begin
     PickupTargets := nil;
   end;
 end;
-{ @end $6E2088 }
+{ @end $6D2888 }
 
-{ @routine $6E20A4 TShip_RemoveInvalidPickupTargets }
+{ @routine $6D28A4 TShip_RemoveInvalidPickupTargets }
 procedure TShip.RemoveInvalidPickupTargets;
 var
   I: Integer;
@@ -9739,16 +9734,16 @@ begin
     end;
   end;
 end;
-{ @end $6E20A4 }
+{ @end $6D28A4 }
 
-{ @routine $6E2144 TShip_TogglePickupTargets }
+{ @routine $6D2944 TShip_TogglePickupTargets }
 procedure TShip.TogglePickupTargets(IgnoreRange: Boolean);
 var
   I: Integer;
   Item: TItem;
   Added: Boolean;
-// @nested $6E2104 AcceptPickupTarget
-function AcceptPickupTarget(Item: TItem): Boolean; // @addr 0x006E2104 @note "Caller-popped static link; mode -1, ship -8."
+// @nested $6D2904 AcceptPickupTarget
+function AcceptPickupTarget(Item: TItem): Boolean; // @addr 0x006D2904 @note "Caller-popped static link; mode -1, ship -8."
 begin
   Result := False;
   if IgnoreRange then
@@ -9775,17 +9770,17 @@ begin
       if AcceptPickupTarget(Item) then RemovePickupTarget(Item);
     end;
 end;
-{ @end $6E2144 }
+{ @end $6D2944 }
 
-{ @routine $6E21FC TShip_HasPickupTarget }
+{ @routine $6D29FC TShip_HasPickupTarget }
 function TShip.HasPickupTarget(Item: TItem): Boolean;
 begin
   Result := False;
   if (PickupTargets <> nil) and (PickupTargets.IndexOf(Item) >= 0) then Result := True;
 end;
-{ @end $6E21FC }
+{ @end $6D29FC }
 
-{ @routine $6E2228 TShip_CountOtherShipsTargetingItem }
+{ @routine $6D2A28 TShip_CountOtherShipsTargetingItem }
 function TShip.CountOtherShipsTargetingItem(Item: TItem): Integer;
 var
   I, Count: Integer;
@@ -9799,9 +9794,9 @@ begin
   end;
   Result := Count;
 end;
-{ @end $6E2228 }
+{ @end $6D2A28 }
 
-{ @routine $6E228C TShip_CanReachItemBeforeOtherShips }
+{ @routine $6D2A8C TShip_CanReachItemBeforeOtherShips }
 function TShip.CanReachItemBeforeOtherShips(Item: TItem): Boolean;
 var I: Integer; Ship: TShip;
 begin
@@ -9813,9 +9808,9 @@ begin
   end;
   Result := True;
 end;
-{ @end $6E228C }
+{ @end $6D2A8C }
 
-{ @routine $6E237C TShip_GetPickupApproachPosition }
+{ @routine $6D2B7C TShip_GetPickupApproachPosition }
 function TShip.GetPickupApproachPosition(ItemPosition: TPointF): TPointF;
 var
   Direction: Integer;
@@ -9825,9 +9820,9 @@ begin
   if ItemPosition.Y < Position.Y then Direction := -1 else Direction := 1;
   Result.Y := ItemPosition.Y + (GetCargoHookRange div 2) * Direction;
 end;
-{ @end $6E237C }
+{ @end $6D2B7C }
 
-{ @routine $6E2400 TShip_GetCurrentPickupItem }
+{ @routine $6D2C00 TShip_GetCurrentPickupItem }
 function TShip.GetCurrentPickupItem: TItem;
 var
   I: Integer;
@@ -9850,9 +9845,9 @@ begin
     end;
   end;
 end;
-{ @end $6E2400 }
+{ @end $6D2C00 }
 
-{ @routine $6E24A8 TShip_ClearRecentlyDroppedItems }
+{ @routine $6D2CA8 TShip_ClearRecentlyDroppedItems }
 procedure TShip.ClearRecentlyDroppedItems;
 begin
   if RecentlyDroppedItemIds <> nil then
@@ -9861,26 +9856,26 @@ begin
     RecentlyDroppedItemIds := nil;
   end;
 end;
-{ @end $6E24A8 }
+{ @end $6D2CA8 }
 
-{ @routine $6E24C4 TShip_AddRecentlyDroppedItem }
+{ @routine $6D2CC4 TShip_AddRecentlyDroppedItem }
 procedure TShip.AddRecentlyDroppedItem(Item: TItem);
 begin
   if RecentlyDroppedItemIds = nil then RecentlyDroppedItemIds := TList.Create;
   if RecentlyDroppedItemIds.IndexOf(Pointer(Item.Id)) < 0 then
     RecentlyDroppedItemIds.Add(Pointer(Item.Id));
 end;
-{ @end $6E24C4 }
+{ @end $6D2CC4 }
 
-{ @routine $6E2508 TShip_IsRecentlyDroppedItem }
+{ @routine $6D2D08 TShip_IsRecentlyDroppedItem }
 function TShip.IsRecentlyDroppedItem(Item: TItem): Boolean;
 begin
   Result := False;
   if (RecentlyDroppedItemIds <> nil) and (RecentlyDroppedItemIds.IndexOf(Pointer(Item.Id)) >= 0) then Result := True;
 end;
-{ @end $6E2508 }
+{ @end $6D2D08 }
 
-{ @routine $6E2534 TShip_OrderNone }
+{ @routine $6D2D34 TShip_OrderNone }
 procedure TShip.OrderNone(OverrideScriptOrder: Boolean);
 begin
   if (AbsoluteScriptOrder > 0) and not OverrideScriptOrder then Exit;
@@ -9889,9 +9884,9 @@ begin
   OrderTarget := nil;
   ClearMovementPath;
 end;
-{ @end $6E2534 }
+{ @end $6D2D34 }
 
-{ @routine $6E2560 TShip_OrderMove }
+{ @routine $6D2D60 TShip_OrderMove }
 procedure TShip.OrderMove(Destination: TPointF; Absolute: Boolean);
 begin
   if AbsoluteScriptOrder > 0 then Exit;
@@ -9905,9 +9900,9 @@ begin
   OrderAbsolute := Absolute;
   OrderTarget := nil;
 end;
-{ @end $6E2560 }
+{ @end $6D2D60 }
 
-{ @routine $6E25C0 TShip_GetJumpDeparturePoint }
+{ @routine $6D2DC0 TShip_GetJumpDeparturePoint }
 function TShip.GetJumpDeparturePoint(Destination: TStar): TPointF;
 var Angle, Radius: Double;
 begin
@@ -9917,9 +9912,9 @@ begin
   Result.X := Trunc(Sin(Angle) * Radius);
   Result.Y := Trunc(-Cos(Angle) * Radius);
 end;
-{ @end $6E25C0 }
+{ @end $6D2DC0 }
 
-{ @routine $6E2694 TShip_GetArrivalPosition }
+{ @routine $6D2E94 TShip_GetArrivalPosition }
 function TShip.GetArrivalPosition(DestinationStar: TStar): TPointF;
 var
   Angle, Radius: Double;
@@ -9929,16 +9924,16 @@ begin
   Result.X := Trunc(Sin(Angle) * Radius);
   Result.Y := Trunc(-Cos(Angle) * Radius);
 end;
-{ @end $6E2694 }
+{ @end $6D2E94 }
 
-{ @routine $6E2734 TShip_CalculateJumpTravelDays }
+{ @routine $6D2F34 TShip_CalculateJumpTravelDays }
 function TShip.CalculateJumpTravelDays(Origin, Destination: TStar): Integer;
 begin
   Result := Max(2, Round(PointDistance(Origin.Position, Destination.Position) * 0.1) + 1);
 end;
-{ @end $6E2734 }
+{ @end $6D2F34 }
 
-{ @routine $6E27AC TShip_OrderJump }
+{ @routine $6D2FAC TShip_OrderJump }
 procedure TShip.OrderJump(Star: TStar; Absolute: Boolean);
 begin
   if (AbsoluteScriptOrder > 0) or (CurrentStar = Star) then Exit;
@@ -9953,9 +9948,9 @@ begin
   OrderDestination := GetJumpDeparturePoint(Star);
   OrderStateData := CalculateJumpTravelDays(CurrentStar, Star);
 end;
-{ @end $6E27AC }
+{ @end $6D2FAC }
 
-{ @routine $6E2828 TShip_OrderJumpHole }
+{ @routine $6D3028 TShip_OrderJumpHole }
 procedure TShip.OrderJumpHole(Hole: THole; Absolute: Boolean);
 begin
   if not HasPositiveSpeed then
@@ -9977,9 +9972,9 @@ begin
     OrderStateData := $10002;
   end;
 end;
-{ @end $6E2828 }
+{ @end $6D3028 }
 
-{ @routine $6E28A0 TShip_OrderTeleport }
+{ @routine $6D30A0 TShip_OrderTeleport }
 procedure TShip.OrderTeleport(Star: TStar; Destination: TPointF; TransitionData: Integer; Absolute: Boolean);
 begin
   if AbsoluteScriptOrder > 0 then Exit;
@@ -9989,9 +9984,9 @@ begin
   OrderDestination := Destination;
   OrderStateData := TransitionData;
 end;
-{ @end $6E28A0 }
+{ @end $6D30A0 }
 
-{ @routine $6E28F4 TShip_OrderLanding }
+{ @routine $6D30F4 TShip_OrderLanding }
 procedure TShip.OrderLanding(Location: TObject; Absolute: Boolean);
 begin
   if AbsoluteScriptOrder > 0 then Exit;
@@ -10010,9 +10005,9 @@ begin
   OrderDestination := MakePointF(0, 0);
   OrderAbsolute := Absolute;
 end;
-{ @end $6E28F4 }
+{ @end $6D30F4 }
 
-{ @routine $6E2968 TShip_OrderTakeoff }
+{ @routine $6D3168 TShip_OrderTakeoff }
 procedure TShip.OrderTakeoff;
 var
   Angle: Double;
@@ -10077,9 +10072,9 @@ begin
     MovementDirection := WrapHeadingDegrees(MovementDirection + SeededRandomIntRange(-5, 5, (DockedTo.Seed + Seed + 234) * Galaxy.CurrentTurn * 4));
   end;
 end;
-{ @end $6E2968 }
+{ @end $6D3168 }
 
-{ @routine $6E2E30 TShip_OrderFollowShip }
+{ @routine $6D3630 TShip_OrderFollowShip }
 procedure TShip.OrderFollowShip(Ship: TShip; FollowMode: TFollowMode; Absolute: Boolean);
 begin
   if AbsoluteScriptOrder > 0 then Exit;
@@ -10089,16 +10084,16 @@ begin
   OrderStateData := Ord(FollowMode);
   OrderAbsolute := Absolute;
 end;
-{ @end $6E2E30 }
+{ @end $6D3630 }
 
-{ @routine $6E2E78 TShip_GetMovementPathTurnCount }
+{ @routine $6D3678 TShip_GetMovementPathTurnCount }
 function TShip.GetMovementPathTurnCount: Integer;
 begin
   Result := Ceil(MovementPath.NodeCount * CurrentStar.MovementStepScale);
 end;
-{ @end $6E2E78 }
+{ @end $6D3678 }
 
-{ @routine $6E2FD0 TShip_PrepareTurnMovement }
+{ @routine $6D37D0 TShip_PrepareTurnMovement }
 procedure TShip.PrepareTurnMovement(StartStepIndex: Integer; RecordFilm: Boolean);
 var
   Distance, Angle: Double;
@@ -10116,8 +10111,8 @@ var
   PickupNode: PSPathNode;
   CanLand: Boolean;
   Effect: TObjectSE;
-  // @nested $6E2E9C InitializeFilm
-  procedure InitializeFilm(Alpha: Byte); // @addr 0x006E2E9C @note "Caller-popped static link; step index -4, ship -8."
+  // @nested $6D369C InitializeFilm
+  procedure InitializeFilm(Alpha: Byte); // @addr 0x006D369C @note "Caller-popped static link; step index -4, ship -8."
   begin
     PrimaryFilm.SetObjectPosition(StartStepIndex, FilmObject, Position);
     PrimaryFilm.SetObjectAngle(StartStepIndex, FilmObject, HeadingDegreesToByte(MovementDirection));
@@ -10653,9 +10648,9 @@ begin
   else raise Exception.Create('Error in TShip.StepDayStart');
   if RecordFilm and (GetPlayer = Self) then PrimaryFilm.SetRadarCenter(StartStepIndex, Position);
 end;
-{ @end $6E2FD0 }
+{ @end $6D37D0 }
 
-{ @routine $6E5C6C TShip_ProcessMovementStep }
+{ @routine $6D646C TShip_ProcessMovementStep }
 function TShip.ProcessMovementStep(StepIndex: Integer; RecordFilm: Boolean): Boolean;
 var
   Node: PSPathNode;
@@ -10666,8 +10661,8 @@ var
   Effect: TObjectSE;
   EffectFilm: TEFilmObj;
   Fuel: Integer;
-// @nested $6E5A68 AdvancePath
-procedure AdvancePath; // @addr 0x006E5A68 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4, node -8, recording flag -9, step index -16. Removes one path node and updates position, heading and film."
+// @nested $6D6268 AdvancePath
+procedure AdvancePath; // @addr 0x006D6268 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4, node -8, recording flag -9, step index -16. Removes one path node and updates position, heading and film."
 begin
   if (MovementPath <> nil) and (MovementPath.ActiveHead <> nil) then
   begin
@@ -10829,7 +10824,7 @@ begin
         end;
         ClearMovementPath;
         if ((GetPlayer = Self) or (TypeId <> ship_ranger) or (PartnerShip = nil) or
-          ((TStar(OrderTarget).ControlFaction <> faction_dominators) and (TStar(OrderTarget).Status.CustomFaction = ''))) and
+          ((TStar(OrderTarget).ControlFaction <> faction_dominators) and (TStar(OrderTarget).Status.HostileFaction = ''))) and
           ((GetPlayer <> Self) or ((Galaxy.AmmoModEnabled <> 1) and (GetPlayer.QueuedTravelTarget = nil))) then
         begin
           Fuel := GetFuelTanks.Fuel - Integer(Round(PointDistance((OrderTarget as TStar).Position, CurrentStar.Position)));
@@ -10898,18 +10893,18 @@ begin
     PrimaryFilm.SetObjectAlpha(StepIndex, AuxiliaryFilmObject, AuxiliaryFilmObject.SceneObject.GetAlpha);
   end;
 end;
-{ @end $6E5C6C }
+{ @end $6D646C }
 
-{ @routine $6E698C TShip_ClearCompletedTakeoffOrHoleOrder }
+{ @routine $6D718C TShip_ClearCompletedTakeoffOrHoleOrder }
 procedure TShip.ClearCompletedTakeoffOrHoleOrder(UnusedStepIndex: Integer; UnusedRecordFilm: Boolean);
 begin
   if IsHullDestroyed then Exit;
   if Order = order_takeoff then OrderNone(True)
   else if (Order = order_black_hole) and (OrderStateData = HoleExitOrderState) then OrderNone(True);
 end;
-{ @end $6E698C }
+{ @end $6D718C }
 
-{ @routine $6E69D0 TShip_IsTravelCompletionPathReady }
+{ @routine $6D71D0 TShip_IsTravelCompletionPathReady }
 function TShip.IsTravelCompletionPathReady: Boolean;
 begin
   Result := True;
@@ -10944,9 +10939,9 @@ begin
   until True;
   Result := False;
 end;
-{ @end $6E69D0 }
+{ @end $6D71D0 }
 
-{ @routine $6E6B84 TShip_RepelFollowingShips }
+{ @routine $6D7384 TShip_RepelFollowingShips }
 procedure TShip.RepelFollowingShips;
 var
   I, Count: Integer;
@@ -11013,9 +11008,9 @@ begin
     end;
   end;
 end;
-{ @end $6E6B84 }
+{ @end $6D7384 }
 
-{ @routine $6E7140 TShip_RebuildMovePath }
+{ @routine $6D7940 TShip_RebuildMovePath }
 procedure TShip.RebuildMovePath;
 begin
   ClearMovementPath;
@@ -11023,18 +11018,18 @@ begin
   if MovementPath.ActiveTail <> nil then OrderDestination := MovementPath.ActiveTail.Position
   else OrderDestination := Position;
 end;
-{ @end $6E7140 }
+{ @end $6D7940 }
 
-{ @routine $6E7198 TShip_BuildFullPathTo }
+{ @routine $6D7998 TShip_BuildFullPathTo }
 procedure TShip.BuildFullPathTo(Destination: TPointF);
 begin
   ClearMovementPath;
   if MovementSpeed < 0.001 then Exit;
   AppendStarAvoidingPath(Destination, FullPathNodeLimit);
 end;
-{ @end $6E7198 }
+{ @end $6D7998 }
 
-{ @routine $6E71E0 TShip_BuildPlanetLandingPath }
+{ @routine $6D79E0 TShip_BuildPlanetLandingPath }
 procedure TShip.BuildPlanetLandingPath;
 var
   Planet: TPlanet;
@@ -11060,9 +11055,9 @@ begin
     end;
   end;
 end;
-{ @end $6E71E0 }
+{ @end $6D79E0 }
 
-{ @routine $6E72B4 TShip_BuildOrderMovementPath }
+{ @routine $6D7AB4 TShip_BuildOrderMovementPath }
 procedure TShip.BuildOrderMovementPath(MaximumNodes: Integer);
 var
   Planet: TPlanet;
@@ -11228,9 +11223,9 @@ begin
       AppendStarAvoidingPathWithTurnPadding(OrderDestination, MaximumNodes);
   end;
 end;
-{ @end $6E72B4 }
+{ @end $6D7AB4 }
 
-{ @routine $6E7FC0 TShip_AppendPathToWithTurnPadding }
+{ @routine $6D87C0 TShip_AppendPathToWithTurnPadding }
 procedure TShip.AppendPathToWithTurnPadding(Destination: TPointF; MaximumNodes: Integer);
 var
   Step: Single;
@@ -11247,9 +11242,9 @@ begin
       MovementPath.ActiveTail.Position := Destination;
   end;
 end;
-{ @end $6E7FC0 }
+{ @end $6D87C0 }
 
-{ @routine $6E80A8 TShip_AppendPathTo }
+{ @routine $6D88A8 TShip_AppendPathTo }
 procedure TShip.AppendPathTo(Destination: TPointF; MaximumNodes: Integer);
 var
   Step: Single;
@@ -11263,9 +11258,9 @@ begin
       MovementPath.ActiveTail.Position := Destination;
   end;
 end;
-{ @end $6E80A8 }
+{ @end $6D88A8 }
 
-{ @routine $6E8138 TShip_AppendStarAvoidingPathWithTurnPadding }
+{ @routine $6D8938 TShip_AppendStarAvoidingPathWithTurnPadding }
 procedure TShip.AppendStarAvoidingPathWithTurnPadding(Destination: TPointF; MaximumNodes: Integer);
 var
   Step: Single;
@@ -11281,9 +11276,9 @@ begin
       MovementPath.ActiveTail.Position := Destination;
   end;
 end;
-{ @end $6E8138 }
+{ @end $6D8938 }
 
-{ @routine $6E820C TShip_AppendOrbitalPath }
+{ @routine $6D8A0C TShip_AppendOrbitalPath }
 procedure TShip.AppendOrbitalPath(MaximumNodes: Integer);
 var
   Node: PSPathNode;
@@ -11309,9 +11304,9 @@ begin
   if (CurrentStar = PlayerStar) and (MovementPath.NodeCount < BaseMovementStepsPerTurn) then
     MovementPath.ResampleBezierRange(MovementPath.ActiveHead, MovementPath.ActiveTail, BaseMovementStepsPerTurn);
 end;
-{ @end $6E820C }
+{ @end $6D8A0C }
 
-{ @routine $6E836C TShip_AppendTurningPath }
+{ @routine $6D8B6C TShip_AppendTurningPath }
 procedure TShip.AppendTurningPath(Destination: TPointF; AvoidStar: Boolean; MaximumNodes: Integer);
 var
   Node: PSPathNode;
@@ -11417,9 +11412,9 @@ begin
     if MovementPath.NodeCount >= MaximumNodes then Break;
   end;
 end;
-{ @end $6E836C }
+{ @end $6D8B6C }
 
-{ @routine $6E8B28 TShip_AppendStraightPath }
+{ @routine $6D9328 TShip_AppendStraightPath }
 procedure TShip.AppendStraightPath(Destination: TPointF; MaximumNodes: Integer);
 var
   UseY: Boolean;
@@ -11479,9 +11474,9 @@ begin
     Travelled := Travelled + Step;
   end;
 end;
-{ @end $6E8B28 }
+{ @end $6D9328 }
 
-{ @routine $6E8E70 TShip_AppendHyperspaceTransitionPath }
+{ @routine $6D9670 TShip_AppendHyperspaceTransitionPath }
 procedure TShip.AppendHyperspaceTransitionPath(Direction: Single);
 var
   Point: TPointF;
@@ -11529,9 +11524,9 @@ begin
     Inc(I);
   end;
 end;
-{ @end $6E8E70 }
+{ @end $6D9670 }
 
-{ @routine $6E9014 TShip_AppendStarAvoidingPath }
+{ @routine $6D9814 TShip_AppendStarAvoidingPath }
 procedure TShip.AppendStarAvoidingPath(Destination: TPointF; MaximumNodes: Integer);
 var
   Point: TPointF;
@@ -11590,9 +11585,9 @@ begin
     AppendStraightPath(Destination, MaximumNodes);
   end;
 end;
-{ @end $6E9014 }
+{ @end $6D9814 }
 
-{ @routine $6E939C TShip_AppendCircularDetour }
+{ @routine $6D9B9C TShip_AppendCircularDetour }
 procedure TShip.AppendCircularDetour(Destination: TPointF; MaximumNodes: Integer; Radius: Double);
 var
   Node: PSPathNode;
@@ -11629,16 +11624,16 @@ begin
     if MovementPath.NodeCount >= MaximumNodes then Break;
   end;
 end;
-{ @end $6E939C }
+{ @end $6D9B9C }
 
-{ @routine $6E9638 TShip_ClearMovementPath }
+{ @routine $6D9E38 TShip_ClearMovementPath }
 procedure TShip.ClearMovementPath;
 begin
   MovementPath.Clear;
 end;
-{ @end $6E9638 }
+{ @end $6D9E38 }
 
-{ @routine $6E9644 TShip_GetSlotCount }
+{ @routine $6D9E44 TShip_GetSlotCount }
 function TShip.GetSlotCount(SlotKind: TShipSlotKind): Integer;
 begin
   Result := GetHull.GetSlotCount(SlotKind);
@@ -11679,16 +11674,16 @@ begin
       Result := Min(DefaultHullSlotCounts[SlotKind], Max(MinimumHullSlotCounts[SlotKind], Result + 3));
   end;
 end;
-{ @end $6E9644 }
+{ @end $6D9E44 }
 
-{ @routine $6E9964 TShip_GetSlotCountForItemType }
+{ @routine $6DA164 TShip_GetSlotCountForItemType }
 function TShip.GetSlotCountForItemType(ItemType: TItemType): Integer;
 begin
   Result := GetSlotCount(ItemTypeToSlotKind(ItemType));
 end;
-{ @end $6E9964 }
+{ @end $6DA164 }
 
-{ @routine $6E9980 TShip_ReassignActiveItemSlots }
+{ @routine $6DA180 TShip_ReassignActiveItemSlots }
 procedure TShip.ReassignActiveItemSlots(ItemType: TItemType);
 var
   Used: Cardinal;
@@ -11755,9 +11750,9 @@ begin
     end;
   end;
 end;
-{ @end $6E9980 }
+{ @end $6DA180 }
 
-{ @routine $6E9B74 TShip_RefreshAssignedItemSlots }
+{ @routine $6DA374 TShip_RefreshAssignedItemSlots }
 procedure TShip.RefreshAssignedItemSlots;
 begin
   ReassignActiveItemSlots(item_fuel_tanks);
@@ -11771,9 +11766,9 @@ begin
   ReassignActiveItemSlots(item_custom_artefact);
   RefreshInactiveItemSlotAssignments;
 end;
-{ @end $6E9B74 }
+{ @end $6DA374 }
 
-{ @routine $6E9BD4 TShip_FindEquippedItemInSlot }
+{ @routine $6DA3D4 TShip_FindEquippedItemInSlot }
 function TShip.FindEquippedItemInSlot(ItemType: TItemType; SlotIndex: Integer): TEquipment;
 var I: Integer; Item: TEquipment; Kind: TShipSlotKind;
 begin
@@ -11803,9 +11798,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $6E9BD4 }
+{ @end $6DA3D4 }
 
-{ @routine $6E9C80 TShip_RefreshInactiveItemSlotAssignments }
+{ @routine $6DA480 TShip_RefreshInactiveItemSlotAssignments }
 procedure TShip.RefreshInactiveItemSlotAssignments;
 var
   I, Count: Integer;
@@ -11820,9 +11815,9 @@ begin
       Item.AssignedSlotData := FindFreeUnequippedSlot or (Item.AssignedSlotData and equipment_secondary_fire);
   end;
 end;
-{ @end $6E9C80 }
+{ @end $6DA480 }
 
-{ @routine $6E9CDC TShip_CountUnequippedItemsInSlot }
+{ @routine $6DA4DC TShip_CountUnequippedItemsInSlot }
 function TShip.CountUnequippedItemsInSlot(SlotIndex: Integer): Integer;
 var
   I, Count, Found: Integer;
@@ -11837,9 +11832,9 @@ begin
   end;
   Result := Found;
 end;
-{ @end $6E9CDC }
+{ @end $6DA4DC }
 
-{ @routine $6E9D28 TShip_FindFreeUnequippedSlot }
+{ @routine $6DA528 TShip_FindFreeUnequippedSlot }
 function TShip.FindFreeUnequippedSlot: Integer;
 var
   SlotIndex: Integer;
@@ -11848,9 +11843,9 @@ begin
   while CountUnequippedItemsInSlot(SlotIndex) > 0 do Inc(SlotIndex);
   Result := SlotIndex;
 end;
-{ @end $6E9D28 }
+{ @end $6DA528 }
 
-{ @routine $6E9D44 TShip_RepairDuplicateSatelliteTrajectoryIndices }
+{ @routine $6DA544 TShip_RepairDuplicateSatelliteTrajectoryIndices }
 procedure TShip.RepairDuplicateSatelliteTrajectoryIndices;
 var
   I, J, Count: Integer;
@@ -11870,9 +11865,9 @@ begin
       end;
   end;
 end;
-{ @end $6E9D44 }
+{ @end $6DA544 }
 
-{ @routine $6E9E0C TShip_GetSatelliteTrajectoryIndexLimit }
+{ @routine $6DA60C TShip_GetSatelliteTrajectoryIndexLimit }
 function TShip.GetSatelliteTrajectoryIndexLimit: Integer;
 var
   I, Count: Integer;
@@ -11886,9 +11881,9 @@ begin
     if Item.ItemType = item_satellite then Result := Max(Result, (Item as TSatellite).TrajectoryIndex + 1);
   end;
 end;
-{ @end $6E9E0C }
+{ @end $6DA60C }
 
-{ @routine $6E9E6C TShip_FindFreeSatelliteTrajectoryIndex }
+{ @routine $6DA66C TShip_FindFreeSatelliteTrajectoryIndex }
 function TShip.FindFreeSatelliteTrajectoryIndex: Integer;
 var
   I, Count: Integer;
@@ -11909,9 +11904,9 @@ begin
     Inc(Result);
   end;
 end;
-{ @end $6E9E6C }
+{ @end $6DA66C }
 
-{ @routine $6E9EC8 TShip_FindSatelliteByTrajectoryIndex }
+{ @routine $6DA6C8 TShip_FindSatelliteByTrajectoryIndex }
 function TShip.FindSatelliteByTrajectoryIndex(Index: Integer): TSatellite;
 var
   I: Integer;
@@ -11928,9 +11923,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $6E9EC8 }
+{ @end $6DA6C8 }
 
-{ @routine $6E9F20 TShip_InsertSatelliteTrajectoryIndex }
+{ @routine $6DA720 TShip_InsertSatelliteTrajectoryIndex }
 procedure TShip.InsertSatelliteTrajectoryIndex(Index: Integer);
 var
   I: Integer;
@@ -11943,9 +11938,9 @@ begin
       Inc((Item as TSatellite).TrajectoryIndex);
   end;
 end;
-{ @end $6E9F20 }
+{ @end $6DA720 }
 
-{ @routine $6E9F80 TShip_RemoveEmptySatelliteTrajectoryIndex }
+{ @routine $6DA780 TShip_RemoveEmptySatelliteTrajectoryIndex }
 procedure TShip.RemoveEmptySatelliteTrajectoryIndex(Index: Integer);
 var
   I: Integer;
@@ -11959,9 +11954,9 @@ begin
       Dec((Item as TSatellite).TrajectoryIndex);
   end;
 end;
-{ @end $6E9F80 }
+{ @end $6DA780 }
 
-{ @routine $6E9FF0 TShip_CompactSatelliteTrajectoryIndices }
+{ @routine $6DA7F0 TShip_CompactSatelliteTrajectoryIndices }
 procedure TShip.CompactSatelliteTrajectoryIndices;
 var
   I: Integer;
@@ -11974,9 +11969,9 @@ begin
     else Inc(I);
   end;
 end;
-{ @end $6E9FF0 }
+{ @end $6DA7F0 }
 
-{ @routine $6EA040 TShip_AssignSatelliteIndicesFromHoldOrder }
+{ @routine $6DA840 TShip_AssignSatelliteIndicesFromHoldOrder }
 procedure TShip.AssignSatelliteIndicesFromHoldOrder;
 var Indices: array of Integer; I, Next, Count: Integer; Item: TEquipment; Entry: TPlayerHoldUnit;
 begin
@@ -12008,9 +12003,9 @@ begin
     Indices := nil;
   end;
 end;
-{ @end $6EA040 }
+{ @end $6DA840 }
 
-{ @routine $6EA258 TShip_ArrangeHoldSatellitesByTrajectoryIndex }
+{ @routine $6DAA58 TShip_ArrangeHoldSatellitesByTrajectoryIndex }
 procedure TShip.ArrangeHoldSatellitesByTrajectoryIndex;
 var Indices: array of Integer; Entries: array of TPlayerHoldUnit; I, Next, Count: Integer; Item: TEquipment; Entry: TPlayerHoldUnit;
 begin
@@ -12058,9 +12053,9 @@ begin
     Indices := nil;
   end;
 end;
-{ @end $6EA258 }
+{ @end $6DAA58 }
 
-{ @routine $6EA534 TShip_UseDominatorTransmitter }
+{ @routine $6DAD34 TShip_UseDominatorTransmitter }
 function TShip.UseDominatorTransmitter(Artefact: TArtefactTransmitter): Boolean;
 var I, J, Selected, Available, Penalty: Integer; Star: TStar; Ship: TShip;
   Strength, PowerFactor: Single; Event: TGalaxyEvent;
@@ -12084,7 +12079,7 @@ begin
     if (CurrentStar.Id <> 71) and (CurrentStar.Id <> 72) then
       for I := 1 to Galaxy.Stars.Count - 1 do begin
         Star := CurrentStar.StarDistances[I].Star as TStar;
-        if (Star.ControlFaction <> faction_dominators) or (Star.Battle <> 0) or (Star.Status.CustomFaction <> '') or
+        if (Star.ControlFaction <> faction_dominators) or (Star.Battle <> 0) or (Star.Status.HostileFaction <> '') or
           ((Star.DominatorSeries <> series_keller) and (not (NextRandomUnitFloat(RandomState) >= 0.8) or not (PowerFactor >= 2))) then Continue;
         Available := 0;
         for J := 0 to Star.Ships.Count - 1 do begin
@@ -12118,9 +12113,9 @@ begin
     Result := True;
   end else Result := False;
 end;
-{ @end $6EA534 }
+{ @end $6DAD34 }
 
-{ @routine $6EAAD8 TShip_HasMatchingArtefactOrCustomItem }
+{ @routine $6DB2D8 TShip_HasMatchingArtefactOrCustomItem }
 function TShip.HasMatchingArtefactOrCustomItem(Item: TItem): Boolean;
 var I: Integer; Other: TEquipment;
 begin
@@ -12137,9 +12132,9 @@ begin
         (Other.ConfigBlockName = TEquipment(Item).ConfigBlockName)) then begin Result := True; Exit; end;
     end;
 end;
-{ @end $6EAAD8 }
+{ @end $6DB2D8 }
 
-{ @routine $6EAB98 TShip_CountActiveArtefacts }
+{ @routine $6DB398 TShip_CountActiveArtefacts }
 function TShip.CountActiveArtefacts(ArtefactType: TItemType): Integer;
 var
   I: Integer;
@@ -12158,9 +12153,9 @@ begin
        ((Item.EquippedFlag or Byte(AllActive)) <> 0) then Inc(Result);
   end;
 end;
-{ @end $6EAB98 }
+{ @end $6DB398 }
 
-{ @routine $6EAC4C TShip_HasEquippedArtefactOfSameUseGroup }
+{ @routine $6DB44C TShip_HasEquippedArtefactOfSameUseGroup }
 function TShip.HasEquippedArtefactOfSameUseGroup(Item: TItem): Boolean;
 var I: Integer; Kind: TItemType; Artefact: TArtefact;
 begin
@@ -12204,14 +12199,14 @@ begin
     end;
   end;
 end;
-{ @end $6EAC4C }
+{ @end $6DB44C }
 
-{ @routine $6EAD84 TShip_CanBoostArtefact }
+{ @routine $6DB584 TShip_CanBoostArtefact }
 function TShip.CanBoostArtefact(ArtefactType: TItemType; Item: TEquipment; IgnoreArtefactAvailability: Boolean): Boolean;
 var Equipment: TEquipment;
 
-  // @nested $6EAD60 IsArtefactBoostEquipment
-  function IsArtefactBoostEquipment(Item: TEquipment): Boolean; // @addr $6EAD60 @note "Nested in CanBoostArtefact with unused caller-popped static link. owner_uninhabited owner and empty CustomFaction; nil returns false."
+  // @nested $6DB560 IsArtefactBoostEquipment
+  function IsArtefactBoostEquipment(Item: TEquipment): Boolean; // @addr $6DB560 @note "Nested in CanBoostArtefact with unused caller-popped static link. owner_uninhabited owner and empty CustomFaction; nil returns false."
   begin
     Result := (Item <> nil) and (Item.OwnerId = owner_uninhabited) and (Item.CustomFaction = '');
   end;
@@ -12311,14 +12306,14 @@ begin
     Result := True;
   end;
 end;
-{ @end $6EAD84 }
+{ @end $6DB584 }
 
-{ @routine $6EB7B8 TShip_ApplyNanoArtefactRepair }
+{ @routine $6DBFB8 TShip_ApplyNanoArtefactRepair }
 procedure TShip.ApplyNanoArtefactRepair;
 var Item: TEquipment; I, EquippedCount, UnequippedCount: Integer;
 
-  // @nested $6EB680 SelectOrdinal
-  procedure SelectOrdinal(Ordinal: Integer; Equipped: Boolean); // @addr 0x006EB680 @note "Caller-popped static link; ship -4, selected-item output -8."
+  // @nested $6DBE80 SelectOrdinal
+  procedure SelectOrdinal(Ordinal: Integer; Equipped: Boolean); // @addr 0x006DBE80 @note "Caller-popped static link; ship -4, selected-item output -8."
   var Index, Count: Integer;
   begin
     Count := 0;
@@ -12331,8 +12326,8 @@ var Item: TEquipment; I, EquippedCount, UnequippedCount: Integer;
     Item := nil;
   end;
 
-  // @nested $6EB6EC SelectRepairable
-  procedure SelectRepairable(Count: Integer; Equipped: Boolean); // @addr 0x006EB6EC @note "Caller-popped static link; ship -4, selected-item output -8. At most 30 deterministic selections."
+  // @nested $6DBEEC SelectRepairable
+  procedure SelectRepairable(Count: Integer; Equipped: Boolean); // @addr 0x006DBEEC @note "Caller-popped static link; ship -4, selected-item output -8. At most 30 deterministic selections."
   const RepairableTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
   var Attempt: Integer;
   begin
@@ -12375,22 +12370,22 @@ begin
     end;
   end;
 end;
-{ @end $6EB7B8 }
+{ @end $6DBFB8 }
 
-{ @routine $6EBA6C TShip_CanContactShip }
+{ @routine $6DC26C TShip_CanContactShip }
 function TShip.CanContactShip(OtherShip: TShip): Boolean;
 begin
   Result := (Max(GetRadarRange * GetRadarRange, 250000) >= PointDistanceSquared(Position, OtherShip.Position)) and
     not OtherShip.NoTalk and not NoTalk;
 end;
-{ @end $6EBA6C }
+{ @end $6DC26C }
 
-{ @routine $6EBB6C TShip_LookupTalkText }
+{ @routine $6DC36C TShip_LookupTalkText }
 function TShip.LookupTalkText(const Path: WideString): WideString;
 var Count, I: Integer; Key: WideString; Variants: array[0..9] of WideString;
 
-  // @nested $6EBAD8 GetTalkContextPrefix
-  function GetTalkContextPrefix(Ship: TShip): WideString; // @addr $6EBAD8
+  // @nested $6DC2D8 GetTalkContextPrefix
+  function GetTalkContextPrefix(Ship: TShip): WideString; // @addr $6DC2D8
   begin
     Result := 'Talk.';
     if (Ship.OwnerId = owner_pirate) and (Ship is TNormalShip) then Result := Result + 'PirateClan.'
@@ -12435,9 +12430,9 @@ begin
   if (GetPlayer = Self) and (TalkShip <> nil) then
     Result := ReplaceColoredToken(Result, '<TalkShip>', TalkShip.GetName, TextHighlightColorTag);
 end;
-{ @end $6EBB6C }
+{ @end $6DC36C }
 
-{ @routine $6EBFAC TShip_OpenPlayerConversation }
+{ @routine $6DC7AC TShip_OpenPlayerConversation }
 function TShip.OpenPlayerConversation(RespectChameleon: Boolean): Boolean;
 var Handles: array[0..1] of THandle;
 begin
@@ -12465,9 +12460,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $6EBFAC }
+{ @end $6DC7AC }
 
-{ @routine $6EC0F0 TShip_ShowPlayerDialogue }
+{ @routine $6DC8F0 TShip_ShowPlayerDialogue }
 function TShip.ShowPlayerDialogue(Kind: TTalkEventKind; const Text: WideString; Amount: Integer): Byte;
 begin
   TalkType := Kind;
@@ -12477,9 +12472,9 @@ begin
   Result := 0;
   if OpenPlayerConversation(True) then Result := TalkResponse;
 end;
-{ @end $6EC0F0 }
+{ @end $6DC8F0 }
 
-{ @routine $6EC144 TShip_NotifyMoneyDemand }
+{ @routine $6DC944 TShip_NotifyMoneyDemand }
 procedure TShip.NotifyMoneyDemand(OtherShip: TShip; Response: WideString; Amount: Integer);
 var Header, Request: WideString; RadarSquared: Integer;
 begin
@@ -12495,9 +12490,9 @@ begin
     Targets[1].ShipId := OtherShip.Id;
   end;
 end;
-{ @end $6EC144 }
+{ @end $6DC944 }
 
-{ @routine $6EC3DC TShip_NotifyCargoDemand }
+{ @routine $6DCBDC TShip_NotifyCargoDemand }
 procedure TShip.NotifyCargoDemand(OtherShip: TShip; Response: WideString);
 var Header, Request: WideString; RadarSquared: Integer;
 begin
@@ -12513,9 +12508,9 @@ begin
     Targets[1].ShipId := OtherShip.Id;
   end;
 end;
-{ @end $6EC3DC }
+{ @end $6DCBDC }
 
-{ @routine $6EC628 TShip_NotifyFearCargoDrop }
+{ @routine $6DCE28 TShip_NotifyFearCargoDrop }
 procedure TShip.NotifyFearCargoDrop(OtherShip: TShip);
 var Header: WideString; RadarSquared: Integer; Request: WideString;
 begin
@@ -12539,9 +12534,9 @@ begin
     end;
   end;
 end;
-{ @end $6EC628 }
+{ @end $6DCE28 }
 
-{ @routine $6EC908 TShip_NotifyTruceOffer }
+{ @routine $6DD108 TShip_NotifyTruceOffer }
 procedure TShip.NotifyTruceOffer(OtherShip: TShip; Response: WideString; Amount: Integer);
 var Header, Request: WideString; RadarSquared: Integer;
 begin
@@ -12558,9 +12553,9 @@ begin
     Targets[1].ShipId := OtherShip.Id;
   end;
 end;
-{ @end $6EC908 }
+{ @end $6DD108 }
 
-{ @routine $6ECBE4 TShip_NotifyAttackRequest }
+{ @routine $6DD3E4 TShip_NotifyAttackRequest }
 procedure TShip.NotifyAttackRequest(OtherShip: TShip; Response: WideString; Target: TShip);
 var Header, Request: WideString; RadarSquared: Integer;
 begin
@@ -12578,9 +12573,9 @@ begin
     Targets[2].ShipId := Target.Id;
   end;
 end;
-{ @end $6ECBE4 }
+{ @end $6DD3E4 }
 
-{ @routine $6ECEBC TShip_NotifyPartnershipOffer }
+{ @routine $6DD6BC TShip_NotifyPartnershipOffer }
 procedure TShip.NotifyPartnershipOffer(OtherShip: TShip; Response: WideString; Amount: Integer);
 var Header, Request: WideString; RadarSquared: Integer;
 begin
@@ -12597,9 +12592,9 @@ begin
     Targets[1].ShipId := OtherShip.Id;
   end;
 end;
-{ @end $6ECEBC }
+{ @end $6DD6BC }
 
-{ @routine $6ED174 TShip_NotifyPartnerBreak }
+{ @routine $6DD974 TShip_NotifyPartnerBreak }
 procedure TShip.NotifyPartnerBreak(Leader: TShip);
 var Header, Request, Response: WideString; RadarSquared: Integer;
 begin
@@ -12624,9 +12619,9 @@ begin
     end;
   end;
 end;
-{ @end $6ED174 }
+{ @end $6DD974 }
 
-{ @routine $6ED474 TShip_NotifyPartnershipExpired }
+{ @routine $6DDC74 TShip_NotifyPartnershipExpired }
 procedure TShip.NotifyPartnershipExpired(Leader: TShip);
 var Header, Request, Response: WideString; RadarSquared: Integer;
 begin
@@ -12655,9 +12650,9 @@ begin
     end;
   end;
 end;
-{ @end $6ED474 }
+{ @end $6DDC74 }
 
-{ @routine $6ED858 TShip_NotifyPartnerRebellion }
+{ @routine $6DE058 TShip_NotifyPartnerRebellion }
 procedure TShip.NotifyPartnerRebellion(Leader: TShip);
 var Header, Request, Response: WideString; RadarSquared: Integer;
 begin
@@ -12682,9 +12677,9 @@ begin
     end;
   end;
 end;
-{ @end $6ED858 }
+{ @end $6DE058 }
 
-{ @routine $6EDB54 TShip_ShowMessageToPlayer }
+{ @routine $6DE354 TShip_ShowMessageToPlayer }
 procedure TShip.ShowMessageToPlayer(Text: WideString);
 begin
   if not NoTalk and not GetPlayer.NoTalk then
@@ -12698,9 +12693,9 @@ begin
     end;
   end;
 end;
-{ @end $6EDB54 }
+{ @end $6DE354 }
 
-{ @routine $6EDC70 TShip_NotifyPiratePartnerRelationBreak }
+{ @routine $6DE470 TShip_NotifyPiratePartnerRelationBreak }
 procedure TShip.NotifyPiratePartnerRelationBreak(Leader: TShip);
 var Header, Request, Response: WideString; RadarSquared: Integer;
 begin
@@ -12725,9 +12720,9 @@ begin
     end;
   end;
 end;
-{ @end $6EDC70 }
+{ @end $6DE470 }
 
-{ @routine $6EDF7C TShip_NotifyPiratePartnerRatingBreak }
+{ @routine $6DE77C TShip_NotifyPiratePartnerRatingBreak }
 procedure TShip.NotifyPiratePartnerRatingBreak(Leader: TShip);
 var Header, Request, Response: WideString; RadarSquared: Integer;
 begin
@@ -12752,9 +12747,9 @@ begin
     end;
   end;
 end;
-{ @end $6EDF7C }
+{ @end $6DE77C }
 
-{ @routine $6EE284 TShip_NotifyPiratePartnershipExpired }
+{ @routine $6DEA84 TShip_NotifyPiratePartnershipExpired }
 procedure TShip.NotifyPiratePartnershipExpired(Leader: TShip);
 var Header, Request, Response: WideString; RadarSquared: Integer;
 begin
@@ -12783,9 +12778,9 @@ begin
     end;
   end;
 end;
-{ @end $6EE284 }
+{ @end $6DEA84 }
 
-{ @routine $6EE660 TShip_NotifyPiratePartnerRebellion }
+{ @routine $6DEE60 TShip_NotifyPiratePartnerRebellion }
 procedure TShip.NotifyPiratePartnerRebellion(Leader: TShip);
 var Header, Request, Response: WideString; RadarSquared: Integer;
 begin
@@ -12810,16 +12805,16 @@ begin
     end;
   end;
 end;
-{ @end $6EE660 }
+{ @end $6DEE60 }
 
-{ @routine $6EE958 TShip_RefusesFactionNegotiation }
+{ @routine $6DF158 TShip_RefusesFactionNegotiation }
 function TShip.RefusesFactionNegotiation(OtherShip: TShip): Boolean;
 begin
   Result := False;
 end;
-{ @end $6EE958 }
+{ @end $6DF158 }
 
-{ @routine $6EE95C TShip_CalculatePartnershipMonths }
+{ @routine $6DF15C TShip_CalculatePartnershipMonths }
 function TShip.CalculatePartnershipMonths(Amount: Integer; OtherShip: TShip): Integer;
 begin
   if Amount < Wealth / 45 then begin Result := 0; Exit; end;
@@ -12827,9 +12822,9 @@ begin
     RemapClamped(RelationToShip(OtherShip), 50, 100, 0.7, 1.5));
   if (GetPlayer = OtherShip) and OtherShip.IsHealthEffectActive(stimulant_shakhmandoo_leader) then Result := Result * 2;
 end;
-{ @end $6EE95C }
+{ @end $6DF15C }
 
-{ @routine $6EEA48 TShip_GetGreetingText }
+{ @routine $6DF248 TShip_GetGreetingText }
 function TShip.GetGreetingText: WideString;
 var Key: WideString; Chameleon: Boolean; Series: TDominatorSeries;
 begin
@@ -12895,9 +12890,9 @@ begin
   if (Self is TKling) and ((Self as TKling).ActiveProgramAppliedTurn > 0) then
     ReplaceTextToken(Result, '<Name>', GetPlayer.GetProgramName((Self as TKling).ActiveProgramId), TextHighlightColorTag);
 end;
-{ @end $6EEA48 }
+{ @end $6DF248 }
 
-{ @routine $6EF508 TShip_InitializeScriptStateOrders }
+{ @routine $6DFD08 TShip_InitializeScriptStateOrders }
 procedure TShip.InitializeScriptStateOrders;
 var
   Binding: TScriptShip;
@@ -12907,9 +12902,9 @@ begin
   ApplyScriptStateOrders;
   UpdateScriptStateCompletionAndPickups;
 end;
-{ @end $6EF508 }
+{ @end $6DFD08 }
 
-{ @routine $6EF530 TShip_ApplyScriptStateOrders }
+{ @routine $6DFD30 TShip_ApplyScriptStateOrders }
 procedure TShip.ApplyScriptStateOrders;
 var
   Binding, OtherBinding: TScriptShip;
@@ -13007,9 +13002,9 @@ begin
   end
   else for WeaponIndex := 1 to WeaponCount do Weapons[WeaponIndex].Target := nil;
 end;
-{ @end $6EF530 }
+{ @end $6DFD30 }
 
-{ @routine $6EF9E0 TShip_UpdateScriptStateCompletionAndPickups }
+{ @routine $6E01E0 TShip_UpdateScriptStateCompletionAndPickups }
 procedure TShip.UpdateScriptStateCompletionAndPickups;
 var
   Binding: TScriptShip;
@@ -13044,9 +13039,9 @@ begin
       end;
   end;
 end;
-{ @end $6EF9E0 }
+{ @end $6E01E0 }
 
-{ @routine $6EFB4C TShip_ScriptNextDay }
+{ @routine $6E034C TShip_ScriptNextDay }
 procedure TShip.ScriptNextDay;
 var
   Binding: TScriptShip;
@@ -13078,9 +13073,9 @@ begin
     end;
   end;
 end;
-{ @end $6EFB4C }
+{ @end $6E034C }
 
-{ @routine $6EFF94 TShip_FindScriptFollowTarget }
+{ @routine $6E0794 TShip_FindScriptFollowTarget }
 function TShip.FindScriptFollowTarget: TShip;
 var
   Binding: TScriptShip;
@@ -13102,9 +13097,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $6EFF94 }
+{ @end $6E0794 }
 
-{ @routine $6EFFFC TShip_GainExperience }
+{ @routine $6E07FC TShip_GainExperience }
 procedure TShip.GainExperience(Amount: Integer; SourceKind: TExperienceSource);
 var
   Awarded: Integer;
@@ -13142,9 +13137,9 @@ begin
   end;
   if GetPlayer = Self then TryAddAchievementProgress('OLDFAG', Awarded);
 end;
-{ @end $6EFFFC }
+{ @end $6E07FC }
 
-{ @routine $6F01B8 TShip_RemoveExperience }
+{ @routine $6E09B8 TShip_RemoveExperience }
 procedure TShip.RemoveExperience(Amount: Integer);
 var
   Removed: Integer;
@@ -13154,9 +13149,9 @@ begin
   Removed := Min(Amount, FreeExperience);
   Dec(FreeExperience, Removed);
 end;
-{ @end $6F01B8 }
+{ @end $6E09B8 }
 
-{ @routine $6F01E0 TShip_DepositCarriedNodes }
+{ @routine $6E09E0 TShip_DepositCarriedNodes }
 procedure TShip.DepositCarriedNodes;
 var I: Integer; Item: TItem;
 begin
@@ -13175,9 +13170,9 @@ begin
   end;
   RefreshDerivedStats(True);
 end;
-{ @end $6F01E0 }
+{ @end $6E09E0 }
 
-{ @routine $6F02C0 TShip_TrainSkill }
+{ @routine $6E0AC0 TShip_TrainSkill }
 function TShip.TrainSkill(Skill: TPilotSkill): Boolean;
 var
   Expected: Integer;
@@ -13201,24 +13196,24 @@ begin
   end
   else Result := False;
 end;
-{ @end $6F02C0 }
+{ @end $6E0AC0 }
 
-{ @routine $6F03BC TShip_CanTrainSkill }
+{ @routine $6E0BBC TShip_CanTrainSkill }
 function TShip.CanTrainSkill(Skill: TPilotSkill): Boolean;
 begin
   Result := (BaseSkills[Skill] < 6) and
     (SkillTrainingCosts[BaseSkills[Skill] + 1, Skill] <= FreeExperience);
 end;
-{ @end $6F03BC }
+{ @end $6E0BBC }
 
-{ @routine $6F03F8 TShip_GetBaseSkillLevel }
+{ @routine $6E0BF8 TShip_GetBaseSkillLevel }
 function TShip.GetBaseSkillLevel(Skill: TPilotSkill): Byte;
 begin
   Result := BaseSkills[Skill];
 end;
-{ @end $6F03F8 }
+{ @end $6E0BF8 }
 
-{ @routine $6F0404 TShip_GetEffectiveSkillLevel }
+{ @routine $6E0C04 TShip_GetEffectiveSkillLevel }
 function TShip.GetEffectiveSkillLevel(Skill: TPilotSkill; IgnoreStatusEffects: Boolean): TPilotSkillLevel;
 var
   Level: Integer;
@@ -13353,9 +13348,9 @@ begin
   Result := Max(0, Min(Level, 6));
   Exit;
 end;
-{ @end $6F0404 }
+{ @end $6E0C04 }
 
-{ @routine $6F0724 TShip_GetRelativeStrengthCategory }
+{ @routine $6E0F24 TShip_GetRelativeStrengthCategory }
 function TShip.GetRelativeStrengthCategory: Byte;
 var
   Percent: TPercent;
@@ -13372,9 +13367,9 @@ begin
   else RaiseWideMessage('function TPlayer.StrengthInStandartCnt:TStandartCnt;');
   end;
 end;
-{ @end $6F0724 }
+{ @end $6E0F24 }
 
-{ @routine $6F0864 TShip_GetHullConditionCategory }
+{ @routine $6E1064 TShip_GetHullConditionCategory }
 function TShip.GetHullConditionCategory: Byte;
 begin
   Result := 0;
@@ -13387,9 +13382,9 @@ begin
   else RaiseWideMessage('function TPlayer.StructureInStandartCnt:TStandartCnt;');
   end;
 end;
-{ @end $6F0864 }
+{ @end $6E1064 }
 
-{ @routine $6F0960 TShip_GetRangerRatingBand }
+{ @routine $6E1160 TShip_GetRangerRatingBand }
 function TShip.GetRangerRatingBand: Byte;
 begin
   Result := 0;
@@ -13404,9 +13399,9 @@ begin
   else RaiseWideMessage('function TShip.RatingInStandartCnt:TStandartCnt;');
   end;
 end;
-{ @end $6F0960 }
+{ @end $6E1160 }
 
-{ @routine $6F0A88 TShip_HasActiveDisease }
+{ @routine $6E1288 TShip_HasActiveDisease }
 function TShip.HasActiveDisease: Boolean;
 var I: TCaptainHealthEffect;
 begin
@@ -13418,9 +13413,9 @@ begin
     end;
   Result := False;
 end;
-{ @end $6F0A88 }
+{ @end $6E1288 }
 
-{ @routine $6F0AB8 TShip_CountActiveDiseases }
+{ @routine $6E12B8 TShip_CountActiveDiseases }
 function TShip.CountActiveDiseases: Integer;
 var I: TCaptainHealthEffect;
 begin
@@ -13428,9 +13423,9 @@ begin
   for I := Low(TCaptainDisease) to High(TCaptainDisease) do
     if CaptainHealth[I].Progress = 100 then Inc(Result);
 end;
-{ @end $6F0AB8 }
+{ @end $6E12B8 }
 
-{ @routine $6F0AE8 TShip_HasPresentDisease }
+{ @routine $6E12E8 TShip_HasPresentDisease }
 function TShip.HasPresentDisease: Boolean;
 var I: TCaptainHealthEffect;
 begin
@@ -13442,9 +13437,9 @@ begin
     end;
   Result := False;
 end;
-{ @end $6F0AE8 }
+{ @end $6E12E8 }
 
-{ @routine $6F0B18 TShip_CountPresentDiseases }
+{ @routine $6E1318 TShip_CountPresentDiseases }
 function TShip.CountPresentDiseases: Integer;
 var I: TCaptainHealthEffect;
 begin
@@ -13452,9 +13447,9 @@ begin
   for I := Low(TCaptainDisease) to High(TCaptainDisease) do
     if CaptainHealth[I].Progress > 0 then Inc(Result);
 end;
-{ @end $6F0B18 }
+{ @end $6E1318 }
 
-{ @routine $6F0B48 TShip_HasActiveStimulant }
+{ @routine $6E1348 TShip_HasActiveStimulant }
 function TShip.HasActiveStimulant: Boolean;
 var I: TCaptainHealthEffect;
 begin
@@ -13466,9 +13461,9 @@ begin
     end;
   Result := False;
 end;
-{ @end $6F0B48 }
+{ @end $6E1348 }
 
-{ @routine $6F0B78 TShip_CountActiveStimulants }
+{ @routine $6E1378 TShip_CountActiveStimulants }
 function TShip.CountActiveStimulants: Integer;
 var I: TCaptainHealthEffect;
 begin
@@ -13476,16 +13471,16 @@ begin
   for I := Low(TCaptainStimulant) to High(TCaptainStimulant) do
     if CaptainHealth[I].Progress = 100 then Inc(Result);
 end;
-{ @end $6F0B78 }
+{ @end $6E1378 }
 
-{ @routine $6F0BA8 TShip_CountPresentDiseasesAndActiveStimulants }
+{ @routine $6E13A8 TShip_CountPresentDiseasesAndActiveStimulants }
 function TShip.CountPresentDiseasesAndActiveStimulants: Integer;
 begin
   Result := CountPresentDiseases + CountActiveStimulants;
 end;
-{ @end $6F0BA8 }
+{ @end $6E13A8 }
 
-{ @routine $6F0BC4 TShip_HasDiseaseFromCurrentPlanet }
+{ @routine $6E13C4 TShip_HasDiseaseFromCurrentPlanet }
 function TShip.HasDiseaseFromCurrentPlanet: Boolean;
 var I: TCaptainHealthEffect;
 begin
@@ -13498,9 +13493,9 @@ begin
     end;
   Result := False;
 end;
-{ @end $6F0BC4 }
+{ @end $6E13C4 }
 
-{ @routine $6F0C6C TShip_HasDiseaseFromCurrentDockedShip }
+{ @routine $6E146C TShip_HasDiseaseFromCurrentDockedShip }
 function TShip.HasDiseaseFromCurrentDockedShip: Boolean;
 var I: TCaptainHealthEffect;
 begin
@@ -13513,16 +13508,16 @@ begin
     end;
   Result := False;
 end;
-{ @end $6F0C6C }
+{ @end $6E146C }
 
-{ @routine $6F0D04 TShip_IsHealthEffectActive }
+{ @routine $6E1504 TShip_IsHealthEffectActive }
 function TShip.IsHealthEffectActive(Index: TCaptainHealthEffect): Boolean;
 begin
   Result := CaptainHealth[Index].Progress = 100;
 end;
-{ @end $6F0D04 }
+{ @end $6E1504 }
 
-{ @routine $6F0D24 TShip_SimulateNpcHealthEffects }
+{ @routine $6E1524 TShip_SimulateNpcHealthEffects }
 procedure TShip.SimulateNpcHealthEffects;
 var
   Index, I: Integer;
@@ -13571,16 +13566,16 @@ begin
     for Index := disease_blindness to disease_new_molizone do
       if (CaptainHealth[Index].Progress <> 0) and (CaptainHealth[Index].ExpireTurn <= Galaxy.CurrentTurn) then CaptainHealth[Index].Progress := 0;
 end;
-{ @end $6F0D24 }
+{ @end $6E1524 }
 
-{ @routine $6F10CC TShip_HasRadiationSickness }
+{ @routine $6E18CC TShip_HasRadiationSickness }
 function TShip.HasRadiationSickness: Boolean;
 begin
   Result := RadiationHealth[1].Progress > 0;
 end;
-{ @end $6F10CC }
+{ @end $6E18CC }
 
-{ @routine $6F10E8 TShip_CalculateSpeed }
+{ @routine $6E18E8 TShip_CalculateSpeed }
 function TShip.CalculateSpeed: Integer;
 var
   MassFactor, OutputFactor, OldSpeed: Double;
@@ -13649,30 +13644,30 @@ begin
     Exit;
   end;
 end;
-{ @end $6F10E8 }
+{ @end $6E18E8 }
 
-{ @routine $6F1728 TShip_IsFemaleHumanPilot }
+{ @routine $6E1F28 TShip_IsFemaleHumanPilot }
 function TShip.IsFemaleHumanPilot: Boolean;
 begin
   Result := (PilotRace = owner_human) and (PortraitFaceId in [25..32]) and (GetPlayer <> Self) and (GetPlayer <> nil) and (Self is TNormalShip) and (Galaxy.SpecialSimulationMode = 0);
 end;
-{ @end $6F1728 }
+{ @end $6E1F28 }
 
-{ @routine $6F1780 TShip_UsesVeteranHumanRangerAppearance }
+{ @routine $6E1F80 TShip_UsesVeteranHumanRangerAppearance }
 function TShip.UsesVeteranHumanRangerAppearance: Boolean;
 begin
   Result := (TypeId = ship_ranger) and (PilotRace = owner_human) and (Id mod 6 = 0) and (CreationTurn < 666) and (GetPlayer <> Self) and (GetPlayer <> nil) and not IsFemaleHumanPilot and (Galaxy.SpecialSimulationMode = 0);
 end;
-{ @end $6F1780 }
+{ @end $6E1F80 }
 
-{ @routine $6F19AC TShip_SelectInterceptorTarget }
+{ @routine $6E21AC TShip_SelectInterceptorTarget }
 function TShip.SelectInterceptorTarget: TShip;
 var
   I: Integer;
   Ship, Current: TShip;
   Strategy: TInterceptorTargetingStrategy;
-// @nested $6F17E4 IsBetterInterceptorTarget
-function IsBetterInterceptorTarget(Current, Candidate: TShip; Strategy: TInterceptorTargetingStrategy): Boolean; // @addr 0x006F17E4 @note "Caller-popped static link; source ship at -4 for distance strategies."
+// @nested $6E1FE4 IsBetterInterceptorTarget
+function IsBetterInterceptorTarget(Current, Candidate: TShip; Strategy: TInterceptorTargetingStrategy): Boolean; // @addr 0x006E1FE4 @note "Caller-popped static link; source ship at -4 for distance strategies."
 begin
   case Strategy of
     interceptor_most_health: Result := Candidate.GetHull.HullPoints > Current.GetHull.HullPoints;
@@ -13712,9 +13707,9 @@ begin
   end;
   Result := Current;
 end;
-{ @end $6F19AC }
+{ @end $6E21AC }
 
-{ @routine $6F1B1C TShip_LaunchInterceptors }
+{ @routine $6E231C TShip_LaunchInterceptors }
 procedure TShip.LaunchInterceptors;
 var
   Target: TShip;
@@ -13733,9 +13728,9 @@ begin
   Target.InterceptorGraphic.SetAngle(HeadingDegreesToByte(Target.MovementDirection));
   Target.InterceptorGraphic.SetAlpha(0);
 end;
-{ @end $6F1B1C }
+{ @end $6E231C }
 
-{ @routine $6F1C4C TShip_ClearIncomingInterceptors }
+{ @routine $6E244C TShip_ClearIncomingInterceptors }
 procedure TShip.ClearIncomingInterceptors;
 begin
   InterceptorSourceShip := nil;
@@ -13746,9 +13741,9 @@ begin
     ReleaseSpaceObject(InterceptorGraphic);
   end;
 end;
-{ @end $6F1C4C }
+{ @end $6E244C }
 
-{ @routine $6F1C80 TShip_CountActiveInterceptorTargets }
+{ @routine $6E2480 TShip_CountActiveInterceptorTargets }
 function TShip.CountActiveInterceptorTargets: Integer;
 var
   Count, I, J: Integer;
@@ -13763,46 +13758,46 @@ begin
   end;
   Result := Count;
 end;
-{ @end $6F1C80 }
+{ @end $6E2480 }
 
-{ @routine $6F1D00 TShip_GetHullEnergyRegeneration }
+{ @routine $6E2500 TShip_GetHullEnergyRegeneration }
 function TShip.GetHullEnergyRegeneration: Integer;
 begin
   Result := Round(RemapClamped(GetEffectiveSkillLevel(skill_technical), 0, 6, 1, 2) *
     (RemapClamped(GetHull.HullPoints, 0, GetHull.Weight, 0, 1) * 10));
 end;
-{ @end $6F1D00 }
+{ @end $6E2500 }
 
-{ @routine $6F1D94 TShip_GetInterceptorDamage }
+{ @routine $6E2594 TShip_GetInterceptorDamage }
 function TShip.GetInterceptorDamage: Integer;
 begin
   Result := Round(RemapClamped(GetEffectiveSkillLevel(skill_technical), 0, 6, 1, 2) * 25);
 end;
-{ @end $6F1D94 }
+{ @end $6E2594 }
 
-{ @routine $6F1DE4 TShip_GetInterceptorEnergyCost }
+{ @routine $6E25E4 TShip_GetInterceptorEnergyCost }
 function TShip.GetInterceptorEnergyCost: Integer;
 begin
   Result := 5 * GetInterceptorPassCount + 5;
 end;
-{ @end $6F1DE4 }
+{ @end $6E25E4 }
 
-{ @routine $6F1DFC TShip_GetInterceptorPassCount }
+{ @routine $6E25FC TShip_GetInterceptorPassCount }
 function TShip.GetInterceptorPassCount: Byte;
 begin
   if GetHull.InterceptorPassCountOverride = 0 then Result := 5
   else Result := GetHull.InterceptorPassCountOverride;
 end;
-{ @end $6F1DFC }
+{ @end $6E25FC }
 
-{ @routine $6F1E24 TShip_HasScriptControl }
+{ @routine $6E2624 TShip_HasScriptControl }
 function TShip.HasScriptControl: Boolean;
 begin
   Result := ((ScriptShip <> nil) and ((ScriptShip as TScriptShip).State.StateKind <> script_ship_normal_ai)) or (AbsoluteScriptOrder > 0);
 end;
-{ @end $6F1E24 }
+{ @end $6E2624 }
 
-{ @routine $6F1E5C TShip_HasNoUsableWeapons }
+{ @routine $6E265C TShip_HasNoUsableWeapons }
 function TShip.HasNoUsableWeapons: Boolean;
 var
   I: Integer;
@@ -13817,9 +13812,9 @@ begin
       Break;
     end;
 end;
-{ @end $6F1E5C }
+{ @end $6E265C }
 
-{ @routine $6F1EC8 TShip_GetOwnStatBonus }
+{ @routine $6E26C8 TShip_GetOwnStatBonus }
 function TShip.GetOwnStatBonus(BonusKind: TEquipmentBonusKind): Integer;
 var
   I: Integer;
@@ -13838,9 +13833,9 @@ begin
     end;
   end;
 end;
-{ @end $6F1EC8 }
+{ @end $6E26C8 }
 
-{ @routine $6F1F18 TShip_SetStatBonus }
+{ @routine $6E2718 TShip_SetStatBonus }
 procedure TShip.SetStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer);
 var
   I: Integer;
@@ -13878,9 +13873,9 @@ begin
     StatBonuses.Add(Bonus);
   end;
 end;
-{ @end $6F1F18 }
+{ @end $6E2718 }
 
-{ @routine $6F1FFC TShip_FindCombatStatusEffect }
+{ @routine $6E27FC TShip_FindCombatStatusEffect }
 function TShip.FindCombatStatusEffect(EffectType: TCombatEffectKind): Integer;
 var
   I: Integer;
@@ -13895,9 +13890,9 @@ begin
       Exit;
     end;
 end;
-{ @end $6F1FFC }
+{ @end $6E27FC }
 
-{ @routine $6F204C TShip_AddCombatStatusStrength }
+{ @routine $6E284C TShip_AddCombatStatusStrength }
 procedure TShip.AddCombatStatusStrength(EffectType: TCombatEffectKind; Strength: Single; Source: TShip);
 var
   I: Integer;
@@ -13920,9 +13915,9 @@ begin
     CombatStatusEffects.Add(Entry);
   end;
 end;
-{ @end $6F204C }
+{ @end $6E284C }
 
-{ @routine $6F218C TShip_ReduceCombatStatusStrength }
+{ @routine $6E298C TShip_ReduceCombatStatusStrength }
 procedure TShip.ReduceCombatStatusStrength(EffectType: TCombatEffectKind; Amount: Single);
 var
   I: Integer;
@@ -13940,9 +13935,9 @@ begin
     Dispose(Entry);
   end;
 end;
-{ @end $6F218C }
+{ @end $6E298C }
 
-{ @routine $6F2200 TShip_ClearCombatStatusEffects }
+{ @routine $6E2A00 TShip_ClearCombatStatusEffects }
 procedure TShip.ClearCombatStatusEffects;
 var
   Entry: PCombatStatusEffect;
@@ -13955,9 +13950,9 @@ begin
     Dispose(Entry);
   end;
 end;
-{ @end $6F2200 }
+{ @end $6E2A00 }
 
-{ @routine $6F2244 TShip_DecayCombatStatusEffects }
+{ @routine $6E2A44 TShip_DecayCombatStatusEffects }
 procedure TShip.DecayCombatStatusEffects;
 var
   Entry: PCombatStatusEffect;
@@ -13988,9 +13983,9 @@ begin
     Dec(I);
   end;
 end;
-{ @end $6F2244 }
+{ @end $6E2A44 }
 
-{ @routine $6F235C TShip_GetShockStatusDecay }
+{ @routine $6E2B5C TShip_GetShockStatusDecay }
 function TShip.GetShockStatusDecay(Strength: Single): Single;
 var
   I: Integer;
@@ -13999,9 +13994,9 @@ begin
   for I := 1 to CountActiveArtefacts(artefact_hull) do Result := Result * (HullArtefactStatusDecayFactor + ShortInt(CanBoostArtefact(artefact_hull, nil, False)) * HullArtefactBoostStatusDecay);
   if (TypeId = ship_dominator) and ((Self as TKling).KlingType = dominator_boss) then Result := Result * 2;
 end;
-{ @end $6F235C }
+{ @end $6E2B5C }
 
-{ @routine $6F2400 TShip_GetAcidStatusDecay }
+{ @routine $6E2C00 TShip_GetAcidStatusDecay }
 function TShip.GetAcidStatusDecay(UnusedStrength: Single): Single;
 var
   I: Integer;
@@ -14011,45 +14006,45 @@ begin
   for I := 1 to CountActiveArtefacts(artefact_repair_robot) do Result := Result * (DroidArtefactStatusDecayFactor + ShortInt(CanBoostArtefact(artefact_repair_robot, nil, False)) * DroidArtefactBoostStatusDecay);
   if (TypeId = ship_dominator) and ((Self as TKling).KlingType = dominator_boss) then Result := Result * 2;
 end;
-{ @end $6F2400 }
+{ @end $6E2C00 }
 
-{ @routine $6F24B4 TShip_GetMagneticStatusDecay }
+{ @routine $6E2CB4 TShip_GetMagneticStatusDecay }
 function TShip.GetMagneticStatusDecay(Strength: Single): Single;
 begin
   Result := 0.1 * Strength + 5;
   if (TypeId = ship_dominator) and ((Self as TKling).KlingType = dominator_boss) then Result := Result * 2;
 end;
-{ @end $6F24B4 }
+{ @end $6E2CB4 }
 
-{ @routine $6F2514 TShip_GetWeaponBlockStatusDecay }
+{ @routine $6E2D14 TShip_GetWeaponBlockStatusDecay }
 function TShip.GetWeaponBlockStatusDecay(Strength: Single): Single;
 begin
   Result := Strength + 1;
 end;
-{ @end $6F2514 }
+{ @end $6E2D14 }
 
-{ @routine $6F2534 TShip_GetDroidBlockStatusDecay }
+{ @routine $6E2D34 TShip_GetDroidBlockStatusDecay }
 function TShip.GetDroidBlockStatusDecay(Strength: Single): Single;
 begin
   Result := Strength + 1;
 end;
-{ @end $6F2534 }
+{ @end $6E2D34 }
 
-{ @routine $6F2554 TShip_GetBWBuffStatusDecay }
+{ @routine $6E2D54 TShip_GetBWBuffStatusDecay }
 function TShip.GetBWBuffStatusDecay(Strength: Single): Single;
 begin
   Result := 0.05 * Strength + 0.5;
 end;
-{ @end $6F2554 }
+{ @end $6E2D54 }
 
-{ @routine $6F2584 TShip_GetBWRepairDebuffStatusDecay }
+{ @routine $6E2D84 TShip_GetBWRepairDebuffStatusDecay }
 function TShip.GetBWRepairDebuffStatusDecay(Strength: Single): Single;
 begin
   Result := 0.01 * Strength + 25;
 end;
-{ @end $6F2584 }
+{ @end $6E2D84 }
 
-{ @routine $6F25B4 TShip_ClearCombatStatusSourceReferences }
+{ @routine $6E2DB4 TShip_ClearCombatStatusSourceReferences }
 procedure TShip.ClearCombatStatusSourceReferences(Source: TShip);
 var
   I: Integer;
@@ -14060,9 +14055,9 @@ begin
     if PCombatStatusEffect(CombatStatusEffects[I]).SourceShipId = Source.Id then
       PCombatStatusEffect(CombatStatusEffects[I]).SourceShipId := 0;
 end;
-{ @end $6F25B4 }
+{ @end $6E2DB4 }
 
-{ @routine $6F2608 TShip_GetCombatStatusStrength }
+{ @routine $6E2E08 TShip_GetCombatStatusStrength }
 function TShip.GetCombatStatusStrength(EffectType: TCombatEffectKind): Single;
 var
   I: Integer;
@@ -14071,9 +14066,9 @@ begin
   I := FindCombatStatusEffect(EffectType);
   if I >= 0 then Result := PCombatStatusEffect(CombatStatusEffects[I]).Strength;
 end;
-{ @end $6F2608 }
+{ @end $6E2E08 }
 
-{ @routine $6F263C TShip_GetCombatStatusSourceId }
+{ @routine $6E2E3C TShip_GetCombatStatusSourceId }
 function TShip.GetCombatStatusSourceId(EffectType: TCombatEffectKind): Cardinal;
 var
   I: Integer;
@@ -14082,15 +14077,15 @@ begin
   I := FindCombatStatusEffect(EffectType);
   if I >= 0 then Result := PCombatStatusEffect(CombatStatusEffects[I]).SourceShipId;
 end;
-{ @end $6F263C }
+{ @end $6E2E3C }
 
-{ @routine $6F2780 TShip_GetCombatStatusDescription }
+{ @routine $6E2F80 TShip_GetCombatStatusDescription }
 function TShip.GetCombatStatusDescription(out Count: Integer; ShowStrength: Boolean): WideString;
 var
   Strength, I: Integer;
   Info: PCustomShipInfo;
-// @nested $6F2668 AppendStatusLine
-procedure AppendStatusLine(TextKey: WideString); // @addr 0x006F2668 @note "Caller-popped static link; show-strength flag -1, strength -8, count output -12, string-result output +8."
+// @nested $6E2E68 AppendStatusLine
+procedure AppendStatusLine(TextKey: WideString); // @addr 0x006E2E68 @note "Caller-popped static link; show-strength flag -1, strength -8, count output -12, string-result output +8."
 begin
   if Result <> '' then Result := Result + #13#10 + LocalizedText(TextKey)
   else Result := LocalizedText(TextKey);
@@ -14121,15 +14116,15 @@ begin
     end;
   end;
 end;
-{ @end $6F2780 }
+{ @end $6E2F80 }
 
-{ @routine $6F29F4 TShip_UpdateAfterburnerState }
+{ @routine $6E31F4 TShip_UpdateAfterburnerState }
 procedure TShip.UpdateAfterburnerState;
 begin
 end;
-{ @end $6F29F4 }
+{ @end $6E31F4 }
 
-{ @routine $6F29F8 TShip_RefreshCurrentStanding }
+{ @routine $6E31F8 TShip_RefreshCurrentStanding }
 procedure TShip.RefreshCurrentStanding;
 var
   StandingMode: TStandingOverride;
@@ -14138,32 +14133,32 @@ begin
   if StandingMode = override_custom_faction then CurrentStanding := standing_custom
   else if StandingMode <> override_fixed then CurrentStanding := standing_unaligned;
 end;
-{ @end $6F29F8 }
+{ @end $6E31F8 }
 
-{ @routine $6F2A20 TShip_HasScriptStateText }
+{ @routine $6E3220 TShip_HasScriptStateText }
 function TShip.HasScriptStateText: Boolean;
 begin
   Result := (ScriptShip <> nil) and (TScriptShip(ScriptShip).StateText <> '');
 end;
-{ @end $6F2A20 }
+{ @end $6E3220 }
 
-{ @routine $6F2A44 TShip_HasIndependentScriptFaction }
+{ @routine $6E3244 TShip_HasIndependentScriptFaction }
 function TShip.HasIndependentScriptFaction: Boolean;
 begin
   Result := (ScriptShip <> nil) and (TScriptShip(ScriptShip).StateText <> '') and
     (FindTextOffsetW(TScriptShip(ScriptShip).StateText, 'SubFaction') <> 0);
 end;
-{ @end $6F2A44 }
+{ @end $6E3244 }
 
-{ @routine $6F2A98 TShip_HasNamedScriptFaction }
+{ @routine $6E3298 TShip_HasNamedScriptFaction }
 function TShip.HasNamedScriptFaction: Boolean;
 begin
   Result := (ScriptShip <> nil) and (TScriptShip(ScriptShip).StateText <> '') and
     (TScriptShip(ScriptShip).StateText <> 'SubFactionFixedStanding');
 end;
-{ @end $6F2A98 }
+{ @end $6E3298 }
 
-{ @routine $6F2B00 TShip_GetScriptStandingOverrideMode }
+{ @routine $6E3300 TShip_GetScriptStandingOverrideMode }
 function TShip.GetScriptStandingOverrideMode: TStandingOverride;
 begin
   Result := override_none;
@@ -14186,9 +14181,9 @@ begin
     Exit;
   end;
 end;
-{ @end $6F2B00 }
+{ @end $6E3300 }
 
-{ @routine $6F2B98 TShip_ScriptItemsAct }
+{ @routine $6E3398 TShip_ScriptItemsAct }
 function TShip.ScriptItemsAct(ActionType: TScriptEventKind; Object1, Object2: TObject; Param: Integer): Integer;
 var
   I, NewIndex: Integer;
@@ -14400,24 +14395,24 @@ begin
     end;
   end;
 end;
-{ @end $6F2B98 }
+{ @end $6E3398 }
 
-{ @routine $6F3650 TShip_CanDock }
+{ @routine $6E3E50 TShip_CanDock }
 function TShip.CanDock(Ship: TShip): Boolean;
 begin
   Result := False;
 end;
-{ @end $6F3650 }
+{ @end $6E3E50 }
 
-{ @routine $6F3654 TShip_CheckDockingPermission }
+{ @routine $6E3E54 TShip_CheckDockingPermission }
 function TShip.CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean;
 begin
   Response := '';
   Result := False;
 end;
-{ @end $6F3654 }
+{ @end $6E3E54 }
 
-{ @routine $6F3664 TShip_RelationToShip }
+{ @routine $6E3E64 TShip_RelationToShip }
 function TShip.RelationToShip(Ship: TShip): TPercent;
 begin
   if Ship = Self then
@@ -14467,6 +14462,6 @@ begin
     Result := RelationToShip((Ship as TTranclucator).OwnerShip)
   else Result := RelationToNonRanger(Ship);
 end;
-{ @end $6F3664 }
+{ @end $6E3E64 }
 
 end.

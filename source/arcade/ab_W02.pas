@@ -12,18 +12,18 @@ type
     Phase: Integer; // @offset $B8  0 launch, 1 armed, 2 explosion.
     ExpireTick: Integer; // @offset $BC
     ArmTick: Integer; // @offset $C0
-    constructor Create; // @addr $553CF8
-    destructor Destroy; override; // @addr $553D64
-    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $553DA0
-    procedure Advance; override; // @addr $553ECC
-    procedure UpdateVisuals; override; // @addr $554160
+    procedure Advance; override; // @addr $54455C
+    procedure UpdateVisuals; override; // @addr $5447F0
+    constructor Create; // @addr $544388
+    destructor Destroy; override; // @addr $5443F4
+    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $544430
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
-{ @routine $553CF8 TabW02_Create }
+{ @routine $544388 TabW02_Create }
 constructor TabW02.Create;
 begin
   inherited Create;
@@ -33,9 +33,9 @@ begin
   CollisionRadius := 1;
   Collidable := False;
 end;
-{ @end $553CF8 }
+{ @end $544388 }
 
-{ @routine $553D64 TabW02_Destroy }
+{ @routine $5443F4 TabW02_Destroy }
 destructor TabW02.Destroy;
 begin
   if Image <> nil then
@@ -45,9 +45,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $553D64 }
+{ @end $5443F4 }
 
-{ @routine $553DA0 TabW02_Launch }
+{ @routine $544430 TabW02_Launch }
 procedure TabW02.Launch(Owner: TabObject; Amount: Integer; Offset: Single);
 begin
   SourceObject := Owner;
@@ -61,9 +61,9 @@ begin
   ab_WorldImage_SetFrameMode(Image, animation_random_start);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $553DA0 }
+{ @end $544430 }
 
-{ @routine $553ECC TabW02_Advance }
+{ @routine $54455C TabW02_Advance }
 procedure TabW02.Advance;
 var
   Collision: TabObject;
@@ -116,13 +116,13 @@ begin
   end
   else if Phase = 2 then DeletionPending := Image.Finished;
 end;
-{ @end $553ECC }
+{ @end $54455C }
 
-{ @routine $554160 TabW02_UpdateVisuals }
+{ @routine $5447F0 TabW02_UpdateVisuals }
 procedure TabW02.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $554160 }
+{ @end $5447F0 }
 
 end.

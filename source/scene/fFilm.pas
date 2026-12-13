@@ -7,7 +7,7 @@ uses EC_Struct, EC_Thread, GI_GraphBuf, GI_GraphButton, GI_Label, GI_MessageLoop
 type
   TfFilmLoader = class(TThreadEC) // @size 0x2C
   public
-    procedure Execute; override; // @addr 0x00524EA0 @note "Loads FilmScreen.PreloadHistoryIndex into PreloadedFilm and supplies its separately stored Turn."
+    procedure Execute; override; // @addr 0x00515530 @note "Loads FilmScreen.PreloadHistoryIndex into PreloadedFilm and supplies its separately stored Turn."
   end;
 
   TfFilm = class(TMessageLoopGI) // @size 0x130
@@ -38,56 +38,51 @@ type
     EffectsTimer: TCallbackTimerIdGI; // @offset 0x124
     StepIndex: Integer; // @offset 0x128
     NextCommand: PEFilmCommand; // @offset 0x12C
-
-    procedure InitializeLayout; override; // @addr 0x00524F04
-    procedure OnOpen; override; // @addr 0x005255A8
-    procedure OnClose; override; // @addr 0x005258C4
-    function GetViewOffset: TPoint; // @addr 0x00525A0C
-    procedure SetViewOffset(Offset: TPoint); // @addr 0x00525A64 @note "Disables automatic camera following."
-    procedure FollowViewOffset(Offset: TPoint); // @addr 0x00525AEC @note "Ignored while automatic camera following is disabled."
-    procedure PanView(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00525B74
-    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x00525C98
-    procedure KeyUp(Sender: TObjectGI; Key: Cardinal); // @addr 0x00525D38
-    procedure CopyLiveVisualStateToFilm; // @addr 0x00525D70
-    procedure CopyFilmVisualStateToLive; // @addr 0x0052604C
-    procedure ExitClicked(Sender: TObjectGI); // @addr 0x00526328
-    procedure CenterShipClicked(Sender: TObjectGI); // @addr 0x00526348
-    procedure SelectHistoryEntry(Index: Integer; InitialLoad: Boolean); // @addr 0x00526368 @note "Waits for the loader, swaps film buffers, resets the command cursor, then preloads the following entry. Requires a valid index and nonempty command stream."
-    procedure CreateFilmSceneObjects(Film: TEFilm); // @addr 0x00526718
-    procedure ReleaseFilmSceneObjects(Film: TEFilm; ReleaseTrailingReferences: Boolean); // @addr 0x00526758
-    procedure ReuseSceneObjectsForPreloadedFilm; // @addr 0x0052684C
-    procedure AdvancePausedEffects(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005269D0
-    procedure SetFrameInterval(IntervalMs: Integer; UpdateSlider: Boolean); // @addr 0x00526A28
-    procedure SpeedSliderChanged(Sender: TObjectGI); // @addr 0x00526AD0
-    procedure FrameSliderChanged(Sender: TObjectGI); // @addr 0x00526B1C @note "Backward seeking reloads the recording and executes commands forward to the requested step."
-    procedure PlayStopClicked(Sender: TObjectGI); // @addr 0x00526B84
-    procedure TurnSliderChanged(Sender: TObjectGI); // @addr 0x00526BD4
-    procedure StartPlayback; // @addr 0x00526C10
-    procedure PausePlayback; // @addr 0x00526C7C @note "Trailing effects continue on a separate timer."
-    procedure AdvancePlayback(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00526D14 @note "Automatically advances to the following retained recording when this one ends."
-    procedure AdvanceOneStep; // @addr 0x00526D64 @note "Requires NextCommand <> nil."
-    procedure InvalidateAnimatedControls; // @addr 0x00526E88
-    procedure DrawFrame; override; // @addr 0x00526EB0
-    procedure SelectMusic; override; // @addr 0x00526FE0
+    procedure DrawFrame; override; // @addr 0x00517540
+    procedure OnOpen; override; // @addr 0x00515C38
+    procedure OnClose; override; // @addr 0x00515F54
+    procedure SelectMusic; override; // @addr 0x00517670
+    procedure InitializeLayout; override; // @addr 0x00515594
+    function GetViewOffset: TPoint; // @addr 0x0051609C
+    procedure SetViewOffset(Offset: TPoint); // @addr 0x005160F4 @note "Disables automatic camera following."
+    procedure FollowViewOffset(Offset: TPoint); // @addr 0x0051617C @note "Ignored while automatic camera following is disabled."
+    procedure PanView(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00516204
+    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x00516328
+    procedure KeyUp(Sender: TObjectGI; Key: Cardinal); // @addr 0x005163C8
+    procedure CopyLiveVisualStateToFilm; // @addr 0x00516400
+    procedure CopyFilmVisualStateToLive; // @addr 0x005166DC
+    procedure ExitClicked(Sender: TObjectGI); // @addr 0x005169B8
+    procedure CenterShipClicked(Sender: TObjectGI); // @addr 0x005169D8
+    procedure SelectHistoryEntry(Index: Integer; InitialLoad: Boolean); // @addr 0x005169F8 @note "Waits for the loader, swaps film buffers, resets the command cursor, then preloads the following entry. Requires a valid index and nonempty command stream."
+    procedure CreateFilmSceneObjects(Film: TEFilm); // @addr 0x00516DA8
+    procedure ReleaseFilmSceneObjects(Film: TEFilm; ReleaseTrailingReferences: Boolean); // @addr 0x00516DE8
+    procedure ReuseSceneObjectsForPreloadedFilm; // @addr 0x00516EDC
+    procedure AdvancePausedEffects(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00517060
+    procedure SetFrameInterval(IntervalMs: Integer; UpdateSlider: Boolean); // @addr 0x005170B8
+    procedure SpeedSliderChanged(Sender: TObjectGI); // @addr 0x00517160
+    procedure FrameSliderChanged(Sender: TObjectGI); // @addr 0x005171AC @note "Backward seeking reloads the recording and executes commands forward to the requested step."
+    procedure PlayStopClicked(Sender: TObjectGI); // @addr 0x00517214
+    procedure TurnSliderChanged(Sender: TObjectGI); // @addr 0x00517264
+    procedure StartPlayback; // @addr 0x005172A0
+    procedure PausePlayback; // @addr 0x0051730C @note "Trailing effects continue on a separate timer."
+    procedure AdvancePlayback(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005173A4 @note "Automatically advances to the following retained recording when this one ends."
+    procedure AdvanceOneStep; // @addr 0x005173F4 @note "Requires NextCommand <> nil."
+    procedure InvalidateAnimatedControls; // @addr 0x00517518
   end;
 
 implementation
 
-uses SysUtils, Math, Windows, fFilmFile, Globals, GlobalsV, GR_Main,
-  GR_Sound, GI_Main, aMyFunction, aConst, aPlayer, aShip, aEFilmEnd, SE_Process,
-  SE_Space, SE_Ship2, SE_Weapon, SE_Star, SE_Planet, SE_Sputnik, SE_Asteroid,
-  aGalaxy, aPlanet, aAsteroid, GI_StarField, GI_StarFieldImg, GI_SpaceImg,
-  GR_Rect, GR_GraphBuf, Classes, fStarMap;
+uses aGalaxyStruct, SysUtils, Math, Windows, fFilmFile, Globals, GlobalsV, GR_Main, GR_Sound, GI_Main, aMyFunction, aConst, aPlayer, aShip, aEFilmEnd, SE_Process, SE_Space, SE_Ship2, SE_Weapon, SE_Star, SE_Planet, SE_Sputnik, SE_Asteroid, aGalaxy, aPlanet, aAsteroid, GI_StarField, GI_StarFieldImg, GI_SpaceImg, GR_Rect, GR_GraphBuf, Classes, fStarMap;
 
-{ @routine $524EA0 TfFilmLoader_Execute }
+{ @routine $515530 TfFilmLoader_Execute }
 procedure TfFilmLoader.Execute;
 begin
   FilmHistory.LoadFilm(FilmHistory.GetEntry(FilmScreen.PreloadHistoryIndex), FilmScreen.PreloadedFilm);
   FilmScreen.PreloadedFilm.Turn := FilmHistory.GetEntry(FilmScreen.PreloadHistoryIndex).Turn;
 end;
-{ @end $524EA0 }
+{ @end $515530 }
 
-{ @routine $524F04 TfFilm_InitializeLayout }
+{ @routine $515594 TfFilm_InitializeLayout }
 procedure TfFilm.InitializeLayout;
 var
   Main, Map, Center, Shade, ShadeNext, Fps, FilmPanel, SpaceImages, Stars, StarImages, StarM: TObjectGI;
@@ -140,9 +135,9 @@ begin
   Graph := MapPanel as TGraphBufGI;
   Graph.BindExternalGraphBuf(RenderScratchBuffer);
 end;
-{ @end $524F04 }
+{ @end $515594 }
 
-{ @routine $5255A8 TfFilm_OnOpen }
+{ @routine $515C38 TfFilm_OnOpen }
 procedure TfFilm.OnOpen;
 var Stars: TStarFieldImgGI;
 begin
@@ -184,9 +179,9 @@ begin
   StartPlayback;
   Galaxy.PrimeIntegrityChecksum(133);
 end;
-{ @end $5255A8 }
+{ @end $515C38 }
 
-{ @routine $5258C4 TfFilm_OnClose }
+{ @routine $515F54 TfFilm_OnClose }
 procedure TfFilm.OnClose;
 begin
   Galaxy.CheckIntegrityChecksum(134);
@@ -220,17 +215,17 @@ begin
   end;
   SpaceProcess.CloseSpace;
 end;
-{ @end $5258C4 }
+{ @end $515F54 }
 
-{ @routine $525A0C TfFilm_GetViewOffset }
+{ @routine $51609C TfFilm_GetViewOffset }
 function TfFilm.GetViewOffset: TPoint;
 begin
   if SpacePanel = nil then SpacePanel := GetByName('MainPanel') as TPanelGI;
   Result := SpacePanel.ScrollOffset;
 end;
-{ @end $525A0C }
+{ @end $51609C }
 
-{ @routine $525A64 TfFilm_SetViewOffset }
+{ @routine $5160F4 TfFilm_SetViewOffset }
 procedure TfFilm.SetViewOffset(Offset: TPoint);
 begin
   if SpacePanel = nil then SpacePanel := GetByName('MainPanel') as TPanelGI;
@@ -238,9 +233,9 @@ begin
   if SpaceProcess.Space <> nil then SpaceProcess.Space.MapScrollChanged(nil);
   FilmCameraFollow := False;
 end;
-{ @end $525A64 }
+{ @end $5160F4 }
 
-{ @routine $525AEC TfFilm_FollowViewOffset }
+{ @routine $51617C TfFilm_FollowViewOffset }
 procedure TfFilm.FollowViewOffset(Offset: TPoint);
 begin
   if FilmCameraFollow then
@@ -250,9 +245,9 @@ begin
     if SpaceProcess.Space <> nil then SpaceProcess.Space.MapScrollChanged(nil);
   end;
 end;
-{ @end $525AEC }
+{ @end $51617C }
 
-{ @routine $525B74 TfFilm_PanView }
+{ @routine $516204 TfFilm_PanView }
 procedure TfFilm.PanView(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Offset, OldOffset: TPoint;
@@ -272,9 +267,9 @@ begin
   if Y > Integer(GameScreenHeight) - ScrollSense - 1 then Inc(Offset.Y, ScrollStep);
   if (OldOffset.X <> Offset.X) or (OldOffset.Y <> Offset.Y) then SetViewOffset(Offset);
 end;
-{ @end $525B74 }
+{ @end $516204 }
 
-{ @routine $525C98 TfFilm_KeyDown }
+{ @routine $516328 TfFilm_KeyDown }
 procedure TfFilm.KeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if not IsVirtualKeyDown(VK_CONTROL) and not IsVirtualKeyDown(VK_SHIFT) and not IsVirtualKeyDown(VK_MENU) then
@@ -286,9 +281,9 @@ begin
     else if Key = VK_SPACE then PlayStopClicked(nil)
     else if Key = VK_ESCAPE then ExitClicked(nil);
 end;
-{ @end $525C98 }
+{ @end $516328 }
 
-{ @routine $525D38 TfFilm_KeyUp }
+{ @routine $5163C8 TfFilm_KeyUp }
 procedure TfFilm.KeyUp(Sender: TObjectGI; Key: Cardinal);
 begin
   if Key = VK_LEFT then PanLeft := False
@@ -296,9 +291,9 @@ begin
   else if Key = VK_UP then PanUp := False
   else if Key = VK_DOWN then PanDown := False;
 end;
-{ @end $525D38 }
+{ @end $5163C8 }
 
-{ @routine $525D70 TfFilm_CopyLiveVisualStateToFilm }
+{ @routine $516400 TfFilm_CopyLiveVisualStateToFilm }
 procedure TfFilm.CopyLiveVisualStateToFilm;
 var
   Index, Count, SatelliteIndex, SatelliteCount: Integer;
@@ -343,9 +338,9 @@ begin
       (Obj.SceneObject as TAsteroidSE).SetSequenceFrameIndex(TAsteroidSE(Asteroid.GraphObject).GetSequenceFrameIndex);
   end;
 end;
-{ @end $525D70 }
+{ @end $516400 }
 
-{ @routine $52604C TfFilm_CopyFilmVisualStateToLive }
+{ @routine $5166DC TfFilm_CopyFilmVisualStateToLive }
 procedure TfFilm.CopyFilmVisualStateToLive;
 var
   Index, Count, SatelliteIndex, SatelliteCount: Integer;
@@ -390,25 +385,25 @@ begin
       TAsteroidSE(Asteroid.GraphObject).SetSequenceFrameIndex((Obj.SceneObject as TAsteroidSE).GetSequenceFrameIndex);
   end;
 end;
-{ @end $52604C }
+{ @end $5166DC }
 
-{ @routine $526328 TfFilm_ExitClicked }
+{ @routine $5169B8 TfFilm_ExitClicked }
 procedure TfFilm.ExitClicked(Sender: TObjectGI);
 begin
   CopyFilmVisualStateToLive;
   RequestedScreenId := screen_star_map;
   RequestClose(1);
 end;
-{ @end $526328 }
+{ @end $5169B8 }
 
-{ @routine $526348 TfFilm_CenterShipClicked }
+{ @routine $5169D8 TfFilm_CenterShipClicked }
 procedure TfFilm.CenterShipClicked(Sender: TObjectGI);
 begin
   SetViewOffset(TruncatePointF(CameraTarget));
 end;
-{ @end $526348 }
+{ @end $5169D8 }
 
-{ @routine $526368 TfFilm_SelectHistoryEntry }
+{ @routine $5169F8 TfFilm_SelectHistoryEntry }
 procedure TfFilm.SelectHistoryEntry(Index: Integer; InitialLoad: Boolean);
 var SwapFilm: TEFilm;
 begin
@@ -464,9 +459,9 @@ begin
   Loader.Start;
   MinimapFrameCounter := 0;
 end;
-{ @end $526368 }
+{ @end $5169F8 }
 
-{ @routine $526718 TfFilm_CreateFilmSceneObjects }
+{ @routine $516DA8 TfFilm_CreateFilmSceneObjects }
 procedure TfFilm.CreateFilmSceneObjects(Film: TEFilm);
 var Obj: TEFilmObj;
 begin
@@ -478,9 +473,9 @@ begin
     Obj := Obj.Next;
   end;
 end;
-{ @end $526718 }
+{ @end $516DA8 }
 
-{ @routine $526758 TfFilm_ReleaseFilmSceneObjects }
+{ @routine $516DE8 TfFilm_ReleaseFilmSceneObjects }
 procedure TfFilm.ReleaseFilmSceneObjects(Film: TEFilm; ReleaseTrailingReferences: Boolean);
 var
   Obj: TEFilmObj;
@@ -515,9 +510,9 @@ begin
     Obj := Obj.Next;
   end;
 end;
-{ @end $526758 }
+{ @end $516DE8 }
 
-{ @routine $52684C TfFilm_ReuseSceneObjectsForPreloadedFilm }
+{ @routine $516EDC TfFilm_ReuseSceneObjectsForPreloadedFilm }
 procedure TfFilm.ReuseSceneObjectsForPreloadedFilm;
 var NewObj, OldObj: TEFilmObj;
 begin
@@ -561,9 +556,9 @@ begin
     end;
   end;
 end;
-{ @end $52684C }
+{ @end $516EDC }
 
-{ @routine $5269D0 TfFilm_AdvancePausedEffects }
+{ @routine $517060 TfFilm_AdvancePausedEffects }
 procedure TfFilm.AdvancePausedEffects(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if TrailingFilmEffects <> nil then
@@ -578,9 +573,9 @@ begin
   SpaceProcess.Space.AdvanceTimers;
   SpaceProcess.Space.AdvanceObjects;
 end;
-{ @end $5269D0 }
+{ @end $517060 }
 
-{ @routine $526A28 TfFilm_SetFrameInterval }
+{ @routine $5170B8 TfFilm_SetFrameInterval }
 procedure TfFilm.SetFrameInterval(IntervalMs: Integer; UpdateSlider: Boolean);
 begin
   FrameIntervalMs := IntervalMs;
@@ -600,16 +595,16 @@ begin
   end;
   if UpdateSlider then SpeedSlider.SetPositionInternal(100 - Round((5 - FrameIntervalMs) / -95.0 * 100.0));
 end;
-{ @end $526A28 }
+{ @end $5170B8 }
 
-{ @routine $526AD0 TfFilm_SpeedSliderChanged }
+{ @routine $517160 TfFilm_SpeedSliderChanged }
 procedure TfFilm.SpeedSliderChanged(Sender: TObjectGI);
 begin
   SetFrameInterval(Round((100 - SpeedSlider.Position) / 100.0 * 95.0 + 5.0), False);
 end;
-{ @end $526AD0 }
+{ @end $517160 }
 
-{ @routine $526B1C TfFilm_FrameSliderChanged }
+{ @routine $5171AC TfFilm_FrameSliderChanged }
 procedure TfFilm.FrameSliderChanged(Sender: TObjectGI);
 var
   Position: Integer;
@@ -628,9 +623,9 @@ begin
     FilmSoundEffectsEnabled := True;
   end;
 end;
-{ @end $526B1C }
+{ @end $5171AC }
 
-{ @routine $526B84 TfFilm_PlayStopClicked }
+{ @routine $517214 TfFilm_PlayStopClicked }
 procedure TfFilm.PlayStopClicked(Sender: TObjectGI);
 begin
   if Playing then PausePlayback
@@ -645,9 +640,9 @@ begin
     StartPlayback;
   end;
 end;
-{ @end $526B84 }
+{ @end $517214 }
 
-{ @routine $526BD4 TfFilm_TurnSliderChanged }
+{ @routine $517264 TfFilm_TurnSliderChanged }
 procedure TfFilm.TurnSliderChanged(Sender: TObjectGI);
 begin
   if Playing then PausePlayback;
@@ -655,9 +650,9 @@ begin
   SelectHistoryEntry(TurnSlider.Position, False);
   AdvanceOneStep;
 end;
-{ @end $526BD4 }
+{ @end $517264 }
 
-{ @routine $526C10 TfFilm_StartPlayback }
+{ @routine $5172A0 TfFilm_StartPlayback }
 procedure TfFilm.StartPlayback;
 begin
   if not Playing then
@@ -673,9 +668,9 @@ begin
     Playing := True;
   end;
 end;
-{ @end $526C10 }
+{ @end $5172A0 }
 
-{ @routine $526C7C TfFilm_PausePlayback }
+{ @routine $51730C TfFilm_PausePlayback }
 procedure TfFilm.PausePlayback;
 begin
   if Playing then
@@ -697,9 +692,9 @@ begin
     Playing := False;
   end;
 end;
-{ @end $526C7C }
+{ @end $51730C }
 
-{ @routine $526D14 TfFilm_AdvancePlayback }
+{ @routine $5173A4 TfFilm_AdvancePlayback }
 procedure TfFilm.AdvancePlayback(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   AdvanceOneStep;
@@ -714,9 +709,9 @@ begin
     end;
   end;
 end;
-{ @end $526D14 }
+{ @end $5173A4 }
 
-{ @routine $526D64 TfFilm_AdvanceOneStep }
+{ @routine $5173F4 TfFilm_AdvanceOneStep }
 procedure TfFilm.AdvanceOneStep;
 begin
   if TrailingFilmEffects <> nil then
@@ -755,9 +750,9 @@ begin
     end;
   end;
 end;
-{ @end $526D64 }
+{ @end $5173F4 }
 
-{ @routine $526E88 TfFilm_InvalidateAnimatedControls }
+{ @routine $517518 TfFilm_InvalidateAnimatedControls }
 procedure TfFilm.InvalidateAnimatedControls;
 begin
   UpdateRectsEnabled := True;
@@ -765,9 +760,9 @@ begin
   CursorControl.Invalidate;
   UpdateRectsEnabled := False;
 end;
-{ @end $526E88 }
+{ @end $517518 }
 
-{ @routine $526EB0 TfFilm_DrawFrame }
+{ @routine $517540 TfFilm_DrawFrame }
 procedure TfFilm.DrawFrame;
 var
   RectNode: TRectGR;
@@ -811,9 +806,9 @@ begin
     InvalidateAnimatedControls;
   end;
 end;
-{ @end $526EB0 }
+{ @end $517540 }
 
-{ @routine $526FE0 TfFilm_SelectMusic }
+{ @routine $517670 TfFilm_SelectMusic }
 procedure TfFilm.SelectMusic;
 begin
   if MusicInSpaceEnabled then
@@ -831,6 +826,6 @@ begin
   end
   else MusicManager.RequestFadeOut;
 end;
-{ @end $526FE0 }
+{ @end $517670 }
 
 end.

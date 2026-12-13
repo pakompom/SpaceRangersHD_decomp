@@ -5,6 +5,8 @@ interface
 uses Classes, DirectSound, EC_Buf, EC_Cache;
 
 type
+  TCSoundControlEC = class;
+  TCSoundEC = class;
   TWaveFileHeader = packed record // @size 0x2C
     // Fixed PCM header view. LoadFromConfigBuffer scans for data if it is not at $24.
     RiffId: Cardinal; // @offset 0x00 'RIFF'.
@@ -22,29 +24,25 @@ type
     DataSize: Cardinal; // @offset 0x28
   end;
 
-  TCSoundControlEC = class;
-  TCSoundEC = class;
-
   TCSoundControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x004C6850 @slot 0x08
-    function CreateData: TCacheDataEC; override; // @addr 0x004C68BC @slot 0x0C
-    function AcquireData: TCacheDataEC; override; // @addr 0x004C68EC @slot 0x10
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x004B6EE0 @slot 0x08
+    function CreateData: TCacheDataEC; override; // @addr 0x004B6F4C @slot 0x0C
+    function AcquireData: TCacheDataEC; override; // @addr 0x004B6F7C @slot 0x10
   end;
 
   TCSoundEC = class(TCacheDataEC) // @size 0x3C
-  public
     // Playback copies the aligned 20-byte format, including its two-byte tail.
+  public
     Format: TSoundWaveFormat; // @offset 0x20
     SampleData: Pointer; // @offset 0x34
     SampleDataSize: Cardinal; // @offset 0x38
-
-    constructor Create; // @addr 0x004C68F4
-    destructor Destroy; override; // @addr 0x004C692C
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x004C6964 @slot 0x00 @note "Reads 44 bytes from the current position. Forces PCM without validating RIFF, WAVE or fmt identifiers. If data is absent at header offset 36, scans the whole buffer byte by byte for it. Ignores LoadOption."
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x004B6FF4 @slot 0x00 @note "Reads 44 bytes from the current position. Forces PCM without validating RIFF, WAVE or fmt identifiers. If data is absent at header offset 36, scans the whole buffer byte by byte for it. Ignores LoadOption."
+    constructor Create; // @addr 0x004B6F84
+    destructor Destroy; override; // @addr 0x004B6FBC
   end;
 
-function AcquireCachedSound(Control: TCacheControlEC): TCSoundEC; // @addr 0x004C68CC
+function AcquireCachedSound(Control: TCacheControlEC): TCSoundEC; // @addr 0x004B6F5C
 
 implementation
 
@@ -54,7 +52,7 @@ const
   WaveDataChunkId = $61746164; // little-endian 'data'
   WaveChunkHeaderSize = 2 * SizeOf(Cardinal);
 
-{ @routine $4C6850 TCSoundControlEC_QueueLoadIfMissing }
+{ @routine $4B6EE0 TCSoundControlEC_QueueLoadIfMissing }
 procedure TCSoundControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var
   Control: TCSoundControlEC;
@@ -68,37 +66,37 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $4C6850 }
+{ @end $4B6EE0 }
 
-{ @routine $4C68BC TCSoundControlEC_CreateData }
+{ @routine $4B6F4C TCSoundControlEC_CreateData }
 function TCSoundControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCSoundEC.Create;
 end;
-{ @end $4C68BC }
+{ @end $4B6F4C }
 
-{ @routine $4C68CC AcquireCachedSound }
+{ @routine $4B6F5C AcquireCachedSound }
 function AcquireCachedSound(Control: TCacheControlEC): TCSoundEC;
 begin
   Result := Control.AcquireDataFromConfig(TCSoundEC) as TCSoundEC;
 end;
-{ @end $4C68CC }
+{ @end $4B6F5C }
 
-{ @routine $4C68EC TCSoundControlEC_AcquireData }
+{ @routine $4B6F7C TCSoundControlEC_AcquireData }
 function TCSoundControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireCachedSound(Self);
 end;
-{ @end $4C68EC }
+{ @end $4B6F7C }
 
-{ @routine $4C68F4 TCSoundEC_Create }
+{ @routine $4B6F84 TCSoundEC_Create }
 constructor TCSoundEC.Create;
 begin
   inherited Create;
 end;
-{ @end $4C68F4 }
+{ @end $4B6F84 }
 
-{ @routine $4C692C TCSoundEC_Destroy }
+{ @routine $4B6FBC TCSoundEC_Destroy }
 destructor TCSoundEC.Destroy;
 begin
   if SampleData <> nil then
@@ -108,9 +106,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4C692C }
+{ @end $4B6FBC }
 
-{ @routine $4C6964 TCSoundEC_LoadFromConfigBuffer }
+{ @routine $4B6FF4 TCSoundEC_LoadFromConfigBuffer }
 procedure TCSoundEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 var
   Offset: Integer;
@@ -146,6 +144,6 @@ begin
   SampleData := AllocEC(SampleDataSize);
   SourceBuffer.ReadBytes(SampleData, SampleDataSize);
 end;
-{ @end $4C6964 }
+{ @end $4B6FF4 }
 
 end.

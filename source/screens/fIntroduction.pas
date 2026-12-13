@@ -15,37 +15,34 @@ type
     TextPanelHeight: Integer; // @offset 0xE4
     ProgressPulsePhase: Single; // @offset 0xE8
     ContinueBlinkTimer: TCallbackTimerIdGI; // @offset 0xEC
-
-    procedure InitializeLayout; override; // @addr 0x005BBE00
-    procedure OnOpen; override; // @addr 0x005BC30C
-    procedure OnClose; override; // @addr 0x005BC7CC
-    procedure SelectMusic; override; // @addr 0x005BCF70
-    procedure UpdateGenerationProgress(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005BC894
-    procedure BlinkContinueButton(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005BCC2C
-    procedure ScrollIntroductionText(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005BCCF4
-    procedure ScrollBackground(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005BCDAC
-    procedure ContinueMouseEnter(Sender: TObjectGI); // @addr 0x005BCE48
-    procedure ContinueClicked(Sender: TObjectGI); // @addr 0x005BCE68
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x005BCEF8
+    procedure OnOpen; override; // @addr 0x005AC9B4
+    procedure OnClose; override; // @addr 0x005ACE74
+    procedure SelectMusic; override; // @addr 0x005AD618
+    procedure InitializeLayout; override; // @addr 0x005AC4A8
+    procedure UpdateGenerationProgress(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005ACF3C
+    procedure BlinkContinueButton(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005AD2D4
+    procedure ScrollIntroductionText(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005AD39C
+    procedure ScrollBackground(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005AD454
+    procedure ContinueMouseEnter(Sender: TObjectGI); // @addr 0x005AD4F0
+    procedure ContinueClicked(Sender: TObjectGI); // @addr 0x005AD510
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x005AD5A0
   end;
 
 var
-  IntroductionPulseCounter: Integer = 0; // @addr $80F558
-  NewGameGenerationStage: Integer; // @addr $81B7E8 Shared with TThreadCreateNewGame; stage 8 means generation completed.
-  IntroductionBlinkColorA: Cardinal; // @addr $81B7EC
-  IntroductionBlinkColorB: Cardinal; // @addr $81B7F0
-  IntroductionPulseRed: Byte; // @addr $81B7F4
-  IntroductionPulseGreen: Byte; // @addr $81B7F5
-  IntroductionPulseBlue: Byte; // @addr $81B7F6
-  DisplayedGenerationStage: Integer; // @addr $81B7F8
+  IntroductionPulseCounter: Integer = 0; // @addr $80F528
+  NewGameGenerationStage: Integer; // @addr $81B798 Shared with TThreadCreateNewGame; stage 8 means generation completed.
+  IntroductionBlinkColorA: Cardinal; // @addr $81B79C
+  IntroductionBlinkColorB: Cardinal; // @addr $81B7A0
+  IntroductionPulseRed: Byte; // @addr $81B7A4
+  IntroductionPulseGreen: Byte; // @addr $81B7A5
+  IntroductionPulseBlue: Byte; // @addr $81B7A6
+  DisplayedGenerationStage: Integer; // @addr $81B7A8
 
 implementation
 
-uses aGalaxyStruct, Classes, Windows, SysUtils, EC_Str, EC_Struct, GI_Main, GI_Image,
-  GI_Label, GI_GraphButton, GI_GraphBuf, GR_Main, GR_DX, GR_Music,
-  Globals, GlobalsV, aMyFunction, aPlayer, fGameSettings2;
+uses aConst, aGalaxyStruct, Classes, Windows, SysUtils, EC_Str, EC_Struct, GI_Main, GI_Image, GI_Label, GI_GraphButton, GI_GraphBuf, GR_Main, GR_DX, GR_Music, Globals, GlobalsV, aMyFunction, aPlayer, fGameSettings2;
 
-{ @routine $5BBE00 TfIntroduction_InitializeLayout }
+{ @routine $5AC4A8 TfIntroduction_InitializeLayout }
 procedure TfIntroduction.InitializeLayout;
 var I: Integer;
 begin
@@ -80,9 +77,9 @@ begin
   IntroductionBlinkColorB := GetStyleColorGI('Introduction.BlinkColorB',93,152,166);
   AppendLogLineThreadSafe('ok');
 end;
-{ @end $5BBE00 }
+{ @end $5AC4A8 }
 
-{ @routine $5BC30C TfIntroduction_OnOpen }
+{ @routine $5AC9B4 TfIntroduction_OnOpen }
 procedure TfIntroduction.OnOpen;
 var I: Integer; Text: WideString;
 begin
@@ -145,9 +142,9 @@ begin
   BackgroundScrollOffset := 0;
   ScrollBackground(0,0);
 end;
-{ @end $5BC30C }
+{ @end $5AC9B4 }
 
-{ @routine $5BC7CC TfIntroduction_OnClose }
+{ @routine $5ACE74 TfIntroduction_OnClose }
 procedure TfIntroduction.OnClose;
 begin
   if ContinueBlinkTimer <> 0 then
@@ -177,9 +174,9 @@ begin
   end;
   with GetByName('GBText') as TGraphBufGI do GraphBuf.Clear;
 end;
-{ @end $5BC7CC }
+{ @end $5ACE74 }
 
-{ @routine $5BC894 TfIntroduction_UpdateGenerationProgress }
+{ @routine $5ACF3C TfIntroduction_UpdateGenerationProgress }
 procedure TfIntroduction.UpdateGenerationProgress(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Delta, Stage: Integer; Amount: Single;
 begin
@@ -239,9 +236,9 @@ begin
   end;
   ContinueBlinkTimer := ScheduleCallbackTimer(200,200,BlinkContinueButton);
 end;
-{ @end $5BC894 }
+{ @end $5ACF3C }
 
-{ @routine $5BCC2C TfIntroduction_BlinkContinueButton }
+{ @routine $5AD2D4 TfIntroduction_BlinkContinueButton }
 procedure TfIntroduction.BlinkContinueButton(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Enter, Leave: WideString;
 begin
@@ -256,9 +253,9 @@ begin
     LeaveSound := Leave;
   end;
 end;
-{ @end $5BCC2C }
+{ @end $5AD2D4 }
 
-{ @routine $5BCCF4 TfIntroduction_ScrollIntroductionText }
+{ @routine $5AD39C TfIntroduction_ScrollIntroductionText }
 procedure TfIntroduction.ScrollIntroductionText(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Limit: Single;
 begin
@@ -274,9 +271,9 @@ begin
       end;
   end;
 end;
-{ @end $5BCCF4 }
+{ @end $5AD39C }
 
-{ @routine $5BCDAC TfIntroduction_ScrollBackground }
+{ @routine $5AD454 TfIntroduction_ScrollBackground }
 procedure TfIntroduction.ScrollBackground(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Offset: Integer;
 begin
@@ -288,9 +285,9 @@ begin
   end;
   with GetByName('ImageFon2') do SetPosition(Classes.Point(ClientSize.X - Offset,LocalPosition.Y));
 end;
-{ @end $5BCDAC }
+{ @end $5AD454 }
 
-{ @routine $5BCE48 TfIntroduction_ContinueMouseEnter }
+{ @routine $5AD4F0 TfIntroduction_ContinueMouseEnter }
 procedure TfIntroduction.ContinueMouseEnter(Sender: TObjectGI);
 begin
   if ContinueBlinkTimer <> 0 then
@@ -299,9 +296,9 @@ begin
     ContinueBlinkTimer := 0;
   end;
 end;
-{ @end $5BCE48 }
+{ @end $5AD4F0 }
 
-{ @routine $5BCE68 TfIntroduction_ContinueClicked }
+{ @routine $5AD510 TfIntroduction_ContinueClicked }
 procedure TfIntroduction.ContinueClicked(Sender: TObjectGI);
 begin
   ReleaseAllTextureSurfaces;
@@ -311,22 +308,22 @@ begin
   else RequestedScreenId := screen_planet;
   RequestClose(1);
 end;
-{ @end $5BCE68 }
+{ @end $5AD510 }
 
-{ @routine $5BCEF8 TfIntroduction_MainPanelKeyDown }
+{ @routine $5AD5A0 TfIntroduction_MainPanelKeyDown }
 procedure TfIntroduction.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if not IsVirtualKeyDown(VK_CONTROL) and not IsVirtualKeyDown(VK_SHIFT) and not IsVirtualKeyDown(VK_MENU) and
     ((Key = VK_SPACE) or (Key = VK_RETURN) or (Key = VK_RIGHT)) then
     if not (GetByName('Ok') as TGraphButtonGI).Disabled then ContinueClicked(nil);
 end;
-{ @end $5BCEF8 }
+{ @end $5AD5A0 }
 
-{ @routine $5BCF70 TfIntroduction_SelectMusic }
+{ @routine $5AD618 TfIntroduction_SelectMusic }
 procedure TfIntroduction.SelectMusic;
 begin
   MusicManager.PlayCategory('Base');
 end;
-{ @end $5BCF70 }
+{ @end $5AD618 }
 
 end.

@@ -12,19 +12,19 @@ type
     Phase: Integer; // @offset $B8  0 parent, 1 parent explosion, 2 child, 3 child explosion.
     ExpireTick: Integer; // @offset $BC
     Partner: TabW17; // @offset $C0
-    constructor Create; // @addr $54E478
-    destructor Destroy; override; // @addr $54E4E4
-    procedure Launch(Owner: TabObject; Amount: Integer); // @addr $54E534
-    procedure LaunchPartner(Other: TabW17; Owner: TabObject; Amount: Integer); // @addr $54E650
-    procedure Advance; override; // @addr $54E75C
-    procedure UpdateVisuals; override; // @addr $54EB34
+    procedure Advance; override; // @addr $53EDEC
+    procedure UpdateVisuals; override; // @addr $53F1C4
+    constructor Create; // @addr $53EB08
+    destructor Destroy; override; // @addr $53EB74
+    procedure Launch(Owner: TabObject; Amount: Integer); // @addr $53EBC4
+    procedure LaunchPartner(Other: TabW17; Owner: TabObject; Amount: Integer); // @addr $53ECE0
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
-{ @routine $54E478 TabW17_Create }
+{ @routine $53EB08 TabW17_Create }
 constructor TabW17.Create;
 begin
   inherited Create;
@@ -34,9 +34,9 @@ begin
   CollisionRadius := 5;
   Collidable := False;
 end;
-{ @end $54E478 }
+{ @end $53EB08 }
 
-{ @routine $54E4E4 TabW17_Destroy }
+{ @routine $53EB74 TabW17_Destroy }
 destructor TabW17.Destroy;
 begin
   if Image <> nil then
@@ -47,9 +47,9 @@ begin
   if Partner <> nil then Partner.Partner := nil;
   inherited Destroy;
 end;
-{ @end $54E4E4 }
+{ @end $53EB74 }
 
-{ @routine $54E534 TabW17_Launch }
+{ @routine $53EBC4 TabW17_Launch }
 procedure TabW17.Launch(Owner: TabObject; Amount: Integer);
 var
   Other: TabW17;
@@ -68,9 +68,9 @@ begin
   ab_Object_Add(Other);
   Other.LaunchPartner(Self, Owner, Amount);
 end;
-{ @end $54E534 }
+{ @end $53EBC4 }
 
-{ @routine $54E650 TabW17_LaunchPartner }
+{ @routine $53ECE0 TabW17_LaunchPartner }
 procedure TabW17.LaunchPartner(Other: TabW17; Owner: TabObject; Amount: Integer);
 begin
   SourceObject := Owner;
@@ -85,9 +85,9 @@ begin
   Image := ab_WorldImage_Create(MakeVector3D(0, 0, 0), 'GAI,Bm.AB.w17b_f', 'GAI,Bm.AB.w17b_s', False);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $54E650 }
+{ @end $53ECE0 }
 
-{ @routine $54E75C TabW17_Advance }
+{ @routine $53EDEC TabW17_Advance }
 procedure TabW17.Advance;
 var
   Collision: TabObject;
@@ -150,13 +150,13 @@ begin
   end
   else if (Phase = 1) or (Phase = 3) then DeletionPending := Image.Finished;
 end;
-{ @end $54E75C }
+{ @end $53EDEC }
 
-{ @routine $54EB34 TabW17_UpdateVisuals }
+{ @routine $53F1C4 TabW17_UpdateVisuals }
 procedure TabW17.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $54EB34 }
+{ @end $53F1C4 }
 
 end.

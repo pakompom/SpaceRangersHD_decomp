@@ -18,12 +18,10 @@ type
   end;
   TKafacitorPalette = array[0..1] of Word;
   TGAISet = array[0..0] of WideString;
-  TKafacitorAnimationPaths = array of TGAISet;
-  TKafacitorPalettes = array of TKafacitorPalette;
 
 var
-  KafacitorPalettes: array of TKafacitorPalette; // @addr $81B198
-  KafacitorAnimationPaths: array of TGAISet; // @addr $81B19C
+  KafacitorPalettes: array of TKafacitorPalette; // @addr $81B148
+  KafacitorAnimationPaths: array of TGAISet; // @addr $81B14C
 
 type
   TPSWeapon17Kafacitor = class(TPSWeaponGI) // @size $160
@@ -36,31 +34,36 @@ type
     ProjectionBounds: TRect; // @offset $140
     OriginalLength: Double; // @offset $150
     LengthScale: Double; // @offset $158
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4EDB00
-    destructor Destroy; override; // @addr $4EDB9C
-    procedure SetColors(Primary, Secondary: Word); // @addr $4EDBC4
-    procedure SetPosition(Position: TPoint); override; // @addr $4EDBD4
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EDC0C
-    procedure UpdateProjectionBounds; // @addr $4EDC4C
-    procedure UpdateHitTestBounds; override; // @addr $4EDFA8
-    function GetLocalBounds: TRect; override; // @addr $4EDFDC
-    function AddParticle: PKafacitorParticle; // @addr $4EE00C
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4EE04C
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4EE100
-    procedure Draw(ClipRect: TRect); override; // @addr $4EE574
+    procedure UpdateHitTestBounds; override; // @addr $4DE638
+    procedure SetPosition(Position: TPoint); override; // @addr $4DE264
+    function GetLocalBounds: TRect; override; // @addr $4DE66C
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4DE6DC
+    procedure Draw(ClipRect: TRect); override; // @addr $4DEC04
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4DE29C
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4DE790
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4DE190
+    destructor Destroy; override; // @addr $4DE22C
+    procedure SetColors(Primary: Word; Secondary: Word); // @addr $4DE254
+    procedure UpdateProjectionBounds; // @addr $4DE2DC
+    function AddParticle: PKafacitorParticle; // @addr $4DE69C
   end;
 
-procedure LoadKafacitorPalettes; // @addr $4EE738
+procedure LoadKafacitorPalettes; // @addr $4DEDC8
+
+{$IFDEF DECOMP_METADATA}
+type
+  TKafacitorAnimationPaths = array of TGAISet;
+  TKafacitorPalettes = array of TKafacitorPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $80681C
-// @unit-finalization $4EEA10
+// @unit-finalization $4DF0A0
 
 uses GR_Rect, EC_Mem, GR_DX, Globals, aMyFunction, EC_BlockPar, GR_Main, EC_Str, GlobalsV, GR_GraphBuf, Math, SysUtils;
 
-{ @routine $4EDB00 TPSWeapon17Kafacitor_Create }
+{ @routine $4DE190 TPSWeapon17Kafacitor_Create }
 constructor TPSWeapon17Kafacitor.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -71,25 +74,25 @@ begin
   UpdateProjectionBounds;
   SetColors(KafacitorPalettes[APaletteIndex][0], KafacitorPalettes[APaletteIndex][1]);
 end;
-{ @end $4EDB00 }
+{ @end $4DE190 }
 
-{ @routine $4EDB9C TPSWeapon17Kafacitor_Destroy }
+{ @routine $4DE22C TPSWeapon17Kafacitor_Destroy }
 destructor TPSWeapon17Kafacitor.Destroy;
 begin
   // Native destructor does not release the allocated particle list.
   inherited Destroy;
 end;
-{ @end $4EDB9C }
+{ @end $4DE22C }
 
-{ @routine $4EDBC4 TPSWeapon17Kafacitor_SetColors }
+{ @routine $4DE254 TPSWeapon17Kafacitor_SetColors }
 procedure TPSWeapon17Kafacitor.SetColors(Primary, Secondary: Word);
 begin
   PrimaryColor := Primary;
   SecondaryColor := Secondary;
 end;
-{ @end $4EDBC4 }
+{ @end $4DE254 }
 
-{ @routine $4EDBD4 TPSWeapon17Kafacitor_SetPosition }
+{ @routine $4DE264 TPSWeapon17Kafacitor_SetPosition }
 procedure TPSWeapon17Kafacitor.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
@@ -98,9 +101,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4EDBD4 }
+{ @end $4DE264 }
 
-{ @routine $4EDC0C TPSWeapon17Kafacitor_SetTargetPoint }
+{ @routine $4DE29C TPSWeapon17Kafacitor_SetTargetPoint }
 procedure TPSWeapon17Kafacitor.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
@@ -109,9 +112,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4EDC0C }
+{ @end $4DE29C }
 
-{ @routine $4EDC4C TPSWeapon17Kafacitor_UpdateProjectionBounds }
+{ @routine $4DE2DC TPSWeapon17Kafacitor_UpdateProjectionBounds }
 procedure TPSWeapon17Kafacitor.UpdateProjectionBounds;
 var
   Sine, Cosine, Distance, A, B, C, D: Single;
@@ -134,9 +137,9 @@ begin
   ProjectionBounds.Top := Floor(Math.Min(Math.Min(Math.Min(A, B), C), D));
   ProjectionBounds.Bottom := Ceil(Math.Max(Math.Max(Math.Max(A, B), C), D));
 end;
-{ @end $4EDC4C }
+{ @end $4DE2DC }
 
-{ @routine $4EDFA8 TPSWeapon17Kafacitor_UpdateHitTestBounds }
+{ @routine $4DE638 TPSWeapon17Kafacitor_UpdateHitTestBounds }
 procedure TPSWeapon17Kafacitor.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := ProjectionBounds.Left + AbsolutePosition.X;
@@ -144,9 +147,9 @@ begin
   HitTestBounds.Right := ProjectionBounds.Right + AbsolutePosition.X;
   HitTestBounds.Bottom := ProjectionBounds.Bottom + AbsolutePosition.Y;
 end;
-{ @end $4EDFA8 }
+{ @end $4DE638 }
 
-{ @routine $4EDFDC TPSWeapon17Kafacitor_GetLocalBounds }
+{ @routine $4DE66C TPSWeapon17Kafacitor_GetLocalBounds }
 function TPSWeapon17Kafacitor.GetLocalBounds: TRect;
 begin
   Result.Left := ProjectionBounds.Left + LocalPosition.X;
@@ -154,9 +157,9 @@ begin
   Result.Right := ProjectionBounds.Right + LocalPosition.X;
   Result.Bottom := ProjectionBounds.Bottom + LocalPosition.Y;
 end;
-{ @end $4EDFDC }
+{ @end $4DE66C }
 
-{ @routine $4EE00C TPSWeapon17Kafacitor_AddParticle }
+{ @routine $4DE69C TPSWeapon17Kafacitor_AddParticle }
 function TPSWeapon17Kafacitor.AddParticle: PKafacitorParticle;
 var
   Particle: PKafacitorParticle;
@@ -169,9 +172,9 @@ begin
   if FirstParticle = nil then FirstParticle := Particle;
   Result := Particle;
 end;
-{ @end $4EE00C }
+{ @end $4DE69C }
 
-{ @routine $4EE04C TPSWeapon17Kafacitor_InvalidateRect }
+{ @routine $4DE6DC TPSWeapon17Kafacitor_InvalidateRect }
 procedure TPSWeapon17Kafacitor.InvalidateRect(Rect: TRect);
 var
   Target: TPoint;
@@ -186,9 +189,9 @@ begin
   if IntersectRects(Intersection, Rect, GameScreenRect) then
     MessageLoop.QueueUpdateRect(Intersection);
 end;
-{ @end $4EE04C }
+{ @end $4DE6DC }
 
-{ @routine $4EE100 TPSWeapon17Kafacitor_Advance }
+{ @routine $4DE790 TPSWeapon17Kafacitor_Advance }
 procedure TPSWeapon17Kafacitor.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   I, Pass, Direction, SegmentPosition, SegmentLength, Offset: Integer;
@@ -283,9 +286,9 @@ begin
   end;
   Dec(RemainingTicks);
 end;
-{ @end $4EE100 }
+{ @end $4DE790 }
 
-{ @routine $4EE574 TPSWeapon17Kafacitor_Draw }
+{ @routine $4DEC04 TPSWeapon17Kafacitor_Draw }
 procedure TPSWeapon17Kafacitor.Draw(ClipRect: TRect);
 var
   Angle, Sine, Cosine, PX, PY: Single;
@@ -325,9 +328,9 @@ begin
     end;
   end;
 end;
-{ @end $4EE574 }
+{ @end $4DEC04 }
 
-{ @routine $4EE738 LoadKafacitorPalettes }
+{ @routine $4DEDC8 LoadKafacitorPalettes }
 procedure LoadKafacitorPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -359,6 +362,6 @@ begin
       KafacitorAnimationPaths[Index][0] := PaletteBlock.GetParam('GAI');
   end;
 end;
-{ @end $4EE738 }
+{ @end $4DEDC8 }
 
 end.

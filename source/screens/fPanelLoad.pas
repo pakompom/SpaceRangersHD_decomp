@@ -31,49 +31,49 @@ type
     HasShutters: Boolean; // @offset 0x98
     ShutterDirection: Integer; // @offset 0x9C  +1 opening, -1 closing.
 
-    constructor Create; // @addr 0x0075377C
-    destructor Destroy; override; // @addr 0x007537B8
-    procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x007537E0
-    procedure OnOpen; // @addr 0x00753EE0
-    procedure OnClose; // @addr 0x00753FCC
-    function GetProgressSegmentCount: Integer; // @addr 0x00753FFC
-    procedure Show; // @addr 0x00754004
-    procedure Hide; // @addr 0x00754038
-    procedure SelectBackgroundStyle(StyleGroup: Integer); // @addr 0x0075406C @note "Accepts groups 0..3; selects a style for shutter or legacy artwork. Other values preserve the current style."
-    procedure RefreshBackgroundImages; // @addr 0x00754174
-    procedure SetProgress(Fraction: Single); // @addr 0x007544EC @note "Requires a fraction in 0..1; does not clamp the progress-segment index."
-    procedure SetShutterOpenFraction(Fraction: Single); // @addr 0x00754654
-    procedure StartOpeningShutters; // @addr 0x00754794
-    procedure StartClosingShutters; // @addr 0x00754804 @note "Closes Screen after the animation, or immediately when shutters are disabled."
-    procedure UpdateOpeningShutters(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00754898
-    procedure UpdateClosingShutters(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00754924
-    function IsAnimatingShutters: Boolean; // @addr 0x007549DC
-    function GetShutterDirection: Integer; // @addr 0x007549E8 @note "Returns zero without an active timer."
+    constructor Create; // @addr 0x0074401C
+    destructor Destroy; override; // @addr 0x00744058
+    procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x00744080
+    procedure OnOpen; // @addr 0x00744780
+    procedure OnClose; // @addr 0x0074486C
+    function GetProgressSegmentCount: Integer; // @addr 0x0074489C
+    procedure Show; // @addr 0x007448A4
+    procedure Hide; // @addr 0x007448D8
+    procedure SelectBackgroundStyle(StyleGroup: Integer); // @addr 0x0074490C @note "Accepts groups 0..3; selects a style for shutter or legacy artwork. Other values preserve the current style."
+    procedure RefreshBackgroundImages; // @addr 0x00744A14
+    procedure SetProgress(Fraction: Single); // @addr 0x00744D8C @note "Requires a fraction in 0..1; does not clamp the progress-segment index."
+    procedure SetShutterOpenFraction(Fraction: Single); // @addr 0x00744EF4
+    procedure StartOpeningShutters; // @addr 0x00745034
+    procedure StartClosingShutters; // @addr 0x007450A4 @note "Closes Screen after the animation, or immediately when shutters are disabled."
+    procedure UpdateOpeningShutters(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00745138
+    procedure UpdateClosingShutters(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x007451C4
+    function IsAnimatingShutters: Boolean; // @addr 0x0074527C
+    function GetShutterDirection: Integer; // @addr 0x00745288 @note "Returns zero without an active timer."
   end;
 
 var
-  ActiveLoadPanel: TfPanelLoad; // @addr 0x0081B910
+  ActiveLoadPanel: TfPanelLoad; // @addr 0x0081B8C0
 
 implementation
 
 uses Classes, GR_Main, Globals, GlobalsV, SysUtils, aMyFunction, aPlayer;
 
-{ @routine $75377C TfPanelLoad_Create }
+{ @routine $74401C TfPanelLoad_Create }
 constructor TfPanelLoad.Create;
 begin
   inherited Create;
   LayoutAdjusted := False;
 end;
-{ @end $75377C }
+{ @end $74401C }
 
-{ @routine $7537B8 TfPanelLoad_Destroy }
+{ @routine $744058 TfPanelLoad_Destroy }
 destructor TfPanelLoad.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $7537B8 }
+{ @end $744058 }
 
-{ @routine $7537E0 TfPanelLoad_InitializeLayout }
+{ @routine $744080 TfPanelLoad_InitializeLayout }
 procedure TfPanelLoad.InitializeLayout(Screen: TMessageLoopGI);
 var
   I: Integer;
@@ -138,9 +138,9 @@ begin
     Self.Screen.GetByName('PLBottomImage').SetSize(Classes.Point(GameScreenWidth, GameScreenHeight));
   end;
 end;
-{ @end $7537E0 }
+{ @end $744080 }
 
-{ @routine $753EE0 TfPanelLoad_OnOpen }
+{ @routine $744780 TfPanelLoad_OnOpen }
 procedure TfPanelLoad.OnOpen;
 begin
   Hide;
@@ -165,9 +165,9 @@ begin
   end;
   ActiveLoadPanel := Self;
 end;
-{ @end $753EE0 }
+{ @end $744780 }
 
-{ @routine $753FCC TfPanelLoad_OnClose }
+{ @routine $74486C TfPanelLoad_OnClose }
 procedure TfPanelLoad.OnClose;
 begin
   if ActiveLoadPanel = Self then ActiveLoadPanel := nil;
@@ -177,30 +177,30 @@ begin
     ShutterTimer := 0;
   end;
 end;
-{ @end $753FCC }
+{ @end $74486C }
 
-{ @routine $753FFC TfPanelLoad_GetProgressSegmentCount }
+{ @routine $74489C TfPanelLoad_GetProgressSegmentCount }
 function TfPanelLoad.GetProgressSegmentCount: Integer;
 begin
   Result := 17;
 end;
-{ @end $753FFC }
+{ @end $74489C }
 
-{ @routine $754004 TfPanelLoad_Show }
+{ @routine $7448A4 TfPanelLoad_Show }
 procedure TfPanelLoad.Show;
 begin
   Screen.GetByName('PanelLoad').SetActive(True);
 end;
-{ @end $754004 }
+{ @end $7448A4 }
 
-{ @routine $754038 TfPanelLoad_Hide }
+{ @routine $7448D8 TfPanelLoad_Hide }
 procedure TfPanelLoad.Hide;
 begin
   Screen.GetByName('PanelLoad').SetActive(False);
 end;
-{ @end $754038 }
+{ @end $7448D8 }
 
-{ @routine $75406C TfPanelLoad_SelectBackgroundStyle }
+{ @routine $74490C TfPanelLoad_SelectBackgroundStyle }
 procedure TfPanelLoad.SelectBackgroundStyle(StyleGroup: Integer);
 begin
   if not HasShutters then
@@ -218,9 +218,9 @@ begin
     else if StyleGroup = 3 then LoadScreen.BackgroundStyle := 15;
   end;
 end;
-{ @end $75406C }
+{ @end $74490C }
 
-{ @routine $754174 TfPanelLoad_RefreshBackgroundImages }
+{ @routine $744A14 TfPanelLoad_RefreshBackgroundImages }
 procedure TfPanelLoad.RefreshBackgroundImages;
 var
   Style: WideString;
@@ -237,9 +237,9 @@ begin
     (Screen.GetByName('PLBottomImage') as TImageGI).ImageSourcePath := 'GI,Bm.FormLoad2.ShutterBottom' + Style;
   end;
 end;
-{ @end $754174 }
+{ @end $744A14 }
 
-{ @routine $7544EC TfPanelLoad_SetProgress }
+{ @routine $744D8C TfPanelLoad_SetProgress }
 procedure TfPanelLoad.SetProgress(Fraction: Single);
 var
   I, LastActive: Integer;
@@ -251,9 +251,9 @@ begin
   with Screen.GetByName('LoadAnim') as TgaiGI do
     SetSequenceFrame(Round((SequenceFrameCount - 1) * Fraction * 2 + 3) mod (SequenceFrameCount - 1));
 end;
-{ @end $7544EC }
+{ @end $744D8C }
 
-{ @routine $754654 TfPanelLoad_SetShutterOpenFraction }
+{ @routine $744EF4 TfPanelLoad_SetShutterOpenFraction }
 procedure TfPanelLoad.SetShutterOpenFraction(Fraction: Single);
 begin
   if not HasShutters then Exit;
@@ -262,9 +262,9 @@ begin
   TopShutter.SetPosition(Classes.Point(TopShutter.LocalPosition.X, -Round(GameScreenHeight * Fraction * 0.61)));
   BottomShutter.SetPosition(Classes.Point(BottomShutter.LocalPosition.X, Round(GameScreenHeight * Fraction * 0.39)));
 end;
-{ @end $754654 }
+{ @end $744EF4 }
 
-{ @routine $754794 TfPanelLoad_StartOpeningShutters }
+{ @routine $745034 TfPanelLoad_StartOpeningShutters }
 procedure TfPanelLoad.StartOpeningShutters;
 begin
   if AnimChangeForm and HasShutters then
@@ -281,9 +281,9 @@ begin
   end;
   Hide;
 end;
-{ @end $754794 }
+{ @end $745034 }
 
-{ @routine $754804 TfPanelLoad_StartClosingShutters }
+{ @routine $7450A4 TfPanelLoad_StartClosingShutters }
 procedure TfPanelLoad.StartClosingShutters;
 begin
   if AnimChangeForm and HasShutters then
@@ -303,9 +303,9 @@ begin
   end;
   Screen.RequestClose(1);
 end;
-{ @end $754804 }
+{ @end $7450A4 }
 
-{ @routine $754898 TfPanelLoad_UpdateOpeningShutters }
+{ @routine $745138 TfPanelLoad_UpdateOpeningShutters }
 procedure TfPanelLoad.UpdateOpeningShutters(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   ShutterOpenFraction := 0.03 + ShutterOpenFraction;
@@ -323,9 +323,9 @@ begin
   end
   else SetShutterOpenFraction(ShutterOpenFraction);
 end;
-{ @end $754898 }
+{ @end $745138 }
 
-{ @routine $754924 TfPanelLoad_UpdateClosingShutters }
+{ @routine $7451C4 TfPanelLoad_UpdateClosingShutters }
 procedure TfPanelLoad.UpdateClosingShutters(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   ShutterOpenFraction := ShutterOpenFraction - 0.03;
@@ -344,21 +344,21 @@ begin
   else if ShutterOpenFraction <= 0 then SetShutterOpenFraction(0)
   else SetShutterOpenFraction(ShutterOpenFraction);
 end;
-{ @end $754924 }
+{ @end $7451C4 }
 
-{ @routine $7549DC TfPanelLoad_IsAnimatingShutters }
+{ @routine $74527C TfPanelLoad_IsAnimatingShutters }
 function TfPanelLoad.IsAnimatingShutters: Boolean;
 begin
   Result := ShutterTimer <> 0;
 end;
-{ @end $7549DC }
+{ @end $74527C }
 
-{ @routine $7549E8 TfPanelLoad_GetShutterDirection }
+{ @routine $745288 TfPanelLoad_GetShutterDirection }
 function TfPanelLoad.GetShutterDirection: Integer;
 begin
   if ShutterTimer = 0 then Result := 0
   else Result := ShutterDirection;
 end;
-{ @end $7549E8 }
+{ @end $745288 }
 
 end.

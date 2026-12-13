@@ -5,21 +5,24 @@ interface
 
 type
   TGAISet = array[0..0] of WideString;
-  TWeapon14AnimationPaths = array of TGAISet;
-
-procedure LoadWeapon14AnimationPaths; // @addr $4EFFE4
 
 var
-  Weapon14AnimationPaths: array of TGAISet; // @addr $81B1AC
+  Weapon14AnimationPaths: array of TGAISet; // @addr $81B15C
+procedure LoadWeapon14AnimationPaths; // @addr $4E0674
+
+{$IFDEF DECOMP_METADATA}
+type
+  TWeapon14AnimationPaths = array of TGAISet;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $80682C
-// @unit-finalization $4F0154
+// @unit-finalization $4E07E4
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, Globals;
+uses GR_Main, SysUtils, Math, EC_BlockPar, EC_Str, Globals;
 
-{ @routine $4EFFE4 LoadWeapon14AnimationPaths }
+{ @routine $4E0674 LoadWeapon14AnimationPaths }
 procedure LoadWeapon14AnimationPaths;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -41,6 +44,6 @@ begin
       Weapon14AnimationPaths[Index][0] := PaletteBlock.GetParam('GAI');
   end;
 end;
-{ @end $4EFFE4 }
+{ @end $4E0674 }
 
 end.

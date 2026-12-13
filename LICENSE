@@ -1,10 +1,10 @@
 License scope (paths relative to the repository root)
 
 The MIT license below applies only to original project-authored material in:
-- toolchain/, tests/, docs/, and .github/ (including their subdirectories);
+- setup/, tools/, tests/, docs/, and .github/ (including their subdirectories);
 - port/cpp/, excluding port/cpp/third_party/ (vendored code keeps its own
   licenses; adapted Max Payne 2 files are attributed in NOTICE.md);
-- decomp, README.md, NOTICE.md, Cargo.toml, Cargo.lock, project.toml,
+- README.md, NOTICE.md, project.toml, .gitmodules,
   .editorconfig, .gitattributes, and .gitignore.
 
 MIT License

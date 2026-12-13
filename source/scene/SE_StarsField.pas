@@ -11,16 +11,16 @@ type
     ImagePath: WideString; // @offset $4C
     InfiniteImage: TInfiniteImageGI; // @offset $50
     StaticImage: TSimpleImageGI; // @offset $54
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $781914
-    procedure DetachFromSpace; override; // @addr $781A08
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $781A50
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $781AC0
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7721B4
+    procedure DetachFromSpace; override; // @addr $7722A8
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $7722F0
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $772360
   end;
 
 implementation
 
-uses GlobalsV, GI_Image;
-{ @routine $781914 TStarsFieldSE_AttachToSpace }
+uses GI_Main, GlobalsV, GI_Image;
+{ @routine $7721B4 TStarsFieldSE_AttachToSpace }
 procedure TStarsFieldSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if IsAttachedToSpace then Exit;
@@ -44,9 +44,9 @@ begin
     InfiniteImage.SetImagePath(ImagePath);
   end;
 end;
-{ @end $781914 }
+{ @end $7721B4 }
 
-{ @routine $781A08 TStarsFieldSE_DetachFromSpace }
+{ @routine $7722A8 TStarsFieldSE_DetachFromSpace }
 procedure TStarsFieldSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -62,17 +62,17 @@ begin
   end;
   inherited DetachFromSpace;
 end;
-{ @end $781A08 }
+{ @end $7722A8 }
 
-{ @routine $781A50 TStarsFieldSE_LoadTemplate }
+{ @routine $7722F0 TStarsFieldSE_LoadTemplate }
 procedure TStarsFieldSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
   ImagePath := Block.GetParam('Image');
 end;
-{ @end $781A50 }
+{ @end $7722F0 }
 
-{ @routine $781AC0 TStarsFieldSE_QueueImageLoad }
+{ @routine $772360 TStarsFieldSE_QueueImageLoad }
 procedure TStarsFieldSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
   if StaticBackground then
@@ -90,6 +90,6 @@ begin
       Free;
     end;
 end;
-{ @end $781AC0 }
+{ @end $772360 }
 
 end.

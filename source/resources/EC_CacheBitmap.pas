@@ -14,27 +14,26 @@ type
 
   TCBitmapControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0048BC8C
-    function CreateData: TCacheDataEC; override; // @addr 0x0048BCF8
-    function AcquireData: TCacheDataEC; override; // @addr 0x0048BD28
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x0047C31C
+    function CreateData: TCacheDataEC; override; // @addr 0x0047C388
+    function AcquireData: TCacheDataEC; override; // @addr 0x0047C3B8
   end;
 
   TCBitmapEC = class(TCacheDataEC) // @size 0x24
   public
     Bitmap: TGraphBufGR; // @offset 0x20
-
-    constructor Create; // @addr 0x0048BD30
-    destructor Destroy; override; // @addr 0x0048BD78
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0048BDB0 @note "LoadOption accepts RGBA, Gray and RGB; other values select default decoding."
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x0047C440 @note "LoadOption accepts RGBA, Gray and RGB; other values select default decoding."
+    constructor Create; // @addr 0x0047C3C0
+    destructor Destroy; override; // @addr 0x0047C408
   end;
 
-function AcquireOrCreateBitmap(Control: TCacheControlEC): TCBitmapEC; // @addr 0x0048BD08
+function AcquireOrCreateBitmap(Control: TCacheControlEC): TCBitmapEC; // @addr 0x0047C398
 
 implementation
 
 uses GR_Main;
 
-{ @routine $48BC8C TCBitmapControlEC_QueueLoadIfMissing }
+{ @routine $47C31C TCBitmapControlEC_QueueLoadIfMissing }
 procedure TCBitmapControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var Control: TCBitmapControlEC;
 begin
@@ -47,38 +46,38 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $48BC8C }
+{ @end $47C31C }
 
-{ @routine $48BCF8 TCBitmapControlEC_CreateData }
+{ @routine $47C388 TCBitmapControlEC_CreateData }
 function TCBitmapControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCBitmapEC.Create;
 end;
-{ @end $48BCF8 }
+{ @end $47C388 }
 
-{ @routine $48BD08 AcquireOrCreateBitmap }
+{ @routine $47C398 AcquireOrCreateBitmap }
 function AcquireOrCreateBitmap(Control: TCacheControlEC): TCBitmapEC;
 begin
   Result := Control.AcquireDataFromConfig(TCBitmapEC) as TCBitmapEC;
 end;
-{ @end $48BD08 }
+{ @end $47C398 }
 
-{ @routine $48BD28 TCBitmapControlEC_AcquireData }
+{ @routine $47C3B8 TCBitmapControlEC_AcquireData }
 function TCBitmapControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireOrCreateBitmap(Self);
 end;
-{ @end $48BD28 }
+{ @end $47C3B8 }
 
-{ @routine $48BD30 TCBitmapEC_Create }
+{ @routine $47C3C0 TCBitmapEC_Create }
 constructor TCBitmapEC.Create;
 begin
   inherited Create;
   Bitmap := TGraphBufGR.Create(False);
 end;
-{ @end $48BD30 }
+{ @end $47C3C0 }
 
-{ @routine $48BD78 TCBitmapEC_Destroy }
+{ @routine $47C408 TCBitmapEC_Destroy }
 destructor TCBitmapEC.Destroy;
 begin
   if Bitmap <> nil then
@@ -88,9 +87,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $48BD78 }
+{ @end $47C408 }
 
-{ @routine $48BDB0 TCBitmapEC_LoadFromConfigBuffer }
+{ @routine $47C440 TCBitmapEC_LoadFromConfigBuffer }
 procedure TCBitmapEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 begin
   if LoadOption = 'RGBA' then Bitmap.LoadImageRgba(SourceBuffer)
@@ -99,6 +98,6 @@ begin
   else Bitmap.LoadImage(SourceBuffer);
   ResidentBytes := Bitmap.PitchBytes * Bitmap.Height;
 end;
-{ @end $48BDB0 }
+{ @end $47C440 }
 
 end.

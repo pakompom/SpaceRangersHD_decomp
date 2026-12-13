@@ -12,28 +12,23 @@ type
     TextPanelHeight: Integer; // @offset $D8
     BackgroundTimer: TCallbackTimerIdGI; // @offset $DC
     BackgroundScrollOffset: Integer; // @offset $E0
-
-    procedure ScrollBackground(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $545AC0
-    procedure ScrollEndingText(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $545B5C
-    procedure ContinueClicked(Sender: TObjectGI); // @addr $545C48
-    procedure LoadClicked(Sender: TObjectGI); // @addr $545CE0
-    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr $545D40
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $545DC4
-
-    procedure OnOpen; override; // @addr $54416C
-    procedure OnClose; override; // @addr $545A4C
-    procedure SelectMusic; override; // @addr $545E1C
-    procedure InitializeLayout; override; // @addr $5431F8
+    procedure OnOpen; override; // @addr $5347FC
+    procedure OnClose; override; // @addr $5360DC
+    procedure SelectMusic; override; // @addr $5364AC
+    procedure InitializeLayout; override; // @addr $533888
+    procedure ScrollBackground(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $536150
+    procedure ScrollEndingText(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5361EC
+    procedure ContinueClicked(Sender: TObjectGI); // @addr $5362D8
+    procedure LoadClicked(Sender: TObjectGI); // @addr $536370
+    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr $5363D0
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $536454
   end;
 
 implementation
 
-uses aGalaxyStruct, Classes, Windows, SysUtils, EC_Str, EC_Struct, GI_Main, GI_Frame,
-  GI_Image, GI_Label, GI_GraphButton, GI_GraphBuf, GR_Main, GR_Music,
-  Globals, GlobalsV, aMyFunction, aPlayer, aGalaxy, aGalaxyEvent,
-  fScore, fAbout, fSaveManager, ThreadCalc, SimpleSteamApi, Achievements;
+uses aConst, aSaveLoad, aGalaxyStruct, Classes, Windows, SysUtils, EC_Str, EC_Struct, GI_Main, GI_Frame, GI_Image, GI_Label, GI_GraphButton, GI_GraphBuf, GR_Main, GR_Music, Globals, GlobalsV, aMyFunction, aPlayer, aGalaxy, aGalaxyEvent, fScore, fAbout, fSaveManager, ThreadCalc, SimpleSteamApi, Achievements;
 
-{ @routine $5431F8 TfGameEnd_InitializeLayout }
+{ @routine $533888 TfGameEnd_InitializeLayout }
 procedure TfGameEnd.InitializeLayout;
 var Unused: Integer; Control: TObjectGI;
 begin
@@ -116,9 +111,9 @@ begin
   (GetByName('Ok') as TGraphButtonGI).UpCallback := ContinueClicked;
   (GetByName('Load') as TGraphButtonGI).UpCallback := LoadClicked;
 end;
-{ @end $5431F8 }
+{ @end $533888 }
 
-{ @routine $54416C TfGameEnd_OnOpen }
+{ @routine $5347FC TfGameEnd_OnOpen }
 procedure TfGameEnd.OnOpen;
 var
   Text, DeathCause: WideString;
@@ -273,9 +268,9 @@ begin
           if (GetPlayer.CurrentPlanet.CustomFaction <> '') and
             (LocalizedColorText('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CustomFaction) <> '') then
             Text := PickLocalizedTextVariant('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CustomFaction,Random(100000))
-          else if (GetPlayer.CurrentPlanet.CurrentStar.Status.CustomFaction <> '') and
-            (LocalizedColorText('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CurrentStar.Status.CustomFaction) <> '') then
-            Text := PickLocalizedTextVariant('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CurrentStar.Status.CustomFaction,Random(100000));
+          else if (GetPlayer.CurrentPlanet.CurrentStar.Status.HostileFaction <> '') and
+            (LocalizedColorText('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CurrentStar.Status.HostileFaction) <> '') then
+            Text := PickLocalizedTextVariant('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CurrentStar.Status.HostileFaction,Random(100000));
           ReplaceTextToken(Text,'<Planet>',GetPlayer.CurrentPlanet.Name,TextHighlightColorTag);
         end
         else ReplaceTextToken(Text,'<Planet>','','');
@@ -318,9 +313,9 @@ begin
   end;
   TextScrollTimer := ScheduleCallbackTimer(20,20,ScrollEndingText);
 end;
-{ @end $54416C }
+{ @end $5347FC }
 
-{ @routine $545A4C TfGameEnd_OnClose }
+{ @routine $5360DC TfGameEnd_OnClose }
 procedure TfGameEnd.OnClose;
 begin
   if TextScrollTimer <> 0 then
@@ -335,9 +330,9 @@ begin
     BackgroundTimer := 0;
   end;
 end;
-{ @end $545A4C }
+{ @end $5360DC }
 
-{ @routine $545AC0 TfGameEnd_ScrollBackground }
+{ @routine $536150 TfGameEnd_ScrollBackground }
 procedure TfGameEnd.ScrollBackground(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Offset: Integer;
 begin
@@ -349,9 +344,9 @@ begin
   end;
   with GetByName('ImageFon2') do SetPosition(Classes.Point(ClientSize.X - Offset,LocalPosition.Y));
 end;
-{ @end $545AC0 }
+{ @end $536150 }
 
-{ @routine $545B5C TfGameEnd_ScrollEndingText }
+{ @routine $5361EC TfGameEnd_ScrollEndingText }
 procedure TfGameEnd.ScrollEndingText(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Limit: Single;
 begin
@@ -367,9 +362,9 @@ begin
     end;
   end;
 end;
-{ @end $545B5C }
+{ @end $5361EC }
 
-{ @routine $545C48 TfGameEnd_ContinueClicked }
+{ @routine $5362D8 TfGameEnd_ContinueClicked }
 procedure TfGameEnd.ContinueClicked(Sender: TObjectGI);
 begin
   if MemorySnapshotBuffer <> nil then MemorySnapshotBuffer.Free;
@@ -386,9 +381,9 @@ begin
   RequestClose(1);
   BreakUiMessage;
 end;
-{ @end $545C48 }
+{ @end $5362D8 }
 
-{ @routine $545CE0 TfGameEnd_LoadClicked }
+{ @routine $536370 TfGameEnd_LoadClicked }
 procedure TfGameEnd.LoadClicked(Sender: TObjectGI);
 begin
   ShowControlHelp(nil,False);
@@ -401,9 +396,9 @@ begin
   RequestedScreenId := screen_save_manager;
   RequestClose(1);
 end;
-{ @end $545CE0 }
+{ @end $536370 }
 
-{ @routine $545D40 TfGameEnd_ShowControlHelp }
+{ @routine $5363D0 TfGameEnd_ShowControlHelp }
 procedure TfGameEnd.ShowControlHelp(Sender: TObjectGI; Show: Boolean);
 var LabelControl: TLabelGI;
 begin
@@ -412,18 +407,18 @@ begin
   LabelControl.SetActive(Show);
   if Sender <> nil then LabelControl.SetText(Sender.HelpText);
 end;
-{ @end $545D40 }
+{ @end $5363D0 }
 
-{ @routine $545DC4 TfGameEnd_MainPanelKeyDown }
+{ @routine $536454 TfGameEnd_MainPanelKeyDown }
 procedure TfGameEnd.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) then Exit;
   if Key = VK_F3 then LoadClicked(nil)
   else if (Key = VK_ESCAPE) or (Key = VK_RETURN) then ContinueClicked(nil);
 end;
-{ @end $545DC4 }
+{ @end $536454 }
 
-{ @routine $545E1C TfGameEnd_SelectMusic }
+{ @routine $5364AC TfGameEnd_SelectMusic }
 procedure TfGameEnd.SelectMusic;
 var I: Integer; Event: TGalaxyEvent;
 begin
@@ -455,6 +450,6 @@ begin
     end;
   MusicManager.PlayCategory('Loss');
 end;
-{ @end $545E1C }
+{ @end $5364AC }
 
 end.

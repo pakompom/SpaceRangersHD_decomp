@@ -13,20 +13,20 @@ type
     Locations: TList; // @offset 0x0C // Owns the list, not its TLocation entries.
     Paths: TList; // @offset 0x10 // Owns the list, not its TPath entries.
 
-    constructor Create; // @addr 0x004E2C74
-    destructor Destroy; override; // @addr 0x004E2CD0 @note "Clears member Sequence links without freeing the members."
-    procedure SetTraversalLimit(Value: Integer); // @addr 0x004E2D68 @note "Also updates every member's visit or traversal limit."
-    procedure RecomputeTraversalLimit; // @addr 0x004E2DB8 @note "Propagates the minimum positive member limit, or zero if none."
-    procedure AddLocation(Location: Pointer); // @addr 0x004E2E38
-    procedure AddPath(Path: Pointer); // @addr 0x004E2E4C
-    procedure PrependPath(Path: Pointer); // @addr 0x004E2E64
+    constructor Create; // @addr 0x004D3304
+    destructor Destroy; override; // @addr 0x004D3360 @note "Clears member Sequence links without freeing the members."
+    procedure SetTraversalLimit(Value: Integer); // @addr 0x004D33F8 @note "Also updates every member's visit or traversal limit."
+    procedure RecomputeTraversalLimit; // @addr 0x004D3448 @note "Propagates the minimum positive member limit, or zero if none."
+    procedure AddLocation(Location: Pointer); // @addr 0x004D34C8
+    procedure AddPath(Path: Pointer); // @addr 0x004D34DC
+    procedure PrependPath(Path: Pointer); // @addr 0x004D34F4
   end;
 
 implementation
 
 uses LocationClass, PathClass;
 
-{ @routine $4E2C74 TSequence_Create }
+{ @routine $4D3304 TSequence_Create }
 constructor TSequence.Create;
 begin
   inherited Create;
@@ -35,9 +35,9 @@ begin
   TraversalLimit := 0;
   UnknownFlag := 0;
 end;
-{ @end $4E2C74 }
+{ @end $4D3304 }
 
-{ @routine $4E2CD0 TSequence_Destroy }
+{ @routine $4D3360 TSequence_Destroy }
 destructor TSequence.Destroy;
 var
   i: Integer;
@@ -62,9 +62,9 @@ begin
   Paths := nil;
   inherited Destroy;
 end;
-{ @end $4E2CD0 }
+{ @end $4D3360 }
 
-{ @routine $4E2D68 TSequence_SetTraversalLimit }
+{ @routine $4D33F8 TSequence_SetTraversalLimit }
 procedure TSequence.SetTraversalLimit(Value: Integer);
 var
   i: Integer;
@@ -83,9 +83,9 @@ begin
     Path.TraversalLimit := TraversalLimit;
   end;
 end;
-{ @end $4E2D68 }
+{ @end $4D33F8 }
 
-{ @routine $4E2DB8 TSequence_RecomputeTraversalLimit }
+{ @routine $4D3448 TSequence_RecomputeTraversalLimit }
 procedure TSequence.RecomputeTraversalLimit;
 var
   i: Integer;
@@ -107,9 +107,9 @@ begin
   end;
   SetTraversalLimit(TraversalLimit);
 end;
-{ @end $4E2DB8 }
+{ @end $4D3448 }
 
-{ @routine $4E2E38 TSequence_AddLocation }
+{ @routine $4D34C8 TSequence_AddLocation }
 procedure TSequence.AddLocation(Location: Pointer);
 var
   Member: TLocation;
@@ -118,9 +118,9 @@ begin
   Locations.Add(Location);
   Member.Sequence := Self;
 end;
-{ @end $4E2E38 }
+{ @end $4D34C8 }
 
-{ @routine $4E2E4C TSequence_AddPath }
+{ @routine $4D34DC TSequence_AddPath }
 procedure TSequence.AddPath(Path: Pointer);
 var
   Member: TPath;
@@ -129,9 +129,9 @@ begin
   Paths.Add(Path);
   Member.Sequence := Self;
 end;
-{ @end $4E2E4C }
+{ @end $4D34DC }
 
-{ @routine $4E2E64 TSequence_PrependPath }
+{ @routine $4D34F4 TSequence_PrependPath }
 procedure TSequence.PrependPath(Path: Pointer);
 var
   Member: TPath;
@@ -140,6 +140,6 @@ begin
   Paths.Insert(0, Path);
   Member.Sequence := Self;
 end;
-{ @end $4E2E64 }
+{ @end $4D34F4 }
 
 end.

@@ -13,26 +13,24 @@ type
     CreditsHeight: Integer; // @offset 0xDC
     FirstMusicSelection: Boolean; // @offset 0xE0
     ReturnToScores: Boolean; // @offset 0xE1
-
-    procedure InitializeLayout; override; // @addr 0x005BB138
-    procedure OnOpen; override; // @addr 0x005BB790
-    procedure OnClose; override; // @addr 0x005BB9B4
-    procedure SelectMusic; override; // @addr 0x005BBD08
-    procedure ClearCredits; // @addr 0x005BB9D4
-    procedure AddCreditLine(Text: WideString; Red, Green, Blue: Byte); // @addr 0x005BB9E8
-    procedure AddCreditSeparator; // @addr 0x005BBB18
-    procedure AddCreditSpacing(Height: Integer); // @addr 0x005BBC44
-    procedure ScrollCredits(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005BBC4C
-    procedure CloseMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005BBCA0
-    procedure CloseKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x005BBCE0
+    procedure OnOpen; override; // @addr 0x005ABE38
+    procedure OnClose; override; // @addr 0x005AC05C
+    procedure SelectMusic; override; // @addr 0x005AC3B0
+    procedure InitializeLayout; override; // @addr 0x005AB7E0
+    procedure ClearCredits; // @addr 0x005AC07C
+    procedure AddCreditLine(Text: WideString; Red: Byte; Green: Byte; Blue: Byte); // @addr 0x005AC090
+    procedure AddCreditSeparator; // @addr 0x005AC1C0
+    procedure AddCreditSpacing(Height: Integer); // @addr 0x005AC2EC
+    procedure ScrollCredits(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005AC2F4
+    procedure CloseMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005AC348
+    procedure CloseKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x005AC388
   end;
 
 implementation
 
-uses Classes, EC_BlockPar, EC_Str, EC_Thread, GI_Image, GI_Label, GR_Main,
-  Globals, GlobalsV, aConst, GR_Music;
+uses GI_Main, Classes, EC_BlockPar, EC_Str, EC_Thread, GI_Image, GI_Label, GR_Main, Globals, GlobalsV, aConst, GR_Music;
 
-{ @routine $5BB138 TfAbout_InitializeLayout }
+{ @routine $5AB7E0 TfAbout_InitializeLayout }
 procedure TfAbout.InitializeLayout;
 var
   Shift: Integer;
@@ -93,9 +91,9 @@ begin
     RightButtonUpCallback := CloseMouseDown;
   end;
 end;
-{ @end $5BB138 }
+{ @end $5AB7E0 }
 
-{ @routine $5BB790 TfAbout_OnOpen }
+{ @routine $5ABE38 TfAbout_OnOpen }
 procedure TfAbout.OnOpen;
 var
   Block: TBlockParEC;
@@ -131,9 +129,9 @@ begin
   end;
   CreditsPanel.SetSize(Classes.Point(CreditsPanel.ClientSize.X, CreditsHeight));
 end;
-{ @end $5BB790 }
+{ @end $5ABE38 }
 
-{ @routine $5BB9B4 TfAbout_OnClose }
+{ @routine $5AC05C TfAbout_OnClose }
 procedure TfAbout.OnClose;
 begin
   if ScrollTimer <> 0 then
@@ -142,17 +140,17 @@ begin
     ScrollTimer := 0;
   end;
 end;
-{ @end $5BB9B4 }
+{ @end $5AC05C }
 
-{ @routine $5BB9D4 TfAbout_ClearCredits }
+{ @routine $5AC07C TfAbout_ClearCredits }
 procedure TfAbout.ClearCredits;
 begin
   CreditsHeight := 0;
   CreditsPanel.FreeOwnedChildren;
 end;
-{ @end $5BB9D4 }
+{ @end $5AC07C }
 
-{ @routine $5BB9E8 TfAbout_AddCreditLine }
+{ @routine $5AC090 TfAbout_AddCreditLine }
 procedure TfAbout.AddCreditLine(Text: WideString; Red, Green, Blue: Byte);
 var
   LabelControl: TLabelGI;
@@ -172,9 +170,9 @@ begin
   LabelControl.SetSize(Classes.Point(LabelControl.ClientSize.X, LabelControl.ClientSize.Y + 4));
   CreditsHeight := CreditsHeight + LabelControl.ClientSize.Y;
 end;
-{ @end $5BB9E8 }
+{ @end $5AC090 }
 
-{ @routine $5BBB18 TfAbout_AddCreditSeparator }
+{ @routine $5AC1C0 TfAbout_AddCreditSeparator }
 procedure TfAbout.AddCreditSeparator;
 var
   Image: TImageGI;
@@ -188,43 +186,43 @@ begin
   Image.SetImageKindY(image_y_center);
   CreditsHeight := CreditsHeight + Image.ClientSize.Y;
 end;
-{ @end $5BBB18 }
+{ @end $5AC1C0 }
 
-{ @routine $5BBC44 TfAbout_AddCreditSpacing }
+{ @routine $5AC2EC TfAbout_AddCreditSpacing }
 procedure TfAbout.AddCreditSpacing(Height: Integer);
 begin
   CreditsHeight := CreditsHeight + Height;
 end;
-{ @end $5BBC44 }
+{ @end $5AC2EC }
 
-{ @routine $5BBC4C TfAbout_ScrollCredits }
+{ @routine $5AC2F4 TfAbout_ScrollCredits }
 procedure TfAbout.ScrollCredits(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   CreditsPanel.SetPosition(Classes.Point(0, CreditsPanel.LocalPosition.Y - 1));
   if -CreditsPanel.LocalPosition.Y >= CreditsPanel.ClientSize.Y then
     CreditsPanel.SetPosition(Classes.Point(0, ViewportPanel.ClientSize.Y));
 end;
-{ @end $5BBC4C }
+{ @end $5AC2F4 }
 
-{ @routine $5BBCA0 TfAbout_CloseMouseDown }
+{ @routine $5AC348 TfAbout_CloseMouseDown }
 procedure TfAbout.CloseMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if ReturnToScores then RequestedScreenId := screen_scores
   else RequestedScreenId := screen_main_menu;
   RequestClose(1);
 end;
-{ @end $5BBCA0 }
+{ @end $5AC348 }
 
-{ @routine $5BBCE0 TfAbout_CloseKeyDown }
+{ @routine $5AC388 TfAbout_CloseKeyDown }
 procedure TfAbout.CloseKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if ReturnToScores then RequestedScreenId := screen_scores
   else RequestedScreenId := screen_main_menu;
   RequestClose(1);
 end;
-{ @end $5BBCE0 }
+{ @end $5AC388 }
 
-{ @routine $5BBD08 TfAbout_SelectMusic }
+{ @routine $5AC3B0 TfAbout_SelectMusic }
 procedure TfAbout.SelectMusic;
 begin
   if FirstMusicSelection then
@@ -234,6 +232,6 @@ begin
   end
   else MusicManager.PlayCategory('Base');
 end;
-{ @end $5BBD08 }
+{ @end $5AC3B0 }
 
 end.

@@ -12,35 +12,34 @@ type
     ImageKindY: TImageKindYGI; // @offset 0x125
     Alpha: Byte; // @offset 0x126
     HardwareMirrorHorizontal: Boolean; // @offset $127  Passed to the hardware texture draw only.
-
-    constructor Create(Owner: TObjectGI); // @addr 0x00493AF0
-    destructor Destroy; override; // @addr 0x00493B68
-    procedure Clear; override; // @addr 0x00493BA0 @note "Preserves alpha and the cache key."
-    procedure SetImagePath(const ImagePath: WideString); // @addr 0x00493BB4
-    function GetImagePath: WideString; // @addr 0x00493BE8
-    function GetContentSize: TPoint; // @addr 0x00493C04
-    function GetContentOrigin: TPoint; // @addr 0x00493C60
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x00493CCC
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x00493CEC
-    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $4944AC
-    procedure SetAlpha(Value: Byte); // @addr 0x00493D0C
-    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x00493D2C @note "Black pixels do not count as hits."
-    function GetVisualCenter: TPoint; // @addr 0x00493FBC @note "Returns the mean coordinates of nonzero rendered pixels, or (0,0) when none exist."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004942E8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00494314
-    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x00494330
-    procedure Draw(ClipRect: TRect); override; // @addr 0x004944B4
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00494828
+    procedure Clear; override; // @addr 0x00484230 @note "Preserves alpha and the cache key."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00484EB8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00484978
+    procedure Draw(ClipRect: TRect); override; // @addr 0x00484B44
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004849A4
+    constructor Create(Owner: TObjectGI); // @addr 0x00484180
+    destructor Destroy; override; // @addr 0x004841F8
+    procedure SetImagePath(const ImagePath: WideString); // @addr 0x00484244
+    function GetImagePath: WideString; // @addr 0x00484278
+    function GetContentSize: TPoint; // @addr 0x00484294
+    function GetContentOrigin: TPoint; // @addr 0x004842F0
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x0048435C
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x0048437C
+    procedure SetAlpha(Value: Byte); // @addr 0x0048439C
+    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x004843BC @note "Black pixels do not count as hits."
+    function GetVisualCenter: TPoint; // @addr 0x0048464C @note "Returns the mean coordinates of nonzero rendered pixels, or (0,0) when none exist."
+    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x004849C0
+    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $484B3C
   end;
 
-procedure LoadGiByPathIntoGraphBuf(const GiPath: WideString; Destination: TGraphBufGR); // @addr 0x00494834
+procedure LoadGiByPathIntoGraphBuf(const GiPath: WideString; Destination: TGraphBufGR); // @addr 0x00484EC4
 
 implementation
 
 uses EC_Cache, EC_Mem, GR_Main, GR_DX, GlobalsV;
 
 
-{ @routine $493AF0 TgiGI_Create }
+{ @routine $484180 TgiGI_Create }
 constructor TgiGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -50,43 +49,43 @@ begin
   ImageKindY := image_y_center;
   Alpha := 255;
 end;
-{ @end $493AF0 }
+{ @end $484180 }
 
-{ @routine $493B68 TgiGI_Destroy }
+{ @routine $4841F8 TgiGI_Destroy }
 destructor TgiGI.Destroy;
 begin
   ImageCache.Free;
   ImageCache := nil;
   inherited Destroy;
 end;
-{ @end $493B68 }
+{ @end $4841F8 }
 
-{ @routine $493BA0 TgiGI_Clear }
+{ @routine $484230 TgiGI_Clear }
 procedure TgiGI.Clear;
 begin
   ImageKindX := image_x_center;
   ImageKindY := image_y_center;
   inherited Clear;
 end;
-{ @end $493BA0 }
+{ @end $484230 }
 
-{ @routine $493BB4 TgiGI_SetImagePath }
+{ @routine $484244 TgiGI_SetImagePath }
 procedure TgiGI.SetImagePath(const ImagePath: WideString);
 begin
   if ImageCache.CacheKey = ImagePath then Exit;
   Invalidate;
   ImageCache.SetCacheKey(ImagePath);
 end;
-{ @end $493BB4 }
+{ @end $484244 }
 
-{ @routine $493BE8 TgiGI_GetImagePath }
+{ @routine $484278 TgiGI_GetImagePath }
 function TgiGI.GetImagePath: WideString;
 begin
   Result := ImageCache.CacheKey;
 end;
-{ @end $493BE8 }
+{ @end $484278 }
 
-{ @routine $493C04 TgiGI_GetContentSize }
+{ @routine $484294 TgiGI_GetContentSize }
 function TgiGI.GetContentSize: TPoint;
 var Image: TCGiEC;
 begin
@@ -97,9 +96,9 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $493C04 }
+{ @end $484294 }
 
-{ @routine $493C60 TgiGI_GetContentOrigin }
+{ @routine $4842F0 TgiGI_GetContentOrigin }
 function TgiGI.GetContentOrigin: TPoint;
 var Image: TCGiEC; Bounds: TRect;
 begin
@@ -111,36 +110,36 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $493C60 }
+{ @end $4842F0 }
 
-{ @routine $493CCC TgiGI_SetImageKindX }
+{ @routine $48435C TgiGI_SetImageKindX }
 procedure TgiGI.SetImageKindX(Value: TImageKindXGI);
 begin
   if ImageKindX = Value then Exit;
   ImageKindX := Value;
   Invalidate;
 end;
-{ @end $493CCC }
+{ @end $48435C }
 
-{ @routine $493CEC TgiGI_SetImageKindY }
+{ @routine $48437C TgiGI_SetImageKindY }
 procedure TgiGI.SetImageKindY(Value: TImageKindYGI);
 begin
   if ImageKindY = Value then Exit;
   ImageKindY := Value;
   Invalidate;
 end;
-{ @end $493CEC }
+{ @end $48437C }
 
-{ @routine $493D0C TgiGI_SetAlpha }
+{ @routine $48439C TgiGI_SetAlpha }
 procedure TgiGI.SetAlpha(Value: Byte);
 begin
   if Alpha = Value then Exit;
   Alpha := Value;
   Invalidate;
 end;
-{ @end $493D0C }
+{ @end $48439C }
 
-{ @routine $493D2C TgiGI_HitTestPixel }
+{ @routine $4843BC TgiGI_HitTestPixel }
 function TgiGI.HitTestPixel(Point: TPoint): Boolean;
 var Image: TCGiEC; Width, Height, Left, Right, X, Top, Bottom, Y: Integer; Pixel: Cardinal; Pixels: Pointer; Buffer: TGraphBufGR; Clip: TRect;
 begin
@@ -228,9 +227,9 @@ begin
   end;
   Result := Pixel <> 0;
 end;
-{ @end $493D2C }
+{ @end $4843BC }
 
-{ @routine $493FBC TgiGI_GetVisualCenter }
+{ @routine $48464C TgiGI_GetVisualCenter }
 function TgiGI.GetVisualCenter: TPoint;
 var Buffer: TGraphBufGR; Image: TCGiEC; Width, Height, Left, Right, X, Top, Bottom, Y, Count: Integer; SavedBounds, Clip: TRect;
 begin
@@ -331,25 +330,25 @@ begin
   if Count < 1 then Result := Classes.Point(0, 0)
   else Result := Classes.Point(Result.X div Count, Result.Y div Count);
 end;
-{ @end $493FBC }
+{ @end $48464C }
 
-{ @routine $4942E8 TgiGI_LoadFromConfigPath }
+{ @routine $484978 TgiGI_LoadFromConfigPath }
 procedure TgiGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadImageProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4942E8 }
+{ @end $484978 }
 
-{ @routine $494314 TgiGI_LoadFromBlock }
+{ @routine $4849A4 TgiGI_LoadFromBlock }
 procedure TgiGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadImageProperties(Block);
 end;
-{ @end $494314 }
+{ @end $4849A4 }
 
-{ @routine $494330 TgiGI_LoadImageProperties }
+{ @routine $4849C0 TgiGI_LoadImageProperties }
 procedure TgiGI.LoadImageProperties(Block: TBlockParEC);
 begin
   ImageCache.SetCacheKey(Block.GetParam('Image'));
@@ -358,16 +357,16 @@ begin
   if Block.CountParams('AlignX') > 0 then SetImageKindX(ParseImageKindXName(Block.GetParam('AlignX')));
   if Block.CountParams('AlignY') > 0 then SetImageKindY(ParseImageKindYName(Block.GetParam('AlignY')));
 end;
-{ @end $494330 }
+{ @end $4849C0 }
 
-{ @routine $4944AC TgiGI_SetHardwareMirrorHorizontal }
+{ @routine $484B3C TgiGI_SetHardwareMirrorHorizontal }
 procedure TgiGI.SetHardwareMirrorHorizontal(Value: Boolean);
 begin
   HardwareMirrorHorizontal := Value;
 end;
-{ @end $4944AC }
+{ @end $484B3C }
 
-{ @routine $4944B4 TgiGI_Draw }
+{ @routine $484B44 TgiGI_Draw }
 procedure TgiGI.Draw(ClipRect: TRect);
 var Image: TCGiEC; Width, Height, Left, Right, X, Top, Bottom, Y, TileIndex: Integer; TileOrigin: TPoint;
 begin
@@ -483,16 +482,16 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $4944B4 }
+{ @end $484B44 }
 
-{ @routine $494828 TgiGI_QueueImageLoad }
+{ @routine $484EB8 TgiGI_QueueImageLoad }
 procedure TgiGI.QueueImageLoad(PendingLoads: TList);
 begin
   ImageCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $494828 }
+{ @end $484EB8 }
 
-{ @routine $494834 LoadGiByPathIntoGraphBuf }
+{ @routine $484EC4 LoadGiByPathIntoGraphBuf }
 procedure LoadGiByPathIntoGraphBuf(const GiPath: WideString; Destination: TGraphBufGR);
 var Control: TCacheControlEC; Image: TCGiEC;
 begin
@@ -507,6 +506,6 @@ begin
   end;
   Control.Free;
 end;
-{ @end $494834 }
+{ @end $484EC4 }
 
 end.

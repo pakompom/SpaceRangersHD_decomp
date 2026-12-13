@@ -18,10 +18,9 @@ type
     Unknown1E: Word; // @offset $1E  Set to 30000; unused. Possibly a lifetime counter.
   end;
   TFragCannonPalette = array[0..1] of Word;
-  TFragCannonPalettes = array of TFragCannonPalette;
 
 var
-  FragCannonPalettes: array of TFragCannonPalette; // @addr $81B414
+  FragCannonPalettes: array of TFragCannonPalette; // @addr $81B3C4
 
 type
   TPSWeapon02FragCannon = class(TPSWeaponGI) // @size $150
@@ -32,47 +31,50 @@ type
     PrimaryColor: Word; // @offset $13C
     SecondaryColor: Word; // @offset $13E
     ProjectionBounds: TRect; // @offset $140
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4FA8D8
-    destructor Destroy; override; // @addr $4FA960
-    procedure SetPosition(Position: TPoint); override; // @addr $4FA98C
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4FA9C4
-    procedure UpdateProjectionBounds; // @addr $4FAA04
-    procedure UpdateHitTestBounds; override; // @addr $4FAD7C
-    function GetLocalBounds: TRect; override; // @addr $4FADBC
-    function AddParticle: PFragCannonParticle; // @addr $4FADEC
-    procedure ClearParticles; // @addr $4FAE2C
-    procedure Invalidate; override; // @addr $4FAF14 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4FAE60
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4FAF18
-    procedure Draw(ClipRect: TRect); override; // @addr $4FB5F0
+    procedure UpdateHitTestBounds; override; // @addr $4EB40C
+    procedure SetPosition(Position: TPoint); override; // @addr $4EB01C
+    function GetLocalBounds: TRect; override; // @addr $4EB44C
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4EB4F0
+    procedure Invalidate; override; // @addr $4EB5A4 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4EBC80
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4EB054
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4EB5A8
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4EAF68
+    destructor Destroy; override; // @addr $4EAFF0
+    procedure UpdateProjectionBounds; // @addr $4EB094
+    function AddParticle: PFragCannonParticle; // @addr $4EB47C
+    procedure ClearParticles; // @addr $4EB4BC
   end;
 
-function NextFragCannonRandom: Integer; // @addr $4FA8BC
-procedure LoadFragCannonPalettes; // @addr $4FB804
-
 var
-  FragCannonRandomIndex: Integer = 0; // @addr $80E95C
+  FragCannonRandomIndex: Integer = 0; // @addr $80E92C
+function NextFragCannonRandom: Integer; // @addr $4EAF4C
+procedure LoadFragCannonPalettes; // @addr $4EBE94
+
+{$IFDEF DECOMP_METADATA}
+type
+  TFragCannonPalettes = array of TFragCannonPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $806884
-// @unit-finalization $4FBAA4
+// @unit-finalization $4EC134
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
 var
-  FragCannonRandomValues: array[0..127] of Integer; // @addr $81B41C
+  FragCannonRandomValues: array[0..127] of Integer; // @addr $81B3CC
 
-{ @routine $4FA8BC NextFragCannonRandom }
+{ @routine $4EAF4C NextFragCannonRandom }
 function NextFragCannonRandom: Integer;
 begin
   FragCannonRandomIndex := (FragCannonRandomIndex + 1) and High(FragCannonRandomValues);
   Result := FragCannonRandomValues[FragCannonRandomIndex];
 end;
-{ @end $4FA8BC }
+{ @end $4EAF4C }
 
-{ @routine $4FA8D8 TPSWeapon02FragCannon_Create }
+{ @routine $4EAF68 TPSWeapon02FragCannon_Create }
 constructor TPSWeapon02FragCannon.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -83,17 +85,17 @@ begin
   PrimaryColor := FragCannonPalettes[APaletteIndex][0];
   SecondaryColor := FragCannonPalettes[APaletteIndex][1];
 end;
-{ @end $4FA8D8 }
+{ @end $4EAF68 }
 
-{ @routine $4FA960 TPSWeapon02FragCannon_Destroy }
+{ @routine $4EAFF0 TPSWeapon02FragCannon_Destroy }
 destructor TPSWeapon02FragCannon.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4FA960 }
+{ @end $4EAFF0 }
 
-{ @routine $4FA98C TPSWeapon02FragCannon_SetPosition }
+{ @routine $4EB01C TPSWeapon02FragCannon_SetPosition }
 procedure TPSWeapon02FragCannon.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
@@ -102,9 +104,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4FA98C }
+{ @end $4EB01C }
 
-{ @routine $4FA9C4 TPSWeapon02FragCannon_SetTargetPoint }
+{ @routine $4EB054 TPSWeapon02FragCannon_SetTargetPoint }
 procedure TPSWeapon02FragCannon.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
@@ -113,9 +115,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4FA9C4 }
+{ @end $4EB054 }
 
-{ @routine $4FAA04 TPSWeapon02FragCannon_UpdateProjectionBounds }
+{ @routine $4EB094 TPSWeapon02FragCannon_UpdateProjectionBounds }
 procedure TPSWeapon02FragCannon.UpdateProjectionBounds;
 var
   Angle, Sine, Cosine, Distance, A, B, C, D: Single;
@@ -141,9 +143,9 @@ begin
   ProjectionBounds.Top := Floor(Math.Min(Math.Min(Math.Min(A, B), C), D));
   ProjectionBounds.Bottom := Ceil(Math.Max(Math.Max(Math.Max(A, B), C), D));
 end;
-{ @end $4FAA04 }
+{ @end $4EB094 }
 
-{ @routine $4FAD7C TPSWeapon02FragCannon_UpdateHitTestBounds }
+{ @routine $4EB40C TPSWeapon02FragCannon_UpdateHitTestBounds }
 procedure TPSWeapon02FragCannon.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := ProjectionBounds.Left + AbsolutePosition.X - 32;
@@ -151,9 +153,9 @@ begin
   HitTestBounds.Right := ProjectionBounds.Right + AbsolutePosition.X + 32;
   HitTestBounds.Bottom := ProjectionBounds.Bottom + AbsolutePosition.Y + 32;
 end;
-{ @end $4FAD7C }
+{ @end $4EB40C }
 
-{ @routine $4FADBC TPSWeapon02FragCannon_GetLocalBounds }
+{ @routine $4EB44C TPSWeapon02FragCannon_GetLocalBounds }
 function TPSWeapon02FragCannon.GetLocalBounds: TRect;
 begin
   Result.Left := ProjectionBounds.Left + LocalPosition.X;
@@ -161,9 +163,9 @@ begin
   Result.Right := ProjectionBounds.Right + LocalPosition.X;
   Result.Bottom := ProjectionBounds.Bottom + LocalPosition.Y;
 end;
-{ @end $4FADBC }
+{ @end $4EB44C }
 
-{ @routine $4FADEC TPSWeapon02FragCannon_AddParticle }
+{ @routine $4EB47C TPSWeapon02FragCannon_AddParticle }
 function TPSWeapon02FragCannon.AddParticle: PFragCannonParticle;
 var
   Particle: PFragCannonParticle;
@@ -176,9 +178,9 @@ begin
   if FirstParticle = nil then FirstParticle := Particle;
   Result := Particle;
 end;
-{ @end $4FADEC }
+{ @end $4EB47C }
 
-{ @routine $4FAE2C TPSWeapon02FragCannon_ClearParticles }
+{ @routine $4EB4BC TPSWeapon02FragCannon_ClearParticles }
 procedure TPSWeapon02FragCannon.ClearParticles;
 var
   Particle, Current: PFragCannonParticle;
@@ -193,9 +195,9 @@ begin
   FirstParticle := nil;
   LastParticle := nil;
 end;
-{ @end $4FAE2C }
+{ @end $4EB4BC }
 
-{ @routine $4FAE60 TPSWeapon02FragCannon_InvalidateRect }
+{ @routine $4EB4F0 TPSWeapon02FragCannon_InvalidateRect }
 procedure TPSWeapon02FragCannon.InvalidateRect(Rect: TRect);
 var
   Target: TPoint;
@@ -210,15 +212,15 @@ begin
   if IntersectRects(Intersection, Rect, GameScreenRect) then
     MessageLoop.QueueUpdateRect(Intersection);
 end;
-{ @end $4FAE60 }
+{ @end $4EB4F0 }
 
-{ @routine $4FAF14 TPSWeapon02FragCannon_Invalidate }
+{ @routine $4EB5A4 TPSWeapon02FragCannon_Invalidate }
 procedure TPSWeapon02FragCannon.Invalidate;
 begin
 end;
-{ @end $4FAF14 }
+{ @end $4EB5A4 }
 
-{ @routine $4FAF18 TPSWeapon02FragCannon_Advance }
+{ @routine $4EB5A8 TPSWeapon02FragCannon_Advance }
 procedure TPSWeapon02FragCannon.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Y: Single;
@@ -374,9 +376,9 @@ begin
   end;
   Dec(RemainingTicks);
 end;
-{ @end $4FAF18 }
+{ @end $4EB5A8 }
 
-{ @routine $4FB5F0 TPSWeapon02FragCannon_Draw }
+{ @routine $4EBC80 TPSWeapon02FragCannon_Draw }
 procedure TPSWeapon02FragCannon.Draw(ClipRect: TRect);
 var
   Angle, Sine, Cosine, PX, PY: Single;
@@ -426,9 +428,9 @@ begin
     end;
   end;
 end;
-{ @end $4FB5F0 }
+{ @end $4EBC80 }
 
-{ @routine $4FB804 LoadFragCannonPalettes }
+{ @routine $4EBE94 LoadFragCannonPalettes }
 procedure LoadFragCannonPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -458,6 +460,6 @@ begin
       end;
   end;
 end;
-{ @end $4FB804 }
+{ @end $4EBE94 }
 
 end.

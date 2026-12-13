@@ -2,89 +2,83 @@ unit aTransport;
 
 interface
 
-uses EC_BlockPar, EC_Buf, aGalaxy, aGalaxyStruct, aNormalShip, aPlanet, aShip, aItem;
+uses aConst, EC_BlockPar, EC_Buf, aGalaxy, aGalaxyStruct, aNormalShip, aPlanet, aShip, aItem;
 
 type
   TTransport = class(TNormalShip) // @size 0x514
   public
     TransportType: TTransportType; // @offset 0x510  Script.ShipSubType.
-
-    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $5AFD68 @slot $50
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $5B0458 @slot $54
-    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $5B0D54 @slot $58
-
-    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $5AD51C @slot $74
-    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $5AD550 @slot $78
-    procedure ReactToAttack(Attacker: TShip); override; // @addr $5AD674 @slot $7C
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $5AD400 @slot $80
-    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $5ADC44 @slot $88
-    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $5ADD20 @slot $8C
-    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $5ADD38 @slot $90
-    procedure ProcessCombatDialogue; override; // @addr $5AE608 @slot $A0
-    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $5AE678 @slot $A4
-    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5AFCE0 @slot $B8
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5AFD24 @slot $BC
-
-    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $5AE90C @slot $A8
-    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $5AF014 @slot $AC
-    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $5AF3F4 @slot $B0
-    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $5AF7D0 @slot $B4
-
-    destructor Destroy; override; // @addr 0x005AB668
-    procedure InitGenerated(Planet: TPlanet; InitialMoney: Integer; SubType: TTransportType; RandomizeSubType: Boolean); // @addr 0x005ABA90 @note "Registers Self with the planet's star; requires a fresh instance."
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x005ABFE4 @slot 0x00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x005AC004 @slot 0x04
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x005AC024 @slot 0x08
-
-    function GetTypeNameKey: WideString; override; // @addr $5AD144 @slot $2C
-    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $5AD164 @slot $30
-    function GetHomeStar: TStar; override; // @addr $5ACF88 @slot $34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5AD180 @slot $3C
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x005AD17C @slot 0x38 @note "Always career_trader."
-    function GetName: WideString; override; // @addr 0x005ACF90 @slot 0x24
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x005ACFA4 @slot 0x28
-
-    procedure NextDay; override; // @addr 0x005AC02C @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x005AC298 @slot 0x1C
-    function SelectRepairOrTradePlanet: TPlanet; // @addr 0x005AC84C @note "May issue a movement order when repairs are needed; result is borrowed and may be nil."
-    function SelectTradePlanet: TPlanet; // @addr 0x005AC870 @note "Requires a non-nil PlanetQueue; an empty queue returns nil. Result is borrowed."
-    procedure BuildReachablePlanetQueue; override; // @addr 0x005AC8F4 @slot 0x64
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x005ACADC @slot 0x68 @note "AI ownership check only; does not test travel range."
-    procedure ProcessTrading; // @addr 0x005ACAE4 @note "Requires CurrentPlanet. Can sell below cost; purchases can exhaust money and cargo space."
-    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x005ACEE8 @slot 0x60 @note "Restores equipment condition without charging Money."
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x005AD184 @slot 0x40
-    procedure RefuelAtLocation; override; // @addr 0x005AD208 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
-    procedure ProcessUnseenProgression; // @addr 0x005AD230
-    function RecomputeFearState: Boolean; override; // @addr 0x005AD6F0 @slot 0x84 @note "Updates InFear and may replace EnemyShip."
-    procedure TryOfferRansomToPursuer; // @addr 0x005AD96C
-    procedure AssignWeaponTargetsInStar; override; // @addr 0x005ADDC8 @slot 0x20
-    procedure SelectEnemyShipInStar; override; // @addr 0x005AE4B8 @slot 0x6C
-    procedure EngageEnemyShip; override; // @addr 0x005AE57C @slot 0x70
-    procedure RefreshCurrentStanding; override; // @addr 0x005B124C @slot 0xC4
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x0059C68C @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x0059C6AC @slot 0x04
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x0059C6CC @slot 0x08
+    procedure NextDay; override; // @addr 0x0059C6D4 @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x0059C940 @slot 0x1C
+    procedure AssignWeaponTargetsInStar; override; // @addr 0x0059E470 @slot 0x20
+    function GetName: WideString; override; // @addr 0x0059D638 @slot 0x24
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x0059D64C @slot 0x28
+    function GetTypeNameKey: WideString; override; // @addr $59D7EC @slot $2C
+    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $59D80C @slot $30
+    function GetHomeStar: TStar; override; // @addr $59D630 @slot $34
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x0059D824 @slot 0x38 @note "Always career_trader."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $59D828 @slot $3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x0059D82C @slot 0x40
+    procedure RefuelAtLocation; override; // @addr 0x0059D8B0 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
+    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $5A0410 @slot $50
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $5A0B00 @slot $54
+    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $5A13FC @slot $58
+    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x0059D590 @slot 0x60 @note "Restores equipment condition without charging Money."
+    procedure BuildReachablePlanetQueue; override; // @addr 0x0059CF9C @slot 0x64
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x0059D184 @slot 0x68 @note "AI ownership check only; does not test travel range."
+    procedure SelectEnemyShipInStar; override; // @addr 0x0059EB60 @slot 0x6C
+    procedure EngageEnemyShip; override; // @addr 0x0059EC24 @slot 0x70
+    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $59DBC4 @slot $74
+    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $59DBF8 @slot $78
+    procedure ReactToAttack(Attacker: TShip); override; // @addr $59DD1C @slot $7C
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $59DAA8 @slot $80
+    function RecomputeFearState: Boolean; override; // @addr 0x0059DD98 @slot 0x84 @note "Updates InFear and may replace EnemyShip."
+    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $59E2EC @slot $88
+    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $59E3C8 @slot $8C
+    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $59E3E0 @slot $90
+    procedure ProcessCombatDialogue; override; // @addr $59ECB0 @slot $A0
+    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $59ED20 @slot $A4
+    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $59EFB4 @slot $A8
+    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $59F6BC @slot $AC
+    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $59FA9C @slot $B0
+    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $59FE78 @slot $B4
+    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5A0388 @slot $B8
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5A03CC @slot $BC
+    procedure RefreshCurrentStanding; override; // @addr 0x005A18F4 @slot 0xC4
+    destructor Destroy; override; // @addr 0x0059BD10
+    procedure InitGenerated(Planet: TPlanet; InitialMoney: Integer; SubType: TTransportType; RandomizeSubType: Boolean); // @addr 0x0059C138 @note "Registers Self with the planet's star; requires a fresh instance."
+    function SelectRepairOrTradePlanet: TPlanet; // @addr 0x0059CEF4 @note "May issue a movement order when repairs are needed; result is borrowed and may be nil."
+    function SelectTradePlanet: TPlanet; // @addr 0x0059CF18 @note "Requires a non-nil PlanetQueue; an empty queue returns nil. Result is borrowed."
+    procedure ProcessTrading; // @addr 0x0059D18C @note "Requires CurrentPlanet. Can sell below cost; purchases can exhaust money and cargo space."
+    procedure ProcessUnseenProgression; // @addr 0x0059D8D8
+    procedure TryOfferRansomToPursuer; // @addr 0x0059E014
   end;
 
 var
-  TransportSkillBonusWeights: array[bonus_accuracy..bonus_leadership] of Integer = (80, 80, 100, 100, 60, 5); // @addr $80EADC
-  TransportSlotBonusWeights: array[bonus_radar_slots..bonus_afterburner_slots] of Integer = (200, 0, 150, 0, 150, 50, 0, 0); // @addr $80EAF4 Artefact and afterburner weights are zero.
+  TransportSkillBonusWeights: array[bonus_accuracy..bonus_leadership] of Integer = (80, 80, 100, 100, 60, 5); // @addr $80EAAC
+  TransportSlotBonusWeights: array[bonus_radar_slots..bonus_afterburner_slots] of Integer = (200, 0, 150, 0, 150, 50, 0, 0); // @addr $80EAC4 Artefact and afterburner weights are zero.
 
 implementation
 
-uses aGalaxyEvent, aMissile, aAsteroid, aScript, Classes, Math, Windows, SysUtils, aRanger, aTranclucator, GR_Main, Globals, GlobalsV, EC_Str, aItem, aGalaxy, aShip, aConst, aMyFunction;
+uses EC_Struct, aPlayer, aGalaxyEvent, aMissile, aAsteroid, aScript, Classes, Math, Windows, SysUtils, aRanger, aTranclucator, GR_Main, Globals, GlobalsV, EC_Str, aMyFunction;
 
-{ @routine $5AB668 TTransport_Destroy }
+{ @routine $59BD10 TTransport_Destroy }
 destructor TTransport.Destroy;
 begin
   Dec(HomePlanet.HomeTransportCount);
   Dec(Galaxy.TransportCount);
   inherited Destroy;
 end;
-{ @end $5AB668 }
+{ @end $59BD10 }
 
-{ @routine $5ABA90 TTransport_InitGenerated }
+{ @routine $59C138 TTransport_InitGenerated }
 procedure TTransport.InitGenerated(Planet: TPlanet; InitialMoney: Integer; SubType: TTransportType; RandomizeSubType: Boolean);
 var I: Integer; Ranger: TRanger; Good: Byte;
-  // @nested $5AB6A0 SelectUniqueName
-  procedure SelectUniqueName(Config: TBlockParEC); // @addr $5AB6A0 @note "Nested name-selection helper; caller-popped static link and parent Self at -4."
+  // @nested $59BD48 SelectUniqueName
+  procedure SelectUniqueName(Config: TBlockParEC); // @addr $59BD48 @note "Nested name-selection helper; caller-popped static link and parent Self at -4."
   var Index, Attempt, I, J, LastIndex, FirstIndex: Integer; Ship: TShip; Star: TStar; Duplicate: Boolean; Block: TBlockParEC;
   begin
     if Config = nil then Exit;
@@ -167,32 +161,32 @@ begin
     RangerRelations.Add(Pointer(OwnerRelations[OwnerId, Ranger.OwnerId]));
   end;
 end;
-{ @end $5ABA90 }
+{ @end $59C138 }
 
-{ @routine $5ABFE4 TTransport_SaveToBuffer }
+{ @routine $59C68C TTransport_SaveToBuffer }
 procedure TTransport.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   Buffer.AddAnsiChar(AnsiChar(TransportType));
 end;
-{ @end $5ABFE4 }
+{ @end $59C68C }
 
-{ @routine $5AC004 TTransport_LoadFromBuffer }
+{ @routine $59C6AC TTransport_LoadFromBuffer }
 procedure TTransport.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   TransportType := TTransportType(Buffer.GetByte);
 end;
-{ @end $5AC004 }
+{ @end $59C6AC }
 
-{ @routine $5AC024 TTransport_ResolveLoadedReferences }
+{ @routine $59C6CC TTransport_ResolveLoadedReferences }
 procedure TTransport.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
   inherited ResolveLoadedReferences(Galaxy);
 end;
-{ @end $5AC024 }
+{ @end $59C6CC }
 
-{ @routine $5AC02C TTransport_NextDay }
+{ @routine $59C6D4 TTransport_NextDay }
 procedure TTransport.NextDay;
 begin
   inherited NextDay;
@@ -215,9 +209,9 @@ begin
     end;
   end;
 end;
-{ @end $5AC02C }
+{ @end $59C6D4 }
 
-{ @routine $5AC298 TTransport_NextDayLogic }
+{ @routine $59C940 TTransport_NextDayLogic }
 procedure TTransport.NextDayLogic;
 var Destination: TPointF; Planet: TPlanet; Stage: Integer;
 begin
@@ -285,16 +279,16 @@ begin
     end;
   end;
 end;
-{ @end $5AC298 }
+{ @end $59C940 }
 
-{ @routine $5AC84C TTransport_SelectRepairOrTradePlanet }
+{ @routine $59CEF4 TTransport_SelectRepairOrTradePlanet }
 function TTransport.SelectRepairOrTradePlanet: TPlanet;
 begin
   if HasHullDamageOrBrokenEquippedItems then Result := NavigateToQueuedPlanet(False) else Result := SelectTradePlanet;
 end;
-{ @end $5AC84C }
+{ @end $59CEF4 }
 
-{ @routine $5AC870 TTransport_SelectTradePlanet }
+{ @routine $59CF18 TTransport_SelectTradePlanet }
 function TTransport.SelectTradePlanet: TPlanet;
 var Attempts: Integer;
 begin
@@ -306,9 +300,9 @@ begin
     until (Attempts = 0) or Result.IsCoalitionOwned;
   end else Result := nil;
 end;
-{ @end $5AC870 }
+{ @end $59CF18 }
 
-{ @routine $5AC8F4 TTransport_BuildReachablePlanetQueue }
+{ @routine $59CF9C TTransport_BuildReachablePlanetQueue }
 procedure TTransport.BuildReachablePlanetQueue;
 var I, J: Integer; Planet: TPlanet; Star: TStar; SmallestShipCount: Integer;
 begin
@@ -324,11 +318,11 @@ begin
       if (Star.Ships.Count > 15) and (Star.Ships.Count > SmallestShipCount) and (PlanetQueue.Count > 0) then Continue;
       if Star.ControlFaction = faction_dominators then Continue;
       if Star.Constellation.Id = 20 then Continue;
-      if Star.Status.CustomFaction <> '' then Continue;
+      if Star.Status.HostileFaction <> '' then Continue;
       for J := 0 to Star.Planets.Count - 1 do begin
           Planet := Star.Planets[J];
           if (Planet.OwnerId in [owner_maloc..owner_gaal, owner_pirate]) and (Planet <> LastDockedPlanet) and
-            ((LastDockedPlanet.CurrentStar = CurrentStar) or (CurrentStar = Star) or (CurrentStar.ControlFaction = faction_dominators) or (CurrentStar.Status.CustomFaction <> '')) then begin
+            ((LastDockedPlanet.CurrentStar = CurrentStar) or (CurrentStar = Star) or (CurrentStar.ControlFaction = faction_dominators) or (CurrentStar.Status.HostileFaction <> '')) then begin
             PlanetQueue.Add(Planet);
             SmallestShipCount := Min(SmallestShipCount, Star.Ships.Count);
           end;
@@ -336,16 +330,16 @@ begin
     end;
   end;
 end;
-{ @end $5AC8F4 }
+{ @end $59CF9C }
 
-{ @routine $5ACADC TTransport_CanQueueReachablePlanet }
+{ @routine $59D184 TTransport_CanQueueReachablePlanet }
 function TTransport.CanQueueReachablePlanet(Planet: TPlanet): Boolean;
 begin
   Result := Planet.OwnerId <> owner_dominator;
 end;
-{ @end $5ACADC }
+{ @end $59D184 }
 
-{ @routine $5ACAE4 TTransport_ProcessTrading }
+{ @routine $59D18C TTransport_ProcessTrading }
 procedure TTransport.ProcessTrading;
 var Good: Byte; Quantity: Integer;
 begin
@@ -388,9 +382,9 @@ begin
     end;
   end;
 end;
-{ @end $5ACAE4 }
+{ @end $59D18C }
 
-{ @routine $5ACEE8 TTransport_RepairBrokenEquipmentAtLocation }
+{ @routine $59D590 TTransport_RepairBrokenEquipmentAtLocation }
 procedure TTransport.RepairBrokenEquipmentAtLocation;
 var I: Integer; Equipment: TEquipment; Artefact: TArtefact;
 begin
@@ -405,23 +399,23 @@ begin
         if Artefact.EquippedFlag <> 0 then Artefact.Repair;
     end;
 end;
-{ @end $5ACEE8 }
+{ @end $59D590 }
 
-{ @routine $5ACF88 TTransport_GetHomeStar }
+{ @routine $59D630 TTransport_GetHomeStar }
 function TTransport.GetHomeStar: TStar;
 begin
   Result := HomePlanet.CurrentStar;
 end;
-{ @end $5ACF88 }
+{ @end $59D630 }
 
-{ @routine $5ACF90 TTransport_GetName }
+{ @routine $59D638 TTransport_GetName }
 function TTransport.GetName: WideString;
 begin
   Result := Name;
 end;
-{ @end $5ACF90 }
+{ @end $59D638 }
 
-{ @routine $5ACFA4 TTransport_GetFullName }
+{ @routine $59D64C TTransport_GetFullName }
 function TTransport.GetFullName(const Separator: WideString): WideString;
 var
   Path, Text: WideString;
@@ -436,16 +430,16 @@ begin
     if Text <> '' then Result := Text + Separator + Name else Result := Name;
   end;
 end;
-{ @end $5ACFA4 }
+{ @end $59D64C }
 
-{ @routine $5AD144 TTransport_GetTypeNameKey }
+{ @routine $59D7EC TTransport_GetTypeNameKey }
 function TTransport.GetTypeNameKey: WideString;
 begin
   Result := TransportTypeNames[TransportType];
 end;
-{ @end $5AD144 }
+{ @end $59D7EC }
 
-{ @routine $5AD164 TTransport_GetGreetingShipCategory }
+{ @routine $59D80C TTransport_GetGreetingShipCategory }
 function TTransport.GetGreetingShipCategory: TGreetingShipCategory;
 begin
   case TransportType of
@@ -454,23 +448,23 @@ begin
   else Result := greeting_ship_diplomat;
   end;
 end;
-{ @end $5AD164 }
+{ @end $59D80C }
 
-{ @routine $5AD17C TTransport_GetDominantCareer }
+{ @routine $59D824 TTransport_GetDominantCareer }
 function TTransport.GetDominantCareer: TRangerCareer;
 begin
   Result := career_trader;
 end;
-{ @end $5AD17C }
+{ @end $59D824 }
 
-{ @routine $5AD180 TTransport_GetStrengthScaledPirateStatus }
+{ @routine $59D828 TTransport_GetStrengthScaledPirateStatus }
 function TTransport.GetStrengthScaledPirateStatus: TPercent;
 begin
   Result := 0;
 end;
-{ @end $5AD180 }
+{ @end $59D828 }
 
-{ @routine $5AD184 TTransport_GetDesiredCargoFreeSpace }
+{ @routine $59D82C TTransport_GetDesiredCargoFreeSpace }
 function TTransport.GetDesiredCargoFreeSpace: Integer;
 begin
   Result := 0;
@@ -480,16 +474,16 @@ begin
     transport_diplomat: Result := Integer(Trunc(GetHull.Weight * 0.1)) + 10;
   end;
 end;
-{ @end $5AD184 }
+{ @end $59D82C }
 
-{ @routine $5AD208 TTransport_RefuelAtLocation }
+{ @routine $59D8B0 TTransport_RefuelAtLocation }
 procedure TTransport.RefuelAtLocation;
 begin
   if GetFuelTanks <> nil then GetFuelTanks.Fuel := GetFuelTanks.Capacity;
 end;
-{ @end $5AD208 }
+{ @end $59D8B0 }
 
-{ @routine $5AD230 TTransport_ProcessUnseenProgression }
+{ @routine $59D8D8 TTransport_ProcessUnseenProgression }
 procedure TTransport.ProcessUnseenProgression;
 var Award: Byte;
 begin
@@ -510,9 +504,9 @@ begin
     end;
   end;
 end;
-{ @end $5AD230 }
+{ @end $59D8D8 }
 
-{ @routine $5AD400 TTransport_RelationToNonRanger }
+{ @routine $59DAA8 TTransport_RelationToNonRanger }
 function TTransport.RelationToNonRanger(Ship: TShip): Byte;
 var Value: Integer;
 begin
@@ -529,14 +523,14 @@ begin
   else if Ship.TypeId = station_pirate_base then Result := 50
   else if Ship.TypeId in [ship_dominator, ship_tranclucator] then Result := 50 else Result := 100;
 end;
-{ @end $5AD400 }
+{ @end $59DAA8 }
 
-{ @routine $5AD51C TTransport_RelationToRanger }
+{ @routine $59DBC4 TTransport_RelationToRanger }
 function TTransport.RelationToRanger(Ranger: Pointer): Byte;
 begin Result := Byte(RangerRelations[Galaxy.Rangers.IndexOf(TObject(Ranger) as TRanger)]); end;
-{ @end $5AD51C }
+{ @end $59DBC4 }
 
-{ @routine $5AD550 TTransport_ChangeRelationToRanger }
+{ @routine $59DBF8 TTransport_ChangeRelationToRanger }
 procedure TTransport.ChangeRelationToRanger(Ranger: Pointer; Amount: Integer);
 var Relation: Byte; Value, Index: Integer;
 begin
@@ -553,9 +547,9 @@ begin
     if (Byte(RangerRelations[Index]) <> Relation) and not GR_Main.CCInterface.GetTamperDetected then GR_Main.CCInterface.SetTamperDetected(True);
   end;
 end;
-{ @end $5AD550 }
+{ @end $59DBF8 }
 
-{ @routine $5AD674 TTransport_ReactToAttack }
+{ @routine $59DD1C TTransport_ReactToAttack }
 procedure TTransport.ReactToAttack(Attacker: TShip);
 begin
   EnemyShip := Attacker;
@@ -565,9 +559,9 @@ begin
     if ((Attacker is TTranclucator) and (TTranclucator(Attacker).OwnerShip <> nil)) and (TTranclucator(Attacker).OwnerShip.TypeId = ship_ranger) then ChangeRelationToRanger(TTranclucator(Attacker).OwnerShip, -10);
   end;
 end;
-{ @end $5AD674 }
+{ @end $59DD1C }
 
-{ @routine $5AD6F0 TTransport_RecomputeFearState }
+{ @routine $59DD98 TTransport_RecomputeFearState }
 function TTransport.RecomputeFearState: Boolean;
 var Ship: TShip; I, EnemyCount: Integer; Tolerance, Threat: Double;
 begin
@@ -601,9 +595,9 @@ begin
   end;
   InFear := Result;
 end;
-{ @end $5AD6F0 }
+{ @end $59DD98 }
 
-{ @routine $5AD96C TTransport_TryOfferRansomToPursuer }
+{ @routine $59E014 TTransport_TryOfferRansomToPursuer }
 procedure TTransport.TryOfferRansomToPursuer;
 var Response: WideString; Amount: Integer; LowOffer, HighOffer: Single; Accepted: Boolean; Ship: TShip;
 begin
@@ -621,9 +615,9 @@ begin
     if Accepted and RecomputeFearState then TryOfferRansomToPursuer;
   end;
 end;
-{ @end $5AD96C }
+{ @end $59E014 }
 
-{ @routine $5ADC44 TTransport_AcceptsRansomDemandFrom }
+{ @routine $59E2EC TTransport_AcceptsRansomDemandFrom }
 function TTransport.AcceptsRansomDemandFrom(Ship: TShip): Boolean;
 var LicenseFactor, AbductionFactor: Single;
 begin
@@ -632,22 +626,22 @@ begin
   Result := (GetHull.Weight * (0.5 * LicenseFactor * OwnerInfo[OwnerId].FearThresholdScale + 0.2) > GetHull.HullPoints) and
     (LicenseFactor * OwnerInfo[OwnerId].FearThresholdScale > ChanceToWin(Ship) * AbductionFactor);
 end;
-{ @end $5ADC44 }
+{ @end $59E2EC }
 
-{ @routine $5ADD20 TTransport_TrustsAttackRequester }
+{ @routine $59E3C8 TTransport_TrustsAttackRequester }
 function TTransport.TrustsAttackRequester(Ship: TShip): Boolean;
 begin Result := RelationToShip(Ship) >= RelationNormalMin; end;
-{ @end $5ADD20 }
+{ @end $59E3C8 }
 
-{ @routine $5ADD38 TTransport_AcceptsAppealFrom }
+{ @routine $59E3E0 TTransport_AcceptsAppealFrom }
 function TTransport.AcceptsAppealFrom(Ship: TShip): Boolean;
 begin
   Result := RelationToShip(Ship) +
     RemapClamped(Ship.Strength, 0.9 * Strength, Strength * 3, 0, 100) > 110;
 end;
-{ @end $5ADD38 }
+{ @end $59E3E0 }
 
-{ @routine $5ADDC8 TTransport_AssignWeaponTargetsInStar }
+{ @routine $59E470 TTransport_AssignWeaponTargetsInStar }
 procedure TTransport.AssignWeaponTargetsInStar;
 const
   MissileShotTypes = [shot_torpedo..shot_rocket];
@@ -739,14 +733,14 @@ begin
           if Assigned = WeaponCount then Exit;
         end;
 end;
-{ @end $5ADDC8 }
+{ @end $59E470 }
 
-{ @routine $5AE4B8 TTransport_SelectEnemyShipInStar }
+{ @routine $59EB60 TTransport_SelectEnemyShipInStar }
 procedure TTransport.SelectEnemyShipInStar;
 var I: Integer; Ship: TShip;
 begin
   if ((EnemyShip = nil) or (EnemyShip.CurrentStar <> CurrentStar) or (EnemyShip.CurrentStanding in [standing_dominator, standing_custom])) then
-    if (UsableWeaponCount <> 0) and ((CurrentStar.ControlFaction <> faction_coalition) or (CurrentStar.Status.CustomFaction <> '')) then
+    if (UsableWeaponCount <> 0) and ((CurrentStar.ControlFaction <> faction_coalition) or (CurrentStar.Status.HostileFaction <> '')) then
       for I := 0 to CurrentStar.Ships.Count - 1 do begin
         Ship := CurrentStar.Ships[I];
         if (Ship.CurrentStanding in [standing_dominator, standing_custom]) and Ship.InNormalSpace then begin
@@ -755,9 +749,9 @@ begin
         end;
       end;
 end;
-{ @end $5AE4B8 }
+{ @end $59EB60 }
 
-{ @routine $5AE57C TTransport_EngageEnemyShip }
+{ @routine $59EC24 TTransport_EngageEnemyShip }
 procedure TTransport.EngageEnemyShip;
 begin
   if Order = order_follow_ship then OrderNone(False);
@@ -766,17 +760,17 @@ begin
     if ChanceToWin(EnemyShip) < 0.9 then RequestAlliesAttackShip(EnemyShip);
   end;
 end;
-{ @end $5AE57C }
+{ @end $59EC24 }
 
-{ @routine $5AE608 TTransport_ProcessCombatDialogue }
+{ @routine $59ECB0 TTransport_ProcessCombatDialogue }
 procedure TTransport.ProcessCombatDialogue;
 begin
   if (EnemyShip <> nil) and (OrderTarget = EnemyShip) and (Integer(Seed + Cardinal(Galaxy.CurrentTurn)) mod 7 = 0) and
     (ChanceToWin(EnemyShip) < 1.3) and (GetHullIntegrityPercent > 30) then RequestAlliesAttackShip(EnemyShip);
 end;
-{ @end $5AE608 }
+{ @end $59ECB0 }
 
-{ @routine $5AE678 TTransport_ReactToExtortionDemand }
+{ @routine $59ED20 TTransport_ReactToExtortionDemand }
 procedure TTransport.ReactToExtortionDemand(Ranger: Pointer);
 begin
   if (GetPlayer = Ranger) or (NextRandomUnitFloat(RandomState) < 0.05) then begin
@@ -785,13 +779,13 @@ begin
     (TObject(Ranger) as TRanger).AddPirateCareerActivity(2);
   end;
 end;
-{ @end $5AE678 }
+{ @end $59ED20 }
 
-{ @routine $5AE90C TTransport_BuildMoneyExtortionResponse }
+{ @routine $59EFB4 TTransport_BuildMoneyExtortionResponse }
 function TTransport.BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean;
 var NextDemandTurn: Integer; LicenseFactor: Single;
-  // @nested $5AE6E4 PayDemand
-  procedure PayDemand; // @addr $5AE6E4 @note "Nested response helper with caller-popped static link."
+  // @nested $59ED8C PayDemand
+  procedure PayDemand; // @addr $59ED8C @note "Nested response helper with caller-popped static link."
   var Event: TGalaxyEvent;
   begin
     AbductedByPirateClan := False;
@@ -836,13 +830,13 @@ begin
     Result := True;
   end;
 end;
-{ @end $5AE90C }
+{ @end $59EFB4 }
 
-{ @routine $5AF014 TTransport_BuildCargoExtortionResponse }
+{ @routine $59F6BC TTransport_BuildCargoExtortionResponse }
 function TTransport.BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean;
 var Forced: Boolean; NextDemandTurn: Integer;
-  // @nested $5AED5C DropDemand
-  procedure DropDemand; // @addr $5AED5C @note "Nested response helper with caller-popped static link."
+  // @nested $59F404 DropDemand
+  procedure DropDemand; // @addr $59F404 @note "Nested response helper with caller-popped static link."
   var Good: Byte; Pass, Count, TotalValue, LowValue, HighValue: Integer; Enough: Boolean; Divisor: Single; Event: TGalaxyEvent;
   begin
     AbductedByPirateClan := False;
@@ -896,13 +890,13 @@ begin
     Result := True;
   end;
 end;
-{ @end $5AF014 }
+{ @end $59F6BC }
 
-{ @routine $5AF3F4 TTransport_BuildTrucePaymentResponse }
+{ @routine $59FA9C TTransport_BuildTrucePaymentResponse }
 function TTransport.BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean;
 var NextDemandTurn: Integer;
-  // @nested $5AF3A4 AcceptPayment
-  procedure AcceptPayment; // @addr $5AF3A4 @note "Nested response helper with caller-popped static link."
+  // @nested $59FA4C AcceptPayment
+  procedure AcceptPayment; // @addr $59FA4C @note "Nested response helper with caller-popped static link."
   begin
     OtherShip.SetMoney(OtherShip.Money - OfferedAmount);
     SetMoney(Money + OfferedAmount);
@@ -922,12 +916,12 @@ begin
     Result := True;
   end else Response := LookupVisibleTalkText('Talk.Truce.' + GetTypeNameKey + 'No', OtherShip);
 end;
-{ @end $5AF3F4 }
+{ @end $59FA9C }
 
-{ @routine $5AF7D0 TTransport_BuildAttackRequestResponse }
+{ @routine $59FE78 TTransport_BuildAttackRequestResponse }
 function TTransport.BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean;
-  // @nested $5AF6F8 AcceptRequest
-  procedure AcceptRequest; // @addr $5AF6F8 @note "Nested response helper with caller-popped static link."
+  // @nested $59FDA0 AcceptRequest
+  procedure AcceptRequest; // @addr $59FDA0 @note "Nested response helper with caller-popped static link."
   begin
     Response := LookupVisibleTalkText('Talk.Attack.' + GetTypeNameKey + 'Ok', Requester);
     SetJointAttackTarget(Requester, Target);
@@ -952,19 +946,19 @@ begin
   else if HasLockedOrFollowOrder then Response := LookupVisibleTalkText('Talk.Attack.' + GetTypeNameKey + 'HaveBusiness', Requester)
   else AcceptRequest;
 end;
-{ @end $5AF7D0 }
+{ @end $59FE78 }
 
-{ @routine $5AFCE0 TTransport_AcceptPartnershipOffer }
+{ @routine $5A0388 TTransport_AcceptPartnershipOffer }
 function TTransport.AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin Result := False; Response := 'Not supporting'; end;
-{ @end $5AFCE0 }
+{ @end $5A0388 }
 
-{ @routine $5AFD24 TTransport_BuildPartnershipOfferResponse }
+{ @routine $5A03CC TTransport_BuildPartnershipOfferResponse }
 function TTransport.BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin Result := False; Response := 'Not supporting'; end;
-{ @end $5AFD24 }
+{ @end $5A03CC }
 
-{ @routine $5AFD68 TTransport_AdjustItemEvaluation }
+{ @routine $5A0410 TTransport_AdjustItemEvaluation }
 function TTransport.AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single;
 const
   NoFlags = [];
@@ -1015,9 +1009,9 @@ begin
     Result := (Item.Weight * HullValueScale / Max(0.01, TEquipment(Item).GetFragilityFactor(NoFlags)) + Effectiveness) * EffectivenessScale +
       Item.Weight * WeightPenalty - Price * 0.25 * MoneyPenalty;
 end;
-{ @end $5AFD68 }
+{ @end $5A0410 }
 
-{ @routine $5B0458 TTransport_EvaluateStatBonus }
+{ @routine $5A0B00 TTransport_EvaluateStatBonus }
 function TTransport.EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single;
 const
   ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -1078,9 +1072,9 @@ begin
   if BonusKind in [bonus_accuracy..bonus_leadership] then Result := Result * 0.01 * (100 + SeededRandomIntRange(-50, 50, Seed + 131 * Ord(BonusKind))) * RaceSkillEvaluationFactors[PilotRace, EquipmentBonusSkills[BonusKind]]
   else Result := Result * 0.01 * (100 + SeededRandomIntRange(-20, 20, Seed + 131 * Ord(BonusKind)));
 end;
-{ @end $5B0458 }
+{ @end $5A0B00 }
 
-{ @routine $5B0D54 TTransport_EvaluateWeaponDamage }
+{ @routine $5A13FC TTransport_EvaluateWeaponDamage }
 function TTransport.EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single;
 const
   ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -1130,9 +1124,9 @@ begin
   Result := Result * Weapon.GetAttackCount;
   Result := Result * 0.01 * (100 + SeededRandomIntRange(-20, 20, Seed + Weapon.GetWeaponInfo.TypeHash));
 end;
-{ @end $5B0D54 }
+{ @end $5A13FC }
 
-{ @routine $5B124C TTransport_RefreshCurrentStanding }
+{ @routine $5A18F4 TTransport_RefreshCurrentStanding }
 procedure TTransport.RefreshCurrentStanding;
 var
   StandingMode: TStandingOverride;
@@ -1145,6 +1139,6 @@ begin
     else CurrentStanding := standing_coalition_passive;
   end;
 end;
-{ @end $5B124C }
+{ @end $5A18F4 }
 
 end.

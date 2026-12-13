@@ -10,68 +10,64 @@ type
     InfoPanel: TPanelScrollBarGI; // @offset 0xD4
     ContentHeight: Integer; // @offset $D8 Accumulated height while building entries.
     JournalSelected: Boolean; // @offset 0xDC
-
-    constructor Create; // @addr 0x005D9B50
-    destructor Destroy; override; // @addr 0x005D9B8C
-    procedure OnOpen; override; // @addr 0x005D9D60
-    procedure OnClose; override; // @addr 0x005DA248
-    procedure ProcessCallbackTimers; override; // @addr 0x005DBB04
-    procedure SelectMusic; override; // @addr 0x005DBB2C
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005DB528
-    procedure InitializeLayout; override; // @addr 0x005D9BB4
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005DC618
-    procedure ToggleJournalNews(Sender: TObjectGI); // @addr 0x005DB234
-    procedure CloseClicked(Sender: TObjectGI); // @addr 0x005DC430
-    procedure ClearInputClicked(Sender: TObjectGI); // @addr 0x005DC43C
-    procedure CopyInputClicked(Sender: TObjectGI); // @addr 0x005DC47C
-    procedure PasteInputClicked(Sender: TObjectGI); // @addr 0x005DC4C0
-
-    procedure ClearEntries; // @addr $5DA5F0
-    procedure FinishEntries; // @addr $5DA638
-    procedure AddEntrySpacing(Height: Integer); // @addr $5DA720
-    procedure AddEntryHeading(CaptionText, MessageText: WideString; Compact: Integer; RecordIndex: Integer); // @addr $5DA738
-    procedure AddEntryText(CaptionText: WideString; Align: TTextAlignXGI; FontName: WideString); // @addr $5DB01C
-    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DB360
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5DB3B0
-    procedure MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $5DB524
-    function HasTelevisionReception: Boolean; // @addr $5DB580
-    procedure PinEntryClicked(Sender: TObjectGI); // @addr $5DB5C0
-    procedure DeleteEntryClicked(Sender: TObjectGI); // @addr $5DB640
-    procedure ClearEntriesConfirmed; // @addr $5DB730
-    procedure ExportEntriesConfirmed; // @addr $5DB860
-    procedure AddRecordClicked(Sender: TObjectGI); // @addr $5DC31C
-
-    procedure RebuildNewsEntries; // @addr 0x005DBE6C
-    procedure RebuildJournalEntries; // @addr 0x005DC030
-    procedure RefreshTelevisionAnimation(Sender: TObjectGI); // @addr 0x005DA330
+    procedure OnOpen; override; // @addr 0x005CA408
+    procedure OnClose; override; // @addr 0x005CA8F0
+    procedure ProcessCallbackTimers; override; // @addr 0x005CC1AC
+    procedure SelectMusic; override; // @addr 0x005CC1D4
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005CBBD0
+    procedure InitializeLayout; override; // @addr 0x005CA25C
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005CCCC0
+    constructor Create; // @addr 0x005CA1F8
+    destructor Destroy; override; // @addr 0x005CA234
+    procedure RefreshTelevisionAnimation(Sender: TObjectGI); // @addr 0x005CA9D8
+    procedure ClearEntries; // @addr $5CAC98
+    procedure FinishEntries; // @addr $5CACE0
+    procedure AddEntrySpacing(Height: Integer); // @addr $5CADC8
+    procedure AddEntryHeading(CaptionText: WideString; MessageText: WideString; Compact: Integer; RecordIndex: Integer); // @addr $5CADE0
+    procedure AddEntryText(CaptionText: WideString; Align: TTextAlignXGI; FontName: WideString); // @addr $5CB6C4
+    procedure ToggleJournalNews(Sender: TObjectGI); // @addr 0x005CB8DC
+    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5CBA08
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5CBA58
+    procedure MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $5CBBCC
+    function HasTelevisionReception: Boolean; // @addr $5CBC28
+    procedure PinEntryClicked(Sender: TObjectGI); // @addr $5CBC68
+    procedure DeleteEntryClicked(Sender: TObjectGI); // @addr $5CBCE8
+    procedure ClearEntriesConfirmed; // @addr $5CBDD8
+    procedure ExportEntriesConfirmed; // @addr $5CBF08
+    procedure RebuildNewsEntries; // @addr 0x005CC514
+    procedure RebuildJournalEntries; // @addr 0x005CC6D8
+    procedure AddRecordClicked(Sender: TObjectGI); // @addr $5CC9C4
+    procedure CloseClicked(Sender: TObjectGI); // @addr 0x005CCAD8
+    procedure ClearInputClicked(Sender: TObjectGI); // @addr 0x005CCAE4
+    procedure CopyInputClicked(Sender: TObjectGI); // @addr 0x005CCB24
+    procedure PasteInputClicked(Sender: TObjectGI); // @addr 0x005CCB68
   end;
 
-function RunJournal(ParentLoop: TMessageLoopGI): Boolean; // @addr $5DC540
-
+function RunJournal(ParentLoop: TMessageLoopGI): Boolean; // @addr $5CCBE8
 
 implementation
 
 // @unit-initialization $8068C4
-// @unit-finalization $5DC670
+// @unit-finalization $5CCD18
 
-uses Classes, Windows, Math, SysUtils, EC_Str, GR_GraphBuf, GR_Music, GR_Sound, GI_Panel, GI_Edit, GI_Image, GI_GraphBuf, GI_GraphButton, GI_Label, GI_GAI, GI_MessageBox, aPlayer, aShip, aPlanet, aGalaxy, aGalaxyStruct, aConst, aMyFunction, fStarMap, fGov, GlobalsV, Globals, GR_Main;
+uses ThreadCalc, aCalc, aScript, Classes, Windows, Math, SysUtils, EC_Str, GR_GraphBuf, GR_Music, GR_Sound, GI_Panel, GI_Edit, GI_Image, GI_GraphBuf, GI_GraphButton, GI_Label, GI_GAI, GI_MessageBox, aPlayer, aShip, aPlanet, aGalaxy, aGalaxyStruct, aConst, aMyFunction, fStarMap, fGov, GlobalsV, Globals, GR_Main;
 
-{ @routine $5D9B50 TfJournal_Create }
+{ @routine $5CA1F8 TfJournal_Create }
 constructor TfJournal.Create;
 begin
   inherited Create;
   JournalSelected := True;
 end;
-{ @end $5D9B50 }
+{ @end $5CA1F8 }
 
-{ @routine $5D9B8C TfJournal_Destroy }
+{ @routine $5CA234 TfJournal_Destroy }
 destructor TfJournal.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $5D9B8C }
+{ @end $5CA234 }
 
-{ @routine $5D9BB4 TfJournal_InitializeLayout }
+{ @routine $5CA25C TfJournal_InitializeLayout }
 procedure TfJournal.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -88,9 +84,9 @@ begin
   AppendLogLineThreadSafe('ok');
   InfoPanel := GetByName('PanelInfo') as TPanelScrollBarGI;
 end;
-{ @end $5D9BB4 }
+{ @end $5CA25C }
 
-{ @routine $5D9D60 TfJournal_OnOpen }
+{ @routine $5CA408 TfJournal_OnOpen }
 procedure TfJournal.OnOpen;
 var Reception: Boolean;
 begin
@@ -141,9 +137,9 @@ begin
   if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_enter_form, nil, nil, 0);
   Galaxy.PrimeIntegrityChecksum(201);
 end;
-{ @end $5D9D60 }
+{ @end $5CA408 }
 
-{ @routine $5DA248 TfJournal_OnClose }
+{ @routine $5CA8F0 TfJournal_OnClose }
 procedure TfJournal.OnClose;
 begin
   Galaxy.CheckIntegrityChecksum(202);
@@ -151,15 +147,15 @@ begin
   InfoPanel.FreeOwnedChildren;
   MainPanel.OnClose;
 end;
-{ @end $5DA248 }
+{ @end $5CA8F0 }
 
 var
-  TelevisionClipNames: array[0..19] of WideString = ('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v'); // @addr $80F574
+  TelevisionClipNames: array[0..19] of WideString = ('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v'); // @addr $80F544
 var
   // The native sum loop tests index < 20; the selection loop stops before index 19.
-  TelevisionClipWeights: array[0..19] of Integer = (9, 5, 9, 9, 7, 5, 7, 1, 3, 1, 0, 3, 3, 2, 3, 2, 3, 4, 5, 3); // @addr $80F5C4 @indexrefs "0x005DA376" Selection uses each weight plus one.
+  TelevisionClipWeights: array[0..19] of Integer = (9, 5, 9, 9, 7, 5, 7, 1, 3, 1, 0, 3, 3, 2, 3, 2, 3, 4, 5, 3); // @addr $80F594 @indexrefs "0x005CAA1E" Selection uses each weight plus one.
 
-{ @routine $5DA330 TfJournal_RefreshTelevisionAnimation }
+{ @routine $5CA9D8 TfJournal_RefreshTelevisionAnimation }
 procedure TfJournal.RefreshTelevisionAnimation(Sender: TObjectGI);
 var I, Choice: Integer;
 begin
@@ -192,9 +188,9 @@ begin
     if HasTelevisionReception then RestartPlayback else StopAutoPlayback;
   end;
 end;
-{ @end $5DA330 }
+{ @end $5CA9D8 }
 
-{ @routine $5DA5F0 TfJournal_ClearEntries }
+{ @routine $5CAC98 TfJournal_ClearEntries }
 procedure TfJournal.ClearEntries;
 begin
   ContentHeight := 0;
@@ -202,9 +198,9 @@ begin
   InfoPanel.SetScrollOffset(Types.Point(0, 0));
   InfoPanel.Invalidate;
 end;
-{ @end $5DA5F0 }
+{ @end $5CAC98 }
 
-{ @routine $5DA638 TfJournal_FinishEntries }
+{ @routine $5CACE0 TfJournal_FinishEntries }
 procedure TfJournal.FinishEntries;
 begin
   InfoPanel.UpdateScrollRanges;
@@ -216,16 +212,16 @@ begin
   InfoPanel.SetScrollOffset(Types.Point(0, 0));
   InfoPanel.Invalidate;
 end;
-{ @end $5DA638 }
+{ @end $5CACE0 }
 
-{ @routine $5DA720 TfJournal_AddEntrySpacing }
+{ @routine $5CADC8 TfJournal_AddEntrySpacing }
 procedure TfJournal.AddEntrySpacing(Height: Integer);
 begin
   Inc(ContentHeight, GiScalePixels(Height));
 end;
-{ @end $5DA720 }
+{ @end $5CADC8 }
 
-{ @routine $5DA738 TfJournal_AddEntryHeading }
+{ @routine $5CADE0 TfJournal_AddEntryHeading }
 procedure TfJournal.AddEntryHeading(CaptionText, MessageText: WideString; Compact: Integer; RecordIndex: Integer);
 var
   Image: TImageGI;
@@ -305,9 +301,9 @@ begin
         end;
     end;
 end;
-{ @end $5DA738 }
+{ @end $5CADE0 }
 
-{ @routine $5DB01C TfJournal_AddEntryText }
+{ @routine $5CB6C4 TfJournal_AddEntryText }
 procedure TfJournal.AddEntryText(CaptionText: WideString; Align: TTextAlignXGI; FontName: WideString);
 begin
   CaptionText := ReplaceAllWideString(CaptionText, TextHighlightColorTag, DialogHighlightColorTag);
@@ -333,9 +329,9 @@ begin
     Inc(ContentHeight, ClientSize.Y);
   end;
 end;
-{ @end $5DB01C }
+{ @end $5CB6C4 }
 
-{ @routine $5DB234 TfJournal_ToggleJournalNews }
+{ @routine $5CB8DC TfJournal_ToggleJournalNews }
 procedure TfJournal.ToggleJournalNews(Sender: TObjectGI);
 begin
   JournalSelected := not JournalSelected;
@@ -346,16 +342,16 @@ begin
   if JournalSelected then SetFocusedControl(GetByName('TextRecord')) else SetFocusedControl(nil);
   if not JournalSelected then RebuildNewsEntries else RebuildJournalEntries;
 end;
-{ @end $5DB234 }
+{ @end $5CB8DC }
 
-{ @routine $5DB360 TfJournal_MainPanelMouseDown }
+{ @routine $5CBA08 TfJournal_MainPanelMouseDown }
 procedure TfJournal.MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   SetFocusedControl(GetByName('TextRecord'));
 end;
-{ @end $5DB360 }
+{ @end $5CBA08 }
 
-{ @routine $5DB3B0 TfJournal_MainPanelKeyDown }
+{ @routine $5CBA58 TfJournal_MainPanelKeyDown }
 procedure TfJournal.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 var Position: Integer;
 begin
@@ -386,31 +382,31 @@ begin
     else if (Key = VK_ESCAPE) or (Key = VK_F1) then CloseClicked(nil);
   end;
 end;
-{ @end $5DB3B0 }
+{ @end $5CBA58 }
 
-{ @routine $5DB524 TfJournal_MainPanelKeyUp }
+{ @routine $5CBBCC TfJournal_MainPanelKeyUp }
 procedure TfJournal.MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal);
 begin
 
 end;
-{ @end $5DB524 }
+{ @end $5CBBCC }
 
-{ @routine $5DB528 TfJournal_ProcessMouseWheel }
+{ @routine $5CBBD0 TfJournal_ProcessMouseWheel }
 procedure TfJournal.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if Delta = WHEEL_DELTA then InfoPanel.VerticalScrollBar.SetPosition(InfoPanel.VerticalScrollBar.Position - InfoPanel.VerticalScrollBar.SmallChange)
   else if Delta = -WHEEL_DELTA then InfoPanel.VerticalScrollBar.SetPosition(InfoPanel.VerticalScrollBar.Position + InfoPanel.VerticalScrollBar.SmallChange);
 end;
-{ @end $5DB528 }
+{ @end $5CBBD0 }
 
-{ @routine $5DB580 TfJournal_HasTelevisionReception }
+{ @routine $5CBC28 TfJournal_HasTelevisionReception }
 function TfJournal.HasTelevisionReception: Boolean;
 begin
   Result := (GetPlayer <> nil) and (GetPlayer.IsDockedToShip or (GetPlayer.IsOnPlanet and (GetPlayer.CurrentPlanet.OwnerId in [owner_maloc..owner_gaal, owner_pirate])));
 end;
-{ @end $5DB580 }
+{ @end $5CBC28 }
 
-{ @routine $5DB5C0 TfJournal_PinEntryClicked }
+{ @routine $5CBC68 TfJournal_PinEntryClicked }
 procedure TfJournal.PinEntryClicked(Sender: TObjectGI);
 begin
   SoundManager.PlaySound('Sound.UserMsgAdd');
@@ -419,9 +415,9 @@ begin
   (Sender as TGraphButtonGI).SetDisabled(True);
   BreakUiMessage;
 end;
-{ @end $5DB5C0 }
+{ @end $5CBC68 }
 
-{ @routine $5DB640 TfJournal_DeleteEntryClicked }
+{ @routine $5CBCE8 TfJournal_DeleteEntryClicked }
 procedure TfJournal.DeleteEntryClicked(Sender: TObjectGI);
 var Position: Integer;
 begin
@@ -436,9 +432,9 @@ begin
     BreakUiMessage;
   end;
 end;
-{ @end $5DB640 }
+{ @end $5CBCE8 }
 
-{ @routine $5DB730 TfJournal_ClearEntriesConfirmed }
+{ @routine $5CBDD8 TfJournal_ClearEntriesConfirmed }
 procedure TfJournal.ClearEntriesConfirmed;
 begin
   if GetPlayer = nil then Exit;
@@ -461,9 +457,9 @@ begin
     end;
   end;
 end;
-{ @end $5DB730 }
+{ @end $5CBDD8 }
 
-{ @routine $5DB860 TfJournal_ExportEntriesConfirmed }
+{ @routine $5CBF08 TfJournal_ExportEntriesConfirmed }
 procedure TfJournal.ExportEntriesConfirmed;
 var FileName: WideString;
 begin
@@ -488,17 +484,17 @@ begin
       BreakUiMessage;
     end;
 end;
-{ @end $5DB860 }
+{ @end $5CBF08 }
 
-{ @routine $5DBB04 TfJournal_ProcessCallbackTimers }
+{ @routine $5CC1AC TfJournal_ProcessCallbackTimers }
 procedure TfJournal.ProcessCallbackTimers;
 begin
   inherited ProcessCallbackTimers;
   if (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(255);
 end;
-{ @end $5DBB04 }
+{ @end $5CC1AC }
 
-{ @routine $5DBB2C TfJournal_SelectMusic }
+{ @routine $5CC1D4 TfJournal_SelectMusic }
 procedure TfJournal.SelectMusic;
 begin
   if GetPlayer = nil then MusicManager.RequestFadeOut
@@ -541,9 +537,9 @@ begin
     else MusicManager.RequestFadeOut;
   end;
 end;
-{ @end $5DBB2C }
+{ @end $5CC1D4 }
 
-{ @routine $5DBE6C TfJournal_RebuildNewsEntries }
+{ @routine $5CC514 TfJournal_RebuildNewsEntries }
 procedure TfJournal.RebuildNewsEntries;
 var
   I, Count: Integer;
@@ -566,9 +562,9 @@ begin
   end;
   FinishEntries;
 end;
-{ @end $5DBE6C }
+{ @end $5CC514 }
 
-{ @routine $5DC030 TfJournal_RebuildJournalEntries }
+{ @routine $5CC6D8 TfJournal_RebuildJournalEntries }
 procedure TfJournal.RebuildJournalEntries;
 var
   I, Count, Displayed: Integer;
@@ -594,9 +590,9 @@ begin
   for I := 1 to 12 do AddEntryText(' .', text_x_center, '');
   FinishEntries;
 end;
-{ @end $5DC030 }
+{ @end $5CC6D8 }
 
-{ @routine $5DC31C TfJournal_AddRecordClicked }
+{ @routine $5CC9C4 TfJournal_AddRecordClicked }
 procedure TfJournal.AddRecordClicked(Sender: TObjectGI);
 begin
   with GetByName('TextRecord') as TEditGI do
@@ -611,37 +607,37 @@ begin
     else SoundManager.PlaySound('Sound.NoMoney');
   end;
 end;
-{ @end $5DC31C }
+{ @end $5CC9C4 }
 
-{ @routine $5DC430 TfJournal_CloseClicked }
+{ @routine $5CCAD8 TfJournal_CloseClicked }
 procedure TfJournal.CloseClicked(Sender: TObjectGI);
 begin
   RequestClose(2);
 end;
-{ @end $5DC430 }
+{ @end $5CCAD8 }
 
-{ @routine $5DC43C TfJournal_ClearInputClicked }
+{ @routine $5CCAE4 TfJournal_ClearInputClicked }
 procedure TfJournal.ClearInputClicked(Sender: TObjectGI);
 begin
   with GetByName('TextRecord') as TEditGI do SetText('');
 end;
-{ @end $5DC43C }
+{ @end $5CCAE4 }
 
-{ @routine $5DC47C TfJournal_CopyInputClicked }
+{ @routine $5CCB24 TfJournal_CopyInputClicked }
 procedure TfJournal.CopyInputClicked(Sender: TObjectGI);
 begin
   with GetByName('TextRecord') as TEditGI do SetClipboardWideText(Text);
 end;
-{ @end $5DC47C }
+{ @end $5CCB24 }
 
-{ @routine $5DC4C0 TfJournal_PasteInputClicked }
+{ @routine $5CCB68 TfJournal_PasteInputClicked }
 procedure TfJournal.PasteInputClicked(Sender: TObjectGI);
 begin
   with GetByName('TextRecord') as TEditGI do SetText(GetClipboardWideText);
 end;
-{ @end $5DC4C0 }
+{ @end $5CCB68 }
 
-{ @routine $5DC540 RunJournal }
+{ @routine $5CCBE8 RunJournal }
 function RunJournal(ParentLoop: TMessageLoopGI): Boolean;
 var
   State: TCursorStateGI;
@@ -662,9 +658,9 @@ begin
   ParentLoop.Present;
   PostMouseMoveMessage;
 end;
-{ @end $5DC540 }
+{ @end $5CCBE8 }
 
-{ @routine $5DC618 TfJournal_ExecuteUiCode }
+{ @routine $5CCCC0 TfJournal_ExecuteUiCode }
 procedure TfJournal.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not ExitScreenLoop and (TurnCalculationPhase in [turn_idle, turn_galaxy_finished, turn_player_star_finished, turn_player_star_prepared]) then
@@ -674,6 +670,6 @@ begin
     Galaxy.PrimeIntegrityChecksum(20001);
   end;
 end;
-{ @end $5DC618 }
+{ @end $5CCCC0 }
 
 end.

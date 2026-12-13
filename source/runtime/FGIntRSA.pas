@@ -30,13 +30,11 @@ unit FGIntRSA;
 interface
 
 uses FGInt;
-
-
-procedure FGIntEncodeBlocks(P : AnsiString; var exp, modb : TFGInt; var E : AnsiString); // @addr $698F34
+procedure FGIntEncodeBlocks(P: AnsiString; var exp: TFGInt; var modb: TFGInt; var E: AnsiString); // @addr $68972C
 
 implementation
 
-{ @routine $698F34 FGIntEncodeBlocks }
+{ @routine $68972C FGIntEncodeBlocks }
 procedure FGIntEncodeBlocks(P : AnsiString; var exp, modb : TFGInt; var E : AnsiString);
 var
   i, j, modbits : LongInt;
@@ -74,6 +72,6 @@ begin
   ConvertBase2To256(tempstr2, E);
   FGIntClear(zero);
 end;
-{ @end $698F34 }
+{ @end $68972C }
 
 end.

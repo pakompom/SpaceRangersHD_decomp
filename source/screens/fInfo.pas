@@ -2,7 +2,7 @@ unit fInfo;
 
 interface
 
-uses aGalaxy, aPlanet, GI_Label, aItem, GI_MessageLoop, EC_BlockPar, GI_PanelScrollBar, Types, fPanelLoad, fPanelMain, fPanelPlanet, fPanelRuins;
+uses GI_Main, aGalaxy, aPlanet, GI_Label, aItem, GI_MessageLoop, EC_BlockPar, GI_PanelScrollBar, Types, fPanelLoad, fPanelMain, fPanelPlanet, fPanelRuins;
 
 type
   TfInfo = class(TMessageLoopGIWithMainPanel) // @size 0xF8
@@ -17,111 +17,105 @@ type
 
     PreviousSearchCategory: Integer; // @offset $F0
     HasSearchResults: Boolean; // @offset $F4
-
-    procedure RefreshNewsAnimation(Sender: TObjectGI); // @addr $58CFF0
-    procedure FocusSearchField(Force: Boolean); // @addr $58F108
-    procedure ToggleSearchMode(Sender: TObjectGI); // @addr $58F474
-    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $58F55C
-    procedure SearchClicked(Sender: TObjectGI); // @addr $590124
-    procedure RunSearch(Sender: TObjectGI); // @addr $59422C
-    procedure CategoryStateChanged(Sender: TObjectGI); // @addr $597D54
-    procedure CategoryClicked(Sender: TObjectGI); // @addr $597E10
-    procedure NextSearchPageClicked(Sender: TObjectGI); // @addr $5983A4
-    procedure BindFilterLabels(Parent: TObjectGI); // @addr $598548
-    procedure ShowNews; // @addr $58FC38
-    procedure ShowSearch; // @addr $58FEB4
-
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr $58D298
-    procedure ShipClicked(Sender: TObjectGI); // @addr $58D4E0
-    function GetSearchResultLimit: Integer; // @addr $5990DC
-    procedure ClearInfoContents; // @addr $58D518
-    procedure FinishInfoLayout; // @addr $58D560
-    procedure AddInfoSeparator; // @addr $58D660
-    procedure AddInfoHeading(Title, BookmarkText: WideString; LayoutKind, BookmarkIndex, GoodsReference: Integer); // @addr $58D79C LayoutKind zero centers the heading; nonzero aligns it to the right.
-    procedure AddSearchPriceLabel(Text: WideString); // @addr $58DE08
-    procedure AddInfoText(Text: WideString; Alignment: TTextAlignXGI; Font: WideString); // @addr $58E034
-    procedure AddPlanetInfoText(Planet: TPlanet; Text: WideString); // @addr $58E4F0
-    procedure AddEquipmentInfoText(Item: TItem; Text: WideString); // @addr $597698
-    procedure AddItemInfoText(Item: TItem; Text: WideString); // @addr $58E870
-    procedure AddStarInfoText(Star: TStar; Text: WideString); // @addr $58ED54
-    procedure ToggleVisibleBookmark; // @addr $597BAC
-    function IsAtBusinessCenter: Boolean; // @addr $597D28
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $58F57C
-    procedure AddInfoImageText(ImagePath, Text: WideString); // @addr $58E238
-    procedure BookmarkClicked(Sender: TObjectGI); // @addr $58F8B8
-    procedure AddInfoSpacing(Pixels: Integer); // @addr $58D648
-    procedure MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $58F850
-
-    procedure FilterLabelMouseEnter(Sender: TObjectGI); // @addr $5986E0
-    procedure FilterLabelMouseLeave(Sender: TObjectGI); // @addr $5986F0
-    procedure FilterLabelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $598700
-    procedure FilterLabelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $598718
-    procedure ClearSearchText(Sender: TObjectGI); // @addr $598748
-    procedure CopySearchText(Sender: TObjectGI); // @addr $598788
-    procedure PasteSearchText(Sender: TObjectGI); // @addr $5987CC
-    procedure ClearSearch12Name(Sender: TObjectGI); // @addr $59884C
-    procedure CopySearch12Name(Sender: TObjectGI); // @addr $598884
-    procedure PasteSearch12Name(Sender: TObjectGI); // @addr $5988C0
-    procedure ClearSearch15Name(Sender: TObjectGI); // @addr $598938
-    procedure CopySearch15Name(Sender: TObjectGI); // @addr $598970
-    procedure PasteSearch15Name(Sender: TObjectGI); // @addr $5989AC
-    procedure ClearSearchField(Name: WideString); // @addr $598A24
-    procedure ClearSearch01Filters(Sender: TObjectGI); // @addr $598A84
-    procedure ClearSearch02Filters(Sender: TObjectGI); // @addr $598B14
-    procedure ClearSearch03Filters(Sender: TObjectGI); // @addr $598B84
-    procedure ClearSearch04Filters(Sender: TObjectGI); // @addr $598BF0
-    procedure ClearSearch05Filters(Sender: TObjectGI); // @addr $598C5C
-    procedure ClearSearch06Filters(Sender: TObjectGI); // @addr $598CC8
-    procedure ClearSearch07Filters(Sender: TObjectGI); // @addr $598D38
-    procedure ClearSearch09Filters(Sender: TObjectGI); // @addr $598DA4
-    procedure ClearSearch10Filters(Sender: TObjectGI); // @addr $598E14
-    procedure ClearSearch11Filters(Sender: TObjectGI); // @addr $598E84
-    procedure ClearSearch12Filters(Sender: TObjectGI); // @addr $598EEC
-    procedure ClearSearch13Filters(Sender: TObjectGI); // @addr $598FD0
-    procedure ClearSearch15Filters(Sender: TObjectGI); // @addr $599070
-
-    constructor Create; // @addr 0x0058BDB4
-    destructor Destroy; override; // @addr 0x0058BE20
-    procedure OnOpen; override; // @addr 0x0058C2F0
-    procedure OnClose; override; // @addr 0x0058CECC
-    procedure SelectMusic; override; // @addr 0x0058F9CC
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x0058F854
-    procedure InitializeLayout; override; // @addr 0x0058BE8C
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x0059910C
+    procedure OnOpen; override; // @addr 0x0057C980
+    procedure OnClose; override; // @addr 0x0057D55C
+    procedure SelectMusic; override; // @addr 0x00580068
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x0057FEF0
+    procedure InitializeLayout; override; // @addr 0x0057C51C
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005897B0
+    constructor Create; // @addr 0x0057C444
+    destructor Destroy; override; // @addr 0x0057C4B0
+    procedure RefreshNewsAnimation(Sender: TObjectGI); // @addr $57D680
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr $57D928
+    procedure ShipClicked(Sender: TObjectGI); // @addr $57DB70
+    procedure ClearInfoContents; // @addr $57DBA8
+    procedure FinishInfoLayout; // @addr $57DBF0
+    procedure AddInfoSpacing(Pixels: Integer); // @addr $57DCD8
+    procedure AddInfoSeparator; // @addr $57DCF0
+    procedure AddInfoHeading(Title: WideString; BookmarkText: WideString; LayoutKind: Integer; BookmarkIndex: Integer; GoodsReference: Integer); // @addr $57DE2C LayoutKind zero centers the heading; nonzero aligns it to the right.
+    procedure AddSearchPriceLabel(Text: WideString); // @addr $57E498
+    procedure AddInfoText(Text: WideString; Alignment: TTextAlignXGI; Font: WideString); // @addr $57E6C4
+    procedure AddInfoImageText(ImagePath: WideString; Text: WideString); // @addr $57E8C8
+    procedure AddPlanetInfoText(Planet: TPlanet; Text: WideString); // @addr $57EB80
+    procedure AddItemInfoText(Item: TItem; Text: WideString); // @addr $57EF00
+    procedure AddStarInfoText(Star: TStar; Text: WideString); // @addr $57F3EC
+    procedure FocusSearchField(Force: Boolean); // @addr $57F7A4
+    procedure ToggleSearchMode(Sender: TObjectGI); // @addr $57FB10
+    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $57FBF8
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $57FC18
+    procedure MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $57FEEC
+    procedure BookmarkClicked(Sender: TObjectGI); // @addr $57FF54
+    procedure ShowNews; // @addr $5802D4
+    procedure ShowSearch; // @addr $580550
+    procedure SearchClicked(Sender: TObjectGI); // @addr $5807C0
+    procedure RunSearch(Sender: TObjectGI); // @addr $5848D0
+    procedure AddEquipmentInfoText(Item: TItem; Text: WideString); // @addr $587D3C
+    procedure ToggleVisibleBookmark; // @addr $588250
+    function IsAtBusinessCenter: Boolean; // @addr $5883CC
+    procedure CategoryStateChanged(Sender: TObjectGI); // @addr $5883F8
+    procedure CategoryClicked(Sender: TObjectGI); // @addr $5884B4
+    procedure NextSearchPageClicked(Sender: TObjectGI); // @addr $588A48
+    procedure BindFilterLabels(Parent: TObjectGI); // @addr $588BEC
+    procedure FilterLabelMouseEnter(Sender: TObjectGI); // @addr $588D84
+    procedure FilterLabelMouseLeave(Sender: TObjectGI); // @addr $588D94
+    procedure FilterLabelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $588DA4
+    procedure FilterLabelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $588DBC
+    procedure ClearSearchText(Sender: TObjectGI); // @addr $588DEC
+    procedure CopySearchText(Sender: TObjectGI); // @addr $588E2C
+    procedure PasteSearchText(Sender: TObjectGI); // @addr $588E70
+    procedure ClearSearch12Name(Sender: TObjectGI); // @addr $588EF0
+    procedure CopySearch12Name(Sender: TObjectGI); // @addr $588F28
+    procedure PasteSearch12Name(Sender: TObjectGI); // @addr $588F64
+    procedure ClearSearch15Name(Sender: TObjectGI); // @addr $588FDC
+    procedure CopySearch15Name(Sender: TObjectGI); // @addr $589014
+    procedure PasteSearch15Name(Sender: TObjectGI); // @addr $589050
+    procedure ClearSearchField(Name: WideString); // @addr $5890C8
+    procedure ClearSearch01Filters(Sender: TObjectGI); // @addr $589128
+    procedure ClearSearch02Filters(Sender: TObjectGI); // @addr $5891B8
+    procedure ClearSearch03Filters(Sender: TObjectGI); // @addr $589228
+    procedure ClearSearch04Filters(Sender: TObjectGI); // @addr $589294
+    procedure ClearSearch05Filters(Sender: TObjectGI); // @addr $589300
+    procedure ClearSearch06Filters(Sender: TObjectGI); // @addr $58936C
+    procedure ClearSearch07Filters(Sender: TObjectGI); // @addr $5893DC
+    procedure ClearSearch09Filters(Sender: TObjectGI); // @addr $589448
+    procedure ClearSearch10Filters(Sender: TObjectGI); // @addr $5894B8
+    procedure ClearSearch11Filters(Sender: TObjectGI); // @addr $589528
+    procedure ClearSearch12Filters(Sender: TObjectGI); // @addr $589590
+    procedure ClearSearch13Filters(Sender: TObjectGI); // @addr $589674
+    procedure ClearSearch15Filters(Sender: TObjectGI); // @addr $589714
+    function GetSearchResultLimit: Integer; // @addr $589780
   end;
-
-function FindLowercaseInfoTextFrom(const Search, Text: WideString; StartPosition: Integer): Integer; // @addr $58BB58 Search is already lowercase; positions are one-based, zero means absent.
-function FindLowercaseInfoText(const Search, Text: WideString): Integer; // @addr $58BBB4
-
-function ItemMatchesInfoSearch(Item: TItem; Search: WideString): Boolean; // @addr $58BD14 Search terms must already be lowercase.
+function FindLowercaseInfoTextFrom(const Search: WideString; const Text: WideString; StartPosition: Integer): Integer; // @addr $57C1E8 Search is already lowercase; positions are one-based, zero means absent.
+function FindLowercaseInfoText(const Search: WideString; const Text: WideString): Integer; // @addr $57C244
+function ItemMatchesInfoSearch(Item: TItem; Search: WideString): Boolean; // @addr $57C3A4 Search terms must already be lowercase.
 
 implementation
 
 // @unit-initialization $80689C
-// @unit-finalization $599170
+// @unit-finalization $589814
 
-uses Classes, aTransport, Messages, EC_Data, Windows, SE_Star, SE_Planet, GI_Image, GI_GraphBuf, GR_GraphBuf, GI_GI, aRuins, fRuinsTalk, fEquipmentShop, aGalaxyStruct, GI_GAI, fShip2, Math, GI_Label, fGov, aPlanet, aConst, EC_Struct, GI_Main, GR_Music, GI_Edit, GI_GraphButton, SysUtils, EC_Str, GR_Main, aPlayer, aShip, aGalaxy, aMyFunction, ThreadCalc, Globals, GlobalsV;
+uses aCalc, aScript, Classes, aTransport, Messages, EC_Data, Windows, SE_Star, SE_Planet, GI_Image, GI_GraphBuf, GR_GraphBuf, GI_GI, aRuins, fRuinsTalk, fEquipmentShop, aGalaxyStruct, GI_GAI, fShip2, Math, fGov, aConst, EC_Struct, GR_Music, GI_Edit, GI_GraphButton, SysUtils, EC_Str, GR_Main, aPlayer, aShip, aMyFunction, ThreadCalc, Globals, GlobalsV;
 
-{ @routine $58BB58 FindLowercaseInfoTextFrom }
+{ @routine $57C1E8 FindLowercaseInfoTextFrom }
 function FindLowercaseInfoTextFrom(const Search, Text: WideString; StartPosition: Integer): Integer;
 begin
   Result := FindTextOffsetW(WideLowerCase(Text),Search,StartPosition - 1) + 1;
 end;
-{ @end $58BB58 }
+{ @end $57C1E8 }
 
-{ @routine $58BBB4 FindLowercaseInfoText }
+{ @routine $57C244 FindLowercaseInfoText }
 function FindLowercaseInfoText(const Search, Text: WideString): Integer;
 begin
   Result := FindLowercaseInfoTextFrom(Search,Text,1);
 end;
-{ @end $58BBB4 }
+{ @end $57C244 }
 
-{ @routine $58BD14 ItemMatchesInfoSearch }
+{ @routine $57C3A4 ItemMatchesInfoSearch }
 function ItemMatchesInfoSearch(Item: TItem; Search: WideString): Boolean;
 var I, Count: Integer;
 
-  // @nested $58BBC0 ItemMatchesInfoSearchTerm
-  function ItemMatchesInfoSearchTerm(Term: WideString): Boolean; // @addr $58BBC0 @calls "0x0058BD6E" Nested helper captures Item.
+  // @nested $57C250 ItemMatchesInfoSearchTerm
+  function ItemMatchesInfoSearchTerm(Term: WideString): Boolean; // @addr $57C250 @calls "0x0057C3FE" Nested helper captures Item.
   begin
     Result := True;
     if FindTextOffsetW(WideLowerCase(RemoveTextTagsW(Item.GetDisplayName)),Term) >= 0 then Exit;
@@ -139,9 +133,9 @@ begin
     if not ItemMatchesInfoSearchTerm(ExtractDelimitedPartW(Search,I,' ')) then Exit;
   Result := True;
 end;
-{ @end $58BD14 }
+{ @end $57C3A4 }
 
-{ @routine $58BDB4 TfInfo_Create }
+{ @routine $57C444 TfInfo_Create }
 constructor TfInfo.Create;
 begin
   inherited Create;
@@ -149,9 +143,9 @@ begin
   StationPanel := TfPanelRuins.Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $58BDB4 }
+{ @end $57C444 }
 
-{ @routine $58BE20 TfInfo_Destroy }
+{ @routine $57C4B0 TfInfo_Destroy }
 destructor TfInfo.Destroy;
 begin
   if PlanetPanel <> nil then
@@ -171,9 +165,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $58BE20 }
+{ @end $57C4B0 }
 
-{ @routine $58BE8C TfInfo_InitializeLayout }
+{ @routine $57C51C TfInfo_InitializeLayout }
 procedure TfInfo.InitializeLayout;
 var ExtraHeight: Integer;
 begin
@@ -218,9 +212,9 @@ begin
   InfoPanel := GetByName('PanelInfo') as TPanelScrollBarGI;
   (GetByName('TextSearch') as TEditGI).ClearFocusOnEnter := False;
 end;
-{ @end $58BE8C }
+{ @end $57C51C }
 
-{ @routine $58C2F0 TfInfo_OnOpen }
+{ @routine $57C980 TfInfo_OnOpen }
 procedure TfInfo.OnOpen;
 var I: Integer; Path: WideString;
 begin
@@ -326,9 +320,9 @@ begin
   if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_enter_form,nil,nil,0);
   Galaxy.PrimeIntegrityChecksum(201);
 end;
-{ @end $58C2F0 }
+{ @end $57C980 }
 
-{ @routine $58CECC TfInfo_OnClose }
+{ @routine $57D55C TfInfo_OnClose }
 procedure TfInfo.OnClose;
 begin
   Galaxy.CheckIntegrityChecksum(202);
@@ -339,18 +333,18 @@ begin
   if (GetPlayer <> nil) and GetPlayer.IsOnPlanet then PlanetPanel.OnClose
   else StationPanel.OnClose;
 end;
-{ @end $58CECC }
+{ @end $57D55C }
 
 var
-  ReservedInfoText: WideString = ''; // @addr $80E9AC Retained empty managed variable, cleared before the names array.
+  ReservedInfoText: WideString = ''; // @addr $80E97C Retained empty managed variable, cleared before the names array.
   InfoNewsAnimationNames: array[0..19] of WideString =
-    ('a','b','c','d','e','f','g','h','k','l','m','n','o','p','q','r','s','t','u','v'); // @addr $80E9B0
+    ('a','b','c','d','e','f','g','h','k','l','m','n','o','p','q','r','s','t','u','v'); // @addr $80E980
 var
   InfoNewsAnimationWeights: array[0..19] of Integer =
-    (9,5,9,9,7,5,7,1,3,1,0,3,3,2,3,2,3,4,5,3); // @addr $80EA00 Native selection adds one to each weight.
-  InfoQualityGrades: array[0..6] of Single = (0.7,0.8,0.9,1.0,1.2,1.4,1.6); // @addr $80EA50
+    (9,5,9,9,7,5,7,1,3,1,0,3,3,2,3,2,3,4,5,3); // @addr $80E9D0 Native selection adds one to each weight.
+  InfoQualityGrades: array[0..6] of Single = (0.7,0.8,0.9,1.0,1.2,1.4,1.6); // @addr $80EA20
 
-{ @routine $58CFF0 TfInfo_RefreshNewsAnimation }
+{ @routine $57D680 TfInfo_RefreshNewsAnimation }
 procedure TfInfo.RefreshNewsAnimation(Sender: TObjectGI);
 var I, Weight: Integer;
 begin
@@ -383,9 +377,9 @@ begin
     RestartPlayback;
   end;
 end;
-{ @end $58CFF0 }
+{ @end $57D680 }
 
-{ @routine $58D298 TfInfo_EndTurnClicked }
+{ @routine $57D928 TfInfo_EndTurnClicked }
 procedure TfInfo.EndTurnClicked(Sender: TObjectGI);
 begin
   if (GetPlayer = nil) or (GetPlayer.QueuedTravelTarget <> nil) then Exit;
@@ -425,9 +419,9 @@ begin
     Galaxy.PrimeIntegrityChecksum(204);
   end;
 end;
-{ @end $58D298 }
+{ @end $57D928 }
 
-{ @routine $58D4E0 TfInfo_ShipClicked }
+{ @routine $57DB70 TfInfo_ShipClicked }
 procedure TfInfo.ShipClicked(Sender: TObjectGI);
 begin
   MainPanel.ShipClicked(Sender);
@@ -437,9 +431,9 @@ begin
     MainPanel.RefreshMoneyAndCargo;
   end;
 end;
-{ @end $58D4E0 }
+{ @end $57DB70 }
 
-{ @routine $58D518 TfInfo_ClearInfoContents }
+{ @routine $57DBA8 TfInfo_ClearInfoContents }
 procedure TfInfo.ClearInfoContents;
 begin
   InfoContentHeight := 0;
@@ -447,9 +441,9 @@ begin
   InfoPanel.SetScrollOffset(Types.Point(0,0));
   InfoPanel.Invalidate;
 end;
-{ @end $58D518 }
+{ @end $57DBA8 }
 
-{ @routine $58D560 TfInfo_FinishInfoLayout }
+{ @routine $57DBF0 TfInfo_FinishInfoLayout }
 procedure TfInfo.FinishInfoLayout;
 begin
   InfoPanel.UpdateScrollRanges;
@@ -461,16 +455,16 @@ begin
   InfoPanel.SetScrollOffset(Types.Point(0,0));
   InfoPanel.Invalidate;
 end;
-{ @end $58D560 }
+{ @end $57DBF0 }
 
-{ @routine $58D648 TfInfo_AddInfoSpacing }
+{ @routine $57DCD8 TfInfo_AddInfoSpacing }
 procedure TfInfo.AddInfoSpacing(Pixels: Integer);
 begin
   Inc(InfoContentHeight,GiScalePixels(Pixels));
 end;
-{ @end $58D648 }
+{ @end $57DCD8 }
 
-{ @routine $58D660 TfInfo_AddInfoSeparator }
+{ @routine $57DCF0 TfInfo_AddInfoSeparator }
 procedure TfInfo.AddInfoSeparator;
 var Image: TImageGI;
 begin
@@ -484,9 +478,9 @@ begin
   Inc(InfoContentHeight,Image.ClientSize.Y);
   Image.SetPositionModeW(True);
 end;
-{ @end $58D660 }
+{ @end $57DCF0 }
 
-{ @routine $58D79C TfInfo_AddInfoHeading }
+{ @routine $57DE2C TfInfo_AddInfoHeading }
 procedure TfInfo.AddInfoHeading(Title, BookmarkText: WideString; LayoutKind, BookmarkIndex, GoodsReference: Integer);
 var
   Image: TImageGI;
@@ -544,9 +538,9 @@ begin
     Button.SetHovered(False);
   end;
 end;
-{ @end $58D79C }
+{ @end $57DE2C }
 
-{ @routine $58DE08 TfInfo_AddSearchPriceLabel }
+{ @routine $57E498 TfInfo_AddSearchPriceLabel }
 procedure TfInfo.AddSearchPriceLabel(Text: WideString);
 var Image: TImageGI; Caption: TLabelGI;
 begin
@@ -571,9 +565,9 @@ begin
   Caption.SetText(Text);
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
 end;
-{ @end $58DE08 }
+{ @end $57E498 }
 
-{ @routine $58E034 TfInfo_AddInfoText }
+{ @routine $57E6C4 TfInfo_AddInfoText }
 procedure TfInfo.AddInfoText(Text: WideString; Alignment: TTextAlignXGI; Font: WideString);
 var Caption: TLabelGI;
 begin
@@ -597,9 +591,9 @@ begin
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
   Inc(InfoContentHeight,Caption.ClientSize.Y);
 end;
-{ @end $58E034 }
+{ @end $57E6C4 }
 
-{ @routine $58E238 TfInfo_AddInfoImageText }
+{ @routine $57E8C8 TfInfo_AddInfoImageText }
 procedure TfInfo.AddInfoImageText(ImagePath, Text: WideString);
 var Size: Integer; Image: TGraphBufGI; Caption: TLabelGI;
 begin
@@ -627,9 +621,9 @@ begin
   Size := Max(Size,Caption.ClientSize.Y);
   InfoContentHeight := InfoContentHeight + Size + 5;
 end;
-{ @end $58E238 }
+{ @end $57E8C8 }
 
-{ @routine $58E4F0 TfInfo_AddPlanetInfoText }
+{ @routine $57EB80 TfInfo_AddPlanetInfoText }
 procedure TfInfo.AddPlanetInfoText(Planet: TPlanet; Text: WideString);
 var Size: Integer; Image: TGraphBufGI; Emblem: TImageGI; Caption: TLabelGI;
 begin
@@ -669,9 +663,9 @@ begin
   Caption.SetSize(Types.Point(Caption.ClientSize.X,Size));
   InfoContentHeight := InfoContentHeight + Size + 5;
 end;
-{ @end $58E4F0 }
+{ @end $57EB80 }
 
-{ @routine $58E870 TfInfo_AddItemInfoText }
+{ @routine $57EF00 TfInfo_AddItemInfoText }
 procedure TfInfo.AddItemInfoText(Item: TItem; Text: WideString);
 var Size: Integer; Image: TGraphBufGI; Caption: TLabelGI; Emblem: TImageGI;
 begin
@@ -710,15 +704,15 @@ begin
   end;
   InfoContentHeight := InfoContentHeight + Size + 21;
 end;
-{ @end $58E870 }
+{ @end $57EF00 }
 
-{ @routine $58ED54 TfInfo_AddStarInfoText }
+{ @routine $57F3EC TfInfo_AddStarInfoText }
 procedure TfInfo.AddStarInfoText(Star: TStar; Text: WideString);
 var Size: Integer; Image: TGraphBufGI; Emblem: TImageGI; Caption: TLabelGI;
-  // @nested $58ECE8 GetInfoStarFactionName
-  function GetInfoStarFactionName(Star: TStar): WideString; // @addr $58ECE8 @calls "0x0058EF0C" Nested in AddStarInfoText; static link unused.
+  // @nested $57F378 GetInfoStarFactionName
+  function GetInfoStarFactionName(Star: TStar): WideString; // @addr $57F378 @calls "0x0057F5A7" Nested in AddStarInfoText; static link unused.
   begin
-    if Star.Status.CustomFaction <> '' then Result := Star.Status.CustomFaction
+    if Star.CustomFaction <> '' then Result := Star.CustomFaction
     else if Star.ControlFaction = faction_dominators then Result := DominatorSeriesNames[Star.DominatorSeries]
     else if Star.ControlFaction = faction_pirates then Result := OwnerInfo[owner_pirate].InternalName
     else Result := OwnerInfo[owner_uninhabited].InternalName;
@@ -735,7 +729,7 @@ begin
   if Image.GraphBuf.Width >= Image.GraphBuf.Height then
     Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Image.GraphBuf.Width * Image.GraphBuf.Height),5)
   else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Image.GraphBuf.Height * Image.GraphBuf.Width),Image.ClientSize.Y,5);
-  if (Star.ControlFaction <> faction_coalition) or (Star.Status.CustomFaction <> '') then
+  if (Star.ControlFaction <> faction_coalition) or (Star.CustomFaction <> '') then
   begin
     Emblem := TImageGI.Create(InfoPanel);
     Emblem.SetPositionModeW(True);
@@ -760,9 +754,9 @@ begin
   Caption.SetSize(Types.Point(Caption.ClientSize.X,Size));
   InfoContentHeight := InfoContentHeight + Size + 5;
 end;
-{ @end $58ED54 }
+{ @end $57F3EC }
 
-{ @routine $58F108 TfInfo_FocusSearchField }
+{ @routine $57F7A4 TfInfo_FocusSearchField }
 procedure TfInfo.FocusSearchField(Force: Boolean);
 begin
   if SearchMode then
@@ -788,9 +782,9 @@ begin
   end
   else SetFocusedControl(nil);
 end;
-{ @end $58F108 }
+{ @end $57F7A4 }
 
-{ @routine $58F474 TfInfo_ToggleSearchMode }
+{ @routine $57FB10 TfInfo_ToggleSearchMode }
 procedure TfInfo.ToggleSearchMode(Sender: TObjectGI);
 begin
   SearchMode := not SearchMode;
@@ -801,16 +795,16 @@ begin
   FocusSearchField(True);
   if not SearchMode then ShowNews else ShowSearch;
 end;
-{ @end $58F474 }
+{ @end $57FB10 }
 
-{ @routine $58F55C TfInfo_MainPanelMouseDown }
+{ @routine $57FBF8 TfInfo_MainPanelMouseDown }
 procedure TfInfo.MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   FocusSearchField(False);
 end;
-{ @end $58F55C }
+{ @end $57FBF8 }
 
-{ @routine $58F57C TfInfo_MainPanelKeyDown }
+{ @routine $57FC18 TfInfo_MainPanelKeyDown }
 procedure TfInfo.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 var NewPosition: Integer; Msg: TMsg;
 begin
@@ -872,23 +866,23 @@ begin
     end;
   end;
 end;
-{ @end $58F57C }
+{ @end $57FC18 }
 
-{ @routine $58F850 TfInfo_MainPanelKeyUp }
+{ @routine $57FEEC TfInfo_MainPanelKeyUp }
 procedure TfInfo.MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal);
 begin
 end;
-{ @end $58F850 }
+{ @end $57FEEC }
 
-{ @routine $58F854 TfInfo_ProcessMouseWheel }
+{ @routine $57FEF0 TfInfo_ProcessMouseWheel }
 procedure TfInfo.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if Delta = WHEEL_DELTA then InfoPanel.VerticalScrollBar.SetPosition(InfoPanel.VerticalScrollBar.Position - InfoPanel.VerticalScrollBar.SmallChange * 5)
   else if Delta = -WHEEL_DELTA then InfoPanel.VerticalScrollBar.SetPosition(InfoPanel.VerticalScrollBar.Position + InfoPanel.VerticalScrollBar.SmallChange * 5);
 end;
-{ @end $58F854 }
+{ @end $57FEF0 }
 
-{ @routine $58F8B8 TfInfo_BookmarkClicked }
+{ @routine $57FF54 TfInfo_BookmarkClicked }
 procedure TfInfo.BookmarkClicked(Sender: TObjectGI);
 var Key: WideString;
 begin
@@ -899,9 +893,9 @@ begin
   (Sender as TGraphButtonGI).SetDisabled(True);
   BreakUiMessage;
 end;
-{ @end $58F8B8 }
+{ @end $57FF54 }
 
-{ @routine $58F9CC TfInfo_SelectMusic }
+{ @routine $580068 TfInfo_SelectMusic }
 procedure TfInfo.SelectMusic;
 begin
   if (ActiveLoadPanel <> nil) and (ActiveLoadPanel.GetShutterDirection = -1) then Exit;
@@ -932,9 +926,9 @@ begin
     else MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName);
   end;
 end;
-{ @end $58F9CC }
+{ @end $580068 }
 
-{ @routine $58FC38 TfInfo_ShowNews }
+{ @routine $5802D4 TfInfo_ShowNews }
 procedure TfInfo.ShowNews;
 var I: Integer; Entry: PPlanetNewsEntry; Source: WideString;
 begin
@@ -959,9 +953,9 @@ begin
   end;
   FinishInfoLayout;
 end;
-{ @end $58FC38 }
+{ @end $5802D4 }
 
-{ @routine $58FEB4 TfInfo_ShowSearch }
+{ @routine $580550 TfInfo_ShowSearch }
 procedure TfInfo.ShowSearch;
 var I: Integer;
 begin
@@ -994,16 +988,16 @@ begin
   ClearInfoContents;
   FinishInfoLayout;
 end;
-{ @end $58FEB4 }
+{ @end $580550 }
 
-{ @routine $590124 TfInfo_SearchClicked }
+{ @routine $5807C0 TfInfo_SearchClicked }
 procedure TfInfo.SearchClicked(Sender: TObjectGI);
 begin
   RunSearch(Sender);
 end;
-{ @end $590124 }
+{ @end $5807C0 }
 
-{ @routine $59422C TfInfo_RunSearch }
+{ @routine $5848D0 TfInfo_RunSearch }
 procedure TfInfo.RunSearch(Sender: TObjectGI);
 var
   Ship: TShip;
@@ -1037,8 +1031,8 @@ var
   GoodsSelected: array[0..7] of Boolean;
   Good: Byte;
 
-  // @nested $59012C GetInfoQualityGrade
-  function GetInfoQualityGrade(Quality: Single): WideString; // @addr $59012C @calls "0x0059085F" @ida "void __userpurge $name(unsigned __int16 **Result@<eax>, float Quality@<^0>, void *ParentFrame@<^4>);" @stackpop 4 Nested in RunSearch.
+  // @nested $5807C8 GetInfoQualityGrade
+  function GetInfoQualityGrade(Quality: Single): WideString; // @addr $5807C8 @calls "0x00580EFB" @ida "void __userpurge $name(unsigned __int16 **Result@<eax>, float Quality@<^0>, void *ParentFrame@<^4>);" @stackpop 4 Nested in RunSearch.
   var
     I, Grade: Integer;
     Distance, BestDistance: Single;
@@ -1057,8 +1051,8 @@ var
     Result := LocalizedText('FormInfo.Equipment.QualityGrade' + IntToStr(Grade));
   end;
 
-  // @nested $590220 GetInfoEquipmentSummary
-  function GetInfoEquipmentSummary(Item: TObject): WideString; // @addr $590220 @calls "0x0059253E" Nested in RunSearch.
+  // @nested $5808BC GetInfoEquipmentSummary
+  function GetInfoEquipmentSummary(Item: TObject): WideString; // @addr $5808BC @calls "0x00582BE0" Nested in RunSearch.
   var Detail, Text: WideString;
   begin
     Text := '';
@@ -1135,8 +1129,8 @@ var
     Result := Text;
   end;
 
-  // @nested $590E94 AddInfoSearchResult
-  procedure AddInfoSearchResult(Value: TObject); // @addr $590E94 @calls "0x00593018,0x005930BE,0x00593163,0x00593209,0x005932AF,0x00593354,0x00593408,0x005934F9,0x005936EF,0x0059383E,0x00593A52,0x00593C64,0x00593EF1,0x00596209,0x005962E8,0x0059635C,0x005963FE,0x005964A5,0x0059653A,0x00596597,0x0059666D" Nested in RunSearch; captures location, count, and displayed objects.
+  // @nested $581530 AddInfoSearchResult
+  procedure AddInfoSearchResult(Value: TObject); // @addr $581530 @calls "0x005836BC,0x00583762,0x00583807,0x005838AD,0x00583953,0x005839F8,0x00583AAC,0x00583B9D,0x00583D93,0x00583EE2,0x005840F6,0x00584308,0x00584595,0x005868AD,0x0058698C,0x00586A00,0x00586AA2,0x00586B49,0x00586BDE,0x00586C3B,0x00586D11" Nested in RunSearch; captures location, count, and displayed objects.
   var GoodsText, Color: WideString; Good, GoodIndex: TGoodsIndex;
   begin
     if (Value is TShip) and (Ship <> nil) and not (Ship.OwnerId in [owner_maloc..owner_gaal,owner_pirate]) then Exit;
@@ -1190,7 +1184,7 @@ var
         Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Planet.CurrentStar.Name);
         Description := Description + #13#10 + Planet.GetInfoText(True);
         GoodsText := '';
-        if (Planet.IsCoalitionOwned or (Planet.OwnerId = owner_pirate)) and (Planet.CurrentStar.Status.CustomFaction = '') then
+        if (Planet.IsCoalitionOwned or (Planet.OwnerId = owner_pirate)) and (Planet.CurrentStar.Status.HostileFaction = '') then
         begin
           for GoodIndex := Low(GoodsTextOrder) to High(GoodsTextOrder) do
           begin
@@ -1215,8 +1209,8 @@ var
       begin
         Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Star.Constellation.GetName);
         Heading := FormatText1('- ' + LocalizedText('FormInfo.StarInfo.StarName') + ' -',TextHighlightColorTag,'<StarName>',(Value as TStar).Name);
-        if TStar(Value).Status.CustomFaction <> '' then
-          Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledBy' + TStar(Value).Status.CustomFaction)
+        if TStar(Value).CustomFaction <> '' then
+          Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledBy' + TStar(Value).CustomFaction)
         else
           case TStar(Value).ControlFaction of
             faction_coalition: Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledByCoalition');
@@ -1270,8 +1264,8 @@ var
     end;
   end;
 
-  // @nested $592F38 CheckInfoSearchResult
-  procedure CheckInfoSearchResult(Value: TObject); // @addr $592F38 @calls "0x00596215,0x005962F4,0x00596367,0x00596409,0x005964B1,0x00596545,0x005965A2,0x00596679" Nested in RunSearch; applies the active category filters.
+  // @nested $5835DC CheckInfoSearchResult
+  procedure CheckInfoSearchResult(Value: TObject); // @addr $5835DC @calls "0x005868B9,0x00586998,0x00586A0B,0x00586AAD,0x00586B55,0x00586BE9,0x00586C46,0x00586D1D" Nested in RunSearch; applies the active category filters.
   var
     Engine: TEngine; Fuel: TFuelTanks; Radar: TRadar; Scanner: TScaner;
     Droid: TRepairRobot; Hook: TCargoHook; Defense: TDefGenerator;
@@ -1357,7 +1351,7 @@ var
       if (CandidateStar.ControlFaction = faction_dominators) and not IncludeDominators then Exit;
       if (CandidateStar.ControlFaction = faction_coalition) and not IncludeCoalition then Exit;
       if (CandidateStar.ControlFaction = faction_pirates) and not IncludePirates then Exit;
-      if (CandidateStar.Status.CustomFaction <> '') and (not IncludeDominators or not IncludeCoalition or not IncludePirates) then Exit;
+      if (CandidateStar.Status.HostileFaction <> '') and (not IncludeDominators or not IncludeCoalition or not IncludePirates) then Exit;
       if (RangeFilter <> 0) and (RangeFilter < Round(PointDistance(CandidateStar.Position,GetPlayer.CurrentStar.Position))) then Exit;
       AddInfoSearchResult(Value);
     end
@@ -1365,13 +1359,13 @@ var
     begin
       if not (Value is TPlanet) then Exit;
       CandidatePlanet := Value as TPlanet;
-      if (CandidatePlanet.OwnerId = owner_dominator) and (CandidatePlanet.CurrentStar.Status.CustomFaction = '') and not IncludeDominators then Exit;
-      if (CandidatePlanet.OwnerId in [owner_maloc..owner_gaal,owner_pirate]) and (CandidatePlanet.CurrentStar.Status.CustomFaction = '') and not IncludeCoalition then Exit;
-      if (CandidatePlanet.CurrentStar.Status.CustomFaction <> '') and (not IncludeDominators or not IncludeCoalition) then Exit;
+      if (CandidatePlanet.OwnerId = owner_dominator) and (CandidatePlanet.CurrentStar.Status.HostileFaction = '') and not IncludeDominators then Exit;
+      if (CandidatePlanet.OwnerId in [owner_maloc..owner_gaal,owner_pirate]) and (CandidatePlanet.CurrentStar.Status.HostileFaction = '') and not IncludeCoalition then Exit;
+      if (CandidatePlanet.CurrentStar.Status.HostileFaction <> '') and (not IncludeDominators or not IncludeCoalition) then Exit;
       if (CandidatePlanet.OwnerId = owner_uninhabited) and not IncludeUninhabited then Exit;
-      if ((CandidatePlanet.OwnerId = owner_pirate) and (CandidatePlanet.CurrentStar.Status.CustomFaction = '') and
+      if ((CandidatePlanet.OwnerId = owner_pirate) and (CandidatePlanet.CurrentStar.Status.HostileFaction = '') and
         (CandidatePlanet.OwnerId in Owners) and IncludeCoalition) or
-        (RaceToOwner(CandidatePlanet.RaceId) in Owners) or (CandidatePlanet.CurrentStar.Status.CustomFaction <> '') or
+        (RaceToOwner(CandidatePlanet.RaceId) in Owners) or (CandidatePlanet.CurrentStar.Status.HostileFaction <> '') or
         (not IncludeDominators and not IncludeCoalition) then
       begin
         if (RangeFilter <> 0) and (RangeFilter < Round(PointDistance(CandidatePlanet.CurrentStar.Position,GetPlayer.CurrentStar.Position))) then Exit;
@@ -1479,8 +1473,8 @@ var
     end;
   end;
 
-  // @nested $593F30 ReadInfoSearchOwners
-  procedure ReadInfoSearchOwners(Category: Integer); // @addr $593F30 @calls "0x00594525,0x005945B1,0x0059463D,0x005946C9,0x00594755,0x005947E1,0x0059486D,0x00594A1B,0x00594F6F,0x005950F6,0x0059616D" Nested in RunSearch; captures the owner filter set.
+  // @nested $5845D4 ReadInfoSearchOwners
+  procedure ReadInfoSearchOwners(Category: Integer); // @addr $5845D4 @calls "0x00584BC9,0x00584C55,0x00584CE1,0x00584D6D,0x00584DF9,0x00584E85,0x00584F11,0x005850BF,0x00585613,0x0058579A,0x00586811" Nested in RunSearch; captures the owner filter set.
   begin
     Owners := [];
     if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Maloc') as TGraphButtonGI).Down then Include(Owners, owner_maloc);
@@ -1673,7 +1667,7 @@ begin
         Star := GetPlayer.CurrentStar.StarDistances[I].Star as TStar;
         if (Star.Id = 71) or (Star.Id = 72) then Continue;
         if (RangeFilter <> 0) and (RangeFilter < Round(PointDistance(Star.Position,GetPlayer.CurrentStar.Position))) then Continue;
-        if Star.Status.CustomFaction <> '' then Continue;
+        if Star.Status.HostileFaction <> '' then Continue;
         for Index := 0 to Star.Planets.Count - 1 do
         begin
           if ResultCount >= GetSearchResultLimit then Break;
@@ -1875,9 +1869,9 @@ begin
     Shown.Free;
   end;
 end;
-{ @end $59422C }
+{ @end $5848D0 }
 
-{ @routine $597698 TfInfo_AddEquipmentInfoText }
+{ @routine $587D3C TfInfo_AddEquipmentInfoText }
 procedure TfInfo.AddEquipmentInfoText(Item: TItem; Text: WideString);
 var Size, Height: Integer; Slots, Image: TGraphBufGI; Caption: TLabelGI;
 begin
@@ -1920,9 +1914,9 @@ begin
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
   InfoContentHeight := InfoContentHeight + Height + 5;
 end;
-{ @end $597698 }
+{ @end $587D3C }
 
-{ @routine $597BAC TfInfo_ToggleVisibleBookmark }
+{ @routine $588250 TfInfo_ToggleVisibleBookmark }
 procedure TfInfo.ToggleVisibleBookmark;
 var I, ScrollPosition: Integer; Button: TGraphButtonGI; Finished: Boolean; Entry: TMessagePlayer;
 begin
@@ -1950,17 +1944,17 @@ begin
   end
   else BookmarkClicked(Button);
 end;
-{ @end $597BAC }
+{ @end $588250 }
 
-{ @routine $597D28 TfInfo_IsAtBusinessCenter }
+{ @routine $5883CC TfInfo_IsAtBusinessCenter }
 function TfInfo.IsAtBusinessCenter: Boolean;
 begin
   Result := False;
   if (GetPlayer <> nil) and (GetPlayer.DockedTo <> nil) and (GetPlayer.DockedTo.TypeId = station_ranger_center) then Result := True;
 end;
-{ @end $597D28 }
+{ @end $5883CC }
 
-{ @routine $597D54 TfInfo_CategoryStateChanged }
+{ @routine $5883F8 TfInfo_CategoryStateChanged }
 procedure TfInfo.CategoryStateChanged(Sender: TObjectGI);
 var I: Integer; Button: TGraphButtonGI;
 begin
@@ -1979,9 +1973,9 @@ begin
       SetActive(Button.IsHovered);
     end;
 end;
-{ @end $597D54 }
+{ @end $5883F8 }
 
-{ @routine $597E10 TfInfo_CategoryClicked }
+{ @routine $5884B4 TfInfo_CategoryClicked }
 procedure TfInfo.CategoryClicked(Sender: TObjectGI);
 var I: Integer;
 begin
@@ -2030,9 +2024,9 @@ begin
   AddInfoText(' .',text_x_center,'');
   FinishInfoLayout;
 end;
-{ @end $597E10 }
+{ @end $5884B4 }
 
-{ @routine $5983A4 TfInfo_NextSearchPageClicked }
+{ @routine $588A48 TfInfo_NextSearchPageClicked }
 procedure TfInfo.NextSearchPageClicked(Sender: TObjectGI);
 var I: Integer;
 begin
@@ -2050,9 +2044,9 @@ begin
     FinishInfoLayout;
   end;
 end;
-{ @end $5983A4 }
+{ @end $588A48 }
 
-{ @routine $598548 TfInfo_BindFilterLabels }
+{ @routine $588BEC TfInfo_BindFilterLabels }
 procedure TfInfo.BindFilterLabels(Parent: TObjectGI);
 var Child, Caption: TObjectGI; Button: TGraphButtonGI; Y, X: Integer;
 begin
@@ -2089,106 +2083,106 @@ begin
     Child := Child.NextSibling;
   end;
 end;
-{ @end $598548 }
+{ @end $588BEC }
 
-{ @routine $5986E0 TfInfo_FilterLabelMouseEnter }
+{ @routine $588D84 TfInfo_FilterLabelMouseEnter }
 procedure TfInfo.FilterLabelMouseEnter(Sender: TObjectGI);
 begin
   with TGraphButtonGI(Sender.UserValue) do SetHovered(True);
 end;
-{ @end $5986E0 }
+{ @end $588D84 }
 
-{ @routine $5986F0 TfInfo_FilterLabelMouseLeave }
+{ @routine $588D94 TfInfo_FilterLabelMouseLeave }
 procedure TfInfo.FilterLabelMouseLeave(Sender: TObjectGI);
 begin
   with TGraphButtonGI(Sender.UserValue) do SetHovered(False);
 end;
-{ @end $5986F0 }
+{ @end $588D94 }
 
-{ @routine $598700 TfInfo_FilterLabelMouseDown }
+{ @routine $588DA4 TfInfo_FilterLabelMouseDown }
 procedure TfInfo.FilterLabelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
 end;
-{ @end $598700 }
+{ @end $588DA4 }
 
-{ @routine $598718 TfInfo_FilterLabelMouseUp }
+{ @routine $588DBC TfInfo_FilterLabelMouseUp }
 procedure TfInfo.FilterLabelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   with TGraphButtonGI(Sender.UserValue) do SetDown(not Down);
 end;
-{ @end $598718 }
+{ @end $588DBC }
 
-{ @routine $598748 TfInfo_ClearSearchText }
+{ @routine $588DEC TfInfo_ClearSearchText }
 procedure TfInfo.ClearSearchText(Sender: TObjectGI);
 begin
   with GetByName('TextSearch') as TEditGI do SetText('');
 end;
-{ @end $598748 }
+{ @end $588DEC }
 
-{ @routine $598788 TfInfo_CopySearchText }
+{ @routine $588E2C TfInfo_CopySearchText }
 procedure TfInfo.CopySearchText(Sender: TObjectGI);
 begin
   with GetByName('TextSearch') as TEditGI do SetClipboardWideText(Text);
 end;
-{ @end $598788 }
+{ @end $588E2C }
 
-{ @routine $5987CC TfInfo_PasteSearchText }
+{ @routine $588E70 TfInfo_PasteSearchText }
 procedure TfInfo.PasteSearchText(Sender: TObjectGI);
 begin
   with GetByName('TextSearch') as TEditGI do SetText(GetClipboardWideText);
 end;
-{ @end $5987CC }
+{ @end $588E70 }
 
-{ @routine $59884C TfInfo_ClearSearch12Name }
+{ @routine $588EF0 TfInfo_ClearSearch12Name }
 procedure TfInfo.ClearSearch12Name(Sender: TObjectGI);
 begin
   with GetByName('M12Name') as TEditGI do SetText('');
 end;
-{ @end $59884C }
+{ @end $588EF0 }
 
-{ @routine $598884 TfInfo_CopySearch12Name }
+{ @routine $588F28 TfInfo_CopySearch12Name }
 procedure TfInfo.CopySearch12Name(Sender: TObjectGI);
 begin
   with GetByName('M12Name') as TEditGI do SetClipboardWideText(Text);
 end;
-{ @end $598884 }
+{ @end $588F28 }
 
-{ @routine $5988C0 TfInfo_PasteSearch12Name }
+{ @routine $588F64 TfInfo_PasteSearch12Name }
 procedure TfInfo.PasteSearch12Name(Sender: TObjectGI);
 begin
   with GetByName('M12Name') as TEditGI do SetText(GetClipboardWideText);
 end;
-{ @end $5988C0 }
+{ @end $588F64 }
 
-{ @routine $598938 TfInfo_ClearSearch15Name }
+{ @routine $588FDC TfInfo_ClearSearch15Name }
 procedure TfInfo.ClearSearch15Name(Sender: TObjectGI);
 begin
   with GetByName('M15Name') as TEditGI do SetText('');
 end;
-{ @end $598938 }
+{ @end $588FDC }
 
-{ @routine $598970 TfInfo_CopySearch15Name }
+{ @routine $589014 TfInfo_CopySearch15Name }
 procedure TfInfo.CopySearch15Name(Sender: TObjectGI);
 begin
   with GetByName('M15Name') as TEditGI do SetClipboardWideText(Text);
 end;
-{ @end $598970 }
+{ @end $589014 }
 
-{ @routine $5989AC TfInfo_PasteSearch15Name }
+{ @routine $589050 TfInfo_PasteSearch15Name }
 procedure TfInfo.PasteSearch15Name(Sender: TObjectGI);
 begin
   with GetByName('M15Name') as TEditGI do SetText(GetClipboardWideText);
 end;
-{ @end $5989AC }
+{ @end $589050 }
 
-{ @routine $598A24 TfInfo_ClearSearchField }
+{ @routine $5890C8 TfInfo_ClearSearchField }
 procedure TfInfo.ClearSearchField(Name: WideString);
 begin
   (GetByName(Name) as TEditGI).SetText('');
 end;
-{ @end $598A24 }
+{ @end $5890C8 }
 
-{ @routine $598A84 TfInfo_ClearSearch01Filters }
+{ @routine $589128 TfInfo_ClearSearch01Filters }
 procedure TfInfo.ClearSearch01Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M01Speed');
@@ -2196,90 +2190,90 @@ begin
   ClearSearchField('M01Size');
   ClearSearchField('M01Cost');
 end;
-{ @end $598A84 }
+{ @end $589128 }
 
-{ @routine $598B14 TfInfo_ClearSearch02Filters }
+{ @routine $5891B8 TfInfo_ClearSearch02Filters }
 procedure TfInfo.ClearSearch02Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M02Capacity');
   ClearSearchField('M02Size');
   ClearSearchField('M02Cost');
 end;
-{ @end $598B14 }
+{ @end $5891B8 }
 
-{ @routine $598B84 TfInfo_ClearSearch03Filters }
+{ @routine $589228 TfInfo_ClearSearch03Filters }
 procedure TfInfo.ClearSearch03Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M03Range');
   ClearSearchField('M03Size');
   ClearSearchField('M03Cost');
 end;
-{ @end $598B84 }
+{ @end $589228 }
 
-{ @routine $598BF0 TfInfo_ClearSearch04Filters }
+{ @routine $589294 TfInfo_ClearSearch04Filters }
 procedure TfInfo.ClearSearch04Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M04Power');
   ClearSearchField('M04Size');
   ClearSearchField('M04Cost');
 end;
-{ @end $598BF0 }
+{ @end $589294 }
 
-{ @routine $598C5C TfInfo_ClearSearch05Filters }
+{ @routine $589300 TfInfo_ClearSearch05Filters }
 procedure TfInfo.ClearSearch05Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M05Power');
   ClearSearchField('M05Size');
   ClearSearchField('M05Cost');
 end;
-{ @end $598C5C }
+{ @end $589300 }
 
-{ @routine $598CC8 TfInfo_ClearSearch06Filters }
+{ @routine $58936C TfInfo_ClearSearch06Filters }
 procedure TfInfo.ClearSearch06Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M06ObjSize');
   ClearSearchField('M06Size');
   ClearSearchField('M06Cost');
 end;
-{ @end $598CC8 }
+{ @end $58936C }
 
-{ @routine $598D38 TfInfo_ClearSearch07Filters }
+{ @routine $5893DC TfInfo_ClearSearch07Filters }
 procedure TfInfo.ClearSearch07Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M07Block');
   ClearSearchField('M07Size');
   ClearSearchField('M07Cost');
 end;
-{ @end $598D38 }
+{ @end $5893DC }
 
-{ @routine $598DA4 TfInfo_ClearSearch09Filters }
+{ @routine $589448 TfInfo_ClearSearch09Filters }
 procedure TfInfo.ClearSearch09Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M09Const');
   ClearSearchField('M09Star');
   ClearSearchField('M09Range');
 end;
-{ @end $598DA4 }
+{ @end $589448 }
 
-{ @routine $598E14 TfInfo_ClearSearch10Filters }
+{ @routine $5894B8 TfInfo_ClearSearch10Filters }
 procedure TfInfo.ClearSearch10Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M10Const');
   ClearSearchField('M10Star');
   ClearSearchField('M10Range');
 end;
-{ @end $598E14 }
+{ @end $5894B8 }
 
-{ @routine $598E84 TfInfo_ClearSearch11Filters }
+{ @routine $589528 TfInfo_ClearSearch11Filters }
 procedure TfInfo.ClearSearch11Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M11Size');
   ClearSearchField('M11Def');
   ClearSearchField('M11Cost');
 end;
-{ @end $598E84 }
+{ @end $589528 }
 
-{ @routine $598EEC TfInfo_ClearSearch12Filters }
+{ @routine $589590 TfInfo_ClearSearch12Filters }
 procedure TfInfo.ClearSearch12Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M12DamageMin');
@@ -2289,9 +2283,9 @@ begin
   ClearSearchField('M12Size');
   ClearSearchField('M12Cost');
 end;
-{ @end $598EEC }
+{ @end $589590 }
 
-{ @routine $598FD0 TfInfo_ClearSearch13Filters }
+{ @routine $589674 TfInfo_ClearSearch13Filters }
 procedure TfInfo.ClearSearch13Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M13Range');
@@ -2299,26 +2293,26 @@ begin
   ClearSearchField('M13Cnt');
   ClearSearchField('M13PriceBuy');
 end;
-{ @end $598FD0 }
+{ @end $589674 }
 
-{ @routine $599070 TfInfo_ClearSearch15Filters }
+{ @routine $589714 TfInfo_ClearSearch15Filters }
 procedure TfInfo.ClearSearch15Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M15Const');
   ClearSearchField('M15Star');
   ClearSearchField('M15Name');
 end;
-{ @end $599070 }
+{ @end $589714 }
 
-{ @routine $5990DC TfInfo_GetSearchResultLimit }
+{ @routine $589780 TfInfo_GetSearchResultLimit }
 function TfInfo.GetSearchResultLimit: Integer;
 begin
   if (GetPlayer <> nil) and (GetPlayer.DockedTo <> nil) and (GetPlayer.DockedTo.TypeId = station_ranger_center) then Result := MaxSearchResult
   else Result := 30;
 end;
-{ @end $5990DC }
+{ @end $589780 }
 
-{ @routine $59910C TfInfo_ExecuteUiCode }
+{ @routine $5897B0 TfInfo_ExecuteUiCode }
 procedure TfInfo.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not MainPanel.NavigationLocked and not ExitScreenLoop and
@@ -2329,6 +2323,6 @@ begin
     Galaxy.PrimeIntegrityChecksum(20010);
   end;
 end;
-{ @end $59910C }
+{ @end $5897B0 }
 
 end.

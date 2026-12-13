@@ -11,91 +11,86 @@ type
     PirateType: Byte; // @offset 0x514  Zero denotes an independent pirate; nonzero values select clan variants.
     RaidPressure: Single; // @offset 0x518  AI pressure affecting target selection and departure decisions.
 
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $599CF4 @slot $00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $599D30 @slot $04
-    procedure AssignWeaponTargetsInStar; override; // @addr $59D248 @slot $20
-    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $5A0EB0 @slot $50
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $5A13F4 @slot $54
-    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $5A2078 @slot $58
-    procedure RepairBrokenEquipmentAtLocation; override; // @addr $59B4A4 @slot $60
-    procedure BuildReachablePlanetQueue; override; // @addr $59ADA8 @slot $64
-    procedure SelectEnemyShipInStar; override; // @addr $59D980 @slot $6C
-    procedure EngageEnemyShip; override; // @addr $59E3EC @slot $70
-    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $59C230 @slot $74
-    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $59C2AC @slot $78
-    procedure ReactToAttack(Attacker: TShip); override; // @addr $59C3CC @slot $7C
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $59BF1C @slot $80
-    function RecomputeFearState: Boolean; override; // @addr $59C554 @slot $84
-    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $59CBF8 @slot $88
-    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $59CCAC @slot $8C
-    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $59CCC4 @slot $90
-    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr $5A2980 @slot $94
-    function AcceptPickupDistance(Item: TItem; Distance: Double): Boolean; override; // @addr $5A2984 @slot $98
-    procedure ProcessCombatDialogue; override; // @addr $59E57C @slot $A0
-    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $59E684 @slot $A4
-    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $59E828 @slot $A8
-    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $59EEC0 @slot $AC
-    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $59F3E4 @slot $B0
-    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $59FA88 @slot $B4
-    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $59FFA8 @slot $B8
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5A0178 @slot $BC
-    function RefusesFactionNegotiation(OtherShip: TShip): Boolean; override; // @addr $5A0890 @slot $C0
-    procedure RefreshCurrentStanding; override; // @addr $5A2A18 @slot $C4
-    destructor Destroy; override; // @addr $599388
-    function NavigateToServicePlanet(Absolute: Boolean): Boolean; // @addr $59AC78
-    function SelectServicePlanet: TPlanet; // @addr $59AD04
-    procedure TryJumpToNearbyBattle(UnusedMode: Byte); // @addr $59AF44 The native entry stores but never reads dl; the sole caller passes zero.
-    function TryDockAtStation(Types: TShipTypeMask): Boolean; // @addr $59B00C
-    procedure MoveToRandomPlanetOrbit; // @addr $5A0834
-
-    procedure TryOfferRansomToPursuer; // @addr $59C908
-    function ProcessImprisonment: Boolean; // @addr $59D0C8 True while the current turn is spent in prison.
-    procedure ProcessUnseenProgression; // @addr $59B928
-
-    procedure ReviewPartnership; // @addr $5A0590
-    procedure SelectIncidentalEnemy; // @addr $59DFC8
-    function TryRetreatFromSystem: Boolean; // @addr $5A08F8
-
-    procedure InitGenerated(Planet: TPlanet; InitialMoney: Integer; Kind: Byte); // @addr 0x005996D0 @note "Sets location, money and PirateType; registers the ship with its star."
-
-    procedure NextDay; override; // @addr 0x00599D9C @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x00599FB4 @slot 0x1C
-    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $59B834 @slot $30
-    function GetHomeStar: TStar; override; // @addr $59B68C @slot $34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $59B844 @slot $3C
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x0059B840 @slot 0x38 @note "Always career_pirate."
-    function GetName: WideString; override; // @addr 0x0059B694 @slot 0x24
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x0059B6A8 @slot 0x28
-
-    procedure SelectNearestReachableDestination; // @addr $59B080 Prefers the leader's route, then nearby service locations or reachable non-Dominator stars.
-    procedure SellAllCargoGoods; // @addr 0x0059B47C
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x0059B848 @slot 0x40
-    procedure RefuelAtLocation; override; // @addr 0x0059B900 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x0059AF24 @slot 0x68 @note "AI ownership check only; does not test travel range."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $58A398 @slot $00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $58A3D4 @slot $04
+    procedure NextDay; override; // @addr 0x0058A440 @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x0058A658 @slot 0x1C
+    procedure AssignWeaponTargetsInStar; override; // @addr $58D8EC @slot $20
+    function GetName: WideString; override; // @addr 0x0058BD38 @slot 0x24
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x0058BD4C @slot 0x28
+    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $58BED8 @slot $30
+    function GetHomeStar: TStar; override; // @addr $58BD30 @slot $34
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x0058BEE4 @slot 0x38 @note "Always career_pirate."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $58BEE8 @slot $3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x0058BEEC @slot 0x40
+    procedure RefuelAtLocation; override; // @addr 0x0058BFA4 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
+    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $591554 @slot $50
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $591A98 @slot $54
+    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $59271C @slot $58
+    procedure RepairBrokenEquipmentAtLocation; override; // @addr $58BB48 @slot $60
+    procedure BuildReachablePlanetQueue; override; // @addr $58B44C @slot $64
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x0058B5C8 @slot 0x68 @note "AI ownership check only; does not test travel range."
+    procedure SelectEnemyShipInStar; override; // @addr $58E024 @slot $6C
+    procedure EngageEnemyShip; override; // @addr $58EA90 @slot $70
+    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $58C8D4 @slot $74
+    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $58C950 @slot $78
+    procedure ReactToAttack(Attacker: TShip); override; // @addr $58CA70 @slot $7C
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $58C5C0 @slot $80
+    function RecomputeFearState: Boolean; override; // @addr $58CBF8 @slot $84
+    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $58D29C @slot $88
+    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $58D350 @slot $8C
+    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $58D368 @slot $90
+    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr $593024 @slot $94
+    function AcceptPickupDistance(Item: TItem; Distance: Double): Boolean; override; // @addr $593028 @slot $98
+    procedure ProcessCombatDialogue; override; // @addr $58EC20 @slot $A0
+    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $58ED28 @slot $A4
+    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $58EECC @slot $A8
+    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $58F564 @slot $AC
+    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $58FA88 @slot $B0
+    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $59012C @slot $B4
+    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $59064C @slot $B8
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $59081C @slot $BC
+    function RefusesFactionNegotiation(OtherShip: TShip): Boolean; override; // @addr $590F34 @slot $C0
+    procedure RefreshCurrentStanding; override; // @addr $5930BC @slot $C4
+    destructor Destroy; override; // @addr $589A2C
+    procedure InitGenerated(Planet: TPlanet; InitialMoney: Integer; Kind: Byte); // @addr 0x00589D74 @note "Sets location, money and PirateType; registers the ship with its star."
+    function NavigateToServicePlanet(Absolute: Boolean): Boolean; // @addr $58B31C
+    function SelectServicePlanet: TPlanet; // @addr $58B3A8
+    procedure TryJumpToNearbyBattle(UnusedMode: Byte); // @addr $58B5E8 The native entry stores but never reads dl; the sole caller passes zero.
+    function TryDockAtStation(Types: TShipTypeMask): Boolean; // @addr $58B6B0
+    procedure SelectNearestReachableDestination; // @addr $58B724 Prefers the leader's route, then nearby service locations or reachable non-Dominator stars.
+    procedure SellAllCargoGoods; // @addr 0x0058BB20
+    procedure ProcessUnseenProgression; // @addr $58BFCC
+    procedure TryOfferRansomToPursuer; // @addr $58CFAC
+    function ProcessImprisonment: Boolean; // @addr $58D76C True while the current turn is spent in prison.
+    procedure SelectIncidentalEnemy; // @addr $58E66C
+    procedure ReviewPartnership; // @addr $590C34
+    procedure MoveToRandomPlanetOrbit; // @addr $590ED8
+    function TryRetreatFromSystem: Boolean; // @addr $590F9C
   end;
 
 const
-  PirateSkillBonusWeights: array[bonus_accuracy..bonus_leadership] of Integer = (90, 90, 90, 90, 30, 5); // @addr $80EA6C @indexrefs "0x005A1CFD,0x005A1D63,0x005A1DB2,0x005A1E16"
+  PirateSkillBonusWeights: array[bonus_accuracy..bonus_leadership] of Integer = (90, 90, 90, 90, 30, 5); // @addr $80EA3C @indexrefs "0x005923A1,0x00592407,0x00592456,0x005924BA"
   // EvaluateStatBonus dispatch bounds the indexed BonusKind to 13..20.
-  PirateSlotBonusWeights: array[bonus_radar_slots..bonus_afterburner_slots] of Integer = (100, 150, 150, 400, 150, 100, 20, 100); // @addr $80EA84 @indexrefs "0x005A17F1,0x005A182B,0x005A1862,0x005A188E,0x005A18E0,0x005A1917,0x005A1943,0x005A196D,0x005A19A2,0x005A19CE,0x005A19F8,0x005A1A2D,0x005A1A59,0x005A1A83,0x005A1AB8,0x005A1AFD,0x005A1B2B,0x005A1B9C,0x005A1BEF,0x005A1C1D,0x005A1C80,0x005A1CAB"
+  PirateSlotBonusWeights: array[bonus_radar_slots..bonus_afterburner_slots] of Integer = (100, 150, 150, 400, 150, 100, 20, 100); // @addr $80EA54 @indexrefs "0x00591E95,0x00591ECF,0x00591F06,0x00591F32,0x00591F84,0x00591FBB,0x00591FE7,0x00592011,0x00592046,0x00592072,0x0059209C,0x005920D1,0x005920FD,0x00592127,0x0059215C,0x005921A1,0x005921CF,0x00592240,0x00592293,0x005922C1,0x00592324,0x0059234F"
 
 implementation
 
-uses aPlayer, Achievements, aGalaxyEvent, aAsteroid, aMissile, aScript, aRuins, EC_Struct, Classes, Math, Windows, SysUtils, aRanger, aTranclucator, GR_Main, Globals, GlobalsV, EC_Str, aItem, aGalaxy, aShip, aConst, aMyFunction;
+uses aPlayer, Achievements, aGalaxyEvent, aAsteroid, aMissile, aScript, aRuins, EC_Struct, Classes, Math, Windows, SysUtils, aRanger, aTranclucator, GR_Main, Globals, GlobalsV, EC_Str, aMyFunction;
 
-{ @routine $599388 TPirate_Destroy }
+{ @routine $589A2C TPirate_Destroy }
 destructor TPirate.Destroy;
 begin
   if OwnerId = owner_pirate then Dec(Galaxy.PirateClanCount) else Dec(Galaxy.PirateCount);
   inherited;
 end;
-{ @end $599388 }
+{ @end $589A2C }
 
-{ @routine $5996D0 TPirate_InitGenerated }
+{ @routine $589D74 TPirate_InitGenerated }
 procedure TPirate.InitGenerated(Planet: TPlanet; InitialMoney: Integer; Kind: Byte);
 var I: Integer; Ranger: TRanger; HasHull: Boolean;
-  // @nested $5993CC SelectUniqueName
-  procedure SelectUniqueName(Config: TBlockParEC); // @addr $5993CC @note "Nested helper with caller-popped static link."
+  // @nested $589A70 SelectUniqueName
+  procedure SelectUniqueName(Config: TBlockParEC); // @addr $589A70 @note "Nested helper with caller-popped static link."
   var Index, Attempt, I, J, LastIndex, FirstIndex: Integer; Duplicate: Boolean; Star: TStar; Ship: TShip; Block: TBlockParEC;
   begin
     if (Config <> nil) and (Config.CountBlocks('Pirate') <> 0) then begin
@@ -187,9 +182,9 @@ begin
   PrisonTermRemaining := 0;
   RaidPressure := 0;
 end;
-{ @end $5996D0 }
+{ @end $589D74 }
 
-{ @routine $599CF4 TPirate_SaveToBuffer }
+{ @routine $58A398 TPirate_SaveToBuffer }
 procedure TPirate.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited;
@@ -197,9 +192,9 @@ begin
   Buffer.AddAnsiChar(AnsiChar(PirateType));
   Buffer.AddSingle(RaidPressure);
 end;
-{ @end $599CF4 }
+{ @end $58A398 }
 
-{ @routine $599D30 TPirate_LoadFromBuffer }
+{ @routine $58A3D4 TPirate_LoadFromBuffer }
 procedure TPirate.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 begin
   inherited;
@@ -207,9 +202,9 @@ begin
   PirateType := Buffer.GetByte;
   if LoadedSaveVersion >= 79 then RaidPressure := Buffer.GetSingle else RaidPressure := 0;
 end;
-{ @end $599D30 }
+{ @end $58A3D4 }
 
-{ @routine $599D9C TPirate_NextDay }
+{ @routine $58A440 TPirate_NextDay }
 procedure TPirate.NextDay;
 begin
   inherited NextDay;
@@ -230,9 +225,9 @@ begin
     end;
   end;
 end;
-{ @end $599D9C }
+{ @end $58A440 }
 
-{ @routine $599FB4 TPirate_NextDayLogic }
+{ @routine $58A658 TPirate_NextDayLogic }
 procedure TPirate.NextDayLogic;
 var Planet: TPlanet; Station, Ship: TShip; Stage: Integer; ClanShip, Collecting: Boolean; I, Count: Integer;
 begin
@@ -410,9 +405,9 @@ begin
     end;
   end;
 end;
-{ @end $599FB4 }
+{ @end $58A658 }
 
-{ @routine $59AC78 TPirate_NavigateToServicePlanet }
+{ @routine $58B31C TPirate_NavigateToServicePlanet }
 function TPirate.NavigateToServicePlanet(Absolute: Boolean): Boolean;
 var Planet: TPlanet;
 begin
@@ -431,9 +426,9 @@ begin
     end;
   end;
 end;
-{ @end $59AC78 }
+{ @end $58B31C }
 
-{ @routine $59AD04 TPirate_SelectServicePlanet }
+{ @routine $58B3A8 TPirate_SelectServicePlanet }
 function TPirate.SelectServicePlanet: TPlanet;
 
   function PlanetPoints(Planet: TPlanet): Double;
@@ -449,9 +444,9 @@ begin
     Result := PlanetQueue[NextRandomIntRange(0, PlanetQueue.Count - 1, RandomState)];
   end else Result := nil;
 end;
-{ @end $59AD04 }
+{ @end $58B3A8 }
 
-{ @routine $59ADA8 TPirate_BuildReachablePlanetQueue }
+{ @routine $58B44C TPirate_BuildReachablePlanetQueue }
 procedure TPirate.BuildReachablePlanetQueue;
 var I, J: Integer; Planet: TPlanet; Star: TStar;
 begin
@@ -459,7 +454,7 @@ begin
   PlanetQueue := TList.Create;
   if Speed = 0 then Exit;
   if PirateType <> 0 then begin
-    if CurrentStar.Status.CustomFaction = '' then
+    if CurrentStar.Status.HostileFaction = '' then
       for I := 0 to CurrentStar.Planets.Count - 1 do begin
         Planet := CurrentStar.Planets[I];
         if Planet.OwnerId = OwnerId then PlanetQueue.Add(Planet);
@@ -469,23 +464,23 @@ begin
       Star := CurrentStar.StarDistances[I].Star as TStar;
       if (I > 0) and (CurrentStar.StarDistances[I].Distance > JumpRange) then Break;
       if not (Star.Constellation.Id <> 20) then Continue;
-      if Star.Status.CustomFaction <> '' then Exit;
+      if Star.Status.HostileFaction <> '' then Exit;
       for J := 0 to Star.Planets.Count - 1 do begin
         Planet := Star.Planets[J];
         if (Planet.OwnerId in [owner_maloc..owner_gaal, owner_pirate]) and CanQueueReachablePlanet(Planet) then PlanetQueue.Add(Planet);
       end;
     end;
 end;
-{ @end $59ADA8 }
+{ @end $58B44C }
 
-{ @routine $59AF24 TPirate_CanQueueReachablePlanet }
+{ @routine $58B5C8 TPirate_CanQueueReachablePlanet }
 function TPirate.CanQueueReachablePlanet(Planet: TPlanet): Boolean;
 begin
   Result := (Planet.OwnerId <> owner_dominator) and ((PirateType = 0) or (Planet.OwnerId = OwnerId));
 end;
-{ @end $59AF24 }
+{ @end $58B5C8 }
 
-{ @routine $59AF44 TPirate_TryJumpToNearbyBattle }
+{ @routine $58B5E8 TPirate_TryJumpToNearbyBattle }
 procedure TPirate.TryJumpToNearbyBattle(UnusedMode: Byte);
 var I: Integer; Star: TStar; Good: Byte;
 begin
@@ -500,9 +495,9 @@ begin
     end;
   end;
 end;
-{ @end $59AF44 }
+{ @end $58B5E8 }
 
-{ @routine $59B00C TPirate_TryDockAtStation }
+{ @routine $58B6B0 TPirate_TryDockAtStation }
 function TPirate.TryDockAtStation(Types: TShipTypeMask): Boolean;
 var I: Integer; Ship: TShip;
 begin
@@ -516,9 +511,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $59B00C }
+{ @end $58B6B0 }
 
-{ @routine $59B080 TPirate_SelectNearestReachableDestination }
+{ @routine $58B724 TPirate_SelectNearestReachableDestination }
 procedure TPirate.SelectNearestReachableDestination;
 var I: Integer; Star: TStar; Planet: TPlanet; Ship: TShip; Turns, CandidateTurns: Integer; Target: TObject; BestTurns: Integer;
 begin
@@ -533,14 +528,14 @@ begin
         end;
       end else if PartnerShip.Order = order_jump then begin
         Star := PartnerShip.OrderTarget as TStar;
-        if (Star.ControlFaction = faction_coalition) and (Star.Status.CustomFaction = '') then begin OrderJump(Star, False); Exit; end;
+        if (Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = '') then begin OrderJump(Star, False); Exit; end;
       end;
     end else if (PartnerShip.Order = order_jump) and (PartnerShip.OrderTarget is TStar) and (PartnerShip.OrderTarget <> CurrentStar) then begin
       Star := PartnerShip.OrderTarget as TStar;
-      if (Star.ControlFaction = faction_coalition) and (Star.Status.CustomFaction = '') then begin OrderJump(Star, True); Exit; end;
+      if (Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = '') then begin OrderJump(Star, True); Exit; end;
     end else begin
       Star := PartnerShip.CurrentStar;
-      if (Star.ControlFaction = faction_coalition) and (Star.Status.CustomFaction = '') then begin OrderJump(Star, True); Exit; end;
+      if (Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = '') then begin OrderJump(Star, True); Exit; end;
     end;
   end;
   if Order in [order_land, order_jump, order_black_hole] then begin
@@ -565,7 +560,7 @@ begin
     for I := 1 to Galaxy.Stars.Count - 1 do begin
       if CurrentStar.StarDistances[I].Distance > JumpRange then Break;
       Star := CurrentStar.StarDistances[I].Star as TStar;
-      if (Star.ControlFaction <> faction_dominators) and (Star.Status.CustomFaction = '') then begin
+      if (Star.ControlFaction <> faction_dominators) and (Star.Status.HostileFaction = '') then begin
         CandidateTurns := EstimateTravelTurnsToObject(Star);
         if BestTurns > CandidateTurns then begin BestTurns := CandidateTurns; Target := Star; end;
       end;
@@ -575,9 +570,9 @@ begin
     else if Target is TShip then OrderLanding(Target, False)
     else if Target is TStar then OrderJump(Target as TStar, False);
 end;
-{ @end $59B080 }
+{ @end $58B724 }
 
-{ @routine $59B47C TPirate_SellAllCargoGoods }
+{ @routine $58BB20 TPirate_SellAllCargoGoods }
 procedure TPirate.SellAllCargoGoods;
 var
   Good: Byte;
@@ -585,9 +580,9 @@ begin
   for Good := Low(TGoodsIndex) to High(TGoodsIndex) do
     if CargoGoods[Good].Count > 0 then SellGoodsToLocation(Good, CargoGoods[Good].Count);
 end;
-{ @end $59B47C }
+{ @end $58BB20 }
 
-{ @routine $59B4A4 TPirate_RepairBrokenEquipmentAtLocation }
+{ @routine $58BB48 TPirate_RepairBrokenEquipmentAtLocation }
 procedure TPirate.RepairBrokenEquipmentAtLocation;
 var I, Cost: Integer; Equipment: TEquipment; Artefact: TEquipment;
 begin
@@ -624,23 +619,23 @@ begin
       end;
   end;
 end;
-{ @end $59B4A4 }
+{ @end $58BB48 }
 
-{ @routine $59B68C TPirate_GetHomeStar }
+{ @routine $58BD30 TPirate_GetHomeStar }
 function TPirate.GetHomeStar: TStar;
 begin
   Result := HomePlanet.CurrentStar;
 end;
-{ @end $59B68C }
+{ @end $58BD30 }
 
-{ @routine $59B694 TPirate_GetName }
+{ @routine $58BD38 TPirate_GetName }
 function TPirate.GetName: WideString;
 begin
   Result := Name;
 end;
-{ @end $59B694 }
+{ @end $58BD38 }
 
-{ @routine $59B6A8 TPirate_GetFullName }
+{ @routine $58BD4C TPirate_GetFullName }
 function TPirate.GetFullName(const Separator: WideString): WideString;
 var
   Path, RaceName, Text: WideString;
@@ -655,30 +650,30 @@ begin
   end
   else Result := LocalizedText('ShipType.' + RaceName + '.' + GetTypeNameKey) + Separator + Name;
 end;
-{ @end $59B6A8 }
+{ @end $58BD4C }
 
-{ @routine $59B834 TPirate_GetGreetingShipCategory }
+{ @routine $58BED8 TPirate_GetGreetingShipCategory }
 function TPirate.GetGreetingShipCategory: TGreetingShipCategory;
 begin
   if OwnerId = owner_pirate then Result := greeting_ship_clan_pirate else Result := greeting_ship_pirate;
 end;
-{ @end $59B834 }
+{ @end $58BED8 }
 
-{ @routine $59B840 TPirate_GetDominantCareer }
+{ @routine $58BEE4 TPirate_GetDominantCareer }
 function TPirate.GetDominantCareer: TRangerCareer;
 begin
   Result := career_pirate;
 end;
-{ @end $59B840 }
+{ @end $58BEE4 }
 
-{ @routine $59B844 TPirate_GetStrengthScaledPirateStatus }
+{ @routine $58BEE8 TPirate_GetStrengthScaledPirateStatus }
 function TPirate.GetStrengthScaledPirateStatus: TPercent;
 begin
   Result := 50;
 end;
-{ @end $59B844 }
+{ @end $58BEE8 }
 
-{ @routine $59B848 TPirate_GetDesiredCargoFreeSpace }
+{ @routine $58BEEC TPirate_GetDesiredCargoFreeSpace }
 function TPirate.GetDesiredCargoFreeSpace: Integer;
 begin
   if PirateType <> 0 then
@@ -686,16 +681,16 @@ begin
   else
     Result := Trunc(RemapClamped(GetHull.Weight, HullBaseSize * EquipmentSizeFactors[5], HullBaseSize * EquipmentSizeFactors[1], 30, 150));
 end;
-{ @end $59B848 }
+{ @end $58BEEC }
 
-{ @routine $59B900 TPirate_RefuelAtLocation }
+{ @routine $58BFA4 TPirate_RefuelAtLocation }
 procedure TPirate.RefuelAtLocation;
 begin
   if GetFuelTanks <> nil then GetFuelTanks.Fuel := GetFuelTanks.Capacity;
 end;
-{ @end $59B900 }
+{ @end $58BFA4 }
 
-{ @routine $59B928 TPirate_ProcessUnseenProgression }
+{ @routine $58BFCC TPirate_ProcessUnseenProgression }
 procedure TPirate.ProcessUnseenProgression;
 var Award: Byte; ProgressFactor, StrengthFactor: Double;
 begin
@@ -747,14 +742,14 @@ begin
       end;
     end;
 end;
-{ @end $59B928 }
+{ @end $58BFCC }
 
-{ @routine $59BF1C TPirate_RelationToNonRanger }
+{ @routine $58C5C0 TPirate_RelationToNonRanger }
 function TPirate.RelationToNonRanger(Ship: TShip): Byte;
 begin
   if CurrentStanding = standing_pirate_military then
     case Ship.TypeId of
-      ship_transport: if (CurrentStar.ControlFaction = faction_coalition) and (CurrentStar.Status.CustomFaction = '') and
+      ship_transport: if (CurrentStar.ControlFaction = faction_coalition) and (CurrentStar.Status.HostileFaction = '') and
         (CurrentStar = Ship.CurrentStar) and (TruceShip <> Ship) and (Ship.TruceShip <> Self) and
         not IsHullDestroyed and not AcceptsRansomDemandFrom(Ship) then Result := 0
         else Result := Min(50, Max(20, OwnerRelations[OwnerId, Ship.OwnerId] - 20));
@@ -767,7 +762,7 @@ begin
     end
   else begin
     if (CurrentStanding = standing_pirate_active) and (Ship.CurrentStar.ControlFaction = faction_pirates) and
-      (Ship.CurrentStar.Status.CustomFaction = '') and (Ship.CurrentStanding in [standing_coalition_military, standing_coalition_active]) then begin Result := 0; Exit; end;
+      (Ship.CurrentStar.Status.HostileFaction = '') and (Ship.CurrentStanding in [standing_coalition_military, standing_coalition_active]) then begin Result := 0; Exit; end;
     case Ship.TypeId of
       ship_transport: Result := Min(50, Max(20, OwnerRelations[RaceToOwner(PilotRace), RaceToOwner(Ship.PilotRace)] - 20));
       ship_pirate: Result := Max(60, OwnerRelations[RaceToOwner(PilotRace), RaceToOwner(Ship.PilotRace)]);
@@ -778,9 +773,9 @@ begin
     end;
   end;
 end;
-{ @end $59BF1C }
+{ @end $58C5C0 }
 
-{ @routine $59C230 TPirate_RelationToRanger }
+{ @routine $58C8D4 TPirate_RelationToRanger }
 function TPirate.RelationToRanger(Ranger: Pointer): Byte;
 begin
   Result := Byte(RangerRelations[Galaxy.Rangers.IndexOf(Ranger)]);
@@ -789,9 +784,9 @@ begin
       Result := Min(Result, MainPiratePlanet.RelationToRanger(Galaxy.Rangers.IndexOf(Ranger)))
     else Result := 0;
 end;
-{ @end $59C230 }
+{ @end $58C8D4 }
 
-{ @routine $59C2AC TPirate_ChangeRelationToRanger }
+{ @routine $58C950 TPirate_ChangeRelationToRanger }
 procedure TPirate.ChangeRelationToRanger(Ranger: Pointer; Amount: Integer);
 var Relation: Byte; Value, Index: Integer;
 begin
@@ -808,9 +803,9 @@ begin
     if (Byte(RangerRelations[Index]) <> Relation) and not GR_Main.CCInterface.GetTamperDetected then GR_Main.CCInterface.SetTamperDetected(True);
   end;
 end;
-{ @end $59C2AC }
+{ @end $58C950 }
 
-{ @routine $59C3CC TPirate_ReactToAttack }
+{ @routine $58CA70 TPirate_ReactToAttack }
 procedure TPirate.ReactToAttack(Attacker: TShip);
 var Index, Value: Integer;
 begin
@@ -837,9 +832,9 @@ begin
       end;
     end;
 end;
-{ @end $59C3CC }
+{ @end $58CA70 }
 
-{ @routine $59C554 TPirate_RecomputeFearState }
+{ @routine $58CBF8 TPirate_RecomputeFearState }
 function TPirate.RecomputeFearState: Boolean;
 var Ship: TShip; I, EnemyCount: Integer; Tolerance, Threat: Double;
 begin
@@ -881,9 +876,9 @@ begin
   InFear := Result;
   if InFear then RaidPressure := 0.5 * RaidPressure;
 end;
-{ @end $59C554 }
+{ @end $58CBF8 }
 
-{ @routine $59C908 TPirate_TryOfferRansomToPursuer }
+{ @routine $58CFAC TPirate_TryOfferRansomToPursuer }
 procedure TPirate.TryOfferRansomToPursuer;
 var Response: WideString; Amount: Integer; LowOffer, HighOffer: Single; Accepted: Boolean; Ship: TShip;
 begin
@@ -902,35 +897,35 @@ begin
         if Accepted and RecomputeFearState then TryOfferRansomToPursuer;
       end;
 end;
-{ @end $59C908 }
+{ @end $58CFAC }
 
-{ @routine $59CBF8 TPirate_AcceptsRansomDemandFrom }
+{ @routine $58D29C TPirate_AcceptsRansomDemandFrom }
 function TPirate.AcceptsRansomDemandFrom(Ship: TShip): Boolean;
 begin
   Result := (GetHull.Weight * 0.6 * OwnerInfo[OwnerId].FearThresholdScale > GetHull.HullPoints) and
     (OwnerInfo[OwnerId].FearThresholdScale / 2 > ChanceToWin(Ship) * (1 + RaidPressure));
   if Result and (EnemyShip = Ship) then RaidPressure := 0;
 end;
-{ @end $59CBF8 }
+{ @end $58D29C }
 
-{ @routine $59CCAC TPirate_TrustsAttackRequester }
+{ @routine $58D350 TPirate_TrustsAttackRequester }
 function TPirate.TrustsAttackRequester(Ship: TShip): Boolean;
 begin Result := RelationToShip(Ship) >= RelationNormalMin; end;
-{ @end $59CCAC }
+{ @end $58D350 }
 
-{ @routine $59CCC4 TPirate_AcceptsAppealFrom }
+{ @routine $58D368 TPirate_AcceptsAppealFrom }
 function TPirate.AcceptsAppealFrom(Ship: TShip): Boolean;
 begin
   Result := RelationToShip(Ship) +
     RemapClamped(Ship.Strength, 0.9 * Strength, Strength * 3, 0, 100) > 130;
 end;
-{ @end $59CCC4 }
+{ @end $58D368 }
 
-{ @routine $59D0C8 TPirate_ProcessImprisonment }
+{ @routine $58D76C TPirate_ProcessImprisonment }
 function TPirate.ProcessImprisonment: Boolean;
 var I: Integer; Ship: TShip;
-  // @nested $59CD54 Imprison
-  procedure Imprison; // @addr $59CD54 @note "Nested helper; caller-popped static link."
+  // @nested $58D3F8 Imprison
+  procedure Imprison; // @addr $58D3F8 @note "Nested helper; caller-popped static link."
   var I: Integer; Ship: TShip; Text: WideString;
   begin
     PrisonTermRemaining := NextRandomIntRange(61, 140, RandomState);
@@ -985,9 +980,9 @@ begin
     end;
   end;
 end;
-{ @end $59D0C8 }
+{ @end $58D76C }
 
-{ @routine $59D248 TPirate_AssignWeaponTargetsInStar }
+{ @routine $58D8EC TPirate_AssignWeaponTargetsInStar }
 procedure TPirate.AssignWeaponTargetsInStar;
 const
   MissileShotTypes = [shot_torpedo..shot_rocket];
@@ -1083,9 +1078,9 @@ begin
       end;
     end;
 end;
-{ @end $59D248 }
+{ @end $58D8EC }
 
-{ @routine $59D980 TPirate_SelectEnemyShipInStar }
+{ @routine $58E024 TPirate_SelectEnemyShipInStar }
 procedure TPirate.SelectEnemyShipInStar;
 var I: Integer; Ship, PreviousEnemy: TShip; Chance, BestChance, Distance, BestDistance: Double; PriorityTargetFound: Boolean;
 begin
@@ -1116,7 +1111,7 @@ begin
         if Ship.CurrentStanding in [standing_neutral..standing_pirate_military] then Continue;
       end;
       if Ship.TypeId = ship_tranclucator then Continue;
-      if (CurrentStar.ControlFaction = faction_dominators) or (CurrentStar.Status.CustomFaction <> '') or
+      if (CurrentStar.ControlFaction = faction_dominators) or (CurrentStar.Status.HostileFaction <> '') or
         ((CurrentStar.ControlFaction = faction_pirates) and (OwnerId = owner_pirate) and (Galaxy.CoalitionDefeatedTurn = 0)) then begin
         if not (Ship is TNormalShip) or ((OwnerId = owner_pirate) and (Ship.OwnerId <> owner_pirate)) then begin
           EnemyShip := Ship;
@@ -1167,9 +1162,9 @@ begin
     end;
   end;
 end;
-{ @end $59D980 }
+{ @end $58E024 }
 
-{ @routine $59DFC8 TPirate_SelectIncidentalEnemy }
+{ @routine $58E66C TPirate_SelectIncidentalEnemy }
 procedure TPirate.SelectIncidentalEnemy;
 var I: Integer; Ship: TShip; Distance, BestDistance: Double; Aggression: Integer;
 begin
@@ -1201,9 +1196,9 @@ begin
   end;
   if EnemyShip = nil then RaidPressure := Max(Aggression, 0) * 0.001 + RaidPressure;
 end;
-{ @end $59DFC8 }
+{ @end $58E66C }
 
-{ @routine $59E3EC TPirate_EngageEnemyShip }
+{ @routine $58EA90 TPirate_EngageEnemyShip }
 procedure TPirate.EngageEnemyShip;
 begin
   if Order = order_follow_ship then OrderNone(False);
@@ -1222,21 +1217,21 @@ begin
         end else OrderMove(EnemyShip.CurrentPlanet.GetPosition, False);
       end else if EnemyShip.DockedTo <> nil then OrderMove(EnemyShip.DockedTo.Position, False);
 end;
-{ @end $59E3EC }
+{ @end $58EA90 }
 
-{ @routine $59E57C TPirate_ProcessCombatDialogue }
+{ @routine $58EC20 TPirate_ProcessCombatDialogue }
 procedure TPirate.ProcessCombatDialogue;
 begin
   if (EnemyShip <> nil) and (OrderTarget = EnemyShip) and (Integer(Seed + Cardinal(Galaxy.CurrentTurn)) mod 5 = 0) and
     not AcceptsRansomDemandFrom(EnemyShip) then TryExtortShip(EnemyShip);
   if (EnemyShip <> nil) and (OrderTarget = EnemyShip) and (Integer(Seed + Cardinal(Galaxy.CurrentTurn)) mod 4 = 0) and
     (((ChanceToWin(EnemyShip) < 1.1) and (GetHullIntegrityPercent > 30)) or
-    ((OwnerId = owner_pirate) and (CurrentStar.ControlFaction = faction_pirates) and (CurrentStar.Status.CustomFaction = '') and (ChanceToWin(EnemyShip) < 2))) then
+    ((OwnerId = owner_pirate) and (CurrentStar.ControlFaction = faction_pirates) and (CurrentStar.Status.HostileFaction = '') and (ChanceToWin(EnemyShip) < 2))) then
     RequestAlliesAttackShip(EnemyShip);
 end;
-{ @end $59E57C }
+{ @end $58EC20 }
 
-{ @routine $59E684 TPirate_ReactToExtortionDemand }
+{ @routine $58ED28 TPirate_ReactToExtortionDemand }
 procedure TPirate.ReactToExtortionDemand(Ranger: Pointer);
 begin
   if (GetPlayer = Ranger) or (NextRandomUnitFloat(RandomState) < 0.05) then begin
@@ -1245,13 +1240,13 @@ begin
     (TObject(Ranger) as TRanger).AddPirateCareerActivity(1);
   end;
 end;
-{ @end $59E684 }
+{ @end $58ED28 }
 
-{ @routine $59E828 TPirate_BuildMoneyExtortionResponse }
+{ @routine $58EECC TPirate_BuildMoneyExtortionResponse }
 function TPirate.BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean;
 var NextDemandTurn: Integer;
-  // @nested $59E6EC PayDemand
-  procedure PayDemand; // @addr $59E6EC @note "Nested helper with caller-popped static link."
+  // @nested $58ED90 PayDemand
+  procedure PayDemand; // @addr $58ED90 @note "Nested helper with caller-popped static link."
   var Event: TGalaxyEvent;
   begin
     OtherShip.SetMoney(OtherShip.Money + DemandedAmount);
@@ -1288,13 +1283,13 @@ begin
     Result := True;
   end;
 end;
-{ @end $59E828 }
+{ @end $58EECC }
 
-{ @routine $59EEC0 TPirate_BuildCargoExtortionResponse }
+{ @routine $58F564 TPirate_BuildCargoExtortionResponse }
 function TPirate.BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean;
 var Forced: Boolean; NextDemandTurn: Integer;
-  // @nested $59EC60 DropDemand
-  procedure DropDemand; // @addr $59EC60 @note "Nested helper with caller-popped static link."
+  // @nested $58F304 DropDemand
+  procedure DropDemand; // @addr $58F304 @note "Nested helper with caller-popped static link."
   var Good: Byte; Pass, Count, TotalValue, LowValue, HighValue: Integer; Enough: Boolean; Divisor: Single; Event: TGalaxyEvent;
   begin
     TotalValue := 0;
@@ -1345,17 +1340,17 @@ begin
     Result := True;
   end;
 end;
-{ @end $59EEC0 }
+{ @end $58F564 }
 
-{ @routine $59F3E4 TPirate_BuildTrucePaymentResponse }
+{ @routine $58FA88 TPirate_BuildTrucePaymentResponse }
 function TPirate.BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean;
 var NextDemandTurn: Integer;
-  // @nested $59F260 AcceptPayment
-  procedure AcceptPayment; // @addr $59F260 @note "Nested helper with caller-popped static link."
+  // @nested $58F904 AcceptPayment
+  procedure AcceptPayment; // @addr $58F904 @note "Nested helper with caller-popped static link."
   var I: Integer; Ship: TShip;
   begin
     OtherShip.AbductedByPirateClan := False;
-    if (OwnerId = owner_pirate) and (CurrentStar.ControlFaction = faction_pirates) and (CurrentStar.Status.CustomFaction = '') and (OtherShip is TNormalShip) and
+    if (OwnerId = owner_pirate) and (CurrentStar.ControlFaction = faction_pirates) and (CurrentStar.Status.HostileFaction = '') and (OtherShip is TNormalShip) and
       (TNormalShip(OtherShip).CurrentSystemKills.Pirate > 0) then begin
         TNormalShip(OtherShip).CurrentSystemKills.Pirate := 0;
         for I := 0 to CurrentStar.Ships.Count - 1 do begin
@@ -1390,7 +1385,7 @@ begin
   else if (GetPlayer = OtherShip) and PlayerExtortionPactActive then Response := LookupVisibleTalkText('Talk.Truce.WeAlreadyHavePact', OtherShip)
   else if (GetPlayer = OtherShip) and (Galaxy.CurrentTurn < NextDemandTurn) then Response := LookupVisibleTalkText('Talk.Truce.WeAlreadyHavePact', OtherShip)
   else if (OwnerId = owner_pirate) and (OtherShip is TNormalShip) and (OtherShip.OwnerId <> owner_pirate) and
-    (OtherShip.CurrentStar.ControlFaction = faction_pirates) and (OtherShip.CurrentStar.Status.CustomFaction = '') and
+    (OtherShip.CurrentStar.ControlFaction = faction_pirates) and (OtherShip.CurrentStar.Status.HostileFaction = '') and
     (TNormalShip(OtherShip).CurrentSystemKills.Pirate > 0) then begin
     if 2 * Wealth * (1 / 15) < OfferedAmount then begin
       Response := LookupVisibleTalkText('Talk.Truce.' + GetTypeNameKey + 'Ok', OtherShip);
@@ -1404,19 +1399,19 @@ begin
     Result := True;
   end else Response := LookupVisibleTalkText('Talk.Truce.' + GetTypeNameKey + 'No', OtherShip);
 end;
-{ @end $59F3E4 }
+{ @end $58FA88 }
 
-{ @routine $59FA88 TPirate_BuildAttackRequestResponse }
+{ @routine $59012C TPirate_BuildAttackRequestResponse }
 function TPirate.BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean;
-  // @nested $59F91C AcceptRequest
-  procedure AcceptRequest; // @addr $59F91C @note "Nested helper with caller-popped static link."
+  // @nested $58FFC0 AcceptRequest
+  procedure AcceptRequest; // @addr $58FFC0 @note "Nested helper with caller-popped static link."
   begin
     Response := LookupVisibleTalkText('Talk.Attack.' + GetTypeNameKey + 'Ok', Requester);
     SetJointAttackTarget(Requester, Target);
     Result := True;
   end;
-  // @nested $59F9F4 FriendsPreferred
-  function FriendsPreferred: Boolean; // @addr $59F9F4 @note "Nested helper with caller-popped static link."
+  // @nested $590098 FriendsPreferred
+  function FriendsPreferred: Boolean; // @addr $590098 @note "Nested helper with caller-popped static link."
   var UnusedLocal: Integer;
   begin
     Result := Cardinal(RelationToShip(Target)) >= Round(RelationToShip(Requester) *
@@ -1441,9 +1436,9 @@ begin
   else if HasLockedOrFollowOrder then Response := LookupVisibleTalkText('Talk.Attack.' + GetTypeNameKey + 'HaveBusiness', Requester)
   else AcceptRequest;
 end;
-{ @end $59FA88 }
+{ @end $59012C }
 
-{ @routine $59FFA8 TPirate_AcceptPartnershipOffer }
+{ @routine $59064C TPirate_AcceptPartnershipOffer }
 function TPirate.AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   if BuildPartnershipOfferResponse(OtherShip, Response, PaymentAmount) then begin
@@ -1458,9 +1453,9 @@ begin
     if GetPlayer = OtherShip then GetPlayer.AchievementStats.CheckMasterAchievement;
   end else Result := False;
 end;
-{ @end $59FFA8 }
+{ @end $59064C }
 
-{ @routine $5A0178 TPirate_BuildPartnershipOfferResponse }
+{ @routine $59081C TPirate_BuildPartnershipOfferResponse }
 function TPirate.BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   if PartnerShip = OtherShip then begin Result := True; Exit; end;
@@ -1475,13 +1470,13 @@ begin
   else Result := True;
   Response := FormatText1(Response, TextHighlightColorTag, '<Ranger>', (OtherShip as TRanger).Name);
 end;
-{ @end $5A0178 }
+{ @end $59081C }
 
-{ @routine $5A0590 TPirate_ReviewPartnership }
+{ @routine $590C34 TPirate_ReviewPartnership }
 procedure TPirate.ReviewPartnership;
 var Leader: TShip; Longest, I: Integer;
-  // @nested $5A04F0 CanNotifyPartner
-  function CanNotifyPartner: Boolean; // @addr $5A04F0 @calls "0x005A05B8,0x005A0635,0x005A06D3,0x005A0742" @ida "unsigned __int8 __usercall $name@<al>(void *ParentFrame@<^0>);" @stackpop 0 @note "Nested in the partnership check; caller-popped static link."
+  // @nested $590B94 CanNotifyPartner
+  function CanNotifyPartner: Boolean; // @addr $590B94 @calls "0x00590C5C,0x00590CD9,0x00590D77,0x00590DE6" @ida "unsigned __int8 __usercall $name@<al>(void *ParentFrame@<^0>);" @stackpop 0 @note "Nested in the partnership check; caller-popped static link."
   begin
     if (CurrentStar <> PartnerShip.CurrentStar) or not InNormalSpace or not PartnerShip.InNormalSpace then
     begin
@@ -1543,9 +1538,9 @@ begin
         end;
       end;
 end;
-{ @end $5A0590 }
+{ @end $590C34 }
 
-{ @routine $5A0834 TPirate_MoveToRandomPlanetOrbit }
+{ @routine $590ED8 TPirate_MoveToRandomPlanetOrbit }
 procedure TPirate.MoveToRandomPlanetOrbit;
 var Planet: TPlanet; Polar: TPolarPoint;
 begin
@@ -1554,20 +1549,20 @@ begin
   Polar.AngleDegrees := NextRandomIntRange(0, 359, RandomState);
   OrderMove(PolarToPoint(Polar), False);
 end;
-{ @end $5A0834 }
+{ @end $590ED8 }
 
-{ @routine $5A0890 TPirate_RefusesFactionNegotiation }
+{ @routine $590F34 TPirate_RefusesFactionNegotiation }
 function TPirate.RefusesFactionNegotiation(OtherShip: TShip): Boolean;
 begin
   Result := False;
   if (PirateType <> 0) then
     if (OtherShip.CurrentStanding in [standing_coalition_military, standing_coalition_active]) then
-    if ((CurrentStar.ControlFaction <> faction_pirates) or (CurrentStar.Status.CustomFaction <> '') or
+    if ((CurrentStar.ControlFaction <> faction_pirates) or (CurrentStar.Status.HostileFaction <> '') or
     (MainPiratePlanet = nil) or (MainPiratePlanet.OwnerId <> owner_pirate) or (TShip(Pointer(OtherShip)).CurrentStar = MainPiratePlanet.CurrentStar)) then Result := True;
 end;
-{ @end $5A0890 }
+{ @end $590F34 }
 
-{ @routine $5A08F8 TPirate_TryRetreatFromSystem }
+{ @routine $590F9C TPirate_TryRetreatFromSystem }
 function TPirate.TryRetreatFromSystem: Boolean;
 var I: Integer; Ship: TShip;
   DominatorAndCustomStrength, CoalitionStrength, PirateStrength, RetreatFactor, StrengthScale: Single;
@@ -1576,8 +1571,8 @@ var I: Integer; Ship: TShip;
 begin
   Result := False;
   if CurrentStar.Constellation.Id = 20 then Exit;
-  PirateSystem := (CurrentStar.ControlFaction = faction_pirates) and (CurrentStar.Status.CustomFaction = '');
-  HostileSystem := (CurrentStar.ControlFaction = faction_dominators) or (CurrentStar.Status.CustomFaction <> '');
+  PirateSystem := (CurrentStar.ControlFaction = faction_pirates) and (CurrentStar.Status.HostileFaction = '');
+  HostileSystem := (CurrentStar.ControlFaction = faction_dominators) or (CurrentStar.Status.HostileFaction <> '');
   Station := nil;
   if not PirateSystem then
     for I := 0 to CurrentStar.Ships.Count - 1 do begin
@@ -1628,7 +1623,7 @@ begin
         Angle := PointBearingDegrees(CurrentStar.Position, Star.Position) - PointBearingDegrees(MakeFloatPoint(0, 0), Position);
         Angle := WrapSignedHeadingDegrees(Angle);
         if (AnyStar = nil) or (Abs(Angle) < AnyAngle) then begin AnyStar := Star; AnyAngle := Abs(Angle); end;
-        if (Star.ControlFaction = faction_pirates) and (Star.Status.CustomFaction = '') and ((PirateStar = nil) or (Abs(Angle) < PirateAngle)) then begin
+        if (Star.ControlFaction = faction_pirates) and (Star.Status.HostileFaction = '') and ((PirateStar = nil) or (Abs(Angle) < PirateAngle)) then begin
           PirateStar := Star;
           PirateAngle := Abs(Angle);
         end;
@@ -1643,9 +1638,9 @@ begin
     end;
   end;
 end;
-{ @end $5A08F8 }
+{ @end $590F9C }
 
-{ @routine $5A0EB0 TPirate_AdjustItemEvaluation }
+{ @routine $591554 TPirate_AdjustItemEvaluation }
 function TPirate.AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single;
 const
   NoFlags = [];
@@ -1693,9 +1688,9 @@ begin
     Result := (HullValueScale * Item.Weight / Max(0.01, TEquipment(Item).GetFragilityFactor(NoFlags)) + Effectiveness) * EffectivenessScale +
       Item.Weight * WeightPenalty - Price * 0.25 * MoneyPenalty;
 end;
-{ @end $5A0EB0 }
+{ @end $591554 }
 
-{ @routine $5A13F4 TPirate_EvaluateStatBonus }
+{ @routine $591A98 TPirate_EvaluateStatBonus }
 function TPirate.EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single;
 const
   ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -1780,9 +1775,9 @@ begin
   if BonusKind in [bonus_accuracy..bonus_leadership] then Result := Result * 0.01 * (100 + SeededRandomIntRange(-75, 75, Seed + 131 * Ord(BonusKind))) * RaceSkillEvaluationFactors[PilotRace, EquipmentBonusSkills[BonusKind]]
   else Result := Result * 0.01 * (100 + SeededRandomIntRange(-25, 25, Seed + 131 * Ord(BonusKind)));
 end;
-{ @end $5A13F4 }
+{ @end $591A98 }
 
-{ @routine $5A2078 TPirate_EvaluateWeaponDamage }
+{ @routine $59271C TPirate_EvaluateWeaponDamage }
 function TPirate.EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single;
 const
   ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
@@ -1878,23 +1873,23 @@ begin
   if (PirateType = 3) and (Flags * DisablingFlags <> []) and (CountWeaponsByDamageFlags(Flags * DisablingFlags) = 0) then Result := Result * 4
   else if damage_flag_missile in Flags then Result := Result * 1.2;
 end;
-{ @end $5A2078 }
+{ @end $59271C }
 
-{ @routine $5A2980 TPirate_AcceptPickupItem }
+{ @routine $593024 TPirate_AcceptPickupItem }
 function TPirate.AcceptPickupItem(Item: TItem): Boolean;
 begin Result := True; end;
-{ @end $5A2980 }
+{ @end $593024 }
 
-{ @routine $5A2984 TPirate_AcceptPickupDistance }
+{ @routine $593028 TPirate_AcceptPickupDistance }
 function TPirate.AcceptPickupDistance(Item: TItem; Distance: Double): Boolean;
 begin
   if Speed < 1 then begin Result := False; Exit; end;
   Result := (Item.ItemType in [item_technical_goods, item_luxury, item_alcohol..item_narcotics]) or (2 * Speed >= Distance) or
     (Item.Cost >= RemapClamped(Distance / Speed, 1, 10, 0.01, 0.05) * Wealth);
 end;
-{ @end $5A2984 }
+{ @end $593028 }
 
-{ @routine $5A2A18 TPirate_RefreshCurrentStanding }
+{ @routine $5930BC TPirate_RefreshCurrentStanding }
 procedure TPirate.RefreshCurrentStanding;
 var Owner: TOwnerId; StandingMode: TStandingOverride;
 begin
@@ -1908,6 +1903,6 @@ begin
     else CurrentStanding := standing_pirate_passive;
   end;
 end;
-{ @end $5A2A18 }
+{ @end $5930BC }
 
 end.

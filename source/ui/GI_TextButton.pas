@@ -6,6 +6,7 @@ interface
 uses Classes, EC_BlockPar, EC_CacheBitmap, EC_CacheFont, GI_MessageLoop, Types;
 
 type
+  {$Z4}
   TTextButtonKindGI = (text_button_push, text_button_toggle); // @size $04
 
   TTextButtonGI = class(TObjectGI) // @size $158
@@ -22,26 +23,26 @@ type
     Down: Boolean; // @offset $141
     DownCallback: TObjectNotifyEventGI; // @offset $148
     UpCallback: TObjectNotifyEventGI; // @offset $150
-    constructor Create(Owner: TObjectGI); // @addr $4B2920
-    destructor Destroy; override; // @addr $4B2A10
-    procedure Clear; override; // @addr $4B2A5C
-    procedure OnActivate; override; // @addr $4B2AE0
-    procedure OnDeactivate; override; // @addr $4B2B24
-    procedure OnMouseEnter; override; // @addr $4B2B48
-    procedure OnMouseLeave; override; // @addr $4B2B74
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4B2BD4
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4B2CC4
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4B2D44
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4B3380
-    procedure Draw(ClipRect: TRect); override; // @addr $4B39AC
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4B3D40
+    procedure Clear; override; // @addr $4A30EC
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr $4A43D0
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4A33D4
+    procedure OnMouseEnter; override; // @addr $4A31D8
+    procedure OnMouseLeave; override; // @addr $4A3204
+    procedure OnActivate; override; // @addr $4A3170
+    procedure OnDeactivate; override; // @addr $4A31B4
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A3264
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4A3354
+    procedure Draw(ClipRect: TRect); override; // @addr $4A403C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4A3A10
+    constructor Create(Owner: TObjectGI); // @addr $4A2FB0
+    destructor Destroy; override; // @addr $4A30A0
   end;
 
 implementation
 
 uses SysUtils, EC_Str, GR_Main, GI_Main;
 
-{ @routine $4B2920 TTextButtonGI_Create }
+{ @routine $4A2FB0 TTextButtonGI_Create }
 constructor TTextButtonGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -55,9 +56,9 @@ begin
   BorderDarkColor := CurrentPixelFormat.PackRgbBytes(55, 55, 55);
   Kind := text_button_push;
 end;
-{ @end $4B2920 }
+{ @end $4A2FB0 }
 
-{ @routine $4B2A10 TTextButtonGI_Destroy }
+{ @routine $4A30A0 TTextButtonGI_Destroy }
 destructor TTextButtonGI.Destroy;
 begin
   FontCache.Free;
@@ -66,9 +67,9 @@ begin
   ImageCache := nil;
   inherited Destroy;
 end;
-{ @end $4B2A10 }
+{ @end $4A30A0 }
 
-{ @routine $4B2A5C TTextButtonGI_Clear }
+{ @routine $4A30EC TTextButtonGI_Clear }
 procedure TTextButtonGI.Clear;
 begin
   inherited Clear;
@@ -79,9 +80,9 @@ begin
   Caption := '';
   MouseBlocking := True;
 end;
-{ @end $4B2A5C }
+{ @end $4A30EC }
 
-{ @routine $4B2AE0 TTextButtonGI_OnActivate }
+{ @routine $4A3170 TTextButtonGI_OnActivate }
 procedure TTextButtonGI.OnActivate;
 begin
   inherited OnActivate;
@@ -89,9 +90,9 @@ begin
   if Kind = text_button_push then Down := False;
   Invalidate;
 end;
-{ @end $4B2AE0 }
+{ @end $4A3170 }
 
-{ @routine $4B2B24 TTextButtonGI_OnDeactivate }
+{ @routine $4A31B4 TTextButtonGI_OnDeactivate }
 procedure TTextButtonGI.OnDeactivate;
 begin
   inherited OnDeactivate;
@@ -99,9 +100,9 @@ begin
   Down := False;
   Invalidate;
 end;
-{ @end $4B2B24 }
+{ @end $4A31B4 }
 
-{ @routine $4B2B48 TTextButtonGI_OnMouseEnter }
+{ @routine $4A31D8 TTextButtonGI_OnMouseEnter }
 procedure TTextButtonGI.OnMouseEnter;
 begin
   inherited OnMouseEnter;
@@ -109,9 +110,9 @@ begin
   Hover := True;
   Invalidate;
 end;
-{ @end $4B2B48 }
+{ @end $4A31D8 }
 
-{ @routine $4B2B74 TTextButtonGI_OnMouseLeave }
+{ @routine $4A3204 TTextButtonGI_OnMouseLeave }
 procedure TTextButtonGI.OnMouseLeave;
 begin
   inherited OnMouseLeave;
@@ -127,9 +128,9 @@ begin
   Hover := False;
   Invalidate;
 end;
-{ @end $4B2B74 }
+{ @end $4A3204 }
 
-{ @routine $4B2BD4 TTextButtonGI_ProcessLeftButtonDown }
+{ @routine $4A3264 TTextButtonGI_ProcessLeftButtonDown }
 procedure TTextButtonGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonDown(KeyState, Point);
@@ -155,9 +156,9 @@ begin
   end;
   Invalidate;
 end;
-{ @end $4B2BD4 }
+{ @end $4A3264 }
 
-{ @routine $4B2CC4 TTextButtonGI_ProcessLeftButtonUp }
+{ @routine $4A3354 TTextButtonGI_ProcessLeftButtonUp }
 procedure TTextButtonGI.ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonUp(KeyState, Point);
@@ -169,9 +170,9 @@ begin
   if Assigned(UpCallback) then
     if MessageLoop.ConsumeTimerTickChange then UpCallback(Self);
 end;
-{ @end $4B2CC4 }
+{ @end $4A3354 }
 
-{ @routine $4B2D44 TTextButtonGI_LoadFromConfigPath }
+{ @routine $4A33D4 TTextButtonGI_LoadFromConfigPath }
 procedure TTextButtonGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC; Text: WideString; Red, Green, Blue: Byte;
 begin
@@ -222,9 +223,9 @@ begin
     if Block.GetParam('Kind') = 'Normal' then Kind := text_button_push else Kind := text_button_toggle;
   end;
 end;
-{ @end $4B2D44 }
+{ @end $4A33D4 }
 
-{ @routine $4B3380 TTextButtonGI_LoadFromBlock }
+{ @routine $4A3A10 TTextButtonGI_LoadFromBlock }
 procedure TTextButtonGI.LoadFromBlock(Block: TBlockParEC);
 var Text: WideString; Red, Green, Blue: Byte;
 begin
@@ -274,9 +275,9 @@ begin
     if Block.GetParam('Kind') = 'Normal' then Kind := text_button_push else Kind := text_button_toggle;
   end;
 end;
-{ @end $4B3380 }
+{ @end $4A3A10 }
 
-{ @routine $4B39AC TTextButtonGI_Draw }
+{ @routine $4A403C TTextButtonGI_Draw }
 procedure TTextButtonGI.Draw(ClipRect: TRect);
 var Font: TCFontEC; Bitmap: TCBitmapEC; Bounds: TRect;
 begin
@@ -317,14 +318,14 @@ begin
   end;
   inherited Draw(ClipRect);
 end;
-{ @end $4B39AC }
+{ @end $4A403C }
 
-{ @routine $4B3D40 TTextButtonGI_QueueImageLoad }
+{ @routine $4A43D0 TTextButtonGI_QueueImageLoad }
 procedure TTextButtonGI.QueueImageLoad(PendingLoads: TList);
 begin
   FontCache.QueueLoadIfMissing(PendingLoads);
   if ImageCache <> nil then ImageCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $4B3D40 }
+{ @end $4A43D0 }
 
 end.

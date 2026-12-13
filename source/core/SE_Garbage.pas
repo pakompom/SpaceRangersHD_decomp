@@ -3,24 +3,25 @@ unit SE_Garbage;
 // from the native aGalaxy dependency family beside FGInt/FGIntRSA and the
 // process API units; the original discarded declarations remain unknown.
 interface
-procedure CheckMemoryUsage; // @addr $7B0A48
+
 var
-  PreviousVirtualUsageMB: Int64 = 0; // @addr $812EEC
-  PreviousPhysicalUsageMB: Int64 = 0; // @addr $812EF4
-  CheckingMemoryUsage: Boolean = False; // @addr $812EFC Recursive checks return immediately.
-  LowMemoryWarningShown: Boolean = False; // @addr $812F00 At most one warning per process.
+  PreviousVirtualUsageMB: Int64 = 0; // @addr $812EBC
+  PreviousPhysicalUsageMB: Int64 = 0; // @addr $812EC4
+  CheckingMemoryUsage: Boolean = False; // @addr $812ECC Recursive checks return immediately.
+  LowMemoryWarningShown: Boolean = False; // @addr $812ED0 At most one warning per process.
+procedure CheckMemoryUsage; // @addr $7A14B0
 
 implementation
 uses AclAPI, AccCtrl, PsAPI, TlHelp32, Windows, GR_Main, SysUtils, aGalaxy;
 
-{ @routine $7B0A48 CheckMemoryUsage }
+{ @routine $7A14B0 CheckMemoryUsage }
 procedure CheckMemoryUsage;
 var Usage: Int64;
   Changed: Boolean;
   Status: TMemoryStatusEx;
 
-  // @nested $7B09E0 ShowLowMemoryWarning
-  procedure ShowLowMemoryWarning(TextKey: WideString); // @addr $7B09E0 @note "Nested in CheckMemoryUsage; unused caller-popped static link."
+  // @nested $7A1448 ShowLowMemoryWarning
+  procedure ShowLowMemoryWarning(TextKey: WideString); // @addr $7A1448 @note "Nested in CheckMemoryUsage; unused caller-popped static link."
   begin
     if LowMemoryWarningShown then Exit;
     if Galaxy = nil then Exit;
@@ -60,6 +61,6 @@ begin
   if Changed then LogMemoryUsage;
   CheckingMemoryUsage := False;
 end;
-{ @end $7B0A48 }
+{ @end $7A14B0 }
 
 end.

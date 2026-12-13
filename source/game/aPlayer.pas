@@ -2,9 +2,10 @@ unit aPlayer;
 
 interface
 
-uses Achievements, Classes, EC_BlockPar, EC_Buf, EC_Struct, aGalaxy, aItem, aMyFunction, aPlanet, aRanger, aRuins, aShip, aGalaxyStruct;
+uses aConst, Achievements, Classes, EC_BlockPar, EC_Buf, EC_Struct, aGalaxy, aItem, aMyFunction, aPlanet, aRanger, aRuins, aShip, aGalaxyStruct;
 
 type
+  PStorageEntry = ^TStorageEntry;
   TPlanetBattleHistoryEntry = packed record // @size 0x28
     MapId: Integer; // @offset 0x00
     Statistics: TPlanetBattleStatistics; // @offset 0x04 Player-side counters returned by MatrixGame.
@@ -18,7 +19,6 @@ type
     SlotIndex: Integer; // @offset 0x04
     Item: TItem; // @offset 0x08
   end;
-  PStorageEntry = ^TStorageEntry;
 
   TEquipmentConfiguration = packed record // @size 0xB0
     // IDs, not pointers. Zero denotes an empty slot; the hull is not saved here.
@@ -30,10 +30,10 @@ type
   public
     DateTurn: Integer; // @offset 0x04
     Text: WideString; // @offset 0x08
-    constructor Create; // @addr $747218
-    destructor Destroy; override; // @addr $74725C
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr $747284
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr $7472A4
+    constructor Create; // @addr $737AB0
+    destructor Destroy; override; // @addr $737AF4
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr $737B1C
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr $737B3C
   end;
 
   TStorageHeaderColumns = record // @size $08
@@ -121,145 +121,142 @@ type
     AwardedAchievementKeys: TBlockParEC; // @offset 0xDE4
     BombKillsThisTurn: Integer; // @offset 0xDE8  Reset by NextDay; incremented for player bomb kills and checked for BOMBER.
     ChameleonLogic: array[TDominatorSeries] of Byte; // @offset 0xDEC  Script.PlayerLogicChameleon modes, indexed by TDominatorSeries.
-
-    procedure InitializePlayerAtPlanet(Planet: TPlanet; InitialMoney, CharacterPreset: Integer); // @addr $749874 Inherited ranger registration followed by player career/skill defaults; CharacterPreset is unused here.
-    procedure ApplyCharacterPreset(Planet: TPlanet; InitialMoney, CharacterPreset: Integer); // @addr $749918 Twenty-five race/preset loadouts, stored cargo and initial planet relations. Planet is unused.
-    procedure BeginStorageTurn; // @addr $74FE40 Native empty turn-start hook.
-    procedure RechargeTransmitters; // @addr $74E04C Increments every carried transmitter in the global player's artefact list, including unequipped ones.
-    procedure ApplyBioArtefactHealthEffects; // @addr $74E098 Each active Bio artefact may shorten a disease and extend a stimulant by one turn.
-    function MayTakeSubCrack: Boolean; // @addr $74E1A4 Terron unresolved, late-game offer cadence and no program 4 already carried.
-    function GetSubCrackCost: Integer; // @addr $74E218 Difficulty-scaled price.
-    function GetPirateServiceDiscount: TPercent; // @addr $74E248 Rounded pirate career status / 1.3, plus one percentage point.
-    function CountProgramRewardStocks: Integer; // @addr $74E278
-    function GetMaxPiratePartners: Integer; // @addr $752B1C Pirate career thresholds, eminent title and active license.
-    function GetMaxDominionShips: Integer; // @addr $752B4C As pirate partners, with an additional threshold above career status 50.
-    procedure AddJournalRecord(Text: WideString); // @addr $752B84 Dates the new record with the current turn.
-    procedure DeleteJournalRecord(Index: Integer); // @addr $752BFC Native guard accepts Index=Count, leaving the list accessor to raise.
-    procedure ClearJournal; // @addr $752C34
-    procedure SortNewsEntries; // @addr $752E84 Ascending ID, using pairwise swaps.
-    procedure MergeGalaxyNews; // @addr $753198 Copies galaxy news whose IDs are absent locally.
-    procedure RefreshNewsAtLocation; // @addr $75327C Updates eligible docked players after turn 300 and retains the newest 100 entries.
-    procedure CloseRuinsModeScreen; // @addr $7533F8 Returns to the saved location or star screen and requests screen closure.
-    procedure RefreshCurrentStanding; override; // @addr $753528 @slot $C4 Includes the player's current-system kill counts and main pirate planet exception.
-    constructor Create; // @addr $747350 Native constructor initializes lists/defaults; does not register or generate the player loadout.
-    destructor Destroy; override; // @addr $7475F0 Requires the inherited ranger registration state for final cleanup.
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $747798 @slot $00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $747F20 @slot $04
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $748938 @slot $08
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr $748BDC @slot $10
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $749298 @slot $14
-    function ExportJournal: WideString; // @addr $752C54
-    function ExportNews: WideString; // @addr $752F80
-    procedure TrimNewsEntries(KeepCount: Integer); // @addr $752F34 Removes and finalizes the oldest Count-KeepCount entries; unchecked argument.
-    function TryAwardDominatorPrograms(Victim: TShip): Boolean; // @addr $74E294 Requires a TKling victim; records its hull capacity even when no reward is due.
-    function GetSatelliteExplorationTurns(Satellite: TSatellite): Integer; // @addr $74FA98 @note "Remaining duration at the current planet using combined operational probe rates; capped at 999 per terrain."
-    procedure ReportIdleSatellites(Star: TStar); // @addr $74FCD0 @note "Reports inactive deployed satellites in the entered star; records up to three target planets."
-    procedure ExitRuinsMode; // @addr $7534B4 Restores the real docking target and rebuilds its temporary shop stock.
-    procedure CreateRuinsProxy; // @addr $7532EC Creates a military-base proxy and removes it from the ordinary system ship list.
-    procedure EnterRuinsMode(Mode: Integer); // @addr $753344 Nonpositive Mode uses the installed hull's CapitalShip kind.
-    function CanSelectShipTarget(Ship: TShip): Boolean; // @addr $7535B8 Honors scripted targeting restrictions, chameleon logic and friendly station standing masks.
-    function CanScanShip(Ship: TShip): Boolean; // @addr $753680 Checks station/Dominator restrictions and invokes the player's scan-permission item scripts.
-    procedure SaveEquipmentConfiguration(Index: Integer); // @addr 0x007521FC @note "Index is zero-based and unchecked; the selected preset is unchanged."
-    procedure ApplyEquipmentConfiguration(Index: Integer); // @addr 0x007527C8 @note "Can draw from storage at the current dock. Index is unchecked; the selected preset is unchanged."
-    procedure NextDay; override; // @addr 0x0074C674 @slot 0x18
-    function HasEquipmentConfiguration(Index: Integer): Boolean; // @addr 0x00752800 @note "Does not validate Index."
-
-    function CalculateSpeed: Integer; override; // @addr 0x007532E4 @slot 0x4C
-    function ComputeDepositAccruedValue: Integer; // @addr 0x0074DF58 @note "Capped at 100000000; zero for nonpositive principal."
-    function CanAccessStoredItem(Item: TItem): Boolean; // @addr $74FE48 Native always-true permission hook used by storage lookup, counting and slot allocation.
-    function CountStoredItemUnits(Location: TObject; ItemType: TItemType): Integer; // @addr 0x0074FE4C @note "Location=nil includes all storage locations. Goods and item types 69/75 count by weight; other matching items count individually."
-    function HasSatelliteOnPlanet(Planet: TPlanet): Boolean; // @addr 0x0074EB9C @note "Requires Self=GetPlayer(): uses Self for the list count but fetches entries from the global player's deployed satellites."
-    function CanAccessSurfaceLootItem(Item: TItem): Boolean; // @addr 0x0074FCCC @note "Native stub always returns true; Self and Item are unused. Called by treasure-map selection and planet loot reset."
-    function FindNextStorageSlot(Location: TObject): Integer; // @addr 0x0074FFB4 @note "Returns a nonnegative slot local to Location."
-    function FindStorageIndexByLocationAndSlot(Location: TObject; Slot: Integer): Integer; // @addr 0x00750084 @note "Returns a zero-based StorageEntries index, or -1."
-    function FindStorageGoodsByLocationAndType(Location: TObject; Good: Byte): Integer; // @addr 0x007500E4 @note "Returns a zero-based StorageEntries index, or -1."
-    function FindMergeableStorageItemByLocation(Location: TObject; Item: TCountableItem): Integer; // @addr 0x00750130 @note "Returns a zero-based StorageEntries index, or -1."
-    procedure ShiftStorageSlotsAtOrAfter(Location: TObject; Slot: Integer); // @addr 0x0075018C
-    function FindProfitableTradeRoute(Nearby: Boolean; Seed: Cardinal; var PurchasePlanet, SalePlanet: TPlanet; var Good: Byte; GoodsMask: TItemTypeMask): Boolean; // @addr $74E520 @ida "bool __userpurge $name@<al>(TPlayer *Self@<eax>, bool Nearby@<dl>, unsigned int Seed@<ecx>, TPlanet **PurchasePlanet@<^12>, TPlanet **SalePlanet@<^8>, unsigned __int8 *Good@<^4>, TItemTypeMask *GoodsMask@<^0>);" @note "Returns the highest-scoring visible Coalition trade route; retains output arguments on failure and excludes their previous endpoints."
-    function SelectPlanetBattleMap: Integer; // @addr $751D90 Returns a map ID or -1; updates shared map play-count scratch from the player's history.
-    function CanAccessHoldGoods(Good: Byte): Boolean; // @addr $74FE44 Native always-true permission hook; Good is passed in DL.
-    procedure RepairDuplicateStorageSlots(Location: TObject); // @addr $74FEEC Reassigns later accessible entries with duplicate slot indices.
-    function GetStorageSlotExtent(Location: TObject): Integer; // @addr $75001C Maximum accessible slot index plus one, or zero.
-    procedure CloseVacantStorageSlot(Location: TObject; Slot: Integer); // @addr $7501E8 Shifts later slots down only if Slot is unoccupied.
-    function HasAccessibleStorageAt(Location: TObject): Boolean; // @addr $750258 With nil, returns whether the entire storage list is empty.
-    function CountPartnersInNormalSpace: Byte; // @addr $7502BC Counts ships following Self in the current system, wrapping at 256.
-    function GetShipRatingComparison(Ship: TShip): Byte; // @addr $75030C Native compares ranger TotalExperience with the global player's PlaceInRating after refreshing rankings.
-    function GetShipRankComparison(Ship: TShip): Byte; // @addr $750460 Returns 1..5 for relative Coalition rank, zero for non-normal ships.
-    function GetShipPirateRankComparison(Ship: TShip): Byte; // @addr $75056C Returns 1..5 for relative pirate rank, zero for non-normal ships.
-    function GetShipStrengthComparison(Ship: TShip): Byte; // @addr $750678 Returns 1..5 from strength relative to the global player.
-    function GetAvailableNodeCount(Carrier: TShip): Integer; // @addr $752838 Includes the carrier's hold and the player's current-location storage.
-    procedure ConsumeAvailableNodes(Count: Integer; Carrier: TShip); // @addr $7528E4 Uses the carrier's hold, then current-location storage; refreshes Self even when Carrier differs.
-    procedure RefreshStorageBubbles; // @addr 0x00750DF8
-    function HasDeployedSatellites: Boolean; // @addr $74EB60 @note "Uses Self.Satellites.Count but reads the global player's list."
-    function GetStorageColumnHeaderText: WideString; // @addr $74EBD8
-    function GetStorageDividerText: WideString; // @addr $74EE08
-    function BuildDeployedSatelliteSummary(var LineCount: Integer): WideString; // @addr $74EEA8
-    function BuildTranclucatorStorageSummary(var LineCount: Integer): WideString; // @addr $750778
-    function CompareStorageEntries(Left, Right: PStorageEntry): Integer; // @addr $750A6C @note "Compares star/location IDs, type, module priority/index, weight and cost; ignores slot indices."
-    procedure SortStorageEntries; // @addr $750D44
-    procedure BuildStorageBubbles; // @addr 0x00750E00 @note "Publishes paginated storage summaries, including deployed probes; uses the global player's bubble list."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $738030 @slot $00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $7387B8 @slot $04
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $7391D0 @slot $08
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr $739474 @slot $10
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $739B30 @slot $14
+    procedure NextDay; override; // @addr 0x0073CF0C @slot 0x18
+    function CalculateSpeed: Integer; override; // @addr 0x00743B84 @slot 0x4C
+    procedure RefreshCurrentStanding; override; // @addr $743DC8 @slot $C4 Includes the player's current-system kill counts and main pirate planet exception.
+    constructor Create; // @addr $737BE8 Native constructor initializes lists/defaults; does not register or generate the player loadout.
+    destructor Destroy; override; // @addr $737E88 Requires the inherited ranger registration state for final cleanup.
+    procedure InitializePlayerAtPlanet(Planet: TPlanet; InitialMoney: Integer; CharacterPreset: Integer); // @addr $73A10C Inherited ranger registration followed by player career/skill defaults; CharacterPreset is unused here.
+    procedure ApplyCharacterPreset(Planet: TPlanet; InitialMoney: Integer; CharacterPreset: Integer); // @addr $73A1B0 Twenty-five race/preset loadouts, stored cargo and initial planet relations. Planet is unused.
+    function ComputeDepositAccruedValue: Integer; // @addr 0x0073E7F0 @note "Capped at 100000000; zero for nonpositive principal."
+    procedure RechargeTransmitters; // @addr $73E8E4 Increments every carried transmitter in the global player's artefact list, including unequipped ones.
+    procedure ApplyBioArtefactHealthEffects; // @addr $73E930 Each active Bio artefact may shorten a disease and extend a stimulant by one turn.
+    function MayTakeSubCrack: Boolean; // @addr $73EA3C Terron unresolved, late-game offer cadence and no program 4 already carried.
+    function GetSubCrackCost: Integer; // @addr $73EAB0 Difficulty-scaled price.
+    function GetPirateServiceDiscount: TPercent; // @addr $73EAE0 Rounded pirate career status / 1.3, plus one percentage point.
+    function CountProgramRewardStocks: Integer; // @addr $73EB10
+    function TryAwardDominatorPrograms(Victim: TShip): Boolean; // @addr $73EB2C Requires a TKling victim; records its hull capacity even when no reward is due.
+    function FindProfitableTradeRoute(Nearby: Boolean; Seed: Cardinal; var PurchasePlanet: TPlanet; var SalePlanet: TPlanet; var Good: Byte; GoodsMask: TItemTypeMask): Boolean; // @addr $73EDB8 @ida "bool __userpurge $name@<al>(TPlayer *Self@<eax>, bool Nearby@<dl>, unsigned int Seed@<ecx>, TPlanet **PurchasePlanet@<^12>, TPlanet **SalePlanet@<^8>, unsigned __int8 *Good@<^4>, TItemTypeMask *GoodsMask@<^0>);" @note "Returns the highest-scoring visible Coalition trade route; retains output arguments on failure and excludes their previous endpoints."
+    function HasDeployedSatellites: Boolean; // @addr $73F400 @note "Uses Self.Satellites.Count but reads the global player's list."
+    function HasSatelliteOnPlanet(Planet: TPlanet): Boolean; // @addr 0x0073F43C @note "Requires Self=GetPlayer(): uses Self for the list count but fetches entries from the global player's deployed satellites."
+    function GetStorageColumnHeaderText: WideString; // @addr $73F478
+    function GetStorageDividerText: WideString; // @addr $73F6A8
+    function BuildDeployedSatelliteSummary(var LineCount: Integer): WideString; // @addr $73F748
+    function GetSatelliteExplorationTurns(Satellite: TSatellite): Integer; // @addr $740338 @note "Remaining duration at the current planet using combined operational probe rates; capped at 999 per terrain."
+    function CanAccessSurfaceLootItem(Item: TItem): Boolean; // @addr 0x0074056C @note "Native stub always returns true; Self and Item are unused. Called by treasure-map selection and planet loot reset."
+    procedure ReportIdleSatellites(Star: TStar); // @addr $740570 @note "Reports inactive deployed satellites in the entered star; records up to three target planets."
+    procedure BeginStorageTurn; // @addr $7406E0 Native empty turn-start hook.
+    function CanAccessHoldGoods(Good: Byte): Boolean; // @addr $7406E4 Native always-true permission hook; Good is passed in DL.
+    function CanAccessStoredItem(Item: TItem): Boolean; // @addr $7406E8 Native always-true permission hook used by storage lookup, counting and slot allocation.
+    function CountStoredItemUnits(Location: TObject; ItemType: TItemType): Integer; // @addr 0x007406EC @note "Location=nil includes all storage locations. Goods and item types 69/75 count by weight; other matching items count individually."
+    procedure RepairDuplicateStorageSlots(Location: TObject); // @addr $74078C Reassigns later accessible entries with duplicate slot indices.
+    function FindNextStorageSlot(Location: TObject): Integer; // @addr 0x00740854 @note "Returns a nonnegative slot local to Location."
+    function GetStorageSlotExtent(Location: TObject): Integer; // @addr $7408BC Maximum accessible slot index plus one, or zero.
+    function FindStorageIndexByLocationAndSlot(Location: TObject; Slot: Integer): Integer; // @addr 0x00740924 @note "Returns a zero-based StorageEntries index, or -1."
+    function FindStorageGoodsByLocationAndType(Location: TObject; Good: Byte): Integer; // @addr 0x00740984 @note "Returns a zero-based StorageEntries index, or -1."
+    function FindMergeableStorageItemByLocation(Location: TObject; Item: TCountableItem): Integer; // @addr 0x007409D0 @note "Returns a zero-based StorageEntries index, or -1."
+    procedure ShiftStorageSlotsAtOrAfter(Location: TObject; Slot: Integer); // @addr 0x00740A2C
+    procedure CloseVacantStorageSlot(Location: TObject; Slot: Integer); // @addr $740A88 Shifts later slots down only if Slot is unoccupied.
+    function HasAccessibleStorageAt(Location: TObject): Boolean; // @addr $740AF8 With nil, returns whether the entire storage list is empty.
+    function CountPartnersInNormalSpace: Byte; // @addr $740B5C Counts ships following Self in the current system, wrapping at 256.
+    function GetShipRatingComparison(Ship: TShip): Byte; // @addr $740BAC Native compares ranger TotalExperience with the global player's PlaceInRating after refreshing rankings.
+    function GetShipRankComparison(Ship: TShip): Byte; // @addr $740D00 Returns 1..5 for relative Coalition rank, zero for non-normal ships.
+    function GetShipPirateRankComparison(Ship: TShip): Byte; // @addr $740E0C Returns 1..5 for relative pirate rank, zero for non-normal ships.
+    function GetShipStrengthComparison(Ship: TShip): Byte; // @addr $740F18 Returns 1..5 from strength relative to the global player.
+    function BuildTranclucatorStorageSummary(var LineCount: Integer): WideString; // @addr $741018
+    function CompareStorageEntries(Left: PStorageEntry; Right: PStorageEntry): Integer; // @addr $74130C @note "Compares star/location IDs, type, module priority/index, weight and cost; ignores slot indices."
+    procedure SortStorageEntries; // @addr $7415E4
+    procedure RefreshStorageBubbles; // @addr 0x00741698
+    procedure BuildStorageBubbles; // @addr 0x007416A0 @note "Publishes paginated storage summaries, including deployed probes; uses the global player's bubble list."
+    function SelectPlanetBattleMap: Integer; // @addr $742630 Returns a map ID or -1; updates shared map play-count scratch from the player's history.
+    procedure SaveEquipmentConfiguration(Index: Integer); // @addr 0x00742A9C @note "Index is zero-based and unchecked; the selected preset is unchanged."
+    procedure ApplyEquipmentConfiguration(Index: Integer); // @addr 0x00743068 @note "Can draw from storage at the current dock. Index is unchecked; the selected preset is unchanged."
+    function HasEquipmentConfiguration(Index: Integer): Boolean; // @addr 0x007430A0 @note "Does not validate Index."
+    function GetAvailableNodeCount(Carrier: TShip): Integer; // @addr $7430D8 Includes the carrier's hold and the player's current-location storage.
+    procedure ConsumeAvailableNodes(Count: Integer; Carrier: TShip); // @addr $743184 Uses the carrier's hold, then current-location storage; refreshes Self even when Carrier differs.
+    function GetMaxPiratePartners: Integer; // @addr $7433BC Pirate career thresholds, eminent title and active license.
+    function GetMaxDominionShips: Integer; // @addr $7433EC As pirate partners, with an additional threshold above career status 50.
+    procedure AddJournalRecord(Text: WideString); // @addr $743424 Dates the new record with the current turn.
+    procedure DeleteJournalRecord(Index: Integer); // @addr $74349C Native guard accepts Index=Count, leaving the list accessor to raise.
+    procedure ClearJournal; // @addr $7434D4
+    function ExportJournal: WideString; // @addr $7434F4
+    procedure SortNewsEntries; // @addr $743724 Ascending ID, using pairwise swaps.
+    procedure TrimNewsEntries(KeepCount: Integer); // @addr $7437D4 Removes and finalizes the oldest Count-KeepCount entries; unchecked argument.
+    function ExportNews: WideString; // @addr $743820
+    procedure MergeGalaxyNews; // @addr $743A38 Copies galaxy news whose IDs are absent locally.
+    procedure RefreshNewsAtLocation; // @addr $743B1C Updates eligible docked players after turn 300 and retains the newest 100 entries.
+    procedure CreateRuinsProxy; // @addr $743B8C Creates a military-base proxy and removes it from the ordinary system ship list.
+    procedure EnterRuinsMode(Mode: Integer); // @addr $743BE4 Nonpositive Mode uses the installed hull's CapitalShip kind.
+    procedure CloseRuinsModeScreen; // @addr $743C98 Returns to the saved location or star screen and requests screen closure.
+    procedure ExitRuinsMode; // @addr $743D54 Restores the real docking target and rebuilds its temporary shop stock.
+    function CanSelectShipTarget(Ship: TShip): Boolean; // @addr $743E58 Honors scripted targeting restrictions, chameleon logic and friendly station standing masks.
+    function CanScanShip(Ship: TShip): Boolean; // @addr $743F20 Checks station/Dominator restrictions and invokes the player's scan-permission item scripts.
   end;
 
-procedure SetPlayer(Player: TPlayer; Galaxy: TGalaxy); // @addr 0x0074730C @note "Updates Galaxy.PlayerRangerIndex; a nil Galaxy leaves the current player unchanged."
-function GetPlayer: TPlayer; // @addr 0x00747300
-
 var
-  ArcadeKellerDefeats: Integer; // @addr $81B908 Native campaign reward guard.
-  ArcadeKellerReward: TObject; // @addr $81B90C Owned reward item pending transfer.
+  ArcadeKellerDefeats: Integer; // @addr $81B8B8 Native campaign reward guard.
+  ArcadeKellerReward: TObject; // @addr $81B8BC Owned reward item pending transfer.
   // The native initial DWORD decodes to nil; zero would decode to a non-null pointer.
-  EncodedPlayer: Cardinal = $B1CD15D3; // @addr $8100FC
-  StorageHeaderColumns: TStorageHeaderColumnTable = ((Size: 300; Cost: 380), (Size: 400; Cost: 490)); // @addr $810100
-  StorageDividerLengths: TStorageDividerLengthTable = (76, 98); // @addr $810110
+  EncodedPlayer: Cardinal = $B1CD15D3; // @addr $8100CC
+  StorageHeaderColumns: TStorageHeaderColumnTable = ((Size: 300; Cost: 380), (Size: 400; Cost: 490)); // @addr $8100D0
+  StorageDividerLengths: TStorageDividerLengthTable = (76, 98); // @addr $8100E0
   ProbeSummaryColumns: TProbeSummaryColumnTable = (
     (Heading: 190; Size: 160; Exploration: 220; Condition: 280; Status: 295),
-    (Heading: 250; Size: 200; Exploration: 280; Condition: 370; Status: 390)); // @addr $810118
-  TranclucatorSummaryWidths: TStorageDividerLengthTable = (180, 240); // @addr $810140
-  StorageItemColumns: TStorageItemColumnTable = ((Heading: 190; Size: 300; Cost: 380), (Heading: 250; Size: 400; Cost: 490)); // @addr $810148
+    (Heading: 250; Size: 200; Exploration: 280; Condition: 370; Status: 390)); // @addr $8100E8
+  TranclucatorSummaryWidths: TStorageDividerLengthTable = (180, 240); // @addr $810110
+  StorageItemColumns: TStorageItemColumnTable = ((Heading: 190; Size: 300; Cost: 380), (Heading: 250; Size: 400; Cost: 490)); // @addr $810118
+function GetPlayer: TPlayer; // @addr 0x00737B98
+procedure SetPlayer(Player: TPlayer; Galaxy: TGalaxy); // @addr 0x00737BA4 @note "Updates Galaxy.PlayerRangerIndex; a nil Galaxy leaves the current player unchanged."
 
 implementation
 
-uses SysUtils, GR_Main, EC_Str, Math, Globals, SimpleSteamApi, aScript, aKling, aConst, aGalaxyStruct, fEquipmentShop, GlobalsV, aTranclucator;
+uses GI_MessageLoop, aNormalShip, SysUtils, GR_Main, EC_Str, Math, Globals, SimpleSteamApi, aScript, aKling, fEquipmentShop, GlobalsV, aTranclucator;
 
-{ @routine $747218 TJournalRecord_Create }
+{ @routine $737AB0 TJournalRecord_Create }
 constructor TJournalRecord.Create;
 begin
   inherited Create;
   DateTurn := 0;
   Text := '';
 end;
-{ @end $747218 }
+{ @end $737AB0 }
 
-{ @routine $74725C TJournalRecord_Destroy }
+{ @routine $737AF4 TJournalRecord_Destroy }
 destructor TJournalRecord.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $74725C }
+{ @end $737AF4 }
 
-{ @routine $747284 TJournalRecord_SaveToBuffer }
+{ @routine $737B1C TJournalRecord_SaveToBuffer }
 procedure TJournalRecord.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddIntegerValue(DateTurn);
   Buffer.AddWideStringZ(Text);
 end;
-{ @end $747284 }
+{ @end $737B1C }
 
-{ @routine $7472A4 TJournalRecord_LoadFromBuffer }
+{ @routine $737B3C TJournalRecord_LoadFromBuffer }
 procedure TJournalRecord.LoadFromBuffer(Buffer: TBufEC);
 begin
   DateTurn := Buffer.GetInt32;
   Text := Buffer.ReadWideString;
 end;
-{ @end $7472A4 }
+{ @end $737B3C }
 
-{ @routine $747300 GetPlayer }
+{ @routine $737B98 GetPlayer }
 function GetPlayer: TPlayer;
 begin
   Result := TPlayer(EncodedPlayer xor $B1CD15D3);
 end;
-{ @end $747300 }
+{ @end $737B98 }
 
-{ @routine $74730C SetPlayer }
+{ @routine $737BA4 SetPlayer }
 procedure SetPlayer(Player: TPlayer; Galaxy: TGalaxy);
 begin
   if Galaxy <> nil then
@@ -276,9 +273,9 @@ begin
     Galaxy.PlayerRangerIndex := Galaxy.Rangers.IndexOf(Player)
   end;
 end;
-{ @end $74730C }
+{ @end $737BA4 }
 
-{ @routine $747350 TPlayer_Create }
+{ @routine $737BE8 TPlayer_Create }
 constructor TPlayer.Create;
 var
   ServiceIndex: TCoalitionProject;
@@ -344,9 +341,9 @@ begin
   AwardedAchievementKeys := TBlockParEC.Create;
   QueuedTravelTarget := nil;
 end;
-{ @end $747350 }
+{ @end $737BE8 }
 
-{ @routine $7475F0 TPlayer_Destroy }
+{ @routine $737E88 TPlayer_Destroy }
 destructor TPlayer.Destroy;
 var
   I: Integer;
@@ -413,9 +410,9 @@ begin
   AwardedAchievementKeys := nil;
   inherited Destroy;
 end;
-{ @end $7475F0 }
+{ @end $737E88 }
 
-{ @routine $747798 TPlayer_SaveToBuffer }
+{ @routine $738030 TPlayer_SaveToBuffer }
 procedure TPlayer.SaveToBuffer(Buffer: TBufEC);
 var
   I, J, ConfigurationCount, SlotCount, ListCount, NewsCount: Integer;
@@ -548,9 +545,9 @@ begin
   for I := 0 to AwardedAchievementKeys.GetBlockCount - 1 do
     Buffer.AddWideStringZ(AwardedAchievementKeys.GetBlockNameByIndex(I));
 end;
-{ @end $747798 }
+{ @end $738030 }
 
-{ @routine $747F20 TPlayer_LoadFromBuffer }
+{ @routine $7387B8 TPlayer_LoadFromBuffer }
 procedure TPlayer.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 var
   I, Count, J, ConfigurationCount, SlotCount, PartnerCount: Integer;
@@ -758,9 +755,9 @@ begin
   LastLoadedPlayerName := Name;
   RefreshPlayerQuestTargets;
 end;
-{ @end $747F20 }
+{ @end $7387B8 }
 
-{ @routine $748938 TPlayer_ResolveLoadedReferences }
+{ @routine $7391D0 TPlayer_ResolveLoadedReferences }
 procedure TPlayer.ResolveLoadedReferences(Galaxy: TGalaxy);
 var
   I: Integer;
@@ -823,9 +820,9 @@ begin
     end;
   end;
 end;
-{ @end $748938 }
+{ @end $7391D0 }
 
-{ @routine $748BDC TPlayer_SaveToBlock }
+{ @routine $739474 TPlayer_SaveToBlock }
 procedure TPlayer.SaveToBlock(Block: TBlockParEC);
 var I: TProgramIndex;
 begin
@@ -845,9 +842,9 @@ begin
   Block.AddParam(DecodeTextW('Emx8p7C4oga6'), WideString(IntToStr(ExperienceByNormals))); // 'ExpCoa'
   Block.AddParam(DecodeTextW('Ekx7peTwr3af'), WideString(IntToStr(ExperienceByTraderCareer))); // 'ExpTra'
 end;
-{ @end $748BDC }
+{ @end $739474 }
 
-{ @routine $749298 TPlayer_LoadFromBlock }
+{ @routine $739B30 TPlayer_LoadFromBlock }
 procedure TPlayer.LoadFromBlock(Block: TBlockParEC);
 var I: TProgramIndex;
 begin
@@ -866,9 +863,9 @@ begin
   ExperienceByNormals := StrToInt(AnsiString(Block.GetParam(DecodeTextW('Emx8p7C4oga6')))); // 'ExpCoa'
   ExperienceByTraderCareer := StrToInt(AnsiString(Block.GetParam(DecodeTextW('Ekx7peTwr3af')))); // 'ExpTra'
 end;
-{ @end $749298 }
+{ @end $739B30 }
 
-{ @routine $749874 TPlayer_InitializePlayerAtPlanet }
+{ @routine $73A10C TPlayer_InitializePlayerAtPlanet }
 procedure TPlayer.InitializePlayerAtPlanet(Planet: TPlanet; InitialMoney, CharacterPreset: Integer);
 begin
   inherited InitializeAtPlanet(Planet, InitialMoney);
@@ -887,9 +884,9 @@ begin
   BaseSkills[skill_charisma] := 0;
   BaseSkills[skill_leadership] := 0;
 end;
-{ @end $749874 }
+{ @end $73A10C }
 
-{ @routine $749918 TPlayer_ApplyCharacterPreset }
+{ @routine $73A1B0 TPlayer_ApplyCharacterPreset }
 procedure TPlayer.ApplyCharacterPreset(Planet: TPlanet; InitialMoney, CharacterPreset: Integer);
 var
   I, Quantity: Integer;
@@ -1307,9 +1304,9 @@ begin
   HomePlanet.ChangeRelationToRanger(GetPlayer, 100);
   for I := disease_blindness to stimulant_absolute_status do StatusEffectSourceNames[I] := '';
 end;
-{ @end $749918 }
+{ @end $73A1B0 }
 
-{ @routine $74C674 TPlayer_NextDay }
+{ @routine $73CF0C TPlayer_NextDay }
 procedure TPlayer.NextDay;
 label
   ProgressDiseases;
@@ -1579,9 +1576,9 @@ ProgressDiseases:
     end;
   end;
 end;
-{ @end $74C674 }
+{ @end $73CF0C }
 
-{ @routine $74DF58 TPlayer_ComputeDepositAccruedValue }
+{ @routine $73E7F0 TPlayer_ComputeDepositAccruedValue }
 function TPlayer.ComputeDepositAccruedValue: Integer;
 var
   Base, Exponent, LimitRatio: Extended;
@@ -1594,9 +1591,9 @@ begin
   if Ln(Base) * Exponent > Ln(LimitRatio) then Result := MaxMonetaryValue
   else Result := Round(Power(Base, Exponent) * DepositAmount);
 end;
-{ @end $74DF58 }
+{ @end $73E7F0 }
 
-{ @routine $74E04C TPlayer_RechargeTransmitters }
+{ @routine $73E8E4 TPlayer_RechargeTransmitters }
 procedure TPlayer.RechargeTransmitters;
 var
   Item: TItem;
@@ -1613,9 +1610,9 @@ begin
     end;
   end;
 end;
-{ @end $74E04C }
+{ @end $73E8E4 }
 
-{ @routine $74E098 TPlayer_ApplyBioArtefactHealthEffects }
+{ @routine $73E930 TPlayer_ApplyBioArtefactHealthEffects }
 procedure TPlayer.ApplyBioArtefactHealthEffects;
 var
   Selected: Integer; I: TCaptainHealthEffect; Count, J: Integer;
@@ -1654,41 +1651,41 @@ begin
     end;
   end;
 end;
-{ @end $74E098 }
+{ @end $73E930 }
 
-{ @routine $74E1A4 TPlayer_MayTakeSubCrack }
+{ @routine $73EA3C TPlayer_MayTakeSubCrack }
 function TPlayer.MayTakeSubCrack: Boolean;
 begin
   Result := Galaxy.IsDominatorSeriesUnresolved(series_terron) and (Galaxy.CurrentTurn > 2000) and
     ((Galaxy.CurrentTurn mod (Galaxy.CurrentTurn mod 11 + 20) = 0) or (Galaxy.CurrentTurn > 4000)) and
     not HasProgram(program_sab_crack);
 end;
-{ @end $74E1A4 }
+{ @end $73EA3C }
 
-{ @routine $74E218 TPlayer_GetSubCrackCost }
+{ @routine $73EAB0 TPlayer_GetSubCrackCost }
 function TPlayer.GetSubCrackCost: Integer;
 begin
   Result := Round(100000.0 / GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].QuestMoneyFactor);
 end;
-{ @end $74E218 }
+{ @end $73EAB0 }
 
-{ @routine $74E248 TPlayer_GetPirateServiceDiscount }
+{ @routine $73EAE0 TPlayer_GetPirateServiceDiscount }
 function TPlayer.GetPirateServiceDiscount: TPercent;
 begin
   Result := Round(CareerStatus[career_pirate] / 1.3) + 1;
 end;
-{ @end $74E248 }
+{ @end $73EAE0 }
 
-{ @routine $74E278 TPlayer_CountProgramRewardStocks }
+{ @routine $73EB10 TPlayer_CountProgramRewardStocks }
 function TPlayer.CountProgramRewardStocks: Integer;
 var I: TProgramIndex;
 begin
   Result := 0;
   for I := Low(ProgramRewardStocks) to High(ProgramRewardStocks) do Inc(Result, ProgramRewardStocks[I]);
 end;
-{ @end $74E278 }
+{ @end $73EB10 }
 
-{ @routine $74E294 TPlayer_TryAwardDominatorPrograms }
+{ @routine $73EB2C TPlayer_TryAwardDominatorPrograms }
 function TPlayer.TryAwardDominatorPrograms(Victim: TShip): Boolean;
 var
   ProgramIndex: TProgramIndex;
@@ -1713,9 +1710,9 @@ begin
   end
   else Result := False;
 end;
-{ @end $74E294 }
+{ @end $73EB2C }
 
-{ @routine $74E520 TPlayer_FindProfitableTradeRoute }
+{ @routine $73EDB8 TPlayer_FindProfitableTradeRoute }
 function TPlayer.FindProfitableTradeRoute(Nearby: Boolean; Seed: Cardinal; var PurchasePlanet, SalePlanet: TPlanet; var Good: Byte; GoodsMask: TItemTypeMask): Boolean;
 var I, J, JumpRange: Integer;
   UnusedRouteLocal1, UnusedRouteLocal2, UnusedRouteLocal3: Integer;
@@ -1780,9 +1777,9 @@ begin
     Result := True;
   end else Result := False;
 end;
-{ @end $74E520 }
+{ @end $73EDB8 }
 
-{ @routine $74EB60 TPlayer_HasDeployedSatellites }
+{ @routine $73F400 TPlayer_HasDeployedSatellites }
 function TPlayer.HasDeployedSatellites: Boolean;
 var I: Integer; Satellite: TSatellite;
 begin
@@ -1797,9 +1794,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $74EB60 }
+{ @end $73F400 }
 
-{ @routine $74EB9C TPlayer_HasSatelliteOnPlanet }
+{ @routine $73F43C TPlayer_HasSatelliteOnPlanet }
 function TPlayer.HasSatelliteOnPlanet(Planet: TPlanet): Boolean;
 var
   I: Integer;
@@ -1816,9 +1813,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $74EB9C }
+{ @end $73F43C }
 
-{ @routine $74EBD8 TPlayer_GetStorageColumnHeaderText }
+{ @routine $73F478 TPlayer_GetStorageColumnHeaderText }
 function TPlayer.GetStorageColumnHeaderText: WideString;
 var Text: WideString;
 begin
@@ -1830,16 +1827,16 @@ begin
   Text := Text + EndColorTag;
   Result := Text;
 end;
-{ @end $74EBD8 }
+{ @end $73F478 }
 
-{ @routine $74EE08 TPlayer_GetStorageDividerText }
+{ @routine $73F6A8 TPlayer_GetStorageDividerText }
 function TPlayer.GetStorageDividerText: WideString;
 begin
   Result := WrapTextInColor(StringOfChar('-', StorageDividerLengths[GiResourceVariant]), GrayColorTag);
 end;
-{ @end $74EE08 }
+{ @end $73F6A8 }
 
-{ @routine $74EEA8 TPlayer_BuildDeployedSatelliteSummary }
+{ @routine $73F748 TPlayer_BuildDeployedSatelliteSummary }
 function TPlayer.BuildDeployedSatelliteSummary(var LineCount: Integer): WideString;
 var
   I, J, HeaderCount, Condition, ExplorationTurns: Integer;
@@ -1919,9 +1916,9 @@ begin
   end;
   Result := Text;
 end;
-{ @end $74EEA8 }
+{ @end $73F748 }
 
-{ @routine $74FA98 TPlayer_GetSatelliteExplorationTurns }
+{ @routine $740338 TPlayer_GetSatelliteExplorationTurns }
 function TPlayer.GetSatelliteExplorationTurns(Satellite: TSatellite): Integer;
 var
   I, Water, Land, Hill: Integer;
@@ -1950,16 +1947,16 @@ begin
   if (Satellite.LandExplorationRate > 0) and (Land > 0) then Result := Max(Result, Land);
   if (Satellite.HillExplorationRate > 0) and (Hill > 0) then Result := Max(Result, Hill);
 end;
-{ @end $74FA98 }
+{ @end $740338 }
 
-{ @routine $74FCCC TPlayer_CanAccessSurfaceLootItem }
+{ @routine $74056C TPlayer_CanAccessSurfaceLootItem }
 function TPlayer.CanAccessSurfaceLootItem(Item: TItem): Boolean;
 begin
   Result := True;
 end;
-{ @end $74FCCC }
+{ @end $74056C }
 
-{ @routine $74FCD0 TPlayer_ReportIdleSatellites }
+{ @routine $740570 TPlayer_ReportIdleSatellites }
 procedure TPlayer.ReportIdleSatellites(Star: TStar);
 var
   I, J, Remaining: Integer;
@@ -1997,29 +1994,29 @@ begin
     if Planets[3] <> nil then Targets[2].PlanetId := Planets[3].Id;
   end;
 end;
-{ @end $74FCD0 }
+{ @end $740570 }
 
-{ @routine $74FE40 TPlayer_BeginStorageTurn }
+{ @routine $7406E0 TPlayer_BeginStorageTurn }
 procedure TPlayer.BeginStorageTurn;
 begin
 end;
-{ @end $74FE40 }
+{ @end $7406E0 }
 
-{ @routine $74FE44 TPlayer_CanAccessHoldGoods }
+{ @routine $7406E4 TPlayer_CanAccessHoldGoods }
 function TPlayer.CanAccessHoldGoods(Good: Byte): Boolean;
 begin
   Result := True;
 end;
-{ @end $74FE44 }
+{ @end $7406E4 }
 
-{ @routine $74FE48 TPlayer_CanAccessStoredItem }
+{ @routine $7406E8 TPlayer_CanAccessStoredItem }
 function TPlayer.CanAccessStoredItem(Item: TItem): Boolean;
 begin
   Result := True;
 end;
-{ @end $74FE48 }
+{ @end $7406E8 }
 
-{ @routine $74FE4C TPlayer_CountStoredItemUnits }
+{ @routine $7406EC TPlayer_CountStoredItemUnits }
 function TPlayer.CountStoredItemUnits(Location: TObject; ItemType: TItemType): Integer;
 var
   I: Integer;
@@ -2040,9 +2037,9 @@ begin
     end;
   end;
 end;
-{ @end $74FE4C }
+{ @end $7406EC }
 
-{ @routine $74FEEC TPlayer_RepairDuplicateStorageSlots }
+{ @routine $74078C TPlayer_RepairDuplicateStorageSlots }
 procedure TPlayer.RepairDuplicateStorageSlots(Location: TObject);
 var I, J, Count: Integer; Entry, Other: PStorageEntry;
 begin
@@ -2058,9 +2055,9 @@ begin
       end;
   end;
 end;
-{ @end $74FEEC }
+{ @end $74078C }
 
-{ @routine $74FFB4 TPlayer_FindNextStorageSlot }
+{ @routine $740854 TPlayer_FindNextStorageSlot }
 function TPlayer.FindNextStorageSlot(Location: TObject): Integer;
 var
   I, Count: Integer;
@@ -2081,9 +2078,9 @@ begin
     else Break;
   end;
 end;
-{ @end $74FFB4 }
+{ @end $740854 }
 
-{ @routine $75001C TPlayer_GetStorageSlotExtent }
+{ @routine $7408BC TPlayer_GetStorageSlotExtent }
 function TPlayer.GetStorageSlotExtent(Location: TObject): Integer;
 var I: Integer; Entry: PStorageEntry;
 begin
@@ -2094,9 +2091,9 @@ begin
     Result := Max(Result, Entry.SlotIndex + 1);
   end;
 end;
-{ @end $75001C }
+{ @end $7408BC }
 
-{ @routine $750084 TPlayer_FindStorageIndexByLocationAndSlot }
+{ @routine $740924 TPlayer_FindStorageIndexByLocationAndSlot }
 function TPlayer.FindStorageIndexByLocationAndSlot(Location: TObject; Slot: Integer): Integer;
 var
   I: Integer;
@@ -2113,9 +2110,9 @@ begin
   end;
   Result := -1;
 end;
-{ @end $750084 }
+{ @end $740924 }
 
-{ @routine $7500E4 TPlayer_FindStorageGoodsByLocationAndType }
+{ @routine $740984 TPlayer_FindStorageGoodsByLocationAndType }
 function TPlayer.FindStorageGoodsByLocationAndType(Location: TObject; Good: Byte): Integer;
 var
   I: Integer;
@@ -2132,9 +2129,9 @@ begin
   end;
   Result := -1;
 end;
-{ @end $7500E4 }
+{ @end $740984 }
 
-{ @routine $750130 TPlayer_FindMergeableStorageItemByLocation }
+{ @routine $7409D0 TPlayer_FindMergeableStorageItemByLocation }
 function TPlayer.FindMergeableStorageItemByLocation(Location: TObject; Item: TCountableItem): Integer;
 var
   I: Integer;
@@ -2149,9 +2146,9 @@ begin
   end;
   Result := -1;
 end;
-{ @end $750130 }
+{ @end $7409D0 }
 
-{ @routine $75018C TPlayer_ShiftStorageSlotsAtOrAfter }
+{ @routine $740A2C TPlayer_ShiftStorageSlotsAtOrAfter }
 procedure TPlayer.ShiftStorageSlotsAtOrAfter(Location: TObject; Slot: Integer);
 var
   I: Integer;
@@ -2163,9 +2160,9 @@ begin
     if (Entry.LocationOwner = Location) and CanAccessStoredItem(Entry.Item) and (Entry.SlotIndex >= Slot) then Inc(Entry.SlotIndex);
   end;
 end;
-{ @end $75018C }
+{ @end $740A2C }
 
-{ @routine $7501E8 TPlayer_CloseVacantStorageSlot }
+{ @routine $740A88 TPlayer_CloseVacantStorageSlot }
 procedure TPlayer.CloseVacantStorageSlot(Location: TObject; Slot: Integer);
 var I: Integer; Entry: PStorageEntry;
 begin
@@ -2176,9 +2173,9 @@ begin
         if Entry.SlotIndex >= Slot then Dec(Entry.SlotIndex);
     end;
 end;
-{ @end $7501E8 }
+{ @end $740A88 }
 
-{ @routine $750258 TPlayer_HasAccessibleStorageAt }
+{ @routine $740AF8 TPlayer_HasAccessibleStorageAt }
 function TPlayer.HasAccessibleStorageAt(Location: TObject): Boolean;
 var I: Integer; Entry: PStorageEntry;
 begin
@@ -2189,9 +2186,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $750258 }
+{ @end $740AF8 }
 
-{ @routine $7502BC TPlayer_CountPartnersInNormalSpace }
+{ @routine $740B5C TPlayer_CountPartnersInNormalSpace }
 function TPlayer.CountPartnersInNormalSpace: Byte;
 var I: Integer; Ship: TShip;
 begin
@@ -2201,9 +2198,9 @@ begin
     if (Ship.PartnerShip = Self) and Ship.InNormalSpace then Inc(Result);
   end;
 end;
-{ @end $7502BC }
+{ @end $740B5C }
 
-{ @routine $75030C TPlayer_GetShipRatingComparison }
+{ @routine $740BAC TPlayer_GetShipRatingComparison }
 function TPlayer.GetShipRatingComparison(Ship: TShip): Byte;
 var Ranger: TRanger;
 begin
@@ -2220,9 +2217,9 @@ begin
   else RaiseWideMessage('Ошибк?? в рейтинге корабля в сравнении с игроком');
   end;
 end;
-{ @end $75030C }
+{ @end $740BAC }
 
-{ @routine $750460 TPlayer_GetShipRankComparison }
+{ @routine $740D00 TPlayer_GetShipRankComparison }
 function TPlayer.GetShipRankComparison(Ship: TShip): Byte;
 var Normal: TNormalShip;
 begin
@@ -2238,9 +2235,9 @@ begin
   else RaiseWideMessage('Error in ранк корабля в сравнении с игроком');
   end;
 end;
-{ @end $750460 }
+{ @end $740D00 }
 
-{ @routine $75056C TPlayer_GetShipPirateRankComparison }
+{ @routine $740E0C TPlayer_GetShipPirateRankComparison }
 function TPlayer.GetShipPirateRankComparison(Ship: TShip): Byte;
 var Normal: TNormalShip;
 begin
@@ -2256,9 +2253,9 @@ begin
   else RaiseWideMessage('Error in ранк корабля в сравнении с игроком');
   end;
 end;
-{ @end $75056C }
+{ @end $740E0C }
 
-{ @routine $750678 TPlayer_GetShipStrengthComparison }
+{ @routine $740F18 TPlayer_GetShipStrengthComparison }
 function TPlayer.GetShipStrengthComparison(Ship: TShip): Byte;
 begin
   Result := 0;
@@ -2271,9 +2268,9 @@ begin
   else RaiseWideMessage('Error in сила корабля в сравнении с игроком');
   end;
 end;
-{ @end $750678 }
+{ @end $740F18 }
 
-{ @routine $750778 TPlayer_BuildTranclucatorStorageSummary }
+{ @routine $741018 TPlayer_BuildTranclucatorStorageSummary }
 function TPlayer.BuildTranclucatorStorageSummary(var LineCount: Integer): WideString;
 var
   I: Integer;
@@ -2310,9 +2307,9 @@ begin
   end;
   Result := Text;
 end;
-{ @end $750778 }
+{ @end $741018 }
 
-{ @routine $750A6C TPlayer_CompareStorageEntries }
+{ @routine $74130C TPlayer_CompareStorageEntries }
 function TPlayer.CompareStorageEntries(Left, Right: PStorageEntry): Integer;
 var LeftStarId, RightStarId: Cardinal; LeftPriority, RightPriority: Integer;
 begin
@@ -2351,9 +2348,9 @@ begin
   else if Left.Item.Cost > Right.Item.Cost then begin Result := 1; Exit end;
   Result := 0;
 end;
-{ @end $750A6C }
+{ @end $74130C }
 
-{ @routine $750D44 TPlayer_SortStorageEntries }
+{ @routine $7415E4 TPlayer_SortStorageEntries }
 procedure TPlayer.SortStorageEntries;
 var I, J: Integer; Temp: PStorageEntry;
 begin
@@ -2366,16 +2363,16 @@ begin
         StorageEntries[J] := Temp;
       end;
 end;
-{ @end $750D44 }
+{ @end $7415E4 }
 
-{ @routine $750DF8 TPlayer_RefreshStorageBubbles }
+{ @routine $741698 TPlayer_RefreshStorageBubbles }
 procedure TPlayer.RefreshStorageBubbles;
 begin
   BuildStorageBubbles;
 end;
-{ @end $750DF8 }
+{ @end $741698 }
 
-{ @routine $750E00 TPlayer_BuildStorageBubbles }
+{ @routine $7416A0 TPlayer_BuildStorageBubbles }
 procedure TPlayer.BuildStorageBubbles;
 var
   I, LineCount, AddedLines, Page: Integer;
@@ -2492,9 +2489,9 @@ begin
   RemovePlayerBubblePages('sys_storage', Page + 1);
   RemovePlayerBubbleByKey('sys_storage');
 end;
-{ @end $750E00 }
+{ @end $7416A0 }
 
-{ @routine $751D90 TPlayer_SelectPlanetBattleMap }
+{ @routine $742630 TPlayer_SelectPlanetBattleMap }
 function TPlayer.SelectPlanetBattleMap: Integer;
 var I, MapIndex, Count: Integer; Candidates: array of Integer;
 begin
@@ -2535,9 +2532,9 @@ begin
         Candidates := nil;
       end;
 end;
-{ @end $751D90 }
+{ @end $742630 }
 
-{ @routine $7521FC TPlayer_SaveEquipmentConfiguration }
+{ @routine $742A9C TPlayer_SaveEquipmentConfiguration }
 procedure TPlayer.SaveEquipmentConfiguration(Index: Integer);
 var
   I, NextSlot, Slot: Integer;
@@ -2576,12 +2573,12 @@ begin
     end;
   end;
 end;
-{ @end $7521FC }
+{ @end $742A9C }
 
-{ @routine $7527C8 TPlayer_ApplyEquipmentConfiguration }
+{ @routine $743068 TPlayer_ApplyEquipmentConfiguration }
 procedure TPlayer.ApplyEquipmentConfiguration(Index: Integer);
-  // @nested $752324 IsEmpty
-  function IsEmpty: Boolean; // @addr $752324 @ida "bool __cdecl $name(void *ParentFrame);" @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
+  // @nested $742BC4 IsEmpty
+  function IsEmpty: Boolean; // @addr $742BC4 @ida "bool __cdecl $name(void *ParentFrame);" @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
   var
     I: Integer;
   begin
@@ -2602,8 +2599,8 @@ procedure TPlayer.ApplyEquipmentConfiguration(Index: Integer);
         end;
     end;
   end;
-  // @nested $752368 SupportsItem
-  function SupportsItem(Item: TItem): Boolean; // @addr $752368 @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
+  // @nested $742C08 SupportsItem
+  function SupportsItem(Item: TItem): Boolean; // @addr $742C08 @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
   begin
     Result := True;
     if Item is TArtefact then Exit;
@@ -2617,8 +2614,8 @@ procedure TPlayer.ApplyEquipmentConfiguration(Index: Integer);
     if Item is TDefGenerator then Exit;
     Result := False;
   end;
-  // @nested $752414 FindSlot
-  function FindSlot(Item: TItem): Integer; // @addr $752414 @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
+  // @nested $742CB4 FindSlot
+  function FindSlot(Item: TItem): Integer; // @addr $742CB4 @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
   var
     I: Integer;
   begin
@@ -2644,8 +2641,8 @@ procedure TPlayer.ApplyEquipmentConfiguration(Index: Integer);
             end;
       end;
   end;
-  // @nested $7524B8 UnequipAll
-  procedure UnequipAll; // @addr $7524B8 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
+  // @nested $742D58 UnequipAll
+  procedure UnequipAll; // @addr $742D58 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
   var
     I: Integer;
     Item: TEquipment;
@@ -2664,15 +2661,15 @@ procedure TPlayer.ApplyEquipmentConfiguration(Index: Integer);
     WeaponCount := 0;
     for I := 1 to 5 do Weapons[I] := nil;
   end;
-  // @nested $752560 ReleaseStorageEntry
-  procedure ReleaseStorageEntry(Entry: PStorageEntry); // @addr $752560 @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
+  // @nested $742E00 ReleaseStorageEntry
+  procedure ReleaseStorageEntry(Entry: PStorageEntry); // @addr $742E00 @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
   begin
     Entry.Item := nil;
     GetPlayer.StorageEntries.Delete(GetPlayer.StorageEntries.IndexOf(Entry));
     Dispose(Entry);
   end;
-  // @nested $75259C TakeStoredItem
-  procedure TakeStoredItem(Entry: PStorageEntry; Slot: Integer); // @addr $75259C @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
+  // @nested $742E3C TakeStoredItem
+  procedure TakeStoredItem(Entry: PStorageEntry; Slot: Integer); // @addr $742E3C @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
   var
     Item: TItem;
     Artefact: TArtefact;
@@ -2700,8 +2697,8 @@ procedure TPlayer.ApplyEquipmentConfiguration(Index: Integer);
       end;
     end;
   end;
-  // @nested $752660 EquipCarriedItems
-  procedure EquipCarriedItems; // @addr $752660 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
+  // @nested $742F00 EquipCarriedItems
+  procedure EquipCarriedItems; // @addr $742F00 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
   var
     I, Slot: Integer;
     Equipment: TEquipment;
@@ -2730,8 +2727,8 @@ procedure TPlayer.ApplyEquipmentConfiguration(Index: Integer);
       end;
     end;
   end;
-  // @nested $752730 EquipStoredItems
-  procedure EquipStoredItems; // @addr $752730 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
+  // @nested $742FD0 EquipStoredItems
+  procedure EquipStoredItems; // @addr $742FD0 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested in ApplyEquipmentConfiguration; caller-popped static link, player -4 and preset index -8."
   var
     I, Slot: Integer;
     Entry: PStorageEntry;
@@ -2756,9 +2753,9 @@ begin
     RebuildEquipmentCache;
   end;
 end;
-{ @end $7527C8 }
+{ @end $743068 }
 
-{ @routine $752800 TPlayer_HasEquipmentConfiguration }
+{ @routine $7430A0 TPlayer_HasEquipmentConfiguration }
 function TPlayer.HasEquipmentConfiguration(Index: Integer): Boolean;
 var
   I: Integer;
@@ -2780,9 +2777,9 @@ begin
       end;
   end;
 end;
-{ @end $752800 }
+{ @end $7430A0 }
 
-{ @routine $752838 TPlayer_GetAvailableNodeCount }
+{ @routine $7430D8 TPlayer_GetAvailableNodeCount }
 function TPlayer.GetAvailableNodeCount(Carrier: TShip): Integer;
 var I: Integer; Entry: PStorageEntry;
 begin
@@ -2798,9 +2795,9 @@ begin
       if (Entry.LocationOwner = DockedTo) and (Entry.Item.ItemType = item_nodes) then Inc(Result, Entry.Item.Weight);
     end;
 end;
-{ @end $752838 }
+{ @end $7430D8 }
 
-{ @routine $7528E4 TPlayer_ConsumeAvailableNodes }
+{ @routine $743184 TPlayer_ConsumeAvailableNodes }
 procedure TPlayer.ConsumeAvailableNodes(Count: Integer; Carrier: TShip);
 var I, Remaining: Integer; Item: TItem; Entry: PStorageEntry;
 begin
@@ -2863,9 +2860,9 @@ begin
     end;
   RefreshDerivedStats(True);
 end;
-{ @end $7528E4 }
+{ @end $743184 }
 
-{ @routine $752B1C TPlayer_GetMaxPiratePartners }
+{ @routine $7433BC TPlayer_GetMaxPiratePartners }
 function TPlayer.GetMaxPiratePartners: Integer;
 begin
   Result := 0;
@@ -2874,9 +2871,9 @@ begin
   if Galaxy.EminentCareerShips[career_pirate] = Self then Inc(Result);
   if PirateLicenseTicks > 0 then Inc(Result);
 end;
-{ @end $752B1C }
+{ @end $7433BC }
 
-{ @routine $752B4C TPlayer_GetMaxDominionShips }
+{ @routine $7433EC TPlayer_GetMaxDominionShips }
 function TPlayer.GetMaxDominionShips: Integer;
 begin
   Result := 0;
@@ -2886,9 +2883,9 @@ begin
   if Galaxy.EminentCareerShips[career_pirate] = Self then Inc(Result);
   if PirateLicenseTicks > 0 then Inc(Result);
 end;
-{ @end $752B4C }
+{ @end $7433EC }
 
-{ @routine $752B84 TPlayer_AddJournalRecord }
+{ @routine $743424 TPlayer_AddJournalRecord }
 procedure TPlayer.AddJournalRecord(Text: WideString);
 var Entry: TJournalRecord;
 begin
@@ -2897,9 +2894,9 @@ begin
   Entry.Text := Text;
   Entry.DateTurn := Galaxy.CurrentTurn;
 end;
-{ @end $752B84 }
+{ @end $743424 }
 
-{ @routine $752BFC TPlayer_DeleteJournalRecord }
+{ @routine $74349C TPlayer_DeleteJournalRecord }
 procedure TPlayer.DeleteJournalRecord(Index: Integer);
 begin
   if (Index >= 0) and (JournalRecords.Count >= Index) then
@@ -2908,16 +2905,16 @@ begin
     JournalRecords.Delete(Index);
   end;
 end;
-{ @end $752BFC }
+{ @end $74349C }
 
-{ @routine $752C34 TPlayer_ClearJournal }
+{ @routine $7434D4 TPlayer_ClearJournal }
 procedure TPlayer.ClearJournal;
 begin
   while JournalRecords.Count > 0 do DeleteJournalRecord(JournalRecords.Count - 1);
 end;
-{ @end $752C34 }
+{ @end $7434D4 }
 
-{ @routine $752C54 TPlayer_ExportJournal }
+{ @routine $7434F4 TPlayer_ExportJournal }
 function TPlayer.ExportJournal: WideString;
 var
   I: Integer;
@@ -2938,9 +2935,9 @@ begin
   WriteTextFileThreadSafe(FileName, Contents);
   Result := FileName;
 end;
-{ @end $752C54 }
+{ @end $7434F4 }
 
-{ @routine $752E84 TPlayer_SortNewsEntries }
+{ @routine $743724 TPlayer_SortNewsEntries }
 procedure TPlayer.SortNewsEntries;
 var
   I, J: Integer;
@@ -2960,9 +2957,9 @@ begin
       end;
     end;
 end;
-{ @end $752E84 }
+{ @end $743724 }
 
-{ @routine $752F34 TPlayer_TrimNewsEntries }
+{ @routine $7437D4 TPlayer_TrimNewsEntries }
 procedure TPlayer.TrimNewsEntries(KeepCount: Integer);
 var
   I: Integer;
@@ -2975,9 +2972,9 @@ begin
     Dispose(Entry);
   end;
 end;
-{ @end $752F34 }
+{ @end $7437D4 }
 
-{ @routine $752F80 TPlayer_ExportNews }
+{ @routine $743820 TPlayer_ExportNews }
 function TPlayer.ExportNews: WideString;
 var
   I: Integer;
@@ -2998,9 +2995,9 @@ begin
   WriteTextFileThreadSafe(FileName, Contents);
   Result := FileName;
 end;
-{ @end $752F80 }
+{ @end $743820 }
 
-{ @routine $753198 TPlayer_MergeGalaxyNews }
+{ @routine $743A38 TPlayer_MergeGalaxyNews }
 procedure TPlayer.MergeGalaxyNews;
 var
   I, J: Integer;
@@ -3031,9 +3028,9 @@ begin
     end;
   end;
 end;
-{ @end $753198 }
+{ @end $743A38 }
 
-{ @routine $75327C TPlayer_RefreshNewsAtLocation }
+{ @routine $743B1C TPlayer_RefreshNewsAtLocation }
 procedure TPlayer.RefreshNewsAtLocation;
 var Planet: TPlanet;
 begin
@@ -3049,25 +3046,25 @@ begin
     end;
   end;
 end;
-{ @end $75327C }
+{ @end $743B1C }
 
-{ @routine $7532E4 TPlayer_CalculateSpeed }
+{ @routine $743B84 TPlayer_CalculateSpeed }
 function TPlayer.CalculateSpeed: Integer;
 begin
   Result := inherited CalculateSpeed;
 end;
-{ @end $7532E4 }
+{ @end $743B84 }
 
-{ @routine $7532EC TPlayer_CreateRuinsProxy }
+{ @routine $743B8C TPlayer_CreateRuinsProxy }
 procedure TPlayer.CreateRuinsProxy;
 begin
   RuinsProxy := TRuins.Create;
   (RuinsProxy as TRuins).Init(station_military_base, GetPlayer.CurrentStar, '');
   CurrentStar.Ships.Delete(CurrentStar.Ships.IndexOf(RuinsProxy));
 end;
-{ @end $7532EC }
+{ @end $743B8C }
 
-{ @routine $753344 TPlayer_EnterRuinsMode }
+{ @routine $743BE4 TPlayer_EnterRuinsMode }
 procedure TPlayer.EnterRuinsMode(Mode: Integer);
 var SelectedMode: Integer;
 begin
@@ -3090,9 +3087,9 @@ begin
   RequestedScreenId := screen_ruins_talk;
   TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
 end;
-{ @end $753344 }
+{ @end $743BE4 }
 
-{ @routine $7533F8 TPlayer_CloseRuinsModeScreen }
+{ @routine $743C98 TPlayer_CloseRuinsModeScreen }
 procedure TPlayer.CloseRuinsModeScreen;
 begin
   RuinsStatusText := '';
@@ -3117,9 +3114,9 @@ begin
   end;
   TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
 end;
-{ @end $7533F8 }
+{ @end $743C98 }
 
-{ @routine $7534B4 TPlayer_ExitRuinsMode }
+{ @routine $743D54 TPlayer_ExitRuinsMode }
 procedure TPlayer.ExitRuinsMode;
 begin
   Galaxy.CheckIntegrityChecksum(403);
@@ -3137,9 +3134,9 @@ begin
   BuildTemporaryShopSlotGrid;
   Galaxy.PrimeIntegrityChecksum(404);
 end;
-{ @end $7534B4 }
+{ @end $743D54 }
 
-{ @routine $753528 TPlayer_RefreshCurrentStanding }
+{ @routine $743DC8 TPlayer_RefreshCurrentStanding }
 procedure TPlayer.RefreshCurrentStanding;
 begin
   if IsInPrison then CurrentStanding := standing_neutral
@@ -3156,9 +3153,9 @@ begin
   if (CurrentStanding = standing_coalition_active) and (MainPiratePlanet <> nil) and (MainPiratePlanet.CurrentStar = CurrentStar) then
     CurrentStanding := standing_coalition_military;
 end;
-{ @end $753528 }
+{ @end $743DC8 }
 
-{ @routine $7535B8 TPlayer_CanSelectShipTarget }
+{ @routine $743E58 TPlayer_CanSelectShipTarget }
 function TPlayer.CanSelectShipTarget(Ship: TShip): Boolean;
 var
   Faction: TStarFaction;
@@ -3176,9 +3173,9 @@ begin
   end;
   Result := True;
 end;
-{ @end $7535B8 }
+{ @end $743E58 }
 
-{ @routine $753680 TPlayer_CanScanShip }
+{ @routine $743F20 TPlayer_CanScanShip }
 function TPlayer.CanScanShip(Ship: TShip): Boolean;
 begin
   Result := True;
@@ -3193,6 +3190,6 @@ begin
     Result := GetPlayer.ScriptItemsAct(event_can_scan, Ship, nil, Ord(Result)) <> 0;
   end;
 end;
-{ @end $753680 }
+{ @end $743F20 }
 
 end.

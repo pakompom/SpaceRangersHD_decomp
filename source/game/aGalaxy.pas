@@ -5,25 +5,29 @@ interface
 uses aGalaxyStruct, aPath, SE_Space, SE_Gate, SE_Hole, aConst, GI_Panel, GI_MessageLoop, EC_Buf, EC_Struct, aMyFunction, EC_BlockPar, Classes, Types, aVector;
 
 type
-  TDifficultyTier = 0..9;
-  TShipPopulationCounts = array[TShipType] of Integer; // @size $38
-  PShipPopulationCounts = ^TShipPopulationCounts;
-
+  PPlanetNewsEntry = ^TPlanetNews;
+  TConstellation = class;
+  TCustomSystemInfo = class;
+  TGalaxy = class;
+  THole = class;
+  TInterfaceImageOverride = class;
+  TInterfacePosOverride = class;
+  TInterfaceSizeOverride = class;
   // Applying overrides raises for a missing form; a missing control is logged.
   // Text/image overrides also require a compatible control class.
 
   TInterfaceStateOverride = class;
   TInterfaceTextOverride = class;
-  TInterfaceImageOverride = class;
-  TInterfacePosOverride = class;
-  TInterfaceSizeOverride = class;
-  TStoredItem = class;
-  TGalaxy = class;
-  TConstellation = class;
-  THole = class;
-  TCustomSystemInfo = class;
   TStar = class;
-
+  TStoredItem = class;
+  PJumpGateEntry = ^TJumpGateEntry;
+  PConstellationBoundaryRaySample = ^TConstellationBoundaryRaySample;
+  PConstellationStarLink = ^TConstellationStarLink;
+  PMapLineSegment = ^TMapLineSegment;
+  PMovingDropItemEntry = ^TMovingDropItemEntry;
+  PStarCombatEvent = ^TStarCombatEvent;
+  TDifficultyTier = 0..9;
+  TShipPopulationCounts = array[TShipType] of Integer; // @size $38
   TInterfaceStateOverride = class(TObjectEx) // @size 0x10
   public
     FormName: WideString; // @offset 0x04
@@ -31,14 +35,14 @@ type
     State: Byte; // @offset 0x0C  0 inactive, 1 active; graph buttons also accept 2 disabled, 3 enabled.
     OriginalState: Byte; // @offset 0x0D
 
-    constructor Create; // @addr 0x007FE7A4
-    destructor Destroy; override; // @addr 0x007FE7DC @note "Restores the original control value when the control still exists."
-    procedure Initialize(FormName, ControlPath: WideString; State: Byte); // @addr 0x007FE850 @note "Captures the original value before applying the override."
-    procedure SetState(State: Byte); // @addr 0x007FEA64
-    function GetState: Byte; // @addr 0x007FEC08
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007FEC10
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007FEC44 @note "Loads both values and immediately reapplies the override."
-    procedure Reapply; // @addr 0x007FECF0
+    constructor Create; // @addr 0x007FEBFC
+    destructor Destroy; override; // @addr 0x007FEC34 @note "Restores the original control value when the control still exists."
+    procedure Initialize(FormName: WideString; ControlPath: WideString; State: Byte); // @addr 0x007FECA8 @note "Captures the original value before applying the override."
+    procedure SetState(State: Byte); // @addr 0x007FEEBC
+    function GetState: Byte; // @addr 0x007FF060
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007FF068
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007FF09C @note "Loads both values and immediately reapplies the override."
+    procedure Reapply; // @addr 0x007FF148
   end;
 
   TInterfaceTextOverride = class(TObjectEx) // @size 0x14
@@ -48,14 +52,14 @@ type
     Text: WideString; // @offset 0x0C
     OriginalText: WideString; // @offset 0x10
 
-    constructor Create; // @addr 0x007FEE90
-    destructor Destroy; override; // @addr 0x007FEEC8 @note "Restores the original control value when the control still exists."
-    procedure Initialize(FormName, ControlPath: WideString; Text: WideString); // @addr 0x007FEFCC @note "Captures the original value before applying the override."
-    procedure SetText(Text: WideString); // @addr 0x007FF260
-    function GetText: WideString; // @addr 0x007FF488
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007FF49C
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007FF4D0 @note "Loads both values and immediately reapplies the override."
-    procedure Reapply; // @addr 0x007FF570
+    constructor Create; // @addr 0x007FF2E8
+    destructor Destroy; override; // @addr 0x007FF320 @note "Restores the original control value when the control still exists."
+    procedure Initialize(FormName: WideString; ControlPath: WideString; Text: WideString); // @addr 0x007FF424 @note "Captures the original value before applying the override."
+    procedure SetText(Text: WideString); // @addr 0x007FF6B8
+    function GetText: WideString; // @addr 0x007FF8E0
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007FF8F4
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007FF928 @note "Loads both values and immediately reapplies the override."
+    procedure Reapply; // @addr 0x007FF9C8
   end;
 
   TInterfaceImageOverride = class(TObjectEx) // @size 0x14
@@ -65,14 +69,14 @@ type
     ImagePath: WideString; // @offset 0x0C
     OriginalImagePath: WideString; // @offset 0x10
 
-    constructor Create; // @addr 0x007FF778
-    destructor Destroy; override; // @addr 0x007FF7B0 @note "Restores the original value when the control still exists; an empty original style is not restored."
-    procedure Initialize(FormName, ControlPath: WideString; ImagePath: WideString); // @addr 0x007FFA00 @note "Captures the original value before applying the override."
-    procedure SetImagePath(ImagePath: WideString); // @addr 0x007FFE74 @note "Also accepts Style:name for any control. Do not change between image and style modes: they share one original-value slot."
-    function GetImagePath: WideString; // @addr 0x00800208
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x0080021C
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x00800250 @note "Loads both values and immediately reapplies the override."
-    procedure Reapply; // @addr 0x008002F0
+    constructor Create; // @addr 0x007FFBD0
+    destructor Destroy; override; // @addr 0x007FFC08 @note "Restores the original value when the control still exists; an empty original style is not restored."
+    procedure Initialize(FormName: WideString; ControlPath: WideString; ImagePath: WideString); // @addr 0x007FFE58 @note "Captures the original value before applying the override."
+    procedure SetImagePath(ImagePath: WideString); // @addr 0x008002CC @note "Also accepts Style:name for any control. Do not change between image and style modes: they share one original-value slot."
+    function GetImagePath: WideString; // @addr 0x00800660
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x00800674
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x008006A8 @note "Loads both values and immediately reapplies the override."
+    procedure Reapply; // @addr 0x00800748
   end;
 
   TInterfacePosOverride = class(TObjectEx) // @size 0x30
@@ -84,13 +88,13 @@ type
     OriginalPosition: TPoint; // @offset 0x20
     OriginalDepth: Double; // @offset 0x28
 
-    constructor Create; // @addr 0x00800664
-    destructor Destroy; override; // @addr 0x0080069C @note "Restores the original control value when the control still exists."
-    procedure Initialize(FormName, ControlPath: WideString; DeltaX, DeltaY, DeltaDepth: Integer); // @addr 0x00800710 @note "Captures the original value before applying the override."
-    procedure SetPosition(DeltaX, DeltaY, DeltaDepth: Integer); // @addr 0x00800918 @note "Offsets are relative to the captured original position and depth, not the current control values."
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x00800AD0
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x00800B30 @note "Loads both values and immediately reapplies the override."
-    procedure Reapply; // @addr 0x00800BE4
+    constructor Create; // @addr 0x00800ABC
+    destructor Destroy; override; // @addr 0x00800AF4 @note "Restores the original control value when the control still exists."
+    procedure Initialize(FormName: WideString; ControlPath: WideString; DeltaX: Integer; DeltaY: Integer; DeltaDepth: Integer); // @addr 0x00800B68 @note "Captures the original value before applying the override."
+    procedure SetPosition(DeltaX: Integer; DeltaY: Integer; DeltaDepth: Integer); // @addr 0x00800D70 @note "Offsets are relative to the captured original position and depth, not the current control values."
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x00800F28
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x00800F88 @note "Loads both values and immediately reapplies the override."
+    procedure Reapply; // @addr 0x0080103C
   end;
 
   TInterfaceSizeOverride = class(TObjectEx) // @size 0x1C
@@ -100,13 +104,13 @@ type
     Size: TPoint; // @offset 0x0C
     OriginalSize: TPoint; // @offset 0x14
 
-    constructor Create; // @addr 0x00800D74
-    destructor Destroy; override; // @addr 0x00800DAC @note "Restores the original control value when the control still exists."
-    procedure Initialize(FormName, ControlPath: WideString; Width, Height: Integer); // @addr 0x00800E10 @note "Captures the original value before applying the override."
-    procedure SetSize(Width, Height: Integer); // @addr 0x0080100C @note "Nonpositive dimensions restore the corresponding original dimension."
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x008011C0
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x00801208 @note "Loads both values and immediately reapplies the override."
-    procedure Reapply; // @addr 0x008012A4
+    constructor Create; // @addr 0x008011CC
+    destructor Destroy; override; // @addr 0x00801204 @note "Restores the original control value when the control still exists."
+    procedure Initialize(FormName: WideString; ControlPath: WideString; Width: Integer; Height: Integer); // @addr 0x00801268 @note "Captures the original value before applying the override."
+    procedure SetSize(Width: Integer; Height: Integer); // @addr 0x00801464 @note "Nonpositive dimensions restore the corresponding original dimension."
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x00801618
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x00801660 @note "Loads both values and immediately reapplies the override."
+    procedure Reapply; // @addr 0x008016FC
   end;
 
   TMovingDropItemEntry = record // @size 0x14
@@ -116,7 +120,6 @@ type
     InsertedIntoStar: Boolean; // @offset 0x10  Payload is registered in Items or, after transformation, Ships.
     DeployTranclucator: Byte; // @offset 0x11 Nonzero releases a stored tranclucator ship instead of dropping its artefact; serialized as Boolean.
   end;
-  PMovingDropItemEntry = ^TMovingDropItemEntry;
 
   TStarCombatEvent = packed record // @size 0x14
     StepIndex: Integer; // @offset 0x00
@@ -125,13 +128,11 @@ type
     Target: TObject; // @offset 0x0C  Ship, item, asteroid or missile.
     Weapon: TObject; // @offset 0x10
   end;
-  PStarCombatEvent = ^TStarCombatEvent;
 
   TStarDistanceEntry = packed record // @size 0x08
     Distance: Integer; // @offset 0x00  Rounded Euclidean distance in parsecs, not squared.
     Star: TObject; // @offset 0x04  Distance-cache readers preserve the native checked as TStar access.
   end;
-  PStarDistanceEntry = ^TStarDistanceEntry;
 
   TJumpGateEntry = record // @size 0x14
     Gate: TGateSE; // @offset 0x00  Retained TGateSE reference.
@@ -140,7 +141,6 @@ type
     Effect: TGateEffectSE; // @offset 0x0C  Optional retained TGateEffectSE reference.
     EffectFilmObject: Pointer; // @offset 0x10 Borrowed TEFilmObj.
   end;
-  PJumpGateEntry = ^TJumpGateEntry;
 
   TSpaceBackgroundEntry = record // @size 0x60
     ImageIndex: Integer; // @offset 0x00
@@ -157,13 +157,12 @@ type
     Angle: Single; // @offset 0x10  Radians.
     GrowthStopped: Boolean; // @offset 0x14
   end;
-  PConstellationBoundaryRaySample = ^TConstellationBoundaryRaySample;
 
   TMapLineSegment = packed record // @size 0x1C
     StartPoint: TPointF; // @offset 0x00
     EndPoint: TPointF; // @offset 0x08
+    Gap10: array[0..11] of Byte; { @offset 16 }
   end;
-  PMapLineSegment = ^TMapLineSegment;
 
   TConstellationStarLink = record // @size 0x1C
     StartPoint: TPointF; // @offset 0x00
@@ -172,20 +171,25 @@ type
     EndStarIndex: Integer; // @offset 0x14
     TraversalMark: Boolean; // @offset 0x18
   end;
-  PConstellationStarLink = ^TConstellationStarLink;
 
   TStoredItem = class(TObjectEx) // @size 0x0C
   public
     Name: WideString; // @offset 0x04
     Item: TObject; // @offset 0x08  Owned; clear before transferring the item elsewhere.
 
-    constructor CreateEmpty; // @addr 0x00801428
-    constructor Create(Name: WideString; Item: TObject); // @addr 0x0080146C
-    destructor Destroy; override; // @addr 0x008014F0
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x00801528 @note "Requires a non-nil Item."
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x00801554 @note "Creates the owned item; overwrites a previous Item without freeing it."
+    constructor CreateEmpty; // @addr 0x00801880
+    constructor Create(Name: WideString; Item: TObject); // @addr 0x008018C4
+    destructor Destroy; override; // @addr 0x00801948
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x00801980 @note "Requires a non-nil Item."
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x008019AC @note "Creates the owned item; overwrites a previous Item without freeing it."
   end;
 
+  TDominatorResearchEntry = packed record // @size 0x08
+    Progress: Single; // @offset 0x00
+    Material: Integer; // @offset 0x04
+  end;
+
+  TDominatorSeriesSet = set of TDominatorSeries; // @size 0x1
   // Ship, planet and item values are Pointer in this unit because aShip, aPlanet and aItem use it.
   TGalaxy = class(TObjectEx) // @size 0x1DC
   public
@@ -281,207 +285,196 @@ type
     SpecialSimulationMode: Byte; // @offset 0x1D8  Nonzero skips CompleteDay and makes RefreshTechLevel return eight; full mode semantics unresolved.
     CheatsDisabled: Boolean; // @offset 0x1D9
 
-    constructor Create; // @addr 0x007D0194
-    destructor Destroy; override; // @addr 0x007D0938
-    procedure AssignTextQuestsToPlanets; // @addr 0x007EAE90 @note "Uses quest target-owner filters; leaves planets with an existing quest unchanged."
-    procedure RunConfigOnStartHandlers; // @addr 0x007D6078
-    procedure RunConfigOnLoadHandlers; // @addr 0x007D6134
-    procedure RunConfigOnSaveHandlers; // @addr 0x007D61F0
-    procedure InitializeCampaignState; // @addr 0x007D0E54
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007D0F54 @note "Increments SaveCount and restores temporary shop stock before serialization."
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007D2068
-    procedure SaveEditableState; // @addr 0x007D49E4 @note "Replaces the shared editable-save block, including player, holes and stars. Requires a player."
-    procedure ApplyEditableState; // @addr 0x007D5418 @note "Only runs when FinalizationNameEncoded is empty; consumes and clears the shared editable-save block. Requires a player."
-    procedure GenerateGalaxyLayout(PlayerRace: TOwnerId); // @addr 0x007E40B4
-    function FindConstellationIndexForStar(Star: TStar): Integer; // @addr 0x007E349C @note "Uses polygon containment, not Star.Constellation; returns -1 when no polygon contains the star."
-    procedure InitializeConstellationDistanceTiers; // @addr 0x007E34E8 @note "Requires a player/home planet and generated outlines. Boss sectors are forced to tier three."
-    procedure HideSpecialConstellation; // @addr 0x007E5668 @note "Requires constellation ID 20 and generated compatible outlines. Merges its visible outline into a neighbor and retains backups for RestoreHiddenForm."
-    procedure BuildConstellationOutlineJunctions; // @addr 0x007E3660
-    function ShouldKeepConstellationOutlineVertex(Point: TPointF): Boolean; // @addr 0x007E3A0C
-    procedure SimplifyConstellationOutline(ConstellationIndex: Integer); // @addr 0x007E3B10
-    function BuildConstellationStarGraphs: Boolean; // @addr 0x007E3D08 @note "Attempts every constellation; false means at least one graph is disconnected."
-    procedure BuildConstellationPolygonsAndAdjacency(WorkingPolygon: TPolygon2D); // @addr 0x007E3D50 @note "Requires at least eight constellations."
-    function CountVisibleConstellationsWithBoundaryPoints(FirstPoint, SecondPoint: TPointF): Integer; // @addr 0x007E8BD4
-    procedure ShowLocalizedWarning(TextKey: WideString); // @addr 0x007FE740 @note "Adds a kind-five player notification using localized text."
-    procedure ReapplyInterfaceOverrides; // @addr 0x007D62AC
-    procedure BindScriptImports; // @addr 0x007D6378
-    procedure RefreshAllShipDerivedState; // @addr 0x007D78F4
-    procedure RebuildStarDistances; // @addr 0x007D78C4 @note "Refreshes every star's cache; called during generation and loading, not by Script.CoordX/CoordY."
-    procedure CompleteDay(UnusedRecordFilm: Boolean); // @addr 0x007D6C60
-    procedure NextDay; // @addr 0x007D63A8 @note "Processes off-screen stars; the player's star is simulated separately."
-    procedure ProcessStationSpawning; // @addr 0x007ED78C
-    procedure ReplenishStationType(StationType: TStationType); // @addr 0x007ED850
-    function TryCreateLiberationGroup: Boolean; // @addr 0x007EF168 @note "Returns BuildLiberationOrders on accepted groups; false for early rejection or disbanding."
-    function TryDispatchMilitaryBaseToEnemyStar: Boolean; // @addr 0x007EF7A8
-    function SelectStarForLiberationAttack(Origin: TStar; FriendlyFaction: TStarFaction): TStar; // @addr 0x007EBA74 @note "Nil Origin omits the origin-distance penalty. Searches active Galaxy; advances Self.RandomState."
-    function FindMilitaryBaseInTransit: Pointer; // @addr 0x007EFDA4 @note "Searches active Galaxy; requires an assigned destination different from the current normal-space star."
-    function HasMilitaryBaseAssignedToStar(Star: TStar): Boolean; // @addr 0x007EFE50 @note "Searches active Galaxy; includes a base already at its assigned destination."
-    function HasLiberationGroupTargetingStar(Star: TStar): Boolean; // @addr 0x007EFEF0 @note "Tests the fourth order target of each liberation group, unlike TStar.HasLiberationGroupOrder."
-    procedure CancelEnemyJumpsToStar(Star: TStar); // @addr 0x007EB944 @note "Cancels normal-space Dominator and hostile-pirate jumps from other stars, plus assigned Dominion relocations."
-    procedure ProcessCoalitionDefeat; // @addr 0x007F04D0 @note "Can complete pirate ending five, clear eminent ranger titles and publish defeat news."
-    procedure ApplyWingmanLeadershipPenalty; // @addr 0x007F03AC
-    procedure TransferShipsInTransit; // @addr 0x007D7780
+    constructor Create; // @addr 0x007D0578
+    destructor Destroy; override; // @addr 0x007D0D1C
+    procedure InitializeCampaignState; // @addr 0x007D1238
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007D1338 @note "Increments SaveCount and restores temporary shop stock before serialization."
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007D244C
+    procedure SaveEditableState; // @addr 0x007D4DC8 @note "Replaces the shared editable-save block, including player, holes and stars. Requires a player."
+    procedure ApplyEditableState; // @addr 0x007D57FC @note "Only runs when FinalizationNameEncoded is empty; consumes and clears the shared editable-save block. Requires a player."
+    procedure RunConfigOnStartHandlers; // @addr 0x007D645C
+    procedure RunConfigOnLoadHandlers; // @addr 0x007D6518
+    procedure RunConfigOnSaveHandlers; // @addr 0x007D65D4
+    procedure ReapplyInterfaceOverrides; // @addr 0x007D6690
+    procedure BindScriptImports; // @addr 0x007D675C
+    procedure NextDay; // @addr 0x007D678C @note "Processes off-screen stars; the player's star is simulated separately."
+    procedure CompleteDay(UnusedRecordFilm: Boolean); // @addr 0x007D7044
+    procedure TransferShipsInTransit; // @addr 0x007D7B64
+    procedure RebuildStarDistances; // @addr 0x007D7CA8 @note "Refreshes every star's cache; called during generation and loading, not by Script.CoordX/CoordY."
+    procedure RefreshAllShipDerivedState; // @addr 0x007D7CD8
+    function IdToConstellation(Id: Cardinal): TConstellation; // @addr 0x007D7D50 @note "Zero returns nil; an unknown nonzero ID raises."
+    function IdToStar(Id: Cardinal): TStar; // @addr 0x007D7DE4 @note "Zero returns nil; an unknown nonzero ID raises."
+    function IdToHole(Id: Cardinal): THole; // @addr 0x007D7E90 @note "Zero returns nil; an unknown nonzero ID raises."
+    function IdToPlanet(Id: Cardinal; RaiseIfMissing: Boolean = True): TObject; // @addr 0x007D7F18 @note "Zero always returns nil."
+    function IdToShip(Id: Cardinal; RaiseIfMissing: Boolean): TObject; // @addr 0x007D8034 @note "Zero always returns nil. Includes docked ships and stored Tranclucators."
+    function IdToItem(Id: Cardinal; RaiseIfMissing: Boolean): Pointer; // @addr 0x007D839C @note "Zero always returns nil. Includes inventories, shops, storage and moving drops."
+    function IdToAsteroid(Id: Cardinal): Pointer; // @addr 0x007D88C0 @note "Returns nil when absent."
+    function IdToMissile(Id: Cardinal): Pointer; // @addr 0x007D8944 @note "Returns nil when absent."
+    function ContainsShipReference(Ship: Pointer): Boolean; // @addr 0x007D89C8
+    function ContainsPlanetReference(Planet: Pointer): Boolean; // @addr 0x007D8B44
+    procedure ClearJumpGates; // @addr 0x007D8BC0
+    function CreateJumpGate(WithEffect: Boolean): PJumpGateEntry; // @addr 0x007D8C28 @note "Registers an owned gate descriptor; returned storage is borrowed until ClearJumpGates."
+    function FindHoleInStarByKind(Star: TStar; HoleKind: Integer): THole; // @addr 0x007D8CE8 @note "Accepts either endpoint star; returns nil when absent."
+    procedure ReleaseItemGraphics; // @addr 0x007D8D2C @note "Visits loose items and ship equipment/artifacts; excludes shop stock and stored items."
+    procedure GenerateSpaceBackground(BackgroundIndex: Integer); // @addr 0x007D8EA0 @note "Replaces SpaceBackgroundEntries. Requires PlayerStar, a nonempty star list and differing minimum/maximum map diameters."
+    procedure EnableDominatorSurfaces; // @addr 0x007D9D0C
+    procedure DisableDominatorSurfaces; // @addr 0x007D9DFC
 
-    function IdToConstellation(Id: Cardinal): TConstellation; // @addr 0x007D796C @note "Zero returns nil; an unknown nonzero ID raises."
-    function IdToStar(Id: Cardinal): TStar; // @addr 0x007D7A00 @note "Zero returns nil; an unknown nonzero ID raises."
-    function IdToHole(Id: Cardinal): THole; // @addr 0x007D7AAC @note "Zero returns nil; an unknown nonzero ID raises."
-    function IdToPlanet(Id: Cardinal; RaiseIfMissing: Boolean = True): TObject; // @addr 0x007D7B34 @note "Zero always returns nil."
-    function IdToShip(Id: Cardinal; RaiseIfMissing: Boolean): TObject; // @addr 0x007D7C50 @note "Zero always returns nil. Includes docked ships and stored Tranclucators."
-    function IdToItem(Id: Cardinal; RaiseIfMissing: Boolean): Pointer; // @addr 0x007D7FB8 @note "Zero always returns nil. Includes inventories, shops, storage and moving drops."
-    function IdToAsteroid(Id: Cardinal): Pointer; // @addr 0x007D84DC @note "Returns nil when absent."
-    function IdToMissile(Id: Cardinal): Pointer; // @addr 0x007D8560 @note "Returns nil when absent."
-    function ContainsShipReference(Ship: Pointer): Boolean; // @addr 0x007D85E4
-    function ContainsPlanetReference(Planet: Pointer): Boolean; // @addr 0x007D8760
-    function FindHoleInStarByKind(Star: TStar; HoleKind: Integer): THole; // @addr 0x007D8904 @note "Accepts either endpoint star; returns nil when absent."
-    function CreateJumpGate(WithEffect: Boolean): PJumpGateEntry; // @addr 0x007D8844 @note "Registers an owned gate descriptor; returned storage is borrowed until ClearJumpGates."
-    procedure ClearJumpGates; // @addr 0x007D87DC
-    procedure ReleaseItemGraphics; // @addr 0x007D8948 @note "Visits loose items and ship equipment/artifacts; excludes shop stock and stored items."
-    procedure GenerateSpaceBackground(BackgroundIndex: Integer); // @addr 0x007D8ABC @note "Replaces SpaceBackgroundEntries. Requires PlayerStar, a nonempty star list and differing minimum/maximum map diameters."
-    procedure EnableDominatorSurfaces; // @addr 0x007D9928
-    procedure DisableDominatorSurfaces; // @addr 0x007D9A18
+    procedure XorProtectedState(Seed: Integer); // @addr 0x007DA11C @note "Includes the active text quest; applying the same seed twice restores the state."
+    procedure ObfuscateProtectedState; // @addr 0x007DAE20 @note "Already-obfuscated state is left unchanged."
+    procedure RestoreProtectedState; // @addr 0x007DAE68
+    function ComputeIntegrityChecksum(Mode: Integer): Cardinal; // @addr 0x007DB04C @note "An unconditional jump disables the checksum body; always returns zero in this binary."
+    procedure PrimeIntegrityChecksum(StatusCode: Integer); // @addr 0x007DBDF0
+    procedure PrimeIntegrityChecksum1(StatusCode: Integer); // @addr 0x007DBE34
+    procedure PrimeIntegrityChecksum2(StatusCode: Integer); // @addr 0x007DBE7C
+    procedure CheckIntegrityChecksum(ErrorCode: Integer); // @addr 0x007DBEC4 @note "A matching checksum clears the integrity status."
+    procedure CheckIntegrityChecksumAndSetStatus(StatusCode: Integer); // @addr 0x007DBF58 @note "Channel zero; unlike CheckIntegrityChecksum, a matching checksum stores StatusCode rather than zero."
+    procedure CheckIntegrityChecksum1(ErrorCode: Integer); // @addr 0x007DBFEC
+    procedure CheckIntegrityChecksum2(ErrorCode: Integer); // @addr 0x007DC084
+    procedure ClearIntegrityStatus; // @addr 0x007DC11C
+    procedure AppendIntegritySnapshot; // @addr 0x007DC13C @note "An unconditional jump disables the snapshot body; no-op in this binary."
+    function HasVisibleScoreModFlags: Boolean; // @addr 0x007DC994
+    function GetCheatPoints: Integer; // @addr 0x007DC9E4
+    procedure SetCheatPoints(Value: Integer); // @addr 0x007DC9F8
+    function FindConstellationIndexForStar(Star: TStar): Integer; // @addr 0x007E38E4 @note "Uses polygon containment, not Star.Constellation; returns -1 when no polygon contains the star."
+    procedure InitializeConstellationDistanceTiers; // @addr 0x007E3930 @note "Requires a player/home planet and generated outlines. Boss sectors are forced to tier three."
+    procedure BuildConstellationOutlineJunctions; // @addr 0x007E3AA8
+    function ShouldKeepConstellationOutlineVertex(Point: TPointF): Boolean; // @addr 0x007E3E54
+    procedure SimplifyConstellationOutline(ConstellationIndex: Integer); // @addr 0x007E3F58
+    function BuildConstellationStarGraphs: Boolean; // @addr 0x007E4150 @note "Attempts every constellation; false means at least one graph is disconnected."
+    procedure BuildConstellationPolygonsAndAdjacency(WorkingPolygon: TPolygon2D); // @addr 0x007E4198 @note "Requires at least eight constellations."
+    procedure GenerateGalaxyLayout(PlayerRace: TOwnerId); // @addr 0x007E44FC
+    procedure HideSpecialConstellation; // @addr 0x007E5AB0 @note "Requires constellation ID 20 and generated compatible outlines. Merges its visible outline into a neighbor and retains backups for RestoreHiddenForm."
+    function CountVisibleConstellationsWithBoundaryPoints(FirstPoint: TPointF; SecondPoint: TPointF): Integer; // @addr 0x007E901C
+    function CountEligibleRangers: Integer; // @addr 0x007EABF0
+    procedure RefreshRangerWealthStats; // @addr 0x007EAC28
+    procedure RefreshRangerStrengthStats; // @addr 0x007EADD0
+    procedure RefreshRangerRatingPlaces; // @addr 0x007EAF5C @note "Assigns one-based positions by descending TotalExperience, including excluded rangers; leaves the Rangers list order unchanged."
+    function FindStrongestRanger: Pointer; // @addr 0x007EB0B0 @note "Ignores ExcludedFromRating rangers; returns nil if none has positive strength."
+    function FindWealthiestRanger: Pointer; // @addr 0x007EB108 @note "Ignores ExcludedFromRating rangers; returns nil if none has positive wealth."
+    function CountFactionStars(Faction: TStarFaction): Integer; // @addr 0x007EB160 @note "Excludes stars with a custom faction."
+    function GetFactionControlPercent(Faction: TStarFaction): TPercent; // @addr 0x007EB1B4
+    function GetDominatorSeriesControlShare(Series: TDominatorSeries): Single; // @addr 0x007EB1E8 @note "Active Galaxy only. Fraction of Dominator systems in Series, multiplied by the number of unresolved series; not a percentage."
+    function CountStarsInBattle: Integer; // @addr 0x007EB2A4
+    procedure AssignTextQuestsToPlanets; // @addr 0x007EB2D8 @note "Uses quest target-owner filters; leaves planets with an existing quest unchanged."
+    function HasPlayerQuestHistory(QuestType: TQuestKind; QuestNumber: Word): Boolean; // @addr 0x007EB748
+    function TurnToDateTime(Turn: Integer): Double; // @addr 0x007EB788 @note "Delphi TDateTime; -1 selects CurrentTurn."
+    function FormatTurnDate(Turn: Integer): WideString; // @addr 0x007EB7BC @note "-1 selects CurrentTurn."
+    procedure AddPlanetNewsWithPlayerBubble(NewsType: TGalaxyNewsKind; Text: WideString); // @addr 0x007EB950 @note "Adds a player bubble only after turn 300; news insertion still uses duplicate-text suppression."
+    procedure AddPlanetNews(NewsType: TGalaxyNewsKind; Text: WideString); // @addr 0x007EB9BC @note "Rejects empty text; identical existing text suppresses insertion regardless of NewsType."
+    function CountPlanetNewsByType(NewsType: TGalaxyNewsKind): Integer; // @addr 0x007EBAE0
+    procedure PrunePlanetNews; // @addr 0x007EBB24 @note "Removes entries more than 30 days old."
+    procedure CreateDominatorSpawnProxy(Star: TStar); // @addr 0x007EBB78 @note "Replaces the global spawn-planet pointer without freeing its previous value; does not register the proxy in star or galaxy planet lists."
+    procedure UpdateConstellationMilitaryStats; // @addr 0x007EBBAC
+    function RefreshTechLevel: Byte; // @addr 0x007EBC84 @note "Updates TechLevel but normally returns zero. The special mode at +0x1D8 returns 8 without updating it."
+    procedure CancelEnemyJumpsToStar(Star: TStar); // @addr 0x007EBD8C @note "Cancels normal-space Dominator and hostile-pirate jumps from other stars, plus assigned Dominion relocations."
+    function SelectStarForLiberationAttack(Origin: TStar; FriendlyFaction: TStarFaction): TStar; // @addr 0x007EBEBC @note "Nil Origin omits the origin-distance penalty. Searches active Galaxy; advances Self.RandomState."
+    procedure ComputeGlobalGoodsPriceBands; // @addr 0x007EC050
+    function GetGoodsPricePercent(GoodsType: Byte; Price: Integer): TPercent; // @addr 0x007EC130 @note "Maps the global minimum/maximum price band to 0..100 with clamping."
+    function ScaleGoodsPriceByGalaxyAge(BaseValue: Integer): Integer; // @addr 0x007EC18C
+    function ScaleGoodsStockByGalaxyAge(BaseValue: Integer): Integer; // @addr 0x007EC1F8
+    function ScaleIntByTechLevel(AtLevelTwo: Integer; AtLevelSeven: Integer): Integer; // @addr 0x007EC264 @note "Clamps TechLevel to 2..7, linearly interpolates the endpoints, then rounds."
+    function InterpolateSingleByTechLevel(AtLevelTwo: Single; AtLevelSeven: Single): Single; // @addr 0x007EC2C4
+    function SelectWeaponInfo(Seed: Cardinal; AvailabilityMask: TWeaponAvailabilityMask; MaximumTechLevel: Byte; MinimumTechLevel: Byte): PWeaponInfo; // @addr 0x007EC350 @ida "PWeaponInfo __userpurge $name@<eax>(TGalaxy *Self@<eax>, unsigned int Seed@<edx>, unsigned __int16 AvailabilityMask@<cx>, unsigned __int8 MaximumTechLevel@<^4>, unsigned __int8 MinimumTechLevel@<^0>);" @note "Borrowed template. Uses the closest eligible technology when the interval has no match; falls back to the first built-in template when no availability matches."
+    function SelectMicroModule(MinimumPriority: Byte; MaximumPriority: Byte; Seed: Cardinal; Context: TObject): Integer; // @addr 0x007EC4D0 @note "Zero-based index; Context may be a planet or ship, or nil. Relaxes the priority interval after repeated misses. No termination guarantee when every template fails the context filter."
+    function SelectMicroModuleForEquipment(MinimumPriority: Byte; MaximumPriority: Byte; Seed: Cardinal; Context: TObject; Item: Pointer): Integer; // @addr 0x007EC8A8 @note "Zero-based index. The final attempt-limit fallback can return an incompatible module; callers must check CanInstallMicroModule. Context rejection can bypass the attempt-limit check."
+    function SelectHullSeries(OwnerId: TOwnerId; HullType: THullType; MinimumRarity: Byte; MaximumRarity: Byte): Integer; // @addr 0x007ECCF0 @note "Zero-based series index or -1; advances Self.RandomState."
+    function IsDominatorSeriesUnresolved(Series: TDominatorSeries): Boolean; // @addr 0x007ECF04 @note "Invalid series values return false."
+    function HasUnresolvedDominatorSeries(Series: TDominatorSeriesSet): Boolean; // @addr 0x007ECF38 @note "True if any selected series is unresolved; false for an empty set."
+    procedure ProcessPlayerSatelliteExploration; // @addr 0x007ECF94 @note "Advances deployed probes' terrain exploration and wear; idle completed planets still incur reduced wear."
+    function CountExistingSatellites: Integer; // @addr 0x007ED1B4 @note "Requires a player. Counts deployed/player-storage probes, loose and carried probes in active Galaxy, and Self.StoredItems; excludes shop stock."
+    function ComputeScaledMiniMoney(Owner: TOwnerId): Integer; // @addr 0x007ED340
+    function ComputeScaledSmallMoney(Owner: TOwnerId): Integer; // @addr 0x007ED3B0
+    function ComputeScaledAverageMoney(Owner: TOwnerId): Integer; // @addr 0x007ED420
+    function ComputeScaledBigMoney(Owner: TOwnerId): Integer; // @addr 0x007ED490
+    function ComputeScaledHugeMoney(Owner: TOwnerId): Integer; // @addr 0x007ED500
+    function ResolveMoneySizeTag(Tag: WideString; Owner: TOwnerId): Integer; // @addr 0x007ED570 @note "Accepts Zero, Mini, Small, Average, Big and Huge; unknown tags raise. Uses active Galaxy for scaling."
 
-    procedure XorProtectedState(Seed: Integer); // @addr 0x007D9D38 @note "Includes the active text quest; applying the same seed twice restores the state."
-    procedure ObfuscateProtectedState; // @addr 0x007DAA3C @note "Already-obfuscated state is left unchanged."
-    procedure RestoreProtectedState; // @addr 0x007DAA84
-    function ComputeIntegrityChecksum(Mode: Integer): Cardinal; // @addr 0x007DAC68 @note "An unconditional jump disables the checksum body; always returns zero in this binary."
-    procedure PrimeIntegrityChecksum(StatusCode: Integer); // @addr 0x007DBA0C
-    procedure CheckIntegrityChecksum(ErrorCode: Integer); // @addr 0x007DBAE0 @note "A matching checksum clears the integrity status."
-    procedure PrimeIntegrityChecksum1(StatusCode: Integer); // @addr 0x007DBA50
-    procedure PrimeIntegrityChecksum2(StatusCode: Integer); // @addr 0x007DBA98
-    procedure CheckIntegrityChecksumAndSetStatus(StatusCode: Integer); // @addr 0x007DBB74 @note "Channel zero; unlike CheckIntegrityChecksum, a matching checksum stores StatusCode rather than zero."
-    procedure CheckIntegrityChecksum1(ErrorCode: Integer); // @addr 0x007DBC08
-    procedure CheckIntegrityChecksum2(ErrorCode: Integer); // @addr 0x007DBCA0
-    procedure ClearIntegrityStatus; // @addr 0x007DBD38
-    procedure AppendIntegritySnapshot; // @addr 0x007DBD58 @note "An unconditional jump disables the snapshot body; no-op in this binary."
+    function GetMiniGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x007ED758
+    function GetSmallGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x007ED788
+    function GetAverageGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x007ED7B0
+    function GetBigGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x007ED7D4
+    function GetHugeGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x007ED7FC
+    function GetGoodsQuantityBySize(Size: Byte; GoodsType: Byte): Integer; // @addr 0x007ED824 @note "Sizes 0..5 select zero through huge; invalid sizes raise."
+    function ClassifyGoodsQuantity(Quantity: Integer; GoodsType: Byte): Byte; // @addr 0x007ED908 @note "Zero maps to zero; otherwise chooses levels 1..5, with ties favoring the larger level."
+    function GetMinimumGoodsPrice(GoodsType: Byte): Integer; // @addr 0x007ED9BC
+    function GetLowGoodsPrice(GoodsType: Byte): Integer; // @addr 0x007ED9D0
+    function GetAverageGoodsPrice(GoodsType: Byte): Integer; // @addr 0x007ED9F8
+    function GetHighGoodsPrice(GoodsType: Byte): Integer; // @addr 0x007EDA0C
+    function GetMaximumGoodsPrice(GoodsType: Byte): Integer; // @addr 0x007EDA34
+    function GetGoodsPriceByLevel(Level: Byte; GoodsType: Byte): Integer; // @addr 0x007EDA48 @note "Levels 1..5 select minimum through maximum; invalid levels raise."
+    function ClassifyGoodsPrice(Price: Integer; GoodsType: Byte): Byte; // @addr 0x007EDB20 @note "Zero maps to zero; otherwise chooses levels 1..5, with ties favoring the larger level."
+    procedure ProcessStationSpawning; // @addr 0x007EDBD4
+    procedure ReplenishStationType(StationType: TStationType); // @addr 0x007EDC98
+    procedure ProcessDominatorResearchProgress; // @addr 0x007EE07C
+    function IsDominatorResearchComplete(Series: TDominatorSeriesSet): Boolean; // @addr 0x007EE350 @note "Every selected series must have at least 100 progress; the empty set returns true."
+    function GetDominatorResearchRate(Series: TDominatorSeries): Single; // @addr 0x007EE394 @note "Percentage points per day."
+    function GetDominatorResearchEfficiency(Series: TDominatorSeries): TPercent; // @addr 0x007EE40C @note "Returns 20..100 percent."
+    function FindStationByTypeAndIndex(Index: Integer; StationType: TStationType): Pointer; // @addr 0x007EE44C @note "One-based index over active Galaxy star/ship order. Uses Self's cached type count as an early gate; missing entries return nil."
+    procedure TryAwardDepositPrize; // @addr 0x007EE4EC @note "Eligible only at positive multiples of 365 accrued deposit days."
+    procedure ProcessBankDebtAndDeposits; // @addr 0x007EE844 @note "Debt pauses deposit accrual. Both states are cleared when no business centers remain."
+    procedure ProcessRangerCenterNewYearEvent; // @addr 0x007EF004 @note "Also clears the player's deposited nodes when no ranger centers remain."
+    function TryCreateLiberationGroup: Boolean; // @addr 0x007EF5B0 @note "Returns BuildLiberationOrders on accepted groups; false for early rejection or disbanding."
+    function TryDispatchMilitaryBaseToEnemyStar: Boolean; // @addr 0x007EFBF0
+    function FindMilitaryBaseInTransit: Pointer; // @addr 0x007F01FC @note "Searches active Galaxy; requires an assigned destination different from the current normal-space star."
+    function HasMilitaryBaseAssignedToStar(Star: TStar): Boolean; // @addr 0x007F02A8 @note "Searches active Galaxy; includes a base already at its assigned destination."
+    function HasLiberationGroupTargetingStar(Star: TStar): Boolean; // @addr 0x007F0348 @note "Tests the fourth order target of each liberation group, unlike TStar.HasLiberationGroupOrder."
+    procedure AssignSpecialStationService; // @addr 0x007F0394
+    procedure ApplyWingmanLeadershipPenalty; // @addr 0x007F0804
+    procedure ProcessCoalitionDefeat; // @addr 0x007F0928 @note "Can complete pirate ending five, clear eminent ranger titles and publish defeat news."
+    procedure ComputeRangerSpawnQuotas; // @addr 0x007F0CD8
+    procedure PruneExpiredGalaxyEvents; // @addr 0x007F0F7C @note "Retains the most recent 1825 days."
+    function GetCoalitionToPirateSystemRatio: Single; // @addr 0x007F0FC8 @note "Uses the active Galaxy, not Self; denominator is max(pirate systems - 1, 1)."
 
-    function GetStoredItem(Name: WideString; Remove: Boolean): TObject; // @addr 0x00801878 @note "Returns nil when absent. Remove detaches the item and frees its named entry, transferring ownership to the caller."
-    procedure StoreItem(Name: WideString; Item: TObject); // @addr 0x008015D4 @note "Takes ownership. Replacing a name frees the previously stored item; detach Item from its old container first."
-
-    function CanRecordAchievements: Boolean; // @addr $801E78 Checks special simulation, cheat points and all protected integrity flags.
-    function GetCheatPoints: Integer; // @addr 0x007DC600
-    procedure SetCheatPoints(Value: Integer); // @addr 0x007DC614
-    function HasVisibleScoreModFlags: Boolean; // @addr 0x007DC5B0
-    function CountEligibleRangers: Integer; // @addr 0x007EA7A8
-    procedure RefreshRangerWealthStats; // @addr 0x007EA7E0
-    procedure RefreshRangerStrengthStats; // @addr 0x007EA988
-    procedure RefreshRangerRatingPlaces; // @addr 0x007EAB14 @note "Assigns one-based positions by descending TotalExperience, including excluded rangers; leaves the Rangers list order unchanged."
-    function FindStrongestRanger: Pointer; // @addr 0x007EAC68 @note "Ignores ExcludedFromRating rangers; returns nil if none has positive strength."
-    function FindWealthiestRanger: Pointer; // @addr 0x007EACC0 @note "Ignores ExcludedFromRating rangers; returns nil if none has positive wealth."
-    function CountFactionStars(Faction: TStarFaction): Integer; // @addr 0x007EAD18 @note "Excludes stars with a custom faction."
-    function GetFactionControlPercent(Faction: TStarFaction): TPercent; // @addr 0x007EAD6C
-    function GetDominatorSeriesControlShare(Series: TDominatorSeries): Single; // @addr 0x007EADA0 @note "Active Galaxy only. Fraction of Dominator systems in Series, multiplied by the number of unresolved series; not a percentage."
-    function CountStarsInBattle: Integer; // @addr 0x007EAE5C
-    function TurnToDateTime(Turn: Integer): Double; // @addr 0x007EB340 @note "Delphi TDateTime; -1 selects CurrentTurn."
-    function FormatTurnDate(Turn: Integer): WideString; // @addr 0x007EB374 @note "-1 selects CurrentTurn."
-    procedure AddPlanetNews(NewsType: TGalaxyNewsKind; Text: WideString); // @addr 0x007EB574 @note "Rejects empty text; identical existing text suppresses insertion regardless of NewsType."
-    procedure AddPlanetNewsWithPlayerBubble(NewsType: TGalaxyNewsKind; Text: WideString); // @addr 0x007EB508 @note "Adds a player bubble only after turn 300; news insertion still uses duplicate-text suppression."
-    function CountPlanetNewsByType(NewsType: TGalaxyNewsKind): Integer; // @addr 0x007EB698
-    procedure PrunePlanetNews; // @addr 0x007EB6DC @note "Removes entries more than 30 days old."
-    procedure UpdateConstellationMilitaryStats; // @addr 0x007EB764
-    procedure CreateDominatorSpawnProxy(Star: TStar); // @addr 0x007EB730 @note "Replaces the global spawn-planet pointer without freeing its previous value; does not register the proxy in star or galaxy planet lists."
-    function RefreshTechLevel: Byte; // @addr 0x007EB83C @note "Updates TechLevel but normally returns zero. The special mode at +0x1D8 returns 8 without updating it."
-    function HasPlayerQuestHistory(QuestType: TQuestKind; QuestNumber: Word): Boolean; // @addr 0x007EB300
-    procedure ComputeGlobalGoodsPriceBands; // @addr 0x007EBC08
-    function ScaleGoodsPriceByGalaxyAge(BaseValue: Integer): Integer; // @addr 0x007EBD44
-    function ScaleGoodsStockByGalaxyAge(BaseValue: Integer): Integer; // @addr 0x007EBDB0
-    function GetGoodsPricePercent(GoodsType: Byte; Price: Integer): TPercent; // @addr 0x007EBCE8 @note "Maps the global minimum/maximum price band to 0..100 with clamping."
-    function ScaleIntByTechLevel(AtLevelTwo, AtLevelSeven: Integer): Integer; // @addr 0x007EBE1C @note "Clamps TechLevel to 2..7, linearly interpolates the endpoints, then rounds."
-    function InterpolateSingleByTechLevel(AtLevelTwo, AtLevelSeven: Single): Single; // @addr 0x007EBE7C
-    function GetOrCreateCustomWeaponInfo(Name: WideString): PWeaponInfo; // @addr $801A30 Inserts a new custom template in the case-insensitive sorted pool.
-    function RequireCustomWeaponInfo(Name: WideString): PWeaponInfo; // @addr $801BE4 Binary search of CustomWeaponTypes; raises if absent.
-    function SelectWeaponInfo(Seed: Cardinal; AvailabilityMask: TWeaponAvailabilityMask; MaximumTechLevel, MinimumTechLevel: Byte): PWeaponInfo; // @addr 0x007EBF08 @ida "PWeaponInfo __userpurge $name@<eax>(TGalaxy *Self@<eax>, unsigned int Seed@<edx>, unsigned __int16 AvailabilityMask@<cx>, unsigned __int8 MaximumTechLevel@<^4>, unsigned __int8 MinimumTechLevel@<^0>);" @note "Borrowed template. Uses the closest eligible technology when the interval has no match; falls back to the first built-in template when no availability matches."
-    function SelectMicroModule(MinimumPriority, MaximumPriority: Byte; Seed: Cardinal; Context: TObject): Integer; // @addr 0x007EC088 @note "Zero-based index; Context may be a planet or ship, or nil. Relaxes the priority interval after repeated misses. No termination guarantee when every template fails the context filter."
-    function SelectMicroModuleForEquipment(MinimumPriority, MaximumPriority: Byte; Seed: Cardinal; Context: TObject; Item: Pointer): Integer; // @addr 0x007EC460 @note "Zero-based index. The final attempt-limit fallback can return an incompatible module; callers must check CanInstallMicroModule. Context rejection can bypass the attempt-limit check."
-    function SelectHullSeries(OwnerId: TOwnerId; HullType: THullType; MinimumRarity, MaximumRarity: Byte): Integer; // @addr 0x007EC8A8 @note "Zero-based series index or -1; advances Self.RandomState."
-    function ResolveMoneySizeTag(Tag: WideString; Owner: TOwnerId): Integer; // @addr 0x007ED128 @note "Accepts Zero, Mini, Small, Average, Big and Huge; unknown tags raise. Uses active Galaxy for scaling."
-
-    function GetMiniGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x007ED310
-    function GetSmallGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x007ED340
-    function GetAverageGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x007ED368
-    function GetBigGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x007ED38C
-    function GetHugeGoodsQuantity(GoodsType: Byte): Integer; // @addr 0x007ED3B4
-    function GetGoodsQuantityBySize(Size: Byte; GoodsType: Byte): Integer; // @addr 0x007ED3DC @note "Sizes 0..5 select zero through huge; invalid sizes raise."
-    function ClassifyGoodsQuantity(Quantity: Integer; GoodsType: Byte): Byte; // @addr 0x007ED4C0 @note "Zero maps to zero; otherwise chooses levels 1..5, with ties favoring the larger level."
-    function GetMinimumGoodsPrice(GoodsType: Byte): Integer; // @addr 0x007ED574
-    function GetLowGoodsPrice(GoodsType: Byte): Integer; // @addr 0x007ED588
-    function GetAverageGoodsPrice(GoodsType: Byte): Integer; // @addr 0x007ED5B0
-    function GetHighGoodsPrice(GoodsType: Byte): Integer; // @addr 0x007ED5C4
-    function GetMaximumGoodsPrice(GoodsType: Byte): Integer; // @addr 0x007ED5EC
-    function GetGoodsPriceByLevel(Level: Byte; GoodsType: Byte): Integer; // @addr 0x007ED600 @note "Levels 1..5 select minimum through maximum; invalid levels raise."
-    function ClassifyGoodsPrice(Price: Integer; GoodsType: Byte): Byte; // @addr 0x007ED6D8 @note "Zero maps to zero; otherwise chooses levels 1..5, with ties favoring the larger level."
-    function HasUnresolvedDominatorSeries(Series: TDominatorSeriesSet): Boolean; // @addr 0x007ECAF0 @note "True if any selected series is unresolved; false for an empty set."
-    function IsDominatorSeriesUnresolved(Series: TDominatorSeries): Boolean; // @addr 0x007ECABC @note "Invalid series values return false."
-    function IsDominatorResearchComplete(Series: TDominatorSeriesSet): Boolean; // @addr 0x007EDF08 @note "Every selected series must have at least 100 progress; the empty set returns true."
-    procedure ComputeRangerSpawnQuotas; // @addr 0x007F0880
-    procedure PruneExpiredGalaxyEvents; // @addr 0x007F0B24 @note "Retains the most recent 1825 days."
-    function GetCoalitionToPirateSystemRatio: Single; // @addr 0x007F0B70 @note "Uses the active Galaxy, not Self; denominator is max(pirate systems - 1, 1)."
-
-    function GetEffectiveDifficultyLevel: Integer; // @addr 0x007F0BBC @note "With custom rules disabled, reads the active Galaxy difficulty array rather than Self."
-    function GetDifficultyTierIndex: TDifficultyTier; // @addr 0x007F0BEC @note "Returns 0..9; tier boundaries are 6, 14, 22, and subsequent increments of eight."
-    function InterpolateDifficulty(Level: Integer; AtZero, AtEight, AtSixteen, AtTwentyFour: Single): Single; // @addr 0x007F0C1C @note "A negative Level selects the effective difficulty; values above 24 extrapolate."
-    function ScaleDifficultyExponentially(Level: Integer; BaseValue, FactorPerEightLevels: Single): Single; // @addr 0x007F0D2C @note "A negative Level selects the effective difficulty."
-    function GetTurnsBetweenLiberationGroups: Integer; // @addr 0x007F0DFC
-    function GetDominatorBossHullScale: Single; // @addr 0x007F0D80
-    function GetDominatorKillExperienceScale: Single; // @addr 0x007F0DA8
-    function GetInitialDominatorControlPercent: Integer; // @addr 0x007F0E78
-
-    procedure ProcessDominatorResearchProgress; // @addr 0x007EDC34
-    function GetDominatorResearchRate(Series: TDominatorSeries): Single; // @addr 0x007EDF4C @note "Percentage points per day."
-    function GetDominatorResearchEfficiency(Series: TDominatorSeries): TPercent; // @addr 0x007EDFC4 @note "Returns 20..100 percent."
-    procedure ProcessBankDebtAndDeposits; // @addr 0x007EE3FC @note "Debt pauses deposit accrual. Both states are cleared when no business centers remain."
-    procedure TryAwardDepositPrize; // @addr 0x007EE0A4 @note "Eligible only at positive multiples of 365 accrued deposit days."
-    function FindStationByTypeAndIndex(Index: Integer; StationType: TStationType): Pointer; // @addr 0x007EE004 @note "One-based index over active Galaxy star/ship order. Uses Self's cached type count as an early gate; missing entries return nil."
-    procedure ProcessRangerCenterNewYearEvent; // @addr 0x007EEBBC @note "Also clears the player's deposited nodes when no ranger centers remain."
-    procedure ProcessPlayerSatelliteExploration; // @addr 0x007ECB4C @note "Advances deployed probes' terrain exploration and wear; idle completed planets still incur reduced wear."
-    function CountExistingSatellites: Integer; // @addr 0x007ECD6C @note "Requires a player. Counts deployed/player-storage probes, loose and carried probes in active Galaxy, and Self.StoredItems; excludes shop stock."
-    function IsChaoticRandomEnabled: Boolean; // @addr 0x007F0EF4 @note "When enabled, seeded helpers ignore their supplied seed."
-    function ComputeScaledMiniMoney(Owner: TOwnerId): Integer; // @addr 0x007ECEF8
-    function ComputeScaledSmallMoney(Owner: TOwnerId): Integer; // @addr 0x007ECF68
-    function ComputeScaledAverageMoney(Owner: TOwnerId): Integer; // @addr 0x007ECFD8
-    function ComputeScaledBigMoney(Owner: TOwnerId): Integer; // @addr 0x007ED048
-    function ComputeScaledHugeMoney(Owner: TOwnerId): Integer; // @addr 0x007ED0B8
-    function GetDominatorAggressionLevel: Integer; // @addr 0x007F0EA0
-    function GetDominatorSpawnLevel: Integer; // @addr 0x007F0EB8
-    function GetPirateAggressionLevel: Integer; // @addr 0x007F0ED0
-    function AreStationsNearStarsEnabled: Boolean; // @addr 0x007F0F0C
-    function IsFullStationTargetingEnabled: Boolean; // @addr 0x007F0F24
-    function IsEquipmentKnowledgeUnrestricted: Boolean; // @addr 0x007F0F3C
-    function GetAsteroidModifier: Single; // @addr 0x007F0F54
-    function GetStarDamageDifficultyScale: Single; // @addr 0x007F0F94
-    function AreSpecialShipsEnabled: Boolean; // @addr 0x007F0FDC
-    function GetMicroModuleOfferRollThresholdPercent: Single; // @addr 0x007F0FF4
-    function GetNodeDropModifier: Single; // @addr 0x007F1020
-    function GetArcadeDropValueModifier: Single; // @addr 0x007F1060
-    function GetDropValueModifier: Single; // @addr 0x007F10A0
-    function GetAgriculturalPlanetWeight: Integer; // @addr 0x007F10E0
-    function GetMixedPlanetWeight: Integer; // @addr 0x007F1120
-    function GetIndustrialPlanetWeight: Integer; // @addr 0x007F1160
-    function IsZeroStartingExperienceEnabled: Boolean; // @addr 0x007F11A0
-    function GetExtraRangerCount: Integer; // @addr 0x007F11B8
-    function IsArcadeBattleRoyaleEnabled: Boolean; // @addr 0x007F11D0
-    function GetArcadeHitpointsModifier: Single; // @addr 0x007F11E8
-    function GetArcadeDamageModifier: Single; // @addr 0x007F1228
-    function AreDominatorRacialWeaponsEnabled: Boolean; // @addr 0x007F1268
-    function GetAIJunkToleranceLevel: Integer; // @addr 0x007F1280
-    function AreMaxRangeMissilesEnabled: Boolean; // @addr 0x007F1298
-    function IsOldHyperspaceEnabled: Boolean; // @addr 0x007F12B0
-    function ArePirateNodesEnabled: Boolean; // @addr 0x007F12C8
-    function IsAIShoppingEnabled: Boolean; // @addr 0x007F12E0
-    function IsStationShopUpdateEnabled: Boolean; // @addr 0x007F12F8
-    function AreDuplicateArtefactsEnabled: Boolean; // @addr 0x007F1310
-    function GetHullGrowthMod: Byte; // @addr 0x007F1328
-    function IsArcadeEquipmentChangeEnabled: Boolean; // @addr 0x007F133C
-    function IsOldSpeedCalculationEnabled: Boolean; // @addr 0x007F1354
-    function AreOldMissileBonusesEnabled: Boolean; // @addr 0x007F136C
-    procedure AssignSpecialStationService; // @addr 0x007EFF3C
-end;
-
-  TDominatorResearchEntry = packed record // @size 0x08
-    Progress: Single; // @offset 0x00
-    Material: Integer; // @offset 0x04
+    function GetEffectiveDifficultyLevel: Integer; // @addr 0x007F1014 @note "With custom rules disabled, reads the active Galaxy difficulty array rather than Self."
+    function GetDifficultyTierIndex: TDifficultyTier; // @addr 0x007F1044 @note "Returns 0..9; tier boundaries are 6, 14, 22, and subsequent increments of eight."
+    function InterpolateDifficulty(Level: Integer; AtZero: Single; AtEight: Single; AtSixteen: Single; AtTwentyFour: Single): Single; // @addr 0x007F1074 @note "A negative Level selects the effective difficulty; values above 24 extrapolate."
+    function ScaleDifficultyExponentially(Level: Integer; BaseValue: Single; FactorPerEightLevels: Single): Single; // @addr 0x007F1184 @note "A negative Level selects the effective difficulty."
+    function GetDominatorBossHullScale: Single; // @addr 0x007F11D8
+    function GetDominatorKillExperienceScale: Single; // @addr 0x007F1200
+    function GetTurnsBetweenLiberationGroups: Integer; // @addr 0x007F1254
+    function GetInitialDominatorControlPercent: Integer; // @addr 0x007F12D0
+    function GetDominatorAggressionLevel: Integer; // @addr 0x007F12F8
+    function GetDominatorSpawnLevel: Integer; // @addr 0x007F1310
+    function GetPirateAggressionLevel: Integer; // @addr 0x007F1328
+    function IsChaoticRandomEnabled: Boolean; // @addr 0x007F134C @note "When enabled, seeded helpers ignore their supplied seed."
+    function AreStationsNearStarsEnabled: Boolean; // @addr 0x007F1364
+    function IsFullStationTargetingEnabled: Boolean; // @addr 0x007F137C
+    function IsEquipmentKnowledgeUnrestricted: Boolean; // @addr 0x007F1394
+    function GetAsteroidModifier: Single; // @addr 0x007F13AC
+    function GetStarDamageDifficultyScale: Single; // @addr 0x007F13EC
+    function AreSpecialShipsEnabled: Boolean; // @addr 0x007F1434
+    function GetMicroModuleOfferRollThresholdPercent: Single; // @addr 0x007F144C
+    function GetNodeDropModifier: Single; // @addr 0x007F1478
+    function GetArcadeDropValueModifier: Single; // @addr 0x007F14B8
+    function GetDropValueModifier: Single; // @addr 0x007F14F8
+    function GetAgriculturalPlanetWeight: Integer; // @addr 0x007F1538
+    function GetMixedPlanetWeight: Integer; // @addr 0x007F1578
+    function GetIndustrialPlanetWeight: Integer; // @addr 0x007F15B8
+    function IsZeroStartingExperienceEnabled: Boolean; // @addr 0x007F15F8
+    function GetExtraRangerCount: Integer; // @addr 0x007F1610
+    function IsArcadeBattleRoyaleEnabled: Boolean; // @addr 0x007F1628
+    function GetArcadeHitpointsModifier: Single; // @addr 0x007F1640
+    function GetArcadeDamageModifier: Single; // @addr 0x007F1680
+    function AreDominatorRacialWeaponsEnabled: Boolean; // @addr 0x007F16C0
+    function GetAIJunkToleranceLevel: Integer; // @addr 0x007F16D8
+    function AreMaxRangeMissilesEnabled: Boolean; // @addr 0x007F16F0
+    function IsOldHyperspaceEnabled: Boolean; // @addr 0x007F1708
+    function ArePirateNodesEnabled: Boolean; // @addr 0x007F1720
+    function IsAIShoppingEnabled: Boolean; // @addr 0x007F1738
+    function IsStationShopUpdateEnabled: Boolean; // @addr 0x007F1750
+    function AreDuplicateArtefactsEnabled: Boolean; // @addr 0x007F1768
+    function GetHullGrowthMod: Byte; // @addr 0x007F1780
+    function IsArcadeEquipmentChangeEnabled: Boolean; // @addr 0x007F1794
+    function IsOldSpeedCalculationEnabled: Boolean; // @addr 0x007F17AC
+    function AreOldMissileBonusesEnabled: Boolean; // @addr 0x007F17C4
+    procedure ShowLocalizedWarning(TextKey: WideString); // @addr 0x007FEB98 @note "Adds a kind-five player notification using localized text."
+    procedure StoreItem(Name: WideString; Item: TObject); // @addr 0x00801A2C @note "Takes ownership. Replacing a name frees the previously stored item; detach Item from its old container first."
+    function GetStoredItem(Name: WideString; Remove: Boolean): TObject; // @addr 0x00801CD0 @note "Returns nil when absent. Remove detaches the item and frees its named entry, transferring ownership to the caller."
+    function GetOrCreateCustomWeaponInfo(Name: WideString): PWeaponInfo; // @addr $801E88 Inserts a new custom template in the case-insensitive sorted pool.
+    function RequireCustomWeaponInfo(Name: WideString): PWeaponInfo; // @addr $80203C Binary search of CustomWeaponTypes; raises if absent.
+    function CanRecordAchievements: Boolean; // @addr $8022D0 Checks special simulation, cheat points and all protected integrity flags.
   end;
-
-  TDominatorSeriesSet = set of TDominatorSeries; // @size 0x1
 
 
   TConstellation = class(TObjectEx) // @size 0x8C
@@ -503,49 +496,44 @@ end;
     OutlinePolygons: TPolygon2D; // @offset 0x80  Owned polygon chain.
     HiddenOutlinePolygonsBackup: TPolygon2D; // @offset 0x84  Owned polygon chain.
     SerializedValue88: Word; // @offset 0x88  Saved value; meaning unresolved.
-
-    constructor Create; // @addr 0x007E8C40
-    destructor Destroy; override; // @addr 0x007E8D58
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007E8E0C
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x007E91B8 @note "Requires a fresh instance; saved object IDs remain unresolved."
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x007E95BC
-    function GetName: WideString; // @addr 0x007EA554 @note "Localization key uses the current position in Galaxy.Constellations, not Id."
-
-    procedure AddStar(Star: TStar); // @addr 0x007E9870 @note "Also sets Star.Constellation; does not remove earlier membership."
-    procedure ClearStars; // @addr 0x007E9944 @note "Clears only the borrowed list; leaves Star.Constellation unchanged."
-    procedure AddAdjacentConstellation(Constellation: TConstellation); // @addr 0x007E988C @note "Suppresses duplicates; does not add the reciprocal relationship."
-    procedure ClearAdjacentConstellations; // @addr 0x007E9954
-    function HasAdjacentConstellation(Constellation: TConstellation): Boolean; // @addr 0x007EA0A4
-    function SharesOutlineSegment(Constellation: TConstellation): Boolean; // @addr 0x007E98AC @note "Self compares true; otherwise matches complete segment endpoints in either direction."
-
-    procedure ClearStarLinks; // @addr 0x007E962C
-    function FindNextClosestStarPair(var FirstStar, SecondStar: TStar; MinimumDistance: Integer): Integer; // @addr 0x007E997C @note "Resumes equal-distance pairs using the input stars; zero clears both outputs and means no pair remains."
-    function HasStarGraphCycle: Boolean; // @addr 0x007E9B40 @note "Changes link traversal marks; returns false without checking when Stars.Count exceeds 100."
-    function IsStarGraphConnected: Boolean; // @addr 0x007E9CBC @note "Clears link traversal marks; returns false when Stars.Count exceeds 100."
-    function BuildStarGraph: Boolean; // @addr 0x007E9DC4 @note "Replaces StarLinks; result reports connectivity."
-
-    procedure ClearBoundaryRaySamples; // @addr 0x007E9664
-    procedure GenerateBoundaryRaySamples(Count: Integer); // @addr 0x007E969C @note "Requires a positive Count."
-    procedure SetOutlinePolygon(Polygon: TPolygon2D); // @addr 0x007E97A8 @note "Takes ownership and frees the previous polygon chain; do not pass the current chain."
-    procedure RebuildOutlineSegments; // @addr 0x007E97D0 @note "Replaces the list without freeing its old segment records."
-    procedure ClearOutlineSegmentsAndBounds; // @addr 0x007E97F8
-    procedure ResetGeneratedMapShape; // @addr 0x007E98FC
-    procedure RestoreHiddenForm; // @addr 0x007E8B80
-    function GetOutlineArea: Single; // @addr 0x007E9964
-    procedure ExpandOutlineBounds(Point: TPointF); // @addr 0x007E9F24
-    procedure RefreshOutlineBounds; // @addr 0x007E9F9C
-    function ContainsPoint(Point: TPointF): Boolean; // @addr 0x007EA070
-    function HasOutlineSegment(FirstPoint, SecondPoint: TPointF): Boolean; // @addr 0x007EA0E0 @note "Endpoint matching uses a tolerance and accepts either direction."
-    function AreBothPointsOnOutline(FirstPoint, SecondPoint: TPointF): Boolean; // @addr 0x007EA13C @note "The points may lie on different outline segments."
-    function CalculateLabelPosition: TPointF; // @addr 0x007EA1C4 @note "Requires an outline yielding interior samples; the sample mean need not lie inside a concave outline."
-    function HasOutlineVertex(Point: TPointF): Boolean; // @addr 0x007EA39C
-    function IsPointNearOutline(Point: TPointF): Boolean; // @addr 0x007EA3F4 @note "Tests a distance of at most two map units."
-    procedure NormalizeOutlineSegmentOrder; // @addr 0x007EA474
-
-    function HasDominatorPresence: Boolean; // @addr 0x007EA604 @note "Uses member stars' cached population counts."
-    function HasPirateClanPresence: Boolean; // @addr 0x007EA638
-    function HasBertorOfSeries(Series: TDominatorSeries): Boolean; // @addr 0x007EA6C4
-    function CountShipsByTypeMask(ShipTypeMask: TShipTypeMask): Integer; // @addr 0x007EA77C @note "Uses cached population counts."
+    procedure RestoreHiddenForm; // @addr 0x007E8FC8
+    constructor Create; // @addr 0x007E9088
+    destructor Destroy; override; // @addr 0x007E91A0
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007E9254
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x007E9600 @note "Requires a fresh instance; saved object IDs remain unresolved."
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x007E9A04
+    procedure ClearStarLinks; // @addr 0x007E9A74
+    procedure ClearBoundaryRaySamples; // @addr 0x007E9AAC
+    procedure GenerateBoundaryRaySamples(Count: Integer); // @addr 0x007E9AE4 @note "Requires a positive Count."
+    procedure SetOutlinePolygon(Polygon: TPolygon2D); // @addr 0x007E9BF0 @note "Takes ownership and frees the previous polygon chain; do not pass the current chain."
+    procedure RebuildOutlineSegments; // @addr 0x007E9C18 @note "Replaces the list without freeing its old segment records."
+    procedure ClearOutlineSegmentsAndBounds; // @addr 0x007E9C40
+    procedure AddStar(Star: TStar); // @addr 0x007E9CB8 @note "Also sets Star.Constellation; does not remove earlier membership."
+    procedure AddAdjacentConstellation(Constellation: TConstellation); // @addr 0x007E9CD4 @note "Suppresses duplicates; does not add the reciprocal relationship."
+    function SharesOutlineSegment(Constellation: TConstellation): Boolean; // @addr 0x007E9CF4 @note "Self compares true; otherwise matches complete segment endpoints in either direction."
+    procedure ResetGeneratedMapShape; // @addr 0x007E9D44
+    procedure ClearStars; // @addr 0x007E9D8C @note "Clears only the borrowed list; leaves Star.Constellation unchanged."
+    procedure ClearAdjacentConstellations; // @addr 0x007E9D9C
+    function GetOutlineArea: Single; // @addr 0x007E9DAC
+    function FindNextClosestStarPair(var FirstStar: TStar; var SecondStar: TStar; MinimumDistance: Integer): Integer; // @addr 0x007E9DC4 @note "Resumes equal-distance pairs using the input stars; zero clears both outputs and means no pair remains."
+    function HasStarGraphCycle: Boolean; // @addr 0x007E9F88 @note "Changes link traversal marks; returns false without checking when Stars.Count exceeds 100."
+    function IsStarGraphConnected: Boolean; // @addr 0x007EA104 @note "Clears link traversal marks; returns false when Stars.Count exceeds 100."
+    function BuildStarGraph: Boolean; // @addr 0x007EA20C @note "Replaces StarLinks; result reports connectivity."
+    procedure ExpandOutlineBounds(Point: TPointF); // @addr 0x007EA36C
+    procedure RefreshOutlineBounds; // @addr 0x007EA3E4
+    function ContainsPoint(Point: TPointF): Boolean; // @addr 0x007EA4B8
+    function HasAdjacentConstellation(Constellation: TConstellation): Boolean; // @addr 0x007EA4EC
+    function HasOutlineSegment(FirstPoint: TPointF; SecondPoint: TPointF): Boolean; // @addr 0x007EA528 @note "Endpoint matching uses a tolerance and accepts either direction."
+    function AreBothPointsOnOutline(FirstPoint: TPointF; SecondPoint: TPointF): Boolean; // @addr 0x007EA584 @note "The points may lie on different outline segments."
+    function CalculateLabelPosition: TPointF; // @addr 0x007EA60C @note "Requires an outline yielding interior samples; the sample mean need not lie inside a concave outline."
+    function HasOutlineVertex(Point: TPointF): Boolean; // @addr 0x007EA7E4
+    function IsPointNearOutline(Point: TPointF): Boolean; // @addr 0x007EA83C @note "Tests a distance of at most two map units."
+    procedure NormalizeOutlineSegmentOrder; // @addr 0x007EA8BC
+    function GetName: WideString; // @addr 0x007EA99C @note "Localization key uses the current position in Galaxy.Constellations, not Id."
+    function HasDominatorPresence: Boolean; // @addr 0x007EAA4C @note "Uses member stars' cached population counts."
+    function HasPirateClanPresence: Boolean; // @addr 0x007EAA80
+    function HasBertorOfSeries(Series: TDominatorSeries): Boolean; // @addr 0x007EAB0C
+    function CountShipsByTypeMask(ShipTypeMask: TShipTypeMask): Integer; // @addr 0x007EABC4 @note "Uses cached population counts."
   end;
 
   THole = class(TObjectEx) // @size 0x34
@@ -561,16 +549,15 @@ end;
     FilmObject: Pointer; // @offset 0x2C Borrowed TEFilmObj; Pointer avoids the aEFilm interface dependency cycle.
     ArcadeMapName: WideString; // @offset 0x30  Also accepts SkipAB and NoEntry.
 
-    constructor Create; // @addr 0x007DC628
-    destructor Destroy; override; // @addr 0x007DC67C
-    procedure InitializeGraphic(GraphKey: WideString); // @addr 0x007DC6B0 @note "Empty GraphKey chooses a seeded Hole template. Clears ArcadeMapName; replacing an existing Graphic does not release the old reference."
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007DC7E0 @note "Requires both endpoint stars and Graphic."
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x007DC860 @note "Leaves endpoint IDs unresolved until ResolveLoadedReferences."
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x007DC98C
-    procedure SaveToBlock(Block: TBlockParEC); // @addr 0x007DC9C8 @note "Editable subset; writes remaining lifetime as CreatedTurn + 200 - Galaxy.CurrentTurn."
-    procedure LoadFromBlock(Block: TBlockParEC); // @addr 0x007DCDC4 @note "Updates endpoints, positions, remaining lifetime and ArcadeMapName; preserves Id, HoleType and Graphic."
+    constructor Create; // @addr 0x007DCA0C
+    destructor Destroy; override; // @addr 0x007DCA60
+    procedure InitializeGraphic(GraphKey: WideString); // @addr 0x007DCA94 @note "Empty GraphKey chooses a seeded Hole template. Clears ArcadeMapName; replacing an existing Graphic does not release the old reference."
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007DCBC4 @note "Requires both endpoint stars and Graphic."
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x007DCC44 @note "Leaves endpoint IDs unresolved until ResolveLoadedReferences."
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x007DCD70
+    procedure SaveToBlock(Block: TBlockParEC); // @addr 0x007DCDAC @note "Editable subset; writes remaining lifetime as CreatedTurn + 200 - Galaxy.CurrentTurn."
+    procedure LoadFromBlock(Block: TBlockParEC); // @addr 0x007DD1A8 @note "Updates endpoints, positions, remaining lifetime and ArcadeMapName; preserves Id, HoleType and Graphic."
   end;
-  PPlanetNewsEntry = ^TPlanetNews;
 
   TCustomSystemInfo = class(TObjectEx) // @size 0x18
   public
@@ -580,13 +567,13 @@ end;
     TypeTag: WideString; // @offset 0x10  Script lookup key.
     Distance: Integer; // @offset 0x14  Ordering position in the system-object list.
 
-    constructor Create; // @addr 0x007DD128
-    destructor Destroy; override; // @addr 0x007DD160
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007DD188
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007DD22C
+    constructor Create; // @addr 0x007DD50C
+    destructor Destroy; override; // @addr 0x007DD544
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007DD56C
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007DD610
   end;
 
-  TStar = class(TObject) // @size 0x114
+  TStar = class(TObject) // @size 0x118
   public
     Id: Cardinal; // @offset 0x04
     GenerationSeed: Cardinal; // @offset 0x08
@@ -603,13 +590,6 @@ end;
     Missiles: TObjectList; // @offset 0x38  TMissile entries.
     SystemProcessName: WideString; // @offset 0x3C
     Status: TStarStatus; // @offset $40
-    property ThreatLevel: Byte read Status.ThreatLevel write Status.ThreatLevel;
-    property TrafficLevel: Byte read Status.TrafficLevel write Status.TrafficLevel;
-    property ControlFaction: TStarFaction read Status.ControlFaction write Status.ControlFaction;
-    property Battle: Byte read Status.Battle write Status.Battle;
-    property DominatorSeries: TDominatorSeries read Status.DominatorSeries write Status.DominatorSeries;
-    property PreviousControlFaction: TStarFaction read Status.PreviousControlFaction write Status.PreviousControlFaction;
-    property FactionStrengthCacheTurn: Integer read Status.FactionStrengthCacheTurn write Status.FactionStrengthCacheTurn;
     SafeRadius: Single; // @offset 0x5C
     DamageRadius: Single; // @offset 0x60
     Reserved64: Integer; // @offset $64 Zeroed by Create; original purpose remains unresolved.
@@ -628,6 +608,7 @@ end;
     ShipTypeCounts: array[TShipType] of Integer; // @offset 0x98  AI population counts; excludes most docked and hyperspace ships.
     Constellation: TConstellation; // @offset 0xD0
     ConstellationGraphIndex: Word; // @offset 0xD4  One-based temporary index used while building StarLinks.
+    GapD6: array[0..1] of Byte; { @offset 214 }
     NoComeKling: Boolean; // @offset 0xD8  Script.NoComeKlingToStar.
     Dominion: TObject; // @offset 0xDC  Assigned Dominion; relocation transfers this reference before physical arrival.
     MapLabel: WideString; // @offset 0xE0
@@ -644,76 +625,77 @@ end;
     PlayerFilmPath: TSPath; // @offset 0x100  Temporary camera path; node Heading stores the step index.
     MovementStepCount: Integer; // @offset 0x104
     MovementStepScale: Extended; // @offset 0x108
+    CustomFaction: WideString; // @offset 0x114  Script faction tag, including SubFaction tags that leave standard control in force.
 
-    constructor Create; // @addr 0x007DD268
-    destructor Destroy; override; // @addr 0x007DD3B4
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007DDF00 @note "Removes empty moving-drop descriptors; includes module-integrity checks."
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x007DE700 @note "Appends owned objects; requires a fresh instance. References are resolved separately."
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x007DEEFC
-    procedure SaveToBlock(Block: TBlockParEC); // @addr 0x007DF024 @note "Editable subset of the system; excludes the player ship."
-    procedure LoadFromBlock(Block: TBlockParEC); // @addr 0x007DF820 @note "Updates existing objects and can create stations, planets, items and asteroids. Moves star-link endpoints but does not rebuild distance caches."
-    procedure GenerateSystemContents(TerronSystem: Boolean); // @addr 0x007DD4C0
-    procedure PrepareNextDay; // @addr 0x007E16E0 @note "Daily preparation without movement/combat simulation; the caller tracks whether it has already run."
-    procedure NextDay(RecordFilm: Boolean); // @addr 0x007F5698
-    procedure RefreshMovementStepParameters; // @addr 0x007F2E68 @note "200 steps in the player's star, 50 elsewhere; MovementStepScale is the reciprocal."
-    procedure RefreshDerivedStats; // @addr 0x007F1478
-    procedure RefreshDominatorSeries; // @addr 0x007F1384 @note "Changes the series only when exactly one series has eligible local forces; includes the bosses."
-    procedure RefreshMapDiameterAndStats; // @addr 0x007F2E50
-    function ComputeMapDiameter: Integer; // @addr 0x007F2ED0 @note "Uses the final planet-list entry when nonempty; otherwise SystemRadius. Does not update MapDiameter."
-    procedure UpdateControlFaction; // @addr 0x007F1B54 @note "Can transfer planet ownership and emit capture news. Pirate ending 3 prevents new Pirate Clan captures."
-    procedure GetControlPresence(out PlayerPartyPresent, CoalitionPresent, DominatorsPresent, PiratesPresent, CustomPresent: Boolean); // @addr 0x007F15C4 @note "Applies campaign-ending and liberation-contribution rules; not a raw ship-presence query."
-    procedure ResetControlFaction; // @addr 0x007F2B60 @note "Reevaluates ownership after clearing a custom faction, resets liberation contributions and can clear NPC prison terms. No-op without a player."
-    procedure RefreshShipTypeCounts; // @addr 0x007F30B8
-    procedure RebuildStarDistances(Galaxy: TGalaxy); // @addr 0x007F3EE0
-    function IsConstellationVisible: Boolean; // @addr 0x007F3A84
-    procedure ProcessItemScripts(TurnPhase: Integer); // @addr 0x007E2BBC
-    function DropMinerals(Quantity: Integer; Position: TPointF; Seed: Cardinal): Integer; // @addr 0x007E074C @note "Returns the sum of the new goods' Cost, not their quantity. Nonpositive Quantity creates no drops and returns zero."
-    procedure ProcessPlayerAsteroidKill(MineralValue: Integer; Position: TPointF; AsteroidId: Cardinal); // @addr 0x007E0B54 @note "Requires a player. Achievement progress is independent of eligibility for a planet's reward or complaint."
-    procedure ClearTargetReferences(Target: TObject); // @addr 0x007E0F68 @note "Clears weapon, missile and queued attack references; accepts any target class. Nil is a no-op."
-    procedure ClearShipReferences(Ship: Pointer); // @addr 0x007E11D8 @note "Clears attack, landing and combat-event references without removing or freeing Ship. Nil is a no-op."
-    procedure ClearItemReferences(Item: Pointer); // @addr 0x007E145C @note "Clears targets, pickups, ReferencedItems and moving-drop payload references; does not remove Item from Items or free it."
-    procedure ClearCombatEventWeaponReferences(Weapon: Pointer); // @addr 0x007E16A4
-    procedure HandleObjectLeavingStar(Obj: TObject); // @addr 0x007E185C @note "Updates followers and targets recursively for docked ships. Does not remove the object from Ships or free it; selected pursuers may receive a jump order."
-    procedure AvoidShipPathCollisions; // @addr 0x007E1CF0 @note "Trims or clears planned movement paths; does not apply collision damage."
-    procedure RebuildShipMovementPaths; // @addr 0x007E20C8 @note "Normal-space ships only; uses MovementStepCount."
-    procedure PruneWeaponTargetsAfterTurn; // @addr 0x007E0524
-    procedure MarkConnectedCombatEvents(Events: TList; Target: TObject; Group: Integer); // @addr 0x007E06CC @note "Recursively marks unmarked events sharing an attacker or target. Events contains PStarCombatEvent; Group must be nonzero."
-    procedure OpenSpaceScene(MapPanel: TPanelGI; Minimap: TObjectGI; Screen: TMessageLoopGI); // @addr 0x007E210C
-    procedure RefreshSpaceObjectPositions; // @addr 0x007E2660
-    procedure QueueSpaceImageLoads(PendingLoads: TList; Owner: TObjectGI); // @addr 0x007E281C
-    procedure QueueHyperspaceShipImageLoads(PendingLoads: TList; Owner: TObjectGI); // @addr 0x007E2A94
-    function GetBackgroundImagePath(out Size: Integer): WideString; // @addr 0x007E2AF0 @note "Sets Size to 2000."
-    procedure TryGenerateSystemNews; // @addr 0x007F4218 @note "Requires a visible peaceful system, no custom faction and an undefeated Coalition."
-
-    function CountPlanetsByOwner(OwnerId: TOwnerId): Integer; // @addr 0x007F2F14
-    function CountDistinctInhabitedPlanetOwners: Integer; // @addr 0x007F2F50 @note "Counts owners 0..5 and 7; includes Dominators."
-    function FindFirstInhabitedPlanet: Pointer; // @addr 0x007F2F84 @note "If every planet is uninhabited, returns the last planet; nil only for an empty list."
-    function SelectRandomInhabitedPlanet: Pointer; // @addr 0x007F2FC4 @note "Returns nil when no inhabited planet exists; advances the star RNG."
-    function FindFastestResearchPlanet: Pointer; // @addr 0x007F3048 @note "Excludes uninhabited planets; first entry wins equal progress rates."
-    function CountEligibleRangersInSpace: Integer; // @addr 0x007F3128
-    function CountShipsByTypeMask(ShipTypeMask: TShipTypeMask): Integer; // @addr 0x007F3184 @note "Uses cached population counts."
-    function CountDominatorForces(Series: TDominatorSeries; ExcludeAbsoluteOrders, OtherSeries: Boolean; out Strength: Extended): Integer; // @addr 0x007F31B4 @note "Excludes bosses, scripted-standing ships and Dominators with a positive ActiveProgramAppliedTurn. Strength is an Extended output."
-    function CountStandardDominatorsOfLocalSeries: Integer; // @addr 0x007F32D8 @note "Counts normal-space types 1..5; excludes bosses and scripted standing."
-    function CountPirateForces(ExcludeAbsoluteOrders: Boolean; out Strength: Extended; IncludeClanVariants, IncludeIndependent: Boolean): Integer; // @addr 0x007F3388 @note "Requires pirate ownership. IncludeIndependent also includes the pirate player."
-    function CountCustomFactionForces(ExcludeAbsoluteOrders: Boolean; out Faction: WideString; out Strength: Extended): Integer; // @addr 0x007F34A0
-    function CountOtherCustomFactionForces(ExcludeAbsoluteOrders: Boolean; out Faction: WideString; out Strength: Extended): Integer; // @addr 0x007F3574 @note "Faction is empty when counted ships do not share one nonempty faction tag."
-    function CountPirateShips(IncludeOutsideStarSpace: Boolean): Integer; // @addr 0x007F36D8 @note "Includes the pirate player; excludes scripted standing."
-    function CountForcesByOwnerGroups(out Strength: Extended; IncludeCoalition, IncludeDominators, IncludePirates, IncludeCustom: Boolean): Integer; // @addr 0x007F3864 @note "Includes local garrison ships absent from Ships, avoiding duplicate list entries."
-    function CountRatedRangersByCareerMask(CareerMask: TRangerCareerSet): Byte; // @addr 0x007F3940 @note "Includes docked and hyperspace entries in Ships; excludes ExcludedFromRating. Byte count can wrap."
-    function GetRangerNamesByCareerMask(CareerMask: TRangerCareerSet): WideString; // @addr 0x007F39BC @ida "void __usercall $name(TStar *Self@<eax>, unsigned __int8 CareerMask@<dl>, unsigned __int16 **Result@<ecx>);" @note "Unlike CountRatedRangersByCareerMask, includes ExcludedFromRating entries."
-    function GetCachedFactionStrength(FactionGroup: TStarFaction): Single; // @addr 0x007F3A90 @note "Group 0 Coalition, 1 Dominators/custom, 2 pirates. Lazily refreshes all three once per active Galaxy.CurrentTurn."
-    function SumBestRangerRelativeStrength(ShipTypeMask: TShipTypeMask): Single; // @addr 0x007F3E68 @note "Sums StrengthInBestRanger over Ships, excluding the three bosses; no docking/hyperspace filter."
-    function FindNearestStarByFaction(Faction: TStarFaction; InBattle: Boolean): TStar; // @addr 0x007F4064 @note "Starts at distance-cache index one and excludes custom factions. Requires a current distance cache."
-    function GetBoundaryPointTowardStar(Star: TStar): TPointF; // @addr 0x007F40D0
-    function HasLiberationGroupOrder: Boolean; // @addr 0x007F4178 @note "Searches every order target in active Galaxy.LiberationGroups."
-    function HasHostilePresenceForScriptBinding: Boolean; // @addr 0x007F4010 @note "Includes any TKling, standing eight, or scripted ship with nonempty faction not beginning with SubFaction. No docking/hyperspace filter; the substring test also accepts absence."
+    constructor Create; // @addr 0x007DD64C
+    destructor Destroy; override; // @addr 0x007DD798
+    procedure GenerateSystemContents(TerronSystem: Boolean); // @addr 0x007DD8AC
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007DE2EC @note "Removes empty moving-drop descriptors; includes module-integrity checks."
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x007DEAF0 @note "Appends owned objects; requires a fresh instance. References are resolved separately."
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x007DF344
+    procedure SaveToBlock(Block: TBlockParEC); // @addr 0x007DF46C @note "Editable subset of the system; excludes the player ship."
+    procedure LoadFromBlock(Block: TBlockParEC); // @addr 0x007DFC68 @note "Updates existing objects and can create stations, planets, items and asteroids. Moves star-link endpoints but does not rebuild distance caches."
+    procedure PruneWeaponTargetsAfterTurn; // @addr 0x007E096C
+    procedure MarkConnectedCombatEvents(Events: TList; Target: TObject; Group: Integer); // @addr 0x007E0B14 @note "Recursively marks unmarked events sharing an attacker or target. Events contains PStarCombatEvent; Group must be nonzero."
+    function DropMinerals(Quantity: Integer; Position: TPointF; Seed: Cardinal): Integer; // @addr 0x007E0B94 @note "Returns the sum of the new goods' Cost, not their quantity. Nonpositive Quantity creates no drops and returns zero."
+    procedure ProcessPlayerAsteroidKill(MineralValue: Integer; Position: TPointF; AsteroidId: Cardinal); // @addr 0x007E0F9C @note "Requires a player. Achievement progress is independent of eligibility for a planet's reward or complaint."
+    procedure ClearTargetReferences(Target: TObject); // @addr 0x007E13B0 @note "Clears weapon, missile and queued attack references; accepts any target class. Nil is a no-op."
+    procedure ClearShipReferences(Ship: Pointer); // @addr 0x007E1620 @note "Clears attack, landing and combat-event references without removing or freeing Ship. Nil is a no-op."
+    procedure ClearItemReferences(Item: Pointer); // @addr 0x007E18A4 @note "Clears targets, pickups, ReferencedItems and moving-drop payload references; does not remove Item from Items or free it."
+    procedure ClearCombatEventWeaponReferences(Weapon: Pointer); // @addr 0x007E1AEC
+    procedure PrepareNextDay; // @addr 0x007E1B28 @note "Daily preparation without movement/combat simulation; the caller tracks whether it has already run."
+    procedure HandleObjectLeavingStar(Obj: TObject); // @addr 0x007E1CA4 @note "Updates followers and targets recursively for docked ships. Does not remove the object from Ships or free it; selected pursuers may receive a jump order."
+    procedure AvoidShipPathCollisions; // @addr 0x007E2138 @note "Trims or clears planned movement paths; does not apply collision damage."
+    procedure RebuildShipMovementPaths; // @addr 0x007E2510 @note "Normal-space ships only; uses MovementStepCount."
+    procedure OpenSpaceScene(MapPanel: TPanelGI; Minimap: TObjectGI; Screen: TMessageLoopGI); // @addr 0x007E2554
+    procedure RefreshSpaceObjectPositions; // @addr 0x007E2AA8
+    procedure QueueSpaceImageLoads(PendingLoads: TList; Owner: TObjectGI); // @addr 0x007E2C64
+    procedure QueueHyperspaceShipImageLoads(PendingLoads: TList; Owner: TObjectGI); // @addr 0x007E2EDC
+    function GetBackgroundImagePath(out Size: Integer): WideString; // @addr 0x007E2F38 @note "Sets Size to 2000."
+    procedure ProcessItemScripts(TurnPhase: Integer); // @addr 0x007E3004
+    procedure RefreshDominatorSeries; // @addr 0x007F17DC @note "Changes the series only when exactly one series has eligible local forces; includes the bosses."
+    procedure RefreshDerivedStats; // @addr 0x007F18D0
+    procedure GetControlPresence(out PlayerPartyPresent: Boolean; out CoalitionPresent: Boolean; out DominatorsPresent: Boolean; out PiratesPresent: Boolean; out CustomPresent: Boolean); // @addr 0x007F1A1C @note "Applies campaign-ending and liberation-contribution rules; not a raw ship-presence query."
+    procedure UpdateControlFaction; // @addr 0x007F1FAC @note "Can transfer planet ownership and emit capture news. Pirate ending 3 prevents new Pirate Clan captures."
+    procedure ResetControlFaction; // @addr 0x007F2FB8 @note "Reevaluates ownership after clearing a hostile faction tag, resets liberation contributions and can clear NPC prison terms. No-op without a player."
+    procedure RefreshMapDiameterAndStats; // @addr 0x007F32A8
+    procedure RefreshMovementStepParameters; // @addr 0x007F32C0 @note "200 steps in the player's star, 50 elsewhere; MovementStepScale is the reciprocal."
+    function ComputeMapDiameter: Integer; // @addr 0x007F3328 @note "Uses the final planet-list entry when nonempty; otherwise SystemRadius. Does not update MapDiameter."
+    function CountPlanetsByOwner(OwnerId: TOwnerId): Integer; // @addr 0x007F336C
+    function CountDistinctInhabitedPlanetOwners: Integer; // @addr 0x007F33A8 @note "Counts owners 0..5 and 7; includes Dominators."
+    function FindFirstInhabitedPlanet: Pointer; // @addr 0x007F33DC @note "If every planet is uninhabited, returns the last planet; nil only for an empty list."
+    function SelectRandomInhabitedPlanet: Pointer; // @addr 0x007F341C @note "Returns nil when no inhabited planet exists; advances the star RNG."
+    function FindFastestResearchPlanet: Pointer; // @addr 0x007F34A0 @note "Excludes uninhabited planets; first entry wins equal progress rates."
+    procedure RefreshShipTypeCounts; // @addr 0x007F3510
+    function CountEligibleRangersInSpace: Integer; // @addr 0x007F3580
+    function CountShipsByTypeMask(ShipTypeMask: TShipTypeMask): Integer; // @addr 0x007F35DC @note "Uses cached population counts."
+    function CountDominatorForces(Series: TDominatorSeries; ExcludeAbsoluteOrders: Boolean; OtherSeries: Boolean; out Strength: Extended): Integer; // @addr 0x007F360C @note "Excludes bosses, scripted-standing ships and Dominators with a positive ActiveProgramAppliedTurn. Strength is an Extended output."
+    function CountStandardDominatorsOfLocalSeries: Integer; // @addr 0x007F3730 @note "Counts normal-space types 1..5; excludes bosses and scripted standing."
+    function CountPirateForces(ExcludeAbsoluteOrders: Boolean; out Strength: Extended; IncludeClanVariants: Boolean; IncludeIndependent: Boolean): Integer; // @addr 0x007F37E0 @note "Requires pirate ownership. IncludeIndependent also includes the pirate player."
+    function CountCustomFactionForces(ExcludeAbsoluteOrders: Boolean; out Faction: WideString; out Strength: Extended): Integer; // @addr 0x007F38F8
+    function CountOtherCustomFactionForces(ExcludeAbsoluteOrders: Boolean; out Faction: WideString; out Strength: Extended): Integer; // @addr 0x007F39CC @note "Faction is empty when counted ships do not share one nonempty faction tag."
+    function CountPirateShips(IncludeOutsideStarSpace: Boolean): Integer; // @addr 0x007F3B30 @note "Includes the pirate player; excludes scripted standing."
+    function CountForcesByOwnerGroups(out Strength: Extended; IncludeCoalition: Boolean; IncludeDominators: Boolean; IncludePirates: Boolean; IncludeCustom: Boolean): Integer; // @addr 0x007F3CBC @note "Includes local garrison ships absent from Ships, avoiding duplicate list entries."
+    function CountRatedRangersByCareerMask(CareerMask: TRangerCareerSet): Byte; // @addr 0x007F3D98 @note "Includes docked and hyperspace entries in Ships; excludes ExcludedFromRating. Byte count can wrap."
+    function GetRangerNamesByCareerMask(CareerMask: TRangerCareerSet): WideString; // @addr 0x007F3E14 @ida "void __usercall $name(TStar *Self@<eax>, unsigned __int8 CareerMask@<dl>, unsigned __int16 **Result@<ecx>);" @note "Unlike CountRatedRangersByCareerMask, includes ExcludedFromRating entries."
+    function IsConstellationVisible: Boolean; // @addr 0x007F3EDC
+    function GetCachedFactionStrength(FactionGroup: TStarFaction): Single; // @addr 0x007F3EE8 @note "Group 0 Coalition, 1 Dominators/custom, 2 pirates. Lazily refreshes all three once per active Galaxy.CurrentTurn."
+    function SumBestRangerRelativeStrength(ShipTypeMask: TShipTypeMask): Single; // @addr 0x007F42C0 @note "Sums StrengthInBestRanger over Ships, excluding the three bosses; no docking/hyperspace filter."
+    procedure RebuildStarDistances(Galaxy: TGalaxy); // @addr 0x007F4338
+    function HasHostilePresenceForScriptBinding: Boolean; // @addr 0x007F4468 @note "Includes any TKling, standing eight, or scripted ship with nonempty faction not beginning with SubFaction. No docking/hyperspace filter; the substring test also accepts absence."
+    function FindNearestStarByFaction(Faction: TStarFaction; InBattle: Boolean): TStar; // @addr 0x007F44BC @note "Starts at distance-cache index one and excludes custom factions. Requires a current distance cache."
+    function GetBoundaryPointTowardStar(Star: TStar): TPointF; // @addr 0x007F4528
+    function HasLiberationGroupOrder: Boolean; // @addr 0x007F45D0 @note "Searches every order target in active Galaxy.LiberationGroups."
+    procedure TryGenerateSystemNews; // @addr 0x007F4670 @note "Requires a visible peaceful system, no custom faction and an undefeated Coalition."
+    procedure NextDay(RecordFilm: Boolean); // @addr 0x007F5AF0
+    property ThreatLevel: Byte read Status.ThreatLevel write Status.ThreatLevel;
+    property TrafficLevel: Byte read Status.TrafficLevel write Status.TrafficLevel;
+    property ControlFaction: TStarFaction read Status.ControlFaction write Status.ControlFaction;
+    property Battle: Byte read Status.Battle write Status.Battle;
+    property DominatorSeries: TDominatorSeries read Status.DominatorSeries write Status.DominatorSeries;
+    property PreviousControlFaction: TStarFaction read Status.PreviousControlFaction write Status.PreviousControlFaction;
+    property FactionStrengthCacheTurn: Integer read Status.FactionStrengthCacheTurn write Status.FactionStrengthCacheTurn;
   end;
-
-function ShouldContinuePlayerTravel: Boolean; // @addr 0x007E2FF8 @note "May prepare movement or start black-hole entry; false without a player."
-function EstimatePlayerTravelTurns: Single; // @addr 0x007E317C @note "Uses distance divided by Speed + 1; zero for interrupted travel or unsupported orders."
-function GetLocalObjectLink(Obj: TObject; Suppress: Boolean): WideString; // @addr 0x007E3348 @note "Object markup embeds the native pointer, not an ID. Ships/planets/loose items must be in the player's star. Suppress returns empty; otherwise supported objects require a player."
-
-type
   TModuleCrcStatus = (
     module_crc_unchecked = 0,
     module_crc_accepted = 1,
@@ -730,19 +712,25 @@ var
   PlayerStar: TStar; // @addr 0x0081D2A4
   PlayerDialogueRequestCount: Byte; // @addr $81D2A8 Incremented when a ship dialogue passes the shared message-delay threshold; only count <= 1 is accepted.
   WingmenPendingLeadershipPenalty: TList; // @addr 0x0081D2AC  Borrowed TShip entries.
-
-function GameTurnToDateTime(Turn: Integer): Double; // @addr 0x007E2E48
-function FormatGameTurnDate(Turn: Integer): WideString; // @addr 0x007E2E68
-
-var
   CameraSpeed: Integer = 10; // @addr 0x008130A4 Native initial camera-step limit.
   FastCameraSpeed: Integer = 20; // @addr 0x008130A8 Native initial camera-step limit.
+function GameTurnToDateTime(Turn: Integer): Double; // @addr 0x007E3290
+function FormatGameTurnDate(Turn: Integer): WideString; // @addr 0x007E32B0
+function ShouldContinuePlayerTravel: Boolean; // @addr 0x007E3440 @note "May prepare movement or start black-hole entry; false without a player."
+function EstimatePlayerTravelTurns: Single; // @addr 0x007E35C4 @note "Uses distance divided by Speed + 1; zero for interrupted travel or unsupported orders."
+function GetLocalObjectLink(Obj: TObject; Suppress: Boolean): WideString; // @addr 0x007E3790 @note "Object markup embeds the native pointer, not an ID. Ships/planets/loose items must be in the player's star. Suppress returns empty; otherwise supported objects require a player."
+
+{$IFDEF DECOMP_METADATA}
+type
+  PShipPopulationCounts = ^TShipPopulationCounts;
+  PStarDistanceEntry = ^TStarDistanceEntry;
+{$ENDIF}
 
 implementation
 
 uses SE_Garbage, FGInt, FGIntRSA, SE_Sputnik, aEObjInfo, fGov, fGoodsShop2, EC_Expression, ab_Ship, SE_Planet, ThreadCalc, aCalc, SE_Ruins, aNormalShip, aGroup, aWarrior, aTranclucator, aRuins, aGalaxyEvent, PathClass, ParameterDeltaClass, ParameterClass, LocationClass, TextQuest, SE_Asteroid, aAsteroid, aRanger, EC_CacheBuf, fPlanetQuest, aScript, aItem, aKling, aMissile, aShip, fScore, aPirate, aEFilm, SE_Process, SE_Container, SE_Ship2, SE_Weapon, Achievements, aPlanet, fShip2, fHangar, fEquipmentShop, aPlayer, GI_GI, GI_GAI, GI_GraphButton, GI_Label, GI_Image, GR_Sound, CrcUnit, EC_Mem, EC_Cache, Globals, fFilmFile, GR_Main, EC_Str, GlobalsV, GR_GraphBuf, Math, SysUtils, Windows;
 
-{ @routine $7D0194 TGalaxy_Create }
+{ @routine $7D0578 TGalaxy_Create }
 constructor TGalaxy.Create;
 var
   ModuleName: WideString;
@@ -751,8 +739,8 @@ var
   DllSuffix, LibraryPrefix: WideString;
   Block: TBlockParEC;
 
-  // @nested $7CFFFC CheckModuleSize
-  procedure CheckModuleSize(EncodedSize: Cardinal); // @addr 0x007CFFFC @note "Caller-popped static link; filename at ParentFrame-4. Updates the startup integrity marker."
+  // @nested $7D03E0 CheckModuleSize
+  procedure CheckModuleSize(EncodedSize: Cardinal); // @addr 0x007D03E0 @note "Caller-popped static link; filename at ParentFrame-4. Updates the startup integrity marker."
   var Handle: THandle; Size: Cardinal;
   begin
     Handle := FileOpen(AnsiString(ModuleName), 0);
@@ -764,8 +752,8 @@ var
       ModuleSizeIntegrityStatus := RandomIntRange(-2021352435, -1235457467);
   end;
 
-  // @nested $7D00A0 ParseCheatsDisabledFlag
-  function ParseCheatsDisabledFlag(Value: WideString): Boolean; // @addr 0x007D00A0 @note "Nested in TGalaxy.Create; unused caller-popped static link. Accepts exactly Yes, yes, True, true, TRUE or 1; no trimming."
+  // @nested $7D0484 ParseCheatsDisabledFlag
+  function ParseCheatsDisabledFlag(Value: WideString): Boolean; // @addr 0x007D0484 @note "Nested in TGalaxy.Create; unused caller-popped static link. Accepts exactly Yes, yes, True, true, TRUE or 1; no trimming."
   begin
     if (Value = 'Yes') or (Value = 'yes') or (Value = 'True') or
       (Value = 'true') or (Value = 'TRUE') or (Value = '1') then
@@ -879,9 +867,9 @@ begin
   LoadedShips := TList.Create;
   SpecialSimulationMode := 0;
 end;
-{ @end $7D0194 }
+{ @end $7D0578 }
 
-{ @routine $7D0938 TGalaxy_Destroy }
+{ @routine $7D0D1C TGalaxy_Destroy }
 destructor TGalaxy.Destroy;
 var
   Point: PPointF;
@@ -1017,9 +1005,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $7D0938 }
+{ @end $7D0D1C }
 
-{ @routine $7D0E54 TGalaxy_InitializeCampaignState }
+{ @routine $7D1238 TGalaxy_InitializeCampaignState }
 procedure TGalaxy.InitializeCampaignState;
 var I: TDominatorSeries;
 begin
@@ -1053,9 +1041,9 @@ begin
   FinalizationNameEncoded := '';
   SpecialSimulationMode := 0;
 end;
-{ @end $7D0E54 }
+{ @end $7D1238 }
 
-{ @routine $7D0F54 TGalaxy_SaveToBuffer }
+{ @routine $7D1338 TGalaxy_SaveToBuffer }
 procedure TGalaxy.SaveToBuffer(Buffer: TBufEC);
 var I, J, Count: Integer; Star: TStar; Planet: TPlanet; Ranger: TRanger;
   OldQuest: PPlayerOldQuest; Gate: PJumpGateEntry; Constellation: TConstellation;
@@ -1373,9 +1361,9 @@ begin
   Buffer.AddBoolean(False);
   if EditableSaveDumpRequested <> 0 then SaveEditableState;
 end;
-{ @end $7D0F54 }
+{ @end $7D1338 }
 
-{ @routine $7D2068 TGalaxy_LoadFromBuffer }
+{ @routine $7D244C TGalaxy_LoadFromBuffer }
 procedure TGalaxy.LoadFromBuffer(Buffer: TBufEC);
 var I, J, K, Count, TemplateIndex, ShipCount: Integer; X, Y: Single;
   Star: TStar; Planet: TPlanet; Ship: TShip; OldQuest: PPlayerOldQuest;
@@ -1388,8 +1376,8 @@ var I, J, K, Count, TemplateIndex, ShipCount: Integer; X, Y: Single;
   PositionOverride: TInterfacePosOverride; SizeOverride: TInterfaceSizeOverride;
   Stage: Integer; TemplateName, SavedMods: WideString; Stored: TStoredItem;
   WeaponInfo: PWeaponInfo; Crc: Cardinal; Race: TOwnerId;
-  // @nested $7D2064 CompatibilityHook
-  procedure CompatibilityHook; // @addr 0x007D2064 @ida "void __cdecl $name(void *ParentFrame);" @note "Native no-op with an unused caller-popped static link."
+  // @nested $7D2448 CompatibilityHook
+  procedure CompatibilityHook; // @addr 0x007D2448 @ida "void __cdecl $name(void *ParentFrame);" @note "Native no-op with an unused caller-popped static link."
   begin
   end;
 begin
@@ -2094,9 +2082,9 @@ begin
     end;
   end;
 end;
-{ @end $7D2068 }
+{ @end $7D244C }
 
-{ @routine $7D49E4 TGalaxy_SaveEditableState }
+{ @routine $7D4DC8 TGalaxy_SaveEditableState }
 procedure TGalaxy.SaveEditableState;
 var
   i: Integer;
@@ -2137,9 +2125,9 @@ begin
       Star.SaveToBlock(AddBlockByPath(Name));
     end;
 end;
-{ @end $7D49E4 }
+{ @end $7D4DC8 }
 
-{ @routine $7D5418 TGalaxy_ApplyEditableState }
+{ @routine $7D57FC TGalaxy_ApplyEditableState }
 procedure TGalaxy.ApplyEditableState;
 var I: Integer;
   Key: WideString;
@@ -2195,9 +2183,9 @@ begin
     EditableSaveBlock.Clear;
   end;
 end;
-{ @end $7D5418 }
+{ @end $7D57FC }
 
-{ @routine $7D6078 TGalaxy_RunConfigOnStartHandlers }
+{ @routine $7D645C TGalaxy_RunConfigOnStartHandlers }
 procedure TGalaxy.RunConfigOnStartHandlers;
 var Block, Handler: TBlockParEC; I, Count: Integer; Text: WideString;
 begin
@@ -2210,9 +2198,9 @@ begin
     ExecuteScriptText(Text, nil);
   end;
 end;
-{ @end $7D6078 }
+{ @end $7D645C }
 
-{ @routine $7D6134 TGalaxy_RunConfigOnLoadHandlers }
+{ @routine $7D6518 TGalaxy_RunConfigOnLoadHandlers }
 procedure TGalaxy.RunConfigOnLoadHandlers;
 var Block, Handler: TBlockParEC; I, Count: Integer; Text: WideString;
 begin
@@ -2225,9 +2213,9 @@ begin
     ExecuteScriptText(Text, nil);
   end;
 end;
-{ @end $7D6134 }
+{ @end $7D6518 }
 
-{ @routine $7D61F0 TGalaxy_RunConfigOnSaveHandlers }
+{ @routine $7D65D4 TGalaxy_RunConfigOnSaveHandlers }
 procedure TGalaxy.RunConfigOnSaveHandlers;
 var Block, Handler: TBlockParEC; I, Count: Integer; Text: WideString;
 begin
@@ -2240,9 +2228,9 @@ begin
     ExecuteScriptText(Text, nil);
   end;
 end;
-{ @end $7D61F0 }
+{ @end $7D65D4 }
 
-{ @routine $7D62AC TGalaxy_ReapplyInterfaceOverrides }
+{ @routine $7D6690 TGalaxy_ReapplyInterfaceOverrides }
 procedure TGalaxy.ReapplyInterfaceOverrides;
 var I: Integer;
 begin
@@ -2252,17 +2240,17 @@ begin
   for I := 0 to InterfacePositionOverrides.Count - 1 do TInterfacePosOverride(InterfacePositionOverrides[I]).Reapply;
   for I := 0 to InterfaceSizeOverrides.Count - 1 do TInterfaceSizeOverride(InterfaceSizeOverrides[I]).Reapply;
 end;
-{ @end $7D62AC }
+{ @end $7D6690 }
 
-{ @routine $7D6378 TGalaxy_BindScriptImports }
+{ @routine $7D675C TGalaxy_BindScriptImports }
 procedure TGalaxy.BindScriptImports;
 var I: Integer;
 begin
   for I := 0 to Scripts.Count - 1 do TScript(Scripts[I]).BindImportedFunctions;
 end;
-{ @end $7D6378 }
+{ @end $7D675C }
 
-{ @routine $7D63A8 TGalaxy_NextDay }
+{ @routine $7D678C TGalaxy_NextDay }
 procedure TGalaxy.NextDay;
 var I, J: Integer;
   Ratio: Single;
@@ -2377,9 +2365,9 @@ begin
       end;
     end;
 end;
-{ @end $7D63A8 }
+{ @end $7D678C }
 
-{ @routine $7D6C60 TGalaxy_CompleteDay }
+{ @routine $7D7044 TGalaxy_CompleteDay }
 procedure TGalaxy.CompleteDay(UnusedRecordFilm: Boolean);
 var
   Hole: THole;
@@ -2459,7 +2447,7 @@ begin
       Hole.Star1 := TStar(Self.Stars[NextRandomIntRange(0, Self.Stars.Count - 1, Self.RandomState)]);
       if (Hole.Star1.Constellation.Id <> 20) and (GetPlayer.CurrentStar <> Hole.Star1) and
         Hole.Star1.IsConstellationVisible and (Hole.Star1.DaysSincePlayerVisit >= 30) and
-        (Hole.Star1.ControlFaction <> faction_dominators) and (Hole.Star1.Status.CustomFaction = '') then Break;
+        (Hole.Star1.ControlFaction <> faction_dominators) and (Hole.Star1.Status.HostileFaction = '') then Break;
     end;
     if j > 100 then Hole.Free
     else
@@ -2573,9 +2561,9 @@ begin
   Self.ProcessCoalitionDefeat;
   if Self.CurrentTurn mod 30 = 0 then Self.AppendIntegritySnapshot;
 end;
-{ @end $7D6C60 }
+{ @end $7D7044 }
 
-{ @routine $7D7780 TGalaxy_TransferShipsInTransit }
+{ @routine $7D7B64 TGalaxy_TransferShipsInTransit }
 procedure TGalaxy.TransferShipsInTransit;
 var I, J, Effect: Integer; Ship: TShip; Hole: THole;
 begin
@@ -2609,9 +2597,9 @@ begin
     KellerMissionState := 2;
   end;
 end;
-{ @end $7D7780 }
+{ @end $7D7B64 }
 
-{ @routine $7D78C4 TGalaxy_RebuildStarDistances }
+{ @routine $7D7CA8 TGalaxy_RebuildStarDistances }
 procedure TGalaxy.RebuildStarDistances;
 var I, J: Integer; Star: TStar;
 begin
@@ -2621,9 +2609,9 @@ begin
     Star.RebuildStarDistances(Self);
   end;
 end;
-{ @end $7D78C4 }
+{ @end $7D7CA8 }
 
-{ @routine $7D78F4 TGalaxy_RefreshAllShipDerivedState }
+{ @routine $7D7CD8 TGalaxy_RefreshAllShipDerivedState }
 procedure TGalaxy.RefreshAllShipDerivedState;
 var I, J, K, L: Integer; Star: TStar; Ship: TShip;
 begin
@@ -2638,9 +2626,9 @@ begin
     end;
   end;
 end;
-{ @end $7D78F4 }
+{ @end $7D7CD8 }
 
-{ @routine $7D796C TGalaxy_IdToConstellation }
+{ @routine $7D7D50 TGalaxy_IdToConstellation }
 function TGalaxy.IdToConstellation(Id: Cardinal): TConstellation;
 var Item: TConstellation; I: Integer;
 begin
@@ -2652,9 +2640,9 @@ begin
   end;
   raise Exception.Create('function TGalaxy.IdToConstellation (id: Cardinal): TObject;');
 end;
-{ @end $7D796C }
+{ @end $7D7D50 }
 
-{ @routine $7D7A00 TGalaxy_IdToStar }
+{ @routine $7D7DE4 TGalaxy_IdToStar }
 function TGalaxy.IdToStar(Id: Cardinal): TStar;
 var Item: TStar; I, Count: Integer;
 begin
@@ -2671,9 +2659,9 @@ begin
   end;
   raise Exception.Create('function TGalaxy.IdToStar (id: Cardinal): TObject;');
 end;
-{ @end $7D7A00 }
+{ @end $7D7DE4 }
 
-{ @routine $7D7AAC TGalaxy_IdToHole }
+{ @routine $7D7E90 TGalaxy_IdToHole }
 function TGalaxy.IdToHole(Id: Cardinal): THole;
 var Item: THole; I, Count: Integer;
 begin
@@ -2686,9 +2674,9 @@ begin
   end;
   raise Exception.Create('function TGalaxy.IdToHole (id: Cardinal): TObject;');
 end;
-{ @end $7D7AAC }
+{ @end $7D7E90 }
 
-{ @routine $7D7B34 TGalaxy_IdToPlanet }
+{ @routine $7D7F18 TGalaxy_IdToPlanet }
 function TGalaxy.IdToPlanet(Id: Cardinal; RaiseIfMissing: Boolean): TObject;
 var Star: TStar; Planet: TPlanet; I, StarCount, J, PlanetCount: Integer;
 begin
@@ -2717,9 +2705,9 @@ begin
   if RaiseIfMissing then raise Exception.Create('function TGalaxy.IdToPlanet (id: Cardinal; exc: boolean = True): TObject;')
   else Result := nil;
 end;
-{ @end $7D7B34 }
+{ @end $7D7F18 }
 
-{ @routine $7D7C50 TGalaxy_IdToShip }
+{ @routine $7D8034 TGalaxy_IdToShip }
 function TGalaxy.IdToShip(Id: Cardinal; RaiseIfMissing: Boolean): TObject;
 var
   Star: TStar; Planet: TPlanet; Ship: TShip;
@@ -2809,9 +2797,9 @@ begin
   if RaiseIfMissing then raise Exception.Create('function TGalaxy.IdToShip, id = ' + IntToStr(Id))
   else Result := nil;
 end;
-{ @end $7D7C50 }
+{ @end $7D8034 }
 
-{ @routine $7D7FB8 TGalaxy_IdToItem }
+{ @routine $7D839C TGalaxy_IdToItem }
 function TGalaxy.IdToItem(Id: Cardinal; RaiseIfMissing: Boolean): Pointer;
 var
   Star: TStar;
@@ -2970,9 +2958,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $7D7FB8 }
+{ @end $7D839C }
 
-{ @routine $7D84DC TGalaxy_IdToAsteroid }
+{ @routine $7D88C0 TGalaxy_IdToAsteroid }
 function TGalaxy.IdToAsteroid(Id: Cardinal): Pointer;
 var Star: TStar; Item: TAsteroid; I, StarCount, J, Count: Integer;
 begin
@@ -2994,9 +2982,9 @@ begin
     end;
   end;
 end;
-{ @end $7D84DC }
+{ @end $7D88C0 }
 
-{ @routine $7D8560 TGalaxy_IdToMissile }
+{ @routine $7D8944 TGalaxy_IdToMissile }
 function TGalaxy.IdToMissile(Id: Cardinal): Pointer;
 var Star: TStar; Item: TMissile; I, StarCount, J, Count: Integer;
 begin
@@ -3018,9 +3006,9 @@ begin
     end;
   end;
 end;
-{ @end $7D8560 }
+{ @end $7D8944 }
 
-{ @routine $7D85E4 TGalaxy_ContainsShipReference }
+{ @routine $7D89C8 TGalaxy_ContainsShipReference }
 function TGalaxy.ContainsShipReference(Ship: Pointer): Boolean;
 var Star: TStar; Planet: TPlanet; OtherShip: TShip; I, StarCount, J, ItemCount, K, ChildCount: Integer; Item: TItem;
 begin
@@ -3051,9 +3039,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7D85E4 }
+{ @end $7D89C8 }
 
-{ @routine $7D8760 TGalaxy_ContainsPlanetReference }
+{ @routine $7D8B44 TGalaxy_ContainsPlanetReference }
 function TGalaxy.ContainsPlanetReference(Planet: Pointer): Boolean;
 var Star: TStar; OtherPlanet: TPlanet; I, StarCount, J, PlanetCount: Integer;
 begin
@@ -3069,9 +3057,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7D8760 }
+{ @end $7D8B44 }
 
-{ @routine $7D87DC TGalaxy_ClearJumpGates }
+{ @routine $7D8BC0 TGalaxy_ClearJumpGates }
 procedure TGalaxy.ClearJumpGates;
 var I: Integer; Entry: PJumpGateEntry;
 begin
@@ -3092,9 +3080,9 @@ begin
   end;
   JumpGates.Clear;
 end;
-{ @end $7D87DC }
+{ @end $7D8BC0 }
 
-{ @routine $7D8844 TGalaxy_CreateJumpGate }
+{ @routine $7D8C28 TGalaxy_CreateJumpGate }
 function TGalaxy.CreateJumpGate(WithEffect: Boolean): PJumpGateEntry;
 var Entry: PJumpGateEntry;
 begin
@@ -3106,9 +3094,9 @@ begin
   else Entry.Effect := nil;
   Result := Entry;
 end;
-{ @end $7D8844 }
+{ @end $7D8C28 }
 
-{ @routine $7D8904 TGalaxy_FindHoleInStarByKind }
+{ @routine $7D8CE8 TGalaxy_FindHoleInStarByKind }
 function TGalaxy.FindHoleInStarByKind(Star: TStar; HoleKind: Integer): THole;
 var I: Integer; Hole: THole;
 begin
@@ -3123,9 +3111,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $7D8904 }
+{ @end $7D8CE8 }
 
-{ @routine $7D8948 TGalaxy_ReleaseItemGraphics }
+{ @routine $7D8D2C TGalaxy_ReleaseItemGraphics }
 procedure TGalaxy.ReleaseItemGraphics;
 var Star: TStar; Ship: TShip; Item: TItem; StarCount, ShipCount, ItemCount, I, J, K: Integer;
 begin
@@ -3158,9 +3146,9 @@ begin
     end;
   end;
 end;
-{ @end $7D8948 }
+{ @end $7D8D2C }
 
-{ @routine $7D8ABC TGalaxy_GenerateSpaceBackground }
+{ @routine $7D8EA0 TGalaxy_GenerateSpaceBackground }
 procedure TGalaxy.GenerateSpaceBackground(BackgroundIndex: Integer);
 const
   MinGroupCount = 4;
@@ -3179,8 +3167,8 @@ var
   Center: TVector3D;
   ImageKinds: array[0..10] of Integer;
 
-  // @nested $7D8A6C AdvanceEntry
-  procedure AdvanceEntry; // @addr 0x007D8A6C @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; entry index -4, capacity -8, galaxy -12."
+  // @nested $7D8E50 AdvanceEntry
+  procedure AdvanceEntry; // @addr 0x007D8E50 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; entry index -4, capacity -8, galaxy -12."
   begin
     Inc(EntryIndex);
     if EntryIndex + 1 > Capacity then
@@ -3312,9 +3300,9 @@ begin
   end;
   SetLength(SpaceBackgroundEntries, EntryIndex);
 end;
-{ @end $7D8ABC }
+{ @end $7D8EA0 }
 
-{ @routine $7D9928 TGalaxy_EnableDominatorSurfaces }
+{ @routine $7D9D0C TGalaxy_EnableDominatorSurfaces }
 procedure TGalaxy.EnableDominatorSurfaces;
 var I, J, K: Integer; Star: TStar; Planet: TPlanet;
 begin
@@ -3331,9 +3319,9 @@ begin
     end;
   end;
 end;
-{ @end $7D9928 }
+{ @end $7D9D0C }
 
-{ @routine $7D9A18 TGalaxy_DisableDominatorSurfaces }
+{ @routine $7D9DFC TGalaxy_DisableDominatorSurfaces }
 procedure TGalaxy.DisableDominatorSurfaces;
 var I, J, K: Integer; Star: TStar; Planet: TPlanet;
 begin
@@ -3350,9 +3338,9 @@ begin
     end;
   end;
 end;
-{ @end $7D9A18 }
+{ @end $7D9DFC }
 
-{ @routine $7D9D38 TGalaxy_XorProtectedState }
+{ @routine $7DA11C TGalaxy_XorProtectedState }
 procedure TGalaxy.XorProtectedState(Seed: Integer);
 type
   PUInt64 = ^UInt64;
@@ -3368,16 +3356,16 @@ var ExclusionCount: Integer; Exclusions: array[0..10] of Cardinal;
   Parameter: TParameter; Location: TLocation; Change: TParameterDelta; Path: TPath;
   Storage: PStorageEntry; Player: TPlayer;
 
-  // @nested $7D9B08 NextStateXorMask
-  function NextStateXorMask: Cardinal; // @addr 0x007D9B08 @note "Park-Miller state at ParentFrame-4; returns the updated state minus one."
+  // @nested $7D9EEC NextStateXorMask
+  function NextStateXorMask: Cardinal; // @addr 0x007D9EEC @note "Park-Miller state at ParentFrame-4; returns the updated state minus one."
   begin
     Seed := SeedRngMultiplier * (Seed mod SeedRngQuotient) - SeedRngRemainder * (Seed div SeedRngQuotient);
     if Seed <= 0 then Inc(Seed, SeedRngModulus);
     Result := Seed - 1;
   end;
 
-  // @nested $7D9B5C XorStateUInt64
-  procedure XorStateUInt64(var Value: UInt64); // @addr 0x007D9B5C
+  // @nested $7D9F40 XorStateUInt64
+  procedure XorStateUInt64(var Value: UInt64); // @addr 0x007D9F40
   var Part: PCardinal;
   begin
     Part := @Value;
@@ -3385,16 +3373,16 @@ var ExclusionCount: Integer; Exclusions: array[0..10] of Cardinal;
     PCardinal(PAnsiChar(Part) + 4)^ := PCardinal(PAnsiChar(Part) + 4)^ xor NextStateXorMask;
   end;
 
-  // @nested $7D9B80 XorStateUInt32
-  procedure XorStateUInt32(var Value: Cardinal); // @addr 0x007D9B80
+  // @nested $7D9F64 XorStateUInt32
+  procedure XorStateUInt32(var Value: Cardinal); // @addr 0x007D9F64
   begin Value := Value xor NextStateXorMask; end;
 
-  // @nested $7D9B98 XorStateByte
-  procedure XorStateByte(var Value: Byte); // @addr 0x007D9B98
+  // @nested $7D9F7C XorStateByte
+  procedure XorStateByte(var Value: Byte); // @addr 0x007D9F7C
   begin Value := Value xor Byte(NextStateXorMask); end;
 
-  // @nested $7D9BB0 XorStateWords
-  procedure XorStateWords(Data: PWord; Count: Integer); // @addr 0x007D9BB0
+  // @nested $7D9F94 XorStateWords
+  procedure XorStateWords(Data: PWord; Count: Integer); // @addr 0x007D9F94
   var I: Cardinal;
   begin
     I := 0;
@@ -3405,8 +3393,8 @@ var ExclusionCount: Integer; Exclusions: array[0..10] of Cardinal;
     end;
   end;
 
-  // @nested $7D9BD8 XorStateBytes
-  procedure XorStateBytes(Data: PByte; Count: Integer); // @addr 0x007D9BD8
+  // @nested $7D9FBC XorStateBytes
+  procedure XorStateBytes(Data: PByte; Count: Integer); // @addr 0x007D9FBC
   var I: Cardinal;
   begin
     I := 0;
@@ -3417,14 +3405,14 @@ var ExclusionCount: Integer; Exclusions: array[0..10] of Cardinal;
     end;
   end;
 
-  // @nested $7D9C00 XorStateObject
-  procedure XorStateObject(Instance: TObject); // @addr 0x007D9C00 @note "Preserves the VMT pointer."
+  // @nested $7D9FE4 XorStateObject
+  procedure XorStateObject(Instance: TObject); // @addr 0x007D9FE4 @note "Preserves the VMT pointer."
   begin
     XorStateBytes(PByte(PAnsiChar(Instance) + 4), Instance.InstanceSize - 4);
   end;
 
-  // @nested $7D9C24 XorStateObjectExceptField
-  procedure XorStateObjectExceptField(Instance: TObject; ExcludedField: Pointer); // @addr 0x007D9C24 @note "Preserves the VMT and one four-byte field."
+  // @nested $7DA008 XorStateObjectExceptField
+  procedure XorStateObjectExceptField(Instance: TObject; ExcludedField: Pointer); // @addr 0x007DA008 @note "Preserves the VMT and one four-byte field."
   var Data, Excluded, Limit: Cardinal;
   begin
     Data := Cardinal(Instance) + 4;
@@ -3435,8 +3423,8 @@ var ExclusionCount: Integer; Exclusions: array[0..10] of Cardinal;
     XorStateBytes(PByte(Excluded + 4), Limit - (Excluded + 4));
   end;
 
-  // @nested $7D9C84 XorStateObjectExceptFields
-  procedure XorStateObjectExceptFields(Instance: TObject); // @addr 0x007D9C84 @note "Preserves the VMT and sorted four-byte exclusions supplied by the parent frame."
+  // @nested $7DA068 XorStateObjectExceptFields
+  procedure XorStateObjectExceptFields(Instance: TObject); // @addr 0x007DA068 @note "Preserves the VMT and sorted four-byte exclusions supplied by the parent frame."
   var I: Integer; Data, Limit: Cardinal;
   begin
     Data := Cardinal(Instance) + 4;
@@ -3665,9 +3653,9 @@ begin
   end;
   XorStateBytes(@IntegrityDataBegin, Cardinal(@IntegrityDataEnd) - Cardinal(@IntegrityDataBegin));
 end;
-{ @end $7D9D38 }
+{ @end $7DA11C }
 
-{ @routine $7DAA3C TGalaxy_ObfuscateProtectedState }
+{ @routine $7DAE20 TGalaxy_ObfuscateProtectedState }
 procedure TGalaxy.ObfuscateProtectedState;
 begin
   if GR_Main.CCInterface.GetProtectedStateXorSeed <> 0 then Exit;
@@ -3676,9 +3664,9 @@ begin
   until GR_Main.CCInterface.GetProtectedStateXorSeed <> 0;
   XorProtectedState(GR_Main.CCInterface.GetProtectedStateXorSeed);
 end;
-{ @end $7DAA3C }
+{ @end $7DAE20 }
 
-{ @routine $7DAA84 TGalaxy_RestoreProtectedState }
+{ @routine $7DAE68 TGalaxy_RestoreProtectedState }
 procedure TGalaxy.RestoreProtectedState;
 begin
   if GR_Main.CCInterface.GetProtectedStateXorSeed <> 0 then
@@ -3687,9 +3675,9 @@ begin
     GR_Main.CCInterface.SetProtectedStateXorSeed(0);
   end;
 end;
-{ @end $7DAA84 }
+{ @end $7DAE68 }
 
-{ @routine $7DAC68 TGalaxy_ComputeIntegrityChecksum }
+{ @routine $7DB04C TGalaxy_ComputeIntegrityChecksum }
 function TGalaxy.ComputeIntegrityChecksum(Mode: Integer): Cardinal;
 var
   State: Cardinal;
@@ -3709,57 +3697,57 @@ var
   Storage: PStorageEntry;
   UnusedNativeFrame: array[0..3] of Byte; // The native frame has four unreferenced bytes; original type unknown.
 
-  // @nested $7DAABC AccumulateIntegrityUInt32
-  procedure AccumulateIntegrityUInt32(Value: Cardinal); // @addr 0x007DAABC
+  // @nested $7DAEA0 AccumulateIntegrityUInt32
+  procedure AccumulateIntegrityUInt32(Value: Cardinal); // @addr 0x007DAEA0
   begin
     State := UpdateCrc32(State, @Value, 4);
   end;
 
-  // @nested $7DAAE0 AccumulateIntegritySingle
-  procedure AccumulateIntegritySingle(Value: Single); // @addr 0x007DAAE0 @calls "0x007DACD3,0x007DACE0,0x007DACF0,0x007DAD00,0x007DB943" @ida "void __usercall $name(float Value@<^0>, void *ParentFrame@<^4>);" @stackpop 0x4
+  // @nested $7DAEC4 AccumulateIntegritySingle
+  procedure AccumulateIntegritySingle(Value: Single); // @addr 0x007DAEC4 @calls "0x007DB0B7,0x007DB0C4,0x007DB0D4,0x007DB0E4,0x007DBD27" @ida "void __usercall $name(float Value@<^0>, void *ParentFrame@<^4>);" @stackpop 0x4
   begin
     State := UpdateCrc32(State, @Value, 4);
   end;
 
-  // @nested $7DAB00 AccumulateIntegrityDouble
-  procedure AccumulateIntegrityDouble(Value: Double); // @addr 0x007DAB00 @calls "0x007DB6C8" @ida "void __usercall $name(double Value@<^0>, void *ParentFrame@<^8>);" @stackpop 0x8
+  // @nested $7DAEE4 AccumulateIntegrityDouble
+  procedure AccumulateIntegrityDouble(Value: Double); // @addr 0x007DAEE4 @calls "0x007DBAAC" @ida "void __usercall $name(double Value@<^0>, void *ParentFrame@<^8>);" @stackpop 0x8
   begin
     State := UpdateCrc32(State, @Value, 8);
   end;
 
-  // @nested $7DAB20 AccumulateIntegrityByte
-  procedure AccumulateIntegrityByte(Value: Byte); // @addr 0x007DAB20
+  // @nested $7DAF04 AccumulateIntegrityByte
+  procedure AccumulateIntegrityByte(Value: Byte); // @addr 0x007DAF04
   begin
     State := UpdateCrc32(State, @Value, 1);
   end;
 
-  // @nested $7DAB44 AccumulateIntegrityBoolean
-  procedure AccumulateIntegrityBoolean(Value: Boolean); // @addr 0x007DAB44
+  // @nested $7DAF28 AccumulateIntegrityBoolean
+  procedure AccumulateIntegrityBoolean(Value: Boolean); // @addr 0x007DAF28
   begin
     State := UpdateCrc32(State, @Value, 1);
   end;
 
-  // @nested $7DAB68 AccumulateIntegrityWords
-  procedure AccumulateIntegrityWords(Data: PWord; Count: Integer); // @addr 0x007DAB68
+  // @nested $7DAF4C AccumulateIntegrityWords
+  procedure AccumulateIntegrityWords(Data: PWord; Count: Integer); // @addr 0x007DAF4C
   begin
     State := UpdateCrc32(State, Data, Count * 2);
   end;
 
-  // @nested $7DAB8C AccumulateIntegrityBytes
-  procedure AccumulateIntegrityBytes(Data: PByte; Count: Integer); // @addr 0x007DAB8C
+  // @nested $7DAF70 AccumulateIntegrityBytes
+  procedure AccumulateIntegrityBytes(Data: PByte; Count: Integer); // @addr 0x007DAF70
   begin
     State := UpdateCrc32(State, Data, Count);
   end;
 
-  // @nested $7DABB0 AccumulateIntegrityObject
-  procedure AccumulateIntegrityObject(Instance: TObject); // @addr 0x007DABB0 @note "Excludes the VMT pointer; nil contributes nothing."
+  // @nested $7DAF94 AccumulateIntegrityObject
+  procedure AccumulateIntegrityObject(Instance: TObject); // @addr 0x007DAF94 @note "Excludes the VMT pointer; nil contributes nothing."
   begin
     if Instance <> nil then
       AccumulateIntegrityBytes(PByte(PAnsiChar(Instance) + SizeOf(Pointer)), Instance.InstanceSize - SizeOf(Pointer));
   end;
 
-  // @nested $7DABD8 AccumulateIntegrityItem
-  procedure AccumulateIntegrityItem(Item: TItem); // @addr 0x007DABD8 @note "Excludes the VMT and temporarily clears GraphObject plus cached action-code state; nil contributes nothing."
+  // @nested $7DAFBC AccumulateIntegrityItem
+  procedure AccumulateIntegrityItem(Item: TItem); // @addr 0x007DAFBC @note "Excludes the VMT and temporarily clears GraphObject plus cached action-code state; nil contributes nothing."
   var SavedGraphic: TContainerSE; SavedCode: Pointer; SavedInitialized: Boolean; Equipment: TEquipmentWithActCode;
   begin
     if Item <> nil then
@@ -4001,9 +3989,9 @@ begin
     AccumulateIntegrityBytes(@IntegrityDataBegin, Integer(@IntegrityDataEnd) - Integer(@IntegrityDataBegin));
   Result := FinishCrc32(State);
 end;
-{ @end $7DAC68 }
+{ @end $7DB04C }
 
-{ @routine $7DBA0C TGalaxy_PrimeIntegrityChecksum }
+{ @routine $7DBDF0 TGalaxy_PrimeIntegrityChecksum }
 procedure TGalaxy.PrimeIntegrityChecksum(StatusCode: Integer);
 begin
   if GR_Main.CCInterface.GetIntegrityError = 0 then
@@ -4013,9 +4001,9 @@ begin
     GR_Main.CCInterface.SetIntegrityStatus(StatusCode);
   end;
 end;
-{ @end $7DBA0C }
+{ @end $7DBDF0 }
 
-{ @routine $7DBA50 TGalaxy_PrimeIntegrityChecksum1 }
+{ @routine $7DBE34 TGalaxy_PrimeIntegrityChecksum1 }
 procedure TGalaxy.PrimeIntegrityChecksum1(StatusCode: Integer);
 begin
   if GR_Main.CCInterface.GetIntegrityError = 0 then
@@ -4025,9 +4013,9 @@ begin
     GR_Main.CCInterface.SetIntegrityStatus(StatusCode);
   end;
 end;
-{ @end $7DBA50 }
+{ @end $7DBE34 }
 
-{ @routine $7DBA98 TGalaxy_PrimeIntegrityChecksum2 }
+{ @routine $7DBE7C TGalaxy_PrimeIntegrityChecksum2 }
 procedure TGalaxy.PrimeIntegrityChecksum2(StatusCode: Integer);
 begin
   if GR_Main.CCInterface.GetIntegrityError = 0 then
@@ -4037,9 +4025,9 @@ begin
     GR_Main.CCInterface.SetIntegrityStatus(StatusCode);
   end;
 end;
-{ @end $7DBA98 }
+{ @end $7DBE7C }
 
-{ @routine $7DBAE0 TGalaxy_CheckIntegrityChecksum }
+{ @routine $7DBEC4 TGalaxy_CheckIntegrityChecksum }
 procedure TGalaxy.CheckIntegrityChecksum(ErrorCode: Integer);
 var ResourceError: Integer;
     UnusedNativeFrame: array[0..11] of Byte; // Native reserves these bytes without accessing them; original type is unknown.
@@ -4062,9 +4050,9 @@ begin
     end;
   end;
 end;
-{ @end $7DBAE0 }
+{ @end $7DBEC4 }
 
-{ @routine $7DBB74 TGalaxy_CheckIntegrityChecksumAndSetStatus }
+{ @routine $7DBF58 TGalaxy_CheckIntegrityChecksumAndSetStatus }
 procedure TGalaxy.CheckIntegrityChecksumAndSetStatus(StatusCode: Integer);
 var ResourceError: Integer;
     UnusedNativeFrame: array[0..11] of Byte; // Native reserves these bytes without accessing them; original type is unknown.
@@ -4087,9 +4075,9 @@ begin
     end;
   end;
 end;
-{ @end $7DBB74 }
+{ @end $7DBF58 }
 
-{ @routine $7DBC08 TGalaxy_CheckIntegrityChecksum1 }
+{ @routine $7DBFEC TGalaxy_CheckIntegrityChecksum1 }
 procedure TGalaxy.CheckIntegrityChecksum1(ErrorCode: Integer);
 var ResourceError: Integer;
 begin
@@ -4111,9 +4099,9 @@ begin
     end;
   end;
 end;
-{ @end $7DBC08 }
+{ @end $7DBFEC }
 
-{ @routine $7DBCA0 TGalaxy_CheckIntegrityChecksum2 }
+{ @routine $7DC084 TGalaxy_CheckIntegrityChecksum2 }
 procedure TGalaxy.CheckIntegrityChecksum2(ErrorCode: Integer);
 var ResourceError: Integer;
 begin
@@ -4135,16 +4123,16 @@ begin
     end;
   end;
 end;
-{ @end $7DBCA0 }
+{ @end $7DC084 }
 
-{ @routine $7DBD38 TGalaxy_ClearIntegrityStatus }
+{ @routine $7DC11C TGalaxy_ClearIntegrityStatus }
 procedure TGalaxy.ClearIntegrityStatus;
 begin
   if GR_Main.CCInterface.GetIntegrityError = 0 then GR_Main.CCInterface.SetIntegrityStatus(0);
 end;
-{ @end $7DBD38 }
+{ @end $7DC11C }
 
-{ @routine $7DBD58 TGalaxy_AppendIntegritySnapshot }
+{ @routine $7DC13C TGalaxy_AppendIntegritySnapshot }
 procedure TGalaxy.AppendIntegritySnapshot;
 type
   // Four DWORDs precede the encrypted payload. Size includes this header;
@@ -4288,9 +4276,9 @@ begin
   FGIntClear(Modulus);
   FGIntClear(Exponent);
 end;
-{ @end $7DBD58 }
+{ @end $7DC13C }
 
-{ @routine $7DC5B0 TGalaxy_HasVisibleScoreModFlags }
+{ @routine $7DC994 TGalaxy_HasVisibleScoreModFlags }
 function TGalaxy.HasVisibleScoreModFlags: Boolean;
 begin
   Result := True;
@@ -4302,23 +4290,23 @@ begin
     if (StasisModEnabled = 0) then
     if not GR_Main.CCInterface.GetEditableStateApplied then Result := False;
 end;
-{ @end $7DC5B0 }
+{ @end $7DC994 }
 
-{ @routine $7DC600 TGalaxy_GetCheatPoints }
+{ @routine $7DC9E4 TGalaxy_GetCheatPoints }
 function TGalaxy.GetCheatPoints: Integer;
 begin
   Result := GR_Main.CCInterface.GetEncodedCheatPoints xor GenerationSeed;
 end;
-{ @end $7DC600 }
+{ @end $7DC9E4 }
 
-{ @routine $7DC614 TGalaxy_SetCheatPoints }
+{ @routine $7DC9F8 TGalaxy_SetCheatPoints }
 procedure TGalaxy.SetCheatPoints(Value: Integer);
 begin
   GR_Main.CCInterface.SetEncodedCheatPoints(Value xor GenerationSeed);
 end;
-{ @end $7DC614 }
+{ @end $7DC9F8 }
 
-{ @routine $7DC628 THole_Create }
+{ @routine $7DCA0C THole_Create }
 constructor THole.Create;
 begin
   inherited Create;
@@ -4328,17 +4316,17 @@ begin
     Inc(Galaxy.NextHoleId);
   end;
 end;
-{ @end $7DC628 }
+{ @end $7DCA0C }
 
-{ @routine $7DC67C THole_Destroy }
+{ @routine $7DCA60 THole_Destroy }
 destructor THole.Destroy;
 begin
   if Graphic <> nil then ReleaseSpaceObject(Graphic);
   inherited Destroy;
 end;
-{ @end $7DC67C }
+{ @end $7DCA60 }
 
-{ @routine $7DC6B0 THole_InitializeGraphic }
+{ @routine $7DCA94 THole_InitializeGraphic }
 procedure THole.InitializeGraphic(GraphKey: WideString);
 var
   Block: TBlockParEC;
@@ -4354,9 +4342,9 @@ begin
   Graphic.SetPosition(MakePointF(0, 0));
   ArcadeMapName := '';
 end;
-{ @end $7DC6B0 }
+{ @end $7DCA94 }
 
-{ @routine $7DC7E0 THole_SaveToBuffer }
+{ @routine $7DCBC4 THole_SaveToBuffer }
 procedure THole.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddDWord(Id);
@@ -4371,9 +4359,9 @@ begin
   Buffer.AddWideStringZ(Graphic.GraphKey);
   Buffer.AddWideStringZ(ArcadeMapName);
 end;
-{ @end $7DC7E0 }
+{ @end $7DCBC4 }
 
-{ @routine $7DC860 THole_LoadFromBuffer }
+{ @routine $7DCC44 THole_LoadFromBuffer }
 procedure THole.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 begin
   Id := Buffer.GetUInt32;
@@ -4390,17 +4378,17 @@ begin
   Graphic.SetPosition(MakePointF(0, 0));
   ArcadeMapName := Buffer.ReadWideString;
 end;
-{ @end $7DC860 }
+{ @end $7DCC44 }
 
-{ @routine $7DC98C THole_ResolveLoadedReferences }
+{ @routine $7DCD70 THole_ResolveLoadedReferences }
 procedure THole.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
   Star1 := TObject(Galaxy.IdToStar(Cardinal(Star1))) as TStar;
   Star2 := TObject(Galaxy.IdToStar(Cardinal(Star2))) as TStar;
 end;
-{ @end $7DC98C }
+{ @end $7DCD70 }
 
-{ @routine $7DC9C8 THole_SaveToBlock }
+{ @routine $7DCDAC THole_SaveToBlock }
 procedure THole.SaveToBlock(Block: TBlockParEC);
 begin
   Block.AddParam(DecodeTextW('Skt5adrs1tI2dx'), IntToStr(Star1.Id)); // 'Star1Id'
@@ -4412,9 +4400,9 @@ begin
   Block.AddParam(DecodeTextW('TtuwrdngshT4oaC2l5ojsden'), IntToStr(CreatedTurn + 200 - Galaxy.CurrentTurn)); // 'TurnsToClose'
   Block.AddParam(DecodeTextW('MpaypeNqazmveR'), ArcadeMapName); // 'MapName'
 end;
-{ @end $7DC9C8 }
+{ @end $7DCDAC }
 
-{ @routine $7DCDC4 THole_LoadFromBlock }
+{ @routine $7DD1A8 THole_LoadFromBlock }
 procedure THole.LoadFromBlock(Block: TBlockParEC);
 begin
   Star1 := Galaxy.IdToStar(StrToInt(AnsiString(Block.GetParam(DecodeTextW('Skt5adrs1tI2dx'))))); // 'Star1Id'
@@ -4426,23 +4414,23 @@ begin
   CreatedTurn := Galaxy.CurrentTurn - 200 + StrToInt(AnsiString(Block.GetParam(DecodeTextW('TtuwrdngshT4oaC2l5ojsden')))); // 'TurnsToClose'
   ArcadeMapName := Block.GetParam(DecodeTextW('MpaypeNqazmveR')); // 'MapName'
 end;
-{ @end $7DCDC4 }
+{ @end $7DD1A8 }
 
-{ @routine $7DD128 TCustomSystemInfo_Create }
+{ @routine $7DD50C TCustomSystemInfo_Create }
 constructor TCustomSystemInfo.Create;
 begin
   inherited Create;
 end;
-{ @end $7DD128 }
+{ @end $7DD50C }
 
-{ @routine $7DD160 TCustomSystemInfo_Destroy }
+{ @routine $7DD544 TCustomSystemInfo_Destroy }
 destructor TCustomSystemInfo.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $7DD160 }
+{ @end $7DD544 }
 
-{ @routine $7DD188 TCustomSystemInfo_LoadFromBuffer }
+{ @routine $7DD56C TCustomSystemInfo_LoadFromBuffer }
 procedure TCustomSystemInfo.LoadFromBuffer(Buffer: TBufEC);
 begin
   Name := Buffer.ReadWideString;
@@ -4451,9 +4439,9 @@ begin
   TypeTag := Buffer.ReadWideString;
   Distance := Buffer.GetInt32;
 end;
-{ @end $7DD188 }
+{ @end $7DD56C }
 
-{ @routine $7DD22C TCustomSystemInfo_SaveToBuffer }
+{ @routine $7DD610 TCustomSystemInfo_SaveToBuffer }
 procedure TCustomSystemInfo.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(Name);
@@ -4462,9 +4450,9 @@ begin
   Buffer.AddWideStringZ(TypeTag);
   Buffer.AddIntegerValue(Distance);
 end;
-{ @end $7DD22C }
+{ @end $7DD610 }
 
-{ @routine $7DD268 TStar_Create }
+{ @routine $7DD64C TStar_Create }
 constructor TStar.Create;
 begin
   inherited Create;
@@ -4494,9 +4482,9 @@ begin
   PlayerFilmPath := nil;
   RecordingTurnFilm := False;
 end;
-{ @end $7DD268 }
+{ @end $7DD64C }
 
-{ @routine $7DD3B4 TStar_Destroy }
+{ @routine $7DD798 TStar_Destroy }
 destructor TStar.Destroy;
 var I: Integer; Entry: PMovingDropItemEntry;
 begin
@@ -4508,6 +4496,7 @@ begin
     Entry.Payload := nil;
     FreeEC(Entry);
   end;
+  Status.HostileFaction := '';
   MovingDropItems.Free;
   MovingDropItems := nil;
   Items.Free;
@@ -4530,9 +4519,9 @@ begin
   ReferencedItems := nil;
   inherited Destroy;
 end;
-{ @end $7DD3B4 }
+{ @end $7DD798 }
 
-{ @routine $7DD4C0 TStar_GenerateSystemContents }
+{ @routine $7DD8AC TStar_GenerateSystemContents }
 procedure TStar.GenerateSystemContents(TerronSystem: Boolean);
 var I, NameIndex, AsteroidCount, Variant, Variants, Tries, J: Integer;
   Planet: TPlanet;
@@ -4629,9 +4618,9 @@ begin
   DaysSinceLastNpcShipSpawn := 100;
   RefreshMapDiameterAndStats;
 end;
-{ @end $7DD4C0 }
+{ @end $7DD8AC }
 
-{ @routine $7DDF00 TStar_SaveToBuffer }
+{ @routine $7DE2EC TStar_SaveToBuffer }
 procedure TStar.SaveToBuffer(Buffer: TBufEC);
 var FileName: WideString;
   I, Count: Integer;
@@ -4644,8 +4633,8 @@ var FileName: WideString;
   Extension, Prefix: WideString;
   Reserved1, Reserved2, Reserved3: Integer;
 
-  // @nested $7DDE74 CheckModuleCRC
-  procedure CheckModuleCRC(ExpectedCRC: Cardinal); // @addr 0x007DDE74 @note "Caller-popped static link; filename at -4, star at -8. Updates global integrity status on mismatch."
+  // @nested $7DE260 CheckModuleCRC
+  procedure CheckModuleCRC(ExpectedCRC: Cardinal); // @addr 0x007DE260 @note "Caller-popped static link; filename at -4, star at -8. Updates global integrity status on mismatch."
   var Data: TBufEC; Unused: Integer;
   begin
     Data := TBufEC.Create;
@@ -4742,7 +4731,7 @@ begin
   Buffer.AddAnsiChar(AnsiChar(ControlFaction));
   Buffer.AddAnsiChar(AnsiChar(PreviousControlFaction));
   Buffer.AddAnsiChar(AnsiChar(DominatorSeries));
-  Buffer.AddWideStringZ(Status.CustomFaction);
+  Buffer.AddWideStringZ(CustomFaction);
   Buffer.AddSingle(SafeRadius);
   Buffer.AddSingle(DamageRadius);
   Buffer.AddWideChar(WideChar(Radius));
@@ -4761,9 +4750,9 @@ begin
   Buffer.AddWideChar(WideChar(CustomSystemInfos.Count));
   for I := 0 to CustomSystemInfos.Count - 1 do TCustomSystemInfo(CustomSystemInfos[I]).SaveToBuffer(Buffer);
 end;
-{ @end $7DDF00 }
+{ @end $7DE2EC }
 
-{ @routine $7DE700 TStar_LoadFromBuffer }
+{ @routine $7DEAF0 TStar_LoadFromBuffer }
 procedure TStar.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 var I, Count: Integer;
   Planet: TPlanet;
@@ -4872,7 +4861,16 @@ begin
     else PreviousControlFaction := ControlFaction;
     DominatorSeries := TDominatorSeries(Buffer.GetByte);
     Stage := 12;
-    if LoadedSaveVersion >= 149 then Status.CustomFaction := Buffer.ReadWideString else Status.CustomFaction := '';
+    if LoadedSaveVersion >= 149 then
+    begin
+      CustomFaction := Buffer.ReadWideString;
+      if FindTextOffsetW(CustomFaction, 'SubFaction') <> 0 then Status.HostileFaction := CustomFaction
+      else Status.HostileFaction := '';
+    end else
+    begin
+      Status.HostileFaction := '';
+      CustomFaction := '';
+    end;
     if LoadedSaveVersion = 149 then Buffer.GetByte;
     Stage := 13;
     SafeRadius := Buffer.GetSingle;
@@ -4914,9 +4912,9 @@ begin
     end;
   end;
 end;
-{ @end $7DE700 }
+{ @end $7DEAF0 }
 
-{ @routine $7DEEFC TStar_ResolveLoadedReferences }
+{ @routine $7DF344 TStar_ResolveLoadedReferences }
 procedure TStar.ResolveLoadedReferences(Galaxy: TGalaxy);
 var Planet: TPlanet; Ship: TShip; Item: TItem; I, Count: Integer; Drop: PMovingDropItemEntry; Missile: TMissile;
 begin
@@ -4936,9 +4934,9 @@ begin
   if Dominion <> nil then Dominion := Galaxy.IdToShip(Cardinal(Dominion), True);
   Constellation := TObject(Galaxy.IdToConstellation(Cardinal(Constellation))) as TConstellation;
 end;
-{ @end $7DEEFC }
+{ @end $7DF344 }
 
-{ @routine $7DF024 TStar_SaveToBlock }
+{ @routine $7DF46C TStar_SaveToBlock }
 procedure TStar.SaveToBlock(Block: TBlockParEC);
 var I: Integer; Key: WideString; Planet: TPlanet; Ship: TShip; Item: TItem; ShipBlock: TBlockParEC;
 begin
@@ -4983,9 +4981,9 @@ begin
   end;
   Block.AddParam(DecodeTextW('CtrGefaEtdefNgeywuAksltkeuryoTirdesd'), '0'); // 'CreateNewAsteroids'
 end;
-{ @end $7DF024 }
+{ @end $7DF46C }
 
-{ @routine $7DF820 TStar_LoadFromBlock }
+{ @routine $7DFC68 TStar_LoadFromBlock }
 procedure TStar.LoadFromBlock(Block: TBlockParEC);
 var I: Integer; Key, Value: WideString; Planet: TPlanet; Ship: TShip; StationType: TShipType; X, Y: Single; Link: PConstellationStarLink; Asteroid: TAsteroid; Style: WideString; Part, Variants, Variant: Integer; Item: TItem; ItemType: TItemType; Angle: Double;
 begin
@@ -5075,9 +5073,9 @@ begin
     Asteroids.Add(Asteroid);
   end;
 end;
-{ @end $7DF820 }
+{ @end $7DFC68 }
 
-{ @routine $7E0524 TStar_PruneWeaponTargetsAfterTurn }
+{ @routine $7E096C TStar_PruneWeaponTargetsAfterTurn }
 procedure TStar.PruneWeaponTargetsAfterTurn;
 var Ship: TShip; Weapon: TWeapon; I, J, Count: Integer;
 begin
@@ -5103,9 +5101,9 @@ begin
     end;
   end;
 end;
-{ @end $7E0524 }
+{ @end $7E096C }
 
-{ @routine $7E06CC TStar_MarkConnectedCombatEvents }
+{ @routine $7E0B14 TStar_MarkConnectedCombatEvents }
 procedure TStar.MarkConnectedCombatEvents(Events: TList; Target: TObject; Group: Integer);
 var I, Count: Integer; Event: PStarCombatEvent;
 begin
@@ -5128,9 +5126,9 @@ begin
     end;
   end;
 end;
-{ @end $7E06CC }
+{ @end $7E0B14 }
 
-{ @routine $7E074C TStar_DropMinerals }
+{ @routine $7E0B94 TStar_DropMinerals }
 function TStar.DropMinerals(Quantity: Integer; Position: TPointF; Seed: Cardinal): Integer;
 var
   Angle, AngleStep, Radius, Jitter: Single;
@@ -5187,16 +5185,16 @@ begin
     end;
   end;
 end;
-{ @end $7E074C }
+{ @end $7E0B94 }
 
-{ @routine $7E0B54 TStar_ProcessPlayerAsteroidKill }
+{ @routine $7E0F9C TStar_ProcessPlayerAsteroidKill }
 procedure TStar.ProcessPlayerAsteroidKill(MineralValue: Integer; Position: TPointF; AsteroidId: Cardinal);
 var I, MessageVariant, Roll: Integer; Planet, NearestPlanet: TPlanet; BestDistance, Distance: Extended; Text: WideString;
 begin
   Inc(GetPlayer.AchievementStats.AsteroidsDestroyed);
   TrySetAchievementProgress('ASTEROID', GetPlayer.AchievementStats.AsteroidsDestroyed);
   if ControlFaction <> faction_coalition then Exit;
-  if Status.CustomFaction <> '' then Exit;
+  if Status.HostileFaction <> '' then Exit;
   if Battle <> 0 then Exit;
   BestDistance := 1e20;
   NearestPlanet := nil;
@@ -5231,9 +5229,9 @@ begin
   ReplaceTextToken(Text, '<Planet>', NearestPlanet.GetFullName(' '), TextHighlightColorTag);
   AddOrUpdatePlayerBubble(message_galaxy_news, Galaxy.CurrentTurn, Text, 'AsteroidKill');
 end;
-{ @end $7E0B54 }
+{ @end $7E0F9C }
 
-{ @routine $7E0F68 TStar_ClearTargetReferences }
+{ @routine $7E13B0 TStar_ClearTargetReferences }
 procedure TStar.ClearTargetReferences(Target: TObject);
 var Missile: TMissile; Ship: TShip; Weapon: TWeapon; I, J, Count: Integer; Event: PStarCombatEvent;
 begin
@@ -5269,9 +5267,9 @@ begin
     end;
   end;
 end;
-{ @end $7E0F68 }
+{ @end $7E13B0 }
 
-{ @routine $7E11D8 TStar_ClearShipReferences }
+{ @routine $7E1620 TStar_ClearShipReferences }
 procedure TStar.ClearShipReferences(Ship: Pointer);
 var TargetShip, OtherShip: TShip; Weapon: TWeapon; I, J, Count: Integer; Event: PStarCombatEvent;
 begin
@@ -5314,9 +5312,9 @@ begin
     end;
   end;
 end;
-{ @end $7E11D8 }
+{ @end $7E1620 }
 
-{ @routine $7E145C TStar_ClearItemReferences }
+{ @routine $7E18A4 TStar_ClearItemReferences }
 procedure TStar.ClearItemReferences(Item: Pointer);
 var Ship: TShip; I, Count: Integer;
 begin
@@ -5342,9 +5340,9 @@ begin
     end;
   end;
 end;
-{ @end $7E145C }
+{ @end $7E18A4 }
 
-{ @routine $7E16A4 TStar_ClearCombatEventWeaponReferences }
+{ @routine $7E1AEC TStar_ClearCombatEventWeaponReferences }
 procedure TStar.ClearCombatEventWeaponReferences(Weapon: Pointer);
 var I: Integer; Entry: PStarCombatEvent;
 begin
@@ -5354,9 +5352,9 @@ begin
     if Entry.Weapon = Weapon then Entry.Weapon := nil;
   end;
 end;
-{ @end $7E16A4 }
+{ @end $7E1AEC }
 
-{ @routine $7E16E0 TStar_PrepareNextDay }
+{ @routine $7E1B28 TStar_PrepareNextDay }
 procedure TStar.PrepareNextDay;
 var Planet: TPlanet; Asteroid: TAsteroid; Ship: TShip; I: Integer;
 begin
@@ -5401,9 +5399,9 @@ begin
       Ship.DockedTo.OrderNone(False);
   end;
 end;
-{ @end $7E16E0 }
+{ @end $7E1B28 }
 
-{ @routine $7E185C TStar_HandleObjectLeavingStar }
+{ @routine $7E1CA4 TStar_HandleObjectLeavingStar }
 procedure TStar.HandleObjectLeavingStar(Obj: TObject);
 var I, J, Count: Integer; Ship, Target: TShip;
 begin
@@ -5434,7 +5432,7 @@ begin
                 (Ship.GetHullIntegrityPercent > 90) and (Target.GetHullIntegrityPercent > 10) and
                 (Ship.ChanceToWin(Target) > 1) and (GetPlayer <> nil) and Target.InHyperspace and
                 (Target.OrderTarget is TStar) and ((Target.OrderTarget as TStar).ControlFaction = faction_coalition) and
-                ((Target.OrderTarget as TStar).Status.CustomFaction = '') and not IsStarProtectedByScript(Target.OrderTarget as TStar) and
+                ((Target.OrderTarget as TStar).Status.HostileFaction = '') and not IsStarProtectedByScript(Target.OrderTarget as TStar) and
                 ((Galaxy.CurrentTurn > GalaxyWarmupTurns) or (GetPlayer.CurrentStar <> Target.OrderTarget)) and
                 (Galaxy.CurrentTurn mod 7 = 0) then
           Ship.OrderJump(Target.OrderTarget as TStar, True)
@@ -5451,9 +5449,9 @@ begin
   end;
   if Obj is TShip then (Obj as TShip).ClearPickupTargets;
 end;
-{ @end $7E185C }
+{ @end $7E1CA4 }
 
-{ @routine $7E1CF0 TStar_AvoidShipPathCollisions }
+{ @routine $7E2138 TStar_AvoidShipPathCollisions }
 procedure TStar.AvoidShipPathCollisions;
 type
   TCollisionEntry = record
@@ -5551,9 +5549,9 @@ begin
   for I := 0 to Count - 1 do FreeEC(Entries[I]);
   Entries.Free;
 end;
-{ @end $7E1CF0 }
+{ @end $7E2138 }
 
-{ @routine $7E20C8 TStar_RebuildShipMovementPaths }
+{ @routine $7E2510 TStar_RebuildShipMovementPaths }
 procedure TStar.RebuildShipMovementPaths;
 var I: Integer; Ship: TShip;
 begin
@@ -5563,9 +5561,9 @@ begin
     if Ship.InNormalSpace then Ship.BuildOrderMovementPath(MovementStepCount);
   end;
 end;
-{ @end $7E20C8 }
+{ @end $7E2510 }
 
-{ @routine $7E210C TStar_OpenSpaceScene }
+{ @routine $7E2554 TStar_OpenSpaceScene }
 procedure TStar.OpenSpaceScene(MapPanel: TPanelGI; Minimap: TObjectGI; Screen: TMessageLoopGI);
 var
   I, J: Integer;
@@ -5679,9 +5677,9 @@ begin
     Missile.GetGraphObject.AttachToSpace(SpaceProcess.Space);
   end;
 end;
-{ @end $7E210C }
+{ @end $7E2554 }
 
-{ @routine $7E2660 TStar_RefreshSpaceObjectPositions }
+{ @routine $7E2AA8 TStar_RefreshSpaceObjectPositions }
 procedure TStar.RefreshSpaceObjectPositions;
 var
   Planet: TPlanet;
@@ -5726,9 +5724,9 @@ begin
     Missile.GetGraphObject.SetAngle(HeadingDegreesToByte(Missile.Direction));
   end;
 end;
-{ @end $7E2660 }
+{ @end $7E2AA8 }
 
-{ @routine $7E281C TStar_QueueSpaceImageLoads }
+{ @routine $7E2C64 TStar_QueueSpaceImageLoads }
 procedure TStar.QueueSpaceImageLoads(PendingLoads: TList; Owner: TObjectGI);
 var
   Planet: TPlanet;
@@ -5787,9 +5785,9 @@ begin
     if (Hole.Star1 = Self) or (Hole.Star2 = Self) then Hole.Graphic.QueueImageLoad(PendingLoads, Owner);
   end;
 end;
-{ @end $7E281C }
+{ @end $7E2C64 }
 
-{ @routine $7E2A94 TStar_QueueHyperspaceShipImageLoads }
+{ @routine $7E2EDC TStar_QueueHyperspaceShipImageLoads }
 procedure TStar.QueueHyperspaceShipImageLoads(PendingLoads: TList; Owner: TObjectGI);
 var Ship: TShip; I: Integer;
 begin
@@ -5798,18 +5796,18 @@ begin
     if Ship.InHyperspace then Ship.Graphic.QueueImageLoad(PendingLoads, Owner);
   end;
 end;
-{ @end $7E2A94 }
+{ @end $7E2EDC }
 
-{ @routine $7E2AF0 TStar_GetBackgroundImagePath }
+{ @routine $7E2F38 TStar_GetBackgroundImagePath }
 function TStar.GetBackgroundImagePath(out Size: Integer): WideString;
 begin
   Size := 2000;
   if BackgroundImage < 10 then Result := 'Bm.BGO.bg0' + IntToStr(BackgroundImage)
   else Result := 'Bm.BGO.bg' + IntToStr(BackgroundImage);
 end;
-{ @end $7E2AF0 }
+{ @end $7E2F38 }
 
-{ @routine $7E2BBC TStar_ProcessItemScripts }
+{ @routine $7E3004 TStar_ProcessItemScripts }
 procedure TStar.ProcessItemScripts(TurnPhase: Integer);
 var I: Integer; Item: TItem; Ship: TShip; Stage: Integer;
 begin
@@ -5851,16 +5849,16 @@ begin
     end;
   end;
 end;
-{ @end $7E2BBC }
+{ @end $7E3004 }
 
-{ @routine $7E2E48 GameTurnToDateTime }
+{ @routine $7E3290 GameTurnToDateTime }
 function GameTurnToDateTime(Turn: Integer): Double;
 begin
   Result := Turn + 511341.5;
 end;
-{ @end $7E2E48 }
+{ @end $7E3290 }
 
-{ @routine $7E2E68 FormatGameTurnDate }
+{ @routine $7E32B0 FormatGameTurnDate }
 function FormatGameTurnDate(Turn: Integer): WideString;
 var
   MonthNumber, MonthName: WideString;
@@ -5869,9 +5867,9 @@ begin
   MonthName := LocalizedText('Month.' + MonthNumber);
   Result := FormatDateTime('d', GameTurnToDateTime(Turn - GalaxyWarmupTurns)) + ' ' + MonthName + ' ' + FormatDateTime('yyyy', GameTurnToDateTime(Turn - GalaxyWarmupTurns));
 end;
-{ @end $7E2E68 }
+{ @end $7E32B0 }
 
-{ @routine $7E2FF8 ShouldContinuePlayerTravel }
+{ @routine $7E3440 ShouldContinuePlayerTravel }
 function ShouldContinuePlayerTravel: Boolean;
 begin
   if GetPlayer = nil then
@@ -5917,9 +5915,9 @@ begin
   end
   else Result := False;
 end;
-{ @end $7E2FF8 }
+{ @end $7E3440 }
 
-{ @routine $7E317C EstimatePlayerTravelTurns }
+{ @routine $7E35C4 EstimatePlayerTravelTurns }
 function EstimatePlayerTravelTurns: Single;
 var Destination: TPointF;
 begin
@@ -5941,9 +5939,9 @@ begin
   else Exit;
   Result := PointDistance(Destination, GetPlayer.Position) / (GetPlayer.Speed + 1);
 end;
-{ @end $7E317C }
+{ @end $7E35C4 }
 
-{ @routine $7E3348 GetLocalObjectLink }
+{ @routine $7E3790 GetLocalObjectLink }
 function GetLocalObjectLink(Obj: TObject; Suppress: Boolean): WideString;
 var Local: Boolean;
 begin
@@ -5958,9 +5956,9 @@ begin
   if Local then Result := '<Object=' + IntToStr(Cardinal(Obj)) + ',23,17,0>'
   else Result := '';
 end;
-{ @end $7E3348 }
+{ @end $7E3790 }
 
-{ @routine $7E349C TGalaxy_FindConstellationIndexForStar }
+{ @routine $7E38E4 TGalaxy_FindConstellationIndexForStar }
 function TGalaxy.FindConstellationIndexForStar(Star: TStar): Integer;
 var I: Integer; Constellation: TConstellation;
 begin
@@ -5970,9 +5968,9 @@ begin
   end;
   Result := -1;
 end;
-{ @end $7E349C }
+{ @end $7E38E4 }
 
-{ @routine $7E34E8 TGalaxy_InitializeConstellationDistanceTiers }
+{ @routine $7E3930 TGalaxy_InitializeConstellationDistanceTiers }
 procedure TGalaxy.InitializeConstellationDistanceTiers;
 var I, J, Pass: Integer; Constellation, Other: TConstellation; Tier: Byte;
 begin
@@ -5997,9 +5995,9 @@ begin
   if KellerShip <> nil then KellerShip.CurrentStar.Constellation.HomeDistanceTier := 3;
   if TerronShip <> nil then TerronShip.CurrentStar.Constellation.HomeDistanceTier := 3;
 end;
-{ @end $7E34E8 }
+{ @end $7E3930 }
 
-{ @routine $7E3660 TGalaxy_BuildConstellationOutlineJunctions }
+{ @routine $7E3AA8 TGalaxy_BuildConstellationOutlineJunctions }
 procedure TGalaxy.BuildConstellationOutlineJunctions;
 var I, J, K: Integer; Segment, First, Next: PMapLineSegment; Temp: Pointer; Point: PPointF; Constellation, Other: TConstellation; Edges: TList; Outer: Boolean; TempPoint: TPointF; Distance: Single;
 begin
@@ -6076,9 +6074,9 @@ begin
   Edges.Clear;
   Edges.Free;
 end;
-{ @end $7E3660 }
+{ @end $7E3AA8 }
 
-{ @routine $7E3A0C TGalaxy_ShouldKeepConstellationOutlineVertex }
+{ @routine $7E3E54 TGalaxy_ShouldKeepConstellationOutlineVertex }
 function TGalaxy.ShouldKeepConstellationOutlineVertex(Point: TPointF): Boolean;
 var I, Count: Integer; Constellation: TConstellation; Vertex: PPointF;
 begin
@@ -6103,9 +6101,9 @@ begin
   end;
   if Count > 2 then Result := True else Result := False;
 end;
-{ @end $7E3A0C }
+{ @end $7E3E54 }
 
-{ @routine $7E3B10 TGalaxy_SimplifyConstellationOutline }
+{ @routine $7E3F58 TGalaxy_SimplifyConstellationOutline }
 procedure TGalaxy.SimplifyConstellationOutline(ConstellationIndex: Integer);
 var Constellation: TConstellation; I: Integer; Points: TList; Segment: PMapLineSegment; First, Last: PPointF; Polygon: TPolygon2D;
 begin
@@ -6142,9 +6140,9 @@ begin
     Points.Free;
   end;
 end;
-{ @end $7E3B10 }
+{ @end $7E3F58 }
 
-{ @routine $7E3D08 TGalaxy_BuildConstellationStarGraphs }
+{ @routine $7E4150 TGalaxy_BuildConstellationStarGraphs }
 function TGalaxy.BuildConstellationStarGraphs: Boolean;
 var I: Integer; Constellation: TConstellation;
 begin
@@ -6154,9 +6152,9 @@ begin
     if not Constellation.BuildStarGraph then Result := False;
   end;
 end;
-{ @end $7E3D08 }
+{ @end $7E4150 }
 
-{ @routine $7E3D50 TGalaxy_BuildConstellationPolygonsAndAdjacency }
+{ @routine $7E4198 TGalaxy_BuildConstellationPolygonsAndAdjacency }
 procedure TGalaxy.BuildConstellationPolygonsAndAdjacency(WorkingPolygon: TPolygon2D);
 var I, J: Integer; Constellation, Other: TConstellation; Pass, Steps: Integer; Sample: PConstellationBoundaryRaySample; PreviousPoint, Point: TPointF; Step: Single;
 begin
@@ -6212,9 +6210,9 @@ begin
     end;
   end;
 end;
-{ @end $7E3D50 }
+{ @end $7E4198 }
 
-{ @routine $7E40B4 TGalaxy_GenerateGalaxyLayout }
+{ @routine $7E44FC TGalaxy_GenerateGalaxyLayout }
 procedure TGalaxy.GenerateGalaxyLayout(PlayerRace: TOwnerId);
 var I, J, UnusedIndex, K, FirstIndex, SecondIndex, N, Attempts: Integer;
   Star, OtherStar, SecondStar: TStar; InvalidLayout: Boolean;
@@ -6499,9 +6497,9 @@ begin
   until (GenerationAttempts > 50) or not InvalidLayout;
   SetLength(Reached, 0);
 end;
-{ @end $7E40B4 }
+{ @end $7E44FC }
 
-{ @routine $7E5668 TGalaxy_HideSpecialConstellation }
+{ @routine $7E5AB0 TGalaxy_HideSpecialConstellation }
 procedure TGalaxy.HideSpecialConstellation;
 var I, J, K, SegmentIndex, EarIndex, LastIndex, Reserved20, MiddleIndex: Integer;
   Star: TStar; Reserved2C, Reserved30: Integer; ReservedFlag, ContainsStar: Boolean;
@@ -6517,8 +6515,8 @@ var I, J, K, SegmentIndex, EarIndex, LastIndex, Reserved20, MiddleIndex: Integer
   MaxX, MinX, MaxY, MinY, NewX, NewY, IntersectionX, Determinant: Single;
   Reserved130: Integer; Point: PPointF; SwapList: Pointer; Flag: Byte;
   UnusedLocalBytes: array[0..15] of Byte;
-  // @nested $7E5574 PointInsideTriangle
-  function PointInsideTriangle(PointX, PointY, AX, AY, BX, BY, CX, CY: Single): Boolean; // @addr 0x007E5574 @calls "0x007E669A,0x007E6A42,0x007E6C31,0x007E6FDD,0x007E7049,0x007E724A" @ida "bool __usercall $name@<al>(float PointX@<^28>, float PointY@<^24>, float AX@<^20>, float AY@<^16>, float BX@<^12>, float BY@<^8>, float CX@<^4>, float CY@<^0>, void *ParentFrame@<^32>);" @stackpop 0x20 @note "Strict interior only; excludes edges and degenerate triangles. The caller-popped static link is unused."
+  // @nested $7E59BC PointInsideTriangle
+  function PointInsideTriangle(PointX, PointY, AX, AY, BX, BY, CX, CY: Single): Boolean; // @addr 0x007E59BC @calls "0x007E6AE2,0x007E6E8A,0x007E7079,0x007E7425,0x007E7491,0x007E7692" @ida "bool __usercall $name@<al>(float PointX@<^28>, float PointY@<^24>, float AX@<^20>, float AY@<^16>, float BX@<^12>, float BY@<^8>, float CX@<^4>, float CY@<^0>, void *ParentFrame@<^32>);" @stackpop 0x20 @note "Strict interior only; excludes edges and degenerate triangles. The caller-popped static link is unused."
   begin
     Result := False;
     if (((BX - AX) * (BY - CY) - (BY - AY) * (BX - CX)) *
@@ -7050,9 +7048,9 @@ begin
   BestX.Free;
   BestY.Free;
 end;
-{ @end $7E5668 }
+{ @end $7E5AB0 }
 
-{ @routine $7E8B80 TConstellation_RestoreHiddenForm }
+{ @routine $7E8FC8 TConstellation_RestoreHiddenForm }
 procedure TConstellation.RestoreHiddenForm;
 begin
   if HiddenOutlinePolygonsBackup <> nil then begin
@@ -7066,9 +7064,9 @@ begin
     HiddenOutlineSegmentsBackup := TList.Create;
   end;
 end;
-{ @end $7E8B80 }
+{ @end $7E8FC8 }
 
-{ @routine $7E8BD4 TGalaxy_CountVisibleConstellationsWithBoundaryPoints }
+{ @routine $7E901C TGalaxy_CountVisibleConstellationsWithBoundaryPoints }
 function TGalaxy.CountVisibleConstellationsWithBoundaryPoints(FirstPoint, SecondPoint: TPointF): Integer;
 var
   I, Count: Integer;
@@ -7082,9 +7080,9 @@ begin
     if Constellation.Visible and Constellation.AreBothPointsOnOutline(FirstPoint, SecondPoint) then Inc(Result);
   end;
 end;
-{ @end $7E8BD4 }
+{ @end $7E901C }
 
-{ @routine $7E8C40 TConstellation_Create }
+{ @routine $7E9088 TConstellation_Create }
 constructor TConstellation.Create;
 begin
   inherited Create;
@@ -7103,9 +7101,9 @@ begin
   OutlineSegments := TList.Create;
   HiddenOutlineSegmentsBackup := TList.Create;
 end;
-{ @end $7E8C40 }
+{ @end $7E9088 }
 
-{ @routine $7E8D58 TConstellation_Destroy }
+{ @routine $7E91A0 TConstellation_Destroy }
 destructor TConstellation.Destroy;
 var I: Integer;
 begin
@@ -7124,9 +7122,9 @@ begin
   BoundaryRaySamples.Free;
   inherited Destroy;
 end;
-{ @end $7E8D58 }
+{ @end $7E91A0 }
 
-{ @routine $7E8E0C TConstellation_SaveToBuffer }
+{ @routine $7E9254 TConstellation_SaveToBuffer }
 procedure TConstellation.SaveToBuffer(Buffer: TBufEC);
 var
   i, j: Integer;
@@ -7225,9 +7223,9 @@ begin
     Polygon := Polygon.Next;
   end;
 end;
-{ @end $7E8E0C }
+{ @end $7E9254 }
 
-{ @routine $7E91B8 TConstellation_LoadFromBuffer }
+{ @routine $7E9600 TConstellation_LoadFromBuffer }
 procedure TConstellation.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 var
   i, j, Count, PointCount: Integer;
@@ -7337,9 +7335,9 @@ begin
     end;
   end;
 end;
-{ @end $7E91B8 }
+{ @end $7E9600 }
 
-{ @routine $7E95BC TConstellation_ResolveLoadedReferences }
+{ @routine $7E9A04 TConstellation_ResolveLoadedReferences }
 procedure TConstellation.ResolveLoadedReferences(Galaxy: TGalaxy);
 var I: Integer;
 begin
@@ -7347,27 +7345,27 @@ begin
   for I := 0 to AdjacentConstellations.Count - 1 do
     AdjacentConstellations[I] := Galaxy.IdToConstellation(Cardinal(AdjacentConstellations[I]));
 end;
-{ @end $7E95BC }
+{ @end $7E9A04 }
 
-{ @routine $7E962C TConstellation_ClearStarLinks }
+{ @routine $7E9A74 TConstellation_ClearStarLinks }
 procedure TConstellation.ClearStarLinks;
 var I: Integer;
 begin
   for I := 0 to StarLinks.Count - 1 do Dispose(PConstellationStarLink(StarLinks[I]));
   StarLinks.Clear;
 end;
-{ @end $7E962C }
+{ @end $7E9A74 }
 
-{ @routine $7E9664 TConstellation_ClearBoundaryRaySamples }
+{ @routine $7E9AAC TConstellation_ClearBoundaryRaySamples }
 procedure TConstellation.ClearBoundaryRaySamples;
 var I: Integer;
 begin
   for I := 0 to BoundaryRaySamples.Count - 1 do Dispose(PConstellationBoundaryRaySample(BoundaryRaySamples[I]));
   BoundaryRaySamples.Clear;
 end;
-{ @end $7E9664 }
+{ @end $7E9AAC }
 
-{ @routine $7E969C TConstellation_GenerateBoundaryRaySamples }
+{ @routine $7E9AE4 TConstellation_GenerateBoundaryRaySamples }
 procedure TConstellation.GenerateBoundaryRaySamples(Count: Integer);
 var Angle, Step: Single; I: Integer; Sample: PConstellationBoundaryRaySample;
 begin
@@ -7384,27 +7382,27 @@ begin
     Angle := Angle + Step;
   end;
 end;
-{ @end $7E969C }
+{ @end $7E9AE4 }
 
-{ @routine $7E97A8 TConstellation_SetOutlinePolygon }
+{ @routine $7E9BF0 TConstellation_SetOutlinePolygon }
 procedure TConstellation.SetOutlinePolygon(Polygon: TPolygon2D);
 begin
   if OutlinePolygons <> nil then OutlinePolygons.Free;
   OutlinePolygons := Polygon;
   RebuildOutlineSegments;
 end;
-{ @end $7E97A8 }
+{ @end $7E9BF0 }
 
-{ @routine $7E97D0 TConstellation_RebuildOutlineSegments }
+{ @routine $7E9C18 TConstellation_RebuildOutlineSegments }
 procedure TConstellation.RebuildOutlineSegments;
 begin
   if OutlineSegments <> nil then OutlineSegments.Free;
   OutlineSegments := OutlinePolygons.ExtractBoundaryEdges;
   RefreshOutlineBounds;
 end;
-{ @end $7E97D0 }
+{ @end $7E9C18 }
 
-{ @routine $7E97F8 TConstellation_ClearOutlineSegmentsAndBounds }
+{ @routine $7E9C40 TConstellation_ClearOutlineSegmentsAndBounds }
 procedure TConstellation.ClearOutlineSegmentsAndBounds;
 var I: Integer;
 begin
@@ -7413,24 +7411,24 @@ begin
   OutlineBounds := Classes.Rect(0, 0, 0, 0);
   OutlineBoundsSize := Classes.Point(0, 0);
 end;
-{ @end $7E97F8 }
+{ @end $7E9C40 }
 
-{ @routine $7E9870 TConstellation_AddStar }
+{ @routine $7E9CB8 TConstellation_AddStar }
 procedure TConstellation.AddStar(Star: TStar);
 begin
   Stars.Add(Star);
   Star.Constellation := Self;
 end;
-{ @end $7E9870 }
+{ @end $7E9CB8 }
 
-{ @routine $7E988C TConstellation_AddAdjacentConstellation }
+{ @routine $7E9CD4 TConstellation_AddAdjacentConstellation }
 procedure TConstellation.AddAdjacentConstellation(Constellation: TConstellation);
 begin
   if not HasAdjacentConstellation(Constellation) then AdjacentConstellations.Add(Constellation);
 end;
-{ @end $7E988C }
+{ @end $7E9CD4 }
 
-{ @routine $7E98AC TConstellation_SharesOutlineSegment }
+{ @routine $7E9CF4 TConstellation_SharesOutlineSegment }
 function TConstellation.SharesOutlineSegment(Constellation: TConstellation): Boolean;
 var I: Integer; Segment: PMapLineSegment;
 begin
@@ -7441,9 +7439,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7E98AC }
+{ @end $7E9CF4 }
 
-{ @routine $7E98FC TConstellation_ResetGeneratedMapShape }
+{ @routine $7E9D44 TConstellation_ResetGeneratedMapShape }
 procedure TConstellation.ResetGeneratedMapShape;
 begin
   ClearBoundaryRaySamples;
@@ -7454,30 +7452,30 @@ begin
   OutlinePolygons.Free;
   OutlinePolygons := TPolygon2D.Create;
 end;
-{ @end $7E98FC }
+{ @end $7E9D44 }
 
-{ @routine $7E9944 TConstellation_ClearStars }
+{ @routine $7E9D8C TConstellation_ClearStars }
 procedure TConstellation.ClearStars;
 begin
   if Stars <> nil then Stars.Clear;
 end;
-{ @end $7E9944 }
+{ @end $7E9D8C }
 
-{ @routine $7E9954 TConstellation_ClearAdjacentConstellations }
+{ @routine $7E9D9C TConstellation_ClearAdjacentConstellations }
 procedure TConstellation.ClearAdjacentConstellations;
 begin
   if AdjacentConstellations <> nil then AdjacentConstellations.Clear;
 end;
-{ @end $7E9954 }
+{ @end $7E9D9C }
 
-{ @routine $7E9964 TConstellation_GetOutlineArea }
+{ @routine $7E9DAC TConstellation_GetOutlineArea }
 function TConstellation.GetOutlineArea: Single;
 begin
   Result := OutlinePolygons.GetChainArea;
 end;
-{ @end $7E9964 }
+{ @end $7E9DAC }
 
-{ @routine $7E997C TConstellation_FindNextClosestStarPair }
+{ @routine $7E9DC4 TConstellation_FindNextClosestStarPair }
 function TConstellation.FindNextClosestStarPair(var FirstStar, SecondStar: TStar; MinimumDistance: Integer): Integer;
 var I, J, Distance, BestDistance: Integer; A, B: TStar; StartI, StartJ: Integer;
 begin
@@ -7516,9 +7514,9 @@ begin
   end;
   if FirstStar = nil then Result := 0 else Result := BestDistance;
 end;
-{ @end $7E997C }
+{ @end $7E9DC4 }
 
-{ @routine $7E9B40 TConstellation_HasStarGraphCycle }
+{ @routine $7E9F88 TConstellation_HasStarGraphCycle }
 function TConstellation.HasStarGraphCycle: Boolean;
 var I: Integer; Link: PConstellationStarLink; Changed: Boolean; Parents: array[1..100] of Integer;
 begin
@@ -7560,9 +7558,9 @@ begin
     end;
   end;
 end;
-{ @end $7E9B40 }
+{ @end $7E9F88 }
 
-{ @routine $7E9CBC TConstellation_IsStarGraphConnected }
+{ @routine $7EA104 TConstellation_IsStarGraphConnected }
 function TConstellation.IsStarGraphConnected: Boolean;
 var I, J: Integer; Link: PConstellationStarLink; Stable: Boolean; Parents: array[1..100] of Integer;
 begin
@@ -7588,9 +7586,9 @@ begin
   Result := True;
   for I := 1 to Stars.Count do if Parents[I] = -1 then Result := False;
 end;
-{ @end $7E9CBC }
+{ @end $7EA104 }
 
-{ @routine $7E9DC4 TConstellation_BuildStarGraph }
+{ @routine $7EA20C TConstellation_BuildStarGraph }
 function TConstellation.BuildStarGraph: Boolean;
 var I: Integer; Star, FirstStar, SecondStar: TStar; MinimumDistance: Integer; Link: PConstellationStarLink; Segment: PMapLineSegment; Intersection: TPointF;
 begin
@@ -7627,9 +7625,9 @@ begin
   end;
   Result := IsStarGraphConnected;
 end;
-{ @end $7E9DC4 }
+{ @end $7EA20C }
 
-{ @routine $7E9F24 TConstellation_ExpandOutlineBounds }
+{ @routine $7EA36C TConstellation_ExpandOutlineBounds }
 procedure TConstellation.ExpandOutlineBounds(Point: TPointF);
 begin
   if OutlineBounds.Left > Point.X then OutlineBounds.Left := Round(Point.X);
@@ -7637,9 +7635,9 @@ begin
   if OutlineBounds.Right < Point.X then OutlineBounds.Right := Round(Point.X);
   if OutlineBounds.Bottom < Point.Y then OutlineBounds.Bottom := Round(Point.Y);
 end;
-{ @end $7E9F24 }
+{ @end $7EA36C }
 
-{ @routine $7E9F9C TConstellation_RefreshOutlineBounds }
+{ @routine $7EA3E4 TConstellation_RefreshOutlineBounds }
 procedure TConstellation.RefreshOutlineBounds;
 var I: Integer; Segment: PMapLineSegment;
 begin
@@ -7659,17 +7657,17 @@ begin
     OutlineBoundsSize := Classes.Point(OutlineBounds.Right - OutlineBounds.Left, OutlineBounds.Bottom - OutlineBounds.Top);
   end;
 end;
-{ @end $7E9F9C }
+{ @end $7EA3E4 }
 
-{ @routine $7EA070 TConstellation_ContainsPoint }
+{ @routine $7EA4B8 TConstellation_ContainsPoint }
 function TConstellation.ContainsPoint(Point: TPointF): Boolean;
 begin
   Result := False;
   if OutlinePolygons <> nil then if OutlinePolygons.ChainContainsPoint(Point) then Result := True else Result := False;
 end;
-{ @end $7EA070 }
+{ @end $7EA4B8 }
 
-{ @routine $7EA0A4 TConstellation_HasAdjacentConstellation }
+{ @routine $7EA4EC TConstellation_HasAdjacentConstellation }
 function TConstellation.HasAdjacentConstellation(Constellation: TConstellation): Boolean;
 var I: Integer;
 begin
@@ -7678,9 +7676,9 @@ begin
     if AdjacentConstellations[I] = Constellation then Exit;
   Result := False;
 end;
-{ @end $7EA0A4 }
+{ @end $7EA4EC }
 
-{ @routine $7EA0E0 TConstellation_HasOutlineSegment }
+{ @routine $7EA528 TConstellation_HasOutlineSegment }
 function TConstellation.HasOutlineSegment(FirstPoint, SecondPoint: TPointF): Boolean;
 var I: Integer; Segment: PMapLineSegment;
 begin
@@ -7690,9 +7688,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7EA0E0 }
+{ @end $7EA528 }
 
-{ @routine $7EA13C TConstellation_AreBothPointsOnOutline }
+{ @routine $7EA584 TConstellation_AreBothPointsOnOutline }
 function TConstellation.AreBothPointsOnOutline(FirstPoint, SecondPoint: TPointF): Boolean;
 var I: Integer; Segment: PMapLineSegment; Classification: Integer; FoundFirst, FoundSecond: Boolean;
 begin
@@ -7707,9 +7705,9 @@ begin
   end;
   Result := FoundFirst and FoundSecond;
 end;
-{ @end $7EA13C }
+{ @end $7EA584 }
 
-{ @routine $7EA1C4 TConstellation_CalculateLabelPosition }
+{ @routine $7EA60C TConstellation_CalculateLabelPosition }
 function TConstellation.CalculateLabelPosition: TPointF;
 var
   I: Integer;
@@ -7751,9 +7749,9 @@ begin
   end;
   Result := MakePointF(SumX / Count, SumY / Count);
 end;
-{ @end $7EA1C4 }
+{ @end $7EA60C }
 
-{ @routine $7EA39C TConstellation_HasOutlineVertex }
+{ @routine $7EA7E4 TConstellation_HasOutlineVertex }
 function TConstellation.HasOutlineVertex(Point: TPointF): Boolean;
 var I: Integer; Segment: PMapLineSegment;
 begin
@@ -7763,9 +7761,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7EA39C }
+{ @end $7EA7E4 }
 
-{ @routine $7EA3F4 TConstellation_IsPointNearOutline }
+{ @routine $7EA83C TConstellation_IsPointNearOutline }
 function TConstellation.IsPointNearOutline(Point: TPointF): Boolean;
 var I: Integer; Segment: PMapLineSegment; Minimum, Distance: Single;
 begin
@@ -7777,9 +7775,9 @@ begin
   end;
   if Minimum <= 2 then Result := True else Result := False;
 end;
-{ @end $7EA3F4 }
+{ @end $7EA83C }
 
-{ @routine $7EA474 TConstellation_NormalizeOutlineSegmentOrder }
+{ @routine $7EA8BC TConstellation_NormalizeOutlineSegmentOrder }
 procedure TConstellation.NormalizeOutlineSegmentOrder;
 var I, J: Integer; First, Next: PMapLineSegment; Temp: Pointer; Point: TPointF;
 begin
@@ -7804,18 +7802,18 @@ begin
     end;
   end;
 end;
-{ @end $7EA474 }
+{ @end $7EA8BC }
 
-{ @routine $7EA554 TConstellation_GetName }
+{ @routine $7EA99C TConstellation_GetName }
 function TConstellation.GetName: WideString;
 var Index: Integer;
 begin
   Index := Galaxy.Constellations.IndexOf(Self);
   Result := LocalizedText('Constellations.Name.' + IntToStr(Index + 1));
 end;
-{ @end $7EA554 }
+{ @end $7EA99C }
 
-{ @routine $7EA604 TConstellation_HasDominatorPresence }
+{ @routine $7EAA4C TConstellation_HasDominatorPresence }
 function TConstellation.HasDominatorPresence: Boolean;
 var I: Integer; Star: TStar;
 begin
@@ -7825,9 +7823,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7EA604 }
+{ @end $7EAA4C }
 
-{ @routine $7EA638 TConstellation_HasPirateClanPresence }
+{ @routine $7EAA80 TConstellation_HasPirateClanPresence }
 function TConstellation.HasPirateClanPresence: Boolean;
 var I, J: Integer; Star: TStar; Ship: TShip;
 begin
@@ -7840,9 +7838,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7EA638 }
+{ @end $7EAA80 }
 
-{ @routine $7EA6C4 TConstellation_HasBertorOfSeries }
+{ @routine $7EAB0C TConstellation_HasBertorOfSeries }
 function TConstellation.HasBertorOfSeries(Series: TDominatorSeries): Boolean;
 var I, J: Integer; Star: TStar; Ship: TShip;
 begin
@@ -7855,9 +7853,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7EA6C4 }
+{ @end $7EAB0C }
 
-{ @routine $7EA77C TConstellation_CountShipsByTypeMask }
+{ @routine $7EABC4 TConstellation_CountShipsByTypeMask }
 function TConstellation.CountShipsByTypeMask(ShipTypeMask: TShipTypeMask): Integer;
 var Count: Integer; I: TShipType;
 begin
@@ -7866,9 +7864,9 @@ begin
     if I in ShipTypeMask then Inc(Count, ShipTypeCounts[I]);
   Result := Count;
 end;
-{ @end $7EA77C }
+{ @end $7EABC4 }
 
-{ @routine $7EA7A8 TGalaxy_CountEligibleRangers }
+{ @routine $7EABF0 TGalaxy_CountEligibleRangers }
 function TGalaxy.CountEligibleRangers: Integer;
 var Index: Integer; Ranger: TRanger;
 begin
@@ -7879,9 +7877,9 @@ begin
     if not Ranger.ExcludedFromRating then Inc(Result);
   end;
 end;
-{ @end $7EA7A8 }
+{ @end $7EABF0 }
 
-{ @routine $7EA7E0 TGalaxy_RefreshRangerWealthStats }
+{ @routine $7EAC28 TGalaxy_RefreshRangerWealthStats }
 procedure TGalaxy.RefreshRangerWealthStats;
 var
   I, J, Count: Integer;
@@ -7928,9 +7926,9 @@ begin
   if Total > MaxInt then AverageRangerCapital := MaxInt
   else AverageRangerCapital := Total;
 end;
-{ @end $7EA7E0 }
+{ @end $7EAC28 }
 
-{ @routine $7EA988 TGalaxy_RefreshRangerStrengthStats }
+{ @routine $7EADD0 TGalaxy_RefreshRangerStrengthStats }
 procedure TGalaxy.RefreshRangerStrengthStats;
 var I, J, Count: Integer; Ranger: TRanger; Total: Single; Ship: TShip; Star: TStar;
 begin
@@ -7968,9 +7966,9 @@ begin
     end;
   AverageRangerStrength := Total / Count; // Native has no guard when all roster entries are excluded.
 end;
-{ @end $7EA988 }
+{ @end $7EADD0 }
 
-{ @routine $7EAB14 TGalaxy_RefreshRangerRatingPlaces }
+{ @routine $7EAF5C TGalaxy_RefreshRangerRatingPlaces }
 procedure TGalaxy.RefreshRangerRatingPlaces;
 var I, J: Integer; First, Second: TRanger; Sorted: array of Cardinal; SwapFirst, SwapSecond: Cardinal; // Native RTTI: dynamic Cardinal array storing object addresses.
 begin
@@ -8000,9 +7998,9 @@ begin
   end;
   if (GetPlayer <> nil) and (not Destroying) then GetPlayer.AchievementStats.CheckFirstPlaceRatingAchievement;
 end;
-{ @end $7EAB14 }
+{ @end $7EAF5C }
 
-{ @routine $7EAC68 TGalaxy_FindStrongestRanger }
+{ @routine $7EB0B0 TGalaxy_FindStrongestRanger }
 function TGalaxy.FindStrongestRanger: Pointer;
 var I: Integer; Ranger: TRanger; Best: Single;
 begin
@@ -8016,9 +8014,9 @@ begin
     end;
   end;
 end;
-{ @end $7EAC68 }
+{ @end $7EB0B0 }
 
-{ @routine $7EACC0 TGalaxy_FindWealthiestRanger }
+{ @routine $7EB108 TGalaxy_FindWealthiestRanger }
 function TGalaxy.FindWealthiestRanger: Pointer;
 var I: Integer; Ranger: TRanger; Best: Single;
 begin
@@ -8032,9 +8030,9 @@ begin
     end;
   end;
 end;
-{ @end $7EACC0 }
+{ @end $7EB108 }
 
-{ @routine $7EAD18 TGalaxy_CountFactionStars }
+{ @routine $7EB160 TGalaxy_CountFactionStars }
 function TGalaxy.CountFactionStars(Faction: TStarFaction): Integer;
 var Index: Integer; Star: TStar;
 begin
@@ -8042,19 +8040,19 @@ begin
   for Index := 0 to Stars.Count - 1 do
   begin
     Star := Stars[Index];
-    if (Star.Status.CustomFaction = '') and (Star.ControlFaction = Faction) then Inc(Result);
+    if (Star.Status.HostileFaction = '') and (Star.ControlFaction = Faction) then Inc(Result);
   end;
 end;
-{ @end $7EAD18 }
+{ @end $7EB160 }
 
-{ @routine $7EAD6C TGalaxy_GetFactionControlPercent }
+{ @routine $7EB1B4 TGalaxy_GetFactionControlPercent }
 function TGalaxy.GetFactionControlPercent(Faction: TStarFaction): TPercent;
 begin
   Result := Round(CountFactionStars(Faction) / Stars.Count * 100);
 end;
-{ @end $7EAD6C }
+{ @end $7EB1B4 }
 
-{ @routine $7EADA0 TGalaxy_GetDominatorSeriesControlShare }
+{ @routine $7EB1E8 TGalaxy_GetDominatorSeriesControlShare }
 function TGalaxy.GetDominatorSeriesControlShare(Series: TDominatorSeries): Single;
 var I, SeriesStars, DominatorStars, Unresolved: Integer; Star: TStar;
 begin
@@ -8062,7 +8060,7 @@ begin
   SeriesStars := 0;
   for I := 0 to Galaxy.Stars.Count - 1 do begin
     Star := Galaxy.Stars[I];
-    if (Star.ControlFaction = faction_dominators) and (Star.Status.CustomFaction = '') then begin
+    if (Star.ControlFaction = faction_dominators) and (Star.Status.HostileFaction = '') then begin
       Inc(DominatorStars);
       if Star.DominatorSeries = Series then Inc(SeriesStars);
     end;
@@ -8074,9 +8072,9 @@ begin
   if Galaxy.BlazerSeriesResolvedTurn = 0 then Inc(Unresolved);
   Result := (Unresolved * SeriesStars) / DominatorStars;
 end;
-{ @end $7EADA0 }
+{ @end $7EB1E8 }
 
-{ @routine $7EAE5C TGalaxy_CountStarsInBattle }
+{ @routine $7EB2A4 TGalaxy_CountStarsInBattle }
 function TGalaxy.CountStarsInBattle: Integer;
 var I: Integer; Star: TStar;
 begin
@@ -8086,9 +8084,9 @@ begin
     if Star.Battle <> 0 then Inc(Result);
   end;
 end;
-{ @end $7EAE5C }
+{ @end $7EB2A4 }
 
-{ @routine $7EAE90 TGalaxy_AssignTextQuestsToPlanets }
+{ @routine $7EB2D8 TGalaxy_AssignTextQuestsToPlanets }
 procedure TGalaxy.AssignTextQuestsToPlanets;
 var I, J, Index, Count, QuestId: Integer; Planet: TPlanet; Quest: TTextQuest; Control: TCBufControlEC; Buffer: TCBufEC;
 begin
@@ -8134,9 +8132,9 @@ begin
       Quest.Free;
     end;
 end;
-{ @end $7EAE90 }
+{ @end $7EB2D8 }
 
-{ @routine $7EB300 TGalaxy_HasPlayerQuestHistory }
+{ @routine $7EB748 TGalaxy_HasPlayerQuestHistory }
 function TGalaxy.HasPlayerQuestHistory(QuestType: TQuestKind; QuestNumber: Word): Boolean;
 var I: Integer; Quest: PPlayerOldQuest;
 begin
@@ -8146,17 +8144,17 @@ begin
   end;
   Result := False;
 end;
-{ @end $7EB300 }
+{ @end $7EB748 }
 
-{ @routine $7EB340 TGalaxy_TurnToDateTime }
+{ @routine $7EB788 TGalaxy_TurnToDateTime }
 function TGalaxy.TurnToDateTime(Turn: Integer): Double;
 begin
   if Turn = -1 then Turn := CurrentTurn;
   Result := Turn + 511341.5 - GalaxyWarmupTurns;
 end;
-{ @end $7EB340 }
+{ @end $7EB788 }
 
-{ @routine $7EB374 TGalaxy_FormatTurnDate }
+{ @routine $7EB7BC TGalaxy_FormatTurnDate }
 function TGalaxy.FormatTurnDate(Turn: Integer): WideString;
 var
   MonthNumber, MonthName: WideString;
@@ -8165,17 +8163,17 @@ begin
   MonthName := LocalizedText('Month.' + MonthNumber);
   Result := FormatDateTime('d', TurnToDateTime(Turn)) + ' ' + MonthName + ' ' + FormatDateTime('yyyy', TurnToDateTime(Turn));
 end;
-{ @end $7EB374 }
+{ @end $7EB7BC }
 
-{ @routine $7EB508 TGalaxy_AddPlanetNewsWithPlayerBubble }
+{ @routine $7EB950 TGalaxy_AddPlanetNewsWithPlayerBubble }
 procedure TGalaxy.AddPlanetNewsWithPlayerBubble(NewsType: TGalaxyNewsKind; Text: WideString);
 begin
   if CurrentTurn > GalaxyWarmupTurns then AddOrUpdatePlayerBubble(message_galaxy_news, CurrentTurn, Text, '');
   AddPlanetNews(NewsType, Text);
 end;
-{ @end $7EB508 }
+{ @end $7EB950 }
 
-{ @routine $7EB574 TGalaxy_AddPlanetNews }
+{ @routine $7EB9BC TGalaxy_AddPlanetNews }
 procedure TGalaxy.AddPlanetNews(NewsType: TGalaxyNewsKind; Text: WideString);
 var Entry: PPlanetNewsEntry; Index: Integer;
 begin
@@ -8194,9 +8192,9 @@ begin
   Entry.Text := Text;
   PlanetNews.Add(Entry);
 end;
-{ @end $7EB574 }
+{ @end $7EB9BC }
 
-{ @routine $7EB698 TGalaxy_CountPlanetNewsByType }
+{ @routine $7EBAE0 TGalaxy_CountPlanetNewsByType }
 function TGalaxy.CountPlanetNewsByType(NewsType: TGalaxyNewsKind): Integer;
 var Entry: PPlanetNewsEntry; Index: Integer;
 begin
@@ -8207,9 +8205,9 @@ begin
     if Entry.NewsType = NewsType then Inc(Result);
   end;
 end;
-{ @end $7EB698 }
+{ @end $7EBAE0 }
 
-{ @routine $7EB6DC TGalaxy_PrunePlanetNews }
+{ @routine $7EBB24 TGalaxy_PrunePlanetNews }
 procedure TGalaxy.PrunePlanetNews;
 var I: Integer; News: PPlanetNewsEntry;
 begin
@@ -8221,17 +8219,17 @@ begin
     end;
   end;
 end;
-{ @end $7EB6DC }
+{ @end $7EBB24 }
 
-{ @routine $7EB730 TGalaxy_CreateDominatorSpawnProxy }
+{ @routine $7EBB78 TGalaxy_CreateDominatorSpawnProxy }
 procedure TGalaxy.CreateDominatorSpawnProxy(Star: TStar);
 begin
   DominatorSpawnPlanet := TPlanet.Create;
   DominatorSpawnPlanet.InitDominatorSpawnProxy(TObject(Star) as TStar);
 end;
-{ @end $7EB730 }
+{ @end $7EBB78 }
 
-{ @routine $7EB764 TGalaxy_UpdateConstellationMilitaryStats }
+{ @routine $7EBBAC TGalaxy_UpdateConstellationMilitaryStats }
 procedure TGalaxy.UpdateConstellationMilitaryStats;
 var I, J: Integer; Constellation: TConstellation; Star: TStar; Kind: TShipType;
 begin
@@ -8250,9 +8248,9 @@ begin
     end;
   end;
 end;
-{ @end $7EB764 }
+{ @end $7EBBAC }
 
-{ @routine $7EB83C TGalaxy_RefreshTechLevel }
+{ @routine $7EBC84 TGalaxy_RefreshTechLevel }
 function TGalaxy.RefreshTechLevel: Byte;
 var I, HighestLevel, HighestCount, PreviousCount: Integer; Planet: TPlanet;
 begin
@@ -8276,9 +8274,9 @@ begin
   else if (HighestCount >= 2) or (HighestCount + PreviousCount >= 5) then TechLevel := Max(1, HighestLevel - 1)
   else TechLevel := Max(1, HighestLevel - 2);
 end;
-{ @end $7EB83C }
+{ @end $7EBC84 }
 
-{ @routine $7EB944 TGalaxy_CancelEnemyJumpsToStar }
+{ @routine $7EBD8C TGalaxy_CancelEnemyJumpsToStar }
 procedure TGalaxy.CancelEnemyJumpsToStar(Star: TStar);
 var I, J: Integer; Other: TStar; Ship: TShip;
 begin
@@ -8297,9 +8295,9 @@ begin
     end;
   end;
 end;
-{ @end $7EB944 }
+{ @end $7EBD8C }
 
-{ @routine $7EBA74 TGalaxy_SelectStarForLiberationAttack }
+{ @routine $7EBEBC TGalaxy_SelectStarForLiberationAttack }
 function TGalaxy.SelectStarForLiberationAttack(Origin: TStar; FriendlyFaction: TStarFaction): TStar;
 var I, J, Weight, BestWeight: Integer;
   Star, Other: TStar;
@@ -8312,16 +8310,16 @@ begin
     Weight := 0;
     for J := 1 to Galaxy.Stars.Count - 1 do begin
       Other := Star.StarDistances[J].Star as TStar;
-      if (Other.ControlFaction = FriendlyFaction) and (Other.Status.CustomFaction = '') then Inc(Weight, Star.StarDistances[J].Distance);
+      if (Other.ControlFaction = FriendlyFaction) and (Other.Status.HostileFaction = '') then Inc(Weight, Star.StarDistances[J].Distance);
     end;
     if Origin <> nil then Weight := Round(RemapClamped(PointDistance(Origin.Position, Star.Position), 10, 100, Weight, 100 * Weight));
     Weight := Round(NextRandomFloatRange(Weight, 2 * Weight, RandomState));
     if Weight < BestWeight then begin BestWeight := Weight; Result := Star; end;
   end;
 end;
-{ @end $7EBA74 }
+{ @end $7EBEBC }
 
-{ @routine $7EBC08 TGalaxy_ComputeGlobalGoodsPriceBands }
+{ @routine $7EC050 TGalaxy_ComputeGlobalGoodsPriceBands }
 procedure TGalaxy.ComputeGlobalGoodsPriceBands;
 var
   Good: Byte;
@@ -8342,44 +8340,44 @@ begin
       aConst.GoodsMarket[Good].MaxPrice := aConst.GoodsMarket[Good].AveragePrice + 2;
   end;
 end;
-{ @end $7EBC08 }
+{ @end $7EC050 }
 
-{ @routine $7EBCE8 TGalaxy_GetGoodsPricePercent }
+{ @routine $7EC130 TGalaxy_GetGoodsPricePercent }
 function TGalaxy.GetGoodsPricePercent(GoodsType: Byte; Price: Integer): TPercent;
 begin
   Result := Round(RemapClamped(Price, GoodsMarket[GoodsType].MinPrice, GoodsMarket[GoodsType].MaxPrice, 0, 100));
 end;
-{ @end $7EBCE8 }
+{ @end $7EC130 }
 
-{ @routine $7EBD44 TGalaxy_ScaleGoodsPriceByGalaxyAge }
+{ @routine $7EC18C TGalaxy_ScaleGoodsPriceByGalaxyAge }
 function TGalaxy.ScaleGoodsPriceByGalaxyAge(BaseValue: Integer): Integer;
 begin
   Result := Round(RemapClamped(CurrentTurn, GoodsInflationStartTurn, GoodsInflationEndTurn, BaseValue * GoodsInflationMin, BaseValue * GoodsInflationMax));
 end;
-{ @end $7EBD44 }
+{ @end $7EC18C }
 
-{ @routine $7EBDB0 TGalaxy_ScaleGoodsStockByGalaxyAge }
+{ @routine $7EC1F8 TGalaxy_ScaleGoodsStockByGalaxyAge }
 function TGalaxy.ScaleGoodsStockByGalaxyAge(BaseValue: Integer): Integer;
 begin
   Result := Round(RemapClamped(CurrentTurn, GoodsInflationStartTurn, GoodsInflationEndTurn, BaseValue * GoodsStockMin, BaseValue * GoodsStockMax));
 end;
-{ @end $7EBDB0 }
+{ @end $7EC1F8 }
 
-{ @routine $7EBE1C TGalaxy_ScaleIntByTechLevel }
+{ @routine $7EC264 TGalaxy_ScaleIntByTechLevel }
 function TGalaxy.ScaleIntByTechLevel(AtLevelTwo, AtLevelSeven: Integer): Integer;
 begin
   Result := Round(RemapClamped(TechLevel, 2, 7, AtLevelTwo, AtLevelSeven));
 end;
-{ @end $7EBE1C }
+{ @end $7EC264 }
 
-{ @routine $7EBE7C TGalaxy_InterpolateSingleByTechLevel }
+{ @routine $7EC2C4 TGalaxy_InterpolateSingleByTechLevel }
 function TGalaxy.InterpolateSingleByTechLevel(AtLevelTwo, AtLevelSeven: Single): Single;
 begin
   Result := RemapClamped(TechLevel, 2, 7, AtLevelTwo, AtLevelSeven);
 end;
-{ @end $7EBE7C }
+{ @end $7EC2C4 }
 
-{ @routine $7EBF08 TGalaxy_SelectWeaponInfo }
+{ @routine $7EC350 TGalaxy_SelectWeaponInfo }
 function TGalaxy.SelectWeaponInfo(Seed: Cardinal; AvailabilityMask: TWeaponAvailabilityMask; MaximumTechLevel, MinimumTechLevel: Byte): PWeaponInfo;
 var
   I: Integer;
@@ -8387,8 +8385,8 @@ var
   Info, Nearest: PWeaponInfo;
   Distance, NearestDistance: Integer;
 
-  // @nested $7EBED0 TechDistance
-  function TechDistance(TechLevel: Integer): Integer; // @addr 0x007EBED0 @note "Nested helper with caller-popped static link. Minimum/maximum bytes are at ParentFrame+8/+12."
+  // @nested $7EC318 TechDistance
+  function TechDistance(TechLevel: Integer): Integer; // @addr 0x007EC318 @note "Nested helper with caller-popped static link. Minimum/maximum bytes are at ParentFrame+8/+12."
   begin
     Result := 0;
     if TechLevel > MaximumTechLevel then Result := TechLevel - MaximumTechLevel;
@@ -8436,9 +8434,9 @@ begin
   Candidates.Free;
   if Result = nil then Result := @WeaponInfos;
 end;
-{ @end $7EBF08 }
+{ @end $7EC350 }
 
-{ @routine $7EC088 TGalaxy_SelectMicroModule }
+{ @routine $7EC4D0 TGalaxy_SelectMicroModule }
 function TGalaxy.SelectMicroModule(MinimumPriority, MaximumPriority: Byte; Seed: Cardinal; Context: TObject): Integer;
 var
   Attempts, ModuleIndex, BestIndex, BestPriority: Integer;
@@ -8519,9 +8517,9 @@ begin
     end;
   end;
 end;
-{ @end $7EC088 }
+{ @end $7EC4D0 }
 
-{ @routine $7EC460 TGalaxy_SelectMicroModuleForEquipment }
+{ @routine $7EC8A8 TGalaxy_SelectMicroModuleForEquipment }
 function TGalaxy.SelectMicroModuleForEquipment(MinimumPriority, MaximumPriority: Byte; Seed: Cardinal; Context: TObject; Item: Pointer): Integer;
 label
   CheckPriority;
@@ -8612,9 +8610,9 @@ begin
     end;
   end;
 end;
-{ @end $7EC460 }
+{ @end $7EC8A8 }
 
-{ @routine $7EC8A8 TGalaxy_SelectHullSeries }
+{ @routine $7ECCF0 TGalaxy_SelectHullSeries }
 function TGalaxy.SelectHullSeries(OwnerId: TOwnerId; HullType: THullType; MinimumRarity, MaximumRarity: Byte): Integer;
 var I, J, Temp: Integer; Indices: array of Integer;
 begin
@@ -8642,9 +8640,9 @@ begin
   end;
   Result := -1;
 end;
-{ @end $7EC8A8 }
+{ @end $7ECCF0 }
 
-{ @routine $7ECABC TGalaxy_IsDominatorSeriesUnresolved }
+{ @routine $7ECF04 TGalaxy_IsDominatorSeriesUnresolved }
 function TGalaxy.IsDominatorSeriesUnresolved(Series: TDominatorSeries): Boolean;
 begin
   case Series of
@@ -8654,9 +8652,9 @@ begin
   else Result := False;
   end;
 end;
-{ @end $7ECABC }
+{ @end $7ECF04 }
 
-{ @routine $7ECAF0 TGalaxy_HasUnresolvedDominatorSeries }
+{ @routine $7ECF38 TGalaxy_HasUnresolvedDominatorSeries }
 function TGalaxy.HasUnresolvedDominatorSeries(Series: TDominatorSeriesSet): Boolean;
 var I: TDominatorSeries;
 begin
@@ -8671,9 +8669,9 @@ begin
     if Result then Break;
   end;
 end;
-{ @end $7ECAF0 }
+{ @end $7ECF38 }
 
-{ @routine $7ECB4C TGalaxy_ProcessPlayerSatelliteExploration }
+{ @routine $7ECF94 TGalaxy_ProcessPlayerSatelliteExploration }
 procedure TGalaxy.ProcessPlayerSatelliteExploration;
 var I, Water, Land, Hill: Integer;
   Satellite: TSatellite;
@@ -8713,9 +8711,9 @@ begin
   end;
   if Changed then GetPlayer.RefreshStorageBubbles;
 end;
-{ @end $7ECB4C }
+{ @end $7ECF94 }
 
-{ @routine $7ECD6C TGalaxy_CountExistingSatellites }
+{ @routine $7ED1B4 TGalaxy_CountExistingSatellites }
 function TGalaxy.CountExistingSatellites: Integer;
 var I, J, K: Integer; Star: TStar; Ship: TShip; Item: TItem; Stored: TStoredItem;
 begin
@@ -8739,49 +8737,49 @@ begin
     if (Stored.Item <> nil) and (Stored.Item is TSatellite) then Inc(Result);
   end;
 end;
-{ @end $7ECD6C }
+{ @end $7ED1B4 }
 
-{ @routine $7ECEF8 TGalaxy_ComputeScaledMiniMoney }
+{ @routine $7ED340 TGalaxy_ComputeScaledMiniMoney }
 function TGalaxy.ComputeScaledMiniMoney(Owner: TOwnerId): Integer;
 begin
   Result := Round(AverageRangerCapital * 0.01 * OwnerInfo[Owner].FuelPriceFactor);
   if Result > 250 then Result := Round((Result - 250) * 0.3) + 250;
 end;
-{ @end $7ECEF8 }
+{ @end $7ED340 }
 
-{ @routine $7ECF68 TGalaxy_ComputeScaledSmallMoney }
+{ @routine $7ED3B0 TGalaxy_ComputeScaledSmallMoney }
 function TGalaxy.ComputeScaledSmallMoney(Owner: TOwnerId): Integer;
 begin
   Result := Round(AverageRangerCapital * (1 / 65) * OwnerInfo[Owner].FuelPriceFactor);
   if Result > 1000 then Result := Round((Result - 1000) * 0.3) + 1000;
 end;
-{ @end $7ECF68 }
+{ @end $7ED3B0 }
 
-{ @routine $7ECFD8 TGalaxy_ComputeScaledAverageMoney }
+{ @routine $7ED420 TGalaxy_ComputeScaledAverageMoney }
 function TGalaxy.ComputeScaledAverageMoney(Owner: TOwnerId): Integer;
 begin
   Result := Round(AverageRangerCapital * 0.025 * OwnerInfo[Owner].FuelPriceFactor);
   if Result > 5000 then Result := Round((Result - 5000) * 0.3) + 5000;
 end;
-{ @end $7ECFD8 }
+{ @end $7ED420 }
 
-{ @routine $7ED048 TGalaxy_ComputeScaledBigMoney }
+{ @routine $7ED490 TGalaxy_ComputeScaledBigMoney }
 function TGalaxy.ComputeScaledBigMoney(Owner: TOwnerId): Integer;
 begin
   Result := Round(AverageRangerCapital * 0.04 * OwnerInfo[Owner].FuelPriceFactor);
   if Result > 10000 then Result := Round((Result - 10000) * 0.3) + 10000;
 end;
-{ @end $7ED048 }
+{ @end $7ED490 }
 
-{ @routine $7ED0B8 TGalaxy_ComputeScaledHugeMoney }
+{ @routine $7ED500 TGalaxy_ComputeScaledHugeMoney }
 function TGalaxy.ComputeScaledHugeMoney(Owner: TOwnerId): Integer;
 begin
   Result := Round(AverageRangerCapital * (1 / 15) * OwnerInfo[Owner].FuelPriceFactor);
   if Result > 25000 then Result := Round((Result - 25000) * 0.3) + 25000;
 end;
-{ @end $7ED0B8 }
+{ @end $7ED500 }
 
-{ @routine $7ED128 TGalaxy_ResolveMoneySizeTag }
+{ @routine $7ED570 TGalaxy_ResolveMoneySizeTag }
 function TGalaxy.ResolveMoneySizeTag(Tag: WideString; Owner: TOwnerId): Integer;
 begin
   if Tag = 'Zero' then Result := 0
@@ -8792,45 +8790,45 @@ begin
   else if Tag = 'Huge' then Result := Galaxy.ComputeScaledHugeMoney(Owner)
   else begin RaiseWideMessage('Error! Указан неправильный формат размера у вещи ' + Tag); Result := -1; end;
 end;
-{ @end $7ED128 }
+{ @end $7ED570 }
 
-{ @routine $7ED310 TGalaxy_GetMiniGoodsQuantity }
+{ @routine $7ED758 TGalaxy_GetMiniGoodsQuantity }
 function TGalaxy.GetMiniGoodsQuantity(GoodsType: Byte): Integer;
 begin
   Result := Round(GoodsMarket[GoodsType].BaseStock * 0.1);
 end;
-{ @end $7ED310 }
+{ @end $7ED758 }
 
-{ @routine $7ED340 TGalaxy_GetSmallGoodsQuantity }
+{ @routine $7ED788 TGalaxy_GetSmallGoodsQuantity }
 function TGalaxy.GetSmallGoodsQuantity(GoodsType: Byte): Integer;
 begin
   Result := Round(GoodsMarket[GoodsType].BaseStock * 0.5);
 end;
-{ @end $7ED340 }
+{ @end $7ED788 }
 
-{ @routine $7ED368 TGalaxy_GetAverageGoodsQuantity }
+{ @routine $7ED7B0 TGalaxy_GetAverageGoodsQuantity }
 function TGalaxy.GetAverageGoodsQuantity(GoodsType: Byte): Integer;
 begin
   // Inferred unit factor of the historical 0.1/0.5/1/1.5/2 quantity family.
   Result := Round(GoodsMarket[GoodsType].BaseStock * 1);
 end;
-{ @end $7ED368 }
+{ @end $7ED7B0 }
 
-{ @routine $7ED38C TGalaxy_GetBigGoodsQuantity }
+{ @routine $7ED7D4 TGalaxy_GetBigGoodsQuantity }
 function TGalaxy.GetBigGoodsQuantity(GoodsType: Byte): Integer;
 begin
   Result := Round(GoodsMarket[GoodsType].BaseStock * 1.5);
 end;
-{ @end $7ED38C }
+{ @end $7ED7D4 }
 
-{ @routine $7ED3B4 TGalaxy_GetHugeGoodsQuantity }
+{ @routine $7ED7FC TGalaxy_GetHugeGoodsQuantity }
 function TGalaxy.GetHugeGoodsQuantity(GoodsType: Byte): Integer;
 begin
   Result := Round(GoodsMarket[GoodsType].BaseStock * 2.0);
 end;
-{ @end $7ED3B4 }
+{ @end $7ED7FC }
 
-{ @routine $7ED3DC TGalaxy_GetGoodsQuantityBySize }
+{ @routine $7ED824 TGalaxy_GetGoodsQuantityBySize }
 function TGalaxy.GetGoodsQuantityBySize(Size: Byte; GoodsType: Byte): Integer;
 begin
   if Size = 0 then Result := 0
@@ -8841,9 +8839,9 @@ begin
   else if Size = 5 then Result := Galaxy.GetHugeGoodsQuantity(GoodsType)
   else begin RaiseWideMessage('Error! Указан неправильный формат количества товара '); Result := -1; end;
 end;
-{ @end $7ED3DC }
+{ @end $7ED824 }
 
-{ @routine $7ED4C0 TGalaxy_ClassifyGoodsQuantity }
+{ @routine $7ED908 TGalaxy_ClassifyGoodsQuantity }
 function TGalaxy.ClassifyGoodsQuantity(Quantity: Integer; GoodsType: Byte): Byte;
 var Distance1, Distance2, Distance3, Distance4, Distance5: Integer;
 begin
@@ -8859,44 +8857,44 @@ begin
   else if Distance4 < Distance5 then Result := 4
   else Result := 5;
 end;
-{ @end $7ED4C0 }
+{ @end $7ED908 }
 
-{ @routine $7ED574 TGalaxy_GetMinimumGoodsPrice }
+{ @routine $7ED9BC TGalaxy_GetMinimumGoodsPrice }
 function TGalaxy.GetMinimumGoodsPrice(GoodsType: Byte): Integer;
 begin
   Result := GoodsMarket[GoodsType].MinPrice;
 end;
-{ @end $7ED574 }
+{ @end $7ED9BC }
 
-{ @routine $7ED588 TGalaxy_GetLowGoodsPrice }
+{ @routine $7ED9D0 TGalaxy_GetLowGoodsPrice }
 function TGalaxy.GetLowGoodsPrice(GoodsType: Byte): Integer;
 begin
   Result := (GoodsMarket[GoodsType].MinPrice + GoodsMarket[GoodsType].AveragePrice) div 2;
 end;
-{ @end $7ED588 }
+{ @end $7ED9D0 }
 
-{ @routine $7ED5B0 TGalaxy_GetAverageGoodsPrice }
+{ @routine $7ED9F8 TGalaxy_GetAverageGoodsPrice }
 function TGalaxy.GetAverageGoodsPrice(GoodsType: Byte): Integer;
 begin
   Result := GoodsMarket[GoodsType].AveragePrice;
 end;
-{ @end $7ED5B0 }
+{ @end $7ED9F8 }
 
-{ @routine $7ED5C4 TGalaxy_GetHighGoodsPrice }
+{ @routine $7EDA0C TGalaxy_GetHighGoodsPrice }
 function TGalaxy.GetHighGoodsPrice(GoodsType: Byte): Integer;
 begin
   Result := (GoodsMarket[GoodsType].AveragePrice + GoodsMarket[GoodsType].MaxPrice) div 2;
 end;
-{ @end $7ED5C4 }
+{ @end $7EDA0C }
 
-{ @routine $7ED5EC TGalaxy_GetMaximumGoodsPrice }
+{ @routine $7EDA34 TGalaxy_GetMaximumGoodsPrice }
 function TGalaxy.GetMaximumGoodsPrice(GoodsType: Byte): Integer;
 begin
   Result := GoodsMarket[GoodsType].MaxPrice;
 end;
-{ @end $7ED5EC }
+{ @end $7EDA34 }
 
-{ @routine $7ED600 TGalaxy_GetGoodsPriceByLevel }
+{ @routine $7EDA48 TGalaxy_GetGoodsPriceByLevel }
 function TGalaxy.GetGoodsPriceByLevel(Level: Byte; GoodsType: Byte): Integer;
 begin
   if Level = 1 then Result := Galaxy.GetMinimumGoodsPrice(GoodsType)
@@ -8906,9 +8904,9 @@ begin
   else if Level = 5 then Result := Galaxy.GetMaximumGoodsPrice(GoodsType)
   else begin RaiseWideMessage('Error! Указан неправильный формат стоимости товара '); Result := -1; end;
 end;
-{ @end $7ED600 }
+{ @end $7EDA48 }
 
-{ @routine $7ED6D8 TGalaxy_ClassifyGoodsPrice }
+{ @routine $7EDB20 TGalaxy_ClassifyGoodsPrice }
 function TGalaxy.ClassifyGoodsPrice(Price: Integer; GoodsType: Byte): Byte;
 var Distance1, Distance2, Distance3, Distance4, Distance5: Integer;
 begin
@@ -8924,9 +8922,9 @@ begin
   else if Distance4 < Distance5 then Result := 4
   else Result := 5;
 end;
-{ @end $7ED6D8 }
+{ @end $7EDB20 }
 
-{ @routine $7ED78C TGalaxy_ProcessStationSpawning }
+{ @routine $7EDBD4 TGalaxy_ProcessStationSpawning }
 procedure TGalaxy.ProcessStationSpawning;
 var I, Count: Integer; Constellation: TConstellation; Kind: TStationType;
 begin
@@ -8941,9 +8939,9 @@ begin
   end;
   ReplenishStationType(TStationType((CurrentTurn + 100) mod 7 + 6));
 end;
-{ @end $7ED78C }
+{ @end $7EDBD4 }
 
-{ @routine $7ED850 TGalaxy_ReplenishStationType }
+{ @routine $7EDC98 TGalaxy_ReplenishStationType }
 procedure TGalaxy.ReplenishStationType(StationType: TStationType);
 const
   StationMask = [station_ranger_center..station_dominion];
@@ -8958,7 +8956,7 @@ begin
     Hostile := False;
     for J := 0 to Constellation.Stars.Count - 1 do begin
       Star := Constellation.Stars[J];
-      if (Star.ControlFaction = faction_dominators) or (Star.Status.CustomFaction <> '') then Hostile := True;
+      if (Star.ControlFaction = faction_dominators) or (Star.Status.HostileFaction <> '') then Hostile := True;
     end;
     if Hostile then Continue;
     Star := Constellation.Stars[NextRandomIntRange(0, Constellation.Stars.Count - 1, RandomState)];
@@ -8988,9 +8986,9 @@ begin
     Exit;
   end;
 end;
-{ @end $7ED850 }
+{ @end $7EDC98 }
 
-{ @routine $7EDC34 TGalaxy_ProcessDominatorResearchProgress }
+{ @routine $7EE07C TGalaxy_ProcessDominatorResearchProgress }
 procedure TGalaxy.ProcessDominatorResearchProgress;
 var Series: TDominatorSeries;
   Progress: Single;
@@ -9020,9 +9018,9 @@ begin
     DominatorResearch[Series].Progress := Min(100, Progress);
   end;
 end;
-{ @end $7EDC34 }
+{ @end $7EE07C }
 
-{ @routine $7EDF08 TGalaxy_IsDominatorResearchComplete }
+{ @routine $7EE350 TGalaxy_IsDominatorResearchComplete }
 function TGalaxy.IsDominatorResearchComplete(Series: TDominatorSeriesSet): Boolean;
 var I: TDominatorSeries;
 begin
@@ -9033,23 +9031,23 @@ begin
       Break;
     end;
 end;
-{ @end $7EDF08 }
+{ @end $7EE350 }
 
-{ @routine $7EDF4C TGalaxy_GetDominatorResearchRate }
+{ @routine $7EE394 TGalaxy_GetDominatorResearchRate }
 function TGalaxy.GetDominatorResearchRate(Series: TDominatorSeries): Single;
 begin
   Result := RemapClamped(GetDominatorResearchEfficiency(Series), 0, 100, 0.00001, GalaxyDifficultyTuning[DifficultyLevels[2]].MaximumDominatorResearchRate) * DominatorResearchRateMultipliers[Series];
 end;
-{ @end $7EDF4C }
+{ @end $7EE394 }
 
-{ @routine $7EDFC4 TGalaxy_GetDominatorResearchEfficiency }
+{ @routine $7EE40C TGalaxy_GetDominatorResearchEfficiency }
 function TGalaxy.GetDominatorResearchEfficiency(Series: TDominatorSeries): TPercent;
 begin
   Result := Trunc(RemapClamped(DominatorResearch[Series].Material, 0, 300, 20, 100));
 end;
-{ @end $7EDFC4 }
+{ @end $7EE40C }
 
-{ @routine $7EE004 TGalaxy_FindStationByTypeAndIndex }
+{ @routine $7EE44C TGalaxy_FindStationByTypeAndIndex }
 function TGalaxy.FindStationByTypeAndIndex(Index: Integer; StationType: TStationType): Pointer;
 var Star: TStar; Ship: TShip; I, J, Number: Integer;
 begin
@@ -9066,9 +9064,9 @@ begin
       end;
     end;
 end;
-{ @end $7EE004 }
+{ @end $7EE44C }
 
-{ @routine $7EE0A4 TGalaxy_TryAwardDepositPrize }
+{ @routine $7EE4EC TGalaxy_TryAwardDepositPrize }
 procedure TGalaxy.TryAwardDepositPrize;
 var Deposit, Chance, Roll: Integer;
   Station: TRuins;
@@ -9099,9 +9097,9 @@ begin
   ReplaceTextToken(Text, '<Star>', Station.CurrentStar.Name, TextHighlightColorTag);
   AddOrUpdatePlayerBubble(message_galaxy_news, CurrentTurn, Text, '');
 end;
-{ @end $7EE0A4 }
+{ @end $7EE4EC }
 
-{ @routine $7EE3FC TGalaxy_ProcessBankDebtAndDeposits }
+{ @routine $7EE844 TGalaxy_ProcessBankDebtAndDeposits }
 procedure TGalaxy.ProcessBankDebtAndDeposits;
 const
   AffectedShipTypes = [hull_pirate];
@@ -9162,9 +9160,9 @@ begin
     AddOrUpdatePlayerBubble(message_galaxy_news, Self.CurrentTurn, News, '');
   end;
 end;
-{ @end $7EE3FC }
+{ @end $7EE844 }
 
-{ @routine $7EEBBC TGalaxy_ProcessRangerCenterNewYearEvent }
+{ @routine $7EF004 TGalaxy_ProcessRangerCenterNewYearEvent }
 procedure TGalaxy.ProcessRangerCenterNewYearEvent;
 var Year, Month, Day: Word;
   Text: WideString;
@@ -9215,9 +9213,9 @@ begin
       AddOrUpdatePlayerBubble(message_galaxy_news, CurrentTurn, Text, '');
     end;
 end;
-{ @end $7EEBBC }
+{ @end $7EF004 }
 
-{ @routine $7EF168 TGalaxy_TryCreateLiberationGroup }
+{ @routine $7EF5B0 TGalaxy_TryCreateLiberationGroup }
 function TGalaxy.TryCreateLiberationGroup: Boolean;
 var
   i, Index, j, k, ShipCount: Integer;
@@ -9253,7 +9251,7 @@ begin
     begin
       Ship := TShip(Group.TargetStar.Ships[i]);
       if Ship.IsOutsideStarSpace then Continue;
-      if Group.TargetStar.Status.CustomFaction <> '' then
+      if Group.TargetStar.Status.HostileFaction <> '' then
       begin
         if Ship.CurrentStanding <> standing_custom then Continue;
       end
@@ -9275,7 +9273,7 @@ begin
     begin
       IncrementWrapped(Index, 0, Constellation.Stars.Count - 1);
       Star := TStar(Constellation.Stars[Index]);
-      if (Star.ControlFaction = faction_coalition) and (Star.Battle = 0) and (Star.Status.CustomFaction = '') and
+      if (Star.ControlFaction = faction_coalition) and (Star.Battle = 0) and (Star.Status.HostileFaction = '') and
         (not Star.HasLiberationGroupOrder or
           (Galaxy.GetFactionControlPercent(faction_coalition) <= EmergencyControlPercent)) then
       begin
@@ -9315,7 +9313,7 @@ begin
       begin
         IncrementWrapped(Index, 0, Constellation.Stars.Count - 1);
         Star := TStar(Constellation.Stars[Index]);
-        if not ((Star.ControlFaction = faction_coalition) and (Star.Battle = 0) and (Star.Status.CustomFaction = '') and
+        if not ((Star.ControlFaction = faction_coalition) and (Star.Battle = 0) and (Star.Status.HostileFaction = '') and
           (not Star.HasLiberationGroupOrder or
             (Galaxy.GetFactionControlPercent(faction_coalition) <= EmergencyControlPercent))) then Continue;
         for j := 0 to Star.Ships.Count - 1 do
@@ -9361,9 +9359,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7EF168 }
+{ @end $7EF5B0 }
 
-{ @routine $7EF7A8 TGalaxy_TryDispatchMilitaryBaseToEnemyStar }
+{ @routine $7EFBF0 TGalaxy_TryDispatchMilitaryBaseToEnemyStar }
 function TGalaxy.TryDispatchMilitaryBaseToEnemyStar: Boolean;
 var I, J, Count: Integer;
   Star, Target: TStar;
@@ -9382,6 +9380,7 @@ begin
   for I := 0 to Galaxy.Stars.Count - 1 do begin
     Star := Galaxy.Stars[I];
     if not ((Star.ShipTypeCounts[station_military_base] <> 0) and (not Star.Constellation.HasDominatorPresence) and
+      (Star.CustomFaction = '') and
       (SeededRandomUnitFloat((GenerationSeed + I) * CurrentTurn * Star.GenerationSeed) >= 0.2)) then Continue;
     for J := 0 to Star.Ships.Count - 1 do begin
       Ship := Star.Ships[J];
@@ -9436,9 +9435,9 @@ begin
   Galaxy.AddPlanetNewsWithPlayerBubble(news_military_base_operation, Text);
   Result := True;
 end;
-{ @end $7EF7A8 }
+{ @end $7EFBF0 }
 
-{ @routine $7EFDA4 TGalaxy_FindMilitaryBaseInTransit }
+{ @routine $7F01FC TGalaxy_FindMilitaryBaseInTransit }
 function TGalaxy.FindMilitaryBaseInTransit: Pointer;
 var I, J: Integer; Star: TStar; Ship: TShip;
 begin
@@ -9455,9 +9454,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $7EFDA4 }
+{ @end $7F01FC }
 
-{ @routine $7EFE50 TGalaxy_HasMilitaryBaseAssignedToStar }
+{ @routine $7F02A8 TGalaxy_HasMilitaryBaseAssignedToStar }
 function TGalaxy.HasMilitaryBaseAssignedToStar(Star: TStar): Boolean;
 var I, J: Integer; SystemStar: TStar; Ship: TShip;
 begin
@@ -9470,9 +9469,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7EFE50 }
+{ @end $7F02A8 }
 
-{ @routine $7EFEF0 TGalaxy_HasLiberationGroupTargetingStar }
+{ @routine $7F0348 TGalaxy_HasLiberationGroupTargetingStar }
 function TGalaxy.HasLiberationGroupTargetingStar(Star: TStar): Boolean;
 var I: Integer; Group: TGroup;
 begin
@@ -9482,9 +9481,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $7EFEF0 }
+{ @end $7F0348 }
 
-{ @routine $7EFF3C TGalaxy_AssignSpecialStationService }
+{ @routine $7F0394 TGalaxy_AssignSpecialStationService }
 procedure TGalaxy.AssignSpecialStationService;
 var
   i, StarCount, j, ShipCount: Integer;
@@ -9573,9 +9572,9 @@ begin
     Self.AddPlanetNewsWithPlayerBubble(news_station_special_ship, FormatText3(PickLocalizedTextVariant('FormRuins.' + Station.GetTypeNameKey + '.SpecialShip.News', (Galaxy.CurrentTurn div 10) * Self.GenerationSeed), TextHighlightColorTag, '<Name>', Station.GetName, '<Star>', Station.CurrentStar.Name, '<Sector>', Station.CurrentStar.Constellation.GetName));
   end;
 end;
-{ @end $7EFF3C }
+{ @end $7F0394 }
 
-{ @routine $7F03AC TGalaxy_ApplyWingmanLeadershipPenalty }
+{ @routine $7F0804 TGalaxy_ApplyWingmanLeadershipPenalty }
 procedure TGalaxy.ApplyWingmanLeadershipPenalty;
 var I, Excess: Integer; Leader, Ship: TShip;
 begin
@@ -9600,9 +9599,9 @@ begin
       end;
     end;
 end;
-{ @end $7F03AC }
+{ @end $7F0804 }
 
-{ @routine $7F04D0 TGalaxy_ProcessCoalitionDefeat }
+{ @routine $7F0928 TGalaxy_ProcessCoalitionDefeat }
 procedure TGalaxy.ProcessCoalitionDefeat;
 var I, J: Integer; Ship: TShip; Star: TStar; Text: WideString; Bubble: TMessagePlayer; Contested: Boolean; CoalitionStrength, PirateStrength: Single;
 begin
@@ -9616,7 +9615,7 @@ begin
         Ship := TShip(Star.Ships[J]);
         if Ship.CurrentStanding = standing_coalition_military then Exit;
         if not ((Ship.OwnerId in PlanetOwnerMasks.Coalition) and (Ship is TNormalShip) and (Ship.OwnerId <> owner_pirate)) then Continue;
-        if (Star.ControlFaction = faction_dominators) or (Star.Status.CustomFaction <> '') then Exit;
+        if (Star.ControlFaction = faction_dominators) or (Star.Status.HostileFaction <> '') then Exit;
         if Ship.CurrentStanding in [standing_coalition_military, standing_coalition_active] then begin Contested := True; Break; end;
       end;
       if Contested then begin
@@ -9648,9 +9647,9 @@ begin
     AddPlanetNews(news_coalition_defeated, Text);
   end;
 end;
-{ @end $7F04D0 }
+{ @end $7F0928 }
 
-{ @routine $7F0880 TGalaxy_ComputeRangerSpawnQuotas }
+{ @routine $7F0CD8 TGalaxy_ComputeRangerSpawnQuotas }
 procedure TGalaxy.ComputeRangerSpawnQuotas;
 var Race: TOwnerId;
   Ratio, I, J, K: Integer;
@@ -9706,9 +9705,9 @@ begin
       end;
   for I := Low(Order) to Min(Extra - 0 - 1, High(Order)) do Inc(RangerSpawnQuotas[Order[I]]);
 end;
-{ @end $7F0880 }
+{ @end $7F0CD8 }
 
-{ @routine $7F0B24 TGalaxy_PruneExpiredGalaxyEvents }
+{ @routine $7F0F7C TGalaxy_PruneExpiredGalaxyEvents }
 procedure TGalaxy.PruneExpiredGalaxyEvents;
 begin
   while (GalaxyEvents.Count > 0) and (CurrentTurn - TGalaxyEvent(GalaxyEvents[0]).Turn > 1825) do begin
@@ -9716,16 +9715,16 @@ begin
     GalaxyEvents.Delete(0);
   end;
 end;
-{ @end $7F0B24 }
+{ @end $7F0F7C }
 
-{ @routine $7F0B70 TGalaxy_GetCoalitionToPirateSystemRatio }
+{ @routine $7F0FC8 TGalaxy_GetCoalitionToPirateSystemRatio }
 function TGalaxy.GetCoalitionToPirateSystemRatio: Single;
 begin
   Result := Galaxy.CountFactionStars(faction_coalition) / Max(1, Galaxy.CountFactionStars(faction_pirates) - 1);
 end;
-{ @end $7F0B70 }
+{ @end $7F0FC8 }
 
-{ @routine $7F0BBC TGalaxy_GetEffectiveDifficultyLevel }
+{ @routine $7F1014 TGalaxy_GetEffectiveDifficultyLevel }
 function TGalaxy.GetEffectiveDifficultyLevel: Integer;
 var I: Byte;
 begin
@@ -9734,9 +9733,9 @@ begin
   else
     for I := 0 to 7 do Inc(Result, Galaxy.DifficultyLevels[I]);
 end;
-{ @end $7F0BBC }
+{ @end $7F1014 }
 
-{ @routine $7F0BEC TGalaxy_GetDifficultyTierIndex }
+{ @routine $7F1044 TGalaxy_GetDifficultyTierIndex }
 function TGalaxy.GetDifficultyTierIndex: TDifficultyTier;
 var Level, Bound, Tier, Step: Integer;
 begin
@@ -9751,9 +9750,9 @@ begin
   end;
   Result := Min(Tier, 9);
 end;
-{ @end $7F0BEC }
+{ @end $7F1044 }
 
-{ @routine $7F0C1C TGalaxy_InterpolateDifficulty }
+{ @routine $7F1074 TGalaxy_InterpolateDifficulty }
 function TGalaxy.InterpolateDifficulty(Level: Integer; AtZero, AtEight, AtSixteen, AtTwentyFour: Single): Single;
 var EffectiveLevel: Integer;
 begin
@@ -9764,151 +9763,151 @@ begin
   else if EffectiveLevel <= 24 then Result := RemapClamped(EffectiveLevel, 16, 24, AtSixteen, AtTwentyFour)
   else Result := AtTwentyFour + (AtTwentyFour - AtSixteen) * (EffectiveLevel - 24) / 8;
 end;
-{ @end $7F0C1C }
+{ @end $7F1074 }
 
-{ @routine $7F0D2C TGalaxy_ScaleDifficultyExponentially }
+{ @routine $7F1184 TGalaxy_ScaleDifficultyExponentially }
 function TGalaxy.ScaleDifficultyExponentially(Level: Integer; BaseValue, FactorPerEightLevels: Single): Single;
 var EffectiveLevel: Integer;
 begin
   if Level < 0 then EffectiveLevel := GetEffectiveDifficultyLevel else EffectiveLevel := Level;
   Result := BaseValue * Exp(Ln(FactorPerEightLevels) * EffectiveLevel * 0.125);
 end;
-{ @end $7F0D2C }
+{ @end $7F1184 }
 
-{ @routine $7F0D80 TGalaxy_GetDominatorBossHullScale }
+{ @routine $7F11D8 TGalaxy_GetDominatorBossHullScale }
 function TGalaxy.GetDominatorBossHullScale: Single;
 begin
   Result := InterpolateDifficulty(-1, 0.8, 1, 1.2, 1.5);
 end;
-{ @end $7F0D80 }
+{ @end $7F11D8 }
 
-{ @routine $7F0DA8 TGalaxy_GetDominatorKillExperienceScale }
+{ @routine $7F1200 TGalaxy_GetDominatorKillExperienceScale }
 function TGalaxy.GetDominatorKillExperienceScale: Single;
 begin
   Result := GetEffectiveDifficultyLevel * 0.3 / 24 + 0.9;
 end;
-{ @end $7F0DA8 }
+{ @end $7F1200 }
 
-{ @routine $7F0DFC TGalaxy_GetTurnsBetweenLiberationGroups }
+{ @routine $7F1254 TGalaxy_GetTurnsBetweenLiberationGroups }
 function TGalaxy.GetTurnsBetweenLiberationGroups: Integer;
 begin
   if CustomRules.Enabled then Result := Round(InterpolateDifficulty(-1, 25, 30, 50, 80) / (0.5 + CustomRules.CoalitionAggression * 0.0625))
   else Result := Round(InterpolateDifficulty(-1, 25, 30, 50, 80));
 end;
-{ @end $7F0DFC }
+{ @end $7F1254 }
 
-{ @routine $7F0E78 TGalaxy_GetInitialDominatorControlPercent }
+{ @routine $7F12D0 TGalaxy_GetInitialDominatorControlPercent }
 function TGalaxy.GetInitialDominatorControlPercent: Integer;
 begin
   Result := 45 + Round(GetEffectiveDifficultyLevel * 1.25);
 end;
-{ @end $7F0E78 }
+{ @end $7F12D0 }
 
-{ @routine $7F0EA0 TGalaxy_GetDominatorAggressionLevel }
+{ @routine $7F12F8 TGalaxy_GetDominatorAggressionLevel }
 function TGalaxy.GetDominatorAggressionLevel: Integer;
 begin
   if CustomRules.Enabled then Result := CustomRules.DominatorAggression else Result := GetEffectiveDifficultyLevel;
 end;
-{ @end $7F0EA0 }
+{ @end $7F12F8 }
 
-{ @routine $7F0EB8 TGalaxy_GetDominatorSpawnLevel }
+{ @routine $7F1310 TGalaxy_GetDominatorSpawnLevel }
 function TGalaxy.GetDominatorSpawnLevel: Integer;
 begin
   if CustomRules.Enabled then Result := CustomRules.DominatorSpawn else Result := GetEffectiveDifficultyLevel;
 end;
-{ @end $7F0EB8 }
+{ @end $7F1310 }
 
-{ @routine $7F0ED0 TGalaxy_GetPirateAggressionLevel }
+{ @routine $7F1328 TGalaxy_GetPirateAggressionLevel }
 function TGalaxy.GetPirateAggressionLevel: Integer;
 begin
   if CustomRules.Enabled then Result := CustomRules.PirateAggression else Result := 8 * Galaxy.DifficultyLevels[0];
 end;
-{ @end $7F0ED0 }
+{ @end $7F1328 }
 
-{ @routine $7F0EF4 TGalaxy_IsChaoticRandomEnabled }
+{ @routine $7F134C TGalaxy_IsChaoticRandomEnabled }
 function TGalaxy.IsChaoticRandomEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.ChaoticRandom;
 end;
-{ @end $7F0EF4 }
+{ @end $7F134C }
 
-{ @routine $7F0F0C TGalaxy_AreStationsNearStarsEnabled }
+{ @routine $7F1364 TGalaxy_AreStationsNearStarsEnabled }
 function TGalaxy.AreStationsNearStarsEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.StationsNearStars;
 end;
-{ @end $7F0F0C }
+{ @end $7F1364 }
 
-{ @routine $7F0F24 TGalaxy_IsFullStationTargetingEnabled }
+{ @routine $7F137C TGalaxy_IsFullStationTargetingEnabled }
 function TGalaxy.IsFullStationTargetingEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.FullStationTargeting;
 end;
-{ @end $7F0F24 }
+{ @end $7F137C }
 
-{ @routine $7F0F3C TGalaxy_IsEquipmentKnowledgeUnrestricted }
+{ @routine $7F1394 TGalaxy_IsEquipmentKnowledgeUnrestricted }
 function TGalaxy.IsEquipmentKnowledgeUnrestricted: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.UnrestrictedEquipmentKnowledge;
 end;
-{ @end $7F0F3C }
+{ @end $7F1394 }
 
-{ @routine $7F0F54 TGalaxy_GetAsteroidModifier }
+{ @routine $7F13AC TGalaxy_GetAsteroidModifier }
 function TGalaxy.GetAsteroidModifier: Single;
 begin
   Result := 1;
   if CustomRules.Enabled then Result := 0.5 + CustomRules.AsteroidModifier * 0.0625;
 end;
-{ @end $7F0F54 }
+{ @end $7F13AC }
 
-{ @routine $7F0F94 TGalaxy_GetStarDamageDifficultyScale }
+{ @routine $7F13EC TGalaxy_GetStarDamageDifficultyScale }
 function TGalaxy.GetStarDamageDifficultyScale: Single;
 begin
   Result := 1;
   if Galaxy.CustomRules.Enabled then Result := CustomRules.SunDamageModifier * 0.0625 + 0.5;
 end;
-{ @end $7F0F94 }
+{ @end $7F13EC }
 
-{ @routine $7F0FDC TGalaxy_AreSpecialShipsEnabled }
+{ @routine $7F1434 TGalaxy_AreSpecialShipsEnabled }
 function TGalaxy.AreSpecialShipsEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.SpecialShips;
 end;
-{ @end $7F0FDC }
+{ @end $7F1434 }
 
-{ @routine $7F0FF4 TGalaxy_GetMicroModuleOfferRollThresholdPercent }
+{ @routine $7F144C TGalaxy_GetMicroModuleOfferRollThresholdPercent }
 function TGalaxy.GetMicroModuleOfferRollThresholdPercent: Single;
 begin
   Result := 30;
   if CustomRules.Enabled then Result := CustomRules.AcrynModifier;
 end;
-{ @end $7F0FF4 }
+{ @end $7F144C }
 
-{ @routine $7F1020 TGalaxy_GetNodeDropModifier }
+{ @routine $7F1478 TGalaxy_GetNodeDropModifier }
 function TGalaxy.GetNodeDropModifier: Single;
 begin
   Result := 1;
   if CustomRules.Enabled then Result := 0.5 + CustomRules.NodeDropModifier * 0.0625;
 end;
-{ @end $7F1020 }
+{ @end $7F1478 }
 
-{ @routine $7F1060 TGalaxy_GetArcadeDropValueModifier }
+{ @routine $7F14B8 TGalaxy_GetArcadeDropValueModifier }
 function TGalaxy.GetArcadeDropValueModifier: Single;
 begin
   Result := 1;
   if CustomRules.Enabled then Result := 0.5 + CustomRules.ArcadeDropValueModifier * 0.0625;
 end;
-{ @end $7F1060 }
+{ @end $7F14B8 }
 
-{ @routine $7F10A0 TGalaxy_GetDropValueModifier }
+{ @routine $7F14F8 TGalaxy_GetDropValueModifier }
 function TGalaxy.GetDropValueModifier: Single;
 begin
   Result := 1;
   if CustomRules.Enabled then Result := CustomRules.DropValueModifier * 0.0625 + 0.5;
 end;
-{ @end $7F10A0 }
+{ @end $7F14F8 }
 
-{ @routine $7F10E0 TGalaxy_GetAgriculturalPlanetWeight }
+{ @routine $7F1538 TGalaxy_GetAgriculturalPlanetWeight }
 function TGalaxy.GetAgriculturalPlanetWeight: Integer;
 begin
   Result := 1;
@@ -9916,9 +9915,9 @@ begin
     if Byte(CustomRules.AgriculturalPlanetWeight) + CustomRules.MixedPlanetWeight + CustomRules.IndustrialPlanetWeight = 0 then Result := 1
     else Result := CustomRules.AgriculturalPlanetWeight;
 end;
-{ @end $7F10E0 }
+{ @end $7F1538 }
 
-{ @routine $7F1120 TGalaxy_GetMixedPlanetWeight }
+{ @routine $7F1578 TGalaxy_GetMixedPlanetWeight }
 function TGalaxy.GetMixedPlanetWeight: Integer;
 begin
   Result := 1;
@@ -9926,9 +9925,9 @@ begin
     if Byte(CustomRules.AgriculturalPlanetWeight) + CustomRules.MixedPlanetWeight + CustomRules.IndustrialPlanetWeight = 0 then Result := 1
     else Result := CustomRules.MixedPlanetWeight;
 end;
-{ @end $7F1120 }
+{ @end $7F1578 }
 
-{ @routine $7F1160 TGalaxy_GetIndustrialPlanetWeight }
+{ @routine $7F15B8 TGalaxy_GetIndustrialPlanetWeight }
 function TGalaxy.GetIndustrialPlanetWeight: Integer;
 begin
   Result := 1;
@@ -9936,132 +9935,132 @@ begin
     if Byte(CustomRules.AgriculturalPlanetWeight) + CustomRules.MixedPlanetWeight + CustomRules.IndustrialPlanetWeight = 0 then Result := 1
     else Result := CustomRules.IndustrialPlanetWeight;
 end;
-{ @end $7F1160 }
+{ @end $7F15B8 }
 
-{ @routine $7F11A0 TGalaxy_IsZeroStartingExperienceEnabled }
+{ @routine $7F15F8 TGalaxy_IsZeroStartingExperienceEnabled }
 function TGalaxy.IsZeroStartingExperienceEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.ZeroStartingExperience;
 end;
-{ @end $7F11A0 }
+{ @end $7F15F8 }
 
-{ @routine $7F11B8 TGalaxy_GetExtraRangerCount }
+{ @routine $7F1610 TGalaxy_GetExtraRangerCount }
 function TGalaxy.GetExtraRangerCount: Integer;
 begin
   Result := 0;
   if CustomRules.Enabled then Result := CustomRules.ExtraRangers;
 end;
-{ @end $7F11B8 }
+{ @end $7F1610 }
 
-{ @routine $7F11D0 TGalaxy_IsArcadeBattleRoyaleEnabled }
+{ @routine $7F1628 TGalaxy_IsArcadeBattleRoyaleEnabled }
 function TGalaxy.IsArcadeBattleRoyaleEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.ArcadeBattleRoyale;
 end;
-{ @end $7F11D0 }
+{ @end $7F1628 }
 
-{ @routine $7F11E8 TGalaxy_GetArcadeHitpointsModifier }
+{ @routine $7F1640 TGalaxy_GetArcadeHitpointsModifier }
 function TGalaxy.GetArcadeHitpointsModifier: Single;
 begin
   Result := 1;
   if CustomRules.Enabled then Result := CustomRules.ArcadeHitpointsModifier * 0.0625 + 0.5;
 end;
-{ @end $7F11E8 }
+{ @end $7F1640 }
 
-{ @routine $7F1228 TGalaxy_GetArcadeDamageModifier }
+{ @routine $7F1680 TGalaxy_GetArcadeDamageModifier }
 function TGalaxy.GetArcadeDamageModifier: Single;
 begin
   Result := 1;
   if CustomRules.Enabled then Result := CustomRules.ArcadeDamageModifier * 0.0625 + 0.5;
 end;
-{ @end $7F1228 }
+{ @end $7F1680 }
 
-{ @routine $7F1268 TGalaxy_AreDominatorRacialWeaponsEnabled }
+{ @routine $7F16C0 TGalaxy_AreDominatorRacialWeaponsEnabled }
 function TGalaxy.AreDominatorRacialWeaponsEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.DominatorRacialWeapons;
 end;
-{ @end $7F1268 }
+{ @end $7F16C0 }
 
-{ @routine $7F1280 TGalaxy_GetAIJunkToleranceLevel }
+{ @routine $7F16D8 TGalaxy_GetAIJunkToleranceLevel }
 function TGalaxy.GetAIJunkToleranceLevel: Integer;
 begin
   Result := 7;
   if CustomRules.Enabled then Result := CustomRules.AIJunkTolerance;
 end;
-{ @end $7F1280 }
+{ @end $7F16D8 }
 
-{ @routine $7F1298 TGalaxy_AreMaxRangeMissilesEnabled }
+{ @routine $7F16F0 TGalaxy_AreMaxRangeMissilesEnabled }
 function TGalaxy.AreMaxRangeMissilesEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.MaxRangeMissiles;
 end;
-{ @end $7F1298 }
+{ @end $7F16F0 }
 
-{ @routine $7F12B0 TGalaxy_IsOldHyperspaceEnabled }
+{ @routine $7F1708 TGalaxy_IsOldHyperspaceEnabled }
 function TGalaxy.IsOldHyperspaceEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.OldHyperspace;
 end;
-{ @end $7F12B0 }
+{ @end $7F1708 }
 
-{ @routine $7F12C8 TGalaxy_ArePirateNodesEnabled }
+{ @routine $7F1720 TGalaxy_ArePirateNodesEnabled }
 function TGalaxy.ArePirateNodesEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.PirateNodes;
 end;
-{ @end $7F12C8 }
+{ @end $7F1720 }
 
-{ @routine $7F12E0 TGalaxy_IsAIShoppingEnabled }
+{ @routine $7F1738 TGalaxy_IsAIShoppingEnabled }
 function TGalaxy.IsAIShoppingEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.AIUseShops;
 end;
-{ @end $7F12E0 }
+{ @end $7F1738 }
 
-{ @routine $7F12F8 TGalaxy_IsStationShopUpdateEnabled }
+{ @routine $7F1750 TGalaxy_IsStationShopUpdateEnabled }
 function TGalaxy.IsStationShopUpdateEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.StationsUseShop;
 end;
-{ @end $7F12F8 }
+{ @end $7F1750 }
 
-{ @routine $7F1310 TGalaxy_AreDuplicateArtefactsEnabled }
+{ @routine $7F1768 TGalaxy_AreDuplicateArtefactsEnabled }
 function TGalaxy.AreDuplicateArtefactsEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.DuplicateArtefacts;
 end;
-{ @end $7F1310 }
+{ @end $7F1768 }
 
-{ @routine $7F1328 TGalaxy_GetHullGrowthMod }
+{ @routine $7F1780 TGalaxy_GetHullGrowthMod }
 function TGalaxy.GetHullGrowthMod: Byte;
 begin
   if CustomRules.Enabled then Result := CustomRules.HullGrowth else Result := 0;
 end;
-{ @end $7F1328 }
+{ @end $7F1780 }
 
-{ @routine $7F133C TGalaxy_IsArcadeEquipmentChangeEnabled }
+{ @routine $7F1794 TGalaxy_IsArcadeEquipmentChangeEnabled }
 function TGalaxy.IsArcadeEquipmentChangeEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.ArcadeEquipmentChange;
 end;
-{ @end $7F133C }
+{ @end $7F1794 }
 
-{ @routine $7F1354 TGalaxy_IsOldSpeedCalculationEnabled }
+{ @routine $7F17AC TGalaxy_IsOldSpeedCalculationEnabled }
 function TGalaxy.IsOldSpeedCalculationEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.OldSpeedCalculation;
 end;
-{ @end $7F1354 }
+{ @end $7F17AC }
 
-{ @routine $7F136C TGalaxy_AreOldMissileBonusesEnabled }
+{ @routine $7F17C4 TGalaxy_AreOldMissileBonusesEnabled }
 function TGalaxy.AreOldMissileBonusesEnabled: Boolean;
 begin
   Result := CustomRules.Enabled and CustomRules.OldMissileBonuses;
 end;
-{ @end $7F136C }
+{ @end $7F17C4 }
 
-{ @routine $7F1384 TStar_RefreshDominatorSeries }
+{ @routine $7F17DC TStar_RefreshDominatorSeries }
 procedure TStar.RefreshDominatorSeries;
 var Blazers, Kellers, Terrons: Integer; Strength: Extended;
 begin
@@ -10075,9 +10074,9 @@ begin
   if (Blazers = 0) and (Kellers > 0) and (Terrons = 0) then DominatorSeries := series_keller;
   if (Blazers = 0) and (Kellers = 0) and (Terrons > 0) then DominatorSeries := series_terron;
 end;
-{ @end $7F1384 }
+{ @end $7F17DC }
 
-{ @routine $7F1478 TStar_RefreshDerivedStats }
+{ @routine $7F18D0 TStar_RefreshDerivedStats }
 procedure TStar.RefreshDerivedStats;
 var I, Strength: Integer; Ship: TShip;
 begin
@@ -10097,9 +10096,9 @@ begin
   RefreshShipTypeCounts;
   RefreshDominatorSeries;
 end;
-{ @end $7F1478 }
+{ @end $7F18D0 }
 
-{ @routine $7F15C4 TStar_GetControlPresence }
+{ @routine $7F1A1C TStar_GetControlPresence }
 procedure TStar.GetControlPresence(out PlayerPartyPresent, CoalitionPresent,
   DominatorsPresent, PiratesPresent, CustomPresent: Boolean);
 var
@@ -10110,8 +10109,8 @@ var
   CoalitionMilitaryPresent, PirateMilitaryPresent, PirateActivePresent, CoalitionActivePresent: Boolean;
   PirateKills, CoalitionKills, PirateLeaningKills, CoalitionLeaningKills: Integer;
 
-  // @nested $7F1538 AccumulateControlPresence
-  procedure AccumulateControlPresence; // @addr 0x007F1538 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4, Coalition output -8, faction flags -9..-11, other outputs +8..+16."
+  // @nested $7F1990 AccumulateControlPresence
+  procedure AccumulateControlPresence; // @addr 0x007F1990 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4, Coalition output -8, faction flags -9..-11, other outputs +8..+16."
   begin
     case Ship.CurrentStanding of
       standing_dominator: DominatorsPresent := True;
@@ -10163,7 +10162,7 @@ begin
     if NeutralPresent or PirateLeaning then PiratesPresent := True
     else if DominatorsPresent and CoalitionLeaning then PiratesPresent := True
     else if CoalitionLeaning then CoalitionPresent := True;
-  if (ControlFaction = faction_dominators) or (Status.CustomFaction <> '') then
+  if (ControlFaction = faction_dominators) or (Status.HostileFaction <> '') then
   begin
     if NeutralPresent then CoalitionPresent := True;
     if PirateLeaning then PiratesPresent := True;
@@ -10180,7 +10179,7 @@ begin
     PiratesPresent := False;
   end;
   if not DominatorsPresent and not CoalitionPresent and not PiratesPresent and
-    (ControlFaction = faction_dominators) and (Status.CustomFaction = '') and
+    (ControlFaction = faction_dominators) and (Status.HostileFaction = '') and
     (((DominatorSeries = series_blazer) and (Galaxy.BlazerSeriesResolvedTurn <> 0)) or
     ((DominatorSeries = series_terron) and (Galaxy.TerronSeriesResolvedTurn <> 0))) then
     if Galaxy.CoalitionDefeatedTurn = 0 then CoalitionPresent := True else PiratesPresent := True;
@@ -10237,9 +10236,9 @@ begin
     else PiratesPresent := False;
   end;
 end;
-{ @end $7F15C4 }
+{ @end $7F1A1C }
 
-{ @routine $7F1B54 TStar_UpdateControlFaction }
+{ @routine $7F1FAC TStar_UpdateControlFaction }
 procedure TStar.UpdateControlFaction;
 var
   Index: Integer;
@@ -10247,15 +10246,15 @@ var
   CoalitionPresent, CoalitionCaptured, DominatorsPresent, DominatorsCaptured,
     PiratesPresent, PiratesCaptured, CustomPresent, PlayerPartyPresent: Boolean;
 
-  // @nested $7F1ACC RecordFactionVictory
-  procedure RecordFactionVictory(Faction: TStarFaction); // @addr 0x007F1ACC @ida "void __usercall $name(unsigned __int8 Faction@<al>, void *ParentFrame@<^0>);" @note "Nested in UpdateControlFaction with unused caller-popped static link. Updates active Galaxy.WarDeltaWin; a losing streak below -1 is halved rather than incremented."
+  // @nested $7F1F24 RecordFactionVictory
+  procedure RecordFactionVictory(Faction: TStarFaction); // @addr 0x007F1F24 @ida "void __usercall $name(unsigned __int8 Faction@<al>, void *ParentFrame@<^0>);" @note "Nested in UpdateControlFaction with unused caller-popped static link. Updates active Galaxy.WarDeltaWin; a losing streak below -1 is halved rather than incremented."
   begin
     if Galaxy.WarDeltaWin[Faction] >= -1 then Inc(Galaxy.WarDeltaWin[Faction])
     else Galaxy.WarDeltaWin[Faction] := Galaxy.WarDeltaWin[Faction] div 2;
   end;
 
-  // @nested $7F1B10 RecordFactionDefeat
-  procedure RecordFactionDefeat(Faction: TStarFaction); // @addr 0x007F1B10 @ida "void __usercall $name(unsigned __int8 Faction@<al>, void *ParentFrame@<^0>);" @note "Nested in UpdateControlFaction with unused caller-popped static link. Updates active Galaxy.WarDeltaWin; a winning streak above 1 is halved rather than decremented."
+  // @nested $7F1F68 RecordFactionDefeat
+  procedure RecordFactionDefeat(Faction: TStarFaction); // @addr 0x007F1F68 @ida "void __usercall $name(unsigned __int8 Faction@<al>, void *ParentFrame@<^0>);" @note "Nested in UpdateControlFaction with unused caller-popped static link. Updates active Galaxy.WarDeltaWin; a winning streak above 1 is halved rather than decremented."
   begin
     if Galaxy.WarDeltaWin[Faction] <= 1 then Dec(Galaxy.WarDeltaWin[Faction])
     else Galaxy.WarDeltaWin[Faction] := Galaxy.WarDeltaWin[Faction] div 2;
@@ -10275,12 +10274,12 @@ begin
   begin Battle := 0; Exit; end;
   GetControlPresence(PlayerPartyPresent, CoalitionPresent, DominatorsPresent, PiratesPresent, CustomPresent);
   if Boolean(Battle) and CoalitionPresent and not DominatorsPresent and (ControlFaction = faction_coalition) and
-    (Status.CustomFaction = '') and (Galaxy.CurrentTurn - 1 <= LastDominatorPresenceTurn) and
+    (Status.HostileFaction = '') and (Galaxy.CurrentTurn - 1 <= LastDominatorPresenceTurn) and
     IsConstellationVisible and (Galaxy.CountPlanetNewsByType(news_dominator_attack_repelled) < 2) and (Galaxy.CoalitionDefeatedTurn = 0) then
     Galaxy.AddPlanetNews(news_dominator_attack_repelled, FormatText1(PickLocalizedTextVariant('GalaxyNews.Star.Kling.Lost',
       (Galaxy.CurrentTurn div 10) * GenerationSeed), TextHighlightColorTag, '<Star>', Name));
   if Boolean(Battle) and CoalitionPresent and not PiratesPresent and (ControlFaction = faction_coalition) and
-    (Status.CustomFaction = '') and (Galaxy.CurrentTurn - 1 <= LastPiratePresenceTurn) and
+    (Status.HostileFaction = '') and (Galaxy.CurrentTurn - 1 <= LastPiratePresenceTurn) and
     IsConstellationVisible and (Galaxy.CountPlanetNewsByType(news_pirate_attack_repelled) < 2) and (Galaxy.CoalitionDefeatedTurn = 0) then
     Galaxy.AddPlanetNews(news_pirate_attack_repelled, FormatText1(PickLocalizedTextVariant('GalaxyNews.Star.Pirates.Lost',
       (Galaxy.CurrentTurn div 10) * GenerationSeed), TextHighlightColorTag, '<Star>', Name));
@@ -10289,7 +10288,7 @@ begin
   if DominatorsPresent and CoalitionPresent then
   begin
     if IsConstellationVisible and (Galaxy.CountPlanetNewsByType(news_dominator_attack) < 2) and (Battle = 0) and
-      (ControlFaction = faction_coalition) and (Status.CustomFaction = '') and (Galaxy.CoalitionDefeatedTurn = 0) then
+      (ControlFaction = faction_coalition) and (Status.HostileFaction = '') and (Galaxy.CoalitionDefeatedTurn = 0) then
       Galaxy.AddPlanetNews(news_dominator_attack, FormatText1(PickLocalizedTextVariant('GalaxyNews.Star.Kling.Attack',
         (Galaxy.CurrentTurn div 10) * GenerationSeed), TextHighlightColorTag, '<Star>', Name));
     Battle := 1;
@@ -10298,15 +10297,15 @@ begin
   if PiratesPresent and CoalitionPresent then
   begin
     if IsConstellationVisible and (Galaxy.CountPlanetNewsByType(news_pirate_attack) < 2) and (Battle = 0) and
-      (ControlFaction = faction_coalition) and (Status.CustomFaction = '') and (Galaxy.CoalitionDefeatedTurn = 0) then
+      (ControlFaction = faction_coalition) and (Status.HostileFaction = '') and (Galaxy.CoalitionDefeatedTurn = 0) then
       Galaxy.AddPlanetNews(news_pirate_attack, FormatText1(PickLocalizedTextVariant('GalaxyNews.Star.Pirates.Attack',
         (Galaxy.CurrentTurn div 10) * GenerationSeed), TextHighlightColorTag, '<Star>', Name));
     Battle := 1;
     Exit;
   end;
   if DominatorsPresent and PiratesPresent then begin Battle := 1; Exit; end;
-  if CustomPresent and (Status.CustomFaction = '') then begin Battle := 1; Exit; end;
-  if Status.CustomFaction <> '' then
+  if CustomPresent and (Status.HostileFaction = '') then begin Battle := 1; Exit; end;
+  if Status.HostileFaction <> '' then
   begin
     Battle := Byte(CoalitionPresent or PiratesPresent or DominatorsPresent);
     Exit;
@@ -10442,9 +10441,9 @@ begin
     end;
   end;
 end;
-{ @end $7F1B54 }
+{ @end $7F1FAC }
 
-{ @routine $7F2B60 TStar_ResetControlFaction }
+{ @routine $7F2FB8 TStar_ResetControlFaction }
 procedure TStar.ResetControlFaction;
 var Ship: TShip;
   DominatorCount, CoalitionCount, CoalitionPassiveCount, NeutralCount, PiratePassiveCount, PirateCount: Integer;
@@ -10452,8 +10451,8 @@ var Ship: TShip;
   I: Integer;
   SeriesCounts: array[TDominatorSeries] of Integer;
 
-  // @nested $7F2918 CountShipStanding
-  procedure CountShipStanding; // @addr 0x007F2918 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4, standing counters -8..-28."
+  // @nested $7F2D70 CountShipStanding
+  procedure CountShipStanding; // @addr 0x007F2D70 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; ship -4, standing counters -8..-28."
   begin
     case Ship.CurrentStanding of
       standing_dominator: Inc(DominatorCount);
@@ -10465,8 +10464,8 @@ var Ship: TShip;
     end;
   end;
 
-  // @nested $7F2988 SetCoalition
-  procedure SetCoalition; // @addr 0x007F2988 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; star -32. Also transfers planets and clears eligible NPC ranger prison terms."
+  // @nested $7F2DE0 SetCoalition
+  procedure SetCoalition; // @addr 0x007F2DE0 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; star -32. Also transfers planets and clears eligible NPC ranger prison terms."
   var J: Integer;
   begin
     ControlFaction := faction_coalition;
@@ -10485,8 +10484,8 @@ var Ship: TShip;
     end;
   end;
 
-  // @nested $7F2A80 SetPirates
-  procedure SetPirates; // @addr 0x007F2A80 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; star -32. Also transfers planets and clears eligible NPC pirate prison terms."
+  // @nested $7F2ED8 SetPirates
+  procedure SetPirates; // @addr 0x007F2ED8 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; star -32. Also transfers planets and clears eligible NPC pirate prison terms."
   var J: Integer;
   begin
     ControlFaction := faction_pirates;
@@ -10563,17 +10562,17 @@ begin
   else if PiratePassiveCount > CoalitionPassiveCount then SetPirates
   else SetCoalition;
 end;
-{ @end $7F2B60 }
+{ @end $7F2FB8 }
 
-{ @routine $7F2E50 TStar_RefreshMapDiameterAndStats }
+{ @routine $7F32A8 TStar_RefreshMapDiameterAndStats }
 procedure TStar.RefreshMapDiameterAndStats;
 begin
   MapDiameter := ComputeMapDiameter;
   RefreshDerivedStats;
 end;
-{ @end $7F2E50 }
+{ @end $7F32A8 }
 
-{ @routine $7F2E68 TStar_RefreshMovementStepParameters }
+{ @routine $7F32C0 TStar_RefreshMovementStepParameters }
 procedure TStar.RefreshMovementStepParameters;
 begin
   if (GetPlayer <> nil) and (GetPlayer.CurrentStar = Self) then
@@ -10587,9 +10586,9 @@ begin
     MovementStepScale := 1 / 50;
   end;
 end;
-{ @end $7F2E68 }
+{ @end $7F32C0 }
 
-{ @routine $7F2ED0 TStar_ComputeMapDiameter }
+{ @routine $7F3328 TStar_ComputeMapDiameter }
 function TStar.ComputeMapDiameter: Integer;
 var Planet: TPlanet;
 begin
@@ -10600,9 +10599,9 @@ begin
   end
   else Result := (SystemRadius + 800) * 2;
 end;
-{ @end $7F2ED0 }
+{ @end $7F3328 }
 
-{ @routine $7F2F14 TStar_CountPlanetsByOwner }
+{ @routine $7F336C TStar_CountPlanetsByOwner }
 function TStar.CountPlanetsByOwner(OwnerId: TOwnerId): Integer;
 var
   I: Integer;
@@ -10615,9 +10614,9 @@ begin
     if Planet.OwnerId = OwnerId then Inc(Result);
   end;
 end;
-{ @end $7F2F14 }
+{ @end $7F336C }
 
-{ @routine $7F2F50 TStar_CountDistinctInhabitedPlanetOwners }
+{ @routine $7F33A8 TStar_CountDistinctInhabitedPlanetOwners }
 function TStar.CountDistinctInhabitedPlanetOwners: Integer;
 var OwnerId: TOwnerId;
 begin
@@ -10626,9 +10625,9 @@ begin
     if CountPlanetsByOwner(OwnerId) > 0 then Inc(Result);
   if CountPlanetsByOwner(owner_pirate) > 0 then Inc(Result);
 end;
-{ @end $7F2F50 }
+{ @end $7F33A8 }
 
-{ @routine $7F2F84 TStar_FindFirstInhabitedPlanet }
+{ @routine $7F33DC TStar_FindFirstInhabitedPlanet }
 function TStar.FindFirstInhabitedPlanet: Pointer;
 var Index: Integer;
 begin
@@ -10639,9 +10638,9 @@ begin
     if (TObject(Result) as TPlanet).OwnerId <> owner_uninhabited then Break;
   end;
 end;
-{ @end $7F2F84 }
+{ @end $7F33DC }
 
-{ @routine $7F2FC4 TStar_SelectRandomInhabitedPlanet }
+{ @routine $7F341C TStar_SelectRandomInhabitedPlanet }
 function TStar.SelectRandomInhabitedPlanet: Pointer;
 var I, Remaining: Integer;
 begin
@@ -10661,9 +10660,9 @@ begin
       end;
     end;
 end;
-{ @end $7F2FC4 }
+{ @end $7F341C }
 
-{ @routine $7F3048 TStar_FindFastestResearchPlanet }
+{ @routine $7F34A0 TStar_FindFastestResearchPlanet }
 function TStar.FindFastestResearchPlanet: Pointer;
 var I: Integer; Rate, BestRate: Single; Planet, Best: TPlanet;
 begin
@@ -10680,9 +10679,9 @@ begin
   end;
   Result := Best;
 end;
-{ @end $7F3048 }
+{ @end $7F34A0 }
 
-{ @routine $7F30B8 TStar_RefreshShipTypeCounts }
+{ @routine $7F3510 TStar_RefreshShipTypeCounts }
 procedure TStar.RefreshShipTypeCounts;
 var I: Integer; Ship: TShip; Kind: TShipType;
 begin
@@ -10694,9 +10693,9 @@ begin
       Inc(ShipTypeCounts[Ship.TypeId]);
   end;
 end;
-{ @end $7F30B8 }
+{ @end $7F3510 }
 
-{ @routine $7F3128 TStar_CountEligibleRangersInSpace }
+{ @routine $7F3580 TStar_CountEligibleRangersInSpace }
 function TStar.CountEligibleRangersInSpace: Integer;
 var Index: Integer; Ship: TShip;
 begin
@@ -10707,9 +10706,9 @@ begin
     if not Ship.IsOutsideStarSpace and (Ship is TRanger) and not TRanger(Ship).ExcludedFromRating then Inc(Result);
   end;
 end;
-{ @end $7F3128 }
+{ @end $7F3580 }
 
-{ @routine $7F3184 TStar_CountShipsByTypeMask }
+{ @routine $7F35DC TStar_CountShipsByTypeMask }
 function TStar.CountShipsByTypeMask(ShipTypeMask: TShipTypeMask): Integer;
 var Count: Integer; I: TShipType;
 begin
@@ -10717,9 +10716,9 @@ begin
   for I := Low(TShipType) to High(TShipType) do if I in ShipTypeMask then Inc(Count, ShipTypeCounts[I]);
   Result := Count;
 end;
-{ @end $7F3184 }
+{ @end $7F35DC }
 
-{ @routine $7F31B4 TStar_CountDominatorForces }
+{ @routine $7F360C TStar_CountDominatorForces }
 function TStar.CountDominatorForces(Series: TDominatorSeries; ExcludeAbsoluteOrders, OtherSeries: Boolean; out Strength: Extended): Integer;
 var
   I, OtherCount, MatchCount: Integer;
@@ -10761,9 +10760,9 @@ begin
     Strength := MatchStrength;
   end;
 end;
-{ @end $7F31B4 }
+{ @end $7F360C }
 
-{ @routine $7F32D8 TStar_CountStandardDominatorsOfLocalSeries }
+{ @routine $7F3730 TStar_CountStandardDominatorsOfLocalSeries }
 function TStar.CountStandardDominatorsOfLocalSeries: Integer;
 var I: Integer; Ship: TShip;
 begin
@@ -10776,9 +10775,9 @@ begin
       ((Ship as TKling).KlingType in [dominator_equantor..dominator_shtip]) then Inc(Result);
   end;
 end;
-{ @end $7F32D8 }
+{ @end $7F3730 }
 
-{ @routine $7F3388 TStar_CountPirateForces }
+{ @routine $7F37E0 TStar_CountPirateForces }
 function TStar.CountPirateForces(ExcludeAbsoluteOrders: Boolean; out Strength: Extended; IncludeClanVariants, IncludeIndependent: Boolean): Integer;
 var Index, Count: Integer; Ship: TShip;
 begin
@@ -10803,15 +10802,15 @@ begin
   end;
   Result := Count;
 end;
-{ @end $7F3388 }
+{ @end $7F37E0 }
 
-{ @routine $7F34A0 TStar_CountCustomFactionForces }
+{ @routine $7F38F8 TStar_CountCustomFactionForces }
 function TStar.CountCustomFactionForces(ExcludeAbsoluteOrders: Boolean; out Faction: WideString; out Strength: Extended): Integer;
 var
   I: Integer;
   Ship: TShip;
 begin
-  Faction := Status.CustomFaction;
+  Faction := Status.HostileFaction;
   Result := 0;
   Strength := 0;
   if Faction <> '' then
@@ -10827,9 +10826,9 @@ begin
       Strength := Strength + Ship.Strength;
     end;
 end;
-{ @end $7F34A0 }
+{ @end $7F38F8 }
 
-{ @routine $7F3574 TStar_CountOtherCustomFactionForces }
+{ @routine $7F39CC TStar_CountOtherCustomFactionForces }
 function TStar.CountOtherCustomFactionForces(ExcludeAbsoluteOrders: Boolean; out Faction: WideString; out Strength: Extended): Integer;
 var
   I, Count: Integer;
@@ -10838,7 +10837,7 @@ var
 begin
   Count := 0;
   Strength := 0;
-  OwnFaction := Status.CustomFaction;
+  OwnFaction := Status.HostileFaction;
   Faction := '';
   for I := 0 to Ships.Count - 1 do
   begin
@@ -10859,9 +10858,9 @@ begin
   end;
   Result := Count;
 end;
-{ @end $7F3574 }
+{ @end $7F39CC }
 
-{ @routine $7F36D8 TStar_CountPirateShips }
+{ @routine $7F3B30 TStar_CountPirateShips }
 function TStar.CountPirateShips(IncludeOutsideStarSpace: Boolean): Integer;
 var I, Count: Integer; Ship: TShip;
 begin
@@ -10874,17 +10873,17 @@ begin
   end;
   Result := Count;
 end;
-{ @end $7F36D8 }
+{ @end $7F3B30 }
 
-{ @routine $7F3864 TStar_CountForcesByOwnerGroups }
+{ @routine $7F3CBC TStar_CountForcesByOwnerGroups }
 function TStar.CountForcesByOwnerGroups(out Strength: Extended; IncludeCoalition, IncludeDominators, IncludePirates, IncludeCustom: Boolean): Integer;
 var
   Ship: TShip;
   Count, I, J: Integer;
   Planet: TPlanet;
 
-  // @nested $7F3760 AccumulateFactionForces
-  procedure AccumulateFactionForces; cdecl; // @addr 0x007F3760 @ida "void __cdecl $name(void *ParentFrame);"
+  // @nested $7F3BB8 AccumulateFactionForces
+  procedure AccumulateFactionForces; cdecl; // @addr 0x007F3BB8 @ida "void __cdecl $name(void *ParentFrame);"
   begin
     if Ship.InHyperspace then Exit;
     if (Ship.CurrentPlanet <> nil) and (Ship.CurrentPlanet.OwnerId = owner_uninhabited) then Exit;
@@ -10925,9 +10924,9 @@ begin
   end;
   Result := Count;
 end;
-{ @end $7F3864 }
+{ @end $7F3CBC }
 
-{ @routine $7F3940 TStar_CountRatedRangersByCareerMask }
+{ @routine $7F3D98 TStar_CountRatedRangersByCareerMask }
 function TStar.CountRatedRangersByCareerMask(CareerMask: TRangerCareerSet): Byte;
 var Index: Integer; Ship: TObject; Ranger: TRanger;
 begin
@@ -10942,9 +10941,9 @@ begin
     end;
   end;
 end;
-{ @end $7F3940 }
+{ @end $7F3D98 }
 
-{ @routine $7F39BC TStar_GetRangerNamesByCareerMask }
+{ @routine $7F3E14 TStar_GetRangerNamesByCareerMask }
 function TStar.GetRangerNamesByCareerMask(CareerMask: TRangerCareerSet): WideString;
 var Index: Integer; Ship: TObject; Ranger: TRanger;
 begin
@@ -10963,16 +10962,16 @@ begin
     end;
   end;
 end;
-{ @end $7F39BC }
+{ @end $7F3E14 }
 
-{ @routine $7F3A84 TStar_IsConstellationVisible }
+{ @routine $7F3EDC TStar_IsConstellationVisible }
 function TStar.IsConstellationVisible: Boolean;
 begin
   Result := Constellation.Visible;
 end;
-{ @end $7F3A84 }
+{ @end $7F3EDC }
 
-{ @routine $7F3A90 TStar_GetCachedFactionStrength }
+{ @routine $7F3EE8 TStar_GetCachedFactionStrength }
 function TStar.GetCachedFactionStrength(FactionGroup: TStarFaction): Single;
 var I: Integer; Ship: TShip; RelativeScale, Weight, Strength, DominatorAndCustomStrength, CoalitionStrength, PirateStrength, Extra: Single;
 begin
@@ -11013,9 +11012,9 @@ begin
     Result := Status.CachedFactionStrength[FactionGroup];
   end;
 end;
-{ @end $7F3A90 }
+{ @end $7F3EE8 }
 
-{ @routine $7F3E68 TStar_SumBestRangerRelativeStrength }
+{ @routine $7F42C0 TStar_SumBestRangerRelativeStrength }
 function TStar.SumBestRangerRelativeStrength(ShipTypeMask: TShipTypeMask): Single;
 var I: Integer; Ship: TShip;
 begin
@@ -11026,9 +11025,9 @@ begin
       (Ship.TypeId in ShipTypeMask) then Result := Result + Ship.StrengthInBestRanger;
   end;
 end;
-{ @end $7F3E68 }
+{ @end $7F42C0 }
 
-{ @routine $7F3EE0 TStar_RebuildStarDistances }
+{ @routine $7F4338 TStar_RebuildStarDistances }
 procedure TStar.RebuildStarDistances(Galaxy: TGalaxy);
 var Count, I, J, Distance: Integer; Star: TStar;
 begin
@@ -11051,9 +11050,9 @@ begin
         StarDistances[I].Star := Star;
       end;
 end;
-{ @end $7F3EE0 }
+{ @end $7F4338 }
 
-{ @routine $7F4010 TStar_HasHostilePresenceForScriptBinding }
+{ @routine $7F4468 TStar_HasHostilePresenceForScriptBinding }
 function TStar.HasHostilePresenceForScriptBinding: Boolean;
 var I: Integer; Ship: TShip;
 begin
@@ -11063,24 +11062,24 @@ begin
   end;
   Result := False;
 end;
-{ @end $7F4010 }
+{ @end $7F4468 }
 
-{ @routine $7F4064 TStar_FindNearestStarByFaction }
+{ @routine $7F44BC TStar_FindNearestStarByFaction }
 function TStar.FindNearestStarByFaction(Faction: TStarFaction; InBattle: Boolean): TStar;
 var I: Integer; Star: TStar;
 begin
   for I := 1 to Galaxy.Stars.Count - 1 do begin
     Star := StarDistances[I].Star as TStar;
-    if (Star.ControlFaction = Faction) and (Star.Battle = Byte(InBattle)) and (Star.Status.CustomFaction = '') then begin
+    if (Star.ControlFaction = Faction) and (Star.Battle = Byte(InBattle)) and (Star.Status.HostileFaction = '') then begin
       Result := Star;
       Exit;
     end;
   end;
   Result := nil;
 end;
-{ @end $7F4064 }
+{ @end $7F44BC }
 
-{ @routine $7F40D0 TStar_GetBoundaryPointTowardStar }
+{ @routine $7F4528 TStar_GetBoundaryPointTowardStar }
 function TStar.GetBoundaryPointTowardStar(Star: TStar): TPointF;
 var Angle, Radius: Double;
 begin
@@ -11089,9 +11088,9 @@ begin
   Result.X := Trunc(Sin(Angle) * Radius);
   Result.Y := Trunc(-Cos(Angle) * Radius);
 end;
-{ @end $7F40D0 }
+{ @end $7F4528 }
 
-{ @routine $7F4178 TStar_HasLiberationGroupOrder }
+{ @routine $7F45D0 TStar_HasLiberationGroupOrder }
 function TStar.HasLiberationGroupOrder: Boolean;
 var I, J: Integer; Group: TGroup; Order: TGroupRouteOrder;
 begin
@@ -11104,14 +11103,14 @@ begin
   end;
   Result := False;
 end;
-{ @end $7F4178 }
+{ @end $7F45D0 }
 
-{ @routine $7F4218 TStar_TryGenerateSystemNews }
+{ @routine $7F4670 TStar_TryGenerateSystemNews }
 procedure TStar.TryGenerateSystemNews;
 var Chance: Integer; Names: WideString;
 begin
   if IsConstellationVisible and (Galaxy.PlanetNews.Count < MaxPlanetNews) and
-    (ControlFaction <> faction_dominators) and (Battle = 0) and (Status.CustomFaction = '') and
+    (ControlFaction <> faction_dominators) and (Battle = 0) and (Status.HostileFaction = '') and
     (Galaxy.CoalitionDefeatedTurn <= 0) and (Constellation.Id <> 20) then
   begin
     Chance := Round(RemapClamped(Galaxy.PlanetNews.Count, 0, MaxPlanetNews, 95, 5));
@@ -11205,9 +11204,9 @@ begin
 
   end;
 end;
-{ @end $7F4218 }
+{ @end $7F4670 }
 
-{ @routine $7F5698 TStar_NextDay }
+{ @routine $7F5AF0 TStar_NextDay }
 procedure CreateFilmEffect(const GraphKey: WideString; ShotVisual: Integer;
   out Effect: TObjectSE; out EffectFilm: TEFilmObj); inline;
 begin
@@ -11302,8 +11301,8 @@ var
   HitFlags: TDamageFlagSet;
   Reserved357: Byte;
   Stage: Integer;
-  // @nested $7F4F5C CompleteItemPickup
-  procedure CompleteItemPickup; // @addr 0x007F4F5C @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; item -4, ship -8, star -12, film flag -13. Transfers, merges or consumes the completed pickup; may free the item."
+  // @nested $7F53B4 CompleteItemPickup
+  procedure CompleteItemPickup; // @addr 0x007F53B4 @ida "void __cdecl $name(void *ParentFrame);" @note "Caller-popped static link; item -4, ship -8, star -12, film flag -13. Transfers, merges or consumes the completed pickup; may free the item."
   var Series: TDominatorSeries; ResearchCount, Index, PickupResult: Integer;
   begin
     if Item.DestroyFlag > 0 then Exit;
@@ -13861,23 +13860,23 @@ begin
     end;
   end;
 end;
-{ @end $7F5698 }
+{ @end $7F5AF0 }
 
-{ @routine $7FE740 TGalaxy_ShowLocalizedWarning }
+{ @routine $7FEB98 TGalaxy_ShowLocalizedWarning }
 procedure TGalaxy.ShowLocalizedWarning(TextKey: WideString);
 begin
   AddOrUpdatePlayerBubble(message_quest_cancelled, 0, LocalizedColorText(TextKey), '');
 end;
-{ @end $7FE740 }
+{ @end $7FEB98 }
 
-{ @routine $7FE7A4 TInterfaceStateOverride_Create }
+{ @routine $7FEBFC TInterfaceStateOverride_Create }
 constructor TInterfaceStateOverride.Create;
 begin
   inherited Create;
 end;
-{ @end $7FE7A4 }
+{ @end $7FEBFC }
 
-{ @routine $7FE7DC TInterfaceStateOverride_Destroy }
+{ @routine $7FEC34 TInterfaceStateOverride_Destroy }
 destructor TInterfaceStateOverride.Destroy;
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -13891,9 +13890,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $7FE7DC }
+{ @end $7FEC34 }
 
-{ @routine $7FE850 TInterfaceStateOverride_Initialize }
+{ @routine $7FECA8 TInterfaceStateOverride_Initialize }
 procedure TInterfaceStateOverride.Initialize(FormName, ControlPath: WideString; State: Byte);
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -13912,9 +13911,9 @@ begin
     if (Self.State > 1) and (Control is TGraphButtonGI) then TGraphButtonGI(Control).SetDisabled(Self.State = 2);
   end;
 end;
-{ @end $7FE850 }
+{ @end $7FECA8 }
 
-{ @routine $7FEA64 TInterfaceStateOverride_SetState }
+{ @routine $7FEEBC TInterfaceStateOverride_SetState }
 procedure TInterfaceStateOverride.SetState(State: Byte);
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -13929,16 +13928,16 @@ begin
     if (Self.State > 1) and (Control is TGraphButtonGI) then TGraphButtonGI(Control).SetDisabled(Self.State = 2);
   end;
 end;
-{ @end $7FEA64 }
+{ @end $7FEEBC }
 
-{ @routine $7FEC08 TInterfaceStateOverride_GetState }
+{ @routine $7FF060 TInterfaceStateOverride_GetState }
 function TInterfaceStateOverride.GetState: Byte;
 begin
   Result := State;
 end;
-{ @end $7FEC08 }
+{ @end $7FF060 }
 
-{ @routine $7FEC10 TInterfaceStateOverride_SaveToBuffer }
+{ @routine $7FF068 TInterfaceStateOverride_SaveToBuffer }
 procedure TInterfaceStateOverride.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(FormName);
@@ -13946,9 +13945,9 @@ begin
   Buffer.AddAnsiChar(AnsiChar(State));
   Buffer.AddAnsiChar(AnsiChar(OriginalState));
 end;
-{ @end $7FEC10 }
+{ @end $7FF068 }
 
-{ @routine $7FEC44 TInterfaceStateOverride_LoadFromBuffer }
+{ @routine $7FF09C TInterfaceStateOverride_LoadFromBuffer }
 procedure TInterfaceStateOverride.LoadFromBuffer(Buffer: TBufEC);
 begin
   FormName := Buffer.ReadWideString;
@@ -13962,9 +13961,9 @@ begin
   end;
   Reapply;
 end;
-{ @end $7FEC44 }
+{ @end $7FF09C }
 
-{ @routine $7FECF0 TInterfaceStateOverride_Reapply }
+{ @routine $7FF148 TInterfaceStateOverride_Reapply }
 procedure TInterfaceStateOverride.Reapply;
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -13978,16 +13977,16 @@ begin
     if (Self.State > 1) and (Control is TGraphButtonGI) then TGraphButtonGI(Control).SetDisabled(Self.State = 2);
   end;
 end;
-{ @end $7FECF0 }
+{ @end $7FF148 }
 
-{ @routine $7FEE90 TInterfaceTextOverride_Create }
+{ @routine $7FF2E8 TInterfaceTextOverride_Create }
 constructor TInterfaceTextOverride.Create;
 begin
   inherited Create;
 end;
-{ @end $7FEE90 }
+{ @end $7FF2E8 }
 
-{ @routine $7FEEC8 TInterfaceTextOverride_Destroy }
+{ @routine $7FF320 TInterfaceTextOverride_Destroy }
 destructor TInterfaceTextOverride.Destroy;
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14001,9 +14000,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $7FEEC8 }
+{ @end $7FF320 }
 
-{ @routine $7FEFCC TInterfaceTextOverride_Initialize }
+{ @routine $7FF424 TInterfaceTextOverride_Initialize }
 procedure TInterfaceTextOverride.Initialize(FormName, ControlPath: WideString; Text: WideString);
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14021,9 +14020,9 @@ begin
     (Control as TLabelGI).SetText(Self.Text);
   end;
 end;
-{ @end $7FEFCC }
+{ @end $7FF424 }
 
-{ @routine $7FF260 TInterfaceTextOverride_SetText }
+{ @routine $7FF6B8 TInterfaceTextOverride_SetText }
 procedure TInterfaceTextOverride.SetText(Text: WideString);
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14038,16 +14037,16 @@ begin
     (Control as TLabelGI).SetText(Self.Text);
   end;
 end;
-{ @end $7FF260 }
+{ @end $7FF6B8 }
 
-{ @routine $7FF488 TInterfaceTextOverride_GetText }
+{ @routine $7FF8E0 TInterfaceTextOverride_GetText }
 function TInterfaceTextOverride.GetText: WideString;
 begin
   Result := Text;
 end;
-{ @end $7FF488 }
+{ @end $7FF8E0 }
 
-{ @routine $7FF49C TInterfaceTextOverride_SaveToBuffer }
+{ @routine $7FF8F4 TInterfaceTextOverride_SaveToBuffer }
 procedure TInterfaceTextOverride.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(FormName);
@@ -14055,9 +14054,9 @@ begin
   Buffer.AddWideStringZ(Text);
   Buffer.AddWideStringZ(OriginalText);
 end;
-{ @end $7FF49C }
+{ @end $7FF8F4 }
 
-{ @routine $7FF4D0 TInterfaceTextOverride_LoadFromBuffer }
+{ @routine $7FF928 TInterfaceTextOverride_LoadFromBuffer }
 procedure TInterfaceTextOverride.LoadFromBuffer(Buffer: TBufEC);
 begin
   FormName := Buffer.ReadWideString;
@@ -14066,9 +14065,9 @@ begin
   OriginalText := Buffer.ReadWideString;
   Reapply;
 end;
-{ @end $7FF4D0 }
+{ @end $7FF928 }
 
-{ @routine $7FF570 TInterfaceTextOverride_Reapply }
+{ @routine $7FF9C8 TInterfaceTextOverride_Reapply }
 procedure TInterfaceTextOverride.Reapply;
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14082,16 +14081,16 @@ begin
     (Control as TLabelGI).SetText(Self.Text);
   end;
 end;
-{ @end $7FF570 }
+{ @end $7FF9C8 }
 
-{ @routine $7FF778 TInterfaceImageOverride_Create }
+{ @routine $7FFBD0 TInterfaceImageOverride_Create }
 constructor TInterfaceImageOverride.Create;
 begin
   inherited Create;
 end;
-{ @end $7FF778 }
+{ @end $7FFBD0 }
 
-{ @routine $7FF7B0 TInterfaceImageOverride_Destroy }
+{ @routine $7FFC08 TInterfaceImageOverride_Destroy }
 destructor TInterfaceImageOverride.Destroy;
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14122,9 +14121,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $7FF7B0 }
+{ @end $7FFC08 }
 
-{ @routine $7FFA00 TInterfaceImageOverride_Initialize }
+{ @routine $7FFE58 TInterfaceImageOverride_Initialize }
 procedure TInterfaceImageOverride.Initialize(FormName, ControlPath: WideString; ImagePath: WideString);
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14164,9 +14163,9 @@ begin
     end else raise Exception.Create(AnsiString('Object is not an image - ' + Self.ControlPath));
   end;
 end;
-{ @end $7FFA00 }
+{ @end $7FFE58 }
 
-{ @routine $7FFE74 TInterfaceImageOverride_SetImagePath }
+{ @routine $8002CC TInterfaceImageOverride_SetImagePath }
 procedure TInterfaceImageOverride.SetImagePath(ImagePath: WideString);
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14198,16 +14197,16 @@ begin
     end else raise Exception.Create(AnsiString('Object is not an image - ' + Self.ControlPath));
   end;
 end;
-{ @end $7FFE74 }
+{ @end $8002CC }
 
-{ @routine $800208 TInterfaceImageOverride_GetImagePath }
+{ @routine $800660 TInterfaceImageOverride_GetImagePath }
 function TInterfaceImageOverride.GetImagePath: WideString;
 begin
   Result := ImagePath;
 end;
-{ @end $800208 }
+{ @end $800660 }
 
-{ @routine $80021C TInterfaceImageOverride_SaveToBuffer }
+{ @routine $800674 TInterfaceImageOverride_SaveToBuffer }
 procedure TInterfaceImageOverride.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(FormName);
@@ -14215,9 +14214,9 @@ begin
   Buffer.AddWideStringZ(ImagePath);
   Buffer.AddWideStringZ(OriginalImagePath);
 end;
-{ @end $80021C }
+{ @end $800674 }
 
-{ @routine $800250 TInterfaceImageOverride_LoadFromBuffer }
+{ @routine $8006A8 TInterfaceImageOverride_LoadFromBuffer }
 procedure TInterfaceImageOverride.LoadFromBuffer(Buffer: TBufEC);
 begin
   FormName := Buffer.ReadWideString;
@@ -14226,9 +14225,9 @@ begin
   OriginalImagePath := Buffer.ReadWideString;
   Reapply;
 end;
-{ @end $800250 }
+{ @end $8006A8 }
 
-{ @routine $8002F0 TInterfaceImageOverride_Reapply }
+{ @routine $800748 TInterfaceImageOverride_Reapply }
 procedure TInterfaceImageOverride.Reapply;
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14259,16 +14258,16 @@ begin
     end else raise Exception.Create(AnsiString('Object is not an image - ' + Self.ControlPath));
   end;
 end;
-{ @end $8002F0 }
+{ @end $800748 }
 
-{ @routine $800664 TInterfacePosOverride_Create }
+{ @routine $800ABC TInterfacePosOverride_Create }
 constructor TInterfacePosOverride.Create;
 begin
   inherited Create;
 end;
-{ @end $800664 }
+{ @end $800ABC }
 
-{ @routine $80069C TInterfacePosOverride_Destroy }
+{ @routine $800AF4 TInterfacePosOverride_Destroy }
 destructor TInterfacePosOverride.Destroy;
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14282,9 +14281,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $80069C }
+{ @end $800AF4 }
 
-{ @routine $800710 TInterfacePosOverride_Initialize }
+{ @routine $800B68 TInterfacePosOverride_Initialize }
 procedure TInterfacePosOverride.Initialize(FormName, ControlPath: WideString; DeltaX, DeltaY, DeltaDepth: Integer);
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14306,9 +14305,9 @@ begin
     Control.SetDepth(Depth);
   end;
 end;
-{ @end $800710 }
+{ @end $800B68 }
 
-{ @routine $800918 TInterfacePosOverride_SetPosition }
+{ @routine $800D70 TInterfacePosOverride_SetPosition }
 procedure TInterfacePosOverride.SetPosition(DeltaX, DeltaY, DeltaDepth: Integer);
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14325,9 +14324,9 @@ begin
     Control.SetDepth(Depth);
   end;
 end;
-{ @end $800918 }
+{ @end $800D70 }
 
-{ @routine $800AD0 TInterfacePosOverride_SaveToBuffer }
+{ @routine $800F28 TInterfacePosOverride_SaveToBuffer }
 procedure TInterfacePosOverride.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(FormName);
@@ -14339,9 +14338,9 @@ begin
   Buffer.AddIntegerValue(OriginalPosition.Y);
   Buffer.AddDouble(OriginalDepth);
 end;
-{ @end $800AD0 }
+{ @end $800F28 }
 
-{ @routine $800B30 TInterfacePosOverride_LoadFromBuffer }
+{ @routine $800F88 TInterfacePosOverride_LoadFromBuffer }
 procedure TInterfacePosOverride.LoadFromBuffer(Buffer: TBufEC);
 begin
   FormName := Buffer.ReadWideString;
@@ -14354,9 +14353,9 @@ begin
   OriginalDepth := Buffer.GetDouble;
   Reapply;
 end;
-{ @end $800B30 }
+{ @end $800F88 }
 
-{ @routine $800BE4 TInterfacePosOverride_Reapply }
+{ @routine $80103C TInterfacePosOverride_Reapply }
 procedure TInterfacePosOverride.Reapply;
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14370,16 +14369,16 @@ begin
     Control.SetDepth(Depth);
   end;
 end;
-{ @end $800BE4 }
+{ @end $80103C }
 
-{ @routine $800D74 TInterfaceSizeOverride_Create }
+{ @routine $8011CC TInterfaceSizeOverride_Create }
 constructor TInterfaceSizeOverride.Create;
 begin
   inherited Create;
 end;
-{ @end $800D74 }
+{ @end $8011CC }
 
-{ @routine $800DAC TInterfaceSizeOverride_Destroy }
+{ @routine $801204 TInterfaceSizeOverride_Destroy }
 destructor TInterfaceSizeOverride.Destroy;
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14392,9 +14391,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $800DAC }
+{ @end $801204 }
 
-{ @routine $800E10 TInterfaceSizeOverride_Initialize }
+{ @routine $801268 TInterfaceSizeOverride_Initialize }
 procedure TInterfaceSizeOverride.Initialize(FormName, ControlPath: WideString; Width, Height: Integer);
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14414,9 +14413,9 @@ begin
   if Height > 0 then Size.Y := Height else Size.Y := OriginalSize.Y;
   Control.SetSize(Classes.Point(Size.X, Size.Y));
 end;
-{ @end $800E10 }
+{ @end $801268 }
 
-{ @routine $80100C TInterfaceSizeOverride_SetSize }
+{ @routine $801464 TInterfaceSizeOverride_SetSize }
 procedure TInterfaceSizeOverride.SetSize(Width, Height: Integer);
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14431,9 +14430,9 @@ begin
     Control.SetSize(Classes.Point(Size.X, Size.Y));
   end;
 end;
-{ @end $80100C }
+{ @end $801464 }
 
-{ @routine $8011C0 TInterfaceSizeOverride_SaveToBuffer }
+{ @routine $801618 TInterfaceSizeOverride_SaveToBuffer }
 procedure TInterfaceSizeOverride.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(FormName);
@@ -14443,9 +14442,9 @@ begin
   Buffer.AddIntegerValue(OriginalSize.X);
   Buffer.AddIntegerValue(OriginalSize.Y);
 end;
-{ @end $8011C0 }
+{ @end $801618 }
 
-{ @routine $801208 TInterfaceSizeOverride_LoadFromBuffer }
+{ @routine $801660 TInterfaceSizeOverride_LoadFromBuffer }
 procedure TInterfaceSizeOverride.LoadFromBuffer(Buffer: TBufEC);
 begin
   FormName := Buffer.ReadWideString;
@@ -14456,9 +14455,9 @@ begin
   OriginalSize.Y := Buffer.GetInt32;
   Reapply;
 end;
-{ @end $801208 }
+{ @end $801660 }
 
-{ @routine $8012A4 TInterfaceSizeOverride_Reapply }
+{ @routine $8016FC TInterfaceSizeOverride_Reapply }
 procedure TInterfaceSizeOverride.Reapply;
 var Form: TMessageLoopGI; Control: TObjectGI;
 begin
@@ -14471,54 +14470,54 @@ begin
     Control.SetSize(Classes.Point(Size.X, Size.Y));
   end;
 end;
-{ @end $8012A4 }
+{ @end $8016FC }
 
-{ @routine $801428 TStoredItem_CreateEmpty }
+{ @routine $801880 TStoredItem_CreateEmpty }
 constructor TStoredItem.CreateEmpty;
 begin
   inherited Create;
   Name := '';
   Item := nil;
 end;
-{ @end $801428 }
+{ @end $801880 }
 
-{ @routine $80146C TStoredItem_Create }
+{ @routine $8018C4 TStoredItem_Create }
 constructor TStoredItem.Create(Name: WideString; Item: TObject);
 begin
   inherited Create;
   Self.Name := Name;
   Self.Item := Item;
 end;
-{ @end $80146C }
+{ @end $8018C4 }
 
-{ @routine $8014F0 TStoredItem_Destroy }
+{ @routine $801948 TStoredItem_Destroy }
 destructor TStoredItem.Destroy;
 begin
   if Item <> nil then Item.Free;
   Item := nil;
   inherited Destroy;
 end;
-{ @end $8014F0 }
+{ @end $801948 }
 
-{ @routine $801528 TStoredItem_SaveToBuffer }
+{ @routine $801980 TStoredItem_SaveToBuffer }
 procedure TStoredItem.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(Name);
   Buffer.AddAnsiChar(AnsiChar(TItem(Item).ItemType));
   TItem(Item).SaveToBuffer(Buffer);
 end;
-{ @end $801528 }
+{ @end $801980 }
 
-{ @routine $801554 TStoredItem_LoadFromBuffer }
+{ @routine $8019AC TStoredItem_LoadFromBuffer }
 procedure TStoredItem.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 begin
   Name := Buffer.ReadWideString;
   Item := CreateItemByType(MigrateSavedItemType(Buffer.GetByte));
   TItem(Item).LoadFromBuffer(Buffer, Galaxy);
 end;
-{ @end $801554 }
+{ @end $8019AC }
 
-{ @routine $8015D4 TGalaxy_StoreItem }
+{ @routine $801A2C TGalaxy_StoreItem }
 procedure TGalaxy.StoreItem(Name: WideString; Item: TObject);
 var Entry: TStoredItem; LowIndex, HighIndex, Middle, Comparison: Integer;
 begin
@@ -14584,16 +14583,16 @@ begin
   end;
 
 end;
-{ @end $8015D4 }
+{ @end $801A2C }
 
-{ @routine $801878 TGalaxy_GetStoredItem }
+{ @routine $801CD0 TGalaxy_GetStoredItem }
 function TGalaxy.GetStoredItem(Name: WideString; Remove: Boolean): TObject;
 var
   Entry: TStoredItem;
   Index, LowIndex, HighIndex, Comparison: Integer;
 
-  // @nested $801830 TakeEntry
-  function TakeEntry: TObject; // @addr 0x00801830 @ida "TObject *__cdecl $name(void *ParentFrame);" @note "Nested in GetStoredItem; caller-popped static link. Entry -4, Remove -5, Self -12, Index -16."
+  // @nested $801C88 TakeEntry
+  function TakeEntry: TObject; // @addr 0x00801C88 @ida "TObject *__cdecl $name(void *ParentFrame);" @note "Nested in GetStoredItem; caller-popped static link. Entry -4, Remove -5, Self -12, Index -16."
   begin
     Result := Entry.Item;
     if Remove then
@@ -14642,15 +14641,15 @@ begin
     else LowIndex := Index;
   end;
 end;
-{ @end $801878 }
+{ @end $801CD0 }
 
-{ @routine $801A30 TGalaxy_GetOrCreateCustomWeaponInfo }
+{ @routine $801E88 TGalaxy_GetOrCreateCustomWeaponInfo }
 function TGalaxy.GetOrCreateCustomWeaponInfo(Name: WideString): PWeaponInfo;
 var
   Info: PWeaponInfo;
   LowIndex, HighIndex, Middle, Comparison: Integer;
-  // @nested $8019C4 Allocate
-  procedure Allocate; // @addr $8019C4 @ida "void __cdecl $name(void *ParentFrame);"
+  // @nested $801E1C Allocate
+  procedure Allocate; // @addr $801E1C @ida "void __cdecl $name(void *ParentFrame);"
   var State: Cardinal;
   begin
     New(Result);
@@ -14715,9 +14714,9 @@ begin
     else LowIndex := Middle;
   end;
 end;
-{ @end $801A30 }
+{ @end $801E88 }
 
-{ @routine $801BE4 TGalaxy_RequireCustomWeaponInfo }
+{ @routine $80203C TGalaxy_RequireCustomWeaponInfo }
 function TGalaxy.RequireCustomWeaponInfo(Name: WideString): PWeaponInfo;
 var
   Info: PWeaponInfo;
@@ -14757,9 +14756,9 @@ begin
     else LowIndex := Middle;
   end;
 end;
-{ @end $801BE4 }
+{ @end $80203C }
 
-{ @routine $801E78 TGalaxy_CanRecordAchievements }
+{ @routine $8022D0 TGalaxy_CanRecordAchievements }
 function TGalaxy.CanRecordAchievements: Boolean;
 var ReservedMode, ReservedLimit: Integer;
 begin
@@ -14777,6 +14776,6 @@ begin
     not GR_Main.CCInterface.GetFlag0A and not GR_Main.CCInterface.GetTamperDetected and
     not GR_Main.CCInterface.GetEditableStateApplied and not GR_Main.CCInterface.GetResourceChecksumFailed;
 end;
-{ @end $801E78 }
+{ @end $8022D0 }
 
 end.

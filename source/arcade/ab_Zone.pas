@@ -6,8 +6,8 @@ interface
 uses Classes, EC_Buf, EC_Struct, GI_PolyLine, GI_Tail, ab_Global, ab_WorldImage, ab_WorldLine;
 
 type
-  TabZoneWorldLines = array of PabWorldLine;
   PabZone = ^TabZone;
+  PabZoneLink = ^TabZoneLink;
   TabZone = record // @size $90
     Prev: PabZone; // @offset $00
     Next: PabZone; // @offset $04
@@ -22,7 +22,7 @@ type
     WorldLines: array of PabWorldLine; // @offset $54
     WorldImage: PabWorldImage; // @offset $58
     Name: WideString; // @offset $5C
-    BarrierHealth: Integer; // @offset $60  Initial wall health for kinds 5..8; TfAB.EnterCurrentSpace ($66C5F8).
+    BarrierHealth: Integer; // @offset $60  Initial wall health for kinds 5..8; TfAB.EnterCurrentSpace ($65CDE4).
     GravityStrength: Integer; // @offset $64  Signed attraction/repulsion strength.
     DamagePerTick: Integer; // @offset $68  Negative values heal.
     BonusFlags: Cardinal; // @offset $6C Low eight bits select bonuses; bit 31 conceals the bonus icon.
@@ -31,66 +31,67 @@ type
     Kind: Integer; // @offset $78  Native numeric tags retained; <5 participates in route tables.
     Segments: array[0..3] of PPolyLineSegmentGI; // @offset $7C
   end;
-
-  PabZoneLink = ^TabZoneLink;
   TabZoneLink = record // @size $28
     Prev: PabZoneLink; // @offset $00
     Next: PabZoneLink; // @offset $04
     First: PabZone; // @offset $08
     Last: PabZone; // @offset $0C
     Distance: Double; // @offset $10
-    BarrierLinkMode: Integer; // @offset $18  Mode 1 creates collidable links between compatible barrier zones ($66C5F8).
+    BarrierLinkMode: Integer; // @offset $18  Mode 1 creates collidable links between compatible barrier zones ($65CDE4).
     WorldLine: PabWorldLine; // @offset $1C
     Segments: array[0..1] of PPolyLineSegmentGI; // @offset $20
   end;
 
-procedure ab_Zone_Clear; // @addr $6638B0
-function ab_Zone_Add: PabZone; // @addr $6638E4
-procedure ab_Zone_Delete(Zone: PabZone); // @addr $663984
-procedure ab_Zone_UpdatePosition(Zone: PabZone); // @addr $663A84
-procedure ab_Zone_UpdateImages(Zone: PabZone); // @addr $663B00
-procedure ab_Zone_ClearImages; // @addr $663E64
-procedure ab_Zone_ClearSegments(Zone: PabZone); // @addr $663ED4
-function ab_Zone_CountKind(Kind: Integer): Integer; // @addr $663F08
-function ab_Zone_Get(Index: Integer): PabZone; // @addr $663F24
-function ab_Zone_GetKind(Kind, Index: Integer): PabZone; // @addr $663F44
-procedure ab_ZoneLink_Clear; // @addr $663F6C
-function ab_ZoneLink_Add: PabZoneLink; // @addr $663FA0
-procedure ab_ZoneLink_Delete(Link: PabZoneLink); // @addr $664044
-procedure ab_ZoneLink_UpdateDistance(Link: PabZoneLink); // @addr $6640BC
-procedure ab_ZoneLink_ClearImages; // @addr $664100
-procedure ab_ZoneLink_ClearSegments(Link: PabZoneLink); // @addr $66412C
-procedure ab_Zone_Load(Buffer: TBufEC); // @addr $664160
-function ab_Zone_RandomKind(Kind: Integer): PabZone; // @addr $664288
-function ab_Zone_RandomPosition(Zone: PabZone): TSphericalBearingState; // @addr $6642A8
-function ab_Zone_FindContainingOrNearest(Longitude, PolarAngle: Double; var Nearest: PabZone): Boolean; // @addr $66431C
-function ab_Zone_FindNearestOutside(Longitude, PolarAngle: Double): PabZone; // @addr $6643C8
-function ab_Zone_FindNearestEnabled(Longitude, PolarAngle: Double): PabZone; // @addr $664458
-function ab_Zone_IsInsideKind10(Longitude, PolarAngle: Double): Boolean; // @addr $6644FC
-
-function ab_Zone_FindRoute(Source, Target: PabZone): PabZone; // @addr $6645E8
-procedure ab_Zone_BuildRoutes(Zone: PabZone); // @addr $6646BC
-procedure ab_Zone_BuildAllRoutes; // @addr $66470C
-function ab_Zone_GetRoute(Source, Target: PabZone): PabZone; // @addr $664738
-function ab_Zone_IsHeadingInside(Source: TSphericalBearingState; Zone: PabZone; var BearingDelta, AngularRadius: Double): Boolean; // @addr $664750
-function ab_Zone_FindReachableRouteZone(Source: PabZone): PabZone; // @addr $6647FC
-function ab_Zone_RandomRoute(Source: PabZone; Steps: Integer): PabZone; // @addr $6648B4
-
 var
-  ZoneHeap: Cardinal = 0; // @addr $80F7A8
-  FirstZone: PabZone = nil; // @addr $80F7AC
-  LastZone: PabZone = nil; // @addr $80F7B0
-  SelectedZone: PabZone = nil; // @addr $80F7B4
-  ZoneLinkHeap: Cardinal = 0; // @addr $80F7B8
-  FirstZoneLink: PabZoneLink = nil; // @addr $80F7BC
-  LastZoneLink: PabZoneLink = nil; // @addr $80F7C0
-  SelectedZoneLink: PabZoneLink = nil; // @addr $80F7C4
+  ZoneHeap: Cardinal = 0; // @addr $80F778
+  FirstZone: PabZone = nil; // @addr $80F77C
+  LastZone: PabZone = nil; // @addr $80F780
+  SelectedZone: PabZone = nil; // @addr $80F784
+  ZoneLinkHeap: Cardinal = 0; // @addr $80F788
+  FirstZoneLink: PabZoneLink = nil; // @addr $80F78C
+  LastZoneLink: PabZoneLink = nil; // @addr $80F790
+  SelectedZoneLink: PabZoneLink = nil; // @addr $80F794
+procedure ab_Zone_Clear; // @addr $65409C
+function ab_Zone_Add: PabZone; // @addr $6540D0
+procedure ab_Zone_Delete(Zone: PabZone); // @addr $654170
+procedure ab_Zone_UpdatePosition(Zone: PabZone); // @addr $654270
+procedure ab_Zone_UpdateImages(Zone: PabZone); // @addr $6542EC
+procedure ab_Zone_ClearImages; // @addr $654650
+procedure ab_Zone_ClearSegments(Zone: PabZone); // @addr $6546C0
+function ab_Zone_CountKind(Kind: Integer): Integer; // @addr $6546F4
+function ab_Zone_Get(Index: Integer): PabZone; // @addr $654710
+function ab_Zone_GetKind(Kind: Integer; Index: Integer): PabZone; // @addr $654730
+procedure ab_ZoneLink_Clear; // @addr $654758
+function ab_ZoneLink_Add: PabZoneLink; // @addr $65478C
+procedure ab_ZoneLink_Delete(Link: PabZoneLink); // @addr $654830
+procedure ab_ZoneLink_UpdateDistance(Link: PabZoneLink); // @addr $6548A8
+procedure ab_ZoneLink_ClearImages; // @addr $6548EC
+procedure ab_ZoneLink_ClearSegments(Link: PabZoneLink); // @addr $654918
+procedure ab_Zone_Load(Buffer: TBufEC); // @addr $65494C
+function ab_Zone_RandomKind(Kind: Integer): PabZone; // @addr $654A74
+function ab_Zone_RandomPosition(Zone: PabZone): TSphericalBearingState; // @addr $654A94
+function ab_Zone_FindContainingOrNearest(Longitude: Double; PolarAngle: Double; var Nearest: PabZone): Boolean; // @addr $654B08
+function ab_Zone_FindNearestOutside(Longitude: Double; PolarAngle: Double): PabZone; // @addr $654BB4
+function ab_Zone_FindNearestEnabled(Longitude: Double; PolarAngle: Double): PabZone; // @addr $654C44
+function ab_Zone_IsInsideKind10(Longitude: Double; PolarAngle: Double): Boolean; // @addr $654CE8
+function ab_Zone_FindRoute(Source: PabZone; Target: PabZone): PabZone; // @addr $654DD4
+procedure ab_Zone_BuildRoutes(Zone: PabZone); // @addr $654EA8
+procedure ab_Zone_BuildAllRoutes; // @addr $654EF8
+function ab_Zone_GetRoute(Source: PabZone; Target: PabZone): PabZone; // @addr $654F24
+function ab_Zone_IsHeadingInside(Source: TSphericalBearingState; Zone: PabZone; var BearingDelta: Double; var AngularRadius: Double): Boolean; // @addr $654F3C
+function ab_Zone_FindReachableRouteZone(Source: PabZone): PabZone; // @addr $654FE8
+function ab_Zone_RandomRoute(Source: PabZone; Steps: Integer): PabZone; // @addr $6550A0
+
+{$IFDEF DECOMP_METADATA}
+type
+  TabZoneWorldLines = array of PabWorldLine;
+{$ENDIF}
 
 implementation
 
 uses Windows, SysUtils, Math, EC_Mem, GR_Main, Globals, aMyFunction, ab_StopLine;
 
-{ @routine $6638B0 ab_Zone_Clear }
+{ @routine $65409C ab_Zone_Clear }
 procedure ab_Zone_Clear;
 begin
   while FirstZone <> nil do ab_Zone_Delete(LastZone);
@@ -100,9 +101,9 @@ begin
     ZoneHeap := 0;
   end;
 end;
-{ @end $6638B0 }
+{ @end $65409C }
 
-{ @routine $6638E4 ab_Zone_Add }
+{ @routine $6540D0 ab_Zone_Add }
 function ab_Zone_Add: PabZone;
 var
   Entry: PabZone;
@@ -120,9 +121,9 @@ begin
   if FirstZone = nil then FirstZone := Entry;
   Result := Entry;
 end;
-{ @end $6638E4 }
+{ @end $6540D0 }
 
-{ @routine $663984 ab_Zone_Delete }
+{ @routine $654170 ab_Zone_Delete }
 procedure ab_Zone_Delete(Zone: PabZone);
 var
   Index: Integer;
@@ -165,17 +166,17 @@ begin
   Zone.Name := '';
   if ZoneHeap <> 0 then FreeFromHeapEC(ZoneHeap, Zone);
 end;
-{ @end $663984 }
+{ @end $654170 }
 
-{ @routine $663A84 ab_Zone_UpdatePosition }
+{ @routine $654270 ab_Zone_UpdatePosition }
 procedure ab_Zone_UpdatePosition(Zone: PabZone);
 begin
   Zone.Radius := Pi * SphereRadius * Zone.RadiusDegrees / 180;
   Zone.Position := SphericalToVector3D(HeadingDegreesToRadians(Zone.Longitude), HeadingDegreesToRadians(Zone.PolarAngle), SphereRadius);
 end;
-{ @end $663A84 }
+{ @end $654270 }
 
-{ @routine $663B00 ab_Zone_UpdateImages }
+{ @routine $6542EC ab_Zone_UpdateImages }
 procedure ab_Zone_UpdateImages(Zone: PabZone);
 var
   Index: Integer;
@@ -220,9 +221,9 @@ begin
       ab_WorldImage_Set(Zone.WorldImage, Zone.Position, 'GI,Bm.PI.Path4', '');
   end;
 end;
-{ @end $663B00 }
+{ @end $6542EC }
 
-{ @routine $663E64 ab_Zone_ClearImages }
+{ @routine $654650 ab_Zone_ClearImages }
 procedure ab_Zone_ClearImages;
 var
   Zone: PabZone;
@@ -249,9 +250,9 @@ begin
     Zone := Zone.Next;
   end;
 end;
-{ @end $663E64 }
+{ @end $654650 }
 
-{ @routine $663ED4 ab_Zone_ClearSegments }
+{ @routine $6546C0 ab_Zone_ClearSegments }
 procedure ab_Zone_ClearSegments(Zone: PabZone);
 var
   Index: Integer;
@@ -263,9 +264,9 @@ begin
       Zone.Segments[Index] := nil;
     end;
 end;
-{ @end $663ED4 }
+{ @end $6546C0 }
 
-{ @routine $663F08 ab_Zone_CountKind }
+{ @routine $6546F4 ab_Zone_CountKind }
 function ab_Zone_CountKind(Kind: Integer): Integer;
 var
   Zone: PabZone;
@@ -278,9 +279,9 @@ begin
     Zone := Zone.Next;
   end;
 end;
-{ @end $663F08 }
+{ @end $6546F4 }
 
-{ @routine $663F24 ab_Zone_Get }
+{ @routine $654710 ab_Zone_Get }
 function ab_Zone_Get(Index: Integer): PabZone;
 var
   Zone: PabZone;
@@ -298,9 +299,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $663F24 }
+{ @end $654710 }
 
-{ @routine $663F44 ab_Zone_GetKind }
+{ @routine $654730 ab_Zone_GetKind }
 function ab_Zone_GetKind(Kind, Index: Integer): PabZone;
 var
   Zone: PabZone;
@@ -321,9 +322,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $663F44 }
+{ @end $654730 }
 
-{ @routine $663F6C ab_ZoneLink_Clear }
+{ @routine $654758 ab_ZoneLink_Clear }
 procedure ab_ZoneLink_Clear;
 begin
   while FirstZoneLink <> nil do ab_ZoneLink_Delete(LastZoneLink);
@@ -333,9 +334,9 @@ begin
     ZoneLinkHeap := 0;
   end;
 end;
-{ @end $663F6C }
+{ @end $654758 }
 
-{ @routine $663FA0 ab_ZoneLink_Add }
+{ @routine $65478C ab_ZoneLink_Add }
 function ab_ZoneLink_Add: PabZoneLink;
 var
   Entry: PabZoneLink;
@@ -353,9 +354,9 @@ begin
   if FirstZoneLink = nil then FirstZoneLink := Entry;
   Result := Entry;
 end;
-{ @end $663FA0 }
+{ @end $65478C }
 
-{ @routine $664044 ab_ZoneLink_Delete }
+{ @routine $654830 ab_ZoneLink_Delete }
 procedure ab_ZoneLink_Delete(Link: PabZoneLink);
 begin
   if Link.Prev <> nil then Link.Prev.Next := Link.Next;
@@ -371,18 +372,18 @@ begin
   if SelectedZoneLink = Link then SelectedZoneLink := nil;
   if ZoneLinkHeap <> 0 then FreeFromHeapEC(ZoneLinkHeap, Link);
 end;
-{ @end $664044 }
+{ @end $654830 }
 
-{ @routine $6640BC ab_ZoneLink_UpdateDistance }
+{ @routine $6548A8 ab_ZoneLink_UpdateDistance }
 procedure ab_ZoneLink_UpdateDistance(Link: PabZoneLink);
 var
   Bearing: Double;
 begin
   ComputeSphericalBearingAndDistance(Link.First.Longitude, Link.First.PolarAngle, 0, Link.Last.Longitude, Link.Last.PolarAngle, SphereRadius, Bearing, Link.Distance);
 end;
-{ @end $6640BC }
+{ @end $6548A8 }
 
-{ @routine $664100 ab_ZoneLink_ClearImages }
+{ @routine $6548EC ab_ZoneLink_ClearImages }
 procedure ab_ZoneLink_ClearImages;
 var
   Link: PabZoneLink;
@@ -398,9 +399,9 @@ begin
     Link := Link.Next;
   end;
 end;
-{ @end $664100 }
+{ @end $6548EC }
 
-{ @routine $66412C ab_ZoneLink_ClearSegments }
+{ @routine $654918 ab_ZoneLink_ClearSegments }
 procedure ab_ZoneLink_ClearSegments(Link: PabZoneLink);
 var
   Index: Integer;
@@ -412,9 +413,9 @@ begin
       Link.Segments[Index] := nil;
     end;
 end;
-{ @end $66412C }
+{ @end $654918 }
 
-{ @routine $664160 ab_Zone_Load }
+{ @routine $65494C ab_Zone_Load }
 procedure ab_Zone_Load(Buffer: TBufEC);
 var
   Index, Count: Integer;
@@ -449,23 +450,23 @@ begin
     ab_ZoneLink_UpdateDistance(Link);
   end;
 end;
-{ @end $664160 }
+{ @end $65494C }
 
-{ @routine $664288 ab_Zone_RandomKind }
+{ @routine $654A74 ab_Zone_RandomKind }
 function ab_Zone_RandomKind(Kind: Integer): PabZone;
 begin
   Result := ab_Zone_GetKind(Kind, RandomIntRange(0, ab_Zone_CountKind(Kind) - 1));
 end;
-{ @end $664288 }
+{ @end $654A74 }
 
-{ @routine $6642A8 ab_Zone_RandomPosition }
+{ @routine $654A94 ab_Zone_RandomPosition }
 function ab_Zone_RandomPosition(Zone: PabZone): TSphericalBearingState;
 begin
   Result := AdvanceSphericalStateOnCurrentSphere(MakeSphericalBearingState(Zone.Longitude, Zone.PolarAngle, RandomIntRange(0, 360)), Random * Zone.Radius / 2 + Zone.Radius / 4);
 end;
-{ @end $6642A8 }
+{ @end $654A94 }
 
-{ @routine $66431C ab_Zone_FindContainingOrNearest }
+{ @routine $654B08 ab_Zone_FindContainingOrNearest }
 function ab_Zone_FindContainingOrNearest(Longitude, PolarAngle: Double; var Nearest: PabZone): Boolean;
 var
   Zone: PabZone;
@@ -498,9 +499,9 @@ begin
     end;
   end;
 end;
-{ @end $66431C }
+{ @end $654B08 }
 
-{ @routine $6643C8 ab_Zone_FindNearestOutside }
+{ @routine $654BB4 ab_Zone_FindNearestOutside }
 function ab_Zone_FindNearestOutside(Longitude, PolarAngle: Double): PabZone;
 var
   Zone: PabZone;
@@ -523,9 +524,9 @@ begin
     Zone := Zone.Next;
   end;
 end;
-{ @end $6643C8 }
+{ @end $654BB4 }
 
-{ @routine $664458 ab_Zone_FindNearestEnabled }
+{ @routine $654C44 ab_Zone_FindNearestEnabled }
 function ab_Zone_FindNearestEnabled(Longitude, PolarAngle: Double): PabZone;
 var
   Zone: PabZone;
@@ -556,9 +557,9 @@ begin
     end;
   end;
 end;
-{ @end $664458 }
+{ @end $654C44 }
 
-{ @routine $6644FC ab_Zone_IsInsideKind10 }
+{ @routine $654CE8 ab_Zone_IsInsideKind10 }
 function ab_Zone_IsInsideKind10(Longitude, PolarAngle: Double): Boolean;
 var
   Zone: PabZone;
@@ -580,17 +581,17 @@ begin
   end;
   Result := False;
 end;
-{ @end $6644FC }
+{ @end $654CE8 }
 
-{ @routine $6645E8 ab_Zone_FindRoute }
+{ @routine $654DD4 ab_Zone_FindRoute }
 function ab_Zone_FindRoute(Source, Target: PabZone): PabZone;
 var
   Zone: PabZone;
   Link: PabZoneLink;
   BestDistance: Double;
 
-  // @nested $664568 PropagateZoneDistances
-  procedure PropagateZoneDistances(Zone: PabZone); // @addr $664568 @calls "0x006645A7,0x006645D3,0x0066463D"
+  // @nested $654D54 PropagateZoneDistances
+  procedure PropagateZoneDistances(Zone: PabZone); // @addr $654D54 @calls "0x00654D93,0x00654DBF,0x00654E29"
   var
     Link: PabZoneLink;
   begin
@@ -651,9 +652,9 @@ begin
     Link := Link.Next;
   end;
 end;
-{ @end $6645E8 }
+{ @end $654DD4 }
 
-{ @routine $6646BC ab_Zone_BuildRoutes }
+{ @routine $654EA8 ab_Zone_BuildRoutes }
 procedure ab_Zone_BuildRoutes(Zone: PabZone);
 var
   Target: PabZone;
@@ -667,9 +668,9 @@ begin
     Target := Target.Next;
   end;
 end;
-{ @end $6646BC }
+{ @end $654EA8 }
 
-{ @routine $66470C ab_Zone_BuildAllRoutes }
+{ @routine $654EF8 ab_Zone_BuildAllRoutes }
 procedure ab_Zone_BuildAllRoutes;
 var
   Zone: PabZone;
@@ -688,17 +689,17 @@ begin
     Zone := Zone.Next;
   end;
 end;
-{ @end $66470C }
+{ @end $654EF8 }
 
-{ @routine $664738 ab_Zone_GetRoute }
+{ @routine $654F24 ab_Zone_GetRoute }
 function ab_Zone_GetRoute(Source, Target: PabZone): PabZone;
 begin
   if Target.Kind >= 5 then Result := nil
   else Result := Source.Routes[Target.RouteIndex];
 end;
-{ @end $664738 }
+{ @end $654F24 }
 
-{ @routine $664750 ab_Zone_IsHeadingInside }
+{ @routine $654F3C ab_Zone_IsHeadingInside }
 function ab_Zone_IsHeadingInside(Source: TSphericalBearingState; Zone: PabZone; var BearingDelta, AngularRadius: Double): Boolean;
 var
   Bearing, Distance: Double;
@@ -714,9 +715,9 @@ begin
   Result := Abs(Bearing) < AngularRadius;
   BearingDelta := Bearing;
 end;
-{ @end $664750 }
+{ @end $654F3C }
 
-{ @routine $6647FC ab_Zone_FindReachableRouteZone }
+{ @routine $654FE8 ab_Zone_FindReachableRouteZone }
 function ab_Zone_FindReachableRouteZone(Source: PabZone): PabZone;
 var
   Zone: PabZone;
@@ -744,9 +745,9 @@ begin
     Zone := Zone.Next;
   end;
 end;
-{ @end $6647FC }
+{ @end $654FE8 }
 
-{ @routine $6648B4 ab_Zone_RandomRoute }
+{ @routine $6550A0 ab_Zone_RandomRoute }
 function ab_Zone_RandomRoute(Source: PabZone; Steps: Integer): PabZone;
 var
   Current, Candidate: PabZone;
@@ -773,6 +774,6 @@ begin
   end;
   Result := Current;
 end;
-{ @end $6648B4 }
+{ @end $6550A0 }
 
 end.

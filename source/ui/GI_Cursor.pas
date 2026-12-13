@@ -14,33 +14,32 @@ type
     FrameDelays: array of Integer; // @offset $130
     FrameIndex: Integer; // @offset $134
     AnimationTimer: TCallbackTimerIdGI; // @offset $138
-
-    constructor Create(Owner: TObjectGI); // @addr $4BFB6C
-    destructor Destroy; override; // @addr $4BFBBC
-    procedure Clear; override; // @addr $4BFC78 @note "Clears cursor resources and the image child, retaining the child object."
-    procedure SetImagePath(const Path: WideString); // @addr $4BFD1C
-    procedure SetActive(Enabled: Boolean); override; // @addr $4BFDA4
-    procedure SetOrigin(Origin: TPoint); override; // @addr $4BFEA8
-    procedure Draw(ClipRect: TRect); override; // @addr $4BFEFC
-    procedure RebuildSystemCursor; // @addr $4BFF18 @note "Builds Windows cursor handles from GI/GAI resources and schedules animation when active."
-    function CreateCursorBitmap(Buffer: TGraphBufGR): Cardinal; // @addr $4C054C @note "Copies a 32-bit image to a top-down Windows DIB; caller owns the bitmap."
-    procedure AdvanceAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $4C0664 @note "Timer and UserData are unused; replaces AnimationTimer after advancing the sequence."
+    procedure Clear; override; // @addr $4B0308 @note "Clears cursor resources and the image child, retaining the child object."
+    procedure SetOrigin(Origin: TPoint); override; // @addr $4B0538
+    procedure SetActive(Enabled: Boolean); override; // @addr $4B0434
+    procedure Draw(ClipRect: TRect); override; // @addr $4B058C
+    constructor Create(Owner: TObjectGI); // @addr $4B01FC
+    destructor Destroy; override; // @addr $4B024C
+    procedure SetImagePath(const Path: WideString); // @addr $4B03AC
+    procedure RebuildSystemCursor; // @addr $4B05A8 @note "Builds Windows cursor handles from GI/GAI resources and schedules animation when active."
+    function CreateCursorBitmap(Buffer: TGraphBufGR): Cardinal; // @addr $4B0BDC @note "Copies a 32-bit image to a top-down Windows DIB; caller owns the bitmap."
+    procedure AdvanceAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $4B0CF4 @note "Timer and UserData are unused; replaces AnimationTimer after advancing the sequence."
   end;
 
 implementation
 
 uses Classes, EC_Cache, EC_CacheGAI, EC_CacheGI, EC_Str, GR_Main, SysUtils, Windows;
 
-{ @routine $4BFB6C TCursorGI_Create }
+{ @routine $4B01FC TCursorGI_Create }
 constructor TCursorGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
   ImageControl := TImageGI.Create(Self);
   Active := False;
 end;
-{ @end $4BFB6C }
+{ @end $4B01FC }
 
-{ @routine $4BFBBC TCursorGI_Destroy }
+{ @routine $4B024C TCursorGI_Destroy }
 destructor TCursorGI.Destroy;
 var Index: Integer;
 begin
@@ -61,9 +60,9 @@ begin
   FrameDelays := nil;
   inherited Destroy;
 end;
-{ @end $4BFBBC }
+{ @end $4B024C }
 
-{ @routine $4BFC78 TCursorGI_Clear }
+{ @routine $4B0308 TCursorGI_Clear }
 procedure TCursorGI.Clear;
 var Index: Integer;
 begin
@@ -84,9 +83,9 @@ begin
   FrameDelays := nil;
   ImageControl.Clear;
 end;
-{ @end $4BFC78 }
+{ @end $4B0308 }
 
-{ @routine $4BFD1C TCursorGI_SetImagePath }
+{ @routine $4B03AC TCursorGI_SetImagePath }
 procedure TCursorGI.SetImagePath(const Path: WideString);
 begin
   Clear;
@@ -104,9 +103,9 @@ begin
     ImageControl.RestartPlayback;
   end;
 end;
-{ @end $4BFD1C }
+{ @end $4B03AC }
 
-{ @routine $4BFDA4 TCursorGI_SetActive }
+{ @routine $4B0434 TCursorGI_SetActive }
 procedure TCursorGI.SetActive(Enabled: Boolean);
 begin
   Invalidate;
@@ -148,25 +147,25 @@ begin
     ImageControl.RestartPlayback;
   end;
 end;
-{ @end $4BFDA4 }
+{ @end $4B0434 }
 
-{ @routine $4BFEA8 TCursorGI_SetOrigin }
+{ @routine $4B0538 TCursorGI_SetOrigin }
 procedure TCursorGI.SetOrigin(Origin: TPoint);
 begin
   inherited SetOrigin(Origin);
   ImageControl.Pos := Classes.Point(-Origin.X, -Origin.Y);
   if ShowSystemMouse then RebuildSystemCursor;
 end;
-{ @end $4BFEA8 }
+{ @end $4B0538 }
 
-{ @routine $4BFEFC TCursorGI_Draw }
+{ @routine $4B058C TCursorGI_Draw }
 procedure TCursorGI.Draw(ClipRect: TRect);
 begin
   inherited Draw(ClipRect);
 end;
-{ @end $4BFEFC }
+{ @end $4B058C }
 
-{ @routine $4BFF18 TCursorGI_RebuildSystemCursor }
+{ @routine $4B05A8 TCursorGI_RebuildSystemCursor }
 procedure TCursorGI.RebuildSystemCursor;
 var
   GaiControl: TCGaiControlEC;
@@ -272,14 +271,14 @@ begin
     end;
   end;
 end;
-{ @end $4BFF18 }
+{ @end $4B05A8 }
 
 // This local import has its own native thunk and IAT entry, separate from Windows.
-function CreateDIBSection(DC: HDC; const BitmapInfo: TBitmapInfo; Usage: Cardinal;
-  var Bits: Pointer; Section: THandle; Offset: Cardinal): HBITMAP; stdcall;
-  external 'gdi32.dll' name 'CreateDIBSection'; // @addr $4C0544
+function CreateDIBSection(DC: Cardinal; const BitmapInfo; Usage: Cardinal;
+  var Bits: Pointer; Section: Cardinal; Offset: Cardinal): Cardinal; stdcall;
+  external 'gdi32.dll' name 'CreateDIBSection'; // @addr $4B0BD4
 
-{ @routine $4C054C TCursorGI_CreateCursorBitmap }
+{ @routine $4B0BDC TCursorGI_CreateCursorBitmap }
 function TCursorGI.CreateCursorBitmap(Buffer: TGraphBufGR): Cardinal;
 var
   DC: HDC;
@@ -321,9 +320,9 @@ begin
   ReleaseDC(0, DC);
   Result := Bitmap;
 end;
-{ @end $4C054C }
+{ @end $4B0BDC }
 
-{ @routine $4C0664 TCursorGI_AdvanceAnimation }
+{ @routine $4B0CF4 TCursorGI_AdvanceAnimation }
 procedure TCursorGI.AdvanceAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   Inc(FrameIndex);
@@ -337,6 +336,6 @@ begin
   AnimationTimer := MessageLoop.ScheduleCallbackTimer(
     FrameDelays[FrameIndex], FrameDelays[FrameIndex], AdvanceAnimation);
 end;
-{ @end $4C0664 }
+{ @end $4B0CF4 }
 
 end.

@@ -5,6 +5,7 @@ interface
 uses EC_Thread;
 
 type
+  {$Z4}
   TTurnCalculationJob = (
     turn_job_galaxy = 1, turn_job_player_star = 2, turn_job_prepare_player_star = 3,
     // Hover guards exclude 5; Execute falls back to player-star preparation.
@@ -22,65 +23,63 @@ type
   TThreadCalc = class(TThreadEC) // @size 0x30
   public
     Job: TTurnCalculationJob; // @offset 0x2C
-    procedure Execute; override; // @addr 0x006F3B88
+    procedure Execute; override; // @addr 0x006E4388
   end;
 
-procedure StartGalaxyTurnCalculation; // @addr 0x006F38B0
-procedure StartPlayerStarTurnCalculation; // @addr 0x006F38CC
-procedure StartPlayerStarPreparation; // @addr 0x006F38E8
-function IsTurnCalculationRunning: Boolean; // @addr 0x006F3904
-procedure WaitForTurnCalculation; // @addr 0x006F3920 @note "Requires an initialized calculation thread."
-procedure ProcessPlayerStarTurn; // @addr 0x006F3940
-
-
 var
-  AdaptiveBeginCalcNextTurn: Single = 0.5; // @addr $80FF54 Smoothed film-progress threshold derived from measured galaxy-turn duration.
-  LastGalaxyTurnDuration: Integer; // @addr $81B8F8 Measured milliseconds; native smoothing uses signed arithmetic.
+  AdaptiveBeginCalcNextTurn: Single = 0.5; // @addr $80FF24 Smoothed film-progress threshold derived from measured galaxy-turn duration.
+  LastGalaxyTurnDuration: Integer; // @addr $81B8A8 Measured milliseconds; native smoothing uses signed arithmetic.
+procedure StartGalaxyTurnCalculation; // @addr 0x006E40B0
+procedure StartPlayerStarTurnCalculation; // @addr 0x006E40CC
+procedure StartPlayerStarPreparation; // @addr 0x006E40E8
+function IsTurnCalculationRunning: Boolean; // @addr 0x006E4104
+procedure WaitForTurnCalculation; // @addr 0x006E4120 @note "Requires an initialized calculation thread."
+procedure ProcessPlayerStarTurn; // @addr 0x006E4140
 
 implementation
 
-uses Windows, MMSystem, SysUtils, Math, Globals, GlobalsV, GR_Main, aGalaxy, aPlayer, aShip, aGalaxyStruct;
+uses GI_MessageLoop, aCalc, Windows, MMSystem, SysUtils, Math, Globals, GlobalsV, GR_Main, aGalaxy, aPlayer, aShip, aGalaxyStruct;
 
-{ @routine $6F38B0 StartGalaxyTurnCalculation }
+{ @routine $6E40B0 StartGalaxyTurnCalculation }
 procedure StartGalaxyTurnCalculation;
 begin
   TurnCalculationThread.Job := turn_job_galaxy;
   TurnCalculationThread.Start;
 end;
-{ @end $6F38B0 }
+{ @end $6E40B0 }
 
-{ @routine $6F38CC StartPlayerStarTurnCalculation }
+{ @routine $6E40CC StartPlayerStarTurnCalculation }
 procedure StartPlayerStarTurnCalculation;
 begin
   TurnCalculationThread.Job := turn_job_player_star;
   TurnCalculationThread.Start;
 end;
-{ @end $6F38CC }
+{ @end $6E40CC }
 
-{ @routine $6F38E8 StartPlayerStarPreparation }
+{ @routine $6E40E8 StartPlayerStarPreparation }
 procedure StartPlayerStarPreparation;
 begin
   TurnCalculationThread.Job := turn_job_prepare_player_star;
   TurnCalculationThread.Start;
 end;
-{ @end $6F38E8 }
+{ @end $6E40E8 }
 
-{ @routine $6F3904 IsTurnCalculationRunning }
+{ @routine $6E4104 IsTurnCalculationRunning }
 function IsTurnCalculationRunning: Boolean;
 begin
   if TurnCalculationThread = nil then Result := False
   else Result := TurnCalculationThread.IsRunning;
 end;
-{ @end $6F3904 }
+{ @end $6E4104 }
 
-{ @routine $6F3920 WaitForTurnCalculation }
+{ @routine $6E4120 WaitForTurnCalculation }
 procedure WaitForTurnCalculation;
 begin
   if TurnCalculationThread.IsRunning then TurnCalculationThread.WaitForIdle(INFINITE);
 end;
-{ @end $6F3920 }
+{ @end $6E4120 }
 
-{ @routine $6F3940 ProcessPlayerStarTurn }
+{ @routine $6E4140 ProcessPlayerStarTurn }
 procedure ProcessPlayerStarTurn;
 var RecordFilm: Boolean;
     Stage: Integer;
@@ -110,9 +109,9 @@ begin
     end;
   end;
 end;
-{ @end $6F3940 }
+{ @end $6E4140 }
 
-{ @routine $6F3B88 TThreadCalc_Execute }
+{ @routine $6E4388 TThreadCalc_Execute }
 procedure TThreadCalc.Execute;
 var ControlWord: Word;
     StartTick, EndTick: Cardinal;
@@ -196,6 +195,6 @@ begin
     TurnCalculationPhase := turn_player_star_prepared;
   end;
 end;
-{ @end $6F3B88 }
+{ @end $6E4388 }
 
 end.

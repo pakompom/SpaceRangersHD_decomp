@@ -12,7 +12,7 @@ const
   ruins_disappearing_animation = 4;
 
 type
-  TRuinsSE = class(TObjectSE) // @size $D8 @methodorder source
+  TRuinsSE = class(TObjectSE) // @size $D8
   public
     ImagePath: WideString; // @offset $4C
     StaticImagePath: WideString; // @offset $50
@@ -29,24 +29,25 @@ type
     State: Integer; // @offset $C4
     FadeTimer: TCallbackTimerIdGI; // @offset $C8
 
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $699408
-    procedure DetachFromSpace; override; // @addr $69987C
-    procedure SetPosition(APosition: TPointF); override; // @addr $699B44
-    procedure SetDepth(Value: Single); override; // @addr $699BEC
-    function GetDepth: Single; override; // @addr $699C24
-    function GetAlpha: Byte; override; // @addr $699C4C
-    procedure SetAlpha(Value: Byte); override; // @addr $699C54
-    function HitTestCursor: Boolean; override; // @addr $699D64
-    procedure DrawMap; override; // @addr $699CB0
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $699FF4
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $69A2B0
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $69A2B8
-    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $69928C
-    procedure SetState(Value: Integer); // @addr $6998FC
-    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $699998
-    procedure AdvanceFade(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $699AA4
-    function GetWeaponPortPoint(Seed: Cardinal): TPointF; // @addr $699D04
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $689C00
+    procedure DetachFromSpace; override; // @addr $68A074
+    procedure SetPosition(APosition: TPointF); override; // @addr $68A33C
+    procedure SetDepth(Value: Single); override; // @addr $68A3E4
+    function GetDepth: Single; override; // @addr $68A41C
+    function GetAlpha: Byte; override; // @addr $68A444
+    procedure SetAlpha(Value: Byte); override; // @addr $68A44C
+    function HitTestCursor: Boolean; override; // @addr $68A55C
+    procedure DrawMap; override; // @addr $68A4A8
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $68A7EC
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $68AAA8
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $68AAB0
+    constructor Create(GraphKey: WideString; UnusedPosition: TPoint); // @addr $689A84
+    procedure SetState(Value: Integer); // @addr $68A0F4
+    procedure AnimationCycleComplete(Sender: TObjectGI); // @addr $68A190
+    procedure AdvanceFade(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $68A29C
+    function GetWeaponPortPoint(Seed: Cardinal): TPointF; // @addr $68A4FC
 
+  public
     KeepSize: Boolean; // @offset $CC
     PanelPartnerImage: WideString; // @offset $D0
     HideOnStarInfo: Boolean; // @offset $D4
@@ -56,7 +57,7 @@ implementation
 
 uses Math, SysUtils, EC_Str, Globals, GlobalsV, GR_Main, SE_Process;
 
-{ @routine $69928C TRuinsSE_Create }
+{ @routine $689A84 TRuinsSE_Create }
 constructor TRuinsSE.Create(GraphKey: WideString; UnusedPosition: TPoint);
 begin
   if CountDelimitedPartsW(GraphKey, ',') > 1 then
@@ -73,9 +74,9 @@ begin
   State := ruins_initial;
   Alpha := 255;
 end;
-{ @end $69928C }
+{ @end $689A84 }
 
-{ @routine $699408 TRuinsSE_AttachToSpace }
+{ @routine $689C00 TRuinsSE_AttachToSpace }
 procedure TRuinsSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if IsAttachedToSpace then Exit;
@@ -142,9 +143,9 @@ begin
   MinimapImage.ObjectSize := MinimapImage.GetContentSize;
   MinimapImage.Sme := HalfPoint(MinimapImage.ClientSize);
 end;
-{ @end $699408 }
+{ @end $689C00 }
 
-{ @routine $69987C TRuinsSE_DetachFromSpace }
+{ @routine $68A074 TRuinsSE_DetachFromSpace }
 procedure TRuinsSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -172,9 +173,9 @@ begin
   end;
   inherited DetachFromSpace;
 end;
-{ @end $69987C }
+{ @end $68A074 }
 
-{ @routine $6998FC TRuinsSE_SetState }
+{ @routine $68A0F4 TRuinsSE_SetState }
 procedure TRuinsSE.SetState(Value: Integer);
 begin
   if not IsAttachedToSpace then
@@ -200,9 +201,9 @@ begin
     end;
   end;
 end;
-{ @end $6998FC }
+{ @end $68A0F4 }
 
-{ @routine $699998 TRuinsSE_AnimationCycleComplete }
+{ @routine $68A190 TRuinsSE_AnimationCycleComplete }
 procedure TRuinsSE.AnimationCycleComplete(Sender: TObjectGI);
 begin
   if State = ruins_disappearing then
@@ -230,9 +231,9 @@ begin
     DetachFromSpace;
   end;
 end;
-{ @end $699998 }
+{ @end $68A190 }
 
-{ @routine $699AA4 TRuinsSE_AdvanceFade }
+{ @routine $68A29C TRuinsSE_AdvanceFade }
 procedure TRuinsSE.AdvanceFade(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if State = ruins_disappearing then
@@ -258,9 +259,9 @@ begin
     end;
   end;
 end;
-{ @end $699AA4 }
+{ @end $68A29C }
 
-{ @routine $699B44 TRuinsSE_SetPosition }
+{ @routine $68A33C TRuinsSE_SetPosition }
 procedure TRuinsSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
@@ -269,33 +270,33 @@ begin
   if Animation <> nil then Animation.Pos := TruncatePointF(APosition);
   MinimapImage.Pos := TruncatePointF(MakePointF(APosition.X * Space.MinimapScale, APosition.Y * Space.MinimapScale));
 end;
-{ @end $699B44 }
+{ @end $68A33C }
 
-{ @routine $699BEC TRuinsSE_SetDepth }
+{ @routine $68A3E4 TRuinsSE_SetDepth }
 procedure TRuinsSE.SetDepth(Value: Single);
 begin
   if Animation <> nil then Animation.SetDepth(Value);
   if StaticImage <> nil then StaticImage.SetDepth(Value);
 end;
-{ @end $699BEC }
+{ @end $68A3E4 }
 
-{ @routine $699C24 TRuinsSE_GetDepth }
+{ @routine $68A41C TRuinsSE_GetDepth }
 function TRuinsSE.GetDepth: Single;
 begin
   Result := 0;
   if Animation <> nil then Result := Animation.Depth;
   if StaticImage <> nil then Result := StaticImage.Depth;
 end;
-{ @end $699C24 }
+{ @end $68A41C }
 
-{ @routine $699C4C TRuinsSE_GetAlpha }
+{ @routine $68A444 TRuinsSE_GetAlpha }
 function TRuinsSE.GetAlpha: Byte;
 begin
   Result := Alpha;
 end;
-{ @end $699C4C }
+{ @end $68A444 }
 
-{ @routine $699C54 TRuinsSE_SetAlpha }
+{ @routine $68A44C TRuinsSE_SetAlpha }
 procedure TRuinsSE.SetAlpha(Value: Byte);
 begin
   Alpha := Value;
@@ -303,9 +304,9 @@ begin
   if Animation <> nil then Animation.SetAlpha(Math.Min(Alpha, AlphaLimit) shr Space.AlphaShift);
   if StaticImage <> nil then StaticImage.SetAlpha(Math.Min(Alpha, AlphaLimit) shr Space.AlphaShift);
 end;
-{ @end $699C54 }
+{ @end $68A44C }
 
-{ @routine $699CB0 TRuinsSE_DrawMap }
+{ @routine $68A4A8 TRuinsSE_DrawMap }
 procedure TRuinsSE.DrawMap;
 var
   CurrentProcess: TProcessSE;
@@ -314,9 +315,9 @@ begin
   if CurrentProcess.RadarRange > 0 then
     MinimapImage.Draw(Classes.Rect(0, 0, RenderScratchBuffer.Width, RenderScratchBuffer.Height));
 end;
-{ @end $699CB0 }
+{ @end $68A4A8 }
 
-{ @routine $699D04 TRuinsSE_GetWeaponPortPoint }
+{ @routine $68A4FC TRuinsSE_GetWeaponPortPoint }
 function TRuinsSE.GetWeaponPortPoint(Seed: Cardinal): TPointF;
 var
   Point: TPointF;
@@ -330,9 +331,9 @@ begin
   Result.X := Position.X + Point.X;
   Result.Y := Position.Y + Point.Y;
 end;
-{ @end $699D04 }
+{ @end $68A4FC }
 
-{ @routine $699D64 TRuinsSE_HitTestCursor }
+{ @routine $68A55C TRuinsSE_HitTestCursor }
 function TRuinsSE.HitTestCursor: Boolean;
 begin
   Result := False;
@@ -342,25 +343,25 @@ begin
     else if StaticImage <> nil then Result := StaticImage.HitTestPixel(StaticImage.MessageLoop.GetCursorPoint);
   end;
 end;
-{ @end $699D64 }
+{ @end $68A55C }
 
 
 
 
 
-{ @routine $699FF4 TRuinsSE_LoadTemplate }
+{ @routine $68A7EC TRuinsSE_LoadTemplate }
 procedure TRuinsSE.LoadTemplate(Block: TBlockParEC);
 var
   Index: Integer;
-  // @nested $699DBC ParseRuinsPoint
-  function ParseRuinsPoint(PointText: WideString): TPoint; // @addr $699DBC @calls "0x0069A190"
+  // @nested $68A5B4 ParseRuinsPoint
+  function ParseRuinsPoint(PointText: WideString): TPoint; // @addr $68A5B4 @calls "0x0068A988"
   begin
     if CountDelimitedPartsW(PointText, ',') < 2 then raise Exception.Create('GetPointGI. tstr=' + PointText);
     Result := Classes.Point(StrToInt(ExtractDelimitedPartW(PointText, 0, ',')), StrToInt(ExtractDelimitedPartW(PointText, 1, ',')));
   end;
 
-  // @nested $699F00 ParseRuinsEnabled
-  function ParseRuinsEnabled(Name: WideString): Boolean; // @addr $699F00 @calls "0x0069A11D"
+  // @nested $68A6F8 ParseRuinsEnabled
+  function ParseRuinsEnabled(Name: WideString): Boolean; // @addr $68A6F8 @calls "0x0068A915"
   begin
     if (Name = 'Yes') or (Name = 'yes') or (Name = 'True') or (Name = 'true') or (Name = 'TRUE') or (Name = '1') then Result := True
     else Result := False;
@@ -384,16 +385,16 @@ begin
     Inc(WeaponPortCount);
   end;
 end;
-{ @end $699FF4 }
+{ @end $68A7EC }
 
-{ @routine $69A2B0 TRuinsSE_ApplyConfig }
+{ @routine $68AAA8 TRuinsSE_ApplyConfig }
 procedure TRuinsSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
 end;
-{ @end $69A2B0 }
+{ @end $68AAA8 }
 
-{ @routine $69A2B8 TRuinsSE_QueueImageLoad }
+{ @routine $68AAB0 TRuinsSE_QueueImageLoad }
 procedure TRuinsSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 var
   Anim: TgaiGI;
@@ -418,6 +419,6 @@ begin
   MapImage.QueueImageLoad(PendingLoads);
   MapImage.Free;
 end;
-{ @end $69A2B8 }
+{ @end $68AAB0 }
 
 end.

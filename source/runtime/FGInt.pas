@@ -40,48 +40,49 @@ type
     Number: array of LongWord; // @offset $04 Count followed by 31-bit limbs.
   end;
 
-procedure zeronetochar8(var g : Char; const x : AnsiString); // @addr $69661C
-procedure zeronetochar6(var g : Integer; const x : AnsiString); // @addr $6966B0
-procedure initialize8(var trans : array of AnsiString); // @addr $6966F4 @ida "void __usercall $name(char **trans@<eax>, int trans_high@<edx>);"
-procedure initialize6(var trans : array of AnsiString); // @addr $6968F4 @ida "void __usercall $name(char **trans@<eax>, int trans_high@<edx>);"
-procedure FGIntDecodeBase64(const str64 : AnsiString; var str256 : AnsiString); // @addr $696A88
-procedure ConvertBase256to2(const str256 : AnsiString; var str2 : AnsiString); // @addr $696BEC
-procedure ConvertBase2to256(str2 : AnsiString; var str256 : AnsiString); // @addr $696CA4
-procedure FGIntToBase2String(const FGInt : TFGInt; var S : AnsiString); // @addr $696DA4
-procedure Base2StringToFGInt(S : AnsiString; var FGInt : TFGInt); // @addr $696E58
-procedure FGIntFromBytes(str256 : AnsiString; var FGInt : TFGInt); // @addr $696FBC
-procedure Base10StringToFGInt(Base10 : AnsiString; var FGInt : TFGInt); // @addr $69715C
-procedure FGIntClear(var FGInt : TFGInt); // @addr $6973D8
-function FGIntCompareAbs(const FGInt1, FGInt2 : TFGInt) : TCompare; // @addr $6973EC
-procedure FGIntAdd(const FGInt1, FGInt2 : TFGInt; var Sum : TFGInt); // @addr $697458
-procedure FGIntChangeSign(var FGInt : TFGInt); // @addr $69769C
-procedure FGIntSub(var FGInt1, FGInt2, dif : TFGInt); // @addr $6976AC
-procedure FGIntMulByIntbis(var FGInt : TFGInt; by : LongWord); // @addr $6976D4
-procedure FGIntDivByIntBis(var FGInt : TFGInt; by : LongWord; var modres : LongWord); // @addr $6977BC
-procedure FGIntAbs(var FGInt : TFGInt); // @addr $697898
-procedure FGIntCopy(const FGInt1 : TFGInt; var FGInt2 : TFGInt); // @addr $69789C
-procedure FGIntShiftRightBy31(var FGInt : TFGInt); // @addr $6978D4
-procedure FGIntSubBis(var FGInt1 : TFGInt; const FGInt2 : TFGInt); // @addr $69792C
-procedure FGIntMul(const FGInt1, FGInt2 : TFGInt; var Prod : TFGInt); // @addr $697A0C
-procedure FGIntSquare(const FGInt : TFGInt; var Square : TFGInt); // @addr $697BBC
-procedure FGIntShiftLeftBy31(var FGInt : TFGInt); // @addr $697DB0
-procedure FGIntDivMod(var FGInt1, FGInt2, QFGInt, MFGInt : TFGInt); // @addr $697E0C
-procedure FGIntMod(var FGInt1, FGInt2, MFGInt : TFGInt); // @addr $6981B8
-procedure FGIntMulMod(var FGInt1, FGInt2, base, FGIntres : TFGInt); // @addr $698468
-procedure FGIntModBis(const FGInt : TFGInt; var FGIntOut : TFGInt; b, head : LongWord); // @addr $6984E0
-procedure FGIntMulModBis(const FGInt1, FGInt2 : TFGInt; var Prod : TFGInt; b, head : LongWord); // @addr $698588
-procedure FGIntMontgomeryMod(const GInt, base, baseInv : TFGInt; var MGInt : TFGInt; b : LongWord; head : LongWord); // @addr $6987A4
-procedure FGIntMontgomeryModExp(var FGInt, exp, modb, res : TFGInt); // @addr $6988F0
-procedure FGIntGCD(const FGInt1, FGInt2 : TFGInt; var GCD : TFGInt); // @addr $698BD8
-procedure FGIntModInv(const FGInt1, base : TFGInt; var Inverse : TFGInt); // @addr $698D10
-
-procedure GIntDivByIntBis1(var GInt: TFGInt; by: LongWord; var modres: Word); // @addr $6970D0 @calls "0x00697330" @ida "void __usercall $name(TFGInt *GInt@<eax>, unsigned int by@<edx>, unsigned __int16 *modres@<ecx>, void *ParentFrame@<^0>);" @stackpop 0 Nested in Base10StringToFGInt.
-
 var
   chr64: array[1..64] of Char = ('a', 'A', 'b', 'B', 'c', 'C', 'd', 'D', 'e', 'E', 'f', 'F',
     'g', 'G', 'h', 'H', 'i', 'I', 'j', 'J', 'k', 'K', 'l', 'L', 'm', 'M', 'n', 'N', 'o', 'O', 'p',
     'P', 'q', 'Q', 'r', 'R', 's', 'S', 't', 'T', 'u', 'U', 'v', 'V', 'w', 'W', 'x', 'X', 'y', 'Y',
-    'z', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '='); // @addr $80F808
+    'z', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '='); // @addr $80F7D8
+procedure zeronetochar8(var g : Char; const x : AnsiString); // @addr $686E14
+procedure zeronetochar6(var g : Integer; const x : AnsiString); // @addr $686EA8
+procedure initialize8(var trans : array of AnsiString); // @addr $686EEC @ida "void __usercall $name(char **trans@<eax>, int trans_high@<edx>);"
+procedure initialize6(var trans : array of AnsiString); // @addr $6870EC @ida "void __usercall $name(char **trans@<eax>, int trans_high@<edx>);"
+procedure FGIntDecodeBase64(const str64 : AnsiString; var str256 : AnsiString); // @addr $687280
+procedure ConvertBase256to2(const str256 : AnsiString; var str2 : AnsiString); // @addr $6873E4
+procedure ConvertBase2to256(str2 : AnsiString; var str256 : AnsiString); // @addr $68749C
+procedure FGIntToBase2String(const FGInt : TFGInt; var S : AnsiString); // @addr $68759C
+procedure Base2StringToFGInt(S : AnsiString; var FGInt : TFGInt); // @addr $687650
+procedure FGIntFromBytes(str256 : AnsiString; var FGInt : TFGInt); // @addr $6877B4
+procedure Base10StringToFGInt(Base10 : AnsiString; var FGInt : TFGInt); // @addr $687954
+procedure FGIntClear(var FGInt : TFGInt); // @addr $687BD0
+function FGIntCompareAbs(const FGInt1: TFGInt; const FGInt2: TFGInt): TCompare; // @addr $687BE4
+procedure FGIntAdd(const FGInt1: TFGInt; const FGInt2: TFGInt; var Sum: TFGInt); // @addr $687C50
+procedure FGIntChangeSign(var FGInt : TFGInt); // @addr $687E94
+procedure FGIntSub(var FGInt1: TFGInt; var FGInt2: TFGInt; var dif: TFGInt); // @addr $687EA4
+procedure FGIntMulByIntbis(var FGInt : TFGInt; by : LongWord); // @addr $687ECC
+procedure FGIntDivByIntBis(var FGInt : TFGInt; by : LongWord; var modres : LongWord); // @addr $687FB4
+procedure FGIntAbs(var FGInt : TFGInt); // @addr $688090
+procedure FGIntCopy(const FGInt1 : TFGInt; var FGInt2 : TFGInt); // @addr $688094
+procedure FGIntShiftRightBy31(var FGInt : TFGInt); // @addr $6880CC
+procedure FGIntSubBis(var FGInt1 : TFGInt; const FGInt2 : TFGInt); // @addr $688124
+procedure FGIntMul(const FGInt1: TFGInt; const FGInt2: TFGInt; var Prod: TFGInt); // @addr $688204
+procedure FGIntSquare(const FGInt : TFGInt; var Square : TFGInt); // @addr $6883B4
+procedure FGIntShiftLeftBy31(var FGInt : TFGInt); // @addr $6885A8
+procedure FGIntDivMod(var FGInt1: TFGInt; var FGInt2: TFGInt; var QFGInt: TFGInt; var MFGInt: TFGInt); // @addr $688604
+procedure FGIntMod(var FGInt1: TFGInt; var FGInt2: TFGInt; var MFGInt: TFGInt); // @addr $6889B0
+procedure FGIntMulMod(var FGInt1: TFGInt; var FGInt2: TFGInt; var base: TFGInt; var FGIntres: TFGInt); // @addr $688C60
+procedure FGIntModBis(const FGInt: TFGInt; var FGIntOut: TFGInt; b: LongWord; head: LongWord); // @addr $688CD8
+procedure FGIntMulModBis(const FGInt1: TFGInt; const FGInt2: TFGInt; var Prod: TFGInt; b: LongWord; head: LongWord); // @addr $688D80
+procedure FGIntMontgomeryMod(const GInt: TFGInt; const base: TFGInt; const baseInv: TFGInt; var MGInt: TFGInt; b: LongWord; head: LongWord); // @addr $688F9C
+procedure FGIntMontgomeryModExp(var FGInt: TFGInt; var exp: TFGInt; var modb: TFGInt; var res: TFGInt); // @addr $6890E8
+procedure FGIntGCD(const FGInt1: TFGInt; const FGInt2: TFGInt; var GCD: TFGInt); // @addr $6893D0
+procedure FGIntModInv(const FGInt1: TFGInt; const base: TFGInt; var Inverse: TFGInt); // @addr $689508
+
+{$IFDEF DECOMP_METADATA}
+procedure GIntDivByIntBis1(var GInt: TFGInt; by: LongWord; var modres: Word); // @addr $6878C8 @calls "0x00687B28" @ida "void __usercall $name(TFGInt *GInt@<eax>, unsigned int by@<edx>, unsigned __int16 *modres@<ecx>, void *ParentFrame@<^0>);" @stackpop 0 Nested in Base10StringToFGInt.
+{$ENDIF}
 
 implementation
 
@@ -94,7 +95,7 @@ const
   FGIntLimbMask = 2147483647;
   FGIntLimbBase = 2147483648;
 
-{ @routine $69661C zeronetochar8 }
+{ @routine $686E14 zeronetochar8 }
 procedure zeronetochar8(var g : Char; const x : AnsiString);
 var
   i : Integer;
@@ -108,9 +109,9 @@ begin
   end;
   g := chr(b);
 end;
-{ @end $69661C }
+{ @end $686E14 }
 
-{ @routine $6966B0 zeronetochar6 }
+{ @routine $686EA8 zeronetochar6 }
 procedure zeronetochar6(var g : Integer; const x : AnsiString);
 var
   I : Integer;
@@ -125,9 +126,9 @@ begin
   end;
   Inc(G);
 end;
-{ @end $6966B0 }
+{ @end $686EA8 }
 
-{ @routine $6966F4 initialize8 }
+{ @routine $686EEC initialize8 }
 procedure initialize8(var trans : array of AnsiString);
 var
   c1, c2, c3, c4, c5, c6, c7, c8 : Integer;
@@ -148,9 +149,9 @@ begin
                   trans[ord(g)] := x;
                 end;
 end;
-{ @end $6966F4 }
+{ @end $686EEC }
 
-{ @routine $6968F4 initialize6 }
+{ @routine $6870EC initialize6 }
 procedure initialize6(var trans : array of AnsiString);
 var
   c1, c2, c3, c4, c5, c6 : Integer;
@@ -169,9 +170,9 @@ begin
               trans[ord(chr64[g])] := x;
             end;
 end;
-{ @end $6968F4 }
+{ @end $6870EC }
 
-{ @routine $696A88 FGIntDecodeBase64 }
+{ @routine $687280 FGIntDecodeBase64 }
 procedure FGIntDecodeBase64(const str64 : AnsiString; var str256 : AnsiString);
 var
   temp : AnsiString;
@@ -191,9 +192,9 @@ begin
     delete(temp, 1, 8);
   end;
 end;
-{ @end $696A88 }
+{ @end $687280 }
 
-{ @routine $696BEC ConvertBase256to2 }
+{ @routine $6873E4 ConvertBase256to2 }
 procedure ConvertBase256to2(const str256 : AnsiString; var str2 : AnsiString);
 var
   trans : array[0..255] of AnsiString;
@@ -203,9 +204,9 @@ begin
   initialize8(trans);
   for i := 1 to length(str256) do str2 := str2 + trans[ord(str256[i])];
 end;
-{ @end $696BEC }
+{ @end $6873E4 }
 
-{ @routine $696CA4 ConvertBase2to256 }
+{ @routine $68749C ConvertBase2to256 }
 procedure ConvertBase2to256(str2 : AnsiString; var str256 : AnsiString);
 var
   i, len8 : LongInt;
@@ -221,9 +222,9 @@ begin
     delete(str2, 1, 8);
   end;
 end;
-{ @end $696CA4 }
+{ @end $68749C }
 
-{ @routine $696DA4 FGIntToBase2String }
+{ @routine $68759C FGIntToBase2String }
 procedure FGIntToBase2String(const FGInt : TFGInt; var S : AnsiString);
 var
   i : LongWord;
@@ -242,9 +243,9 @@ begin
     delete(S, 1, 1);
   if S = '' then S := '0';
 end;
-{ @end $696DA4 }
+{ @end $68759C }
 
-{ @routine $696E58 Base2StringToFGInt }
+{ @routine $687650 Base2StringToFGInt }
 procedure Base2StringToFGInt(S : AnsiString; var FGInt : TFGInt);
 var
   i, j, size : LongWord;
@@ -273,9 +274,9 @@ begin
   end;
   FGInt.Sign := positive;
 end;
-{ @end $696E58 }
+{ @end $687650 }
 
-{ @routine $696FBC FGIntFromBytes }
+{ @routine $6877B4 FGIntFromBytes }
 procedure FGIntFromBytes(str256 : AnsiString; var FGInt : TFGInt);
 var
   temp1 : AnsiString;
@@ -288,9 +289,9 @@ begin
   while (temp1[1] = '0') and (temp1 <> '0') do delete(temp1, 1, 1);
   Base2StringToFGInt(temp1, FGInt);
 end;
-{ @end $696FBC }
+{ @end $6877B4 }
 
-{ @routine $69715C Base10StringToFGInt }
+{ @routine $687954 Base10StringToFGInt }
 procedure Base10StringToFGInt(Base10 : AnsiString; var FGInt : TFGInt);
 var
   i, size : LongWord;
@@ -298,7 +299,7 @@ var
   S, x : AnsiString;
   sign : TSign;
 
-  // @nested $6970D0 GIntDivByIntBis1
+  // @nested $6878C8 GIntDivByIntBis1
   procedure GIntDivByIntBis1(var GInt : TFGInt; by : LongWord; var modres : Word);
   var
     i, size, rest, temp : LongWord;
@@ -357,16 +358,16 @@ begin
   Base2StringToFGInt(S, FGInt);
   FGInt.Sign := sign;
 end;
-{ @end $69715C }
+{ @end $687954 }
 
-{ @routine $6973D8 FGIntClear }
+{ @routine $687BD0 FGIntClear }
 procedure FGIntClear(var FGInt : TFGInt);
 begin
   FGInt.Number := nil;
 end;
-{ @end $6973D8 }
+{ @end $687BD0 }
 
-{ @routine $6973EC FGIntCompareAbs }
+{ @routine $687BE4 FGIntCompareAbs }
 function FGIntCompareAbs(const FGInt1, FGInt2 : TFGInt) : TCompare;
 var
   size1, size2, i : LongWord;
@@ -385,9 +386,9 @@ begin
     else if FGInt1.Number[i] > FGInt2.Number[i] then FGIntCompareAbs := compare_greater;
   end;
 end;
-{ @end $6973EC }
+{ @end $687BE4 }
 
-{ @routine $697458 FGIntAdd }
+{ @routine $687C50 FGIntAdd }
 procedure FGIntAdd(const FGInt1, FGInt2 : TFGInt; var Sum : TFGInt);
 var
   i, size1, size2, size, rest, Trest : LongWord;
@@ -466,25 +467,25 @@ begin
     end;
   end;
 end;
-{ @end $697458 }
+{ @end $687C50 }
 
-{ @routine $69769C FGIntChangeSign }
+{ @routine $687E94 FGIntChangeSign }
 procedure FGIntChangeSign(var FGInt : TFGInt);
 begin
   if FGInt.Sign = negative then FGInt.Sign := positive else FGInt.Sign := negative;
 end;
-{ @end $69769C }
+{ @end $687E94 }
 
-{ @routine $6976AC FGIntSub }
+{ @routine $687EA4 FGIntSub }
 procedure FGIntSub(var FGInt1, FGInt2, dif : TFGInt);
 begin
   FGIntChangeSign(FGInt2);
   FGIntAdd(FGInt1, FGInt2, dif);
   FGIntChangeSign(FGInt2);
 end;
-{ @end $6976AC }
+{ @end $687EA4 }
 
-{ @routine $6976D4 FGIntMulByIntbis }
+{ @routine $687ECC FGIntMulByIntbis }
 procedure FGIntMulByIntbis(var FGInt : TFGInt; by : LongWord);
 var
   i, size, rest : LongWord;
@@ -510,9 +511,9 @@ begin
     SetLength(FGInt.Number, size + 1);
   FGInt.Number[0] := size;
 end;
-{ @end $6976D4 }
+{ @end $687ECC }
 
-{ @routine $6977BC FGIntDivByIntBis }
+{ @routine $687FB4 FGIntDivByIntBis }
 procedure FGIntDivByIntBis(var FGInt : TFGInt; by : LongWord; var modres : LongWord);
 var
   i, size : LongWord;
@@ -536,25 +537,25 @@ begin
     FGInt.Number[0] := size;
   end;
 end;
-{ @end $6977BC }
+{ @end $687FB4 }
 
-{ @routine $697898 FGIntAbs }
+{ @routine $688090 FGIntAbs }
 procedure FGIntAbs(var FGInt : TFGInt);
 begin
   FGInt.Sign := positive;
 end;
-{ @end $697898 }
+{ @end $688090 }
 
-{ @routine $69789C FGIntCopy }
+{ @routine $688094 FGIntCopy }
 procedure FGIntCopy(const FGInt1 : TFGInt; var FGInt2 : TFGInt);
 begin
   FGInt2.Sign := FGInt1.Sign;
   FGInt2.Number := nil;
   FGInt2.Number := Copy(FGInt1.Number, 0, FGInt1.Number[0] + 1);
 end;
-{ @end $69789C }
+{ @end $688094 }
 
-{ @routine $6978D4 FGIntShiftRightBy31 }
+{ @routine $6880CC FGIntShiftRightBy31 }
 procedure FGIntShiftRightBy31(var FGInt : TFGInt);
 var
   size, i : LongWord;
@@ -572,9 +573,9 @@ begin
   else
     FGInt.Number[1] := 0;
 end;
-{ @end $6978D4 }
+{ @end $6880CC }
 
-{ @routine $69792C FGIntSubBis }
+{ @routine $688124 FGIntSubBis }
 procedure FGIntSubBis(var FGInt1 : TFGInt; const FGInt2 : TFGInt);
 var
   i, size1, size2, rest, Trest : LongWord;
@@ -609,9 +610,9 @@ begin
     FGInt1.Number[0] := i;
   end;
 end;
-{ @end $69792C }
+{ @end $688124 }
 
-{ @routine $697A0C FGIntMul }
+{ @routine $688204 FGIntMul }
 procedure FGIntMul(const FGInt1, FGInt2 : TFGInt; var Prod : TFGInt);
 var
   i, j, size, size1, size2, rest : LongWord;
@@ -652,9 +653,9 @@ begin
   else
     prod.Sign := negative;
 end;
-{ @end $697A0C }
+{ @end $688204 }
 
-{ @routine $697BBC FGIntSquare }
+{ @routine $6883B4 FGIntSquare }
 procedure FGIntSquare(const FGInt : TFGInt; var Square : TFGInt);
 var
   size, size1, i, j, rest : LongWord;
@@ -693,9 +694,9 @@ begin
     Square.Number[0] := size;
   end;
 end;
-{ @end $697BBC }
+{ @end $6883B4 }
 
-{ @routine $697DB0 FGIntShiftLeftBy31 }
+{ @routine $6885A8 FGIntShiftLeftBy31 }
 procedure FGIntShiftLeftBy31(var FGInt : TFGInt);
 var
   f1, f2 : LongWord;
@@ -712,9 +713,9 @@ begin
   end;
   FGInt.Number[0] := size + 1;
 end;
-{ @end $697DB0 }
+{ @end $6885A8 }
 
-{ @routine $697E0C FGIntDivMod }
+{ @routine $688604 FGIntDivMod }
 procedure FGIntDivMod(var FGInt1, FGInt2, QFGInt, MFGInt : TFGInt);
 var
   one, zero, temp1, temp2 : TFGInt;
@@ -819,9 +820,9 @@ begin
   FGInt1.Sign := s1;
   FGInt2.Sign := s2;
 end;
-{ @end $697E0C }
+{ @end $688604 }
 
-{ @routine $6981B8 FGIntMod }
+{ @routine $6889B0 FGIntMod }
 procedure FGIntMod(var FGInt1, FGInt2, MFGInt : TFGInt);
 var
   one, zero, temp1, temp2 : TFGInt;
@@ -890,9 +891,9 @@ begin
   FGInt1.Sign := s1;
   FGInt2.Sign := s2;
 end;
-{ @end $6981B8 }
+{ @end $6889B0 }
 
-{ @routine $698468 FGIntMulMod }
+{ @routine $688C60 FGIntMulMod }
 procedure FGIntMulMod(var FGInt1, FGInt2, base, FGIntres : TFGInt);
 var
   temp : TFGInt;
@@ -901,9 +902,9 @@ begin
   FGIntMod(temp, base, FGIntres);
   FGIntClear(temp);
 end;
-{ @end $698468 }
+{ @end $688C60 }
 
-{ @routine $6984E0 FGIntModBis }
+{ @routine $688CD8 FGIntModBis }
 procedure FGIntModBis(const FGInt : TFGInt; var FGIntOut : TFGInt; b, head : LongWord);
 var
   i : LongWord;
@@ -924,9 +925,9 @@ begin
   else
     FGIntCopy(FGInt, FGIntOut);
 end;
-{ @end $6984E0 }
+{ @end $688CD8 }
 
-{ @routine $698588 FGIntMulModBis }
+{ @routine $688D80 FGIntMulModBis }
 procedure FGIntMulModBis(const FGInt1, FGInt2 : TFGInt; var Prod : TFGInt; b, head : LongWord);
 var
   i, j, size, size1, size2, t, rest : LongWord;
@@ -969,9 +970,9 @@ begin
   else
     prod.Sign := negative;
 end;
-{ @end $698588 }
+{ @end $688D80 }
 
-{ @routine $6987A4 FGIntMontgomeryMod }
+{ @routine $688F9C FGIntMontgomeryMod }
 procedure FGIntMontgomeryMod(const GInt, base, baseInv : TFGInt; var MGInt : TFGInt; b : LongWord; head : LongWord);
 var
   m, temp, temp1 : TFGInt;
@@ -993,9 +994,9 @@ begin
   FGIntClear(temp);
   FGIntClear(m);
 end;
-{ @end $6987A4 }
+{ @end $688F9C }
 
-{ @routine $6988F0 FGIntMontgomeryModExp }
+{ @routine $6890E8 FGIntMontgomeryModExp }
 procedure FGIntMontgomeryModExp(var FGInt, exp, modb, res : TFGInt);
 var
   temp2, temp3, baseInv, r, zero : TFGInt;
@@ -1076,9 +1077,9 @@ begin
   FGIntClear(temp3);
   FGIntClear(baseinv);
 end;
-{ @end $6988F0 }
+{ @end $6890E8 }
 
-{ @routine $698BD8 FGIntGCD }
+{ @routine $6893D0 FGIntGCD }
 procedure FGIntGCD(const FGInt1, FGInt2 : TFGInt; var GCD : TFGInt);
 var
   k : TCompare;
@@ -1104,9 +1105,9 @@ begin
     FGIntClear(zero);
   end;
 end;
-{ @end $698BD8 }
+{ @end $6893D0 }
 
-{ @routine $698D10 FGIntModInv }
+{ @routine $689508 FGIntModInv }
 procedure FGIntModInv(const FGInt1, base : TFGInt; var Inverse : TFGInt);
 var
   zero, one, r1, r2, r3, tb, gcd, temp, temp1, temp2 : TFGInt;
@@ -1150,6 +1151,6 @@ begin
   FGIntClear(gcd);
   FGIntClear(one);
 end;
-{ @end $698D10 }
+{ @end $689508 }
 
 end.

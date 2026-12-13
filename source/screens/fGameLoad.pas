@@ -8,7 +8,7 @@ type
   TThreadGameLoad = class(TThreadEC) // @size 0x30
   public
     Succeeded: Boolean; // @offset 0x2C
-    procedure Execute; override; // @addr 0x00532044
+    procedure Execute; override; // @addr 0x005226D4
   end;
 
   TfGameLoad = class(TMessageLoopGI) // @size 0xEC
@@ -20,39 +20,37 @@ type
     DisplayedProgress: Single; // @offset 0xE0
     LoadingComplete: Boolean; // @offset 0xE4
     LoadPanel: TfPanelLoad; // @offset 0xE8
-    constructor Create; // @addr 0x0053209C
-    destructor Destroy; override; // @addr 0x005320E4
-    procedure InitializeLayout; override; // @addr 0x00532120
-    procedure OnOpen; override; // @addr 0x00532210
-    procedure OnClose; override; // @addr 0x00532314
-    procedure SelectMusic; override; // @addr 0x00532B24
-    function IsLoading: Boolean; // @addr $532720
-    procedure UpdateLoadingProgress(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00532744
+    procedure OnOpen; override; // @addr 0x005228A0
+    procedure OnClose; override; // @addr 0x005229A4
+    procedure SelectMusic; override; // @addr 0x005231B4
+    procedure InitializeLayout; override; // @addr 0x005227B0
+    constructor Create; // @addr 0x0052272C
+    destructor Destroy; override; // @addr 0x00522774
+    function IsLoading: Boolean; // @addr $522DB0
+    procedure UpdateLoadingProgress(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00522DD4
   end;
 
 implementation
 
-uses aGalaxyStruct, SysUtils, Classes, Windows, Math, GR_Main, GR_Music, Globals, GlobalsV, GI_Main,
-  EC_BlockPar, aConst, aMyFunction, aPlayer, aGalaxy, aSaveLoad,
-  fLoad, fStarMap;
+uses GI_MessageBox, aGalaxyStruct, SysUtils, Classes, Windows, Math, GR_Main, GR_Music, Globals, GlobalsV, GI_Main, EC_BlockPar, aConst, aMyFunction, aPlayer, aGalaxy, aSaveLoad, fLoad, fStarMap;
 
-{ @routine $532044 TThreadGameLoad_Execute }
+{ @routine $5226D4 TThreadGameLoad_Execute }
 procedure TThreadGameLoad.Execute;
 begin
   Succeeded := False;
   Succeeded := LoadGameFromFile(PendingLoadFileName);
 end;
-{ @end $532044 }
+{ @end $5226D4 }
 
-{ @routine $53209C TfGameLoad_Create }
+{ @routine $52272C TfGameLoad_Create }
 constructor TfGameLoad.Create;
 begin
   inherited Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $53209C }
+{ @end $52272C }
 
-{ @routine $5320E4 TfGameLoad_Destroy }
+{ @routine $522774 TfGameLoad_Destroy }
 destructor TfGameLoad.Destroy;
 begin
   if LoadPanel <> nil then
@@ -62,9 +60,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $5320E4 }
+{ @end $522774 }
 
-{ @routine $532120 TfGameLoad_InitializeLayout }
+{ @routine $5227B0 TfGameLoad_InitializeLayout }
 procedure TfGameLoad.InitializeLayout;
 begin
   inherited;
@@ -74,9 +72,9 @@ begin
   AppendLogLineThreadSafe('ok');
   LoadPanel.InitializeLayout(Self);
 end;
-{ @end $532120 }
+{ @end $5227B0 }
 
-{ @routine $532210 TfGameLoad_OnOpen }
+{ @routine $5228A0 TfGameLoad_OnOpen }
 procedure TfGameLoad.OnOpen;
 begin
   LoadPanel.OnOpen;
@@ -97,9 +95,9 @@ begin
   ProgressTimer := ScheduleCallbackTimer(20,20,UpdateLoadingProgress);
   LoadPanel.SetProgress(0);
 end;
-{ @end $532210 }
+{ @end $5228A0 }
 
-{ @routine $532314 TfGameLoad_OnClose }
+{ @routine $5229A4 TfGameLoad_OnClose }
 procedure TfGameLoad.OnClose;
 var Category: WideString;
 begin
@@ -165,17 +163,17 @@ begin
   end;
   Galaxy.CheckIntegrityChecksumAndSetStatus(555);
 end;
-{ @end $532314 }
+{ @end $5229A4 }
 
-{ @routine $532720 TfGameLoad_IsLoading }
+{ @routine $522DB0 TfGameLoad_IsLoading }
 function TfGameLoad.IsLoading: Boolean;
 begin
   if (LoadThread <> nil) and LoadThread.IsRunning then Result := True
   else Result := False;
 end;
-{ @end $532720 }
+{ @end $522DB0 }
 
-{ @routine $532744 TfGameLoad_UpdateLoadingProgress }
+{ @routine $522DD4 TfGameLoad_UpdateLoadingProgress }
 procedure TfGameLoad.UpdateLoadingProgress(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Loads: TList; Block: TBlockParEC;
 begin
@@ -241,13 +239,13 @@ begin
   end;
   if LoadingComplete and (DisplayedProgress >= 0.999) then RequestClose(1);
 end;
-{ @end $532744 }
+{ @end $522DD4 }
 
-{ @routine $532B24 TfGameLoad_SelectMusic }
+{ @routine $5231B4 TfGameLoad_SelectMusic }
 procedure TfGameLoad.SelectMusic;
 begin
 
 end;
-{ @end $532B24 }
+{ @end $5231B4 }
 
 end.

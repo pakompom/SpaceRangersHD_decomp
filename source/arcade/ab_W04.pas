@@ -12,19 +12,20 @@ type
     Phase: Integer; // @offset $B8  0 parent, 1 parent explosion, 2 child coasting, 3 child tracking, 4 child explosion.
     ExpireTick: Integer; // @offset $BC
     AimTick: Integer; // @offset $C0
-    constructor Create; // @addr $55321C
-    destructor Destroy; override; // @addr $553288
-    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $5532C4
-    procedure LaunchChild(Parent: TabW04; Angle: Single); // @addr $5533E0
-    procedure Advance; override; // @addr $553528
-    procedure UpdateVisuals; override; // @addr $553868
+    GapC4: array[0..3] of Byte; { @offset 196 }
+    procedure Advance; override; // @addr $543BB8
+    procedure UpdateVisuals; override; // @addr $543EF8
+    constructor Create; // @addr $5438AC
+    destructor Destroy; override; // @addr $543918
+    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $543954
+    procedure LaunchChild(Parent: TabW04; Angle: Single); // @addr $543A70
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
-{ @routine $55321C TabW04_Create }
+{ @routine $5438AC TabW04_Create }
 constructor TabW04.Create;
 begin
   inherited Create;
@@ -34,9 +35,9 @@ begin
   CollisionRadius := 1;
   Collidable := False;
 end;
-{ @end $55321C }
+{ @end $5438AC }
 
-{ @routine $553288 TabW04_Destroy }
+{ @routine $543918 TabW04_Destroy }
 destructor TabW04.Destroy;
 begin
   if Image <> nil then
@@ -46,9 +47,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $553288 }
+{ @end $543918 }
 
-{ @routine $5532C4 TabW04_Launch }
+{ @routine $543954 TabW04_Launch }
 procedure TabW04.Launch(Owner: TabObject; Amount: Integer; Offset: Single);
 begin
   SourceObject := Owner;
@@ -61,9 +62,9 @@ begin
   ab_WorldImage_SetFrameMode(Image, animation_random_start);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $5532C4 }
+{ @end $543954 }
 
-{ @routine $5533E0 TabW04_LaunchChild }
+{ @routine $543A70 TabW04_LaunchChild }
 procedure TabW04.LaunchChild(Parent: TabW04; Angle: Single);
 begin
   SourceObject := Parent.SourceObject;
@@ -79,9 +80,9 @@ begin
   ab_WorldImage_SetFrameMode(Image, animation_random_start);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $5533E0 }
+{ @end $543A70 }
 
-{ @routine $553528 TabW04_Advance }
+{ @routine $543BB8 TabW04_Advance }
 procedure TabW04.Advance;
 var
   Collision: TabObject;
@@ -141,13 +142,13 @@ begin
   end
   else if (Phase = 1) or (Phase = 4) then DeletionPending := Image.Finished;
 end;
-{ @end $553528 }
+{ @end $543BB8 }
 
-{ @routine $553868 TabW04_UpdateVisuals }
+{ @routine $543EF8 TabW04_UpdateVisuals }
 procedure TabW04.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $553868 }
+{ @end $543EF8 }
 
 end.

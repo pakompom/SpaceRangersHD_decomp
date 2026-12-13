@@ -5,6 +5,10 @@ interface
 uses Windows, Types, GR_Sound, GR_GraphBuf, aGalaxyStruct;
 
 type
+  PRobotTextImage = ^TRobotTextImage;
+  PRobotCallbacks = ^TRobotCallbacks;
+  PRobotDisplaySettings = ^TRobotDisplaySettingsPrefix;
+  PRobotInterfacePrefix = ^TRobotInterfacePrefix;
   TRobotTextImage = record // @size $14 Owned raster returned to the DLL.
     Buffer: TGraphBufGR; // @offset $00
     Pixels: Pointer; // @offset $04
@@ -12,16 +16,13 @@ type
     Width: Integer; // @offset $0C
     Height: Integer; // @offset $10
   end;
-  PRobotTextImage = ^TRobotTextImage;
   TRobotPlaySound = procedure(Name: PWideChar); stdcall;
-  TRobotCreateSound = function(Name: PWideChar; Group, Looping: Integer): TSoundBufferControl; stdcall;
+  TRobotCreateSound = function (Name: PWideChar; Group: Integer; Looping: Integer): TSoundBufferControl; stdcall;
   TRobotSoundAction = procedure(Sound: TSoundBufferControl); stdcall;
   TRobotSoundQuery = function(Sound: TSoundBufferControl): Integer; stdcall;
   TRobotSoundSetValue = procedure(Sound: TSoundBufferControl; Value: Single); stdcall;
   TRobotSoundGetValue = function(Sound: TSoundBufferControl): Single; stdcall;
-  TRobotRenderText = procedure(Text, FontName: PWideChar; Color: Cardinal;
-    Width, Height, AlignX, AlignY, Wrap, OffsetX, OffsetY: Integer;
-    Clip: PRect; Image: PRobotTextImage); stdcall;
+  TRobotRenderText = procedure (Text: PWideChar; FontName: PWideChar; Color: Cardinal; Width: Integer; Height: Integer; AlignX: Integer; AlignY: Integer; Wrap: Integer; OffsetX: Integer; OffsetY: Integer; Clip: PRect; Image: PRobotTextImage); stdcall;
   TRobotFreeText = procedure(Image: PRobotTextImage); stdcall;
   TRobotProgress = procedure(Fraction: Single); stdcall;
   TRobotAction = procedure; stdcall;
@@ -45,7 +46,6 @@ type
     GetMusicVolume: TRobotGetVolume; // @offset $38
     SetMusicVolume: TRobotSetVolume; // @offset $3C
   end;
-  PRobotCallbacks = ^TRobotCallbacks;
   TRobotDisplaySettingsPrefix = record // @size $38 Native settings block.
     Direct3D: Pointer; // @offset $00 Borrowed, no interface reference counting.
     Device: Pointer; // @offset $04 Borrowed.
@@ -68,24 +68,19 @@ type
     MaxDistance: Single; // @offset $30
     VSync: Boolean; // @offset $34
   end;
-  PRobotDisplaySettings = ^TRobotDisplaySettingsPrefix;
   TRobotInitialize = procedure(Callbacks: PRobotCallbacks); stdcall;
   TRobotSupportQuery = function: Integer; stdcall;
-  TRobotRun = function(Instance, Window: Cardinal; MapName: PWideChar;
-    Settings: PRobotDisplaySettings; Language, StartText, WinText, LossText,
-    TerronName: PWideChar; Statistics: PPlanetBattleStatistics): Integer; stdcall;
+  TRobotRun = function (Instance: Cardinal; Window: Cardinal; MapName: PWideChar; Settings: PRobotDisplaySettings; Language: PWideChar; StartText: PWideChar; WinText: PWideChar; LossText: PWideChar; TerronName: PWideChar; Statistics: PPlanetBattleStatistics): Integer; stdcall;
   TRobotInterfacePrefix = record // @size $10 Dispatch table returned by GetRobotInterface.
     Initialize: TRobotInitialize; // @offset $00
     Finalize: TRobotAction; // @offset $04
     Support: TRobotSupportQuery; // @offset $08 Zero allows entry.
     Run: TRobotRun; // @offset $0C
   end;
-  PRobotInterfacePrefix = ^TRobotInterfacePrefix;
   TGetRobotInterface = function: PRobotInterfacePrefix; stdcall;
 
 var
   RobotInterface: PRobotInterfacePrefix = nil; // @addr $812F10 Borrowed DLL dispatch table; nil until successful initialization.
-var
   RobotCallbacks: TRobotCallbacks; // @addr $81CED8
   RobotBattleStatistics: TPlanetBattleStatistics; // @addr $81CF18 Player-side SRobotGameState returned by MatrixGame.Run.
   SupportedMultiSamples: array of Integer; // @addr $81CF30
@@ -102,40 +97,36 @@ var
   RobotAnisotropy: Integer = 0; // @addr $812F5C
   RobotMaxDistance: Integer = 0; // @addr $812F60
   SupportedMultiSampleCount: Integer = 0; // @addr $812F64
-var
   MaximumAnisotropy: Cardinal = 0; // @addr $812F68
   RobotModule: Cardinal = 0; // @addr $812F6C
 
-function GetRobotMultiSampleIndex: Integer; // @addr $7BE13C
+function GetRobotMultiSampleIndex: Integer; // @addr $7BE514
 
-procedure InitializeRobotRuntime; // @addr 0x007BE164
-procedure FinalizeRobotRuntime; // @addr 0x007BE400
-function FRun(const MapName, StartText, WinText, LossText, TerronName: WideString): Integer; // @addr $7BEF64 Native diagnostic name: GIRobot.FRun.
-
-procedure RobotPlaySound(Name: PWideChar); stdcall; // @addr $7BE434
-function RobotCreateSound(Name: PWideChar; Group, Looping: Integer): TSoundBufferControl; stdcall; // @addr $7BE484
-procedure RobotFreeSound(Sound: TSoundBufferControl); stdcall; // @addr $7BE4F4
-procedure RobotStartSound(Sound: TSoundBufferControl); stdcall; // @addr $7BE508
-function RobotIsSoundPlaying(Sound: TSoundBufferControl): Integer; stdcall; // @addr $7BE524
-procedure RobotSetSoundVolume(Sound: TSoundBufferControl; Value: Single); stdcall; // @addr $7BE540
-procedure RobotSetSoundPan(Sound: TSoundBufferControl; Value: Single); stdcall; // @addr $7BE558
-function RobotGetSoundVolume(Sound: TSoundBufferControl): Single; stdcall; // @addr $7BE570
-function RobotGetSoundPan(Sound: TSoundBufferControl): Single; stdcall; // @addr $7BE590
-procedure RobotRenderText(Text, FontName: PWideChar; Color: Cardinal;
-  Width, Height, AlignX, AlignY, Wrap, OffsetX, OffsetY: Integer;
-  Clip: PRect; Image: PRobotTextImage); stdcall; // @addr $7BE7E4
-procedure RobotFreeText(Image: PRobotTextImage); stdcall; // @addr $7BEDD4
-procedure RobotSetProgress(Fraction: Single); stdcall; // @addr $7BEDFC
-function RobotGetMusicVolume: Single; stdcall; // @addr $7BEEA4
-procedure RobotSetMusicVolume(Value: Single); stdcall; // @addr $7BEEB4
-procedure RobotPlayMusic; stdcall; // @addr $7BEF08
-procedure RobotReleaseTextures; stdcall; // @addr $7BEF5C
+procedure InitializeRobotRuntime; // @addr 0x007BE53C
+procedure FinalizeRobotRuntime; // @addr 0x007BE7D8
+procedure RobotPlaySound(Name: PWideChar); stdcall; // @addr $7BE80C
+function RobotCreateSound(Name: PWideChar; Group: Integer; Looping: Integer): TSoundBufferControl; stdcall; // @addr $7BE85C
+procedure RobotFreeSound(Sound: TSoundBufferControl); stdcall; // @addr $7BE8CC
+procedure RobotStartSound(Sound: TSoundBufferControl); stdcall; // @addr $7BE8E0
+function RobotIsSoundPlaying(Sound: TSoundBufferControl): Integer; stdcall; // @addr $7BE8FC
+procedure RobotSetSoundVolume(Sound: TSoundBufferControl; Value: Single); stdcall; // @addr $7BE918
+procedure RobotSetSoundPan(Sound: TSoundBufferControl; Value: Single); stdcall; // @addr $7BE930
+function RobotGetSoundVolume(Sound: TSoundBufferControl): Single; stdcall; // @addr $7BE948
+function RobotGetSoundPan(Sound: TSoundBufferControl): Single; stdcall; // @addr $7BE968
+procedure RobotRenderText(Text: PWideChar; FontName: PWideChar; Color: Cardinal; Width: Integer; Height: Integer; AlignX: Integer; AlignY: Integer; Wrap: Integer; OffsetX: Integer; OffsetY: Integer; Clip: PRect; Image: PRobotTextImage); stdcall; // @addr $7BEBBC
+procedure RobotFreeText(Image: PRobotTextImage); stdcall; // @addr $7BF1AC
+procedure RobotSetProgress(Fraction: Single); stdcall; // @addr $7BF1D4
+function RobotGetMusicVolume: Single; stdcall; // @addr $7BF27C
+procedure RobotSetMusicVolume(Value: Single); stdcall; // @addr $7BF28C
+procedure RobotPlayMusic; stdcall; // @addr $7BF2E0
+procedure RobotReleaseTextures; stdcall; // @addr $7BF334
+function FRun(const MapName: WideString; const StartText: WideString; const WinText: WideString; const LossText: WideString; const TerronName: WideString): Integer; // @addr $7BF33C Native diagnostic name: GIRobot.FRun.
 
 implementation
 
 uses GR_Main, GlobalsV, EC_Mem, EC_Str, GR_Music, GR_DX, fPanelLoad, SysUtils, Classes, EC_Cache, EC_CacheFont, GI_MessageLoop, EC_HsFile, aGalaxy;
 
-{ @routine $7BE13C GetRobotMultiSampleIndex }
+{ @routine $7BE514 GetRobotMultiSampleIndex }
 function GetRobotMultiSampleIndex: Integer;
 var I: Integer;
 begin
@@ -147,9 +138,9 @@ begin
     end;
   Result := 0;
 end;
-{ @end $7BE13C }
+{ @end $7BE514 }
 
-{ @routine $7BE164 InitializeRobotRuntime }
+{ @routine $7BE53C InitializeRobotRuntime }
 procedure InitializeRobotRuntime;
 var GetInterface: TGetRobotInterface;
     OverrideName: WideString;
@@ -203,9 +194,9 @@ begin
     end;
   end;
 end;
-{ @end $7BE164 }
+{ @end $7BE53C }
 
-{ @routine $7BE400 FinalizeRobotRuntime }
+{ @routine $7BE7D8 FinalizeRobotRuntime }
 procedure FinalizeRobotRuntime;
 begin
   if RobotInterface <> nil then
@@ -219,16 +210,16 @@ begin
     end;
   end;
 end;
-{ @end $7BE400 }
+{ @end $7BE7D8 }
 
-{ @routine $7BE434 RobotPlaySound }
+{ @routine $7BE80C RobotPlaySound }
 procedure RobotPlaySound(Name: PWideChar); stdcall;
 begin
   SoundManager.PlaySound(WideString(Name));
 end;
-{ @end $7BE434 }
+{ @end $7BE80C }
 
-{ @routine $7BE484 RobotCreateSound }
+{ @routine $7BE85C RobotCreateSound }
 function RobotCreateSound(Name: PWideChar; Group, Looping: Integer): TSoundBufferControl; stdcall;
 var Sound: TSoundBufferControl;
 begin
@@ -236,64 +227,64 @@ begin
   if RobotSound then Sound.Configure(WideString(Name), Group, Looping <> 0);
   Result := Sound;
 end;
-{ @end $7BE484 }
+{ @end $7BE85C }
 
-{ @routine $7BE4F4 RobotFreeSound }
+{ @routine $7BE8CC RobotFreeSound }
 procedure RobotFreeSound(Sound: TSoundBufferControl); stdcall;
 begin
   if Sound <> nil then Sound.Free;
 end;
-{ @end $7BE4F4 }
+{ @end $7BE8CC }
 
-{ @routine $7BE508 RobotStartSound }
+{ @routine $7BE8E0 RobotStartSound }
 procedure RobotStartSound(Sound: TSoundBufferControl); stdcall;
 begin
   if Sound <> nil then if RobotSound then Sound.Play;
 end;
-{ @end $7BE508 }
+{ @end $7BE8E0 }
 
-{ @routine $7BE524 RobotIsSoundPlaying }
+{ @routine $7BE8FC RobotIsSoundPlaying }
 function RobotIsSoundPlaying(Sound: TSoundBufferControl): Integer; stdcall;
 begin
   Result := 0;
   if Sound <> nil then Result := Integer(Sound.IsPlaying);
 end;
-{ @end $7BE524 }
+{ @end $7BE8FC }
 
-{ @routine $7BE540 RobotSetSoundVolume }
+{ @routine $7BE918 RobotSetSoundVolume }
 procedure RobotSetSoundVolume(Sound: TSoundBufferControl; Value: Single); stdcall;
 begin
   if Sound <> nil then Sound.SetVolume(Value);
 end;
-{ @end $7BE540 }
+{ @end $7BE918 }
 
-{ @routine $7BE558 RobotSetSoundPan }
+{ @routine $7BE930 RobotSetSoundPan }
 procedure RobotSetSoundPan(Sound: TSoundBufferControl; Value: Single); stdcall;
 begin
   if Sound <> nil then Sound.SetPan(Value);
 end;
-{ @end $7BE558 }
+{ @end $7BE930 }
 
-{ @routine $7BE570 RobotGetSoundVolume }
+{ @routine $7BE948 RobotGetSoundVolume }
 function RobotGetSoundVolume(Sound: TSoundBufferControl): Single; stdcall;
 begin
   if Sound = nil then Result := 0 else Result := Sound.Volume;
 end;
-{ @end $7BE570 }
+{ @end $7BE948 }
 
-{ @routine $7BE590 RobotGetSoundPan }
+{ @routine $7BE968 RobotGetSoundPan }
 function RobotGetSoundPan(Sound: TSoundBufferControl): Single; stdcall;
 begin
   if Sound = nil then Result := 0 else Result := Sound.Pan;
 end;
-{ @end $7BE590 }
+{ @end $7BE968 }
 
 function CenterSpan(SpanStart, SpanEnd, ContentStart, ContentEnd: Integer): Integer; inline;
 begin
   Result := SpanStart + (SpanEnd - SpanStart) div 2 - (ContentEnd - ContentStart) div 2;
 end;
 
-{ @routine $7BE7E4 RobotRenderText }
+{ @routine $7BEBBC RobotRenderText }
 procedure RobotRenderText(Text, FontName: PWideChar; Color: Cardinal;
   Width, Height, AlignX, AlignY, Wrap, OffsetX, OffsetY: Integer;
   Clip: PRect; Image: PRobotTextImage); stdcall;
@@ -308,8 +299,8 @@ var
   ImageSize: TPoint;
   DrawClip, Bounds, SourceClip: TRect;
 
-  // @nested $7BE5B0 MeasureRobotTextSize
-  function MeasureRobotTextSize: TPoint; // @addr $7BE5B0 @calls "0x007BE8D6"
+  // @nested $7BE988 MeasureRobotTextSize
+  function MeasureRobotTextSize: TPoint; // @addr $7BE988 @calls "0x007BECAE"
   var
     Y: Integer;
     First: Boolean;
@@ -464,17 +455,17 @@ begin
     if WrappedLines <> nil then WrappedLines.Free;
   end;
 end;
-{ @end $7BE7E4 }
+{ @end $7BEBBC }
 
-{ @routine $7BEDD4 RobotFreeText }
+{ @routine $7BF1AC RobotFreeText }
 procedure RobotFreeText(Image: PRobotTextImage); stdcall;
 begin
   if Image.Buffer <> nil then Image.Buffer.Free;
   FillChar(Image^, SizeOf(TRobotTextImage), 0);
 end;
-{ @end $7BEDD4 }
+{ @end $7BF1AC }
 
-{ @routine $7BEDFC RobotSetProgress }
+{ @routine $7BF1D4 RobotSetProgress }
 procedure RobotSetProgress(Fraction: Single); stdcall;
 var Panel: TfPanelLoad;
 begin
@@ -493,16 +484,16 @@ begin
       Panel.Hide;
     end;
 end;
-{ @end $7BEDFC }
+{ @end $7BF1D4 }
 
-{ @routine $7BEEA4 RobotGetMusicVolume }
+{ @routine $7BF27C RobotGetMusicVolume }
 function RobotGetMusicVolume: Single; stdcall;
 begin
   Result := MusicVolumeScale;
 end;
-{ @end $7BEEA4 }
+{ @end $7BF27C }
 
-{ @routine $7BEEB4 RobotSetMusicVolume }
+{ @routine $7BF28C RobotSetMusicVolume }
 procedure RobotSetMusicVolume(Value: Single); stdcall;
 var Buffer: TSoundBuffer;
 begin
@@ -517,9 +508,9 @@ begin
     end;
   end;
 end;
-{ @end $7BEEB4 }
+{ @end $7BF28C }
 
-{ @routine $7BEF08 RobotPlayMusic }
+{ @routine $7BF2E0 RobotPlayMusic }
 procedure RobotPlayMusic; stdcall;
 begin
   if MusicEnabled and RobotMusic and not MusicManager.HasSelectedMusic then
@@ -528,16 +519,16 @@ begin
     MusicManager.PlayCategory('Robot');
   end;
 end;
-{ @end $7BEF08 }
+{ @end $7BF2E0 }
 
-{ @routine $7BEF5C RobotReleaseTextures }
+{ @routine $7BF334 RobotReleaseTextures }
 procedure RobotReleaseTextures; stdcall;
 begin
   ReleaseAllTextureSurfaces;
 end;
-{ @end $7BEF5C }
+{ @end $7BF334 }
 
-{ @routine $7BEF64 FRun }
+{ @routine $7BF33C FRun }
 function FRun(const MapName, StartText, WinText, LossText, TerronName: WideString): Integer;
 var
   SavedDirectory, RobotDirectory: AnsiString;
@@ -673,6 +664,6 @@ begin
   if MusicEnabled and MusicManager.HasSelectedMusic then MusicManager.RequestFadeOut;
   if Failed then raise Exception.Create('Error in GIRobot.FRun');
 end;
-{ @end $7BEF64 }
+{ @end $7BF33C }
 
 end.

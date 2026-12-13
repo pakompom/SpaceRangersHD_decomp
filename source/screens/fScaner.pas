@@ -2,7 +2,7 @@ unit fScaner;
 
 interface
 
-uses EC_BlockPar, GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GI_MessageLoop, GI_Panel, GI_Window, Types, EC_CacheFont, aShip, aItem, aNormalShip, aGalaxyStruct, GI_GAI, GI_Zone;
+uses aConst, EC_BlockPar, GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GI_MessageLoop, GI_Panel, GI_Window, Types, EC_CacheFont, aShip, aItem, aNormalShip, aGalaxyStruct, GI_GAI, GI_Zone;
 
 type
   TfScaner = class(TMessageLoopGI) // @size 0x27C
@@ -40,56 +40,51 @@ type
     PropertyHintTimer: TCallbackTimerIdGI; // @offset $1C0
     ShipImageCenter: TPoint; // @offset $1C4
     ArtefactZones: array of TZoneGI; // @offset $1CC
-    EquipmentAnimations: array[0..7, 0..4] of TgaiGI; // @offset $1D0
+    EquipmentAnimations: array[0..7] of array[0..4] of TgaiGI; // @offset $1D0
     HoveredItem: TItem; // @offset $270
     HoveredRewardId: Integer; // @offset $274
     CompactHullInfo: Boolean; // @offset $278 Suppresses the dedicated hull panel; OnOpen sets this for station types 6..13.
-
-    procedure UpdateSkills; // @addr $51B474
-    procedure BuildAdditionalInfo; // @addr $51BA6C
-    procedure ShowPropertyInfo(Sender: TObjectGI); // @addr $516668
-    procedure ShowItemInfo(Item: TObject); // @addr $519FA0
-    procedure ShowGoodsInfo(ItemType: TItemType); // @addr $51AD34
-    function CreateAdditionalInfoIcon(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $51B640
-    procedure BuildRewardStrip(Ship: TShip); // @addr $515AC4
-    procedure RewardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $515FB0
-    procedure ShowRewardInfo(Ship: TNormalShip; AwardId: Integer); // @addr $516114
-    procedure HideRewardInfo; // @addr $5164E0
-    procedure RewardMouseLeave(Sender: TObjectGI); // @addr $51610C
-    procedure AdvancePanelSlide(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5164F8
-    procedure RewardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5165B8
-    procedure HidePropertyInfo(Sender: TObjectGI); // @addr $517BC4
-    procedure RefreshRewardHint(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $517BF0
-    procedure CountCargoEntries; // @addr $517BF4
-    function GetCargoEntry(Index: Integer; var ItemType: TItemType; var Item: TItem): Boolean; // @addr $517C88
-    procedure ScrollCargoLeft(Sender: TObjectGI); // @addr $51958C
-    procedure ScrollCargoRight(Sender: TObjectGI); // @addr $519598
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5195A4
-    procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $519690
-    procedure UpdateItemHover; // @addr $51986C
-    procedure AdvanceItemHover(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $519E84
-    procedure HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $519E8C
-
-    procedure OnOpen; override; // @addr 0x005144D4
-    procedure Update; // @addr 0x00517DB0
-    procedure OnClose; override; // @addr 0x00515A40
-    procedure SelectMusic; override; // @addr 0x0051C0EC
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x00519644
-    procedure InitializeLayout; override; // @addr 0x00513CA8
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x0051C094
-    procedure CloseClicked(Sender: TObjectGI); // @addr 0x00516588
+    procedure OnOpen; override; // @addr 0x00504B64
+    procedure OnClose; override; // @addr 0x005060D0
+    procedure SelectMusic; override; // @addr 0x0050C77C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x00509CD4
+    procedure InitializeLayout; override; // @addr 0x00504338
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x0050C724
+    procedure BuildRewardStrip(Ship: TShip); // @addr $506154
+    procedure RewardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $506640
+    procedure RewardMouseLeave(Sender: TObjectGI); // @addr $50679C
+    procedure ShowRewardInfo(Ship: TNormalShip; AwardId: Integer); // @addr $5067A4
+    procedure HideRewardInfo; // @addr $506B70
+    procedure AdvancePanelSlide(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $506B88
+    procedure CloseClicked(Sender: TObjectGI); // @addr 0x00506C18
+    procedure RewardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $506C48
+    procedure ShowPropertyInfo(Sender: TObjectGI); // @addr $506CF8
+    procedure HidePropertyInfo(Sender: TObjectGI); // @addr $508254
+    procedure RefreshRewardHint(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $508280
+    procedure CountCargoEntries; // @addr $508284
+    function GetCargoEntry(Index: Integer; var ItemType: TItemType; var Item: TItem): Boolean; // @addr $508318
+    procedure Update; // @addr 0x00508440
+    procedure ScrollCargoLeft(Sender: TObjectGI); // @addr $509C1C
+    procedure ScrollCargoRight(Sender: TObjectGI); // @addr $509C28
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $509C34
+    procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $509D20
+    procedure UpdateItemHover; // @addr $509EFC
+    procedure AdvanceItemHover(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $50A514
+    procedure HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $50A51C
+    procedure ShowItemInfo(Item: TObject); // @addr $50A630
+    procedure ShowGoodsInfo(ItemType: TItemType); // @addr $50B3C4
+    procedure UpdateSkills; // @addr $50BB04
+    function CreateAdditionalInfoIcon(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $50BCD0
+    procedure BuildAdditionalInfo; // @addr $50C0FC
   end;
 
-function GetPirateRankSmallImagePath(Rank: TShipRank): WideString; // @addr $513BE4
+function GetPirateRankSmallImagePath(Rank: TShipRank): WideString; // @addr $504274
 
 implementation
 
-uses Classes, SysUtils, Math, Windows, EC_Struct, EC_Str, GR_Main, GR_GraphBuf,
-  GR_Music, Globals, GlobalsV, aGalaxy, aPlayer, aConst, aMyFunction, aScript,
-  ThreadCalc, fRewards, fStarMap, fShip2, GI_PanelScrollBar, GI_ScrollBar, fEquipmentShop,
-  aRanger, aKling, aRuins, aTranclucator;
+uses GI_GI, GI_Main, aCalc, Classes, SysUtils, Math, Windows, EC_Struct, EC_Str, GR_Main, GR_GraphBuf, GR_Music, Globals, GlobalsV, aGalaxy, aPlayer, aMyFunction, aScript, ThreadCalc, fRewards, fStarMap, fShip2, GI_PanelScrollBar, GI_ScrollBar, fEquipmentShop, aRanger, aKling, aRuins, aTranclucator;
 
-{ @routine $513BE4 GetPirateRankSmallImagePath }
+{ @routine $504274 GetPirateRankSmallImagePath }
 function GetPirateRankSmallImagePath(Rank: TShipRank): WideString;
 begin
   case Rank of
@@ -97,9 +92,9 @@ begin
   else RaiseWideMessage('error');
   end;
 end;
-{ @end $513BE4 }
+{ @end $504274 }
 
-{ @routine $513CA8 TfScaner_InitializeLayout }
+{ @routine $504338 TfScaner_InitializeLayout }
 procedure TfScaner.InitializeLayout;
 var
   I: Integer;
@@ -154,9 +149,9 @@ begin
   PanelSlideStartX := GiScalePixels(100);
   PanelSlideEndX := GetByName('PanelRight').LocalPosition.X;
 end;
-{ @end $513CA8 }
+{ @end $504338 }
 
-{ @routine $5144D4 TfScaner_OnOpen }
+{ @routine $504B64 TfScaner_OnOpen }
 procedure TfScaner.OnOpen;
 var
   I, SlotCount, J, MaximumSlots: Integer;
@@ -381,9 +376,9 @@ begin
     end;
   end;
 end;
-{ @end $5144D4 }
+{ @end $504B64 }
 
-{ @routine $515A40 TfScaner_OnClose }
+{ @routine $5060D0 TfScaner_OnClose }
 procedure TfScaner.OnClose;
 begin
   ShipToInspect.ScriptItemsAct(event_leave_form, nil, nil, 0);
@@ -408,9 +403,9 @@ begin
     PanelSlideTimer := 0;
   end;
 end;
-{ @end $515A40 }
+{ @end $5060D0 }
 
-{ @routine $515AC4 TfScaner_BuildRewardStrip }
+{ @routine $506154 TfScaner_BuildRewardStrip }
 procedure TfScaner.BuildRewardStrip(Ship: TShip);
 var
   I, DrawIndex: Integer;
@@ -479,9 +474,9 @@ begin
   Image.Free;
   Shadow.Free;
 end;
-{ @end $515AC4 }
+{ @end $506154 }
 
-{ @routine $515FB0 TfScaner_RewardsMouseMove }
+{ @routine $506640 TfScaner_RewardsMouseMove }
 procedure TfScaner.RewardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Size: Integer;
@@ -513,16 +508,16 @@ begin
   AwardId := Byte(Ship.AwardIds[I]);
   if Ship is TNormalShip then ShowRewardInfo(Ship as TNormalShip, AwardId);
 end;
-{ @end $515FB0 }
+{ @end $506640 }
 
-{ @routine $51610C TfScaner_RewardMouseLeave }
+{ @routine $50679C TfScaner_RewardMouseLeave }
 procedure TfScaner.RewardMouseLeave(Sender: TObjectGI);
 begin
   HideRewardInfo;
 end;
-{ @end $51610C }
+{ @end $50679C }
 
-{ @routine $516114 TfScaner_ShowRewardInfo }
+{ @routine $5067A4 TfScaner_ShowRewardInfo }
 procedure TfScaner.ShowRewardInfo(Ship: TNormalShip; AwardId: Integer);
 var
   CursorPoint: TPoint;
@@ -553,17 +548,17 @@ begin
     SetSize(Classes.Point(RewardWindow.ClientSize.X - LocalPosition.X - RewardWindow.WorkSubRect.Right, ClientSize.Y));
   RefreshRewardHint(0, 0);
 end;
-{ @end $516114 }
+{ @end $5067A4 }
 
-{ @routine $5164E0 TfScaner_HideRewardInfo }
+{ @routine $506B70 TfScaner_HideRewardInfo }
 procedure TfScaner.HideRewardInfo;
 begin
   HoveredRewardId := -1;
   RewardWindow.SetActive(False);
 end;
-{ @end $5164E0 }
+{ @end $506B70 }
 
-{ @routine $5164F8 TfScaner_AdvancePanelSlide }
+{ @routine $506B88 TfScaner_AdvancePanelSlide }
 procedure TfScaner.AdvancePanelSlide(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   X: Integer;
@@ -584,18 +579,18 @@ begin
   end;
   Panel.SetPosition(Classes.Point(X, Panel.LocalPosition.Y));
 end;
-{ @end $5164F8 }
+{ @end $506B88 }
 
-{ @routine $516588 TfScaner_CloseClicked }
+{ @routine $506C18 TfScaner_CloseClicked }
 procedure TfScaner.CloseClicked(Sender: TObjectGI);
 begin
   AuxRenderBuffer.Clear;
   RequestedScreenId := ScannerReturnScreenId;
   RequestClose(1);
 end;
-{ @end $516588 }
+{ @end $506C18 }
 
-{ @routine $5165B8 TfScaner_RewardsMouseDown }
+{ @routine $506C48 TfScaner_RewardsMouseDown }
 procedure TfScaner.RewardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if AwardDialogsEnabled and not ShipToInspect.InHyperspace and RewardsBuffer.Active then
@@ -611,9 +606,9 @@ begin
     else Galaxy.PrimeIntegrityChecksum(338);
   end;
 end;
-{ @end $5165B8 }
+{ @end $506C48 }
 
-{ @routine $516668 TfScaner_ShowPropertyInfo }
+{ @routine $506CF8 TfScaner_ShowPropertyInfo }
 procedure TfScaner.ShowPropertyInfo(Sender: TObjectGI);
 var
   ImagePath, Title, Text, Description, Caption: WideString;
@@ -766,22 +761,22 @@ begin
     PropertyHintTimer := 0;
   end;
 end;
-{ @end $516668 }
+{ @end $506CF8 }
 
-{ @routine $517BC4 TfScaner_HidePropertyInfo }
+{ @routine $508254 TfScaner_HidePropertyInfo }
 procedure TfScaner.HidePropertyInfo(Sender: TObjectGI);
 begin
   GetByName('RankWnd').SetActive(False);
 end;
-{ @end $517BC4 }
+{ @end $508254 }
 
-{ @routine $517BF0 TfScaner_RefreshRewardHint }
+{ @routine $508280 TfScaner_RefreshRewardHint }
 procedure TfScaner.RefreshRewardHint(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
 end;
-{ @end $517BF0 }
+{ @end $508280 }
 
-{ @routine $517BF4 TfScaner_CountCargoEntries }
+{ @routine $508284 TfScaner_CountCargoEntries }
 procedure TfScaner.CountCargoEntries;
 var
   I: Integer;
@@ -798,9 +793,9 @@ begin
   end;
   Inc(CargoEntryCount, ShipToInspect.Artefacts.Count);
 end;
-{ @end $517BF4 }
+{ @end $508284 }
 
-{ @routine $517C88 TfScaner_GetCargoEntry }
+{ @routine $508318 TfScaner_GetCargoEntry }
 function TfScaner.GetCargoEntry(Index: Integer; var ItemType: TItemType; var Item: TItem): Boolean;
 var
   I: Integer;
@@ -849,9 +844,9 @@ begin
   ItemType := item_food;
   Result := False;
 end;
-{ @end $517C88 }
+{ @end $508318 }
 
-{ @routine $517DB0 TfScaner_Update }
+{ @routine $508440 TfScaner_Update }
 procedure TfScaner.Update;
 var
   I, SlotIndex, SlotCount: Integer;
@@ -1036,25 +1031,25 @@ begin
     end;
   end;
 end;
-{ @end $517DB0 }
+{ @end $508440 }
 
-{ @routine $51958C TfScaner_ScrollCargoLeft }
+{ @routine $509C1C TfScaner_ScrollCargoLeft }
 procedure TfScaner.ScrollCargoLeft(Sender: TObjectGI);
 begin
   Dec(CargoOffset);
   Update;
 end;
-{ @end $51958C }
+{ @end $509C1C }
 
-{ @routine $519598 TfScaner_ScrollCargoRight }
+{ @routine $509C28 TfScaner_ScrollCargoRight }
 procedure TfScaner.ScrollCargoRight(Sender: TObjectGI);
 begin
   Inc(CargoOffset);
   Update;
 end;
-{ @end $519598 }
+{ @end $509C28 }
 
-{ @routine $5195A4 TfScaner_MainPanelKeyDown }
+{ @routine $509C34 TfScaner_MainPanelKeyDown }
 procedure TfScaner.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if (Key = VK_ESCAPE) or ((Key = Ord('I')) and not IsVirtualKeyDown(VK_CONTROL) and not IsVirtualKeyDown(VK_SHIFT)) then
@@ -1078,9 +1073,9 @@ begin
       Update;
     end;
 end;
-{ @end $5195A4 }
+{ @end $509C34 }
 
-{ @routine $519644 TfScaner_ProcessMouseWheel }
+{ @routine $509CD4 TfScaner_ProcessMouseWheel }
 procedure TfScaner.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if Delta = WHEEL_DELTA then
@@ -1097,9 +1092,9 @@ begin
     Update;
   end;
 end;
-{ @end $519644 }
+{ @end $509CD4 }
 
-{ @routine $519690 TfScaner_MainPanelMouseUp }
+{ @routine $509D20 TfScaner_MainPanelMouseUp }
 procedure TfScaner.MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if PanelSlideTimer <> 0 then Exit;
@@ -1112,9 +1107,9 @@ begin
   if GetByName('CenterDamageImage').ContainsPoint(Point) then Exit;
   CloseClicked(nil);
 end;
-{ @end $519690 }
+{ @end $509D20 }
 
-{ @routine $51986C TfScaner_UpdateItemHover }
+{ @routine $509EFC TfScaner_UpdateItemHover }
 procedure TfScaner.UpdateItemHover;
 var
   Item: TItem;
@@ -1228,16 +1223,16 @@ begin
     TObjectGI(HoveredItemAnimation.UserData).SetActive(False);
   end;
 end;
-{ @end $51986C }
+{ @end $509EFC }
 
-{ @routine $519E84 TfScaner_AdvanceItemHover }
+{ @routine $50A514 TfScaner_AdvanceItemHover }
 procedure TfScaner.AdvanceItemHover(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   UpdateItemHover;
 end;
-{ @end $519E84 }
+{ @end $50A514 }
 
-{ @routine $519E8C TfScaner_HideItemInfo }
+{ @routine $50A51C TfScaner_HideItemInfo }
 procedure TfScaner.HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   HoveredItem := nil;
@@ -1252,9 +1247,9 @@ begin
   (GetByName('InfoSize') as TLabelGI).Text := '';
   (GetByName('InfoPrice') as TLabelGI).Text := '';
 end;
-{ @end $519E8C }
+{ @end $50A51C }
 
-{ @routine $519FA0 TfScaner_ShowItemInfo }
+{ @routine $50A630 TfScaner_ShowItemInfo }
 procedure TfScaner.ShowItemInfo(Item: TObject);
 const
   DurableTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
@@ -1398,9 +1393,9 @@ begin
     ItemRaceImage.SetPosition(Classes.Point(ItemInfoWindow.ClientSize.X + ShipScreen.ItemRaceImagePosition.X, ItemInfoWindow.ClientSize.Y + ShipScreen.ItemRaceImagePosition.Y));
   end;
 end;
-{ @end $519FA0 }
+{ @end $50A630 }
 
-{ @routine $51AD34 TfScaner_ShowGoodsInfo }
+{ @routine $50B3C4 TfScaner_ShowGoodsInfo }
 procedure TfScaner.ShowGoodsInfo(ItemType: TItemType);
 begin
   HoveredItem := nil;
@@ -1438,14 +1433,14 @@ begin
   ItemPriceLabel.SetPosition(Classes.Point(ShipScreen.ItemPriceLabelPosition.X, ItemInfoWindow.ClientSize.Y + ShipScreen.ItemPriceLabelPosition.Y));
   ItemRaceImage.SetPosition(Classes.Point(ItemInfoWindow.ClientSize.X + ShipScreen.ItemRaceImagePosition.X, ItemInfoWindow.ClientSize.Y + ShipScreen.ItemRaceImagePosition.Y));
 end;
-{ @end $51AD34 }
+{ @end $50B3C4 }
 
-{ @routine $51B474 TfScaner_UpdateSkills }
+{ @routine $50BB04 TfScaner_UpdateSkills }
 procedure TfScaner.UpdateSkills;
 var
   I: Integer;
-  // @nested $51B248 UpdateOne
-  procedure UpdateOne(Index, BaseLevel, EffectiveLevel: Integer); // @addr $51B248
+  // @nested $50B8D8 UpdateOne
+  procedure UpdateOne(Index, BaseLevel, EffectiveLevel: Integer); // @addr $50B8D8
   var
     Step, Gap, Bottom: Integer;
   begin
@@ -1498,9 +1493,9 @@ begin
   UpdateOne(5, ShipToInspect.GetBaseSkillLevel(skill_leadership), ShipToInspect.GetEffectiveSkillLevel(skill_leadership));
   for I := 0 to 5 do SkillButtons[I].SetActive(False);
 end;
-{ @end $51B474 }
+{ @end $50BB04 }
 
-{ @routine $51B640 TfScaner_CreateAdditionalInfoIcon }
+{ @routine $50BCD0 TfScaner_CreateAdditionalInfoIcon }
 function TfScaner.CreateAdditionalInfoIcon(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI;
 begin
   Result := TImageGI.Create(Sender);
@@ -1510,9 +1505,9 @@ begin
     KindX := image_x_left;
   end;
 end;
-{ @end $51B640 }
+{ @end $50BCD0 }
 
-{ @routine $51BA6C TfScaner_BuildAdditionalInfo }
+{ @routine $50C0FC TfScaner_BuildAdditionalInfo }
 procedure TfScaner.BuildAdditionalInfo;
 var
   Panel: TPanelScrollBarGI;
@@ -1520,8 +1515,8 @@ var
   Info: PCustomShipInfo;
   Block: TBlockParEC;
   Description, Caption: WideString;
-  // @nested $51B73C AddRow
-  procedure AddRow(IconId: Integer; Caption, Help: WideString; Data: Integer); // @addr $51B73C @calls "0x0051BB2D,0x0051BDCE"
+  // @nested $50BDCC AddRow
+  procedure AddRow(IconId: Integer; Caption, Help: WideString; Data: Integer); // @addr $50BDCC @calls "0x0050C1BD,0x0050C45E"
   begin
     with TLabelGI.Create(Panel) do
     begin
@@ -1594,9 +1589,9 @@ begin
     Panel.VerticalScrollBar.SetPageSize(Panel.ClientSize.Y);
   end;
 end;
-{ @end $51BA6C }
+{ @end $50C0FC }
 
-{ @routine $51C094 TfScaner_ExecuteUiCode }
+{ @routine $50C724 TfScaner_ExecuteUiCode }
 procedure TfScaner.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not ExitScreenLoop and (TurnCalculationPhase in [turn_idle, turn_galaxy_finished, turn_player_star_finished, turn_player_star_prepared]) then
@@ -1606,9 +1601,9 @@ begin
     Galaxy.PrimeIntegrityChecksum(20004);
   end;
 end;
-{ @end $51C094 }
+{ @end $50C724 }
 
-{ @routine $51C0EC TfScaner_SelectMusic }
+{ @routine $50C77C TfScaner_SelectMusic }
 procedure TfScaner.SelectMusic;
 begin
   if GetPlayer = nil then
@@ -1631,6 +1626,6 @@ begin
   end
   else MusicManager.RequestFadeOut;
 end;
-{ @end $51C0EC }
+{ @end $50C77C }
 
 end.

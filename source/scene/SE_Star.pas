@@ -16,21 +16,21 @@ type
     Animation: TgaiGI; // @offset $6C Native Terron transformation installs its cycle callback here.
     MapImage: TgiGI; // @offset $70
     SavedSequenceFrameIndex: Integer; // @offset $74
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $6C2028
-    procedure DetachFromSpace; override; // @addr $6C22BC
-    procedure SetPosition(APosition: TPointF); override; // @addr $6C2314
-    function GetSequenceFrameIndex: Integer; // @addr $6C23BC
-    procedure SetSequenceFrameIndex(FrameIndex: Integer); // @addr $6C23D0
-    function HitTestCursor: Boolean; override; // @addr $6C23E4
-    procedure DrawMap; override; // @addr $6C241C
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $6C2458
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $6C25BC
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $6B2820
+    procedure DetachFromSpace; override; // @addr $6B2AB4
+    procedure SetPosition(APosition: TPointF); override; // @addr $6B2B0C
+    function HitTestCursor: Boolean; override; // @addr $6B2BDC
+    procedure DrawMap; override; // @addr $6B2C14
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $6B2C50
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $6B2DB4
+    function GetSequenceFrameIndex: Integer; // @addr $6B2BB4
+    procedure SetSequenceFrameIndex(FrameIndex: Integer); // @addr $6B2BC8
   end;
 
 implementation
 
 uses GlobalsV, Globals, GR_Main, GI_Main, EC_Str;
-{ @routine $6C2028 TStarSE_AttachToSpace }
+{ @routine $6B2820 TStarSE_AttachToSpace }
 procedure TStarSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if IsAttachedToSpace then Exit;
@@ -68,9 +68,9 @@ begin
   MapImage.SetImagePath(MapImagePath);
   MapImage.ObjectSize := MapImage.GetContentSize;
 end;
-{ @end $6C2028 }
+{ @end $6B2820 }
 
-{ @routine $6C22BC TStarSE_DetachFromSpace }
+{ @routine $6B2AB4 TStarSE_DetachFromSpace }
 procedure TStarSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -92,9 +92,9 @@ begin
   end;
   inherited DetachFromSpace;
 end;
-{ @end $6C22BC }
+{ @end $6B2AB4 }
 
-{ @routine $6C2314 TStarSE_SetPosition }
+{ @routine $6B2B0C TStarSE_SetPosition }
 procedure TStarSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
@@ -105,25 +105,25 @@ begin
     MapImage.Pos := TruncatePointF(MakePointF(APosition.X * Space.MinimapScale, APosition.Y * Space.MinimapScale));
   end;
 end;
-{ @end $6C2314 }
+{ @end $6B2B0C }
 
-{ @routine $6C23BC TStarSE_GetSequenceFrameIndex }
+{ @routine $6B2BB4 TStarSE_GetSequenceFrameIndex }
 function TStarSE.GetSequenceFrameIndex: Integer;
 begin
   if Animation = nil then Result := SavedSequenceFrameIndex
   else Result := Animation.SequenceFrame;
 end;
-{ @end $6C23BC }
+{ @end $6B2BB4 }
 
-{ @routine $6C23D0 TStarSE_SetSequenceFrameIndex }
+{ @routine $6B2BC8 TStarSE_SetSequenceFrameIndex }
 procedure TStarSE.SetSequenceFrameIndex(FrameIndex: Integer);
 begin
   SavedSequenceFrameIndex := FrameIndex;
   if Animation <> nil then Animation.SetSequenceFrame(FrameIndex);
 end;
-{ @end $6C23D0 }
+{ @end $6B2BC8 }
 
-{ @routine $6C23E4 TStarSE_HitTestCursor }
+{ @routine $6B2BDC TStarSE_HitTestCursor }
 function TStarSE.HitTestCursor: Boolean;
 begin
   Result := False;
@@ -135,16 +135,16 @@ begin
   if StaticImage <> nil then Result := StaticImage.HitTestCursor;
   if Animation <> nil then Result := Animation.HitTestCursor;
 end;
-{ @end $6C23E4 }
+{ @end $6B2BDC }
 
-{ @routine $6C241C TStarSE_DrawMap }
+{ @routine $6B2C14 TStarSE_DrawMap }
 procedure TStarSE.DrawMap;
 begin
   MapImage.Draw(Classes.Rect(0, 0, RenderScratchBuffer.Width, RenderScratchBuffer.Height));
 end;
-{ @end $6C241C }
+{ @end $6B2C14 }
 
-{ @routine $6C2458 TStarSE_LoadTemplate }
+{ @routine $6B2C50 TStarSE_LoadTemplate }
 procedure TStarSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
@@ -154,9 +154,9 @@ begin
   ImageOrigin := GetPointGI(Block.GetParam('SmeImage'));
   MapImageOrigin := GetPointGI(Block.GetParam('SmeImageMap'));
 end;
-{ @end $6C2458 }
+{ @end $6B2C50 }
 
-{ @routine $6C25BC TStarSE_QueueImageLoad }
+{ @routine $6B2DB4 TStarSE_QueueImageLoad }
 procedure TStarSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 begin
   if not AnimStar then
@@ -180,6 +180,6 @@ begin
     Free;
   end;
 end;
-{ @end $6C25BC }
+{ @end $6B2DB4 }
 
 end.

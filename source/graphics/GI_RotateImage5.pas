@@ -28,31 +28,30 @@ type
     BottomRightY: array[0..256] of Single; // @offset 0x15C8
     BottomLeftX: array[0..256] of Single; // @offset 0x19CC
     BottomLeftY: array[0..256] of Single; // @offset 0x1DD0
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004B8A38
-    destructor Destroy; override; // @addr 0x004B8DF0
-    procedure Clear; override; // @addr 0x004B8E70 @note "Preserves cache keys, image storage and FrameTexture."
-    procedure SetAngle(Value: Byte); // @addr 0x004B8EA4 @note "A full turn has 256 steps."
-    procedure SetFrameIndex(Value: Cardinal); // @addr 0x004B8EC8 @note "Does not validate against the frame count."
-    procedure SetAlpha(Value: Byte); // @addr 0x004B8EEC
-    procedure SetImage(Path: WideString; ImageSize, Pivot: TPoint); // @addr 0x004B8F10 @note "Replaces size and origin with a centered square enclosing all rotations."
-    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x004B95C0 @note "Uses the last rendered image. Alpha must exceed 8 in software, or 0 in hardware."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004B992C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004B9958
-    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x004B9990
-    procedure Draw(ClipRect: TRect); override; // @addr 0x004B9B4C
-    function GetFrameCount: Cardinal; // @addr 0x004BA188
-    procedure QueueImagePath(PendingLoads: TList; Path: WideString); // @addr 0x004BA1F0 @note "Queues an arbitrary HSAI path; does not change this object's image."
+    procedure Clear; override; // @addr 0x004A9500 @note "Preserves cache keys, image storage and FrameTexture."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004A9FBC
+    procedure Draw(ClipRect: TRect); override; // @addr 0x004AA1DC
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004A9FE8
+    constructor Create(Owner: TObjectGI); // @addr 0x004A90C8
+    destructor Destroy; override; // @addr 0x004A9480
+    procedure SetAngle(Value: Byte); // @addr 0x004A9534 @note "A full turn has 256 steps."
+    procedure SetFrameIndex(Value: Cardinal); // @addr 0x004A9558 @note "Does not validate against the frame count."
+    procedure SetAlpha(Value: Byte); // @addr 0x004A957C
+    procedure SetImage(Path: WideString; ImageSize: TPoint; Pivot: TPoint); // @addr 0x004A95A0 @note "Replaces size and origin with a centered square enclosing all rotations."
+    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x004A9C50 @note "Uses the last rendered image. Alpha must exceed 8 in software, or 0 in hardware."
+    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x004AA020
+    function GetFrameCount: Cardinal; // @addr 0x004AA818
+    procedure QueueImagePath(PendingLoads: TList; Path: WideString); // @addr 0x004AA880 @note "Queues an arbitrary HSAI path; does not change this object's image."
   end;
 
 var
-  RotateImageConstructionStage: Integer = -1; // @addr $80B708
+  RotateImageConstructionStage: Integer = -1; // @addr $80B6D8
 
 implementation
 
-uses EC_Struct, SysUtils, Math, EC_Cache, EC_Str, GR_Main, GI_Main, GR_GraphBuf, EC_Mem, aMyFunction;
+uses GlobalsV, EC_Struct, SysUtils, Math, EC_Cache, EC_Str, GR_Main, GI_Main, GR_GraphBuf, EC_Mem, aMyFunction;
 
-{ @routine $4B8A38 TRotateImage5GI_Create }
+{ @routine $4A90C8 TRotateImage5GI_Create }
 constructor TRotateImage5GI.Create(Owner: TObjectGI);
 begin
   RotateImageConstructionStage := 0;
@@ -91,9 +90,9 @@ begin
   end;
   RotateImageConstructionStage := -1;
 end;
-{ @end $4B8A38 }
+{ @end $4A90C8 }
 
-{ @routine $4B8DF0 TRotateImage5GI_Destroy }
+{ @routine $4A9480 TRotateImage5GI_Destroy }
 destructor TRotateImage5GI.Destroy;
 begin
   if Unknown13C <> nil then
@@ -110,9 +109,9 @@ begin
   RotatedImage := nil;
   inherited Destroy;
 end;
-{ @end $4B8DF0 }
+{ @end $4A9480 }
 
-{ @routine $4B8E70 TRotateImage5GI_Clear }
+{ @routine $4A9500 TRotateImage5GI_Clear }
 procedure TRotateImage5GI.Clear;
 begin
   ImageDirty := True;
@@ -123,9 +122,9 @@ begin
   Alpha := 255;
   inherited Clear;
 end;
-{ @end $4B8E70 }
+{ @end $4A9500 }
 
-{ @routine $4B8EA4 TRotateImage5GI_SetAngle }
+{ @routine $4A9534 TRotateImage5GI_SetAngle }
 procedure TRotateImage5GI.SetAngle(Value: Byte);
 begin
   if Value = Angle then Exit;
@@ -133,9 +132,9 @@ begin
   ImageDirty := True;
   Invalidate;
 end;
-{ @end $4B8EA4 }
+{ @end $4A9534 }
 
-{ @routine $4B8EC8 TRotateImage5GI_SetFrameIndex }
+{ @routine $4A9558 TRotateImage5GI_SetFrameIndex }
 procedure TRotateImage5GI.SetFrameIndex(Value: Cardinal);
 begin
   if Value = FrameIndex then Exit;
@@ -143,9 +142,9 @@ begin
   ImageDirty := True;
   Invalidate;
 end;
-{ @end $4B8EC8 }
+{ @end $4A9558 }
 
-{ @routine $4B8EEC TRotateImage5GI_SetAlpha }
+{ @routine $4A957C TRotateImage5GI_SetAlpha }
 procedure TRotateImage5GI.SetAlpha(Value: Byte);
 begin
   if Value = Alpha then Exit;
@@ -153,9 +152,9 @@ begin
   ImageDirty := True;
   Invalidate;
 end;
-{ @end $4B8EEC }
+{ @end $4A957C }
 
-{ @routine $4B8F10 TRotateImage5GI_SetImage }
+{ @routine $4A95A0 TRotateImage5GI_SetImage }
 procedure TRotateImage5GI.SetImage(Path: WideString; ImageSize, Pivot: TPoint);
 var
   Data: TCHSAIEC;
@@ -207,9 +206,9 @@ begin
   end;
   Invalidate;
 end;
-{ @end $4B8F10 }
+{ @end $4A95A0 }
 
-{ @routine $4B95C0 TRotateImage5GI_HitTestPixel }
+{ @routine $4A9C50 TRotateImage5GI_HitTestPixel }
 function TRotateImage5GI.HitTestPixel(Point: TPoint): Boolean;
 var
   Surface, OldSurface: IDirect3DSurface9;
@@ -271,17 +270,17 @@ begin
   else
     Result := RotatedImage.GetPaletteColor(RotatedImage.GetPixelIndex(Point.X - HitTestBounds.Left, Point.Y - HitTestBounds.Top)).A > 8;
 end;
-{ @end $4B95C0 }
+{ @end $4A9C50 }
 
-{ @routine $4B992C TRotateImage5GI_LoadFromConfigPath }
+{ @routine $4A9FBC TRotateImage5GI_LoadFromConfigPath }
 procedure TRotateImage5GI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadImageProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4B992C }
+{ @end $4A9FBC }
 
-{ @routine $4B9958 TRotateImage5GI_LoadFromBlock }
+{ @routine $4A9FE8 TRotateImage5GI_LoadFromBlock }
 procedure TRotateImage5GI.LoadFromBlock(Block: TBlockParEC);
 begin
   RenderedAngle := 255;
@@ -291,9 +290,9 @@ begin
   LoadImageProperties(Block);
   ImageDirty := True;
 end;
-{ @end $4B9958 }
+{ @end $4A9FE8 }
 
-{ @routine $4B9990 TRotateImage5GI_LoadImageProperties }
+{ @routine $4AA020 TRotateImage5GI_LoadImageProperties }
 procedure TRotateImage5GI.LoadImageProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('Image') > 0 then
@@ -303,9 +302,9 @@ begin
   if Block.CountParams('Angle') > 0 then SetAngle(StrToInt(Block.GetParam('Angle')));
   if Block.CountParams('Trans') > 0 then SetAlpha(StrToInt(Block.GetParam('Trans')));
 end;
-{ @end $4B9990 }
+{ @end $4AA020 }
 
-{ @routine $4B9B4C TRotateImage5GI_Draw }
+{ @routine $4AA1DC TRotateImage5GI_Draw }
 procedure TRotateImage5GI.Draw(ClipRect: TRect);
 var
   Data: TCHSAIEC;
@@ -383,9 +382,9 @@ begin
       HitTestBounds.Left, HitTestBounds.Top, RotatedImage, ClipRect);
   end;
 end;
-{ @end $4B9B4C }
+{ @end $4AA1DC }
 
-{ @routine $4BA188 TRotateImage5GI_GetFrameCount }
+{ @routine $4AA818 TRotateImage5GI_GetFrameCount }
 function TRotateImage5GI.GetFrameCount: Cardinal;
 var Data: TCHSAIEC;
 begin
@@ -397,9 +396,9 @@ begin
     if Data <> nil then ImageCache.Release;
   end;
 end;
-{ @end $4BA188 }
+{ @end $4AA818 }
 
-{ @routine $4BA1F0 TRotateImage5GI_QueueImagePath }
+{ @routine $4AA880 TRotateImage5GI_QueueImagePath }
 procedure TRotateImage5GI.QueueImagePath(PendingLoads: TList; Path: WideString);
 var Control: TCHSAIControlEC;
 begin
@@ -409,6 +408,6 @@ begin
   Control.QueueLoadIfMissing(PendingLoads);
   Control.Free;
 end;
-{ @end $4BA1F0 }
+{ @end $4AA880 }
 
 end.

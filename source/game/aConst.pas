@@ -8,8 +8,6 @@ type
   TSizeLevel = 0..5; // @size $01 Zero, Mini, Small, Average, Big and Huge.
 
   TOwnerWeaponAvailabilityTable = array[TOwnerId] of TWeaponAvailability;
-  POwnerWeaponAvailabilityTable = ^TOwnerWeaponAvailabilityTable;
-
   // Ordinals follow the native bon* configuration/script table; its keys stay unchanged.
   TEquipmentBonusKind = (
     bonus_armor = 0,
@@ -58,11 +56,6 @@ type
   ); // @size 0x1
 
   TEquipmentBonuses = array[TEquipmentBonusKind] of Integer;
-
-  TEquipmentBonusNameTable = array[TEquipmentBonusKind] of WideString;
-
-  PEquipmentBonusNameTable = ^TEquipmentBonusNameTable;
-
   TShipSlotKind = (
     slot_fuel_tanks = 0,
     slot_engine = 1,
@@ -78,92 +71,23 @@ type
   ); // @size 0x1
 
   TEquipmentSizeFactorTable = array[1..5] of Single;
-
-  PEquipmentSizeFactorTable = ^TEquipmentSizeFactorTable;
-
   TWeaponRangeLevelFactors = array[1..8] of Single;
-  TScriptActionTypeNames = array[TScriptEventKind] of WideString;
-  TGoodsLegalityTable = array[TGoodsIndex, owner_maloc..owner_gaal, TPlanetGovernment] of Boolean;
-
-  TProgramNameTable = array[TProgramIndex] of WideString;
+  TGoodsLegalityTable = array[TGoodsIndex] of array[owner_maloc..owner_gaal] of array[TPlanetGovernment] of Boolean;
   TProgramDurationTable = array[TProgramIndex] of Integer;
   TWeaponDamageClass = (damage_class_energy = 0, damage_class_splinter = 1, damage_class_missile = 2); // @size $01
 
   THullLevelStats = record // @size $10
     Armor: Byte; // @offset $00
-    Fragility: array[TWeaponDamageClass] of Single; // @offset $04 Energy, splinter, missile; loaded by $793CC0.
+    Fragility: array[TWeaponDamageClass] of Single; // @offset $04 Energy, splinter, missile; loaded by $78470C.
   end;
   THullLevelStatsTable = array[1..8] of THullLevelStats;
 
-  TTransportTypeNameTable = array[TTransportType] of WideString;
-  THullShipTypeMask = set of THullType; // @size $02 hull_* category bits, distinct from TShip.TypeId.
-
-procedure IncrementWordSaturating(var Value: Word); // @addr $798758
-function OwnerToSys(OwnerId: TOwnerId): WideString; // @addr $78F974
-function IsKnownOwnerName(const Name: WideString): Boolean; // @addr $78FBB4
-function MatchesOwnerName(OwnerId: TOwnerId; const Name: WideString): Boolean; // @addr $78FD4C Unrecognized names act as a wildcard.
-function MatchesCareerName(Career: TRangerCareer; const Names: WideString): Boolean; // @addr $78FDC8 Case-sensitive substring, Any, or empty string.
-
-procedure LoadArtefactConfiguration; // @addr $791100
-procedure LoadDamageSkillQuestMarketConfiguration; // @addr $793540
-procedure LoadEquipmentConfiguration; // @addr $793CC0
-procedure LoadWeaponConfiguration; // @addr $794754
-procedure LoadMicroModuleConfiguration; // @addr $7954B8
-procedure InitializeCaptainHealthDefinitions; // @addr $7969C0
-procedure LoadHullSeriesConfiguration; // @addr $797B2C
-
-procedure InitializeGameplayConfig; // @addr 0x0078E854
-
-function ItemTypeToSlotKind(ItemType: TItemType): TShipSlotKind; // @addr 0x0079057C
-function ClassifyWeaponDamageFlags(Flags: TDamageFlagSet): TWeaponDamageClass; // @addr $798884 Missile bit takes precedence over splinter; otherwise energy.
-function ShipToHullType(Ship: TObject): THullType; // @addr $790454 Class/subtype mapping used by hull generation and legacy saves; only TObject RTTI operations precede explicit subclass casts.
-function RaceToOwner(RaceId: TOwnerId): TOwnerId; // @addr $78F2D8 @note "Identity conversion for Coalition races 0..4; raises for all other values."
-function OwnerFromInternalName(const Name: WideString): TOwnerId; // @addr $78FAAC
-
-function OwnerToRace(OwnerId: TOwnerId): TOwnerId; // @addr 0x0078F26C @note "Identity conversion for Coalition owners 0..4; raises for all other values."
-function RaceToSys(RaceId: TOwnerId): WideString; // @addr 0x0078F3C8 @note "Raises outside Coalition races 0..4."
-function NumberToRace(Value: Integer): TOwnerId; // @addr 0x0078FCE4 @note "Accepts 0..4; raises otherwise."
-function SysToReward(const Name: WideString): TAwardKind; // @addr 0x0078FE18 @note "Case-sensitive lookup; raises for an unknown name."
-function SysToShipType(const Name: WideString): TShipType; // @addr 0x0078FFA4 @note "Case-sensitive lookup among 14 ship types; raises for an unknown name."
-function OwnerToFilmColor(OwnerId: TOwnerId): Cardinal; // @addr 0x0078F4C4 @note "Maps owner IDs 0..5 and 7 to fixed RGB colors through CurrentPixelFormat; other values use magenta."
-function CustomFactionToFilmColor(Faction: WideString): Cardinal; // @addr $78F5A0
-function GetCustomFactionPlanetIconNumber(Faction: WideString): Integer; // @addr $78F818 @note "Race.PlanetIconNum lookup; returns -1 for an absent entry. Film owner codes offset a nonnegative result by eight."
-function SizeTagToLevel(const Tag: WideString): Byte; // @addr $790380 @note "Zero, Mini, Small, Average, Big, Huge map to 0..5; unknown tags map to zero."
-function GenerateValueForSizeLevel(Level: TSizeLevel; Minimum, Maximum: Integer; VariationPercent: Byte; Seed: Cardinal): Integer; // @addr $790204 @note "Seeded variation around a size bucket; unknown nonzero levels use the midpoint."
-function GetAverageItemSize(ItemType: TItemType): Integer; // @addr 0x0079000C
-function PickRandomItemType(Mask: TItemTypeSelection): Byte; // @addr $798764 @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>);"
-function PickRandomItemTypeFromSeed(Mask: TItemTypeSelection; var Seed: Cardinal): Byte; // @addr $7987BC @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>, unsigned int *Seed@<edx>);" @note "Selects a set bit among 0..75 while advancing Seed; an empty mask returns 76."
-function CountItemTypesInMask(Mask: TItemTypeSelection): Integer; // @addr 0x00798818 @ida "int __usercall $name@<eax>(TItemTypeSelection *Mask@<eax>);" @note "Copies the ten-byte mask, then counts bits 0..75; ignores storage bits 76..79."
-function GetItemTypeFromMask(Mask: TItemTypeSelection; Index: Integer): TItemType; // @addr 0x00798848 @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>, int Index@<edx>);" @note "One-based selected-bit index among types 0..75; returns zero if no index matches."
-function PickRandomEquipmentOwner(RandomValue: Dword): TOwnerId; // @addr 0x0078FDB4 @note "Only Coalition manufacturers are eligible."
-
-function LookupNamedColorTag(Name: WideString): WideString; // @addr $78F6E0
-
-// Repeated Path values are joined with CRLF; no separator precedes an empty accumulator.
-// Missing paths return empty and may create intermediate blocks.
-// Both lookups expand <br>, <ll> and <Player>; the player's name is highlighted.
-// LocalizedText leaves <clr>/<clrEnd> intact; LocalizedColorText expands them.
-function LocalizedText(const Path: WideString): WideString; // @addr 0x007905DC
-function LocalizedColorText(const Path: WideString): WideString; // @addr 0x00790804 @note "Also expands <clr> and <clrEnd> to yellow opening and closing color tags."
-procedure ExpandLocalizedTextMarkup(var Text: WideString); // @addr 0x00790A94 @note "Expands <br>, <ll>, <Player>, <clr> and <clrEnd>; leaves <Player> intact when no player exists."
-procedure ExpandLocalizedTextMarkupAndPrefixLines(var Text: WideString); // @addr 0x00790C74 @note "Expands markup, trims outer whitespace, then applies LocalizedTextLinePrefix to the first line and after each CRLF."
-
-// Collects at most ten nonempty variants: Path, then contiguous numeric suffixes
-// starting at 1 (0 when the base lookup is empty). A missing suffix prevents reaching later ones.
-function PickLocalizedTextVariant(const Path: WideString; SeedOffset: Integer): WideString; // @addr 0x00790EA4 @note "Selection uses (CurrentTurn + SeedOffset) div 10, except in chaotic mode. No variants produces an unavailable-text diagnostic."
-
-function RelationValueToLevel(Value: TPercent): TRelationLevel; // @addr $790540 Buckets 0..100; out-of-range values map to normal.
-
-function GetFactionEmblemPath(Faction: WideString): WideString; // @addr $78F8E4
-
-function FindMicroModuleTemplateByCustomTag(CustomTag: WideString): Integer; // @addr $791088 First matching template; -1 when absent.
-
 var
-  IntegrityDataBegin: Cardinal = 0; // @addr $8101BC Four-byte zero boundary marker for the dormant native data checksum; original name unresolved.
-var
-  CurrentSaveVersion: Integer = 167; // @addr 0x008101C0 @note "167 in this binary."
-  MinimumLoadableSaveVersion: Integer = 44; // @addr 0x008101C4 @note "44 in this binary; enforced by the save-manager load action."
-  LocalizedTextLinePrefix: WideString = '    '; // @addr 0x008101C8
+  IntegrityDataBegin: Cardinal = 0; // @addr $81018C Four-byte zero boundary marker for the dormant native data checksum; original name unresolved.
+  CurrentSaveVersion: Integer = 167; // @addr 0x00810190 @note "167 in this binary."
+  MinimumLoadableSaveVersion: Integer = 44; // @addr 0x00810194 @note "44 in this binary; enforced by the save-manager load action."
+  LocalizedTextLinePrefix: WideString = '    '; // @addr 0x00810198
+
 type
   TEconomyInfo = packed record // @size 0x10
     InternalName: WideString; // @offset 0x00  SaveToBlock/LoadFromBlock economy token.
@@ -172,24 +96,20 @@ type
     InventionProgressScale: Single; // @offset 0x0C
   end;
 
-  TPlanetEconomyInfoTable = array[TPlanetEconomy] of TEconomyInfo;
-
-  PPlanetEconomyInfoTable = ^TPlanetEconomyInfoTable;
-
   TRelationTypeInfo = record // @size $0C
     InternalName: WideString; // @offset $00
     DisplayName: WideString; // @offset $04 Used by live and recorded object-information panels.
     MinimumValue: Integer; // @offset $08 Native thresholds 0, 10, 30, 60, 80.
   end;
 
-  TRelationInfoTable = array[TRelationLevel] of TRelationTypeInfo;
-
 var
-  GalaxyStarCount: Integer = 73; // @addr $8101CC Constellations.GalaxyCountStars config; SF_GalaxyPtr('StarCnt') exposes its address.
-  GalaxySizeY: Integer = 100; // @addr $8101D0 Constellations.GalaxySizeY config; also scales hyperspace route length.
-  GalaxySizeX: Integer = 145; // @addr $8101D4 Constellations.GalaxySizeX configuration.
+  GalaxyStarCount: Integer = 73; // @addr $81019C Constellations.GalaxyCountStars config; SF_GalaxyPtr('StarCnt') exposes its address.
+  GalaxySizeY: Integer = 100; // @addr $8101A0 Constellations.GalaxySizeY config; also scales hyperspace route length.
+  GalaxySizeX: Integer = 145; // @addr $8101A4 Constellations.GalaxySizeX configuration.
+
 const
-  MaximumNewGameDifficulty: Byte = 9; // @addr $8101D8
+  MaximumNewGameDifficulty: Byte = 9; // @addr $8101A8
+
 var
   GalaxyDifficultyTuning: TGalaxyDifficultyTuningTable = (
     (GoodsEventDurationFactor: 0.7;
@@ -341,70 +261,66 @@ var
       MaximumResearchMaterialConsumption: 0;
       MaximumQuestProgramRewardCount: 0;
       ArcadeDamageTakenScale: 0.0;
-      CoalitionToPirateBalanceRatio: 0.0)); // @addr $8101DC
+      CoalitionToPirateBalanceRatio: 0.0)); // @addr $8101AC
   RelationInfo: array[TRelationLevel] of TRelationTypeInfo = (
     (InternalName: 'War'; DisplayName: ''; MinimumValue: 0),
     (InternalName: 'Bad'; DisplayName: ''; MinimumValue: 10),
     (InternalName: 'Normal'; DisplayName: ''; MinimumValue: 30),
     (InternalName: 'Good'; DisplayName: ''; MinimumValue: 60),
-    (InternalName: 'Best'; DisplayName: ''; MinimumValue: 80)); // @addr $81040C
+    (InternalName: 'Best'; DisplayName: ''; MinimumValue: 80)); // @addr $8103DC
   PlanetEconomyInfo: array[TPlanetEconomy] of TEconomyInfo = (
     (InternalName: 'Agriculture'; DisplayName: ''; ShortDisplayName: ''; InventionProgressScale: 0.7),
     (InternalName: 'Mixed'; DisplayName: ''; ShortDisplayName: ''; InventionProgressScale: 1.0),
-    (InternalName: 'Industrial'; DisplayName: ''; ShortDisplayName: ''; InventionProgressScale: 1.4)); // @addr $810448
+    (InternalName: 'Industrial'; DisplayName: ''; ShortDisplayName: ''; InventionProgressScale: 1.4)); // @addr $810418
+
 type
   TShipTypeInfo = record // @size $04
     Name: WideString; // @offset $00
   end;
 
-  TShipTypeNameTable = array[TShipType] of TShipTypeInfo;
-
-  PShipTypeNameTable = ^TShipTypeNameTable;
-
 var
-  ShipTypeNames: array[TShipType] of TShipTypeInfo = ((Name: 'Kling'), (Name: 'Ranger'), (Name: 'Transport'), (Name: 'Pirate'), (Name: 'Warrior'), (Name: 'Tranclucator'), (Name: 'RC'), (Name: 'PB'), (Name: 'WB'), (Name: 'SB'), (Name: 'BK'), (Name: 'MC'), (Name: 'CB'), (Name: 'UB')); // @addr $810478
+  ShipTypeNames: array[TShipType] of TShipTypeInfo = ((Name: 'Kling'), (Name: 'Ranger'), (Name: 'Transport'), (Name: 'Pirate'), (Name: 'Warrior'), (Name: 'Tranclucator'), (Name: 'RC'), (Name: 'PB'), (Name: 'WB'), (Name: 'SB'), (Name: 'BK'), (Name: 'MC'), (Name: 'CB'), (Name: 'UB')); // @addr $810448
+
 type
   TStatusInfo = record // @size $28
     Name: WideString; // @offset $00 Native career identifier.
-    MinimumWealthToAverageRatio: Double; // @offset $08 NeedsWealthCatchup ($713ED0): Wealth / AverageRangerCapital threshold.
+    MinimumWealthToAverageRatio: Double; // @offset $08 NeedsWealthCatchup ($7046D0): Wealth / AverageRangerCapital threshold.
     MinimumWealthToBestRatio: Double; // @offset $10 Wealth / MaxRangerWealth threshold in the same catch-up test.
-    MinimumStrengthToAverageRatio: Double; // @offset $18 NeedsStrengthCatchup ($713E88): Strength / AverageRangerStrength threshold.
+    MinimumStrengthToAverageRatio: Double; // @offset $18 NeedsStrengthCatchup ($704688): Strength / AverageRangerStrength threshold.
     MinimumStrengthToBestRatio: Double; // @offset $20 Strength / BestRangerStrength threshold in the same catch-up test.
   end;
 
-  TCareerTuningTable = array[TRangerCareer] of TStatusInfo;
-
 var
-  StationDefaultStandings: array[TStationType] of TShipStanding = (standing_coalition_military, standing_pirate_passive, standing_coalition_military, standing_coalition_active, standing_coalition_active, standing_neutral, standing_pirate_military, standing_unaligned); // @addr $8104B0 Standing used to gate station spawning by faction, including the custom station.
-  NonTargetableStationStandingMasks: TFactionStandingMasks = ([standing_coalition_military..standing_neutral], [standing_dominator], [standing_pirate_passive..standing_pirate_military]); // @addr $8104B8 Standing masks used by TPlayer.CanSelectShipTarget.
-  FactionStandingMasks: TFactionStandingMasks = ([standing_coalition_military..standing_pirate_passive], [standing_dominator], [standing_coalition_passive..standing_pirate_military]); // @addr $8104C0
+  StationDefaultStandings: array[TStationType] of TShipStanding = (standing_coalition_military, standing_pirate_passive, standing_coalition_military, standing_coalition_active, standing_coalition_active, standing_neutral, standing_pirate_military, standing_unaligned); // @addr $810480 Standing used to gate station spawning by faction, including the custom station.
+  NonTargetableStationStandingMasks: TFactionStandingMasks = ([standing_coalition_military..standing_neutral], [standing_dominator], [standing_pirate_passive..standing_pirate_military]); // @addr $810488 Standing masks used by TPlayer.CanSelectShipTarget.
+  FactionStandingMasks: TFactionStandingMasks = ([standing_coalition_military..standing_pirate_passive], [standing_dominator], [standing_coalition_passive..standing_pirate_military]); // @addr $810490
   CareerTuning: array[TRangerCareer] of TStatusInfo = (
     (Name: 'Trader'; MinimumWealthToAverageRatio: 1.5; MinimumWealthToBestRatio: 0.4; MinimumStrengthToAverageRatio: 0.9; MinimumStrengthToBestRatio: 0.3),
     (Name: 'Pirate'; MinimumWealthToAverageRatio: 0.9; MinimumWealthToBestRatio: 0.35; MinimumStrengthToAverageRatio: 1.1; MinimumStrengthToBestRatio: 0.5),
     (Name: 'Warrior'; MinimumWealthToAverageRatio: 0.8; MinimumWealthToBestRatio: 0.25; MinimumStrengthToAverageRatio: 1.2; MinimumStrengthToBestRatio: 0.6)
-  ); // @addr $8104C8
-  TransportTypeNames: array[TTransportType] of WideString = ('Transport', 'Liner', 'Diplomat'); // @addr $810540
+  ); // @addr $810498
+  TransportTypeNames: array[TTransportType] of WideString = ('Transport', 'Liner', 'Diplomat'); // @addr $810510
 
 type
   TKlingTypeInfo = record // @size $38
     DisplayNames: array[TDominatorSeries] of WideString; // @offset $00 Replaced by localized ShipType.Dominator names during configuration loading.
-    MinimumHullSize: Integer; // @offset $0C InitGenerated ($5B2684): random hull-size bounds before HullCapacityScale.
-    MaximumHullSize: Integer; // @offset $10 Also averaged by SelectChameleonVisualType ($6CAE18).
-    InitialWealthScale: Double; // @offset $18 InitializeDominator ($5B218C): scales Galaxy.MaxRangerWealth.
+    MinimumHullSize: Integer; // @offset $0C InitGenerated ($5A2D2C): random hull-size bounds before HullCapacityScale.
+    MaximumHullSize: Integer; // @offset $10 Also averaged by SelectChameleonVisualType ($6BB610).
+    InitialWealthScale: Double; // @offset $18 InitializeDominator ($5A2834): scales Galaxy.MaxRangerWealth.
     BaseNodeReserve: Word; // @offset $20 Base reserve before randomized initialization and applicable difficulty modifiers.
     KillExperience: Word; // @offset $22
     RankPoints: Word; // @offset $24
     PirateRankPoints: Word; // @offset $26
     RankImageIndex: Integer; // @offset $28 Rank graphic selected by scanner and ship screens.
-    FactionStrengthWeight: Double; // @offset $30 Multiplies Dominator strength in TStar.GetCachedFactionStrength ($7F3A90).
+    FactionStrengthWeight: Double; // @offset $30 Multiplies Dominator strength in TStar.GetCachedFactionStrength ($7F3EE8).
   end;
   TDominatorDisplayIndex = 0..7; // @size $01 Position in DominatorDisplayOrder, not a ship type ID.
-  TDominatorShipDefinitions = array[TDominatorKind] of TKlingTypeInfo;
 
 const
-  DominatorDisplayOrder: array[TDominatorDisplayIndex] of TDominatorKind = (dominator_boss, dominator_bertor, dominator_equantor, dominator_urgant, dominator_smersh, dominator_menoc, dominator_shtip, dominator_klig); // @addr $81054C
+  DominatorDisplayOrder: array[TDominatorDisplayIndex] of TDominatorKind = (dominator_boss, dominator_bertor, dominator_equantor, dominator_urgant, dominator_smersh, dominator_menoc, dominator_shtip, dominator_klig); // @addr $81051C
+
 var
-  DominatorShipTypeKeys: array[TDominatorKind] of WideString = ('K0', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7'); // @addr $810554 Military-base rank-dialog keys, not display names.
+  DominatorShipTypeKeys: array[TDominatorKind] of WideString = ('K0', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7'); // @addr $810524 Military-base rank-dialog keys, not display names.
   DominatorShipDefinitions: array[TDominatorKind] of TKlingTypeInfo = (
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 0; MaximumHullSize: 0; InitialWealthScale: 10; BaseNodeReserve: 500; KillExperience: 5000; RankPoints: 250; PirateRankPoints: 0; RankImageIndex: 7; FactionStrengthWeight: 10),
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 900; MaximumHullSize: 1400; InitialWealthScale: 0.7; BaseNodeReserve: 100; KillExperience: 1000; RankPoints: 48; PirateRankPoints: 16; RankImageIndex: 5; FactionStrengthWeight: 5),
@@ -414,14 +330,11 @@ var
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 250; MaximumHullSize: 350; InitialWealthScale: 0.2; BaseNodeReserve: 10; KillExperience: 100; RankPoints: 3; PirateRankPoints: 1; RankImageIndex: 1; FactionStrengthWeight: 1),
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 1250; MaximumHullSize: 2000; InitialWealthScale: 2; BaseNodeReserve: 200; KillExperience: 2000; RankPoints: 60; PirateRankPoints: 24; RankImageIndex: 7; FactionStrengthWeight: 7.5),
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 150; MaximumHullSize: 250; InitialWealthScale: 0.15; BaseNodeReserve: 5; KillExperience: 50; RankPoints: 1; PirateRankPoints: 1; RankImageIndex: 1; FactionStrengthWeight: 0)
-  ); // @addr $810574 TDominatorKind order.
-var
-  DominatorRetreatStrengthByTier: array[0..3] of Double = (2, 2.2, 2.6, 3); // @addr $810734 Minimum reinforced-system strength by constellation distance tier.
-  DominatorSeriesNames: array[TDominatorSeries] of WideString = ('Blazer', 'Keller', 'Terron'); // @addr $810754
-var
-  DominatorResearchRateMultipliers: array[TDominatorSeries] of Double = (1.0, 1.2, 0.8); // @addr $810760 Native Blazer, Keller, Terron research multipliers.
-  ResearchProgramCostFactors: array[TDominatorSeries] of Double = (1, 1.4, 1.8); // @addr $810778
-var
+  ); // @addr $810544 TDominatorKind order.
+  DominatorRetreatStrengthByTier: array[0..3] of Double = (2, 2.2, 2.6, 3); // @addr $810704 Minimum reinforced-system strength by constellation distance tier.
+  DominatorSeriesNames: array[TDominatorSeries] of WideString = ('Blazer', 'Keller', 'Terron'); // @addr $810724
+  DominatorResearchRateMultipliers: array[TDominatorSeries] of Double = (1.0, 1.2, 0.8); // @addr $810730 Native Blazer, Keller, Terron research multipliers.
+  ResearchProgramCostFactors: array[TDominatorSeries] of Double = (1, 1.4, 1.8); // @addr $810748
   ScriptActionTypeNames: array[TScriptEventKind] of WideString = (
     't_OnStep', 't_OnWeaponShot', 't_OnMissileShot',
     't_OnDealingDamage', 't_OnDealingFatalDamage', 't_OnDealingKamikazeDamage',
@@ -443,7 +356,8 @@ var
     't_OnShowingStarInfo', 't_OnNonStandartEqChange', 't_OnCustomTargetting',
     't_OnCustomTargettingCheck', 't_OnStartAB', 't_OnABItemDrop',
     't_OnGovItemReward', 't_OnCheckingUsability', 't_OnCheckingUsability2',
-    't_OnCheckingUsabilityGoods', 't_OnDeath'); // @addr $810790
+    't_OnCheckingUsabilityGoods', 't_OnDeath'); // @addr $810760
+
 type
   TItemType = (
     t_Food = 0,
@@ -615,9 +529,6 @@ const
 
 type
   TEquipmentInventionIndexTable = array[item_hull..item_defense_generator] of TResearchTrack;
-
-  PEquipmentInventionIndexTable = ^TEquipmentInventionIndexTable;
-
   SEquipment = record // @size $8
     ItemType: TItemType; // @offset $0
     Name: WideString; // @offset $4
@@ -626,8 +537,6 @@ type
   // Nine quotas per Coalition race, with every weapon sharing the final category.
   TPlanetEquipmentOfferQuotaRow = array[item_hull..weapon_category] of Integer;
   TPlanetEquipmentOfferQuotaTable = array[owner_maloc..owner_gaal] of TPlanetEquipmentOfferQuotaRow;
-  PPlanetEquipmentOfferQuotaTable = ^TPlanetEquipmentOfferQuotaTable;
-
   // The final item category is shared by every weapon subtype.
   TStationEquipmentOfferQuota = packed record // @size 0x24
     case Boolean of
@@ -647,12 +556,10 @@ type
       );
   end;
   TStationEquipmentOfferQuotaTable = array[TStationType] of TStationEquipmentOfferQuota;
-  PStationEquipmentOfferQuotaTable = ^TStationEquipmentOfferQuotaTable;
-
-  TEquipmentSlotLayouts = array[0..7] of SEquipment;
 
 var
-  NonNegotiatingShipTypes: TShipTypeMask = [ship_dominator, ship_tranclucator..station_custom]; // @addr $810888  Excluded from ransom offers and ordinary ally requests.
+  NonNegotiatingShipTypes: TShipTypeMask = [ship_dominator, ship_tranclucator..station_custom]; // @addr $810858  Excluded from ransom offers and ordinary ally requests.
+
 const
   EquipmentSlotLayouts: array[0..7] of SEquipment = (
     (ItemType: item_fuel_tanks; Name: 'FuelTanks'),
@@ -662,7 +569,8 @@ const
     (ItemType: item_repair_robot; Name: 'RepairRobot'),
     (ItemType: item_cargo_hook; Name: 'CargoHook'),
     (ItemType: item_defense_generator; Name: 'DefGenerator'),
-    (ItemType: weapon_category; Name: 'Weapon')); // @addr $81088C Used by both the ship inventory and scanner.
+    (ItemType: weapon_category; Name: 'Weapon')); // @addr $81085C Used by both the ship inventory and scanner.
+
 var
   ItemTypeNames: array[TItemType] of WideString = (
     'Food', 'Medicine', 'Technics', 'Luxury',
@@ -683,10 +591,11 @@ var
     'W11', 'W12', 'W13', 'W14',
     'W15', 'W16', 'W17', 'W18',
     'CustomWeapon', 'Protoplasm', 'UselessItem', 'Nod',
-    'Cistern', 'Satellite', 'TreasureMap', 'UselessCountableItem'); // @addr 0x008108CC
-  ArtefactLootPools: array[TItemLootPool] of array of TItemType; // @addr 0x0081B930
-  CustomArtefactLootPools: array[TItemLootPool] of array of WideString; // @addr 0x0081B940
-  UselessItemLootPools: array[TItemLootPool] of array of WideString; // @addr 0x0081B950
+    'Cistern', 'Satellite', 'TreasureMap', 'UselessCountableItem'); // @addr 0x0081089C
+  ArtefactLootPools: array[TItemLootPool] of array of TItemType; // @addr 0x0081B8E0
+  CustomArtefactLootPools: array[TItemLootPool] of array of WideString; // @addr 0x0081B8F0
+  UselessItemLootPools: array[TItemLootPool] of array of WideString; // @addr 0x0081B900
+
 type
   TGoodsInfo = packed record // @size 0x30
     InternalName: WideString; // @offset 0x00  Built-in identifiers such as Food, Technics and Arms.
@@ -700,10 +609,6 @@ type
     EconomyFactors: array[TPlanetEconomy] of Single; // @offset 0x20  Agricultural, mixed, industrial.
     PirateEconomyFactor: Single; // @offset 0x2C
   end;
-
-  TGoodsInfoTable = array[TGoodsIndex] of TGoodsInfo;
-
-  PGoodsInfoTable = ^TGoodsInfoTable;
 
 var
   GoodsMarket: array[TGoodsIndex] of TGoodsInfo = (
@@ -786,10 +691,10 @@ var
       MaxPrice: 550;
       TradeExperienceFactor: 1.833;
       EconomyFactors: (1.1, 1.0, 0.9);
-      PirateEconomyFactor: 2.0)); // @addr $8109FC
-var
-  GoodsTextOrder: TGoodsTextOrder = (0, 1, 5, 4, 3, 2, 6, 7); // @addr $810B7C
-  MissionTypeNames: array[0..4] of WideString = ('SendLetter', 'KillShip', 'PlanetQuest', 'DefSystem', 'DefShip'); // @addr $810B84
+      PirateEconomyFactor: 2.0)); // @addr $8109CC
+  GoodsTextOrder: TGoodsTextOrder = (0, 1, 5, 4, 3, 2, 6, 7); // @addr $810B4C
+  MissionTypeNames: array[0..4] of WideString = ('SendLetter', 'KillShip', 'PlanetQuest', 'DefSystem', 'DefShip'); // @addr $810B54
+
 type
   TOwnerInfo = packed record // @size 0x20
     InternalName: WideString; // @offset 0x00
@@ -798,13 +703,9 @@ type
     EquipmentDurabilityFactor: Single; // @offset 0x0C  Reciprocal scales equipment wear and nano-artefact condition repair.
     MinimumAfterburnerWear: Integer; // @offset 0x10
     MaximumAfterburnerWear: Integer; // @offset 0x14
-    FearThresholdScale: Single; // @offset $18 Scales hull/win-ratio fear and ransom thresholds ($5A5610/$5A574C); also transport enemy selection ($5AE4B8).
+    FearThresholdScale: Single; // @offset $18 Scales hull/win-ratio fear and ransom thresholds ($595CB4/$595DF0); also transport enemy selection ($59EB60).
     ColorTag: WideString; // @offset 0x1C
   end;
-
-  TOwnerInfoTable = array[TOwnerId] of TOwnerInfo;
-
-  POwnerInfoTable = ^TOwnerInfoTable;
 
   TGovermentInfo = record // @size 0xA0
     InternalName: WideString; // @offset 0x00
@@ -813,10 +714,6 @@ type
     QuestOfferProbabilities: array[TQuestKind] of Single; // @offset 0x0C  TQuestKind order.
     GoodsFactors: array[TGoodsIndex] of TPlanetGoodsFactors; // @offset 0x20
   end;
-
-  TPlanetGovernmentMarketTable = array[TPlanetGovernment] of TGovermentInfo;
-
-  PPlanetGovernmentMarketTable = ^TPlanetGovernmentMarketTable;
 
 var
   OwnerInfo: array[TOwnerId] of TOwnerInfo = (
@@ -883,9 +780,8 @@ var
       MinimumAfterburnerWear: 16;
       MaximumAfterburnerWear: 20;
       FearThresholdScale: 0.5;
-      ColorTag: '<color=255,255,255>')); // @addr $810B98
-var
-  PlanetOwnerMasks: TPlanetOwnerMasks = (Coalition: [owner_maloc..owner_gaal]; Dominators: [owner_dominator]; PirateClan: [owner_pirate]); // @addr $810C98
+      ColorTag: '<color=255,255,255>')); // @addr $810B68
+  PlanetOwnerMasks: TPlanetOwnerMasks = (Coalition: [owner_maloc..owner_gaal]; Dominators: [owner_dominator]; PirateClan: [owner_pirate]); // @addr $810C68
   OwnerRelations: TOwnerRelationTable = (
     (100, 80, 70, 40, 60, 0, 0, 30),
     (70, 100, 70, 30, 40, 0, 0, 30),
@@ -894,8 +790,7 @@ var
     (70, 70, 80, 90, 100, 0, 0, 30),
     (0, 0, 0, 0, 0, 100, 0, 0),
     (0, 0, 0, 0, 0, 0, 100, 0),
-    (50, 50, 50, 50, 50, 0, 0, 100)); // @addr $810C9C
-var
+    (50, 50, 50, 50, 50, 0, 0, 100)); // @addr $810C6C
   PlanetRaceMarket: TPlanetRaceMarketTable = (
     (InventionProgressScale: 0.85;
       InitialInventionBoostCount: 5;
@@ -981,13 +876,13 @@ var
       FriendlyRelationScale: 1.3;
       PirateRelationFactor: 0.6;
       UnknownFactor9C: 0.9;
-      PirateRelationCeiling: 35)); // @addr $810CDC
+      PirateRelationCeiling: 35)); // @addr $810CAC
   PlanetEquipmentOfferQuotas: TPlanetEquipmentOfferQuotaTable = (
     (3, 2, 2, 2, 1, 2, 2, 2, 6),
     (4, 2, 2, 2, 1, 2, 2, 2, 5),
     (4, 2, 2, 2, 2, 1, 2, 2, 5),
     (3, 2, 2, 1, 1, 2, 2, 1, 4),
-    (3, 2, 2, 2, 2, 1, 2, 2, 4)); // @addr $811024
+    (3, 2, 2, 2, 2, 1, 2, 2, 4)); // @addr $810FF4
   StationEquipmentOfferQuotas: TStationEquipmentOfferQuotaTable = (
     (Hulls: 4; FuelTanks: 2; Engines: 2; Radars: 2; Scanners: 2; RepairRobots: 2; CargoHooks: 2; DefGenerators: 2; Weapons: 4),
     (Hulls: 3; FuelTanks: 2; Engines: 2; Radars: 2; Scanners: 3; RepairRobots: 2; CargoHooks: 2; DefGenerators: 2; Weapons: 4),
@@ -997,8 +892,8 @@ var
     (Hulls: 2; FuelTanks: 1; Engines: 2; Radars: 1; Scanners: 2; RepairRobots: 1; CargoHooks: 2; DefGenerators: 2; Weapons: 1),
     (Hulls: 3; FuelTanks: 2; Engines: 2; Radars: 2; Scanners: 3; RepairRobots: 2; CargoHooks: 2; DefGenerators: 2; Weapons: 4),
     (Hulls: 4; FuelTanks: 2; Engines: 2; Radars: 2; Scanners: 2; RepairRobots: 2; CargoHooks: 2; DefGenerators: 2; Weapons: 4)
-  ); // @addr $8110D8 Native defaults; aRuins accesses this table through an external-unit reference. Original defining unit is inferred.
-  StationGoodsFactors: array[TStationType, TGoodsIndex] of TPlanetGoodsFactors = (
+  ); // @addr $8110A8 Native defaults; aRuins accesses this table through an external-unit reference. Original defining unit is inferred.
+  StationGoodsFactors: array[TStationType] of array[TGoodsIndex] of TPlanetGoodsFactors = (
     ((PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.15), (PriceFactor: 0.8; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 0.5; StockFactor: 0.01)),
     ((PriceFactor: 0.9; StockFactor: 0.15), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.2), (PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 0.8; StockFactor: 0.15), (PriceFactor: 0.9; StockFactor: 0.2), (PriceFactor: 0.9; StockFactor: 0.3), (PriceFactor: 0.9; StockFactor: 0.2)),
     ((PriceFactor: 1.1; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 0.4; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 0.8; StockFactor: 0.3), (PriceFactor: 0.5; StockFactor: 0.01)),
@@ -1006,7 +901,7 @@ var
     ((PriceFactor: 0.9; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 0.9; StockFactor: 0.3), (PriceFactor: 1.1; StockFactor: 0.1), (PriceFactor: 0.8; StockFactor: 0.1), (PriceFactor: 0.9; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.2), (PriceFactor: 1.1; StockFactor: 0.1)),
     ((PriceFactor: 0.8; StockFactor: 0.2), (PriceFactor: 0.8; StockFactor: 0.3), (PriceFactor: 1.0; StockFactor: 0.2), (PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 0.8; StockFactor: 0.05), (PriceFactor: 0.9; StockFactor: 0.15), (PriceFactor: 0.9; StockFactor: 0.1), (PriceFactor: 0.7; StockFactor: 0.2)),
     ((PriceFactor: 1.1; StockFactor: 0.05), (PriceFactor: 1.1; StockFactor: 0.05), (PriceFactor: 0.9; StockFactor: 0.25), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 0.8; StockFactor: 0.3), (PriceFactor: 0.9; StockFactor: 0.3), (PriceFactor: 0.8; StockFactor: 0.3), (PriceFactor: 0.8; StockFactor: 0.25)),
-    ((PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01))); // @addr $8111F8
+    ((PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01))); // @addr $8111C8
   PlanetGovernmentMarket: array[TPlanetGovernment] of TGovermentInfo = (
     (InternalName: 'Anarchy';
       DisplayName: '';
@@ -1072,7 +967,8 @@ var
         (PriceFactor: 1.1; StockFactor: 1.0),
         (PriceFactor: 1.0; StockFactor: 0.8),
         (PriceFactor: 1.0; StockFactor: 0.5),
-        (PriceFactor: 1.1; StockFactor: 0.6)))); // @addr $8115F8
+        (PriceFactor: 1.1; StockFactor: 0.6)))); // @addr $8115C8
+
 type
   TRewardInfo = record // @size 0x0C
     AwardId: Byte; // @offset 0x00
@@ -1089,32 +985,30 @@ var
     ((True, True, True, True, True), (True, True, True, True, True), (True, True, True, True, True), (True, True, True, True, True), (True, True, True, True, True)),
     ((True, False, False, True, True), (True, True, True, True, True), (True, True, True, True, True), (True, True, True, False, False), (True, False, False, True, True)),
     ((True, True, True, True, True), (True, True, True, True, True), (True, True, True, True, False), (True, True, False, False, False), (True, True, False, False, False)),
-    ((True, False, False, False, False), (True, True, True, True, True), (True, False, True, False, False), (True, True, False, False, False), (True, False, False, False, False))); // @addr $811918 Indexed by goods, native race and government; False marks prohibited goods.
-  MedalNames: array[0..5] of WideString = ('ForLiberationSystem', 'ForAccomplishment', 'ForSecretMission', 'ForCowardice', 'ForPerfidy', 'ForPlanetBattle'); // @addr $8119E0
-  CoalitionRankNames: array[TShipRank] of WideString = ('Rookie', 'Cadet', 'Pilot', 'Wingman', 'Leader', 'Ace', 'Commander', 'Admiral'); // @addr $8119F8 Native initialization table.
-var
-  CoalitionRankPointThresholds: array[TShipRank] of Word = (100, 250, 450, 700, 1000, 1500, 2000, 0); // @addr $811A18 Zero threshold at the maximum rank.
-  PirateRankNames: array[TShipRank] of WideString = ('Noobie', 'Kid', 'Rader', 'Skipper', 'Rough', 'Ataman', 'Khan', 'Baron'); // @addr $811A28
-var
-  PirateRankPointThresholds: array[TShipRank] of Word = (100, 250, 450, 700, 1000, 1500, 3000, 0); // @addr $811A48 Zero threshold at the maximum rank.
-  SkillConfigNames: array[TPilotSkill] of WideString = ('sAccuracy', 'sMobility', 'sTechnical', 'sTrader', 'sCharm', 'sLeadership'); // @addr $811A58
-var
-  RaceSkillEvaluationFactors: array[owner_maloc..owner_gaal, TPilotSkill] of Single = (
+    ((True, False, False, False, False), (True, True, True, True, True), (True, False, True, False, False), (True, True, False, False, False), (True, False, False, False, False))); // @addr $8118E8 Indexed by goods, native race and government; False marks prohibited goods.
+  MedalNames: array[0..5] of WideString = ('ForLiberationSystem', 'ForAccomplishment', 'ForSecretMission', 'ForCowardice', 'ForPerfidy', 'ForPlanetBattle'); // @addr $8119B0
+  CoalitionRankNames: array[TShipRank] of WideString = ('Rookie', 'Cadet', 'Pilot', 'Wingman', 'Leader', 'Ace', 'Commander', 'Admiral'); // @addr $8119C8 Native initialization table.
+  CoalitionRankPointThresholds: array[TShipRank] of Word = (100, 250, 450, 700, 1000, 1500, 2000, 0); // @addr $8119E8 Zero threshold at the maximum rank.
+  PirateRankNames: array[TShipRank] of WideString = ('Noobie', 'Kid', 'Rader', 'Skipper', 'Rough', 'Ataman', 'Khan', 'Baron'); // @addr $8119F8
+  PirateRankPointThresholds: array[TShipRank] of Word = (100, 250, 450, 700, 1000, 1500, 3000, 0); // @addr $811A18 Zero threshold at the maximum rank.
+  SkillConfigNames: array[TPilotSkill] of WideString = ('sAccuracy', 'sMobility', 'sTechnical', 'sTrader', 'sCharm', 'sLeadership'); // @addr $811A28
+  RaceSkillEvaluationFactors: array[owner_maloc..owner_gaal] of array[TPilotSkill] of Single = (
     (1.2, 1.1, 0.9, 0.8, 1.0, 1.0),
     (1.0, 1.2, 0.8, 1.1, 1.0, 0.9),
     (0.9, 0.8, 1.0, 1.2, 1.0, 1.1),
     (1.1, 1.0, 1.2, 0.8, 0.9, 1.0),
-    (0.8, 0.9, 1.1, 1.0, 1.2, 1.0)); // @addr $811A70 Native race, then TPilotSkill; used by ranger bonus evaluation and character setup.
-  PilotSkillEffects: array[0..6, TPilotSkill] of Word = (
+    (0.8, 0.9, 1.1, 1.0, 1.2, 1.0)); // @addr $811A40 Native race, then TPilotSkill; used by ranger bonus evaluation and character setup.
+  PilotSkillEffects: array[0..6] of array[TPilotSkill] of Word = (
     (0, 0, 0, 30, 0, 0), (17, 17, 8, 38, 17, 1),
     (33, 33, 17, 47, 33, 2), (50, 50, 25, 55, 50, 3),
     (67, 67, 33, 63, 67, 4), (83, 83, 42, 72, 83, 5),
-    (100, 100, 50, 80, 100, 6)); // @addr $811AE8 Level, then TPilotSkill; Trading supplies the item resale percentage.
-  TechnicalSkillSatelliteLimits: array[0..6] of Word = (2, 3, 4, 5, 6, 7, 8); // @addr $811B3C
-  TradingSkillSalePercent: array[0..6] of Word = (0, 8, 16, 25, 33, 41, 50); // @addr $811B4C Fraction of the purchase/sale spread recovered by the Trading skill.
-  LeadershipExperiencePercent: array[0..6] of Word = (0, 5, 10, 15, 20, 25, 30); // @addr $811B5C
-  MaxPlanetNews: Integer = 9; // @addr $811B6C Loaded from GalaxyNews.MaxCntPlanetNews; caps visible-system economic events.
-  SizeTagNames: array[0..5] of WideString = ('Zero', 'Mini', 'Small', 'Average', 'Big', 'Huge'); // @addr $811B70
+    (100, 100, 50, 80, 100, 6)); // @addr $811AB8 Level, then TPilotSkill; Trading supplies the item resale percentage.
+  TechnicalSkillSatelliteLimits: array[0..6] of Word = (2, 3, 4, 5, 6, 7, 8); // @addr $811B0C
+  TradingSkillSalePercent: array[0..6] of Word = (0, 8, 16, 25, 33, 41, 50); // @addr $811B1C Fraction of the purchase/sale spread recovered by the Trading skill.
+  LeadershipExperiencePercent: array[0..6] of Word = (0, 5, 10, 15, 20, 25, 30); // @addr $811B2C
+  MaxPlanetNews: Integer = 9; // @addr $811B3C Loaded from GalaxyNews.MaxCntPlanetNews; caps visible-system economic events.
+  SizeTagNames: array[0..5] of WideString = ('Zero', 'Mini', 'Small', 'Average', 'Big', 'Huge'); // @addr $811B40
+
 type
   TPrimaryDamageTypeInfo = record // @size $08
     Kind: TWeaponDamageClass; // @offset $00
@@ -1122,13 +1016,11 @@ type
     Name: WideString; // @offset $04
   end;
 
-  TWeaponDamageClassTable = array[TWeaponDamageClass] of TPrimaryDamageTypeInfo;
-
 var
-  WealthDemandScales: array[0..5] of Single = (0.0, 0.01, 0.0125, 0.016666667, 0.02, 0.025); // @addr $811B88 Fractions of cached ship wealth used for negotiated amounts.
-  MinimumHullSlotCounts: array[TShipSlotKind] of Integer = (1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0); // @addr $811BA0 Includes the unsupported-slot sentinel.
-  DefaultHullSlotCounts: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0); // @addr $811BCC Artefact limit can be overridden by gameplay configuration.
-  RangerHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+  WealthDemandScales: array[0..5] of Single = (0.0, 0.01, 0.0125, 0.016666667, 0.02, 0.025); // @addr $811B58 Fractions of cached ship wealth used for negotiated amounts.
+  MinimumHullSlotCounts: array[TShipSlotKind] of Integer = (1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0); // @addr $811B70 Includes the unsupported-slot sentinel.
+  DefaultHullSlotCounts: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0); // @addr $811B9C Artefact limit can be overridden by gameplay configuration.
+  RangerHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 1, 1, 1, 4, 2, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 3, 2, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 0),
@@ -1136,8 +1028,8 @@ var
     (1, 1, 1, 1, 1, 1, 1, 3, 3, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811BF8 Native base slot counts; final column is unsupported kind.
-  WarriorHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811BC8 Native base slot counts; final column is unsupported kind.
+  WarriorHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 0, 0, 1, 5, 1, 0, 0),
     (1, 1, 1, 1, 0, 1, 1, 4, 0, 1, 0),
     (1, 1, 1, 1, 1, 0, 1, 4, 1, 1, 0),
@@ -1145,8 +1037,8 @@ var
     (1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811D58 Native base slot counts; final column is unsupported kind.
-  PirateHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811D28 Native base slot counts; final column is unsupported kind.
+  PirateHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 0, 1, 1, 4, 2, 1, 0),
     (1, 1, 1, 1, 1, 1, 0, 5, 3, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 0),
@@ -1154,8 +1046,8 @@ var
     (1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811EB8 Native base slot counts; final column is unsupported kind.
-  TransportHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811E88 Native base slot counts; final column is unsupported kind.
+  TransportHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 0, 0, 1, 0, 3, 0, 0, 0),
     (1, 1, 1, 0, 1, 1, 1, 2, 1, 0, 0),
     (1, 1, 1, 0, 1, 1, 0, 2, 0, 0, 0),
@@ -1163,8 +1055,8 @@ var
     (1, 1, 1, 0, 1, 1, 1, 2, 0, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $812018 Native base slot counts; final column is unsupported kind.
-  LinerHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811FE8 Native base slot counts; final column is unsupported kind.
+  LinerHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 0, 1, 0, 1, 4, 0, 0, 0),
     (1, 1, 1, 0, 1, 0, 1, 4, 0, 0, 0),
     (1, 1, 1, 0, 1, 0, 0, 4, 0, 0, 0),
@@ -1172,8 +1064,8 @@ var
     (1, 1, 1, 1, 0, 0, 0, 3, 2, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $812178 Native base slot counts; final column is unsupported kind.
-  DiplomatHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $812148 Native base slot counts; final column is unsupported kind.
+  DiplomatHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 1, 1, 1, 4, 1, 0, 0),
     (1, 1, 1, 1, 1, 1, 0, 3, 1, 1, 0),
     (1, 1, 1, 1, 1, 0, 1, 2, 1, 1, 0),
@@ -1181,9 +1073,9 @@ var
     (1, 1, 1, 1, 1, 0, 1, 2, 3, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $8122D8 Native base slot counts; final column is unsupported kind.
-  TranclucatorHullSlots: array[TShipSlotKind] of Integer = (1, 1, 0, 0, 1, 1, 1, 5, 4, 0, 0); // @addr $812438 Native base slot counts; final column is unsupported kind.
-  StationHullSlots: array[TStationType, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $8122A8 Native base slot counts; final column is unsupported kind.
+  TranclucatorHullSlots: array[TShipSlotKind] of Integer = (1, 1, 0, 0, 1, 1, 1, 5, 4, 0, 0); // @addr $812408 Native base slot counts; final column is unsupported kind.
+  StationHullSlots: array[TStationType] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
@@ -1191,8 +1083,8 @@ var
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
-    (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0)); // @addr $812464 Native base slot counts; final column is unsupported kind.
-  DominatorHullSlots: array[TDominatorKind, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0)); // @addr $812434 Native base slot counts; final column is unsupported kind.
+  DominatorHullSlots: array[TDominatorKind] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
@@ -1200,27 +1092,31 @@ var
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
-    (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0)); // @addr $8125C4 Native base slot counts; final column is unsupported kind.
-  SpecialHullSlots: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0); // @addr $812724 Native base slot counts; final column is unsupported kind.
-  FlagshipHullSlots: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0); // @addr $812750 Native base slot counts; final column is unsupported kind.
-  HullSlotBonusKinds: array[TShipSlotKind] of TEquipmentBonusKind = (bonus_none, bonus_none, bonus_radar_slots, bonus_scanner_slots, bonus_repair_robot_slots, bonus_cargo_hook_slots, bonus_defense_slots, bonus_weapon_slots, bonus_artefact_slots, bonus_afterburner_slots, bonus_none); // @addr $81277C
-  OwnerWeaponAvailability: TOwnerWeaponAvailabilityTable = (availability_maloc_only, availability_peleng_only, availability_human_only, availability_feyan_only, availability_gaal_only, availability_not_sold_node_repair, availability_not_sold, availability_pirate_only); // @addr $812788
+    (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0)); // @addr $812594 Native base slot counts; final column is unsupported kind.
+  SpecialHullSlots: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0); // @addr $8126F4 Native base slot counts; final column is unsupported kind.
+  FlagshipHullSlots: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0); // @addr $812720 Native base slot counts; final column is unsupported kind.
+  HullSlotBonusKinds: array[TShipSlotKind] of TEquipmentBonusKind = (bonus_none, bonus_none, bonus_radar_slots, bonus_scanner_slots, bonus_repair_robot_slots, bonus_cargo_hook_slots, bonus_defense_slots, bonus_weapon_slots, bonus_artefact_slots, bonus_afterburner_slots, bonus_none); // @addr $81274C
+  OwnerWeaponAvailability: TOwnerWeaponAvailabilityTable = (availability_maloc_only, availability_peleng_only, availability_human_only, availability_feyan_only, availability_gaal_only, availability_not_sold_node_repair, availability_not_sold, availability_pirate_only); // @addr $812758
   WeaponDamageFlagNames: array[0..20] of WideString = (
     'Energy', 'Splinter', 'Missile', 'Decelerate', 'Destruct', 'Drain', 'Shock',
     'Acid', 'Magnetic', 'DecelerateA', 'DecelerateAEx', 'Undefendable', 'NonLethal',
     'ScanBonus', 'BonusToDamaged', 'MoreDrop', 'DropCargo', 'ReduceEngine',
-    'BlockWeapon', 'BlockDroid', 'NoDelta'); // @addr $812790 Native managed-string descriptors.
+    'BlockWeapon', 'BlockDroid', 'NoDelta'); // @addr $812760 Native managed-string descriptors.
   WeaponDamageClasses: array[TWeaponDamageClass] of TPrimaryDamageTypeInfo = (
     (Kind: damage_class_energy; BonusKind: bonus_energy_damage; Name: 'Energy'),
     (Kind: damage_class_splinter; BonusKind: bonus_splinter_damage; Name: 'Splinter'),
     (Kind: damage_class_missile; BonusKind: bonus_missile_damage; Name: 'Missile')
-  ); // @addr $8127E4 Native scalar values and WideString initializer descriptors.
+  ); // @addr $8127B4 Native scalar values and WideString initializer descriptors.
+
 type
+  PMicroModuleTemplate = ^TMicroModuleInfo;
+  THullSeriesTypeMask = set of THullType; // @size $02
+
   THullTypeInfo = record // @size $64
     Name: WideString; // @offset $00
     Text: WideString; // @offset $04
     AllowedOwners: TOwnerMask; // @offset $08
-    AllowedShipTypes: THullShipTypeMask; // @offset $09
+    AllowedShipTypes: THullSeriesTypeMask; // @offset $09
     SlotBonuses: array[TShipSlotKind] of Integer; // @offset $0C Includes the unsupported slot sentinel.
     SizePercent: Integer; // @offset $38 Hull capacity multiplier divided by 100.
     CostPercent: Integer; // @offset $3C Hull price multiplier divided by 100.
@@ -1232,8 +1128,6 @@ type
     SystemName: WideString; // @offset $5C
     SystemNameCRC: Cardinal; // @offset $60 CRC32 of the UTF-16 config block name.
   end;
-
-  THullSeriesDefinitions = array of THullTypeInfo;
 
   TMicroModuleInfo = record // @size 0x124
     SpecialOnly: Boolean; // @offset 0x00
@@ -1249,7 +1143,7 @@ type
     FragilityFactor: Single; // @offset 0xC8
     FragilityFactorByDamageClass: array[TWeaponDamageClass] of Single; // @offset 0xCC Energy, splinter and missile wear factors.
     Priority: Byte; // @offset 0xD8
-    AllowedHullOwnerMask: TOwnerMask; // @offset 0xD9  OwnerId bits; bit 7 also accepts PirateBuilt hulls (IsBonusCompatibleWithHull, $70D6C0).
+    AllowedHullOwnerMask: TOwnerMask; // @offset 0xD9  OwnerId bits; bit 7 also accepts PirateBuilt hulls (IsBonusCompatibleWithHull, $6FDEC0).
     AllowedCustomHullFactions: WideString; // @offset 0xDC
     CustomFaction: WideString; // @offset 0xE0
     AllowedDominatorSeriesMask: TDominatorSeriesMask; // @offset 0xE4
@@ -1271,19 +1165,9 @@ type
     WeaponDamageFlags: TDamageFlagSet; // @offset 0x120
   end;
 
-  PMicroModuleTemplate = ^TMicroModuleInfo;
-
-  TMicroModuleTemplates = array of TMicroModuleInfo;
-
-  PMicroModuleTemplates = ^TMicroModuleTemplates;
-
-  TMicroModuleCandidateIndices = array of Integer;
-
-  PMicroModuleCandidateIndices = ^TMicroModuleCandidateIndices;
-
 var
-  CombatStatusHullFactors: array[TCombatEffectKind] of Single = (1, 1, 1, 0.3, 0.3, 0, 0); // @addr $8127FC Indexed by TCombatEffectKind.
-  CombatStatusAccumulationFactors: array[TCombatEffectKind] of Single = (0, 0, 0.1, 0, 0, 0.025, 0); // @addr $812818
+  CombatStatusHullFactors: array[TCombatEffectKind] of Single = (1, 1, 1, 0.3, 0.3, 0, 0); // @addr $8127CC Indexed by TCombatEffectKind.
+  CombatStatusAccumulationFactors: array[TCombatEffectKind] of Single = (0, 0, 0.1, 0, 0, 0.025, 0); // @addr $8127E8
   EquipmentBonusNames: array[TEquipmentBonusKind] of WideString = (
     'bonHull', 'bonFuel', 'bonSpeed',
     'bonJump', 'bonRadar', 'bonScan',
@@ -1299,7 +1183,8 @@ var
     'bonMissileSpeed', 'bonShotSpeed', 'bonHookMaxSpeed',
     'bonHookMinSpeed', 'bonStimCapacity', 'bonZonds',
     'bonAttacks', 'bonResistAsteroid', 'bonAIValue',
-    'bonNull'); // @addr $812834
+    'bonNull'); // @addr $812804
+
 type
   tInventionInfo = record // @size 0x08
     Name: WideString; // @offset $00 Native initialization names the research levels.
@@ -1307,14 +1192,10 @@ type
     RequiredMainTechLevel: Byte; // @offset 0x05  Compared with InventionLevels[research_main_technology], not ResearchLevelPercent.
   end;
 
-  TPlanetInventionInfoTable = array[TResearchTrack] of tInventionInfo;
-
-  PPlanetInventionInfoTable = ^TPlanetInventionInfoTable;
-
 var
-  EquipmentBonusSkills: array[bonus_accuracy..bonus_leadership] of TPilotSkill = (skill_accuracy, skill_maneuverability, skill_technical, skill_trading, skill_charisma, skill_leadership); // @addr $8128E0 Maps bonus_accuracy..bonus_leadership to native pilot skills.
-  EquipmentSizeFactors: TEquipmentSizeFactorTable = (2.0, 1.5, 1.0, 0.7, 0.5); // @addr $8128E8
-  WeaponRangeLevelFactors: TWeaponRangeLevelFactors = (0.9, 0.95, 0.95, 1.0, 1.0, 1.05, 1.05, 1.1); // @addr $8128FC Native technology multiplier, immediately after EquipmentSizeFactors.
+  EquipmentBonusSkills: array[bonus_accuracy..bonus_leadership] of TPilotSkill = (skill_accuracy, skill_maneuverability, skill_technical, skill_trading, skill_charisma, skill_leadership); // @addr $8128B0 Maps bonus_accuracy..bonus_leadership to native pilot skills.
+  EquipmentSizeFactors: TEquipmentSizeFactorTable = (2.0, 1.5, 1.0, 0.7, 0.5); // @addr $8128B8
+  WeaponRangeLevelFactors: TWeaponRangeLevelFactors = (0.9, 0.95, 0.95, 1.0, 1.0, 1.05, 1.05, 1.1); // @addr $8128CC Native technology multiplier, immediately after EquipmentSizeFactors.
   PlanetInventionInfo: array[TResearchTrack] of tInventionInfo = (
     (Name: 'Hull level'; InitialLevel: 1; RequiredMainTechLevel: 1),
     (Name: 'FuelTanks level'; InitialLevel: 1; RequiredMainTechLevel: 1),
@@ -1335,13 +1216,17 @@ var
     (Name: 'Weapon9 level'; InitialLevel: 1; RequiredMainTechLevel: 6),
     (Name: 'Weapon10 level'; InitialLevel: 1; RequiredMainTechLevel: 7),
     (Name: 'Weapon11 level'; InitialLevel: 1; RequiredMainTechLevel: 7),
-    (Name: 'Weapon12 level'; InitialLevel: 1; RequiredMainTechLevel: 8)); // @addr $81291C
+    (Name: 'Weapon12 level'; InitialLevel: 1; RequiredMainTechLevel: 8)); // @addr $8128EC
+
 type
-  TWeaponInfo = record // @size 0x78
+  PWeaponInfo = ^TWeaponInfo;
+  TWeaponInfo = packed record // @size 0x78
     ItemType: TItemType; // @offset 0x00
+    Gap1: array[0..2] of Byte; { @offset 1 }
     ConfigName: WideString; // @offset 0x04  Custom weapon configuration key.
     TechLevel: Byte; // @offset 0x08
     InventionIndex: TResearchTrack; // @offset 0x09  Planetary invention used to determine the available weapon level.
+    GapA: array[0..1] of Byte; { @offset 10 }
     CostFactor: Single; // @offset 0x0C
     MinDamage: Integer; // @offset 0x10
     MaxDamage: Integer; // @offset 0x14
@@ -1365,124 +1250,119 @@ type
     DefaultPalette: Integer; // @offset 0x6C
     Availability: TWeaponAvailability; // @offset 0x70
     ArcadeWeaponType: Byte; // @offset 0x71
+    Gap72: array[0..1] of Byte; { @offset 114 }
     TypeHash: Cardinal; // @offset 0x74  Built-in templates use 171 * ItemType; custom templates use CRC32 of the UTF-16 configuration name.
   end;
 
-  PWeaponInfo = ^TWeaponInfo;
-
-  TWeaponInfoTable = array[item_industrial_laser..item_lirecron] of TWeaponInfo;
-
-  PWeaponInfoTable = ^TWeaponInfoTable;
-
 var
-  GoodsInflationMin: Single; // @addr $81B960
-  GoodsInflationMax: Single; // @addr $81B964
-  GoodsStockMin: Single; // @addr $81B968
-  GoodsStockMax: Single; // @addr $81B96C
-  GoodsInflationStartTurn: Integer; // @addr $81B970
-  GoodsInflationEndTurn: Integer; // @addr $81B974
-  QuestTuning: TQuestTuningTable; // @addr $81B978
-  SkillTrainingCosts: array[0..6, TPilotSkill] of Word; // @addr $81B9B4 Levels 1..6 loaded from configuration; level zero is cleared.
-  TotalSkillTrainingCost: Integer; // @addr $81BA08 Sum of all six levels of all six skills.
-  QuestExperience: TQuestExperienceTable; // @addr $81BA0C
-  HullArtefactArmor: Integer; // @addr $81BA20 Config kArtefactHull.
-  HullArtefactStatusDecayFactor: Single; // @addr $81BA24 Set to 1.5 by native configuration loading.
-  FuelArtefactBase: Integer; // @addr $81BA28
-  SpeedArtefactFactor: Single; // @addr $81BA2C Config kArtefactSpeed.
-  EngineArtefactBase: Integer; // @addr $81BA30
-  RadarArtefactRange: Integer; // @addr $81BA34 Config kArtefactRadar.
-  ScannerArtefactPower: Integer; // @addr $81BA38 Config kArtefactScaner.
-  DroidArtefactRepair: Integer; // @addr $81BA3C Config kArtefactDroid.
-  DroidArtefactWear: Single; // @addr $81BA40 Config kArtefactDroidWear.
-  DroidArtefactStatusDecayFactor: Single; // @addr $81BA44 Set to 1.5 by native configuration loading.
-  NanoArtefactRepair: Integer; // @addr $81BA48 Loaded from Artefacts.NumericValues.
-  DefenseArtefactBonus: Single; // @addr $81BA4C Config kArtefactDef.
-  AntigravityArtefactMassFactor: Single; // @addr $81BA50 Config kArtefactAntigrav.
-  CargoHookArtefactPower: Integer; // @addr $81BA54 Config kArtefactHook.
-  CargoHookArtefactRange: Integer; // @addr $81BA58 Config kArtefactHookRaduis.
-  CargoHookArtefactSpeed: Integer; // @addr $81BA5C Config kArtefactHookSpeed.
-  WeaponToSpeedArtefactBonus: Integer; // @addr $81BA60 Config kArtWeaponToSpeed.
-  DefenseToEnergyUpperFactor: Single; // @addr $81BA64 Config kArtDefToEnergyUp.
-  DefenseToEnergyMinimumFactor: Single; // @addr $81BA68 Config kArtDefToEnergyMin.
-  DefenseToEnergyPenalty: Single; // @addr $81BA6C Config kArtDefToEnergyPenalty.
-  DefenseToWeaponPenalty: Single; // @addr $81BA70 Config kArtDefToArms1Penalty.
-  EnergyPulseArtefactFactor: Single; // @addr $81BA74 Config kArtEnergyPulse.
-  EnergyPulseArtefactChance: Single; // @addr $81BA78 Config kArtEnergyPulseChance.
-  SplinterArtefactFactor: Single; // @addr $81BA7C Config kArtSplinter.
-  HyperJumpArtefactRange: Integer; // @addr $81BA80 Config kArtGiperJump.
-  StarHeatArtefactReduction: Single; // @addr $81BA84 Configured star-heat reduction per active artefact.
-  ExtraMissileChance: Single; // @addr $81BA88
-  AfterburnerArtefactWearFactor: Single; // @addr $81BA8C Config kArtForsage.
-  HullArtefactBoostArmor: Integer; // @addr $81BA90 Config kArtefactHullEx.
-  HullArtefactBoostStatusDecay: Single; // @addr $81BA94 Set to 0.5 by native configuration loading.
-  FuelArtefactBoost: Integer; // @addr $81BA98
-  SpeedArtefactBoostFactor: Single; // @addr $81BA9C Config kArtefactSpeedEx.
-  EngineArtefactBoost: Integer; // @addr $81BAA0
-  RadarArtefactBoostRange: Integer; // @addr $81BAA4 Config kArtefactRadarEx.
-  ScannerArtefactBoostPower: Integer; // @addr $81BAA8 Config kArtefactScanerEx.
-  DroidArtefactBoostRepair: Integer; // @addr $81BAAC Config kArtefactDroidEx.
-  DroidArtefactBoostWear: Single; // @addr $81BAB0 Config kArtefactDroidWearEx.
-  DroidArtefactBoostStatusDecay: Single; // @addr $81BAB4 Set to 0.5 by native configuration loading.
-  NanoArtefactBoostRepair: Integer; // @addr $81BAB8 Loaded from Artefacts.NumericValues.
-  DefenseArtefactBoost: Single; // @addr $81BABC Config kArtefactDefEx.
-  AntigravityArtefactBoostFactor: Single; // @addr $81BAC0 Config kArtefactAntigravEx.
-  CargoHookArtefactBoostPower: Integer; // @addr $81BAC4 Config kArtefactHookEx.
-  CargoHookArtefactBoostRange: Integer; // @addr $81BAC8 Config kArtefactHookRaduisEx.
-  CargoHookArtefactBoostSpeed: Integer; // @addr $81BACC Config kArtefactHookSpeedEx.
-  WeaponToSpeedArtefactBoost: Integer; // @addr $81BAD0 Config kArtWeaponToSpeedEx.
-  DefenseToEnergyUpperBoost: Single; // @addr $81BAD4 Config kArtDefToEnergyUpEx.
-  DefenseToEnergyMinimumBoost: Single; // @addr $81BAD8 Config kArtDefToEnergyMinEx.
-  DefenseToEnergyBoostPenalty: Single; // @addr $81BADC Config kArtDefToEnergyPenaltyEx.
-  EnergyPulseArtefactBoostFactor: Single; // @addr $81BAE0 Config kArtEnergyPulseEx.
-  SplinterArtefactBoostFactor: Single; // @addr $81BAE4 Config kArtSplinterEx.
-  HyperJumpArtefactBoostRange: Integer; // @addr $81BAE8 Config kArtGiperJumpEx.
-  StarHeatArtefactBoostReduction: Single; // @addr $81BAEC Boosted additional reduction.
-  ExtraMissileBoostChance: Single; // @addr $81BAF0 Loaded from Artefacts.NumericValues.
-  AfterburnerArtefactBoostWearFactor: Single; // @addr $81BAF4 Config kArtForsageEx.
-  MinTransmitterPower: Integer; // @addr $81BAF8 Loaded from Artefacts.NumericValues.
-  AverageTransmitterPower: Integer; // @addr $81BAFC Loaded from Artefacts.NumericValues.
-  MaxTransmitterPower: Integer; // @addr $81BB00 Loaded from Artefacts.NumericValues.
-  TransmitterSameSystemPenalty: Integer; // @addr $81BB04 Loaded from Artefacts.NumericValues.
-  TransmitterAnySystemPenalty: Integer; // @addr $81BB08 Loaded from Artefacts.NumericValues.
-  TransmitterSameSystemPenaltyTurns: Integer; // @addr $81BB0C Loaded from Artefacts.NumericValues.
-  TransmitterAnySystemPenaltyTurns: Integer; // @addr $81BB10 Loaded from Artefacts.NumericValues.
-  SubportalRewardPenalty: Integer; // @addr $81BB14
-  SubportalRewardPenaltyTurns: Integer; // @addr $81BB18
-  ItemExplosionBonusDamage: Integer; // @addr $81BB1C Added when Item.DestroyFlag is two.
-  BombMinimumDamage: Integer; // @addr $81BB20 Damage at the blast radius.
-  BombMaximumDamage: Integer; // @addr $81BB24 Damage at the center.
-  BombDamageRadius: Integer; // @addr $81BB28
-  ItemExplosionRadiusSquared: Integer; // @addr $81BB2C Square of configured BombRadius.
-  PointDefensePassCount: Integer; // @addr $81BB30
-  PointDefenseBaseRange: Integer; // @addr $81BB34
-  PointDefenseBonusRange: Integer; // @addr $81BB38
-  AsteroidMinDamageFactor: Single; // @addr 0x0081BB3C @note "Asteroid.kAsteroidMinDamagePercent divided by 100; fraction of hull capacity."
-  AsteroidMaxDamageFactor: Single; // @addr 0x0081BB40 @note "Asteroid.kAsteroidMaxDamagePercent divided by 100."
-  AsteroidMinDamageFactorWithDefGenerator: Single; // @addr 0x0081BB44 @note "Asteroid.kAsteroidMinDamagePercentDef divided by 100."
-  AsteroidMaxDamageFactorWithDefGenerator: Single; // @addr 0x0081BB48 @note "Asteroid.kAsteroidMaxDamagePercentDef divided by 100."
-  HullCapacityScale: Single; // @addr $81BB4C Hull capacities are multiplied by this configuration value.
-  HullBaseSize: Integer; // @addr $81BB50
-  FuelTanksBaseSize: Integer; // @addr $81BB54
-  EngineBaseSize: Integer; // @addr $81BB58
-  RadarBaseSize: Integer; // @addr $81BB5C
-  ScannerBaseSize: Integer; // @addr $81BB60
-  RepairRobotBaseSize: Integer; // @addr $81BB64
-  CargoHookBaseSize: Integer; // @addr $81BB68
-  DefGeneratorBaseSize: Integer; // @addr $81BB6C
-  AfterburnerSpeedFactor: Single; // @addr $81BB70 Config native equipment configuration.
-  FuelCapacityByLevel: array[1..8] of Byte; // @addr $81BB74 Loaded from equipment configuration.
-  EngineLevelStats: TEngineLevelStatsTable; // @addr $81BB7C Loaded by the native equipment configuration initializer.
-  HullLevelStats: THullLevelStatsTable; // @addr $81BB9C Per-technology armor and energy/splinter/missile fragility, used by THull getters.
-  RepairRobotLevelPoints: array[1..8] of Byte; // @addr $81BC1C Loaded from mRepair.
-  DefGeneratorLevelFactors: array[1..8] of Single; // @addr $81BC24
-  RadarLevelRanges: array[1..8] of Word; // @addr $81BC44 Loaded from equipment configuration.
-  CargoHookLevelStats: TCargoHookLevelStatsTable; // @addr $81BC54
-  HullFragilityByOwner: array[TWeaponDamageClass, TOwnerId] of Single; // @addr $81BCD4 Damage class, then owner; loaded from mFragilityByOwner*.
-  HullFragilityByType: array[THullType] of Single; // @addr $81BD34 Loaded from mFragilityByShipType.
-  WeaponInfos: array[item_industrial_laser..item_lirecron] of TWeaponInfo; // @addr 0x0081BD60
-var
-  EquipmentInventionIndices: TEquipmentInventionIndexTable = (research_hull, research_fuel_tanks, research_engine, research_radar, research_scanner, research_repair_robot, research_cargo_hook, research_main_technology); // @addr $8129BC
-  CoalitionProjectNames: array[TCoalitionProject] of WideString = ('CreateRC', 'CreatePB', 'CreateWB', 'CreateSB', 'CreateBK', 'CreateMC', 'RangersSubsidy', 'PiratesSubsidy', 'TransportSubsidy', 'LostSubsidy', 'WarSubsidy', 'WarOperation'); // @addr $8129C4
+  GoodsInflationMin: Single; // @addr $81B910
+  GoodsInflationMax: Single; // @addr $81B914
+  GoodsStockMin: Single; // @addr $81B918
+  GoodsStockMax: Single; // @addr $81B91C
+  GoodsInflationStartTurn: Integer; // @addr $81B920
+  GoodsInflationEndTurn: Integer; // @addr $81B924
+  QuestTuning: TQuestTuningTable; // @addr $81B928
+  SkillTrainingCosts: array[0..6] of array[TPilotSkill] of Word; // @addr $81B964 Levels 1..6 loaded from configuration; level zero is cleared.
+  TotalSkillTrainingCost: Integer; // @addr $81B9B8 Sum of all six levels of all six skills.
+  QuestExperience: TQuestExperienceTable; // @addr $81B9BC
+  HullArtefactArmor: Integer; // @addr $81B9D0 Config kArtefactHull.
+  HullArtefactStatusDecayFactor: Single; // @addr $81B9D4 Set to 1.5 by native configuration loading.
+  FuelArtefactBase: Integer; // @addr $81B9D8
+  SpeedArtefactFactor: Single; // @addr $81B9DC Config kArtefactSpeed.
+  EngineArtefactBase: Integer; // @addr $81B9E0
+  RadarArtefactRange: Integer; // @addr $81B9E4 Config kArtefactRadar.
+  ScannerArtefactPower: Integer; // @addr $81B9E8 Config kArtefactScaner.
+  DroidArtefactRepair: Integer; // @addr $81B9EC Config kArtefactDroid.
+  DroidArtefactWear: Single; // @addr $81B9F0 Config kArtefactDroidWear.
+  DroidArtefactStatusDecayFactor: Single; // @addr $81B9F4 Set to 1.5 by native configuration loading.
+  NanoArtefactRepair: Integer; // @addr $81B9F8 Loaded from Artefacts.NumericValues.
+  DefenseArtefactBonus: Single; // @addr $81B9FC Config kArtefactDef.
+  AntigravityArtefactMassFactor: Single; // @addr $81BA00 Config kArtefactAntigrav.
+  CargoHookArtefactPower: Integer; // @addr $81BA04 Config kArtefactHook.
+  CargoHookArtefactRange: Integer; // @addr $81BA08 Config kArtefactHookRaduis.
+  CargoHookArtefactSpeed: Integer; // @addr $81BA0C Config kArtefactHookSpeed.
+  WeaponToSpeedArtefactBonus: Integer; // @addr $81BA10 Config kArtWeaponToSpeed.
+  DefenseToEnergyUpperFactor: Single; // @addr $81BA14 Config kArtDefToEnergyUp.
+  DefenseToEnergyMinimumFactor: Single; // @addr $81BA18 Config kArtDefToEnergyMin.
+  DefenseToEnergyPenalty: Single; // @addr $81BA1C Config kArtDefToEnergyPenalty.
+  DefenseToWeaponPenalty: Single; // @addr $81BA20 Config kArtDefToArms1Penalty.
+  EnergyPulseArtefactFactor: Single; // @addr $81BA24 Config kArtEnergyPulse.
+  EnergyPulseArtefactChance: Single; // @addr $81BA28 Config kArtEnergyPulseChance.
+  SplinterArtefactFactor: Single; // @addr $81BA2C Config kArtSplinter.
+  HyperJumpArtefactRange: Integer; // @addr $81BA30 Config kArtGiperJump.
+  StarHeatArtefactReduction: Single; // @addr $81BA34 Configured star-heat reduction per active artefact.
+  ExtraMissileChance: Single; // @addr $81BA38
+  AfterburnerArtefactWearFactor: Single; // @addr $81BA3C Config kArtForsage.
+  HullArtefactBoostArmor: Integer; // @addr $81BA40 Config kArtefactHullEx.
+  HullArtefactBoostStatusDecay: Single; // @addr $81BA44 Set to 0.5 by native configuration loading.
+  FuelArtefactBoost: Integer; // @addr $81BA48
+  SpeedArtefactBoostFactor: Single; // @addr $81BA4C Config kArtefactSpeedEx.
+  EngineArtefactBoost: Integer; // @addr $81BA50
+  RadarArtefactBoostRange: Integer; // @addr $81BA54 Config kArtefactRadarEx.
+  ScannerArtefactBoostPower: Integer; // @addr $81BA58 Config kArtefactScanerEx.
+  DroidArtefactBoostRepair: Integer; // @addr $81BA5C Config kArtefactDroidEx.
+  DroidArtefactBoostWear: Single; // @addr $81BA60 Config kArtefactDroidWearEx.
+  DroidArtefactBoostStatusDecay: Single; // @addr $81BA64 Set to 0.5 by native configuration loading.
+  NanoArtefactBoostRepair: Integer; // @addr $81BA68 Loaded from Artefacts.NumericValues.
+  DefenseArtefactBoost: Single; // @addr $81BA6C Config kArtefactDefEx.
+  AntigravityArtefactBoostFactor: Single; // @addr $81BA70 Config kArtefactAntigravEx.
+  CargoHookArtefactBoostPower: Integer; // @addr $81BA74 Config kArtefactHookEx.
+  CargoHookArtefactBoostRange: Integer; // @addr $81BA78 Config kArtefactHookRaduisEx.
+  CargoHookArtefactBoostSpeed: Integer; // @addr $81BA7C Config kArtefactHookSpeedEx.
+  WeaponToSpeedArtefactBoost: Integer; // @addr $81BA80 Config kArtWeaponToSpeedEx.
+  DefenseToEnergyUpperBoost: Single; // @addr $81BA84 Config kArtDefToEnergyUpEx.
+  DefenseToEnergyMinimumBoost: Single; // @addr $81BA88 Config kArtDefToEnergyMinEx.
+  DefenseToEnergyBoostPenalty: Single; // @addr $81BA8C Config kArtDefToEnergyPenaltyEx.
+  EnergyPulseArtefactBoostFactor: Single; // @addr $81BA90 Config kArtEnergyPulseEx.
+  SplinterArtefactBoostFactor: Single; // @addr $81BA94 Config kArtSplinterEx.
+  HyperJumpArtefactBoostRange: Integer; // @addr $81BA98 Config kArtGiperJumpEx.
+  StarHeatArtefactBoostReduction: Single; // @addr $81BA9C Boosted additional reduction.
+  ExtraMissileBoostChance: Single; // @addr $81BAA0 Loaded from Artefacts.NumericValues.
+  AfterburnerArtefactBoostWearFactor: Single; // @addr $81BAA4 Config kArtForsageEx.
+  MinTransmitterPower: Integer; // @addr $81BAA8 Loaded from Artefacts.NumericValues.
+  AverageTransmitterPower: Integer; // @addr $81BAAC Loaded from Artefacts.NumericValues.
+  MaxTransmitterPower: Integer; // @addr $81BAB0 Loaded from Artefacts.NumericValues.
+  TransmitterSameSystemPenalty: Integer; // @addr $81BAB4 Loaded from Artefacts.NumericValues.
+  TransmitterAnySystemPenalty: Integer; // @addr $81BAB8 Loaded from Artefacts.NumericValues.
+  TransmitterSameSystemPenaltyTurns: Integer; // @addr $81BABC Loaded from Artefacts.NumericValues.
+  TransmitterAnySystemPenaltyTurns: Integer; // @addr $81BAC0 Loaded from Artefacts.NumericValues.
+  SubportalRewardPenalty: Integer; // @addr $81BAC4
+  SubportalRewardPenaltyTurns: Integer; // @addr $81BAC8
+  ItemExplosionBonusDamage: Integer; // @addr $81BACC Added when Item.DestroyFlag is two.
+  BombMinimumDamage: Integer; // @addr $81BAD0 Damage at the blast radius.
+  BombMaximumDamage: Integer; // @addr $81BAD4 Damage at the center.
+  BombDamageRadius: Integer; // @addr $81BAD8
+  ItemExplosionRadiusSquared: Integer; // @addr $81BADC Square of configured BombRadius.
+  PointDefensePassCount: Integer; // @addr $81BAE0
+  PointDefenseBaseRange: Integer; // @addr $81BAE4
+  PointDefenseBonusRange: Integer; // @addr $81BAE8
+  AsteroidMinDamageFactor: Single; // @addr 0x0081BAEC @note "Asteroid.kAsteroidMinDamagePercent divided by 100; fraction of hull capacity."
+  AsteroidMaxDamageFactor: Single; // @addr 0x0081BAF0 @note "Asteroid.kAsteroidMaxDamagePercent divided by 100."
+  AsteroidMinDamageFactorWithDefGenerator: Single; // @addr 0x0081BAF4 @note "Asteroid.kAsteroidMinDamagePercentDef divided by 100."
+  AsteroidMaxDamageFactorWithDefGenerator: Single; // @addr 0x0081BAF8 @note "Asteroid.kAsteroidMaxDamagePercentDef divided by 100."
+  HullCapacityScale: Single; // @addr $81BAFC Hull capacities are multiplied by this configuration value.
+  HullBaseSize: Integer; // @addr $81BB00
+  FuelTanksBaseSize: Integer; // @addr $81BB04
+  EngineBaseSize: Integer; // @addr $81BB08
+  RadarBaseSize: Integer; // @addr $81BB0C
+  ScannerBaseSize: Integer; // @addr $81BB10
+  RepairRobotBaseSize: Integer; // @addr $81BB14
+  CargoHookBaseSize: Integer; // @addr $81BB18
+  DefGeneratorBaseSize: Integer; // @addr $81BB1C
+  AfterburnerSpeedFactor: Single; // @addr $81BB20 Config native equipment configuration.
+  FuelCapacityByLevel: array[1..8] of Byte; // @addr $81BB24 Loaded from equipment configuration.
+  EngineLevelStats: TEngineLevelStatsTable; // @addr $81BB2C Loaded by the native equipment configuration initializer.
+  HullLevelStats: THullLevelStatsTable; // @addr $81BB4C Per-technology armor and energy/splinter/missile fragility, used by THull getters.
+  RepairRobotLevelPoints: array[1..8] of Byte; // @addr $81BBCC Loaded from mRepair.
+  DefGeneratorLevelFactors: array[1..8] of Single; // @addr $81BBD4
+  RadarLevelRanges: array[1..8] of Word; // @addr $81BBF4 Loaded from equipment configuration.
+  CargoHookLevelStats: TCargoHookLevelStatsTable; // @addr $81BC04
+  HullFragilityByOwner: array[TWeaponDamageClass] of array[TOwnerId] of Single; // @addr $81BC84 Damage class, then owner; loaded from mFragilityByOwner*.
+  HullFragilityByType: array[THullType] of Single; // @addr $81BCE4 Loaded from mFragilityByShipType.
+  WeaponInfos: array[item_industrial_laser..item_lirecron] of TWeaponInfo; // @addr 0x0081BD10
+  EquipmentInventionIndices: TEquipmentInventionIndexTable = (research_hull, research_fuel_tanks, research_engine, research_radar, research_scanner, research_repair_robot, research_cargo_hook, research_main_technology); // @addr $81298C
+  CoalitionProjectNames: array[TCoalitionProject] of WideString = ('CreateRC', 'CreatePB', 'CreateWB', 'CreateSB', 'CreateBK', 'CreateMC', 'RangersSubsidy', 'PiratesSubsidy', 'TransportSubsidy', 'LostSubsidy', 'WarSubsidy', 'WarOperation'); // @addr $812994
+
 type
   // Locations where captain health effects can be acquired.
   THealthLocation = (
@@ -1509,46 +1389,142 @@ type
     Duration: Integer; // @offset $24
   end;
 
-  TCaptainHealthDefinitions = array[disease_blindness..stimulant_absolute_status] of TIllnessInfo;
-
   TRadiationHealthDefinitions = array[1..1] of TIllnessInfo;
 
 var
-  StationServiceRepeatPeriods: array[TCoalitionProject] of Integer = (100, 400, 300, 200, 350, 250, 150, 220, 40, 50, 70, 80); // @addr $8129F4
+  StationServiceRepeatPeriods: array[TCoalitionProject] of Integer = (100, 400, 300, 200, 350, 250, 150, 220, 40, 50, 70, 80); // @addr $8129C4
   ProgramNames: array[TProgramIndex] of WideString = (
     'KellerCall', 'LogicalNegation', 'Dematerial', 'Energotron', 'SabCrack', 'Intercom',
-    'Shipwreck', 'WeaponBlocking', 'Insanity', 'Shock', 'SelfDestruction', 'Disconnection'); // @addr $812A24
-var
-  ProgramDuration: TProgramDurationTable = (0, 0, 0, 0, 0, 0, 0, 10, 23, 7, 0, 0); // @addr $812A54
-  PirateProgramBatchSizes: array[TProgramIndex] of Integer = (0, 0, 0, 0, 0, 5, 3, 3, 3, 3, 1, 1); // @addr $812A84
-  PirateProgramBaseCosts: array[TProgramIndex] of Integer = (0, 0, 0, 0, 0, 500, 1000, 800, 300, 200, 1200, 900); // @addr $812AB4
-  GoodsMarketBaseCaptured: Boolean = False; // @addr $812AE4 Set after the one-time localized base-table copy.
-  IntegrityDataEnd: Cardinal = 0; // @addr $812AE8 Four-byte zero marker at the exclusive boundary of that native checksum span.
-  LastMedicalPolicyTicks: Integer = 0; // @addr $812AEC Updated by TPlayer.NextDay and read by TfGameEnd.OnOpen; score-related role not fully recovered.
-var
-  HullMassEvaluationStart: Integer; // @addr $81C5D0 Initialized from HullBaseSize and EquipmentSizeFactors[5].
-  HullMassEvaluationEnd: Integer; // @addr $81C5D4 Initialized from HullBaseSize and EquipmentSizeFactors[1].
-  WearMassMin: Integer; // @addr $81C5D8
-  WearMassMax: Integer; // @addr $81C5DC
-  GoodsMarketBase: array[TGoodsIndex] of TGoodsInfo; // @addr $81C5E0
-  MicroModuleTemplates: array of TMicroModuleInfo; // @addr 0x0081C760
-var
-  MicroModuleTemplateCount: Integer; // @addr 0x0081C764
-  HullSeriesDefinitions: array of THullTypeInfo; // @addr $81C768 Loaded from HullType configuration, sorted by numeric suffix.
-var
-  HullSeriesCount: Integer; // @addr $81C76C Native count used by CheatIdeal and hull-series configuration.
-  CaptainHealthDefinitions: array[disease_blindness..stimulant_absolute_status] of TIllnessInfo; // @addr $81C770 Disease and stimulant definitions.
-  RadiationHealthDefinitions: TRadiationHealthDefinitions; // @addr $81CB30 Finalized as one TIllnessInfo alongside the 24 captain effects.
-  MicroModuleCandidateIndices: array of Integer; // @addr 0x0081CB58 @note "Shared selection scratch, sized to MicroModuleTemplateCount when templates load. Callers track the used prefix separately."
+    'Shipwreck', 'WeaponBlocking', 'Insanity', 'Shock', 'SelfDestruction', 'Disconnection'); // @addr $8129F4
+  ProgramDuration: TProgramDurationTable = (0, 0, 0, 0, 0, 0, 0, 10, 23, 7, 0, 0); // @addr $812A24
+  PirateProgramBatchSizes: array[TProgramIndex] of Integer = (0, 0, 0, 0, 0, 5, 3, 3, 3, 3, 1, 1); // @addr $812A54
+  PirateProgramBaseCosts: array[TProgramIndex] of Integer = (0, 0, 0, 0, 0, 500, 1000, 800, 300, 200, 1200, 900); // @addr $812A84
+  GoodsMarketBaseCaptured: Boolean = False; // @addr $812AB4 Set after the one-time localized base-table copy.
+  IntegrityDataEnd: Cardinal = 0; // @addr $812AB8 Four-byte zero marker at the exclusive boundary of that native checksum span.
+  LastMedicalPolicyTicks: Integer = 0; // @addr $812ABC Updated by TPlayer.NextDay and read by TfGameEnd.OnOpen; score-related role not fully recovered.
+  HullMassEvaluationStart: Integer; // @addr $81C580 Initialized from HullBaseSize and EquipmentSizeFactors[5].
+  HullMassEvaluationEnd: Integer; // @addr $81C584 Initialized from HullBaseSize and EquipmentSizeFactors[1].
+  WearMassMin: Integer; // @addr $81C588
+  WearMassMax: Integer; // @addr $81C58C
+  GoodsMarketBase: array[TGoodsIndex] of TGoodsInfo; // @addr $81C590
+  MicroModuleTemplates: array of TMicroModuleInfo; // @addr 0x0081C710
+  MicroModuleTemplateCount: Integer; // @addr 0x0081C714
+  HullSeriesDefinitions: array of THullTypeInfo; // @addr $81C718 Loaded from HullType configuration, sorted by numeric suffix.
+  HullSeriesCount: Integer; // @addr $81C71C Native count used by CheatIdeal and hull-series configuration.
+  CaptainHealthDefinitions: array[disease_blindness..stimulant_absolute_status] of TIllnessInfo; // @addr $81C720 Disease and stimulant definitions.
+  RadiationHealthDefinitions: TRadiationHealthDefinitions; // @addr $81CAE0 Finalized as one TIllnessInfo alongside the 24 captain effects.
+  MicroModuleCandidateIndices: array of Integer; // @addr 0x0081CB08 @note "Shared selection scratch, sized to MicroModuleTemplateCount when templates load. Callers track the used prefix separately."
+procedure InitializeGameplayConfig; // @addr 0x0077F0F4
+function OwnerToRace(OwnerId: TOwnerId): TOwnerId; // @addr 0x0077FB0C @note "Identity conversion for Coalition owners 0..4; raises for all other values."
+function RaceToOwner(RaceId: TOwnerId): TOwnerId; // @addr $77FB78 @note "Identity conversion for Coalition races 0..4; raises for all other values."
+function RaceToSys(RaceId: TOwnerId): WideString; // @addr 0x0077FC68 @note "Raises outside Coalition races 0..4."
+function OwnerToFilmColor(OwnerId: TOwnerId): Cardinal; // @addr 0x0077FD64 @note "Maps owner IDs 0..5 and 7 to fixed RGB colors through CurrentPixelFormat; other values use magenta."
+function CustomFactionToFilmColor(Faction: WideString): Cardinal; // @addr $77FE40
+function LookupStarFactionColorTag(Faction: WideString; ControlFaction: TStarFaction): WideString; // @addr $77FF80
+function LookupNamedColorTag(Name: WideString): WideString; // @addr $78012C
+function GetCustomFactionPlanetIconNumber(Faction: WideString): Integer; // @addr $780264 @note "Race.PlanetIconNum lookup; returns -1 for an absent entry. Film owner codes offset a nonnegative result by eight."
+function GetFactionEmblemPath(Faction: WideString): WideString; // @addr $780330
+function OwnerToSys(OwnerId: TOwnerId): WideString; // @addr $7803C0
+function OwnerFromInternalName(const Name: WideString): TOwnerId; // @addr $7804F8
+function IsKnownOwnerName(const Name: WideString): Boolean; // @addr $780600
+function NumberToRace(Value: Integer): TOwnerId; // @addr 0x00780730 @note "Accepts 0..4; raises otherwise."
+function MatchesOwnerName(OwnerId: TOwnerId; const Name: WideString): Boolean; // @addr $780798 Unrecognized names act as a wildcard.
+function PickRandomEquipmentOwner(RandomValue: Dword): TOwnerId; // @addr 0x00780800 @note "Only Coalition manufacturers are eligible."
+function MatchesCareerName(Career: TRangerCareer; const Names: WideString): Boolean; // @addr $780814 Case-sensitive substring, Any, or empty string.
+function SysToReward(const Name: WideString): TAwardKind; // @addr 0x00780864 @note "Case-sensitive lookup; raises for an unknown name."
+function SysToShipType(const Name: WideString): TShipType; // @addr 0x007809F0 @note "Case-sensitive lookup among 14 ship types; raises for an unknown name."
+function GetAverageItemSize(ItemType: TItemType): Integer; // @addr 0x00780A58
+function GenerateValueForSizeLevel(Level: TSizeLevel; Minimum: Integer; Maximum: Integer; VariationPercent: Byte; Seed: Cardinal): Integer; // @addr $780C50 @note "Seeded variation around a size bucket; unknown nonzero levels use the midpoint."
+function SizeTagToLevel(const Tag: WideString): Byte; // @addr $780DCC @note "Zero, Mini, Small, Average, Big, Huge map to 0..5; unknown tags map to zero."
+function ShipToHullType(Ship: TObject): THullType; // @addr $780EA0 Class/subtype mapping used by hull generation and legacy saves; only TObject RTTI operations precede explicit subclass casts.
+function RelationValueToLevel(Value: TPercent): TRelationLevel; // @addr $780F8C Buckets 0..100; out-of-range values map to normal.
+function ItemTypeToSlotKind(ItemType: TItemType): TShipSlotKind; // @addr 0x00780FC8
+// Repeated Path values are joined with CRLF; no separator precedes an empty accumulator.
+// Missing paths return empty and may create intermediate blocks.
+// Both lookups expand <br>, <ll> and <Player>; the player's name is highlighted.
+// LocalizedText leaves <clr>/<clrEnd> intact; LocalizedColorText expands them.
+function LocalizedText(const Path: WideString): WideString; // @addr 0x00781028
+function LocalizedColorText(const Path: WideString): WideString; // @addr 0x00781250 @note "Also expands <clr> and <clrEnd> to yellow opening and closing color tags."
+procedure ExpandLocalizedTextMarkup(var Text: WideString); // @addr 0x007814E0 @note "Expands <br>, <ll>, <Player>, <clr> and <clrEnd>; leaves <Player> intact when no player exists."
+procedure ExpandLocalizedTextMarkupAndPrefixLines(var Text: WideString); // @addr 0x007816C0 @note "Expands markup, trims outer whitespace, then applies LocalizedTextLinePrefix to the first line and after each CRLF."
+
+// Collects at most ten nonempty variants: Path, then contiguous numeric suffixes
+// starting at 1 (0 when the base lookup is empty). A missing suffix prevents reaching later ones.
+function PickLocalizedTextVariant(const Path: WideString; SeedOffset: Integer): WideString; // @addr 0x007818F0 @note "Selection uses (CurrentTurn + SeedOffset) div 10, except in chaotic mode. No variants produces an unavailable-text diagnostic."
+function FindMicroModuleTemplateByCustomTag(CustomTag: WideString): Integer; // @addr $781AD4 First matching template; -1 when absent.
+procedure LoadArtefactConfiguration; // @addr $781B4C
+procedure LoadDamageSkillQuestMarketConfiguration; // @addr $783F8C
+procedure LoadEquipmentConfiguration; // @addr $78470C
+procedure LoadWeaponConfiguration; // @addr $7851A0
+procedure LoadMicroModuleConfiguration; // @addr $785F04
+procedure InitializeCaptainHealthDefinitions; // @addr $78740C
+procedure LoadHullSeriesConfiguration; // @addr $788578
+procedure IncrementWordSaturating(var Value: Word); // @addr $7891A4
+function PickRandomItemType(Mask: TItemTypeSelection): Byte; // @addr $7891B0 @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>);"
+function PickRandomItemTypeFromSeed(Mask: TItemTypeSelection; var Seed: Cardinal): Byte; // @addr $789208 @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>, unsigned int *Seed@<edx>);" @note "Selects a set bit among 0..75 while advancing Seed; an empty mask returns 76."
+function CountItemTypesInMask(Mask: TItemTypeSelection): Integer; // @addr 0x00789264 @ida "int __usercall $name@<eax>(TItemTypeSelection *Mask@<eax>);" @note "Copies the ten-byte mask, then counts bits 0..75; ignores storage bits 76..79."
+function GetItemTypeFromMask(Mask: TItemTypeSelection; Index: Integer): TItemType; // @addr 0x00789294 @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>, int Index@<edx>);" @note "One-based selected-bit index among types 0..75; returns zero if no index matches."
+function ClassifyWeaponDamageFlags(Flags: TDamageFlagSet): TWeaponDamageClass; // @addr $7892D0 Missile bit takes precedence over splinter; otherwise energy.
+
+{$IFDEF DECOMP_METADATA}
+type
+  POwnerWeaponAvailabilityTable = ^TOwnerWeaponAvailabilityTable;
+  TEquipmentBonusNameTable = array[TEquipmentBonusKind] of WideString;
+
+  PEquipmentBonusNameTable = ^TEquipmentBonusNameTable;
+  PEquipmentSizeFactorTable = ^TEquipmentSizeFactorTable;
+  TScriptActionTypeNames = array[TScriptEventKind] of WideString;
+  TProgramNameTable = array[TProgramIndex] of WideString;
+  TTransportTypeNameTable = array[TTransportType] of WideString;
+  TPlanetEconomyInfoTable = array[TPlanetEconomy] of TEconomyInfo;
+
+  PPlanetEconomyInfoTable = ^TPlanetEconomyInfoTable;
+  TRelationInfoTable = array[TRelationLevel] of TRelationTypeInfo;
+  TShipTypeNameTable = array[TShipType] of TShipTypeInfo;
+
+  PShipTypeNameTable = ^TShipTypeNameTable;
+  TCareerTuningTable = array[TRangerCareer] of TStatusInfo;
+  TDominatorShipDefinitions = array[TDominatorKind] of TKlingTypeInfo;
+  PEquipmentInventionIndexTable = ^TEquipmentInventionIndexTable;
+  PPlanetEquipmentOfferQuotaTable = ^TPlanetEquipmentOfferQuotaTable;
+  PStationEquipmentOfferQuotaTable = ^TStationEquipmentOfferQuotaTable;
+
+  TEquipmentSlotLayouts = array[0..7] of SEquipment;
+  TGoodsInfoTable = array[TGoodsIndex] of TGoodsInfo;
+
+  PGoodsInfoTable = ^TGoodsInfoTable;
+  TOwnerInfoTable = array[TOwnerId] of TOwnerInfo;
+
+  POwnerInfoTable = ^TOwnerInfoTable;
+  TPlanetGovernmentMarketTable = array[TPlanetGovernment] of TGovermentInfo;
+
+  PPlanetGovernmentMarketTable = ^TPlanetGovernmentMarketTable;
+  TWeaponDamageClassTable = array[TWeaponDamageClass] of TPrimaryDamageTypeInfo;
+  THullSeriesDefinitions = array of THullTypeInfo;
+  TMicroModuleTemplates = array of TMicroModuleInfo;
+
+  PMicroModuleTemplates = ^TMicroModuleTemplates;
+
+  TMicroModuleCandidateIndices = array of Integer;
+
+  PMicroModuleCandidateIndices = ^TMicroModuleCandidateIndices;
+  TPlanetInventionInfoTable = array[TResearchTrack] of tInventionInfo;
+
+  PPlanetInventionInfoTable = ^TPlanetInventionInfoTable;
+  TWeaponInfoTable = array[item_industrial_laser..item_lirecron] of TWeaponInfo;
+
+  PWeaponInfoTable = ^TWeaponInfoTable;
+  TCaptainHealthDefinitions = array[disease_blindness..stimulant_absolute_status] of TIllnessInfo;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $8079AC
-// @unit-finalization $7988A0
+// @unit-finalization $7892EC
 
-uses aItem, aShip, Math, CrcUnit, EC_BlockPar, Globals, GlobalsV, EC_Str, GR_Main, SysUtils, aGalaxy, aPlayer, aMyFunction, aRanger, aWarrior, aPirate, aTransport, aKling, aTranclucator, aRuins;
+uses SE_Weapon, aItem, aShip, Math, CrcUnit, EC_BlockPar, Globals, GlobalsV, EC_Str, GR_Main, SysUtils, aGalaxy, aPlayer, aMyFunction, aRanger, aWarrior, aPirate, aTransport, aKling, aTranclucator, aRuins;
 
-{ @routine $78E854 InitializeGameplayConfig }
+{ @routine $77F0F4 InitializeGameplayConfig }
 procedure InitializeGameplayConfig;
 var
   Level, GoodsIndex: Byte;
@@ -1558,16 +1534,16 @@ var
   Economy: TPlanetEconomy;
   Difficulty: ^TGalaxyDifficultyTuning;
 
-  // @nested $78E7E4 ExtrapolateLinearDifficulty
-  function ExtrapolateLinearDifficulty(Level: TDifficultyLevel; Level2, Level3: Single): Single; // @addr $78E7E4 @calls "0x0078E9A0,0x0078E9B3,0x0078E9C7,0x0078E9FA,0x0078EA15,0x0078EA3A,0x0078EA71,0x0078EA8C" @ida "float __userpurge $name@<st0>(unsigned __int8 Level@<al>, float Level3@<^0>, float Level2@<^4>, void *ParentFrame@<^8>);" @stackpop 0x8 @note "Nested in InitializeGameplayConfig; unused caller-popped static link."
+  // @nested $77F084 ExtrapolateLinearDifficulty
+  function ExtrapolateLinearDifficulty(Level: TDifficultyLevel; Level2, Level3: Single): Single; // @addr $77F084 @calls "0x0077F240,0x0077F253,0x0077F267,0x0077F29A,0x0077F2B5,0x0077F2DA,0x0077F311,0x0077F32C" @ida "float __userpurge $name@<st0>(unsigned __int8 Level@<al>, float Level3@<^0>, float Level2@<^4>, void *ParentFrame@<^8>);" @stackpop 0x8 @note "Nested in InitializeGameplayConfig; unused caller-popped static link."
   var Delta: Integer;
   begin
     Delta := Level - 3;
     Result := Level3 + (Level3 - Level2) * Delta;
   end;
 
-  // @nested $78E810 ExtrapolateGeometricDifficulty
-  function ExtrapolateGeometricDifficulty(Level: Byte; Level2, Level3: Single): Single; // @addr $78E810 @calls "0x0078EAA0,0x0078EAB7,0x0078EACE,0x0078EAF3,0x0078EB0E,0x0078EB25" @ida "float __userpurge $name@<st0>(unsigned __int8 Level@<al>, float Level3@<^0>, float Level2@<^4>, void *ParentFrame@<^8>);" @stackpop 0x8 @note "Nested in InitializeGameplayConfig; unused caller-popped static link."
+  // @nested $77F0B0 ExtrapolateGeometricDifficulty
+  function ExtrapolateGeometricDifficulty(Level: Byte; Level2, Level3: Single): Single; // @addr $77F0B0 @calls "0x0077F340,0x0077F357,0x0077F36E,0x0077F393,0x0077F3AE,0x0077F3C5" @ida "float __userpurge $name@<st0>(unsigned __int8 Level@<al>, float Level3@<^0>, float Level2@<^4>, void *ParentFrame@<^8>);" @stackpop 0x8 @note "Nested in InitializeGameplayConfig; unused caller-popped static link."
   var Delta: Integer;
   begin
     Delta := Level - 3;
@@ -1642,9 +1618,9 @@ begin
   WearMassMin := Round(HullBaseSize * EquipmentSizeFactors[1] * 5);
   WearMassMax := Round(HullBaseSize * EquipmentSizeFactors[1] * 50);
 end;
-{ @end $78E854 }
+{ @end $77F0F4 }
 
-{ @routine $78F26C OwnerToRace }
+{ @routine $77FB0C OwnerToRace }
 function OwnerToRace(OwnerId: TOwnerId): TOwnerId;
 begin
   case OwnerId of
@@ -1660,9 +1636,9 @@ begin
     end;
   end;
 end;
-{ @end $78F26C }
+{ @end $77FB0C }
 
-{ @routine $78F2D8 RaceToOwner }
+{ @routine $77FB78 RaceToOwner }
 function RaceToOwner(RaceId: TOwnerId): TOwnerId;
 begin
   case RaceId of
@@ -1678,9 +1654,9 @@ begin
     end;
   end;
 end;
-{ @end $78F2D8 }
+{ @end $77FB78 }
 
-{ @routine $78F3C8 RaceToSys }
+{ @routine $77FC68 RaceToSys }
 function RaceToSys(RaceId: TOwnerId): WideString;
 begin
   case RaceId of
@@ -1696,9 +1672,9 @@ begin
     end;
   end;
 end;
-{ @end $78F3C8 }
+{ @end $77FC68 }
 
-{ @routine $78F4C4 OwnerToFilmColor }
+{ @routine $77FD64 OwnerToFilmColor }
 function OwnerToFilmColor(OwnerId: TOwnerId): Cardinal;
 begin
   case OwnerId of
@@ -1712,9 +1688,9 @@ begin
   else Result := CurrentPixelFormat.PackRgbBytes(255, 0, 255);
   end;
 end;
-{ @end $78F4C4 }
+{ @end $77FD64 }
 
-{ @routine $78F5A0 CustomFactionToFilmColor }
+{ @routine $77FE40 CustomFactionToFilmColor }
 function CustomFactionToFilmColor(Faction: WideString): Cardinal;
 var
   Block: TBlockParEC;
@@ -1736,9 +1712,42 @@ begin
     end;
   Result := OwnerToFilmColor(owner_uninhabited);
 end;
-{ @end $78F5A0 }
+{ @end $77FE40 }
 
-{ @routine $78F6E0 LookupNamedColorTag }
+{ @routine $77FF80 LookupStarFactionColorTag }
+function LookupStarFactionColorTag(Faction: WideString; ControlFaction: TStarFaction): WideString;
+var
+  Block: TBlockParEC;
+  Text: WideString;
+begin
+  Block := GameDataConfig.GetBlock('Race').FindBlock('Color');
+  if Block <> nil then
+  begin
+    Text := Faction + IntToWideString(Ord(ControlFaction));
+    if Block.CountParamsByPath(Text) > 0 then
+    begin
+      Text := Block.GetParam(Text);
+      if CountDelimitedPartsW(Text, ',') >= 3 then
+      begin
+        Result := '<color=' + Text + '>';
+        Exit;
+      end;
+    end;
+    if Block.CountParamsByPath(Faction) > 0 then
+    begin
+      Text := Block.GetParam(Faction);
+      if CountDelimitedPartsW(Text, ',') >= 3 then
+      begin
+        Result := '<color=' + Text + '>';
+        Exit;
+      end;
+    end;
+  end;
+  Result := '<color=255,000,255>';
+end;
+{ @end $77FF80 }
+
+{ @routine $78012C LookupNamedColorTag }
 function LookupNamedColorTag(Name: WideString): WideString;
 var
   Block: TBlockParEC;
@@ -1757,9 +1766,9 @@ begin
     end;
   Result := '<color=255,000,255>';
 end;
-{ @end $78F6E0 }
+{ @end $78012C }
 
-{ @routine $78F818 GetCustomFactionPlanetIconNumber }
+{ @routine $780264 GetCustomFactionPlanetIconNumber }
 function GetCustomFactionPlanetIconNumber(Faction: WideString): Integer;
 var Block: TBlockParEC;
 begin
@@ -1768,16 +1777,16 @@ begin
     Result := ExtractDigitsToIntW(Block.GetParamByPathOrMarker(Faction))
   else Result := -1;
 end;
-{ @end $78F818 }
+{ @end $780264 }
 
-{ @routine $78F8E4 GetFactionEmblemPath }
+{ @routine $780330 GetFactionEmblemPath }
 function GetFactionEmblemPath(Faction: WideString): WideString;
 begin
   Result := GameDataConfig.GetParamByPathOrMarker('Race.Emblem.2' + Faction);
 end;
-{ @end $78F8E4 }
+{ @end $780330 }
 
-{ @routine $78F974 OwnerToSys }
+{ @routine $7803C0 OwnerToSys }
 function OwnerToSys(OwnerId: TOwnerId): WideString;
 begin
   case OwnerId of
@@ -1791,9 +1800,9 @@ begin
   else Result := 'None';
   end;
 end;
-{ @end $78F974 }
+{ @end $7803C0 }
 
-{ @routine $78FAAC OwnerFromInternalName }
+{ @routine $7804F8 OwnerFromInternalName }
 function OwnerFromInternalName(const Name: WideString): TOwnerId;
 begin
   if Name = 'Maloc' then Result := owner_maloc
@@ -1805,9 +1814,9 @@ begin
   else if Name = 'PirateClan' then Result := owner_pirate
   else Result := owner_uninhabited;
 end;
-{ @end $78FAAC }
+{ @end $7804F8 }
 
-{ @routine $78FBB4 IsKnownOwnerName }
+{ @routine $780600 IsKnownOwnerName }
 function IsKnownOwnerName(const Name: WideString): Boolean;
 begin
   Result := False;
@@ -1820,9 +1829,9 @@ begin
   if not Result then Result := Name = 'None';
   if not Result then Result := Name = 'PirateClan';
 end;
-{ @end $78FBB4 }
+{ @end $780600 }
 
-{ @routine $78FCE4 NumberToRace }
+{ @routine $780730 NumberToRace }
 function NumberToRace(Value: Integer): TOwnerId;
 begin
   case Value of
@@ -1838,31 +1847,31 @@ begin
     end;
   end;
 end;
-{ @end $78FCE4 }
+{ @end $780730 }
 
-{ @routine $78FD4C MatchesOwnerName }
+{ @routine $780798 MatchesOwnerName }
 function MatchesOwnerName(OwnerId: TOwnerId; const Name: WideString): Boolean;
 begin
   Result := not IsKnownOwnerName(Name) or (Name = OwnerToSys(OwnerId));
 end;
-{ @end $78FD4C }
+{ @end $780798 }
 
-{ @routine $78FDB4 PickRandomEquipmentOwner }
+{ @routine $780800 PickRandomEquipmentOwner }
 function PickRandomEquipmentOwner(RandomValue: Dword): TOwnerId;
 begin
   Result := TOwnerId(SeededRandomIntRange(0, 4, RandomValue));
 end;
-{ @end $78FDB4 }
+{ @end $780800 }
 
-{ @routine $78FDC8 MatchesCareerName }
+{ @routine $780814 MatchesCareerName }
 function MatchesCareerName(Career: TRangerCareer; const Names: WideString): Boolean;
 begin
   if (Pos(CareerTuning[Career].Name, Names) > 0) or (Names = 'Any') or (Names = '') then Result := True
   else Result := False;
 end;
-{ @end $78FDC8 }
+{ @end $780814 }
 
-{ @routine $78FE18 SysToReward }
+{ @routine $780864 SysToReward }
 function SysToReward(const Name: WideString): TAwardKind;
 begin
   if Name = 'ForLiberationSystem' then Result := award_liberation
@@ -1873,9 +1882,9 @@ begin
   else if Name = 'ForPlanetBattle' then Result := award_planet_battle
   else begin RaiseWideMessage('Error in SysToReward'); Result := award_perfidy; end;
 end;
-{ @end $78FE18 }
+{ @end $780864 }
 
-{ @routine $78FFA4 SysToShipType }
+{ @routine $7809F0 SysToShipType }
 function SysToShipType(const Name: WideString): TShipType;
 var Kind: TShipType;
 begin
@@ -1884,9 +1893,9 @@ begin
   RaiseWideMessage('Error in SysToShipType');
   Result := ship_dominator;
 end;
-{ @end $78FFA4 }
+{ @end $7809F0 }
 
-{ @routine $79000C GetAverageItemSize }
+{ @routine $780A58 GetAverageItemSize }
 function GetAverageItemSize(ItemType: TItemType): Integer;
 begin
   case ItemType of
@@ -1939,9 +1948,9 @@ begin
     end;
   end;
 end;
-{ @end $79000C }
+{ @end $780A58 }
 
-{ @routine $790204 GenerateValueForSizeLevel }
+{ @routine $780C50 GenerateValueForSizeLevel }
 function GenerateValueForSizeLevel(Level: TSizeLevel; Minimum, Maximum: Integer; VariationPercent: Byte; Seed: Cardinal): Integer;
 var Center, Bound: Integer;
 begin
@@ -1965,9 +1974,9 @@ begin
     Result := SeededRandomIntRange(Bound, Center, Seed);
   end;
 end;
-{ @end $790204 }
+{ @end $780C50 }
 
-{ @routine $790380 SizeTagToLevel }
+{ @routine $780DCC SizeTagToLevel }
 function SizeTagToLevel(const Tag: WideString): Byte;
 begin
   if Tag = 'Zero' then Result := 0
@@ -1978,9 +1987,9 @@ begin
   else if Tag = 'Huge' then Result := 5
   else Result := 0;
 end;
-{ @end $790380 }
+{ @end $780DCC }
 
-{ @routine $790454 ShipToHullType }
+{ @routine $780EA0 ShipToHullType }
 function ShipToHullType(Ship: TObject): THullType;
 begin
   Result := hull_ranger;
@@ -1998,9 +2007,9 @@ begin
   else if Ship is TRuins then Result := hull_station
   else RaiseWideMessage('ShipToSShipType');
 end;
-{ @end $790454 }
+{ @end $780EA0 }
 
-{ @routine $790540 RelationValueToLevel }
+{ @routine $780F8C RelationValueToLevel }
 function RelationValueToLevel(Value: TPercent): TRelationLevel;
 begin
   case Value of
@@ -2013,9 +2022,9 @@ begin
     Result := relation_level_normal;
   end;
 end;
-{ @end $790540 }
+{ @end $780F8C }
 
-{ @routine $79057C ItemTypeToSlotKind }
+{ @routine $780FC8 ItemTypeToSlotKind }
 function ItemTypeToSlotKind(ItemType: TItemType): TShipSlotKind;
 begin
   case ItemType of
@@ -2032,9 +2041,9 @@ begin
     else Result := slot_unsupported;
   end;
 end;
-{ @end $79057C }
+{ @end $780FC8 }
 
-{ @routine $7905DC LocalizedText }
+{ @routine $781028 LocalizedText }
 function LocalizedText(const Path: WideString): WideString;
 var
   I, Count: Integer;
@@ -2054,9 +2063,9 @@ begin
       Result := ReplaceAllWideString(Result, '<Player>', TextHighlightColorTag + GetPlayer.Name + EndColorTag);
   end;
 end;
-{ @end $7905DC }
+{ @end $781028 }
 
-{ @routine $790804 LocalizedColorText }
+{ @routine $781250 LocalizedColorText }
 function LocalizedColorText(const Path: WideString): WideString;
 var
   I, Count: Integer;
@@ -2078,9 +2087,9 @@ begin
     Result := ReplaceAllWideString(Result, '<clrEnd>', EndColorTag);
   end;
 end;
-{ @end $790804 }
+{ @end $781250 }
 
-{ @routine $790A94 ExpandLocalizedTextMarkup }
+{ @routine $7814E0 ExpandLocalizedTextMarkup }
 procedure ExpandLocalizedTextMarkup(var Text: WideString);
 begin
   if FindTextPosW('<', Text) > 0 then
@@ -2093,9 +2102,9 @@ begin
     Text := ReplaceAllWideString(Text, '<clrEnd>', EndColorTag);
   end;
 end;
-{ @end $790A94 }
+{ @end $7814E0 }
 
-{ @routine $790C74 ExpandLocalizedTextMarkupAndPrefixLines }
+{ @routine $7816C0 ExpandLocalizedTextMarkupAndPrefixLines }
 procedure ExpandLocalizedTextMarkupAndPrefixLines(var Text: WideString);
 begin
   if FindTextPosW('<', Text) > 0 then
@@ -2110,9 +2119,9 @@ begin
   Text := LocalizedTextLinePrefix + TrimWideString(Text);
   Text := ReplaceAllWideString(Text, #13#10, #13#10 + LocalizedTextLinePrefix);
 end;
-{ @end $790C74 }
+{ @end $7816C0 }
 
-{ @routine $790EA4 PickLocalizedTextVariant }
+{ @routine $7818F0 PickLocalizedTextVariant }
 function PickLocalizedTextVariant(const Path: WideString; SeedOffset: Integer): WideString;
 var
   Count, I: Integer;
@@ -2136,9 +2145,9 @@ begin
     Result := Variants[Count];
   end;
 end;
-{ @end $790EA4 }
+{ @end $7818F0 }
 
-{ @routine $791088 FindMicroModuleTemplateByCustomTag }
+{ @routine $781AD4 FindMicroModuleTemplateByCustomTag }
 function FindMicroModuleTemplateByCustomTag(CustomTag: WideString): Integer;
 var I: Integer;
 begin
@@ -2146,9 +2155,9 @@ begin
     if MicroModuleTemplates[I].CustomTag = CustomTag then begin Result := I; Exit; end;
   Result := -1;
 end;
-{ @end $791088 }
+{ @end $781AD4 }
 
-{ @routine $791100 LoadArtefactConfiguration }
+{ @routine $781B4C LoadArtefactConfiguration }
 procedure LoadArtefactConfiguration;
 const ArtefactTypes = [artefact_hull..artefact_extra_missiles];
 var
@@ -2398,9 +2407,9 @@ begin
     end;
   end;
 end;
-{ @end $791100 }
+{ @end $781B4C }
 
-{ @routine $793540 LoadDamageSkillQuestMarketConfiguration }
+{ @routine $783F8C LoadDamageSkillQuestMarketConfiguration }
 procedure LoadDamageSkillQuestMarketConfiguration;
 var
   Level, Cost: Integer;
@@ -2446,9 +2455,9 @@ begin
     GoodsInflationEndTurn := ExtractDigitsToIntW(Block.GetParam('InflationEndTurn'))
   else GoodsInflationEndTurn := 10000;
 end;
-{ @end $793540 }
+{ @end $783F8C }
 
-{ @routine $793CC0 LoadEquipmentConfiguration }
+{ @routine $78470C LoadEquipmentConfiguration }
 procedure LoadEquipmentConfiguration;
 var Level: Byte; Block: TBlockParEC; Values: WideString; DamageKind: TWeaponDamageClass; Owner: TOwnerId; HullKind: THullType;
 begin
@@ -2516,9 +2525,9 @@ begin
   for Level := Low(CargoHookLevelStats) to High(CargoHookLevelStats) do
     CargoHookLevelStats[Level].MaxPullSpeed := ExtractDecimalToSingleW(ExtractDelimitedPartW(Values, Level - Low(CargoHookLevelStats), ','));
 end;
-{ @end $793CC0 }
+{ @end $78470C }
 
-{ @routine $794754 LoadWeaponConfiguration }
+{ @routine $7851A0 LoadWeaponConfiguration }
 procedure LoadWeaponConfiguration;
 var
   Level, Index: Integer;
@@ -2620,9 +2629,9 @@ begin
   WeaponInfos[item_caphasitor].Availability := availability_pirate_only;
   WeaponInfos[item_lirecron].Availability := availability_pirate_only;
 end;
-{ @end $794754 }
+{ @end $7851A0 }
 
-{ @routine $7954B8 LoadMicroModuleConfiguration }
+{ @routine $785F04 LoadMicroModuleConfiguration }
 procedure LoadMicroModuleConfiguration;
 var
   Block: TBlockParEC;
@@ -2637,8 +2646,8 @@ var
   BlockIndices: array of Integer;
   SortKeys: array of Integer;
 
-  // @nested $7952AC ReadMicroModuleParam
-  function ReadMicroModuleParam(ParamName: WideString): WideString; // @addr $7952AC @note "Nested in LoadMicroModuleConfiguration; reads its current Block through the caller-popped static link."
+  // @nested $785CF8 ReadMicroModuleParam
+  function ReadMicroModuleParam(ParamName: WideString): WideString; // @addr $785CF8 @note "Nested in LoadMicroModuleConfiguration; reads its current Block through the caller-popped static link."
   var I, Count: Integer;
   begin
     Result := '';
@@ -2655,8 +2664,8 @@ var
     end;
   end;
 
-  // @nested $795430 ConsumeMicroModuleToken
-  function ConsumeMicroModuleToken(Token: WideString): Boolean; // @addr $795430 @note "Nested in LoadMicroModuleConfiguration; removes every occurrence of Token from its remaining-token string."
+  // @nested $785E7C ConsumeMicroModuleToken
+  function ConsumeMicroModuleToken(Token: WideString): Boolean; // @addr $785E7C @note "Nested in LoadMicroModuleConfiguration; removes every occurrence of Token from its remaining-token string."
   begin
     if Pos(Token, Tokens) > 0 then
     begin
@@ -2854,9 +2863,9 @@ begin
   BlockIndices := nil;
   SortKeys := nil;
 end;
-{ @end $7954B8 }
+{ @end $785F04 }
 
-{ @routine $7969C0 InitializeCaptainHealthDefinitions }
+{ @routine $78740C InitializeCaptainHealthDefinitions }
 procedure InitializeCaptainHealthDefinitions;
 var I: Integer; Path, Value: WideString;
 begin
@@ -3156,9 +3165,9 @@ begin
       if Value <> '' then Duration := StrToInt(AnsiString(Value));
     end;
 end;
-{ @end $7969C0 }
+{ @end $78740C }
 
-{ @routine $797B2C LoadHullSeriesConfiguration }
+{ @routine $788578 LoadHullSeriesConfiguration }
 procedure LoadHullSeriesConfiguration;
 var
   Block: TBlockParEC;
@@ -3168,8 +3177,8 @@ var
   BlockIndices: array of Integer;
   SortKeys: array of Integer;
 
-  // @nested $7979A8 ReadHullSeriesParam
-  function ReadHullSeriesParam(ParamName: WideString): WideString; // @addr $7979A8 @note "Nested in LoadHullSeriesConfiguration; reads its current Block through the caller-popped static link."
+  // @nested $7883F4 ReadHullSeriesParam
+  function ReadHullSeriesParam(ParamName: WideString): WideString; // @addr $7883F4 @note "Nested in LoadHullSeriesConfiguration; reads its current Block through the caller-popped static link."
   var I, Count: Integer;
   begin
     Result := '';
@@ -3302,16 +3311,16 @@ begin
     end;
   end;
 end;
-{ @end $797B2C }
+{ @end $788578 }
 
-{ @routine $798758 IncrementWordSaturating }
+{ @routine $7891A4 IncrementWordSaturating }
 procedure IncrementWordSaturating(var Value: Word);
 begin
   if Value < High(Word) then Inc(Value);
 end;
-{ @end $798758 }
+{ @end $7891A4 }
 
-{ @routine $798764 PickRandomItemType }
+{ @routine $7891B0 PickRandomItemType }
 function PickRandomItemType(Mask: TItemTypeSelection): Byte;
 var
   ItemType: TItemType;
@@ -3329,9 +3338,9 @@ begin
     end;
   Result := Ord(ItemType);
 end;
-{ @end $798764 }
+{ @end $7891B0 }
 
-{ @routine $7987BC PickRandomItemTypeFromSeed }
+{ @routine $789208 PickRandomItemTypeFromSeed }
 function PickRandomItemTypeFromSeed(Mask: TItemTypeSelection; var Seed: Cardinal): Byte;
 var
   ItemType: TItemType;
@@ -3349,9 +3358,9 @@ begin
     end;
   Result := Ord(ItemType);
 end;
-{ @end $7987BC }
+{ @end $789208 }
 
-{ @routine $798818 CountItemTypesInMask }
+{ @routine $789264 CountItemTypesInMask }
 function CountItemTypesInMask(Mask: TItemTypeSelection): Integer;
 var
   ItemType: TItemType;
@@ -3362,9 +3371,9 @@ begin
     if ItemType in Mask then Inc(Count);
   Result := Count;
 end;
-{ @end $798818 }
+{ @end $789264 }
 
-{ @routine $798848 GetItemTypeFromMask }
+{ @routine $789294 GetItemTypeFromMask }
 function GetItemTypeFromMask(Mask: TItemTypeSelection; Index: Integer): TItemType;
 var
   ItemType: TItemType;
@@ -3382,15 +3391,15 @@ begin
     end;
   end;
 end;
-{ @end $798848 }
+{ @end $789294 }
 
-{ @routine $798884 ClassifyWeaponDamageFlags }
+{ @routine $7892D0 ClassifyWeaponDamageFlags }
 function ClassifyWeaponDamageFlags(Flags: TDamageFlagSet): TWeaponDamageClass;
 begin
   if damage_flag_missile in Flags then Result := damage_class_missile
   else if damage_flag_splinter in Flags then Result := damage_class_splinter
   else Result := damage_class_energy;
 end;
-{ @end $798884 }
+{ @end $7892D0 }
 
 end.

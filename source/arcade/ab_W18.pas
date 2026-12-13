@@ -14,18 +14,18 @@ type
     OrbitAngle: Single; // @offset $C0
     AngleCorrection: Single; // @offset $C4
     OrbitRadius: Single; // @offset $C8
-    constructor Create; // @addr $54DE24
-    destructor Destroy; override; // @addr $54DE94
-    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $54DED0
-    procedure Advance; override; // @addr $54DFCC
-    procedure UpdateVisuals; override; // @addr $54E408
+    procedure Advance; override; // @addr $53E65C
+    procedure UpdateVisuals; override; // @addr $53EA98
+    constructor Create; // @addr $53E4B4
+    destructor Destroy; override; // @addr $53E524
+    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $53E560
   end;
 
 implementation
 
-uses GlobalsV, ab_Ship;
+uses aMyFunction, GlobalsV, ab_Ship;
 
-{ @routine $54DE24 TabW18_Create }
+{ @routine $53E4B4 TabW18_Create }
 constructor TabW18.Create;
 begin
   inherited Create;
@@ -36,9 +36,9 @@ begin
   CollisionRadius := 1;
   Collidable := False;
 end;
-{ @end $54DE24 }
+{ @end $53E4B4 }
 
-{ @routine $54DE94 TabW18_Destroy }
+{ @routine $53E524 TabW18_Destroy }
 destructor TabW18.Destroy;
 begin
   if Image <> nil then
@@ -48,9 +48,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $54DE94 }
+{ @end $53E524 }
 
-{ @routine $54DED0 TabW18_Launch }
+{ @routine $53E560 TabW18_Launch }
 procedure TabW18.Launch(Owner: TabObject; Amount: Integer; Angle: Single);
 begin
   SourceObject := Owner;
@@ -64,9 +64,9 @@ begin
   ab_WorldImage_SetFrameMode(Image, animation_random_start);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $54DED0 }
+{ @end $53E560 }
 
-{ @routine $54DFCC TabW18_Advance }
+{ @routine $53E65C TabW18_Advance }
 procedure TabW18.Advance;
 var
   Collision, NextNeighbor, Obj: TabObject;
@@ -143,13 +143,13 @@ begin
   end
   else if Exploding then DeletionPending := Image.Finished;
 end;
-{ @end $54DFCC }
+{ @end $53E65C }
 
-{ @routine $54E408 TabW18_UpdateVisuals }
+{ @routine $53EA98 TabW18_UpdateVisuals }
 procedure TabW18.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $54E408 }
+{ @end $53EA98 }
 
 end.

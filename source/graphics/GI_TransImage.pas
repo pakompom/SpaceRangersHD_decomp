@@ -5,29 +5,29 @@ interface
 uses Classes, EC_BlockPar, EC_CacheTBitmap, GI_Main, GI_MessageLoop, Types;
 
 type
-  TTransImageGI = class(TObjectGI) // @size 0x128 @methodorder source
+  TTransImageGI = class(TObjectGI) // @size 0x128
   public
     ImageCache: TCTBitmapControlEC; // @offset 0x120
     ImageKindX: TImageKindXGI; // @offset 0x124
     ImageKindY: TImageKindYGI; // @offset 0x125
     HalfAlphaValue: Boolean; // @offset 0x126
 
-    constructor Create(Owner: TObjectGI); // @addr 0x00493104
-    destructor Destroy; override; // @addr 0x00493174
-    procedure Clear; override; // @addr 0x004931AC @note "Preserves HalfAlphaValue and the cache key."
-    procedure SetImagePath(const ImagePath: WideString); // @addr 0x004931C0
+    constructor Create(Owner: TObjectGI); // @addr 0x00483794
+    destructor Destroy; override; // @addr 0x00483804
+    procedure Clear; override; // @addr 0x0048383C @note "Preserves HalfAlphaValue and the cache key."
+    procedure SetImagePath(const ImagePath: WideString); // @addr 0x00483850
     property Image: WideString write SetImagePath;
-    function GetContentSize: TPoint; // @addr 0x004931F4
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x0049324C
+    function GetContentSize: TPoint; // @addr 0x00483884
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x004838DC
     property KindX: TImageKindXGI read ImageKindX write SetImageKindX;
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x0049326C
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x004838FC
     property KindY: TImageKindYGI read ImageKindY write SetImageKindY;
-    procedure SetHalfAlpha(Value: Boolean); // @addr 0x0049328C
+    procedure SetHalfAlpha(Value: Boolean); // @addr 0x0048391C
     property HalfAlpha: Boolean read HalfAlphaValue write SetHalfAlpha;
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004932AC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00493534
-    procedure Draw(ClipRect: TRect); override; // @addr 0x0049379C
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x004939C8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0048393C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00483BC4
+    procedure Draw(ClipRect: TRect); override; // @addr 0x00483E2C
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00484058
   end;
 
 implementation
@@ -35,7 +35,7 @@ implementation
 uses EC_Str, EC_Mem, GlobalsV, GR_Main, GR_DX, SysUtils;
 
 
-{ @routine $493104 TTransImageGI_Create }
+{ @routine $483794 TTransImageGI_Create }
 constructor TTransImageGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -44,36 +44,36 @@ begin
   ImageKindX := image_x_center;
   ImageKindY := image_y_center;
 end;
-{ @end $493104 }
+{ @end $483794 }
 
-{ @routine $493174 TTransImageGI_Destroy }
+{ @routine $483804 TTransImageGI_Destroy }
 destructor TTransImageGI.Destroy;
 begin
   ImageCache.Free;
   ImageCache := nil;
   inherited Destroy;
 end;
-{ @end $493174 }
+{ @end $483804 }
 
-{ @routine $4931AC TTransImageGI_Clear }
+{ @routine $48383C TTransImageGI_Clear }
 procedure TTransImageGI.Clear;
 begin
   ImageKindX := image_x_center;
   ImageKindY := image_y_center;
   inherited Clear;
 end;
-{ @end $4931AC }
+{ @end $48383C }
 
-{ @routine $4931C0 TTransImageGI_SetImagePath }
+{ @routine $483850 TTransImageGI_SetImagePath }
 procedure TTransImageGI.SetImagePath(const ImagePath: WideString);
 begin
   if ImageCache.CacheKey = ImagePath then Exit;
   Invalidate;
   ImageCache.SetCacheKey(ImagePath);
 end;
-{ @end $4931C0 }
+{ @end $483850 }
 
-{ @routine $4931F4 TTransImageGI_GetContentSize }
+{ @routine $483884 TTransImageGI_GetContentSize }
 function TTransImageGI.GetContentSize: TPoint;
 var Bitmap: TCTBitmapEC;
 begin
@@ -84,36 +84,36 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $4931F4 }
+{ @end $483884 }
 
-{ @routine $49324C TTransImageGI_SetImageKindX }
+{ @routine $4838DC TTransImageGI_SetImageKindX }
 procedure TTransImageGI.SetImageKindX(Value: TImageKindXGI);
 begin
   if ImageKindX = Value then Exit;
   ImageKindX := Value;
   Invalidate;
 end;
-{ @end $49324C }
+{ @end $4838DC }
 
-{ @routine $49326C TTransImageGI_SetImageKindY }
+{ @routine $4838FC TTransImageGI_SetImageKindY }
 procedure TTransImageGI.SetImageKindY(Value: TImageKindYGI);
 begin
   if ImageKindY = Value then Exit;
   ImageKindY := Value;
   Invalidate;
 end;
-{ @end $49326C }
+{ @end $4838FC }
 
-{ @routine $49328C TTransImageGI_SetHalfAlpha }
+{ @routine $48391C TTransImageGI_SetHalfAlpha }
 procedure TTransImageGI.SetHalfAlpha(Value: Boolean);
 begin
   if HalfAlphaValue = Value then Exit;
   HalfAlphaValue := Value;
   Invalidate;
 end;
-{ @end $49328C }
+{ @end $48391C }
 
-{ @routine $4932AC TTransImageGI_LoadFromConfigPath }
+{ @routine $48393C TTransImageGI_LoadFromConfigPath }
 procedure TTransImageGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC; Bitmap: TCTBitmapEC; Text: WideString;
 begin
@@ -138,9 +138,9 @@ begin
   if Block.CountParams('KindY') > 0 then KindY := ParseImageKindYName(Block.GetParam('KindY'));
   if Block.CountParams('HalfAlpha') > 0 then HalfAlpha := ParseEnabledNameGI(Block.GetParam('HalfAlpha'));
 end;
-{ @end $4932AC }
+{ @end $48393C }
 
-{ @routine $493534 TTransImageGI_LoadFromBlock }
+{ @routine $483BC4 TTransImageGI_LoadFromBlock }
 procedure TTransImageGI.LoadFromBlock(Block: TBlockParEC);
 var Bitmap: TCTBitmapEC; Text: WideString;
 begin
@@ -161,9 +161,9 @@ begin
   if Block.CountParams('KindY') > 0 then KindY := ParseImageKindYName(Block.GetParam('KindY'));
   if Block.CountParams('HalfAlpha') > 0 then HalfAlpha := ParseEnabledNameGI(Block.GetParam('HalfAlpha'));
 end;
-{ @end $493534 }
+{ @end $483BC4 }
 
-{ @routine $49379C TTransImageGI_Draw }
+{ @routine $483E2C TTransImageGI_Draw }
 procedure TTransImageGI.Draw(ClipRect: TRect);
 var Bitmap: TCTBitmapEC; Width, Height, Left, Right, X, Top, Bottom, Y: Integer;
 begin
@@ -241,13 +241,13 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $49379C }
+{ @end $483E2C }
 
-{ @routine $4939C8 TTransImageGI_QueueImageLoad }
+{ @routine $484058 TTransImageGI_QueueImageLoad }
 procedure TTransImageGI.QueueImageLoad(PendingLoads: TList);
 begin
   ImageCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $4939C8 }
+{ @end $484058 }
 
 end.

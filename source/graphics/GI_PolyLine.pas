@@ -41,42 +41,40 @@ type
     AutoRebuildBounds: Boolean; // @offset $138
     NormalizeBounds: Boolean; // @offset $139
     SegmentHeap: Cardinal; // @offset $13C
-
-    constructor Create(Owner: TObjectGI); // @addr $485030
-    destructor Destroy; override; // @addr $485114
-    procedure Clear; override; // @addr $485168
-    function AllocateSegment: PPolyLineSegmentGI; // @addr $4851A8
-    procedure ClearSegments; // @addr $485204
-    procedure RemoveSegment(Segment: PPolyLineSegmentGI); // @addr $485220
-    procedure AllocatePixelBuffers(Segment: PPolyLineSegmentGI); // @addr $4852A4
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4852E8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $485314
-    procedure LoadPolyLineProperties(Block: TBlockParEC); // @addr $485330 @note "Empty in native code."
-    procedure RebuildBounds; // @addr $485334
-    function AddParentLine(First, Last: TPoint; Color: Cardinal; UserData: Integer): PPolyLineSegmentGI; // @addr $4854AC
-    function AddLine(First, Last: TPoint; Color: Cardinal): PPolyLineSegmentGI; // @addr $48554C
-    function AddLocalLine(First, Last: TPoint; Color: Cardinal; UserData: Integer): PPolyLineSegmentGI; // @addr $48557C
-    procedure UpdateSegmentLength(Segment: PPolyLineSegmentGI); // @addr $4855F4
-    procedure RetireSegment(Segment: PPolyLineSegmentGI); // @addr $485650
-    procedure StartAnimation; // @addr $4856A0
-    procedure StopAnimation; // @addr $4856E4
-    procedure AdvanceAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $485708
-    procedure Invalidate; override; // @addr $485730
-    procedure ErasePreviousFrame; override; // @addr $485770
-    procedure PrepareFrameDraw; override; // @addr $4857D8
-    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $48593C
-    procedure Draw(ClipRect: TRect); override; // @addr $485994
-    procedure DrawSegment(Segment: PPolyLineSegmentGI; ClipRect: TRect); virtual; // @addr $485A18 @slot $C8
-    procedure DrawFrameSegment(Segment: PPolyLineSegmentGI; ClipRect: TRect); virtual; // @addr $485B20 @slot $CC
-    procedure CommitFrameDraw; override; // @addr $485F44 @note "Empty in native code."
+    procedure Clear; override; // @addr $4757F8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $475978
+    procedure Invalidate; override; // @addr $475DC0
+    procedure Draw(ClipRect: TRect); override; // @addr $476024
+    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $475FCC
+    procedure CommitFrameDraw; override; // @addr $4765D4 @note "Empty in native code."
+    procedure ErasePreviousFrame; override; // @addr $475E00
+    procedure PrepareFrameDraw; override; // @addr $475E68
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4759A4
+    procedure DrawSegment(Segment: PPolyLineSegmentGI; ClipRect: TRect); virtual; // @addr $4760A8 @slot $C8
+    procedure DrawFrameSegment(Segment: PPolyLineSegmentGI; ClipRect: TRect); virtual; // @addr $4761B0 @slot $CC
+    constructor Create(Owner: TObjectGI); // @addr $4756C0
+    destructor Destroy; override; // @addr $4757A4
+    function AllocateSegment: PPolyLineSegmentGI; // @addr $475838
+    procedure ClearSegments; // @addr $475894
+    procedure RemoveSegment(Segment: PPolyLineSegmentGI); // @addr $4758B0
+    procedure AllocatePixelBuffers(Segment: PPolyLineSegmentGI); // @addr $475934
+    procedure LoadPolyLineProperties(Block: TBlockParEC); // @addr $4759C0 @note "Empty in native code."
+    procedure RebuildBounds; // @addr $4759C4
+    function AddParentLine(First: TPoint; Last: TPoint; Color: Cardinal; UserData: Integer): PPolyLineSegmentGI; // @addr $475B3C
+    function AddLine(First: TPoint; Last: TPoint; Color: Cardinal): PPolyLineSegmentGI; // @addr $475BDC
+    function AddLocalLine(First: TPoint; Last: TPoint; Color: Cardinal; UserData: Integer): PPolyLineSegmentGI; // @addr $475C0C
+    procedure UpdateSegmentLength(Segment: PPolyLineSegmentGI); // @addr $475C84
+    procedure RetireSegment(Segment: PPolyLineSegmentGI); // @addr $475CE0
+    procedure StartAnimation; // @addr $475D30
+    procedure StopAnimation; // @addr $475D74
+    procedure AdvanceAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $475D98
   end;
 
 implementation
 
-uses EC_Mem, EC_Struct, GR_Main, GR_GraphBuf, GR_DX, GR_Rect, GlobalsV,
-  Classes, SysUtils, aMyFunction;
+uses EC_Mem, EC_Struct, GR_Main, GR_GraphBuf, GR_DX, GR_Rect, GlobalsV, Classes, SysUtils, aMyFunction;
 
-{ @routine $485030 TPolyLineGI_Create }
+{ @routine $4756C0 TPolyLineGI_Create }
 constructor TPolyLineGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -91,9 +89,9 @@ begin
   NormalizeBounds := True;
   StartAnimation;
 end;
-{ @end $485030 }
+{ @end $4756C0 }
 
-{ @routine $485114 TPolyLineGI_Destroy }
+{ @routine $4757A4 TPolyLineGI_Destroy }
 destructor TPolyLineGI.Destroy;
 begin
   ShadowCircle := nil;
@@ -106,9 +104,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $485114 }
+{ @end $4757A4 }
 
-{ @routine $485168 TPolyLineGI_Clear }
+{ @routine $4757F8 TPolyLineGI_Clear }
 procedure TPolyLineGI.Clear;
 begin
   ShadowCircle := nil;
@@ -116,9 +114,9 @@ begin
   ClearSegments;
   inherited Clear;
 end;
-{ @end $485168 }
+{ @end $4757F8 }
 
-{ @routine $4851A8 TPolyLineGI_AllocateSegment }
+{ @routine $475838 TPolyLineGI_AllocateSegment }
 function TPolyLineGI.AllocateSegment: PPolyLineSegmentGI;
 var Segment: PPolyLineSegmentGI;
 begin
@@ -135,16 +133,16 @@ begin
   Segment.Kind := 0;
   Result := Segment;
 end;
-{ @end $4851A8 }
+{ @end $475838 }
 
-{ @routine $485204 TPolyLineGI_ClearSegments }
+{ @routine $475894 TPolyLineGI_ClearSegments }
 procedure TPolyLineGI.ClearSegments;
 begin
   while FirstSegment <> nil do RemoveSegment(FirstSegment);
 end;
-{ @end $485204 }
+{ @end $475894 }
 
-{ @routine $485220 TPolyLineGI_RemoveSegment }
+{ @routine $4758B0 TPolyLineGI_RemoveSegment }
 procedure TPolyLineGI.RemoveSegment(Segment: PPolyLineSegmentGI);
 begin
   if Segment.Next <> nil then Segment.Next.Prev := Segment.Prev;
@@ -164,17 +162,17 @@ begin
   end;
   FreeFromHeapEC(SegmentHeap, Segment);
 end;
-{ @end $485220 }
+{ @end $4758B0 }
 
-{ @routine $4852A4 TPolyLineGI_AllocatePixelBuffers }
+{ @routine $475934 TPolyLineGI_AllocatePixelBuffers }
 procedure TPolyLineGI.AllocatePixelBuffers(Segment: PPolyLineSegmentGI);
 begin
   if Segment.SavedPixels = nil then Segment.SavedPixels := AllocFromHeapEC(SegmentHeap, Segment.PixelCount * 2 + 10);
   if Segment.PreviousPixels = nil then Segment.PreviousPixels := AllocFromHeapEC(SegmentHeap, Segment.PixelCount * 2 + 10);
 end;
-{ @end $4852A4 }
+{ @end $475934 }
 
-{ @routine $4852E8 TPolyLineGI_LoadFromConfigPath }
+{ @routine $475978 TPolyLineGI_LoadFromConfigPath }
 procedure TPolyLineGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC;
 begin
@@ -182,24 +180,24 @@ begin
   Block := UiStyleConfig.GetBlockByPath(Path);
   LoadPolyLineProperties(Block);
 end;
-{ @end $4852E8 }
+{ @end $475978 }
 
-{ @routine $485314 TPolyLineGI_LoadFromBlock }
+{ @routine $4759A4 TPolyLineGI_LoadFromBlock }
 procedure TPolyLineGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadPolyLineProperties(Block);
 end;
-{ @end $485314 }
+{ @end $4759A4 }
 
-{ @routine $485330 TPolyLineGI_LoadPolyLineProperties }
+{ @routine $4759C0 TPolyLineGI_LoadPolyLineProperties }
 procedure TPolyLineGI.LoadPolyLineProperties(Block: TBlockParEC);
 begin
 
 end;
-{ @end $485330 }
+{ @end $4759C0 }
 
-{ @routine $485334 TPolyLineGI_RebuildBounds }
+{ @routine $4759C4 TPolyLineGI_RebuildBounds }
 procedure TPolyLineGI.RebuildBounds;
 var Segment: PPolyLineSegmentGI; Minimum, Size: TPoint;
 begin
@@ -233,9 +231,9 @@ begin
     SetSize(Size);
   end;
 end;
-{ @end $485334 }
+{ @end $4759C4 }
 
-{ @routine $4854AC TPolyLineGI_AddParentLine }
+{ @routine $475B3C TPolyLineGI_AddParentLine }
 function TPolyLineGI.AddParentLine(First, Last: TPoint; Color: Cardinal; UserData: Integer): PPolyLineSegmentGI;
 var Segment: PPolyLineSegmentGI;
 begin
@@ -250,16 +248,16 @@ begin
   if AutoRebuildBounds then RebuildBounds;
   Result := Segment;
 end;
-{ @end $4854AC }
+{ @end $475B3C }
 
-{ @routine $48554C TPolyLineGI_AddLine }
+{ @routine $475BDC TPolyLineGI_AddLine }
 function TPolyLineGI.AddLine(First, Last: TPoint; Color: Cardinal): PPolyLineSegmentGI;
 begin
   Result := AddLocalLine(First, Last, Color, 0);
 end;
-{ @end $48554C }
+{ @end $475BDC }
 
-{ @routine $48557C TPolyLineGI_AddLocalLine }
+{ @routine $475C0C TPolyLineGI_AddLocalLine }
 function TPolyLineGI.AddLocalLine(First, Last: TPoint; Color: Cardinal; UserData: Integer): PPolyLineSegmentGI;
 var Segment: PPolyLineSegmentGI;
 begin
@@ -274,9 +272,9 @@ begin
   if AutoRebuildBounds then RebuildBounds;
   Result := Segment;
 end;
-{ @end $48557C }
+{ @end $475C0C }
 
-{ @routine $4855F4 TPolyLineGI_UpdateSegmentLength }
+{ @routine $475C84 TPolyLineGI_UpdateSegmentLength }
 procedure TPolyLineGI.UpdateSegmentLength(Segment: PPolyLineSegmentGI);
 var Count: Integer;
 begin
@@ -290,9 +288,9 @@ begin
   end
   else Segment.PixelCount := Count;
 end;
-{ @end $4855F4 }
+{ @end $475C84 }
 
-{ @routine $485650 TPolyLineGI_RetireSegment }
+{ @routine $475CE0 TPolyLineGI_RetireSegment }
 procedure TPolyLineGI.RetireSegment(Segment: PPolyLineSegmentGI);
 var Buffer: Pointer;
 begin
@@ -304,9 +302,9 @@ begin
   end;
   RemoveSegment(Segment);
 end;
-{ @end $485650 }
+{ @end $475CE0 }
 
-{ @routine $4856A0 TPolyLineGI_StartAnimation }
+{ @routine $475D30 TPolyLineGI_StartAnimation }
 procedure TPolyLineGI.StartAnimation;
 begin
   if AnimationTimer <> 0 then
@@ -316,27 +314,27 @@ begin
   end;
   AnimationTimer := MessageLoop.ScheduleCallbackTimer(100, 100, AdvanceAnimation);
 end;
-{ @end $4856A0 }
+{ @end $475D30 }
 
-{ @routine $4856E4 TPolyLineGI_StopAnimation }
+{ @routine $475D74 TPolyLineGI_StopAnimation }
 procedure TPolyLineGI.StopAnimation;
 begin
   if AnimationTimer = 0 then Exit;
   MessageLoop.CancelCallbackTimer(AnimationTimer);
   AnimationTimer := 0;
 end;
-{ @end $4856E4 }
+{ @end $475D74 }
 
-{ @routine $485708 TPolyLineGI_AdvanceAnimation }
+{ @routine $475D98 TPolyLineGI_AdvanceAnimation }
 procedure TPolyLineGI.AdvanceAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   Inc(AnimationPhase, 30);
   if AnimationPhase >= 360 then Dec(AnimationPhase, 360);
   Invalidate;
 end;
-{ @end $485708 }
+{ @end $475D98 }
 
-{ @routine $485730 TPolyLineGI_Invalidate }
+{ @routine $475DC0 TPolyLineGI_Invalidate }
 procedure TPolyLineGI.Invalidate;
 begin
   if not FrameDrawing then
@@ -350,9 +348,9 @@ begin
   MessageLoop.InvalidateViewport;
   MessageLoop.UpdateRectsEnabled := False;
 end;
-{ @end $485730 }
+{ @end $475DC0 }
 
-{ @routine $485770 TPolyLineGI_ErasePreviousFrame }
+{ @routine $475E00 TPolyLineGI_ErasePreviousFrame }
 procedure TPolyLineGI.ErasePreviousFrame;
 var Segment: PPolyLineSegmentGI;
 begin
@@ -369,9 +367,9 @@ begin
     Segment := Segment.Next;
   end;
 end;
-{ @end $485770 }
+{ @end $475E00 }
 
-{ @routine $4857D8 TPolyLineGI_PrepareFrameDraw }
+{ @routine $475E68 TPolyLineGI_PrepareFrameDraw }
 procedure TPolyLineGI.PrepareFrameDraw;
 var Segment: PPolyLineSegmentGI; Clip: TRect;
 begin
@@ -413,9 +411,9 @@ begin
     Segment := Segment.Next;
   end;
 end;
-{ @end $4857D8 }
+{ @end $475E68 }
 
-{ @routine $48593C TPolyLineGI_DrawUpdateRects }
+{ @routine $475FCC TPolyLineGI_DrawUpdateRects }
 procedure TPolyLineGI.DrawUpdateRects(ClipRect: TRect);
 var Segment: PPolyLineSegmentGI; Clip: TRect;
 begin
@@ -428,9 +426,9 @@ begin
     Segment := Segment.Next;
   end;
 end;
-{ @end $48593C }
+{ @end $475FCC }
 
-{ @routine $485994 TPolyLineGI_Draw }
+{ @routine $476024 TPolyLineGI_Draw }
 procedure TPolyLineGI.Draw(ClipRect: TRect);
 var Segment: PPolyLineSegmentGI;
 begin
@@ -444,9 +442,9 @@ begin
     Segment := Segment.Next;
   end;
 end;
-{ @end $485994 }
+{ @end $476024 }
 
-{ @routine $485A18 TPolyLineGI_DrawSegment }
+{ @routine $4760A8 TPolyLineGI_DrawSegment }
 procedure TPolyLineGI.DrawSegment(Segment: PPolyLineSegmentGI; ClipRect: TRect);
 begin
   if HardwareRenderingEnabled then
@@ -460,9 +458,9 @@ begin
     else ScreenRenderBuffer.DrawAnimatedLine16(Classes.Point(Segment.PixelFirst.X, Segment.PixelFirst.Y), Classes.Point(Segment.PixelLast.X, Segment.PixelLast.Y), Segment.Color, 0, ClipRect);
   end;
 end;
-{ @end $485A18 }
+{ @end $4760A8 }
 
-{ @routine $485B20 TPolyLineGI_DrawFrameSegment }
+{ @routine $4761B0 TPolyLineGI_DrawFrameSegment }
 procedure TPolyLineGI.DrawFrameSegment(Segment: PPolyLineSegmentGI; ClipRect: TRect);
 var X, Y: Integer;
 begin
@@ -520,13 +518,13 @@ begin
       end;
     end;
 end;
-{ @end $485B20 }
+{ @end $4761B0 }
 
-{ @routine $485F44 TPolyLineGI_CommitFrameDraw }
+{ @routine $4765D4 TPolyLineGI_CommitFrameDraw }
 procedure TPolyLineGI.CommitFrameDraw;
 begin
 
 end;
-{ @end $485F44 }
+{ @end $4765D4 }
 
 end.

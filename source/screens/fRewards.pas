@@ -12,39 +12,36 @@ type
     DraggedAward: TObjectGI; // @offset $D8
     HoveredAwardId: Integer; // @offset $DC -1 when no medal is under the pointer.
     ReadOnly: Boolean; // @offset $E0
-
-    procedure CloseClicked(Sender: TObjectGI); // @addr $5D0770
-    function CanEditAwards: Boolean; // @addr $5D07A0
-    function GetAwardImagePath(AwardId: Integer): WideString; // @addr $5D07C4
-    procedure PlatformMouseEnter(Sender: TObjectGI); // @addr $5D08E8
-    procedure AwardMouseEnter(Sender: TObjectGI); // @addr $5D0B44
-    procedure AwardMouseLeave(Sender: TObjectGI); // @addr $5D0B58
-    procedure ClearHighlight(Sender: TObjectGI); // @addr $5D0B6C
-    procedure AwardMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5D0D18
-    procedure IncreaseVisibleCount(Sender: TObjectGI); // @addr $5D0F14
-    procedure DecreaseVisibleCount(Sender: TObjectGI); // @addr $5D0F3C
-    procedure RefreshVisibleCount; // @addr $5D0F58
-    procedure BuildAwardControls; // @addr $5D1070
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5D157C
-    procedure OnOpen; override; // @addr 0x005D0548
-    procedure OnClose; override; // @addr 0x005D0758
-    procedure ProcessCallbackTimers; override; // @addr 0x005D1550
-    procedure SelectMusic; override; // @addr 0x005D1684
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005D1AA0
-    procedure InitializeLayout; override; // @addr 0x005D035C
-    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x005D1484
+    procedure OnOpen; override; // @addr 0x005C0BF0
+    procedure OnClose; override; // @addr 0x005C0E00
+    procedure ProcessCallbackTimers; override; // @addr 0x005C1BF8
+    procedure SelectMusic; override; // @addr 0x005C1D2C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005C2148
+    procedure InitializeLayout; override; // @addr 0x005C0A04
+    procedure UpdateActionCursor(CanTake: Boolean); override; // @addr 0x005C1B2C
+    procedure CloseClicked(Sender: TObjectGI); // @addr $5C0E18
+    function CanEditAwards: Boolean; // @addr $5C0E48
+    function GetAwardImagePath(AwardId: Integer): WideString; // @addr $5C0E6C
+    procedure PlatformMouseEnter(Sender: TObjectGI); // @addr $5C0F90
+    procedure AwardMouseEnter(Sender: TObjectGI); // @addr $5C11EC
+    procedure AwardMouseLeave(Sender: TObjectGI); // @addr $5C1200
+    procedure ClearHighlight(Sender: TObjectGI); // @addr $5C1214
+    procedure AwardMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5C13C0
+    procedure IncreaseVisibleCount(Sender: TObjectGI); // @addr $5C15BC
+    procedure DecreaseVisibleCount(Sender: TObjectGI); // @addr $5C15E4
+    procedure RefreshVisibleCount; // @addr $5C1600
+    procedure BuildAwardControls; // @addr $5C1718
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5C1C24
   end;
 
-function RunRewards(ParentLoop: TMessageLoopGI; ReadOnly: Boolean): Boolean; // @addr $5D19BC
+function RunRewards(ParentLoop: TMessageLoopGI; ReadOnly: Boolean): Boolean; // @addr $5C2064
 
 implementation
 
-uses aGalaxyStruct, Classes, SysUtils, Math, Windows, EC_Struct, GI_Panel, GI_ScrollBar,
-  GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GR_Main, GR_Sound, GR_Music,
-  Globals, GlobalsV, aPlayer, aNormalShip, aConst, aPlanet, aMyFunction, fStarMap;
+uses aGalaxyStruct, Classes, SysUtils, Math, Windows, EC_Struct, GI_Panel, GI_ScrollBar, GI_GraphBuf, GI_GraphButton, GI_Image, GI_Label, GR_Main, GR_Sound, GR_Music, Globals, GlobalsV, aPlayer, aNormalShip, aConst, aPlanet, aMyFunction, fStarMap;
 
 
-{ @routine $5D035C TfRewards_InitializeLayout }
+{ @routine $5C0A04 TfRewards_InitializeLayout }
 procedure TfRewards.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -62,9 +59,9 @@ begin
   (GetByName('ButExit') as TGraphButtonGI).UpCallback := CloseClicked;
   AwardsPanel := GetByName('PTable') as TPanelScrollBarGI;
 end;
-{ @end $5D035C }
+{ @end $5C0A04 }
 
-{ @routine $5D0548 TfRewards_OnOpen }
+{ @routine $5C0BF0 TfRewards_OnOpen }
 procedure TfRewards.OnOpen;
 begin
   inherited OnOpen;
@@ -98,41 +95,41 @@ begin
   UpdateActionCursor(False);
   RefreshVisibleCount;
 end;
-{ @end $5D0548 }
+{ @end $5C0BF0 }
 
-{ @routine $5D0758 TfRewards_OnClose }
+{ @routine $5C0E00 TfRewards_OnClose }
 procedure TfRewards.OnClose;
 begin
   AwardsPanel.FreeOwnedChildren;
   inherited OnClose;
 end;
-{ @end $5D0758 }
+{ @end $5C0E00 }
 
-{ @routine $5D0770 TfRewards_CloseClicked }
+{ @routine $5C0E18 TfRewards_CloseClicked }
 procedure TfRewards.CloseClicked(Sender: TObjectGI);
 begin
   if GetPlayer = Ship then RequestedScreenId := screen_ship
   else RequestedScreenId := screen_scanner;
   RequestClose(1);
 end;
-{ @end $5D0770 }
+{ @end $5C0E18 }
 
-{ @routine $5D07A0 TfRewards_CanEditAwards }
+{ @routine $5C0E48 TfRewards_CanEditAwards }
 function TfRewards.CanEditAwards: Boolean;
 begin
   Result := not ReadOnly and (GetPlayer = Ship);
 end;
-{ @end $5D07A0 }
+{ @end $5C0E48 }
 
-{ @routine $5D07C4 TfRewards_GetAwardImagePath }
+{ @routine $5C0E6C TfRewards_GetAwardImagePath }
 function TfRewards.GetAwardImagePath(AwardId: Integer): WideString;
 begin
   if AwardId < 10 then Result := 'GI,Bm.FormRewards.' + GiResourceSuffix + '_0' + IntToStr(AwardId)
   else Result := 'GI,Bm.FormRewards.' + GiResourceSuffix + '_' + IntToStr(AwardId);
 end;
-{ @end $5D07C4 }
+{ @end $5C0E6C }
 
-{ @routine $5D08E8 TfRewards_PlatformMouseEnter }
+{ @routine $5C0F90 TfRewards_PlatformMouseEnter }
 procedure TfRewards.PlatformMouseEnter(Sender: TObjectGI);
 var
   Obj: TObjectGI;
@@ -157,25 +154,25 @@ begin
   Platform.SetImagePath('GI,Bm.FormRewards.' + GiResourceSuffix + 'PlatformA');
   UpdateActionCursor(False);
 end;
-{ @end $5D08E8 }
+{ @end $5C0F90 }
 
-{ @routine $5D0B44 TfRewards_AwardMouseEnter }
+{ @routine $5C11EC TfRewards_AwardMouseEnter }
 procedure TfRewards.AwardMouseEnter(Sender: TObjectGI);
 begin
   HoveredAwardId := Sender.UserIndex;
   PlatformMouseEnter(Sender);
 end;
-{ @end $5D0B44 }
+{ @end $5C11EC }
 
-{ @routine $5D0B58 TfRewards_AwardMouseLeave }
+{ @routine $5C1200 TfRewards_AwardMouseLeave }
 procedure TfRewards.AwardMouseLeave(Sender: TObjectGI);
 begin
   HoveredAwardId := -1;
   UpdateActionCursor(False);
 end;
-{ @end $5D0B58 }
+{ @end $5C1200 }
 
-{ @routine $5D0B6C TfRewards_ClearHighlight }
+{ @routine $5C1214 TfRewards_ClearHighlight }
 procedure TfRewards.ClearHighlight(Sender: TObjectGI);
 var Obj: TObjectGI;
 begin
@@ -193,9 +190,9 @@ begin
   end;
   UpdateActionCursor(False);
 end;
-{ @end $5D0B6C }
+{ @end $5C1214 }
 
-{ @routine $5D0D18 TfRewards_AwardMouseDown }
+{ @routine $5C13C0 TfRewards_AwardMouseDown }
 procedure TfRewards.AwardMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Temp: Integer;
 begin
@@ -230,34 +227,34 @@ begin
   end;
   UpdateActionCursor(False);
 end;
-{ @end $5D0D18 }
+{ @end $5C13C0 }
 
-{ @routine $5D0F14 TfRewards_IncreaseVisibleCount }
+{ @routine $5C15BC TfRewards_IncreaseVisibleCount }
 procedure TfRewards.IncreaseVisibleCount(Sender: TObjectGI);
 begin
   if Ship.AwardVisibleCount < Ship.AwardIds.Count then Inc(Ship.AwardVisibleCount);
   RefreshVisibleCount;
 end;
-{ @end $5D0F14 }
+{ @end $5C15BC }
 
-{ @routine $5D0F3C TfRewards_DecreaseVisibleCount }
+{ @routine $5C15E4 TfRewards_DecreaseVisibleCount }
 procedure TfRewards.DecreaseVisibleCount(Sender: TObjectGI);
 begin
   if Ship.AwardVisibleCount > 0 then Dec(Ship.AwardVisibleCount);
   RefreshVisibleCount;
 end;
-{ @end $5D0F3C }
+{ @end $5C15E4 }
 
-{ @routine $5D0F58 TfRewards_RefreshVisibleCount }
+{ @routine $5C1600 TfRewards_RefreshVisibleCount }
 procedure TfRewards.RefreshVisibleCount;
 begin
   (GetByName('RewardCount') as TLabelGI).Text := IntToStr(Ship.AwardVisibleCount);
   (GetByName('Sub') as TGraphButtonGI).SetDisabled(Ship.AwardVisibleCount <= 1);
   (GetByName('Add') as TGraphButtonGI).SetDisabled(Ship.AwardVisibleCount >= Ship.AwardIds.Count);
 end;
-{ @end $5D0F58 }
+{ @end $5C1600 }
 
-{ @routine $5D1070 TfRewards_BuildAwardControls }
+{ @routine $5C1718 TfRewards_BuildAwardControls }
 procedure TfRewards.BuildAwardControls;
 var
   I, Count, X, Y: Integer;
@@ -322,9 +319,9 @@ begin
   AwardsPanel.UpdateScrollRanges;
   AwardsPanel.SetVerticalScrollbarEnabled(Count > 10);
 end;
-{ @end $5D1070 }
+{ @end $5C1718 }
 
-{ @routine $5D1484 TfRewards_UpdateActionCursor }
+{ @routine $5C1B2C TfRewards_UpdateActionCursor }
 procedure TfRewards.UpdateActionCursor(CanTake: Boolean);
 begin
   if DraggedAward = nil then
@@ -334,17 +331,17 @@ begin
   end
   else SetCursorImage(GetAwardImagePath(DraggedAward.UserIndex), Classes.Point(16, 16));
 end;
-{ @end $5D1484 }
+{ @end $5C1B2C }
 
-{ @routine $5D1550 TfRewards_ProcessCallbackTimers }
+{ @routine $5C1BF8 TfRewards_ProcessCallbackTimers }
 procedure TfRewards.ProcessCallbackTimers;
 begin
   inherited ProcessCallbackTimers;
   if (ParentLoop <> nil) and (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(2);
 end;
-{ @end $5D1550 }
+{ @end $5C1BF8 }
 
-{ @routine $5D157C TfRewards_MainPanelKeyDown }
+{ @routine $5C1C24 TfRewards_MainPanelKeyDown }
 procedure TfRewards.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if not IsVirtualKeyDown(VK_CONTROL) and not IsVirtualKeyDown(VK_SHIFT) and not IsVirtualKeyDown(VK_MENU) then
@@ -359,9 +356,9 @@ begin
     end;
   end;
 end;
-{ @end $5D157C }
+{ @end $5C1C24 }
 
-{ @routine $5D1684 TfRewards_SelectMusic }
+{ @routine $5C1D2C TfRewards_SelectMusic }
 procedure TfRewards.SelectMusic;
 begin
   if GetPlayer = nil then MusicManager.PlayCategory('Base')
@@ -403,9 +400,9 @@ begin
     else MusicManager.RequestFadeOut;
   end;
 end;
-{ @end $5D1684 }
+{ @end $5C1D2C }
 
-{ @routine $5D19BC RunRewards }
+{ @routine $5C2064 RunRewards }
 function RunRewards(ParentLoop: TMessageLoopGI; ReadOnly: Boolean): Boolean;
 var
   State: TCursorStateGI;
@@ -426,9 +423,9 @@ begin
   ParentLoop.RootUiObject.OnModalResume;
   ParentLoop.Present;
 end;
-{ @end $5D19BC }
+{ @end $5C2064 }
 
-{ @routine $5D1AA0 TfRewards_ProcessMouseWheel }
+{ @routine $5C2148 TfRewards_ProcessMouseWheel }
 procedure TfRewards.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if Delta = WHEEL_DELTA then
@@ -438,6 +435,6 @@ begin
     with GetByName('PTable') as TPanelScrollBarGI do
       VerticalScrollBar.SetPosition(VerticalScrollBar.Position + VerticalScrollBar.SmallChange * 5);
 end;
-{ @end $5D1AA0 }
+{ @end $5C2148 }
 
 end.

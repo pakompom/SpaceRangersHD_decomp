@@ -8,10 +8,10 @@ type
   TProbeTrajectoryPoint = packed record // @size 0x14
     Position: TPointF; // @offset 0x00
     Direction: TPointF; // @offset 0x08  Unit vector to the next point; undefined for the last point.
+    Gap10: array[0..3] of Byte; { @offset 16 }
   end;
   TProbeTrajectory = array[0..255] of TProbeTrajectoryPoint;
-
-  TfPlanetNO = class(TMessageLoopGIWithMainPanel) // @size 0x7958 @methodorder source
+  TfPlanetNO = class(TMessageLoopGIWithMainPanel) // @size 0x7958
   public
     LoadPanel: TfPanelLoad; // @offset 0xD4
     TrajectoryPointCounts: array[0..5] of Integer; // @offset 0xD8
@@ -39,60 +39,58 @@ type
     HoveringSurfaceLoot: Boolean; // @offset 0x7954
     NewSurfaceLootDiscovered: Boolean; // @offset 0x7955
 
-    constructor Create; // @addr 0x00505B44
-    destructor Destroy; override; // @addr 0x00505B8C
-    procedure InitializeLayout; override; // @addr 0x00505BC8
-    procedure OnOpen; override; // @addr 0x00506428
-    procedure OnClose; override; // @addr 0x00506590
-    procedure TakeoffClicked(Sender: TObjectGI); // @addr 0x00506614
-    procedure RefreshPlanetInfo; // @addr 0x00506C50
-    procedure RefreshTextQuestPrompt; // @addr 0x00507004
-    procedure StartTextQuest(Sender: TObjectGI); // @addr 0x00506AE0
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x0050777C
-    procedure ShipClicked(Sender: TObjectGI); // @addr 0x00507854
-    procedure GalaxyClicked(Sender: TObjectGI); // @addr 0x005078C8
-    procedure QuestClicked(Sender: TObjectGI); // @addr 0x0050790C
-    procedure ToggleResearchPanel(Sender: TObjectGI); // @addr 0x00507950
-    procedure OpenResearchPanel; // @addr 0x00507998
-    procedure CloseResearchPanel; // @addr 0x00507C98 @note "Returns a held probe to its origin list before destroying research controls."
-    procedure BuildTrajectory(TrajectoryIndex: Integer); // @addr 0x00507DB0 @note "Requires index 0..5 and an empty point count. Builds at most 256 points from connected image markers."
-    function GetRandomTrajectoryPoint(TrajectoryIndex: Integer): TPoint; // @addr 0x005084D8 @note "Requires a nonempty trajectory."
-    function ProjectPointOntoTrajectory(TrajectoryIndex: Integer; Point: TPoint): TPoint; // @addr 0x00508534 @note "Requires a trajectory spanning a positive X range. Result is untouched if no segment matches."
-    function AdvanceTrajectoryPoint(TrajectoryIndex: Integer; Point: TPoint): TPoint; // @addr 0x00508724 @note "Advances four pixels along the projected segment; Result is untouched if no segment matches."
-    function FindTrajectoryAtCursor: Integer; // @addr 0x00508940 @note "Returns -1 on a miss; searches only the current planet's available probe orbits."
-    function IsCursorOverTrajectory(TrajectoryIndex: Integer): Boolean; // @addr 0x00508978
-    procedure ResearchMapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00508A4C
-    procedure ResearchMapMouseLeave(Sender: TObjectGI); // @addr 0x00508F14
-    procedure RefreshResearchPanel; // @addr 0x0050911C
-    procedure ScrollSatellitePageLeft(Sender: TObjectGI); // @addr 0x0050A964
-    procedure ScrollSatellitePageRight(Sender: TObjectGI); // @addr 0x0050A980
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x0050A9B0
-    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0050A9D4
-    procedure SatelliteInventoryMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0050AA6C
-    procedure ResearchMapMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0050AC68 @note "Collects accessible surface loot or exchanges the held probe with the selected orbit."
-    procedure MainPanelRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0050B13C
-    procedure UpdateActionCursor(ForceHand: Boolean); override; // @addr 0x0050B164
-    procedure ReturnHeldSatellite; // @addr 0x0050B318
-    function FindDeployedSatellite(TrajectoryIndex: Integer): TSatellite; // @addr 0x0050B3DC @note "Borrowed probe on the current planet, or nil; -1 always returns nil."
-    function CountDeployedSatellites: Integer; // @addr 0x0050B434
-    procedure AdvanceSatelliteMarkers(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0050B47C
-    procedure UpdateProbeSignalSound(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0050B508
-    procedure UpdateItemInfoPopup(Item: TItem); // @addr 0x0050B718 @note "Borrows Item; nil schedules a delayed hide."
-    procedure ShowGoodsInfoPopup(Item: TGoods); // @addr 0x0050BF84
-    procedure HideItemInfoPopup(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0050C3E0
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x0050C428
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x0050C5DC
-    procedure SelectMusic; override; // @addr 0x0050C640
+    constructor Create; // @addr 0x004F61D4
+    destructor Destroy; override; // @addr 0x004F621C
+    procedure InitializeLayout; override; // @addr 0x004F6258
+    procedure OnOpen; override; // @addr 0x004F6AB8
+    procedure OnClose; override; // @addr 0x004F6C20
+    procedure TakeoffClicked(Sender: TObjectGI); // @addr 0x004F6CA4
+    procedure RefreshPlanetInfo; // @addr 0x004F72E0
+    procedure RefreshTextQuestPrompt; // @addr 0x004F7694
+    procedure StartTextQuest(Sender: TObjectGI); // @addr 0x004F7170
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x004F7E0C
+    procedure ShipClicked(Sender: TObjectGI); // @addr 0x004F7EE4
+    procedure GalaxyClicked(Sender: TObjectGI); // @addr 0x004F7F58
+    procedure QuestClicked(Sender: TObjectGI); // @addr 0x004F7F9C
+    procedure ToggleResearchPanel(Sender: TObjectGI); // @addr 0x004F7FE0
+    procedure OpenResearchPanel; // @addr 0x004F8028
+    procedure CloseResearchPanel; // @addr 0x004F8328 @note "Returns a held probe to its origin list before destroying research controls."
+    procedure BuildTrajectory(TrajectoryIndex: Integer); // @addr 0x004F8440 @note "Requires index 0..5 and an empty point count. Builds at most 256 points from connected image markers."
+    function GetRandomTrajectoryPoint(TrajectoryIndex: Integer): TPoint; // @addr 0x004F8B68 @note "Requires a nonempty trajectory."
+    function ProjectPointOntoTrajectory(TrajectoryIndex: Integer; Point: TPoint): TPoint; // @addr 0x004F8BC4 @note "Requires a trajectory spanning a positive X range. Result is untouched if no segment matches."
+    function AdvanceTrajectoryPoint(TrajectoryIndex: Integer; Point: TPoint): TPoint; // @addr 0x004F8DB4 @note "Advances four pixels along the projected segment; Result is untouched if no segment matches."
+    function FindTrajectoryAtCursor: Integer; // @addr 0x004F8FD0 @note "Returns -1 on a miss; searches only the current planet's available probe orbits."
+    function IsCursorOverTrajectory(TrajectoryIndex: Integer): Boolean; // @addr 0x004F9008
+    procedure ResearchMapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x004F90DC
+    procedure ResearchMapMouseLeave(Sender: TObjectGI); // @addr 0x004F95A4
+    procedure RefreshResearchPanel; // @addr 0x004F97AC
+    procedure ScrollSatellitePageLeft(Sender: TObjectGI); // @addr 0x004FAFF4
+    procedure ScrollSatellitePageRight(Sender: TObjectGI); // @addr 0x004FB010
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x004FB040
+    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x004FB064
+    procedure SatelliteInventoryMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x004FB0FC
+    procedure ResearchMapMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x004FB2F8 @note "Collects accessible surface loot or exchanges the held probe with the selected orbit."
+    procedure MainPanelRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x004FB7CC
+    procedure UpdateActionCursor(ForceHand: Boolean); override; // @addr 0x004FB7F4
+    procedure ReturnHeldSatellite; // @addr 0x004FB9A8
+    function FindDeployedSatellite(TrajectoryIndex: Integer): TSatellite; // @addr 0x004FBA6C @note "Borrowed probe on the current planet, or nil; -1 always returns nil."
+    function CountDeployedSatellites: Integer; // @addr 0x004FBAC4
+    procedure AdvanceSatelliteMarkers(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004FBB0C
+    procedure UpdateProbeSignalSound(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004FBB98
+    procedure UpdateItemInfoPopup(Item: TItem); // @addr 0x004FBDA8 @note "Borrows Item; nil schedules a delayed hide."
+    procedure ShowGoodsInfoPopup(Item: TGoods); // @addr 0x004FC614
+    procedure HideItemInfoPopup(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004FCA70
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x004FCAB8
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x004FCC6C
+    procedure SelectMusic; override; // @addr 0x004FCCD0
   end;
 
 const
-  ProbeTrajectoryHitRadiusSquared: Single = 400.0; // @addr $80E960
+  ProbeTrajectoryHitRadiusSquared: Single = 400.0; // @addr $80E930
 
 implementation
 
-uses Windows, aTranclucator, aRanger, fPlanetQuest, fShip2, fStarMap, fSaveManager, aSaveLoad, GI_MessageBox, GR_Main, Classes, GI_GraphBuf, GI_GAI, GI_GraphButton, EC_Str, GR_GraphBuf, GI_GI, EC_Mem, SysUtils, Math, aGalaxy, aGalaxyStruct, aPlayer, aPlanet, aShip, aConst, aScript,
-  aMyFunction, GI_Main, GI_Panel, Globals, GlobalsV, GR_Music, SE_Planet,
-  ThreadCalc, aCalc;
+uses fGalaxy2, Windows, aTranclucator, aRanger, fPlanetQuest, fShip2, fStarMap, fSaveManager, aSaveLoad, GI_MessageBox, GR_Main, Classes, GI_GraphBuf, GI_GAI, GI_GraphButton, EC_Str, GR_GraphBuf, GI_GI, EC_Mem, SysUtils, Math, aGalaxy, aGalaxyStruct, aPlayer, aPlanet, aShip, aConst, aScript, aMyFunction, GI_Main, GI_Panel, Globals, GlobalsV, GR_Music, SE_Planet, ThreadCalc, aCalc;
 
 type
   PProbeMarkerPixel = ^TProbeMarkerPixel;
@@ -102,15 +100,15 @@ type
     Visited: PByte;
   end;
 
-{ @routine $505B44 TfPlanetNO_Create }
+{ @routine $4F61D4 TfPlanetNO_Create }
 constructor TfPlanetNO.Create;
 begin
   inherited Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $505B44 }
+{ @end $4F61D4 }
 
-{ @routine $505B8C TfPlanetNO_Destroy }
+{ @routine $4F621C TfPlanetNO_Destroy }
 destructor TfPlanetNO.Destroy;
 begin
   if LoadPanel <> nil then
@@ -120,9 +118,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $505B8C }
+{ @end $4F621C }
 
-{ @routine $505BC8 TfPlanetNO_InitializeLayout }
+{ @routine $4F6258 TfPlanetNO_InitializeLayout }
 procedure TfPlanetNO.InitializeLayout;
 var I: Integer; LargeBackground: Boolean;
 begin
@@ -194,9 +192,9 @@ begin
   ItemInfoCostLabel := GetByName('InfoPrice') as TLabelGI;
   ItemInfoRaceIcon := GetByName('EmRace') as TImageGI;
 end;
-{ @end $505BC8 }
+{ @end $4F6258 }
 
-{ @routine $506428 TfPlanetNO_OnOpen }
+{ @routine $4F6AB8 TfPlanetNO_OnOpen }
 procedure TfPlanetNO.OnOpen;
 begin
   SelectMusic;
@@ -214,9 +212,9 @@ begin
   if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_enter_form,nil,nil,0);
   Galaxy.PrimeIntegrityChecksum(111);
 end;
-{ @end $506428 }
+{ @end $4F6AB8 }
 
-{ @routine $506590 TfPlanetNO_OnClose }
+{ @routine $4F6C20 TfPlanetNO_OnClose }
 procedure TfPlanetNO.OnClose;
 begin
   if RequestedScreenId <> screen_asset_loading then Galaxy.CheckIntegrityChecksum(112);
@@ -228,9 +226,9 @@ begin
   MainPanel.RefreshMoneyAndCargo;
   MainPanel.RebuildMessageButtons(False);
 end;
-{ @end $506590 }
+{ @end $4F6C20 }
 
-{ @routine $506614 TfPlanetNO_TakeoffClicked }
+{ @routine $4F6CA4 TfPlanetNO_TakeoffClicked }
 procedure TfPlanetNO.TakeoffClicked(Sender: TObjectGI);
 var I: Integer;
 begin
@@ -293,9 +291,9 @@ begin
     end;
   end;
 end;
-{ @end $506614 }
+{ @end $4F6CA4 }
 
-{ @routine $506AE0 TfPlanetNO_StartTextQuest }
+{ @routine $4F7170 TfPlanetNO_StartTextQuest }
 procedure TfPlanetNO.StartTextQuest(Sender: TObjectGI);
 begin
   if LoadPanel.IsAnimatingShutters then Exit;
@@ -311,9 +309,9 @@ begin
   RequestedScreenId := screen_text_quest;
   RequestClose(1);
 end;
-{ @end $506AE0 }
+{ @end $4F7170 }
 
-{ @routine $506C50 TfPlanetNO_RefreshPlanetInfo }
+{ @routine $4F72E0 TfPlanetNO_RefreshPlanetInfo }
 procedure TfPlanetNO.RefreshPlanetInfo;
 var Window: TWindowGI;
 begin
@@ -343,9 +341,9 @@ begin
     SetSize(Classes.Point(Window.ClientSize.X - LocalPosition.X - Window.WorkSubRect.Right,ClientSize.Y));
   Window.SetPosition(Classes.Point(GameScreenWidth - 10 - Window.ClientSize.X,10));
 end;
-{ @end $506C50 }
+{ @end $4F72E0 }
 
-{ @routine $507004 TfPlanetNO_RefreshTextQuestPrompt }
+{ @routine $4F7694 TfPlanetNO_RefreshTextQuestPrompt }
 procedure TfPlanetNO.RefreshTextQuestPrompt;
 var
   Window: TWindowGI;
@@ -411,9 +409,9 @@ begin
     Window.SetPosition(Classes.Point(GameScreenWidth - 10 - Window.ClientSize.X,GameScreenHeight - GiScalePixels(90) - Window.ClientSize.Y));
   end;
 end;
-{ @end $507004 }
+{ @end $4F7694 }
 
-{ @routine $50777C TfPlanetNO_EndTurnClicked }
+{ @routine $4F7E0C TfPlanetNO_EndTurnClicked }
 procedure TfPlanetNO.EndTurnClicked(Sender: TObjectGI);
 begin
   if LoadPanel.IsAnimatingShutters then Exit;
@@ -434,9 +432,9 @@ begin
     if NewSurfaceLootDiscovered then SoundManager.PlaySound('Sound.ProbeExplore');
   end;
 end;
-{ @end $50777C }
+{ @end $4F7E0C }
 
-{ @routine $507854 TfPlanetNO_ShipClicked }
+{ @routine $4F7EE4 TfPlanetNO_ShipClicked }
 procedure TfPlanetNO.ShipClicked(Sender: TObjectGI);
 begin
   if ResearchPanelVisible then
@@ -453,9 +451,9 @@ begin
     RefreshResearchPanel;
   end;
 end;
-{ @end $507854 }
+{ @end $4F7EE4 }
 
-{ @routine $5078C8 TfPlanetNO_GalaxyClicked }
+{ @routine $4F7F58 TfPlanetNO_GalaxyClicked }
 procedure TfPlanetNO.GalaxyClicked(Sender: TObjectGI);
 begin
   if ResearchPanelVisible then
@@ -466,9 +464,9 @@ begin
   MainPanel.GalaxyClicked(Sender);
   if ResearchPanelVisible then RefreshResearchPanel;
 end;
-{ @end $5078C8 }
+{ @end $4F7F58 }
 
-{ @routine $50790C TfPlanetNO_QuestClicked }
+{ @routine $4F7F9C TfPlanetNO_QuestClicked }
 procedure TfPlanetNO.QuestClicked(Sender: TObjectGI);
 begin
   if ResearchPanelVisible then
@@ -479,16 +477,16 @@ begin
   MainPanel.QuestClicked(Sender);
   if ResearchPanelVisible then RefreshResearchPanel;
 end;
-{ @end $50790C }
+{ @end $4F7F9C }
 
-{ @routine $507950 TfPlanetNO_ToggleResearchPanel }
+{ @routine $4F7FE0 TfPlanetNO_ToggleResearchPanel }
 procedure TfPlanetNO.ToggleResearchPanel(Sender: TObjectGI);
 begin
   if GetByName('PanelResearch').Active then CloseResearchPanel else OpenResearchPanel;
 end;
-{ @end $507950 }
+{ @end $4F7FE0 }
 
-{ @routine $507998 TfPlanetNO_OpenResearchPanel }
+{ @routine $4F8028 TfPlanetNO_OpenResearchPanel }
 procedure TfPlanetNO.OpenResearchPanel;
 var I, Parts: Integer;
 begin
@@ -534,9 +532,9 @@ begin
     UpdateAutoGeometry;
   end;
 end;
-{ @end $507998 }
+{ @end $4F8028 }
 
-{ @routine $507C98 TfPlanetNO_CloseResearchPanel }
+{ @routine $4F8328 TfPlanetNO_CloseResearchPanel }
 procedure TfPlanetNO.CloseResearchPanel;
 begin
   if ProbeSignalSound <> nil then
@@ -564,9 +562,9 @@ begin
   HideItemInfoPopup(0,0);
   ResearchPanelVisible := False;
 end;
-{ @end $507C98 }
+{ @end $4F8328 }
 
-{ @routine $507DB0 TfPlanetNO_BuildTrajectory }
+{ @routine $4F8440 TfPlanetNO_BuildTrajectory }
 procedure TfPlanetNO.BuildTrajectory(TrajectoryIndex: Integer);
 var
   Buffer: TGraphBufGR;
@@ -690,9 +688,9 @@ begin
   FreeEC(Visited);
   Buffer.Free;
 end;
-{ @end $507DB0 }
+{ @end $4F8440 }
 
-{ @routine $5084D8 TfPlanetNO_GetRandomTrajectoryPoint }
+{ @routine $4F8B68 TfPlanetNO_GetRandomTrajectoryPoint }
 function TfPlanetNO.GetRandomTrajectoryPoint(TrajectoryIndex: Integer): TPoint;
 var I: Integer;
 begin
@@ -700,9 +698,9 @@ begin
   Result.X := Round(Trajectories[TrajectoryIndex][I].Position.X);
   Result.Y := Round(Trajectories[TrajectoryIndex][I].Position.Y);
 end;
-{ @end $5084D8 }
+{ @end $4F8B68 }
 
-{ @routine $508534 TfPlanetNO_ProjectPointOntoTrajectory }
+{ @routine $4F8BC4 TfPlanetNO_ProjectPointOntoTrajectory }
 function TfPlanetNO.ProjectPointOntoTrajectory(TrajectoryIndex: Integer; Point: TPoint): TPoint;
 var I: Integer; X, Distance, DeltaX, DeltaY: Single;
 begin
@@ -722,9 +720,9 @@ begin
       Exit;
     end;
 end;
-{ @end $508534 }
+{ @end $4F8BC4 }
 
-{ @routine $508724 TfPlanetNO_AdvanceTrajectoryPoint }
+{ @routine $4F8DB4 TfPlanetNO_AdvanceTrajectoryPoint }
 function TfPlanetNO.AdvanceTrajectoryPoint(TrajectoryIndex: Integer; Point: TPoint): TPoint;
 var I: Integer; X, Distance, DeltaX, DeltaY: Single;
 begin
@@ -746,9 +744,9 @@ begin
       Exit;
     end;
 end;
-{ @end $508724 }
+{ @end $4F8DB4 }
 
-{ @routine $508940 TfPlanetNO_FindTrajectoryAtCursor }
+{ @routine $4F8FD0 TfPlanetNO_FindTrajectoryAtCursor }
 function TfPlanetNO.FindTrajectoryAtCursor: Integer;
 var I: Integer;
 begin
@@ -760,9 +758,9 @@ begin
     end;
   Result := -1;
 end;
-{ @end $508940 }
+{ @end $4F8FD0 }
 
-{ @routine $508978 TfPlanetNO_IsCursorOverTrajectory }
+{ @routine $4F9008 TfPlanetNO_IsCursorOverTrajectory }
 function TfPlanetNO.IsCursorOverTrajectory(TrajectoryIndex: Integer): Boolean;
 var I: Integer; Point: TPoint; X, Y: Single;
 begin
@@ -777,9 +775,9 @@ begin
     end;
   Result := False;
 end;
-{ @end $508978 }
+{ @end $4F9008 }
 
-{ @routine $508A4C TfPlanetNO_ResearchMapMouseMove }
+{ @routine $4F90DC TfPlanetNO_ResearchMapMouseMove }
 procedure TfPlanetNO.ResearchMapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   I: Integer;
@@ -831,9 +829,9 @@ begin
     UpdateActionCursor(False);
   end;
 end;
-{ @end $508A4C }
+{ @end $4F90DC }
 
-{ @routine $508F14 TfPlanetNO_ResearchMapMouseLeave }
+{ @routine $4F95A4 TfPlanetNO_ResearchMapMouseLeave }
 procedure TfPlanetNO.ResearchMapMouseLeave(Sender: TObjectGI);
 begin
   if SelectedTrajectoryIndex >= 0 then
@@ -849,9 +847,9 @@ begin
   UpdateItemInfoPopup(nil);
   UpdateActionCursor(False);
 end;
-{ @end $508F14 }
+{ @end $4F95A4 }
 
-{ @routine $50911C TfPlanetNO_RefreshResearchPanel }
+{ @routine $4F97AC TfPlanetNO_RefreshResearchPanel }
 procedure TfPlanetNO.RefreshResearchPanel;
 var
   I: Integer;
@@ -1068,9 +1066,9 @@ begin
   GetByName('Light2').SetActive(GetPlayer.CurrentPlanet.LandExplored >= GetPlayer.CurrentPlanet.LandTiles);
   GetByName('Light3').SetActive(GetPlayer.CurrentPlanet.HillExplored >= GetPlayer.CurrentPlanet.HillTiles);
 end;
-{ @end $50911C }
+{ @end $4F97AC }
 
-{ @routine $50A964 TfPlanetNO_ScrollSatellitePageLeft }
+{ @routine $4FAFF4 TfPlanetNO_ScrollSatellitePageLeft }
 procedure TfPlanetNO.ScrollSatellitePageLeft(Sender: TObjectGI);
 begin
   if SatelliteInventoryPageStart > 0 then
@@ -1080,9 +1078,9 @@ begin
     PostMouseMoveMessage;
   end;
 end;
-{ @end $50A964 }
+{ @end $4FAFF4 }
 
-{ @routine $50A980 TfPlanetNO_ScrollSatellitePageRight }
+{ @routine $4FB010 TfPlanetNO_ScrollSatellitePageRight }
 procedure TfPlanetNO.ScrollSatellitePageRight(Sender: TObjectGI);
 begin
   if SatelliteInventoryPageStart + 6 <= GetPlayer.GetSatelliteTrajectoryIndexLimit then
@@ -1092,17 +1090,17 @@ begin
     PostMouseMoveMessage;
   end;
 end;
-{ @end $50A980 }
+{ @end $4FB010 }
 
-{ @routine $50A9B0 TfPlanetNO_ProcessMouseWheel }
+{ @routine $4FB040 TfPlanetNO_ProcessMouseWheel }
 procedure TfPlanetNO.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if Delta = WHEEL_DELTA then ScrollSatellitePageLeft(nil)
   else if Delta = -WHEEL_DELTA then ScrollSatellitePageRight(nil);
 end;
-{ @end $50A9B0 }
+{ @end $4FB040 }
 
-{ @routine $50A9D4 TfPlanetNO_MainPanelMouseMove }
+{ @routine $4FB064 TfPlanetNO_MainPanelMouseMove }
 procedure TfPlanetNO.MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var I: Integer; Item: TItem; HideInfo, ForceHand: Boolean;
 begin
@@ -1124,9 +1122,9 @@ begin
   if HideInfo then UpdateItemInfoPopup(nil);
   UpdateActionCursor(ForceHand);
 end;
-{ @end $50A9D4 }
+{ @end $4FB064 }
 
-{ @routine $50AA6C TfPlanetNO_SatelliteInventoryMouseDown }
+{ @routine $4FB0FC TfPlanetNO_SatelliteInventoryMouseDown }
 procedure TfPlanetNO.SatelliteInventoryMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Item: TSatellite;
 begin
@@ -1163,9 +1161,9 @@ begin
   MainPanel.RefreshMoneyAndCargo;
   MainPanel.RebuildMessageButtons(False);
 end;
-{ @end $50AA6C }
+{ @end $4FB0FC }
 
-{ @routine $50AC68 TfPlanetNO_ResearchMapMouseDown }
+{ @routine $4FB2F8 TfPlanetNO_ResearchMapMouseDown }
 procedure TfPlanetNO.ResearchMapMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   I: Integer;
@@ -1251,16 +1249,16 @@ begin
     MainPanel.RebuildMessageButtons(False);
   end;
 end;
-{ @end $50AC68 }
+{ @end $4FB2F8 }
 
-{ @routine $50B13C TfPlanetNO_MainPanelRightButtonDown }
+{ @routine $4FB7CC TfPlanetNO_MainPanelRightButtonDown }
 procedure TfPlanetNO.MainPanelRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if ResearchPanelVisible then ReturnHeldSatellite;
 end;
-{ @end $50B13C }
+{ @end $4FB7CC }
 
-{ @routine $50B164 TfPlanetNO_UpdateActionCursor }
+{ @routine $4FB7F4 TfPlanetNO_UpdateActionCursor }
 procedure TfPlanetNO.UpdateActionCursor(ForceHand: Boolean);
 begin
   if HeldSatellite <> nil then
@@ -1280,9 +1278,9 @@ begin
   else if not IsCursorImageSelected('Main') then SetCursorByName('Main');
   GetByName('Glow').SetActive(HeldSatellite <> nil);
 end;
-{ @end $50B164 }
+{ @end $4FB7F4 }
 
-{ @routine $50B318 TfPlanetNO_ReturnHeldSatellite }
+{ @routine $4FB9A8 TfPlanetNO_ReturnHeldSatellite }
 procedure TfPlanetNO.ReturnHeldSatellite;
 begin
   if HeldSatellite = nil then Exit;
@@ -1308,9 +1306,9 @@ begin
   end;
   Galaxy.PrimeIntegrityChecksum(128);
 end;
-{ @end $50B318 }
+{ @end $4FB9A8 }
 
-{ @routine $50B3DC TfPlanetNO_FindDeployedSatellite }
+{ @routine $4FBA6C TfPlanetNO_FindDeployedSatellite }
 function TfPlanetNO.FindDeployedSatellite(TrajectoryIndex: Integer): TSatellite;
 var I: Integer;
 begin
@@ -1326,9 +1324,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $50B3DC }
+{ @end $4FBA6C }
 
-{ @routine $50B434 TfPlanetNO_CountDeployedSatellites }
+{ @routine $4FBAC4 TfPlanetNO_CountDeployedSatellites }
 function TfPlanetNO.CountDeployedSatellites: Integer;
 var I: Integer;
 begin
@@ -1336,9 +1334,9 @@ begin
   for I := 0 to GetPlayer.Satellites.Count - 1 do
     if TSatellite(GetPlayer.Satellites[I]).TargetPlanet = GetPlayer.CurrentPlanet then Inc(Result);
 end;
-{ @end $50B434 }
+{ @end $4FBAC4 }
 
-{ @routine $50B47C TfPlanetNO_AdvanceSatelliteMarkers }
+{ @routine $4FBB0C TfPlanetNO_AdvanceSatelliteMarkers }
 procedure TfPlanetNO.AdvanceSatelliteMarkers(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Panel: TPanelGI; Control: TObjectGI; Satellite: TSatellite;
 begin
@@ -1352,9 +1350,9 @@ begin
     Control := Control.NextSibling;
   end;
 end;
-{ @end $50B47C }
+{ @end $4FBB0C }
 
-{ @routine $50B508 TfPlanetNO_UpdateProbeSignalSound }
+{ @routine $4FBB98 TfPlanetNO_UpdateProbeSignalSound }
 procedure TfPlanetNO.UpdateProbeSignalSound(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Count: Integer;
 begin
@@ -1379,9 +1377,9 @@ begin
   if (ProbeSignalCount > 0) and (ProbeSignalCount = Count) and (ProbeSignalSound <> nil) and (ProbeSignalSound.Volume < 1) then
     ProbeSignalSound.SetVolume(Min(1,ProbeSignalSound.Volume + 0.02));
 end;
-{ @end $50B508 }
+{ @end $4FBB98 }
 
-{ @routine $50B718 TfPlanetNO_UpdateItemInfoPopup }
+{ @routine $4FBDA8 TfPlanetNO_UpdateItemInfoPopup }
 procedure TfPlanetNO.UpdateItemInfoPopup(Item: TItem);
 const
   DurableTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
@@ -1478,9 +1476,9 @@ LayoutInfo:
   ItemInfoCostLabel.SetPosition(Classes.Point(ShipScreen.ItemPriceLabelPosition.X,ItemInfoWindow.ClientSize.Y + ShipScreen.ItemPriceLabelPosition.Y));
   ItemInfoRaceIcon.SetPosition(Classes.Point(ItemInfoWindow.ClientSize.X + ShipScreen.ItemRaceImagePosition.X,ItemInfoWindow.ClientSize.Y + ShipScreen.ItemRaceImagePosition.Y));
 end;
-{ @end $50B718 }
+{ @end $4FBDA8 }
 
-{ @routine $50BF84 TfPlanetNO_ShowGoodsInfoPopup }
+{ @routine $4FC614 TfPlanetNO_ShowGoodsInfoPopup }
 procedure TfPlanetNO.ShowGoodsInfoPopup(Item: TGoods);
 begin
   GetByName('PII').SetActive(True);
@@ -1507,9 +1505,9 @@ begin
   ItemInfoCostLabel.SetPosition(Classes.Point(ShipScreen.ItemPriceLabelPosition.X,ItemInfoWindow.ClientSize.Y + ShipScreen.ItemPriceLabelPosition.Y));
   ItemInfoRaceIcon.SetPosition(Classes.Point(ItemInfoWindow.ClientSize.X + ShipScreen.ItemRaceImagePosition.X,ItemInfoWindow.ClientSize.Y + ShipScreen.ItemRaceImagePosition.Y));
 end;
-{ @end $50BF84 }
+{ @end $4FC614 }
 
-{ @routine $50C3E0 TfPlanetNO_HideItemInfoPopup }
+{ @routine $4FCA70 TfPlanetNO_HideItemInfoPopup }
 procedure TfPlanetNO.HideItemInfoPopup(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   HoveredItem := nil;
@@ -1520,9 +1518,9 @@ begin
   end;
   GetByName('PII').SetActive(False);
 end;
-{ @end $50C3E0 }
+{ @end $4FCA70 }
 
-{ @routine $50C428 TfPlanetNO_MainPanelKeyDown }
+{ @routine $4FCAB8 TfPlanetNO_MainPanelKeyDown }
 procedure TfPlanetNO.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 var QuestButton: TObjectGI;
 begin
@@ -1559,9 +1557,9 @@ begin
   end
   else MainPanel.ProcessKeyDown(Key);
 end;
-{ @end $50C428 }
+{ @end $4FCAB8 }
 
-{ @routine $50C5DC TfPlanetNO_ExecuteUiCode }
+{ @routine $4FCC6C TfPlanetNO_ExecuteUiCode }
 procedure TfPlanetNO.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not MainPanel.NavigationLocked and not ExitScreenLoop and
@@ -1572,9 +1570,9 @@ begin
     Galaxy.PrimeIntegrityChecksum(20003);
   end;
 end;
-{ @end $50C5DC }
+{ @end $4FCC6C }
 
-{ @routine $50C640 TfPlanetNO_SelectMusic }
+{ @routine $4FCCD0 TfPlanetNO_SelectMusic }
 procedure TfPlanetNO.SelectMusic;
 begin
   if (ActiveLoadPanel <> nil) and (ActiveLoadPanel.GetShutterDirection = -1) then Exit;
@@ -1594,6 +1592,6 @@ begin
     else MusicManager.PlayCategory('Nation.' + OwnerInfo[GetPlayer.CurrentPlanet.OwnerId].InternalName);
   end;
 end;
-{ @end $50C640 }
+{ @end $4FCCD0 }
 
 end.

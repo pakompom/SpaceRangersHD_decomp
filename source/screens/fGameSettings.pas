@@ -1,5 +1,5 @@
 unit fGameSettings;
-// The native thread contribution ends before TfGameSettings2 metadata at $5C034C.
+// The native thread contribution ends before TfGameSettings2 metadata at $5B09F4.
 // Ownership by the linked fGameSettings unit is inferred from that boundary and
 // PACKAGEINFO's adjacent fGameSettings2/fGameSettings dependency entries.
 
@@ -19,17 +19,14 @@ type
     StartingSkills: array[0..1] of TPilotSkill; // @offset 0x46
     IronWill: Boolean; // @offset 0x48
 
-    procedure Execute; override; // @addr 0x005BD00C
+    procedure Execute; override; // @addr 0x005AD6B4
   end;
 
 implementation
 
-uses Classes, Windows, SysUtils, Math, EC_Str, EC_Struct, GI_GraphButton,
-  GI_Edit, GI_PanelScrollBar, GI_Main, GR_Main, Globals, GlobalsV, aConst,
-  aMyFunction, fFilmFile, GI_gai, GR_DX, aGalaxy, aPlayer, aPlanet, aRanger,
-  aShip, aItem, aKling, aRuins, fIntroduction, ThreadCalc, aCalc, aScript;
+uses Classes, Windows, SysUtils, Math, EC_Str, EC_Struct, GI_GraphButton, GI_Edit, GI_PanelScrollBar, GI_Main, GR_Main, Globals, GlobalsV, aConst, aMyFunction, fFilmFile, GI_GAI, GR_DX, aGalaxy, aPlayer, aPlanet, aRanger, aShip, aItem, aKling, aRuins, fIntroduction, ThreadCalc, aCalc, aScript;
 
-{ @routine $5BD00C TThreadCreateNewGame_Execute }
+{ @routine $5AD6B4 TThreadCreateNewGame_Execute }
 procedure TThreadCreateNewGame.Execute;
 const
   InitialDominatorShipMask = [ship_dominator];
@@ -701,6 +698,6 @@ begin
   end;
 end;
 
-{ @end $5BD00C }
+{ @end $5AD6B4 }
 
 end.

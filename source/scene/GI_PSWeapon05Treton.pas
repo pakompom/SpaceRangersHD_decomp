@@ -19,10 +19,9 @@ type
     State: Byte; // @offset $1D
   end;
   TTretonPalette = array[0..1] of Word;
-  TTretonPalettes = array of TTretonPalette;
 
 var
-  TretonPalettes: array of TTretonPalette; // @addr $81B400
+  TretonPalettes: array of TTretonPalette; // @addr $81B3B0
 
 type
   TPSWeapon05Treton = class(TPSWeaponGI) // @size $160
@@ -35,33 +34,37 @@ type
     ProjectionBounds: TRect; // @offset $140
     LengthScale: Double; // @offset $150
     OriginalLength: Double; // @offset $158
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F8614
-    destructor Destroy; override; // @addr $4F86BC
-    procedure SetColors(FirstColor, SecondColor: Word); // @addr $4F86E8
-    procedure SetPosition(Position: TPoint); override; // @addr $4F86F8
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F8730
-    procedure UpdateProjectionBounds; // @addr $4F8770
-    procedure UpdateHitTestBounds; override; // @addr $4F8AF0
-    function GetLocalBounds: TRect; override; // @addr $4F8B24
-    function AddParticle: PTretonParticle; // @addr $4F8B54
-    procedure ClearParticles; // @addr $4F8B94
-    procedure Invalidate; override; // @addr $4F8BC8 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4F8BCC
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4F8C80
-    procedure Draw(ClipRect: TRect); override; // @addr $4F90DC
+    procedure UpdateHitTestBounds; override; // @addr $4E9180
+    procedure SetPosition(Position: TPoint); override; // @addr $4E8D88
+    function GetLocalBounds: TRect; override; // @addr $4E91B4
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4E925C
+    procedure Invalidate; override; // @addr $4E9258 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4E976C
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4E8DC0
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4E9310
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4E8CA4
+    destructor Destroy; override; // @addr $4E8D4C
+    procedure SetColors(FirstColor: Word; SecondColor: Word); // @addr $4E8D78
+    procedure UpdateProjectionBounds; // @addr $4E8E00
+    function AddParticle: PTretonParticle; // @addr $4E91E4
+    procedure ClearParticles; // @addr $4E9224
   end;
 
-procedure LoadTretonPalettes; // @addr $4F92A4
+procedure LoadTretonPalettes; // @addr $4E9934
+
+{$IFDEF DECOMP_METADATA}
+type
+  TTretonPalettes = array of TTretonPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $806874
-// @unit-finalization $4F9528
+// @unit-finalization $4E9BB8
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $4F8614 TPSWeapon05Treton_Create }
+{ @routine $4E8CA4 TPSWeapon05Treton_Create }
 constructor TPSWeapon05Treton.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -73,25 +76,25 @@ begin
   UpdateProjectionBounds;
   SetColors(TretonPalettes[APaletteIndex][0], TretonPalettes[APaletteIndex][1]);
 end;
-{ @end $4F8614 }
+{ @end $4E8CA4 }
 
-{ @routine $4F86BC TPSWeapon05Treton_Destroy }
+{ @routine $4E8D4C TPSWeapon05Treton_Destroy }
 destructor TPSWeapon05Treton.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4F86BC }
+{ @end $4E8D4C }
 
-{ @routine $4F86E8 TPSWeapon05Treton_SetColors }
+{ @routine $4E8D78 TPSWeapon05Treton_SetColors }
 procedure TPSWeapon05Treton.SetColors(FirstColor, SecondColor: Word);
 begin
   PrimaryColor := FirstColor;
   SecondaryColor := SecondColor;
 end;
-{ @end $4F86E8 }
+{ @end $4E8D78 }
 
-{ @routine $4F86F8 TPSWeapon05Treton_SetPosition }
+{ @routine $4E8D88 TPSWeapon05Treton_SetPosition }
 procedure TPSWeapon05Treton.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
@@ -100,9 +103,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4F86F8 }
+{ @end $4E8D88 }
 
-{ @routine $4F8730 TPSWeapon05Treton_SetTargetPoint }
+{ @routine $4E8DC0 TPSWeapon05Treton_SetTargetPoint }
 procedure TPSWeapon05Treton.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
@@ -111,9 +114,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4F8730 }
+{ @end $4E8DC0 }
 
-{ @routine $4F8770 TPSWeapon05Treton_UpdateProjectionBounds }
+{ @routine $4E8E00 TPSWeapon05Treton_UpdateProjectionBounds }
 procedure TPSWeapon05Treton.UpdateProjectionBounds;
 var
   Angle, Sine, Cosine, Distance, A, B, C, D: Single;
@@ -139,9 +142,9 @@ begin
   ProjectionBounds.Top := Floor(Math.Min(Math.Min(Math.Min(A, B), C), D));
   ProjectionBounds.Bottom := Ceil(Math.Max(Math.Max(Math.Max(A, B), C), D));
 end;
-{ @end $4F8770 }
+{ @end $4E8E00 }
 
-{ @routine $4F8AF0 TPSWeapon05Treton_UpdateHitTestBounds }
+{ @routine $4E9180 TPSWeapon05Treton_UpdateHitTestBounds }
 procedure TPSWeapon05Treton.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := ProjectionBounds.Left + AbsolutePosition.X;
@@ -149,9 +152,9 @@ begin
   HitTestBounds.Right := ProjectionBounds.Right + AbsolutePosition.X;
   HitTestBounds.Bottom := ProjectionBounds.Bottom + AbsolutePosition.Y;
 end;
-{ @end $4F8AF0 }
+{ @end $4E9180 }
 
-{ @routine $4F8B24 TPSWeapon05Treton_GetLocalBounds }
+{ @routine $4E91B4 TPSWeapon05Treton_GetLocalBounds }
 function TPSWeapon05Treton.GetLocalBounds: TRect;
 begin
   Result.Left := ProjectionBounds.Left + LocalPosition.X;
@@ -159,9 +162,9 @@ begin
   Result.Right := ProjectionBounds.Right + LocalPosition.X;
   Result.Bottom := ProjectionBounds.Bottom + LocalPosition.Y;
 end;
-{ @end $4F8B24 }
+{ @end $4E91B4 }
 
-{ @routine $4F8B54 TPSWeapon05Treton_AddParticle }
+{ @routine $4E91E4 TPSWeapon05Treton_AddParticle }
 function TPSWeapon05Treton.AddParticle: PTretonParticle;
 var
   Particle: PTretonParticle;
@@ -174,9 +177,9 @@ begin
   if FirstParticle = nil then FirstParticle := Particle;
   Result := Particle;
 end;
-{ @end $4F8B54 }
+{ @end $4E91E4 }
 
-{ @routine $4F8B94 TPSWeapon05Treton_ClearParticles }
+{ @routine $4E9224 TPSWeapon05Treton_ClearParticles }
 procedure TPSWeapon05Treton.ClearParticles;
 var
   Particle, Current: PTretonParticle;
@@ -191,15 +194,15 @@ begin
   FirstParticle := nil;
   LastParticle := nil;
 end;
-{ @end $4F8B94 }
+{ @end $4E9224 }
 
-{ @routine $4F8BC8 TPSWeapon05Treton_Invalidate }
+{ @routine $4E9258 TPSWeapon05Treton_Invalidate }
 procedure TPSWeapon05Treton.Invalidate;
 begin
 end;
-{ @end $4F8BC8 }
+{ @end $4E9258 }
 
-{ @routine $4F8BCC TPSWeapon05Treton_InvalidateRect }
+{ @routine $4E925C TPSWeapon05Treton_InvalidateRect }
 procedure TPSWeapon05Treton.InvalidateRect(Rect: TRect);
 var
   Target: TPoint;
@@ -214,9 +217,9 @@ begin
   if IntersectRects(Intersection, Rect, GameScreenRect) then
     MessageLoop.QueueUpdateRect(Intersection);
 end;
-{ @end $4F8BCC }
+{ @end $4E925C }
 
-{ @routine $4F8C80 TPSWeapon05Treton_Advance }
+{ @routine $4E9310 TPSWeapon05Treton_Advance }
 procedure TPSWeapon05Treton.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Y, I: Integer;
@@ -299,9 +302,9 @@ begin
   end;
   Dec(RemainingTicks);
 end;
-{ @end $4F8C80 }
+{ @end $4E9310 }
 
-{ @routine $4F90DC TPSWeapon05Treton_Draw }
+{ @routine $4E976C TPSWeapon05Treton_Draw }
 procedure TPSWeapon05Treton.Draw(ClipRect: TRect);
 var
   Angle, Sine, Cosine, PX, PY: Single;
@@ -347,9 +350,9 @@ begin
     end;
   end;
 end;
-{ @end $4F90DC }
+{ @end $4E976C }
 
-{ @routine $4F92A4 LoadTretonPalettes }
+{ @routine $4E9934 LoadTretonPalettes }
 procedure LoadTretonPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -378,6 +381,6 @@ begin
       end;
   end;
 end;
-{ @end $4F92A4 }
+{ @end $4E9934 }
 
 end.

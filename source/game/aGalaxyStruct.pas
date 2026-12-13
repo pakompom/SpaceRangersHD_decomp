@@ -43,6 +43,7 @@ const
 type
   // Diseases (1..12) and stimulants (13..24); radiation is stored separately.
   TCaptainHealthEffect = Integer;
+
 const
   disease_blindness = 1;
   disease_chekumash = 2;
@@ -68,7 +69,10 @@ const
   stimulant_business_mark = 22;
   stimulant_doubleplex = 23;
   stimulant_absolute_status = 24;
+
 type
+  PGoodsTradePriceEntry = ^TGoodsTradePriceEntry;
+  PPlanetBattleStatistics = ^TPlanetBattleStatistics;
   TCaptainDisease = disease_blindness..disease_new_molizone;
   TCaptainStimulant = stimulant_maloq_sizha..stimulant_absolute_status;
 
@@ -105,8 +109,9 @@ type
     hull_special = 9,
     hull_flagship = 10
   ); // @size $01
+  THullShipTypeMask = set of THullType; // @size $02 Hull categories, distinct from TShip.TypeId.
 
-  // ScriptActionTypeNames ($810790), action masks and ship/item dispatch.
+  // ScriptActionTypeNames ($810760), action masks and ship/item dispatch.
   TScriptEventKind = (
     event_step = 0,
     event_weapon_shot = 1,
@@ -171,9 +176,10 @@ type
     event_can_accept_goods = 60,
     event_death = 61
   ); // @size $01
+  TScriptActionTypeSet = set of TScriptEventKind; // @size $08
 
-  // CurrentStanding categories: GetControlPresence ($7F1538),
-  // ResetControlFaction ($7F2918), and subclass RefreshCurrentStanding methods.
+  // CurrentStanding categories: GetControlPresence ($7F1A1C),
+  // ResetControlFaction ($7F2FB8), and subclass RefreshCurrentStanding methods.
   TShipStanding = (
     standing_dominator = 0,
     standing_unaligned = 1,
@@ -187,7 +193,7 @@ type
     standing_custom = 9
   ); // @size $01
 
-  // Award categories from SysToReward ($78FE18); distinct from individual award IDs.
+  // Award categories from SysToReward ($780864); distinct from individual award IDs.
   TAwardKind = (
     award_liberation = 0,
     award_accomplishment = 1,
@@ -197,11 +203,13 @@ type
     award_planet_battle = 5
   ); // @size $01
 
-  // GetScriptStandingOverrideMode ($6F2B00) and its callers use a 32-bit ordinal.
+  // GetScriptStandingOverrideMode ($6E3300) and its callers use a 32-bit ordinal.
+  {$Z4}
   TStandingOverride = (override_none = 0, override_custom_faction = 1, override_fixed = 2); // @size $04
 
-  // InitializeShipGreetingDefinitions ($7A6F0C) and TShip virtual slot $30.
+  // InitializeShipGreetingDefinitions ($797958) and TShip virtual slot $30.
   // Transport subtypes and pirate allegiance have distinct greeting categories.
+  {$Z1}
   TGreetingShipCategory = (
     greeting_ship_transport = 0,
     greeting_ship_liner = 1,
@@ -213,8 +221,8 @@ type
     greeting_ship_clan_pirate = 7
   ); // @size $01
 
-  // CoalitionProjectNames ($8129C4), investment dispatch ($576ACC/$579DC4),
-  // and the military-base war operation ($56D664) share these cooldown indices.
+  // CoalitionProjectNames ($812994), investment dispatch ($56715C/$56A454),
+  // and the military-base war operation ($55DCF4) share these cooldown indices.
   TCoalitionProject = (
     project_build_ranger_center = 0,
     project_build_pirate_base = 1,
@@ -230,7 +238,7 @@ type
     project_liberation_operation = 11
   ); // @size $01
 
-  // ShowPlayerDialogue ($6EC0F0), TfTalk.BuildBuiltinChoices ($5ED6DC),
+  // ShowPlayerDialogue ($6DC8F0), TfTalk.BuildBuiltinChoices ($5DDD84),
   // and the script Talk* constants share these conversation categories.
   TTalkEventKind = (
     talk_event_demand_money = 0,
@@ -286,7 +294,6 @@ type
     TurretsDestroyed: Integer; // @offset $10
     BuildingsDestroyed: Integer; // @offset $14
   end;
-  PPlanetBattleStatistics = ^TPlanetBattleStatistics;
 
   TGreetingCountMask = set of 0..15; // @size $02 Shared greeting count buckets; bit 10 is Many/Far where supported.
 
@@ -341,7 +348,7 @@ type
   TRangerCareer = (career_trader = 0, career_pirate = 1, career_warrior = 2); // @size 0x1
   TRangerCareerSet = set of TRangerCareer; // @size 0x1
 
-  // PlanetInventionInfo ($81291C) and EquipmentInventionIndices ($8129BC).
+  // PlanetInventionInfo ($8128EC) and EquipmentInventionIndices ($81298C).
   // Research-track IDs are distinct from item types and numeric technology levels.
   // Weapon tracks use English Items.Weapon.Name names; later weapons can share a track.
   TResearchTrack = (
@@ -434,15 +441,10 @@ type
     PurchasePrice: Integer; // @offset 0x08
     BaseSalePrice: Integer; // @offset 0x0C  Before the ship's Trading skill bonus.
   end;
-  PGoodsTradePriceEntry = ^TGoodsTradePriceEntry;
-
   // Numeric goods-table indices correspond to item_food..item_narcotics in aConst.
   TGoodsIndex = 0..7;
   TGoodsTextOrder = array[TGoodsIndex] of TGoodsIndex;
-  PGoodsTextOrder = ^TGoodsTextOrder;
   TDominatorSeriesNameTable = array[TDominatorSeries] of WideString;
-  PDominatorSeriesNameTable = ^TDominatorSeriesNameTable;
-
   TEngineLevelStats = record // @size $04
     Speed: Word; // @offset $00
     JumpRange: ShortInt; // @offset $02
@@ -498,7 +500,7 @@ type
     loot_any_available = 3
   ); // @size 0x1
 
-  // OwnerToSys ($78F974) and RaceToSys ($78F3C8) establish these IDs.
+  // OwnerToSys ($7803C0) and RaceToSys ($77FC68) establish these IDs.
   // RaceId and PilotRace use the same Coalition values 0..4.
   TOwnerId = (owner_maloc = 0, owner_peleng = 1, owner_human = 2, owner_feyan = 3,
     owner_gaal = 4, owner_dominator = 5, owner_uninhabited = 6, owner_pirate = 7); // @size $01 OwnerInfo and native planet/ship owner numbering.
@@ -513,16 +515,12 @@ type
     GoodsFactors: array[TGoodsIndex] of TPlanetGoodsFactors; // @offset 0x08
     GovernmentRollThresholds: array[TPlanetGovernment] of Byte; // @offset 0x88  Cumulative thresholds indexed by TPlanetGovernment.
     RevolutionChance: Single; // @offset 0x90
-    FriendlyRelationScale: Single; // @offset $94 Scales transport-to-transport relations ($5AD400) and partner-gift gains ($5F59A8/$5F96C4).
+    FriendlyRelationScale: Single; // @offset $94 Scales transport-to-transport relations ($59DAA8) and partner-gift gains ($5E6050/$5E9D6C).
     PirateRelationFactor: Single; // @offset 0x98  Multiplies owner-table relations for pirates at Coalition planets.
     UnknownFactor9C: Single; // @offset $9C Native race factor; gameplay meaning unresolved.
     PirateRelationCeiling: Byte; // @offset 0xA0  Upper bound before the fixed minimum relation of 30.
   end;
   TPlanetRaceMarketTable = array[owner_maloc..owner_gaal] of TPlanetRaceMarketInfo;
-  PPlanetRaceMarketTable = ^TPlanetRaceMarketTable;
-
-
-
   TByteMask = set of 0..7; // @size $01
   TOwnerMask = set of TOwnerId; // @size $01
   TShipStandings = set of TShipStanding; // @size $02 Faction and station-search filters; an empty station filter accepts every standing.
@@ -540,12 +538,9 @@ type
         ByFaction: array[TStarFaction] of TOwnerMask; // @offset 0x00
       );
   end;
-  PPlanetOwnerMasks = ^TPlanetOwnerMasks;
   TOwnerRelationRow = array[TOwnerId] of Byte;
   TOwnerRelationTable = array[TOwnerId] of TOwnerRelationRow;
-  POwnerRelationTable = ^TOwnerRelationTable;
   TFactionStandingMasks = array[TStarFaction] of TShipStandings;
-  PFactionStandingMasks = ^TFactionStandingMasks;
   TQuestKind = (quest_kind_deliver_letter = 0, quest_kind_destroy_ship = 1, quest_kind_text_adventure = 2,
     quest_kind_defend_system = 3, quest_kind_protect_ship = 4); // @size 0x1
   TQuestTypes = set of TQuestKind; // @size 0x1
@@ -556,10 +551,7 @@ type
     BaseRewardMoney: Integer; // @offset 0x08
   end;
   TQuestTuningTable = array[TQuestKind] of TQuestTuning;
-  PQuestTuningTable = ^TQuestTuningTable;
   TQuestExperienceTable = array[TQuestKind] of Integer;
-  PQuestExperienceTable = ^TQuestExperienceTable;
-
   TRelationLevel = (relation_level_hostile = 0, relation_level_bad = 1, relation_level_normal = 2,
     relation_level_good = 3, relation_level_excellent = 4); // @size 0x1
   TRelationLevels = set of TRelationLevel; // @size $01
@@ -583,15 +575,13 @@ type
     CoalitionToPirateBalanceRatio: Single; // @offset $34 DifficultyLevels[0]; normalizes the system-count ratio for daily WarDeltaWin adjustments.
   end;
   TGalaxyDifficultyTuningTable = array[0..9] of TGalaxyDifficultyTuning;
-  PGalaxyDifficultyTuningTable = ^TGalaxyDifficultyTuningTable;
-
   TFactionStrengthValues = array[TStarFaction] of Single;
 
   TStarStatus = record // @size $1C
     ThreatLevel: Byte; // @offset $00  0..100.
     TrafficLevel: Byte; // @offset $01  0..100.
     ControlFaction: TStarFaction; // @offset $02  Script.StarOwner.
-    CustomFaction: WideString; // @offset $04
+    HostileFaction: WideString; // @offset $04  Script faction tag when it overrides standard control.
     Battle: Byte; // @offset $08  Script.StarBattle.
     DominatorSeries: TDominatorSeries; // @offset $09  Script.StarSeries.
     PreviousControlFaction: TStarFaction; // @offset $0A
@@ -599,7 +589,7 @@ type
     FactionStrengthCacheTurn: Integer; // @offset $18
   end;
 
-  // GalaxyNews producers and CountPlanetNewsByType ($7EB698) share these IDs.
+  // GalaxyNews producers and CountPlanetNewsByType ($7EBAE0) share these IDs.
   // Distinct from message_* player-message presentation kinds.
   TGalaxyNewsKind = (
     news_script = 0,
@@ -656,6 +646,19 @@ type
     NewsType: TGalaxyNewsKind; // @offset 0x08
     Text: WideString; // @offset 0x0C
   end;
+
+{$IFDEF DECOMP_METADATA}
+type
+  PGoodsTextOrder = ^TGoodsTextOrder;
+  PDominatorSeriesNameTable = ^TDominatorSeriesNameTable;
+  PPlanetRaceMarketTable = ^TPlanetRaceMarketTable;
+  PPlanetOwnerMasks = ^TPlanetOwnerMasks;
+  POwnerRelationTable = ^TOwnerRelationTable;
+  PFactionStandingMasks = ^TFactionStandingMasks;
+  PQuestTuningTable = ^TQuestTuningTable;
+  PQuestExperienceTable = ^TQuestExperienceTable;
+  PGalaxyDifficultyTuningTable = ^TGalaxyDifficultyTuningTable;
+{$ENDIF}
 
 implementation
 end.

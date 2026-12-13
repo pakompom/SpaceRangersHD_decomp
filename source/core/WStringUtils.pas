@@ -4,24 +4,23 @@ unit WStringUtils;
 
 interface
 
-type PStartupWideString = ^WideString;
-
-function AllocateStartupWideString(Length: Integer): PStartupWideString; // @addr $4D6020
-function FreeStartupWideString(var Text: PStartupWideString): Boolean; // @addr $4D6064 Does not clear the disposed pointer.
-
-function TruncateStartupWideString(var Text: PStartupWideString): PStartupWideString; // @addr $4D6044 @note "Shrinks a caller-provided WideString to its first zero. Requires a valid pointer and a terminator within the buffer."
+type
+  PStartupWideString = ^WideString;
+function AllocateStartupWideString(Length: Integer): PStartupWideString; // @addr $4C66B0
+function TruncateStartupWideString(var Text: PStartupWideString): PStartupWideString; // @addr $4C66D4 @note "Shrinks a caller-provided WideString to its first zero. Requires a valid pointer and a terminator within the buffer."
+function FreeStartupWideString(var Text: PStartupWideString): Boolean; // @addr $4C66F4 Does not clear the disposed pointer.
 
 implementation
 
-{ @routine $4D6020 AllocateStartupWideString }
+{ @routine $4C66B0 AllocateStartupWideString }
 function AllocateStartupWideString(Length: Integer): PStartupWideString;
 begin
   New(Result);
   SetLength(Result^, Length);
 end;
-{ @end $4D6020 }
+{ @end $4C66B0 }
 
-{ @routine $4D6044 TruncateStartupWideString }
+{ @routine $4C66D4 TruncateStartupWideString }
 function TruncateStartupWideString(var Text: PStartupWideString): PStartupWideString;
 var Count: Integer;
 begin
@@ -30,9 +29,9 @@ begin
   SetLength(Text^, Count);
   Result := Text;
 end;
-{ @end $4D6044 }
+{ @end $4C66D4 }
 
-{ @routine $4D6064 FreeStartupWideString }
+{ @routine $4C66F4 FreeStartupWideString }
 function FreeStartupWideString(var Text: PStartupWideString): Boolean;
 begin
   Result := False;
@@ -40,6 +39,6 @@ begin
   Dispose(Text);
   Result := True;
 end;
-{ @end $4D6064 }
+{ @end $4C66F4 }
 
 end.

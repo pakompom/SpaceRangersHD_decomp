@@ -19,10 +19,9 @@ type
     BaseAlpha: Integer; // @offset $20
   end;
   TDesintegratorPalette = array[0..0] of Word;
-  TDesintegratorPalettes = array of TDesintegratorPalette;
 
 var
-  DesintegratorPalettes: array of TDesintegratorPalette; // @addr $81B1C8
+  DesintegratorPalettes: array of TDesintegratorPalette; // @addr $81B178
 
 type
   TPSWeapon11Desintegrator = class(TPSWeaponGI) // @size $170
@@ -37,34 +36,38 @@ type
     ProjectionBounds: TRect; // @offset $14A
     LengthScale: Double; // @offset $160
     OriginalLength: Double; // @offset $168
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F2484
-    destructor Destroy; override; // @addr $4F253C
-    procedure SetPosition(Position: TPoint); override; // @addr $4F2568
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F25A0
-    procedure UpdateProjectionBounds; // @addr $4F25E0
-    procedure UpdateHitTestBounds; override; // @addr $4F2958
-    function GetLocalBounds: TRect; override; // @addr $4F2998
-    function AddParticle: PDesintegratorParticle; // @addr $4F29C8
-    procedure RemoveParticle(Particle: PDesintegratorParticle); // @addr $4F2A08
-    procedure AdvanceImpactSparks(ClipRect: TRect); // @addr $4F2F00
-    procedure ClearParticles; // @addr $4F2A50
-    procedure Invalidate; override; // @addr $4F2A84 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4F2A88
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4F2B3C
-    procedure Draw(ClipRect: TRect); override; // @addr $4F3230
+    procedure UpdateHitTestBounds; override; // @addr $4E2FE8
+    procedure SetPosition(Position: TPoint); override; // @addr $4E2BF8
+    function GetLocalBounds: TRect; override; // @addr $4E3028
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4E3118
+    procedure Invalidate; override; // @addr $4E3114 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4E38C0
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4E2C30
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4E31CC
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4E2B14
+    destructor Destroy; override; // @addr $4E2BCC
+    procedure UpdateProjectionBounds; // @addr $4E2C70
+    function AddParticle: PDesintegratorParticle; // @addr $4E3058
+    procedure RemoveParticle(Particle: PDesintegratorParticle); // @addr $4E3098
+    procedure ClearParticles; // @addr $4E30E0
+    procedure AdvanceImpactSparks(ClipRect: TRect); // @addr $4E3590
   end;
 
-procedure LoadDesintegratorPalettes; // @addr $4F3498
+procedure LoadDesintegratorPalettes; // @addr $4E3B28
+
+{$IFDEF DECOMP_METADATA}
+type
+  TDesintegratorPalettes = array of TDesintegratorPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $806844
-// @unit-finalization $4F371C
+// @unit-finalization $4E3DAC
 
-uses SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $4F2484 TPSWeapon11Desintegrator_Create }
+{ @routine $4E2B14 TPSWeapon11Desintegrator_Create }
 constructor TPSWeapon11Desintegrator.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -79,17 +82,17 @@ begin
   RemainingTicks := 50;
   LifetimeTicks := RemainingTicks;
 end;
-{ @end $4F2484 }
+{ @end $4E2B14 }
 
-{ @routine $4F253C TPSWeapon11Desintegrator_Destroy }
+{ @routine $4E2BCC TPSWeapon11Desintegrator_Destroy }
 destructor TPSWeapon11Desintegrator.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4F253C }
+{ @end $4E2BCC }
 
-{ @routine $4F2568 TPSWeapon11Desintegrator_SetPosition }
+{ @routine $4E2BF8 TPSWeapon11Desintegrator_SetPosition }
 procedure TPSWeapon11Desintegrator.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
@@ -98,9 +101,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4F2568 }
+{ @end $4E2BF8 }
 
-{ @routine $4F25A0 TPSWeapon11Desintegrator_SetTargetPoint }
+{ @routine $4E2C30 TPSWeapon11Desintegrator_SetTargetPoint }
 procedure TPSWeapon11Desintegrator.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
@@ -109,9 +112,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4F25A0 }
+{ @end $4E2C30 }
 
-{ @routine $4F25E0 TPSWeapon11Desintegrator_UpdateProjectionBounds }
+{ @routine $4E2C70 TPSWeapon11Desintegrator_UpdateProjectionBounds }
 procedure TPSWeapon11Desintegrator.UpdateProjectionBounds;
 var
   Angle, Sine, Cosine, Distance, A, B, C, D: Single;
@@ -137,9 +140,9 @@ begin
   ProjectionBounds.Top := Floor(Math.Min(Math.Min(Math.Min(A, B), C), D));
   ProjectionBounds.Bottom := Ceil(Math.Max(Math.Max(Math.Max(A, B), C), D));
 end;
-{ @end $4F25E0 }
+{ @end $4E2C70 }
 
-{ @routine $4F2958 TPSWeapon11Desintegrator_UpdateHitTestBounds }
+{ @routine $4E2FE8 TPSWeapon11Desintegrator_UpdateHitTestBounds }
 procedure TPSWeapon11Desintegrator.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := ProjectionBounds.Left + AbsolutePosition.X - 32;
@@ -147,9 +150,9 @@ begin
   HitTestBounds.Right := ProjectionBounds.Right + AbsolutePosition.X + 32;
   HitTestBounds.Bottom := ProjectionBounds.Bottom + AbsolutePosition.Y + 32;
 end;
-{ @end $4F2958 }
+{ @end $4E2FE8 }
 
-{ @routine $4F2998 TPSWeapon11Desintegrator_GetLocalBounds }
+{ @routine $4E3028 TPSWeapon11Desintegrator_GetLocalBounds }
 function TPSWeapon11Desintegrator.GetLocalBounds: TRect;
 begin
   Result.Left := ProjectionBounds.Left + LocalPosition.X;
@@ -157,9 +160,9 @@ begin
   Result.Right := ProjectionBounds.Right + LocalPosition.X;
   Result.Bottom := ProjectionBounds.Bottom + LocalPosition.Y;
 end;
-{ @end $4F2998 }
+{ @end $4E3028 }
 
-{ @routine $4F29C8 TPSWeapon11Desintegrator_AddParticle }
+{ @routine $4E3058 TPSWeapon11Desintegrator_AddParticle }
 function TPSWeapon11Desintegrator.AddParticle: PDesintegratorParticle;
 var
   Particle: PDesintegratorParticle;
@@ -172,9 +175,9 @@ begin
   if FirstParticle = nil then FirstParticle := Particle;
   Result := Particle;
 end;
-{ @end $4F29C8 }
+{ @end $4E3058 }
 
-{ @routine $4F2A08 TPSWeapon11Desintegrator_RemoveParticle }
+{ @routine $4E3098 TPSWeapon11Desintegrator_RemoveParticle }
 procedure TPSWeapon11Desintegrator.RemoveParticle(Particle: PDesintegratorParticle);
 begin
   if Particle <> nil then
@@ -186,9 +189,9 @@ begin
   FreeEC(Particle);
   end;
 end;
-{ @end $4F2A08 }
+{ @end $4E3098 }
 
-{ @routine $4F2A50 TPSWeapon11Desintegrator_ClearParticles }
+{ @routine $4E30E0 TPSWeapon11Desintegrator_ClearParticles }
 procedure TPSWeapon11Desintegrator.ClearParticles;
 var
   Particle, Current: PDesintegratorParticle;
@@ -203,15 +206,15 @@ begin
   FirstParticle := nil;
   LastParticle := nil;
 end;
-{ @end $4F2A50 }
+{ @end $4E30E0 }
 
-{ @routine $4F2A84 TPSWeapon11Desintegrator_Invalidate }
+{ @routine $4E3114 TPSWeapon11Desintegrator_Invalidate }
 procedure TPSWeapon11Desintegrator.Invalidate;
 begin
 end;
-{ @end $4F2A84 }
+{ @end $4E3114 }
 
-{ @routine $4F2A88 TPSWeapon11Desintegrator_InvalidateRect }
+{ @routine $4E3118 TPSWeapon11Desintegrator_InvalidateRect }
 procedure TPSWeapon11Desintegrator.InvalidateRect(Rect: TRect);
 var
   Target: TPoint;
@@ -226,9 +229,9 @@ begin
   if IntersectRects(Intersection, Rect, GameScreenRect) then
     MessageLoop.QueueUpdateRect(Intersection);
 end;
-{ @end $4F2A88 }
+{ @end $4E3118 }
 
-{ @routine $4F2B3C TPSWeapon11Desintegrator_Advance }
+{ @routine $4E31CC TPSWeapon11Desintegrator_Advance }
 procedure TPSWeapon11Desintegrator.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Y, Distance, Angle: Single;
@@ -304,9 +307,9 @@ begin
   Inc(PendingSparkSteps);
   Dec(RemainingTicks);
 end;
-{ @end $4F2B3C }
+{ @end $4E31CC }
 
-{ @routine $4F2F00 TPSWeapon11Desintegrator_AdvanceImpactSparks }
+{ @routine $4E3590 TPSWeapon11Desintegrator_AdvanceImpactSparks }
 procedure TPSWeapon11Desintegrator.AdvanceImpactSparks(ClipRect: TRect);
 var
   TargetX, TargetY, X, Y: Integer;
@@ -415,9 +418,9 @@ begin
     end;
   end;
 end;
-{ @end $4F2F00 }
+{ @end $4E3590 }
 
-{ @routine $4F3230 TPSWeapon11Desintegrator_Draw }
+{ @routine $4E38C0 TPSWeapon11Desintegrator_Draw }
 procedure TPSWeapon11Desintegrator.Draw(ClipRect: TRect);
 var
   PX, PY, Sine, Cosine, Angle: Single;
@@ -479,9 +482,9 @@ begin
     end;
   end;
 end;
-{ @end $4F3230 }
+{ @end $4E38C0 }
 
-{ @routine $4F3498 LoadDesintegratorPalettes }
+{ @routine $4E3B28 LoadDesintegratorPalettes }
 procedure LoadDesintegratorPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -510,6 +513,6 @@ begin
       end;
   end;
 end;
-{ @end $4F3498 }
+{ @end $4E3B28 }
 
 end.

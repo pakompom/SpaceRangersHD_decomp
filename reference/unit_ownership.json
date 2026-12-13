@@ -1,97 +1,97 @@
 {
-  "input_sha256": "e43a4b15503c705eebe2d8ce5778c2a2fb090db515a3fd86d319e5c5aa692ebf",
-  "provenance": "August unit identities transferred through verified MAP/native correspondences, named October VMTs and the October startup table.",
+  "input_sha256": "041e2e4eef742d75e7eb42b48757e6e537c630200976223b59151d88f3e81215",
+  "provenance": "October unit identities transferred through normalized native correspondences, verified November Delphi RTTI and VMTs, and the November startup table.",
   "anchors": [
     {
       "unit": "PopUp",
       "functions": [
-        "0x004BF514"
+        "0x004AFBA4"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "MessageText",
       "functions": [
-        "0x00482498"
+        "0x00472B28"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "EC_Ether",
       "functions": [
-        "0x004E9B74"
+        "0x004DA204"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "fCustom",
       "functions": [
-        "0x006047DC"
+        "0x005F5FA4"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "GR_Sound",
       "functions": [
-        "0x004C9FE4"
+        "0x004BA674"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "GR_Music",
       "functions": [
-        "0x004D56A4"
+        "0x004C5D34"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "DirectXRenderException",
       "functions": [
-        "0x004828A0",
-        "0x00482914"
+        "0x00472F30",
+        "0x00472FA4"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "BlockParException",
       "functions": [
-        "0x004CC288",
-        "0x004CC308"
+        "0x004BC918",
+        "0x004BC998"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "ExceptionInfo",
       "functions": [
-        "0x005E74A4",
-        "0x005E7574",
-        "0x005E7804"
+        "0x005D7B4C",
+        "0x005D7C1C",
+        "0x005D7EAC"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "NoSteamAchievemens",
       "functions": [
-        "0x004D6260",
-        "0x004D6C00"
+        "0x004C68F0",
+        "0x004C7290"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "SimpleSteamApi",
       "functions": [
-        "0x004D6E58",
-        "0x004D7260"
+        "0x004C74E8",
+        "0x004C78F0"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "aPacket",
       "functions": [
-        "0x004829D4",
-        "0x00482D04"
+        "0x00473064",
+        "0x00473394"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "ActnList",
@@ -99,7 +99,7 @@
         "0x0044E818",
         "0x0044F5E0"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Classes",
@@ -107,7 +107,7 @@
         "0x00414FE8",
         "0x0041D46C"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Contnrs",
@@ -115,7 +115,7 @@
         "0x0041E0D8",
         "0x0041E160"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Controls",
@@ -123,15 +123,15 @@
         "0x0043AC1C",
         "0x0044C060"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "DateUtils",
       "functions": [
-        "0x004827E4",
-        "0x00482818"
+        "0x00472E74",
+        "0x00472EA8"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Dialogs",
@@ -139,7 +139,7 @@
         "0x0042E764",
         "0x00430088"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "DwmApi",
@@ -147,7 +147,7 @@
         "0x0042A244",
         "0x0042A394"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "ExtCtrls",
@@ -155,7 +155,7 @@
         "0x0042E3B8",
         "0x0042E560"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "FlatSB",
@@ -163,7 +163,7 @@
         "0x004307E0",
         "0x0043083C"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Forms",
@@ -171,14 +171,14 @@
         "0x0045183C",
         "0x0045E754"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "GraphUtil",
       "functions": [
         "0x0042D54C"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Graphics",
@@ -186,7 +186,7 @@
         "0x0042106C",
         "0x00429448"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "HelpIntfs",
@@ -194,7 +194,7 @@
         "0x0041E55C",
         "0x0041F344"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "ImgList",
@@ -202,7 +202,7 @@
         "0x0044CD94",
         "0x0044E308"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Math",
@@ -210,7 +210,7 @@
         "0x0041DC54",
         "0x0041DF28"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Menus",
@@ -218,7 +218,7 @@
         "0x00431A28",
         "0x00438564"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "MultiMon",
@@ -226,7 +226,7 @@
         "0x0041F3F0",
         "0x0041FAC8"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Registry",
@@ -234,14 +234,14 @@
         "0x0041D670",
         "0x0041DA70"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "StdActns",
       "functions": [
         "0x004307A4"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "SyncObjs",
@@ -249,7 +249,7 @@
         "0x004295F0",
         "0x00429630"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "SysInit",
@@ -257,7 +257,7 @@
         "0x00407B28",
         "0x00407BB8"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "SysUtils",
@@ -265,7 +265,7 @@
         "0x00409A40",
         "0x0040FBCC"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "System",
@@ -273,7 +273,7 @@
         "0x004013C0",
         "0x00407A94"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Themes",
@@ -281,14 +281,14 @@
         "0x0044C2F0",
         "0x0044CBF0"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "TlHelp32",
       "functions": [
-        "0x00482508"
+        "0x00472B98"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "TypInfo",
@@ -296,7 +296,7 @@
         "0x0041300C",
         "0x0041380C"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Types",
@@ -304,7 +304,7 @@
         "0x00407BFC",
         "0x00407C38"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "UxTheme",
@@ -312,7 +312,7 @@
         "0x00429734",
         "0x0042A1F0"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "VarUtils",
@@ -320,7 +320,7 @@
         "0x0040FD7C",
         "0x00410210"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Variants",
@@ -328,14 +328,14 @@
         "0x00410D58",
         "0x00412E64"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "WideStrUtils",
       "functions": [
         "0x0042C7F0"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "Windows",
@@ -343,23 +343,23 @@
         "0x00408998",
         "0x00408A90"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "jpeg",
       "functions": [
-        "0x0046EBF8",
-        "0x00481DC0"
+        "0x0045F288",
+        "0x00472450"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "DateUtils",
       "functions": [
-        "0x004827E4",
-        "0x00482818"
+        "0x00472E74",
+        "0x00472EA8"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "WideStrUtils",
@@ -367,15 +367,15 @@
         "0x0042C7F0",
         "0x0042C818"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "TlHelp32",
       "functions": [
-        "0x00482508",
-        "0x004827C4"
+        "0x00472B98",
+        "0x00472E54"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "SysInit",
@@ -383,102 +383,102 @@
         "0x00407B14",
         "0x00407B20"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "TypInfo",
       "functions": [
         "0x00413000"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "GR_gi",
       "functions": [
-        "0x00487570"
+        "0x00477C00"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "GI_Door",
       "functions": [
-        "0x004B47F4"
+        "0x004A4E84"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "GI_SBPath",
       "functions": [
-        "0x004BBBF4"
+        "0x004AC284"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "fChameleon",
       "functions": [
-        "0x004FF2F8"
+        "0x004EF988"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "fSelectFace",
       "functions": [
-        "0x005D99E0"
+        "0x005CA088"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "FGInt",
       "functions": [
-        "0x0069661C",
-        "0x006966B0",
-        "0x006966F4",
-        "0x006968F4",
-        "0x00696A88",
-        "0x00696BEC",
-        "0x00696CA4",
-        "0x00696DA4",
-        "0x00696E58",
-        "0x00696FBC",
-        "0x006970D0",
-        "0x0069715C",
-        "0x006973D8",
-        "0x006973EC",
-        "0x00697458",
-        "0x0069769C",
-        "0x006976AC",
-        "0x006976D4",
-        "0x006977BC",
-        "0x00697898",
-        "0x0069789C",
-        "0x006978D4",
-        "0x0069792C",
-        "0x00697A0C",
-        "0x00697BBC",
-        "0x00697DB0",
-        "0x00697E0C",
-        "0x006981B8",
-        "0x00698468",
-        "0x006984E0",
-        "0x00698588",
-        "0x006987A4",
-        "0x006988F0",
-        "0x00698BD8",
-        "0x00698D10"
+        "0x00686E14",
+        "0x00686EA8",
+        "0x00686EEC",
+        "0x006870EC",
+        "0x00687280",
+        "0x006873E4",
+        "0x0068749C",
+        "0x0068759C",
+        "0x00687650",
+        "0x006877B4",
+        "0x006878C8",
+        "0x00687954",
+        "0x00687BD0",
+        "0x00687BE4",
+        "0x00687C50",
+        "0x00687E94",
+        "0x00687EA4",
+        "0x00687ECC",
+        "0x00687FB4",
+        "0x00688090",
+        "0x00688094",
+        "0x006880CC",
+        "0x00688124",
+        "0x00688204",
+        "0x006883B4",
+        "0x006885A8",
+        "0x00688604",
+        "0x006889B0",
+        "0x00688C60",
+        "0x00688CD8",
+        "0x00688D80",
+        "0x00688F9C",
+        "0x006890E8",
+        "0x006893D0",
+        "0x00689508"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     },
     {
       "unit": "FGIntRSA",
       "functions": [
-        "0x00698F34"
+        "0x0068972C"
       ],
-      "basis": "Verified native routine identity in the October executable."
+      "basis": "Verified native routine identity in the November executable."
     }
   ],
   "startup": {
-    "address": "0x008046AC",
-    "pairs": "0x008046B4",
+    "address": "0x00804B04",
+    "pairs": "0x00804B0C",
     "count": 348,
     "entries": [
       {
@@ -666,294 +666,294 @@
       {
         "index": 59,
         "init": "0x8079DC",
-        "fini": "0x7B6CB0",
+        "fini": "0x7B7088",
         "unit": "EC_HsFile",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 64,
         "init": "0x8067E0",
-        "fini": "0x4CC1F0",
+        "fini": "0x4BC880",
         "unit": "GR_DX",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 66,
         "init": "0x806730",
-        "fini": "0x481DC0",
+        "fini": "0x472450",
         "unit": "jpeg",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 73,
         "init": "0x8067E8",
-        "fini": "0x4D235C",
+        "fini": "0x4C29EC",
         "unit": "EC_Data",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 163,
         "init": "0x80688C",
-        "fini": "0x4FCDF8",
+        "fini": "0x4ED488",
         "unit": "GI_PSWeapon01Laser",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 164,
         "init": "0x806884",
-        "fini": "0x4FBAA4",
+        "fini": "0x4EC134",
         "unit": "GI_PSWeapon02FragCannon",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 165,
         "init": "0x80687C",
-        "fini": "0x4FA704",
+        "fini": "0x4EAD94",
         "unit": "GI_PSWeapon03Lezka",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 166,
         "init": "0x806874",
-        "fini": "0x4F9528",
+        "fini": "0x4E9BB8",
         "unit": "GI_PSWeapon05Treton",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 167,
         "init": "0x80686C",
-        "fini": "0x4F8474",
+        "fini": "0x4E8B04",
         "unit": "GI_PSWeapon06Phaser",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 168,
         "init": "0x806864",
-        "fini": "0x4F77E4",
+        "fini": "0x4E7E74",
         "unit": "GI_PSWeapon07Blaster",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 169,
         "init": "0x80685C",
-        "fini": "0x4F6490",
+        "fini": "0x4E6B20",
         "unit": "GI_PSWeapon08ECutter",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 170,
         "init": "0x806854",
-        "fini": "0x4F59E0",
+        "fini": "0x4E6070",
         "unit": "GI_PSWeapon09MResonator",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 171,
         "init": "0x80684C",
-        "fini": "0x4F4308",
+        "fini": "0x4E4998",
         "unit": "GI_PSWeapon10AVision",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 172,
         "init": "0x806844",
-        "fini": "0x4F371C",
+        "fini": "0x4E3DAC",
         "unit": "GI_PSWeapon11Desintegrator",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 173,
         "init": "0x80683C",
-        "fini": "0x4F22C4",
+        "fini": "0x4E2954",
         "unit": "GI_PSWeapon12Turbogravir",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 174,
         "init": "0x806834",
-        "fini": "0x4F0CB8",
+        "fini": "0x4E1348",
         "unit": "GI_PSWeapon13IMHO",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 175,
         "init": "0x80682C",
-        "fini": "0x4F0154",
+        "fini": "0x4E07E4",
         "unit": "GI_PSWeapon14Vertix",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 176,
         "init": "0x806824",
-        "fini": "0x4EFF5C",
+        "fini": "0x4E05EC",
         "unit": "GI_PSWeapon16Esodafer",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 177,
         "init": "0x80681C",
-        "fini": "0x4EEA10",
+        "fini": "0x4DF0A0",
         "unit": "GI_PSWeapon17Kafacitor",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 178,
         "init": "0x806814",
-        "fini": "0x4ED8CC",
+        "fini": "0x4DDF5C",
         "unit": "GI_PSEyes",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 180,
         "init": "0x80680C",
-        "fini": "0x4EB6D0",
+        "fini": "0x4DBD60",
         "unit": "GI_PSMissileHit",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 181,
         "init": "0x806804",
-        "fini": "0x4EB4AC",
+        "fini": "0x4DBB3C",
         "unit": "GI_RadialEffect",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 197,
         "init": "0x8079C0",
-        "fini": "0x79E100",
+        "fini": "0x78EB4C",
         "unit": "Achievements",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 198,
         "init": "0x8068D8",
-        "fini": "0x5E78C4",
+        "fini": "0x5D7F6C",
         "unit": "ExceptionInfo",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 202,
         "init": "0x806894",
-        "fini": "0x513AE0",
+        "fini": "0x504170",
         "unit": "fGoodsShop2",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 205,
         "init": "0x8067FC",
-        "fini": "0x4D9A9C",
+        "fini": "0x4CA12C",
         "unit": "aPath",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 234,
         "init": "0x8068FC",
-        "fini": "0x5E8404",
+        "fini": "0x5D8AAC",
         "unit": "ab_Polygon",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 237,
         "init": "0x806904",
-        "fini": "0x662DC8",
+        "fini": "0x6535B4",
         "unit": "ab_StopLine",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 262,
         "init": "0x80689C",
-        "fini": "0x599170",
+        "fini": "0x589814",
         "unit": "fInfo",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 265,
         "init": "0x8068C4",
-        "fini": "0x5DC670",
+        "fini": "0x5CCD18",
         "unit": "fJournal",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 269,
         "init": "0x807998",
-        "fini": "0x759C4C",
+        "fini": "0x74A4EC",
         "unit": "fSaveManager",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 279,
         "init": "0x807970",
-        "fini": "0x6C1EA0",
+        "fini": "0x6B2698",
         "unit": "fShip2",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 281,
         "init": "0x80690C",
-        "fini": "0x684878",
+        "fini": "0x675070",
         "unit": "fEquipmentShop",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 289,
         "init": "0x8068B0",
-        "fini": "0x5B805C",
+        "fini": "0x5A8704",
         "unit": "aKling",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 290,
         "init": "0x806920",
-        "fini": "0x68A43C",
+        "fini": "0x67AC34",
         "unit": "CheatCode",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 299,
         "init": "0x807984",
-        "fini": "0x710B44",
+        "fini": "0x701344",
         "unit": "aItem",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 307,
         "init": "0x8079AC",
-        "fini": "0x7988A0",
+        "fini": "0x7892EC",
         "unit": "aConst",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 330,
         "init": "0x8079C8",
-        "fini": "0x7B0728",
+        "fini": "0x7A1190",
         "unit": "Globals",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 332,
         "init": "0x8079E4",
-        "fini": "0x7BF7AC",
+        "fini": "0x7BFB84",
         "unit": "Robot",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 338,
         "init": "0x8079EC",
-        "fini": "0x7CDE98",
+        "fini": "0x7CE274",
         "unit": "GR_Main",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 341,
         "init": "0x8079F4",
-        "fini": "0x803CF0",
+        "fini": "0x804148",
         "unit": "aMyFunction",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       },
       {
         "index": 347,
         "init": "0x0",
-        "fini": "0x804650",
+        "fini": "0x804AA8",
         "unit": "Rangers",
         "basis": "Target startup pair contains a verified corresponding August initializer/finalizer."
       }
@@ -1694,8 +1694,8 @@
       "name": "TJPEGImage",
       "kind": "Class",
       "unit": "jpeg",
-      "typeinfo_va": "0x0046EBB8",
-      "unit_string_va": "0x0046EBCE"
+      "typeinfo_va": "0x0045F248",
+      "unit_string_va": "0x0045F25E"
     }
   ],
   "classes": [
@@ -2675,1999 +2675,1999 @@
       "name": "TJPEGData",
       "unit": "jpeg",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0046EA98"
+      "vmt_header_va": "0x0045F128"
     },
     {
       "name": "TJPEGImage",
       "unit": "jpeg",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0046EAF4"
+      "vmt_header_va": "0x0045F184"
     },
     {
       "name": "EJPEG",
       "unit": "jpeg",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0046EC78"
+      "vmt_header_va": "0x0045F308"
     },
     {
       "name": "TFileStreamEC",
       "unit": "EC_FileStream",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00481E00"
+      "vmt_header_va": "0x00472490"
     },
     {
       "name": "TxvidGI",
       "unit": "GI_XviD",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004834F0"
+      "vmt_header_va": "0x00473B80"
     },
     {
       "name": "TCircleGI",
       "unit": "GI_Circle",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004841F0"
+      "vmt_header_va": "0x00474880"
     },
     {
       "name": "TPolyLineGI",
       "unit": "GI_PolyLine",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00484F08"
+      "vmt_header_va": "0x00475598"
     },
     {
       "name": "TgiGR",
       "unit": "GR_gi",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00485F48"
+      "vmt_header_va": "0x004765D8"
     },
     {
       "name": "TCGaiControlEC",
       "unit": "EC_CacheGAI",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004875A4"
+      "vmt_header_va": "0x00477C34"
     },
     {
       "name": "TCGaiEC",
       "unit": "EC_CacheGAI",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048763C"
+      "vmt_header_va": "0x00477CCC"
     },
     {
       "name": "TSpaceImgGI",
       "unit": "GI_SpaceImg",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048816C"
+      "vmt_header_va": "0x004787FC"
     },
     {
       "name": "TSpaceCircleGI",
       "unit": "GI_SpaceCircle",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00488E0C"
+      "vmt_header_va": "0x0047949C"
     },
     {
       "name": "TStarFieldImgGI",
       "unit": "GI_StarFieldImg",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00489984"
+      "vmt_header_va": "0x0047A014"
     },
     {
       "name": "TCPalBitmapControlEC",
       "unit": "EC_CachePalBitmap",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048AA8C"
+      "vmt_header_va": "0x0047B11C"
     },
     {
       "name": "TCPalBitmapEC",
       "unit": "EC_CachePalBitmap",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048AB08"
+      "vmt_header_va": "0x0047B198"
     },
     {
       "name": "TCRotateBufControlEC",
       "unit": "EC_CacheRotateBuf",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048ACB0"
+      "vmt_header_va": "0x0047B340"
     },
     {
       "name": "TCRotateBufEC",
       "unit": "EC_CacheRotateBuf",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048AD2C"
+      "vmt_header_va": "0x0047B3BC"
     },
     {
       "name": "TCPlanetTemplControlEC",
       "unit": "EC_CachePlanetTempl",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048B0C8"
+      "vmt_header_va": "0x0047B758"
     },
     {
       "name": "TCPlanetTemplEC",
       "unit": "EC_CachePlanetTempl",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048B144"
+      "vmt_header_va": "0x0047B7D4"
     },
     {
       "name": "TCLightPalControlEC",
       "unit": "EC_CacheLightPal",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048B3F8"
+      "vmt_header_va": "0x0047BA88"
     },
     {
       "name": "TCLightPalEC",
       "unit": "EC_CacheLightPal",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048B470"
+      "vmt_header_va": "0x0047BB00"
     },
     {
       "name": "TCTBitmapControlEC",
       "unit": "EC_CacheTBitmap",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048B8F8"
+      "vmt_header_va": "0x0047BF88"
     },
     {
       "name": "TCTBitmapEC",
       "unit": "EC_CacheTBitmap",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048B970"
+      "vmt_header_va": "0x0047C000"
     },
     {
       "name": "TCBitmapControlEC",
       "unit": "EC_CacheBitmap",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048BBB4"
+      "vmt_header_va": "0x0047C244"
     },
     {
       "name": "TCBitmapEC",
       "unit": "EC_CacheBitmap",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048BC2C"
+      "vmt_header_va": "0x0047C2BC"
     },
     {
       "name": "TStarFieldMGI",
       "unit": "GI_StarFieldM",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048BE50"
+      "vmt_header_va": "0x0047C4E0"
     },
     {
       "name": "TStarFieldList",
       "unit": "GI_StarField",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048CBF0"
+      "vmt_header_va": "0x0047D280"
     },
     {
       "name": "TStarFieldGI",
       "unit": "GI_StarField",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048CC4C"
+      "vmt_header_va": "0x0047D2DC"
     },
     {
       "name": "TCGiControlEC",
       "unit": "EC_CacheGI",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048DAD0"
+      "vmt_header_va": "0x0047E160"
     },
     {
       "name": "TCGiEC",
       "unit": "EC_CacheGI",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0048DB68"
+      "vmt_header_va": "0x0047E1F8"
     },
     {
       "name": "TGraphBufGI",
       "unit": "GI_GraphBuf",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0049029C"
+      "vmt_header_va": "0x0048092C"
     },
     {
       "name": "TShrLightGI",
       "unit": "GI_ShrLight",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0049144C"
+      "vmt_header_va": "0x00481ADC"
     },
     {
       "name": "TFrameGI",
       "unit": "GI_Frame",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00491A30"
+      "vmt_header_va": "0x004820C0"
     },
     {
       "name": "TLineGI",
       "unit": "GI_Line",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00492128"
+      "vmt_header_va": "0x004827B8"
     },
     {
       "name": "TSimpleImageGI",
       "unit": "GI_SimpleImage",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00492454"
+      "vmt_header_va": "0x00482AE4"
     },
     {
       "name": "TTransImageGI",
       "unit": "GI_TransImage",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00492FE0"
+      "vmt_header_va": "0x00483670"
     },
     {
       "name": "TgiGI",
       "unit": "GI_GI",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004939D4"
+      "vmt_header_va": "0x00484064"
     },
     {
       "name": "TCAlphaBitmapControlEC",
       "unit": "EC_CacheAlphaBitmap",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004948B4"
+      "vmt_header_va": "0x00484F44"
     },
     {
       "name": "TCAlphaBitmapEC",
       "unit": "EC_CacheAlphaBitmap",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00494930"
+      "vmt_header_va": "0x00484FC0"
     },
     {
       "name": "TAlphaImageGI",
       "unit": "GI_AlphaImage",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00494DF0"
+      "vmt_header_va": "0x00485480"
     },
     {
       "name": "TAImageGI",
       "unit": "GI_AImage",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00495AFC"
+      "vmt_header_va": "0x0048618C"
     },
     {
       "name": "TImageGI",
       "unit": "GI_Image",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00498E7C"
+      "vmt_header_va": "0x0048950C"
     },
     {
       "name": "TCFontControlEC",
       "unit": "EC_CacheFont",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00499D20"
+      "vmt_header_va": "0x0048A3B0"
     },
     {
       "name": "TCFontEC",
       "unit": "EC_CacheFont",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00499DBC"
+      "vmt_header_va": "0x0048A44C"
     },
     {
       "name": "TLabelGI",
       "unit": "GI_Label",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0049DCB4"
+      "vmt_header_va": "0x0048E344"
     },
     {
       "name": "TScrollBarGI",
       "unit": "GI_ScrollBar",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004A1348"
+      "vmt_header_va": "0x004919D8"
     },
     {
       "name": "TPanelScrollBarGI",
       "unit": "GI_PanelScrollBar",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004A4668"
+      "vmt_header_va": "0x00494CF8"
     },
     {
       "name": "TGridGI",
       "unit": "GI_Grid",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004A5404"
+      "vmt_header_va": "0x00495A94"
     },
     {
       "name": "TRadioGroupGI",
       "unit": "GI_RadioGroup",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004A7CA8"
+      "vmt_header_va": "0x00498338"
     },
     {
       "name": "TCheckBoxGI",
       "unit": "GI_CheckBox",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004A82EC"
+      "vmt_header_va": "0x0049897C"
     },
     {
       "name": "TPlanetGI",
       "unit": "GI_Planet",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004A8960"
+      "vmt_header_va": "0x00498FF0"
     },
     {
       "name": "TPlanetButtonGI",
       "unit": "GI_PlanetButton",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004AB9C4"
+      "vmt_header_va": "0x0049C054"
     },
     {
       "name": "TStatusBarGI",
       "unit": "GI_StatusBar",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004ABE8C"
+      "vmt_header_va": "0x0049C51C"
     },
     {
       "name": "TGraphButtonGI",
       "unit": "GI_GraphButton",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004AC720"
+      "vmt_header_va": "0x0049CDB0"
     },
     {
       "name": "TCountBarGI",
       "unit": "GI_CountBar",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004AF0E4"
+      "vmt_header_va": "0x0049F774"
     },
     {
       "name": "TEditGI",
       "unit": "GI_Edit",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B0030"
+      "vmt_header_va": "0x004A06C0"
     },
     {
       "name": "TZoneGI",
       "unit": "GI_Zone",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B213C"
+      "vmt_header_va": "0x004A27CC"
     },
     {
       "name": "TTextButtonGI",
       "unit": "GI_TextButton",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B27EC"
+      "vmt_header_va": "0x004A2E7C"
     },
     {
       "name": "TSimpleButtonGI",
       "unit": "GI_SimpleButton",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B3D68"
+      "vmt_header_va": "0x004A43F8"
     },
     {
       "name": "TDoorGI",
       "unit": "GI_Door",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B4384"
+      "vmt_header_va": "0x004A4A14"
     },
     {
       "name": "TMultiImageImageGI",
       "unit": "GI_MultiImage",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B4A10"
+      "vmt_header_va": "0x004A50A0"
     },
     {
       "name": "TMultiImageGI",
       "unit": "GI_MultiImage",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B4A70"
+      "vmt_header_va": "0x004A5100"
     },
     {
       "name": "TGAIFileThreadGI",
       "unit": "GI_GAIFile",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B56E4"
+      "vmt_header_va": "0x004A5D74"
     },
     {
       "name": "TGAIFileGI",
       "unit": "GI_GAIFile",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B5748"
+      "vmt_header_va": "0x004A5DD8"
     },
     {
       "name": "TInfiniteImageGI",
       "unit": "GI_InfiniteImage",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B6D3C"
+      "vmt_header_va": "0x004A73CC"
     },
     {
       "name": "TRotateImageGaiGI",
       "unit": "GI_RotateImageGAI",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B7200"
+      "vmt_header_va": "0x004A7890"
     },
     {
       "name": "TCHSAIControlEC",
       "unit": "EC_CacheHSAI",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B852C"
+      "vmt_header_va": "0x004A8BBC"
     },
     {
       "name": "TCHSAIEC",
       "unit": "EC_CacheHSAI",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B85A0"
+      "vmt_header_va": "0x004A8C30"
     },
     {
       "name": "TRotateImage5GI",
       "unit": "GI_RotateImage5",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004B8900"
+      "vmt_header_va": "0x004A8F90"
     },
     {
       "name": "TRotateImage2GI",
       "unit": "GI_RotateImage2",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004BA26C"
+      "vmt_header_va": "0x004AA8FC"
     },
     {
       "name": "TRotateImageGI",
       "unit": "GI_RotateImage",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004BACF4"
+      "vmt_header_va": "0x004AB384"
     },
     {
       "name": "TSBPathGI",
       "unit": "GI_SBPath",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004BB5C8"
+      "vmt_header_va": "0x004ABC58"
     },
     {
       "name": "TWindowGI",
       "unit": "GI_Window",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004BBEB0"
+      "vmt_header_va": "0x004AC540"
     },
     {
       "name": "TPanelGI",
       "unit": "GI_Panel",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004BE3E0"
+      "vmt_header_va": "0x004AEA70"
     },
     {
       "name": "TCursorGI",
       "unit": "GI_Cursor",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004BFA24"
+      "vmt_header_va": "0x004B00B4"
     },
     {
       "name": "TCCInterface",
       "unit": "GR_Main",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007BF860"
+      "vmt_header_va": "0x007BFC38"
     },
     {
       "name": "TRectGR",
       "unit": "GR_Rect",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00482D54"
+      "vmt_header_va": "0x004733E4"
     },
     {
       "name": "TArrayRectGR",
       "unit": "GR_Rect",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00482DA8"
+      "vmt_header_va": "0x00473438"
     },
     {
       "name": "TObjectGI",
       "unit": "GI_MessageLoop",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004C0714"
+      "vmt_header_va": "0x004B0DA4"
     },
     {
       "name": "TFormSoundGroup",
       "unit": "GI_MessageLoop",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004C0880"
+      "vmt_header_va": "0x004B0F10"
     },
     {
       "name": "TMessageLoopGI",
       "unit": "GI_MessageLoop",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004C0904"
+      "vmt_header_va": "0x004B0F94"
     },
     {
       "name": "TgaiGI",
       "unit": "GI_GAI",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0049619C"
+      "vmt_header_va": "0x0048682C"
     },
     {
       "name": "TSoundRndSE",
       "unit": "SE_SoundRnd",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D59D4"
+      "vmt_header_va": "0x004C6064"
     },
     {
       "name": "TMessageBoxGI",
       "unit": "GI_MessageBox",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D740C"
+      "vmt_header_va": "0x004C7A9C"
     },
     {
       "name": "TGateSE",
       "unit": "SE_Gate",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D83E0"
+      "vmt_header_va": "0x004C8A70"
     },
     {
       "name": "TGateEffectSE",
       "unit": "SE_Gate",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D84A4"
+      "vmt_header_va": "0x004C8B34"
     },
     {
       "name": "TSPath",
       "unit": "aPath",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D8FA4"
+      "vmt_header_va": "0x004C9634"
     },
     {
       "name": "TGalaxyEvent",
       "unit": "aGalaxyEvent",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D9ADC"
+      "vmt_header_va": "0x004CA16C"
     },
     {
       "name": "TTextQuestInterface",
       "unit": "TextQuestInterface",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D9FB0"
+      "vmt_header_va": "0x004CA640"
     },
     {
       "name": "TTextField",
       "unit": "TextFieldClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004DA1AC"
+      "vmt_header_va": "0x004CA83C"
     },
     {
       "name": "TEvent",
       "unit": "EventClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004DA348"
+      "vmt_header_va": "0x004CA9D8"
     },
     {
       "name": "TValuesList",
       "unit": "ValueListClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004DA5C8"
+      "vmt_header_va": "0x004CAC58"
     },
     {
       "name": "TCPDiapazone",
       "unit": "CPDiapClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004DAC20"
+      "vmt_header_va": "0x004CB2B0"
     },
     {
       "name": "TParViewString",
       "unit": "ParViewStringClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004DB6F0"
+      "vmt_header_va": "0x004CBD80"
     },
     {
       "name": "TParameter",
       "unit": "ParameterClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004DB894"
+      "vmt_header_va": "0x004CBF24"
     },
     {
       "name": "TCalcParse",
       "unit": "CalcParseClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004DC840"
+      "vmt_header_va": "0x004CCED0"
     },
     {
       "name": "TParameterDelta",
       "unit": "ParameterDeltaClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E1050"
+      "vmt_header_va": "0x004D16E0"
     },
     {
       "name": "TLocation",
       "unit": "LocationClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E1824"
+      "vmt_header_va": "0x004D1EB4"
     },
     {
       "name": "TSequence",
       "unit": "SequenceClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E2C1C"
+      "vmt_header_va": "0x004D32AC"
     },
     {
       "name": "TPath",
       "unit": "PathClass",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E2E80"
+      "vmt_header_va": "0x004D3510"
     },
     {
       "name": "TTextQuest",
       "unit": "TextQuest",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E3FAC"
+      "vmt_header_va": "0x004D463C"
     },
     {
       "name": "TCBufControlEC",
       "unit": "EC_CacheBuf",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E6F24"
+      "vmt_header_va": "0x004D75B4"
     },
     {
       "name": "TCBufEC",
       "unit": "EC_CacheBuf",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E6F98"
+      "vmt_header_va": "0x004D7628"
     },
     {
       "name": "TTailGI",
       "unit": "GI_Tail",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E8A6C"
+      "vmt_header_va": "0x004D90FC"
     },
     {
       "name": "TPSWeaponGI",
       "unit": "GI_PSWeapon",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E9B80"
+      "vmt_header_va": "0x004DA210"
     },
     {
       "name": "TPSEyesGI",
       "unit": "GI_PSEyes",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004EBEEC"
+      "vmt_header_va": "0x004DC57C"
     },
     {
       "name": "TPSWeapon17Kafacitor",
       "unit": "GI_PSWeapon17Kafacitor",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004ED9C8"
+      "vmt_header_va": "0x004DE058"
     },
     {
       "name": "TPSWeapon16Esodafer",
       "unit": "GI_PSWeapon16Esodafer",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004EEA90"
+      "vmt_header_va": "0x004DF120"
     },
     {
       "name": "TPSWeapon13IMHO",
       "unit": "GI_PSWeapon13IMHO",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F01C0"
+      "vmt_header_va": "0x004E0850"
     },
     {
       "name": "TPSWeapon12Turbogravir",
       "unit": "GI_PSWeapon12Turbogravir",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F0D60"
+      "vmt_header_va": "0x004E13F0"
     },
     {
       "name": "TPSBlueWhirlGI",
       "unit": "GI_PSWeapon12Turbogravir",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F0E98"
+      "vmt_header_va": "0x004E1528"
     },
     {
       "name": "TPSWeapon11Desintegrator",
       "unit": "GI_PSWeapon11Desintegrator",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F2348"
+      "vmt_header_va": "0x004E29D8"
     },
     {
       "name": "TPSWeapon10AVision",
       "unit": "GI_PSWeapon10AVision",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F37D8"
+      "vmt_header_va": "0x004E3E68"
     },
     {
       "name": "TPSWeapon09MResonator",
       "unit": "GI_PSWeapon09MResonator",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F43D4"
+      "vmt_header_va": "0x004E4A64"
     },
     {
       "name": "TPSWeapon09BranchGI",
       "unit": "GI_PSWeapon09MResonator",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F451C"
+      "vmt_header_va": "0x004E4BAC"
     },
     {
       "name": "TPSWeapon08ECutter",
       "unit": "GI_PSWeapon08ECutter",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F5A60"
+      "vmt_header_va": "0x004E60F0"
     },
     {
       "name": "TPSWeapon07Blaster",
       "unit": "GI_PSWeapon07Blaster",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F6500"
+      "vmt_header_va": "0x004E6B90"
     },
     {
       "name": "TPSWeapon06Phaser",
       "unit": "GI_PSWeapon06Phaser",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F7850"
+      "vmt_header_va": "0x004E7EE0"
     },
     {
       "name": "TPSWeapon05Treton",
       "unit": "GI_PSWeapon05Treton",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F84E0"
+      "vmt_header_va": "0x004E8B70"
     },
     {
       "name": "TPSWeapon03Lezka",
       "unit": "GI_PSWeapon03Lezka",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004F95C0"
+      "vmt_header_va": "0x004E9C50"
     },
     {
       "name": "TPSWeapon02FragCannon",
       "unit": "GI_PSWeapon02FragCannon",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004FA784"
+      "vmt_header_va": "0x004EAE14"
     },
     {
       "name": "TPSWeapon01Laser",
       "unit": "GI_PSWeapon01Laser",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004FBB68"
+      "vmt_header_va": "0x004EC1F8"
     },
     {
       "name": "TGroup",
       "unit": "aGroup",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004FCE78"
+      "vmt_header_va": "0x004ED508"
     },
     {
       "name": "TfChameleon",
       "unit": "fChameleon",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004FDE18"
+      "vmt_header_va": "0x004EE4A8"
     },
     {
       "name": "TfTextBox",
       "unit": "fTextBox",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004FF45C"
+      "vmt_header_va": "0x004EFAEC"
     },
     {
       "name": "TfCount2",
       "unit": "fCount2",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005001A4"
+      "vmt_header_va": "0x004F0834"
     },
     {
       "name": "TEObjInfo",
       "unit": "aEObjInfo",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00501620"
+      "vmt_header_va": "0x004F1CB0"
     },
     {
       "name": "TfListBox",
       "unit": "fListBox",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00503584"
+      "vmt_header_va": "0x004F3C14"
     },
     {
       "name": "TfPlanet",
       "unit": "fPlanet",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00504378"
+      "vmt_header_va": "0x004F4A08"
     },
     {
       "name": "TfPlanetNO",
       "unit": "fPlanetNO",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00505AAC"
+      "vmt_header_va": "0x004F613C"
     },
     {
       "name": "TfGoodsShop2",
       "unit": "fGoodsShop2",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0050C7D0"
+      "vmt_header_va": "0x004FCE60"
     },
     {
       "name": "TfScaner",
       "unit": "fScaner",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00513B3C"
+      "vmt_header_va": "0x005041CC"
     },
     {
       "name": "TfGov",
       "unit": "fGov",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0051C1C0"
+      "vmt_header_va": "0x0050C850"
     },
     {
       "name": "TfFilmLoader",
       "unit": "fFilm",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00524DAC"
+      "vmt_header_va": "0x0051543C"
     },
     {
       "name": "TfFilm",
       "unit": "fFilm",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00524E0C"
+      "vmt_header_va": "0x0051549C"
     },
     {
       "name": "TModInfo",
       "unit": "aModsInfo",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005270D8"
+      "vmt_header_va": "0x00517768"
     },
     {
       "name": "TfModsManager",
       "unit": "fMods",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005292F8"
+      "vmt_header_va": "0x00519988"
     },
     {
       "name": "TfMainForm",
       "unit": "fMainForm",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0052E8E0"
+      "vmt_header_va": "0x0051EF70"
     },
     {
       "name": "TfJump",
       "unit": "fJump",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00531254"
+      "vmt_header_va": "0x005218E4"
     },
     {
       "name": "TThreadGameLoad",
       "unit": "fGameLoad",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00531F4C"
+      "vmt_header_va": "0x005225DC"
     },
     {
       "name": "TfGameLoad",
       "unit": "fGameLoad",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00531FAC"
+      "vmt_header_va": "0x0052263C"
     },
     {
       "name": "TfGameMenu",
       "unit": "fGameMenu",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00532B28"
+      "vmt_header_va": "0x005231B8"
     },
     {
       "name": "TfCfgSettings",
       "unit": "fCfgSettings",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00533938"
+      "vmt_header_va": "0x00523FC8"
     },
     {
       "name": "TfGameEnd",
       "unit": "fGameEnd",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00543160"
+      "vmt_header_va": "0x005337F0"
     },
     {
       "name": "TfQuestA",
       "unit": "fPlanetQuest",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00545F60"
+      "vmt_header_va": "0x005365F0"
     },
     {
       "name": "TfPlanetQuest",
       "unit": "fPlanetQuest",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00545FB8"
+      "vmt_header_va": "0x00536648"
     },
     {
       "name": "TTextQuestPlayerInterface",
       "unit": "fPlanetQuest",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0054607C"
+      "vmt_header_va": "0x0053670C"
     },
     {
       "name": "TabW18",
       "unit": "ab_W18",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0054DDBC"
+      "vmt_header_va": "0x0053E44C"
     },
     {
       "name": "TabW17",
       "unit": "ab_W17",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0054E410"
+      "vmt_header_va": "0x0053EAA0"
     },
     {
       "name": "TabW16",
       "unit": "ab_W16",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0054EB3C"
+      "vmt_header_va": "0x0053F1CC"
     },
     {
       "name": "TabW15",
       "unit": "ab_W15",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0054F2AC"
+      "vmt_header_va": "0x0053F93C"
     },
     {
       "name": "TabW14",
       "unit": "ab_W14",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0054F844"
+      "vmt_header_va": "0x0053FED4"
     },
     {
       "name": "TabW13",
       "unit": "ab_W13",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0054FC68"
+      "vmt_header_va": "0x005402F8"
     },
     {
       "name": "TabW12",
       "unit": "ab_W12",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005501AC"
+      "vmt_header_va": "0x0054083C"
     },
     {
       "name": "TabW11",
       "unit": "ab_W11",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00550710"
+      "vmt_header_va": "0x00540DA0"
     },
     {
       "name": "TabW10",
       "unit": "ab_W10",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00550D88"
+      "vmt_header_va": "0x00541418"
     },
     {
       "name": "TabW09",
       "unit": "ab_W09",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005514D8"
+      "vmt_header_va": "0x00541B68"
     },
     {
       "name": "TabW08",
       "unit": "ab_W08",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00551B30"
+      "vmt_header_va": "0x005421C0"
     },
     {
       "name": "TabW07",
       "unit": "ab_W07",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005520D0"
+      "vmt_header_va": "0x00542760"
     },
     {
       "name": "TabW06",
       "unit": "ab_W06",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005526D8"
+      "vmt_header_va": "0x00542D68"
     },
     {
       "name": "TabW05",
       "unit": "ab_W05",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00552B20"
+      "vmt_header_va": "0x005431B0"
     },
     {
       "name": "TabW04",
       "unit": "ab_W04",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005531B4"
+      "vmt_header_va": "0x00543844"
     },
     {
       "name": "TabW03",
       "unit": "ab_W03",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00553870"
+      "vmt_header_va": "0x00543F00"
     },
     {
       "name": "TabW02",
       "unit": "ab_W02",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00553C90"
+      "vmt_header_va": "0x00544320"
     },
     {
       "name": "TabW01",
       "unit": "ab_W01",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00554168"
+      "vmt_header_va": "0x005447F8"
     },
     {
       "name": "TabWall",
       "unit": "abWall",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00556C48"
+      "vmt_header_va": "0x005472D8"
     },
     {
       "name": "TfRuinsTalk",
       "unit": "fRuinsTalk",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005573C8"
+      "vmt_header_va": "0x00547A58"
     },
     {
       "name": "TfPanelPlanet",
       "unit": "fPanelPlanet",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0058AD5C"
+      "vmt_header_va": "0x0057B3EC"
     },
     {
       "name": "TfInfo",
       "unit": "fInfo",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0058BAC4"
+      "vmt_header_va": "0x0057C154"
     },
     {
       "name": "TPirate",
       "unit": "aPirate",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00599264"
+      "vmt_header_va": "0x00589908"
     },
     {
       "name": "TWarrior",
       "unit": "aWarrior",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005A2AC4"
+      "vmt_header_va": "0x00593168"
     },
     {
       "name": "TTransport",
       "unit": "aTransport",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005AB540"
+      "vmt_header_va": "0x0059BBE8"
     },
     {
       "name": "TKling",
       "unit": "aKling",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005B1298"
+      "vmt_header_va": "0x005A1940"
     },
     {
       "name": "TTranclucator",
       "unit": "aTranclucator",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005B80D8"
+      "vmt_header_va": "0x005A8780"
     },
     {
       "name": "TfAbout",
       "unit": "fAbout",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005BB0A4"
+      "vmt_header_va": "0x005AB74C"
     },
     {
       "name": "TfIntroduction",
       "unit": "fIntroduction",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005BBD64"
+      "vmt_header_va": "0x005AC40C"
     },
     {
       "name": "TfGameSettings2",
       "unit": "fGameSettings2",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005C034C"
+      "vmt_header_va": "0x005B09F4"
     },
     {
       "name": "TMissileSE",
       "unit": "SE_Missile",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005CCBFC"
+      "vmt_header_va": "0x005BD2A4"
     },
     {
       "name": "TMissile",
       "unit": "aMissile",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005CD610"
+      "vmt_header_va": "0x005BDCB8"
     },
     {
       "name": "TCustomMissile",
       "unit": "aMissile",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005CD678"
+      "vmt_header_va": "0x005BDD20"
     },
     {
       "name": "TfRewards",
       "unit": "fRewards",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005D02C4"
+      "vmt_header_va": "0x005C096C"
     },
     {
       "name": "TfRating2",
       "unit": "fRating2",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005D1B60"
+      "vmt_header_va": "0x005C2208"
     },
     {
       "name": "TfSelectFace",
       "unit": "fSelectFace",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005D881C"
+      "vmt_header_va": "0x005C8EC4"
     },
     {
       "name": "TfJournal",
       "unit": "fJournal",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005D9AB8"
+      "vmt_header_va": "0x005CA160"
     },
     {
       "name": "TfLoadRobot",
       "unit": "fLoadRobot",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005DC7D4"
+      "vmt_header_va": "0x005CCE7C"
     },
     {
       "name": "TfLoadQuest",
       "unit": "fLoadQuest",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005E05B0"
+      "vmt_header_va": "0x005D0C58"
     },
     {
       "name": "TfLoadAB",
       "unit": "fLoadAB",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005E37D8"
+      "vmt_header_va": "0x005D3E80"
     },
     {
       "name": "TCacheLoader",
       "unit": "fLoad",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005E8454"
+      "vmt_header_va": "0x005D8AFC"
     },
     {
       "name": "TfLoad",
       "unit": "fLoad",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005E84B4"
+      "vmt_header_va": "0x005D8B5C"
     },
     {
       "name": "TfTalkA",
       "unit": "fTalk",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005E9D64"
+      "vmt_header_va": "0x005DA40C"
     },
     {
       "name": "TfTalk",
       "unit": "fTalk",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005E9DCC"
+      "vmt_header_va": "0x005DA474"
     },
     {
       "name": "TfHangar",
       "unit": "fHangar",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x005FE1D8"
+      "vmt_header_va": "0x005EE880"
     },
     {
       "name": "TfCount1",
       "unit": "fCount1",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00604A30"
+      "vmt_header_va": "0x005F4D34"
     },
     {
       "name": "TScriptStar",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0064588C"
+      "vmt_header_va": "0x00636078"
     },
     {
       "name": "TScriptConstellation",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645910"
+      "vmt_header_va": "0x006360FC"
     },
     {
       "name": "TScriptShip",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645974"
+      "vmt_header_va": "0x00636160"
     },
     {
       "name": "TScriptPlace",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006459E0"
+      "vmt_header_va": "0x006361CC"
     },
     {
       "name": "TScriptItem",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645A64"
+      "vmt_header_va": "0x00636250"
     },
     {
       "name": "TScriptGroup",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645B08"
+      "vmt_header_va": "0x006362F4"
     },
     {
       "name": "TScriptState",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645BD4"
+      "vmt_header_va": "0x006363C0"
     },
     {
       "name": "TScriptDialog",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645C70"
+      "vmt_header_va": "0x0063645C"
     },
     {
       "name": "TScriptDialogMsg",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645CDC"
+      "vmt_header_va": "0x006364C8"
     },
     {
       "name": "TScriptDialogAnswer",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645D4C"
+      "vmt_header_va": "0x00636538"
     },
     {
       "name": "TScript",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645DE4"
+      "vmt_header_va": "0x006365D0"
     },
     {
       "name": "TScriptThread",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645E54"
+      "vmt_header_va": "0x00636640"
     },
     {
       "name": "TScriptCacheUnit",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645EB4"
+      "vmt_header_va": "0x006366A0"
     },
     {
       "name": "TScriptCache",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645F2C"
+      "vmt_header_va": "0x00636718"
     },
     {
       "name": "TScriptGICacheUnit",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645F88"
+      "vmt_header_va": "0x00636774"
     },
     {
       "name": "TScriptGICache",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00645FFC"
+      "vmt_header_va": "0x006367E8"
     },
     {
       "name": "TLibraryHandler",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00646058"
+      "vmt_header_va": "0x00636844"
     },
     {
       "name": "TLibraryCache",
       "unit": "aScript",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006460C8"
+      "vmt_header_va": "0x006368B4"
     },
     {
       "name": "TabSpace",
       "unit": "ab_Space",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00654000"
+      "vmt_header_va": "0x006447EC"
     },
     {
       "name": "TabShipAI",
       "unit": "ab_ShipAI",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00657B24"
+      "vmt_header_va": "0x00648310"
     },
     {
       "name": "TabObject",
       "unit": "ab_Object",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0065A650"
+      "vmt_header_va": "0x0064AE3C"
     },
     {
       "name": "TShip2AnimSE",
       "unit": "SE_Ship2",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0065B80C"
+      "vmt_header_va": "0x0064BFF8"
     },
     {
       "name": "TShip2SE",
       "unit": "SE_Ship2",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0065B880"
+      "vmt_header_va": "0x0064C06C"
     },
     {
       "name": "TabHit",
       "unit": "ab_Hit",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0065E340"
+      "vmt_header_va": "0x0064EB2C"
     },
     {
       "name": "TabShip",
       "unit": "ab_Ship",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0065F710"
+      "vmt_header_va": "0x0064FEFC"
     },
     {
       "name": "TabItem",
       "unit": "ab_Item",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00664944"
+      "vmt_header_va": "0x00655130"
     },
     {
       "name": "TGAIEffectSE",
       "unit": "SE_GAIEffect",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006741B8"
+      "vmt_header_va": "0x006649A4"
     },
     {
       "name": "TfGalaxy2",
       "unit": "fGalaxy2",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006745E4"
+      "vmt_header_va": "0x00664DD0"
     },
     {
       "name": "TfPanelRuins",
       "unit": "fPanelRuins",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0067D68C"
+      "vmt_header_va": "0x0066DE84"
     },
     {
       "name": "TShopSlot",
       "unit": "fEquipmentShop",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0067E1B8"
+      "vmt_header_va": "0x0066E9B0"
     },
     {
       "name": "TfEquipmentShop",
       "unit": "fEquipmentShop",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0067E210"
+      "vmt_header_va": "0x0066EA08"
     },
     {
       "name": "TfScoreUnit",
       "unit": "fScore",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0068A4D8"
+      "vmt_header_va": "0x0067ACD0"
     },
     {
       "name": "TfScore",
       "unit": "fScore",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0068A55C"
+      "vmt_header_va": "0x0067AD54"
     },
     {
       "name": "TPlanetSE",
       "unit": "SE_Planet",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0069181C"
+      "vmt_header_va": "0x00682014"
     },
     {
       "name": "TSputnikSE",
       "unit": "SE_Sputnik",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00695550"
+      "vmt_header_va": "0x00685D48"
     },
     {
       "name": "TAsteroidSE",
       "unit": "SE_Asteroid",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00695CF4"
+      "vmt_header_va": "0x006864EC"
     },
     {
       "name": "TRuinsSE",
       "unit": "SE_Ruins",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006991B0"
+      "vmt_header_va": "0x006899A8"
     },
     {
       "name": "TRuins",
       "unit": "aRuins",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0069A35C"
+      "vmt_header_va": "0x0068AB54"
     },
     {
       "name": "TPlayerHoldUnit",
       "unit": "fShip2",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006A210C"
+      "vmt_header_va": "0x00692904"
     },
     {
       "name": "TfShip2",
       "unit": "fShip2",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006A21B0"
+      "vmt_header_va": "0x006929A8"
     },
     {
       "name": "TStarSE",
       "unit": "SE_Star",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006C1F54"
+      "vmt_header_va": "0x006B274C"
     },
     {
       "name": "TShip",
       "unit": "aShip",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006C26A0"
+      "vmt_header_va": "0x006B2E98"
     },
     {
       "name": "TThreadCalc",
       "unit": "ThreadCalc",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F3854"
+      "vmt_header_va": "0x006E4054"
     },
     {
       "name": "TContainerSE",
       "unit": "SE_Container",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F410C"
+      "vmt_header_va": "0x006E490C"
     },
     {
       "name": "TItem",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4664"
+      "vmt_header_va": "0x006E4E64"
     },
     {
       "name": "TEquipment",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F46F4"
+      "vmt_header_va": "0x006E4EF4"
     },
     {
       "name": "THull",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F47B4"
+      "vmt_header_va": "0x006E4FB4"
     },
     {
       "name": "TFuelTanks",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4854"
+      "vmt_header_va": "0x006E5054"
     },
     {
       "name": "TEngine",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F48F8"
+      "vmt_header_va": "0x006E50F8"
     },
     {
       "name": "TRadar",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4998"
+      "vmt_header_va": "0x006E5198"
     },
     {
       "name": "TScaner",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4A38"
+      "vmt_header_va": "0x006E5238"
     },
     {
       "name": "TRepairRobot",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4AD8"
+      "vmt_header_va": "0x006E52D8"
     },
     {
       "name": "TCargoHook",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4B80"
+      "vmt_header_va": "0x006E5380"
     },
     {
       "name": "TDefGenerator",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4C24"
+      "vmt_header_va": "0x006E5424"
     },
     {
       "name": "TWeapon",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4CCC"
+      "vmt_header_va": "0x006E54CC"
     },
     {
       "name": "TCustomWeapon",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4D74"
+      "vmt_header_va": "0x006E5574"
     },
     {
       "name": "TGoods",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4E24"
+      "vmt_header_va": "0x006E5624"
     },
     {
       "name": "TCountableItem",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4EA4"
+      "vmt_header_va": "0x006E56A4"
     },
     {
       "name": "TProtoplasm",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4F4C"
+      "vmt_header_va": "0x006E574C"
     },
     {
       "name": "TEquipmentWithActCode",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F4FF0"
+      "vmt_header_va": "0x006E57F0"
     },
     {
       "name": "TUselessItem",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F50A0"
+      "vmt_header_va": "0x006E58A0"
     },
     {
       "name": "TCistern",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F5158"
+      "vmt_header_va": "0x006E5958"
     },
     {
       "name": "TSatellite",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F51FC"
+      "vmt_header_va": "0x006E59FC"
     },
     {
       "name": "TTreasureMap",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F52A0"
+      "vmt_header_va": "0x006E5AA0"
     },
     {
       "name": "TMicroModule",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F5368"
+      "vmt_header_va": "0x006E5B68"
     },
     {
       "name": "TArtefact",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F5410"
+      "vmt_header_va": "0x006E5C10"
     },
     {
       "name": "TArtefactTransmitter",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F54B8"
+      "vmt_header_va": "0x006E5CB8"
     },
     {
       "name": "TArtefactTranclucator",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F556C"
+      "vmt_header_va": "0x006E5D6C"
     },
     {
       "name": "TArtefactCustom",
       "unit": "aItem",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006F5620"
+      "vmt_header_va": "0x006E5E20"
     },
     {
       "name": "TRanger",
       "unit": "aRanger",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00710C24"
+      "vmt_header_va": "0x00701424"
     },
     {
       "name": "THoleSE",
       "unit": "SE_Hole",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007276D0"
+      "vmt_header_va": "0x00717ED0"
     },
     {
       "name": "TAsteroid",
       "unit": "aAsteroid",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00727F34"
+      "vmt_header_va": "0x00718734"
     },
     {
       "name": "TSputnik",
       "unit": "aPlanet",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00728BB4"
+      "vmt_header_va": "0x007193B4"
     },
     {
       "name": "TPlanet",
       "unit": "aPlanet",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00728C0C"
+      "vmt_header_va": "0x0071940C"
     },
     {
       "name": "TNormalShip",
       "unit": "aNormalShip",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0073D74C"
+      "vmt_header_va": "0x0072DFD8"
     },
     {
       "name": "TJournalRecord",
       "unit": "aPlayer",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00747028"
+      "vmt_header_va": "0x007378C0"
     },
     {
       "name": "TPlayer",
       "unit": "aPlayer",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007470CC"
+      "vmt_header_va": "0x00737964"
     },
     {
       "name": "TfPanelLoad",
       "unit": "fPanelLoad",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00753724"
+      "vmt_header_va": "0x00743FC4"
     },
     {
       "name": "TfSaveManager",
       "unit": "fSaveManager",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00754ADC"
+      "vmt_header_va": "0x0074537C"
     },
     {
       "name": "TfPanelMain",
       "unit": "fPanelMain",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00759CD4"
+      "vmt_header_va": "0x0074A574"
     },
     {
       "name": "TMessageLoopGIWithMainPanel",
       "unit": "fPanelMain",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00759D2C"
+      "vmt_header_va": "0x0074A5CC"
     },
     {
       "name": "TfStarMap",
       "unit": "fStarMap",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0075DE70"
+      "vmt_header_va": "0x0074E710"
     },
     {
       "name": "TMeteoriteSE",
       "unit": "SE_Meteorite",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0077DDC8"
+      "vmt_header_va": "0x0076E668"
     },
     {
       "name": "TAngelSE",
       "unit": "SE_Angel",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0077E56C"
+      "vmt_header_va": "0x0076EE0C"
     },
     {
       "name": "TAnimSE",
       "unit": "SE_Anim",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0077F4DC"
+      "vmt_header_va": "0x0076FD7C"
     },
     {
       "name": "TCometSE",
       "unit": "SE_Comet",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0077F968"
+      "vmt_header_va": "0x00770208"
     },
     {
       "name": "TBGObjSE",
       "unit": "SE_BGObj",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00780D74"
+      "vmt_header_va": "0x00771614"
     },
     {
       "name": "TLaserSE",
       "unit": "SE_Laser",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00781010"
+      "vmt_header_va": "0x007718B0"
     },
     {
       "name": "TStarsFieldSE",
       "unit": "SE_StarsField",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0078184C"
+      "vmt_header_va": "0x007720EC"
     },
     {
       "name": "TProcessSE",
       "unit": "SE_Process",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00781B28"
+      "vmt_header_va": "0x007723C8"
     },
     {
       "name": "TEFilm",
       "unit": "aEFilm",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007830E4"
+      "vmt_header_va": "0x00773984"
     },
     {
       "name": "TEFilmEnd",
       "unit": "aEFilmEnd",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00785CA0"
+      "vmt_header_va": "0x00776540"
     },
     {
       "name": "TObjectSE",
       "unit": "SE_Space",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00786420"
+      "vmt_header_va": "0x00776CC0"
     },
     {
       "name": "TSpaceSE",
       "unit": "SE_Space",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007864F4"
+      "vmt_header_va": "0x00776D94"
     },
     {
       "name": "TWeaponEffect",
       "unit": "SE_Weapon",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00787D1C"
+      "vmt_header_va": "0x007785BC"
     },
     {
       "name": "TWeaponSE",
       "unit": "SE_Weapon",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00787D88"
+      "vmt_header_va": "0x00778628"
     },
     {
       "name": "TTextureGR",
       "unit": "GR_DX",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004CA030"
+      "vmt_header_va": "0x004BA6C0"
     },
     {
       "name": "TCSoundControlEC",
       "unit": "EC_CacheSound",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004C6778"
+      "vmt_header_va": "0x004B6E08"
     },
     {
       "name": "TCSoundEC",
       "unit": "EC_CacheSound",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004C67F0"
+      "vmt_header_va": "0x004B6E80"
     },
     {
       "name": "TDataFileEC",
       "unit": "EC_Data",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004CC310"
+      "vmt_header_va": "0x004BC9A0"
     },
     {
       "name": "TDataElEC",
       "unit": "EC_Data",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004CC368"
+      "vmt_header_va": "0x004BC9F8"
     },
     {
       "name": "TDataEC",
       "unit": "EC_Data",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004CC414"
+      "vmt_header_va": "0x004BCAA4"
     },
     {
       "name": "TCacheControlEC",
       "unit": "EC_Cache",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D2DE0"
+      "vmt_header_va": "0x004C3470"
     },
     {
       "name": "TCacheDataEC",
       "unit": "EC_Cache",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D2E68"
+      "vmt_header_va": "0x004C34F8"
     },
     {
       "name": "TCacheEC",
       "unit": "EC_Cache",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D2EDC"
+      "vmt_header_va": "0x004C356C"
     },
     {
       "name": "TThreadEC",
       "unit": "EC_Thread",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D4138"
+      "vmt_header_va": "0x004C47C8"
     },
     {
       "name": "TfAchievements",
       "unit": "fAchievements",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0079E198"
+      "vmt_header_va": "0x0078EBE4"
     },
     {
       "name": "TScriptTemplUnit",
       "unit": "Globals",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0079F508"
+      "vmt_header_va": "0x0078FF54"
     },
     {
       "name": "TPlanetTempl",
       "unit": "Globals",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0079F580"
+      "vmt_header_va": "0x0078FFCC"
     },
     {
       "name": "TSputnikTempl",
       "unit": "Globals",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0079F604"
+      "vmt_header_va": "0x00790050"
     },
     {
       "name": "TMessagePlayer",
       "unit": "Globals",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0079F9B0"
+      "vmt_header_va": "0x007903FC"
     },
     {
       "name": "TGraphBufPalGR",
       "unit": "GR_GraphBufPal",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007B163C"
+      "vmt_header_va": "0x007A20A4"
     },
     {
       "name": "TVarEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F19C"
+      "vmt_header_va": "0x007A2480"
     },
     {
       "name": "TVarArrayEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F23C"
+      "vmt_header_va": "0x007A2520"
     },
     {
       "name": "TCodeAnalyzerUnitEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F294"
+      "vmt_header_va": "0x007A2578"
     },
     {
       "name": "TCodeAnalyzerEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F308"
+      "vmt_header_va": "0x007A25EC"
     },
     {
       "name": "TExpressionInstrEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F38C"
+      "vmt_header_va": "0x007A2670"
     },
     {
       "name": "TExpressionVarEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F428"
+      "vmt_header_va": "0x007A270C"
     },
     {
       "name": "TExpressionEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F4A0"
+      "vmt_header_va": "0x007A2784"
     },
     {
       "name": "TCodeUnitEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F4FC"
+      "vmt_header_va": "0x007A27E0"
     },
     {
       "name": "TCodeProcessEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F554"
+      "vmt_header_va": "0x007A2838"
     },
     {
       "name": "TCodeEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F5B0"
+      "vmt_header_va": "0x007A2894"
     },
     {
       "name": "TCompilerUnitEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F618"
+      "vmt_header_va": "0x007A28FC"
     },
     {
       "name": "TCompilerEC",
       "unit": "EC_Expression",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0045F688"
+      "vmt_header_va": "0x007A296C"
     },
     {
       "name": "TBlockParElEC",
       "unit": "EC_BlockPar",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007B198C"
+      "vmt_header_va": "0x007B1D64"
     },
     {
       "name": "TBlockParEC",
       "unit": "EC_BlockPar",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007B1A58"
+      "vmt_header_va": "0x007B1E30"
     },
     {
       "name": "TFileEC",
       "unit": "EC_File",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007B6CEC"
+      "vmt_header_va": "0x007B70C4"
     },
     {
       "name": "TBufEC",
       "unit": "EC_Buf",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007B77A8"
+      "vmt_header_va": "0x007B7B80"
     },
     {
       "name": "TGraphBufGR",
       "unit": "GR_GraphBuf",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007B8C34"
+      "vmt_header_va": "0x007B900C"
     },
     {
       "name": "TInterfaceStateOverride",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFA74"
+      "vmt_header_va": "0x007CFE50"
     },
     {
       "name": "TInterfaceTextOverride",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFAF4"
+      "vmt_header_va": "0x007CFED0"
     },
     {
       "name": "TInterfaceImageOverride",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFB84"
+      "vmt_header_va": "0x007CFF60"
     },
     {
       "name": "TInterfacePosOverride",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFC14"
+      "vmt_header_va": "0x007CFFF0"
     },
     {
       "name": "TInterfaceSizeOverride",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFC90"
+      "vmt_header_va": "0x007D006C"
     },
     {
       "name": "TStoredItem",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFD10"
+      "vmt_header_va": "0x007D00EC"
     },
     {
       "name": "TGalaxy",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFD9C"
+      "vmt_header_va": "0x007D0178"
     },
     {
       "name": "TConstellation",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFE0C"
+      "vmt_header_va": "0x007D01E8"
     },
     {
       "name": "THole",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFE68"
+      "vmt_header_va": "0x007D0244"
     },
     {
       "name": "TCustomSystemInfo",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFECC"
+      "vmt_header_va": "0x007D02A8"
     },
     {
       "name": "TStar",
       "unit": "aGalaxy",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x007CFF78"
+      "vmt_header_va": "0x007D0354"
     },
     {
       "name": "TOrderedList",
@@ -4709,103 +4709,103 @@
       "name": "TfPopUpController",
       "unit": "PopUp",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004BF0B8"
+      "vmt_header_va": "0x004AF748"
     },
     {
       "name": "TQuestMessages",
       "unit": "MessageText",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004822E4"
+      "vmt_header_va": "0x00472974"
     },
     {
       "name": "TEtherUnit",
       "unit": "EC_Ether",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E9778"
+      "vmt_header_va": "0x004D9E08"
     },
     {
       "name": "TEther",
       "unit": "EC_Ether",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E97E4"
+      "vmt_header_va": "0x004D9E74"
     },
     {
       "name": "TPSPDWeaponGI",
       "unit": "GI_PDTurretWeapon",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004EB710"
+      "vmt_header_va": "0x004DBDA0"
     },
     {
       "name": "TfCustomLoop",
       "unit": "fCustom",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x0060468C"
+      "vmt_header_va": "0x005F5E54"
     },
     {
       "name": "TfAB",
       "unit": "ab_MainForm",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x006654D0"
+      "vmt_header_va": "0x00655CBC"
     },
     {
       "name": "TCheatList",
       "unit": "CheatCode",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00684900"
+      "vmt_header_va": "0x006750F8"
     },
     {
       "name": "TSoundBufferControl",
       "unit": "GR_Sound",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004C7274"
+      "vmt_header_va": "0x004B7904"
     },
     {
       "name": "TSoundBuffer",
       "unit": "GR_Sound",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004C72E8"
+      "vmt_header_va": "0x004B7978"
     },
     {
       "name": "TSoundControl",
       "unit": "GR_Sound",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004C735C"
+      "vmt_header_va": "0x004B79EC"
     },
     {
       "name": "TMusicUnit",
       "unit": "GR_Music",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D471C"
+      "vmt_header_va": "0x004C4DAC"
     },
     {
       "name": "TMusicControl",
       "unit": "GR_Music",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004D478C"
+      "vmt_header_va": "0x004C4E1C"
     },
     {
       "name": "EBreakMessageGI",
       "unit": "BreakMessageGIException",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004833F8"
+      "vmt_header_va": "0x00473A88"
     },
     {
       "name": "EDirectXRender",
       "unit": "DirectXRenderException",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x00482844"
+      "vmt_header_va": "0x00472ED4"
     },
     {
       "name": "EBlockPar",
       "unit": "BlockParException",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004CC230"
+      "vmt_header_va": "0x004BC8C0"
     },
     {
       "name": "TPSRadEffectGI",
       "unit": "GI_RadialEffect",
       "basis": "named target Delphi VMT; retained August unit identity",
-      "vmt_header_va": "0x004E9E38"
+      "vmt_header_va": "0x004DA4C8"
     }
   ]
 }

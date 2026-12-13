@@ -20,18 +20,15 @@ type
   end;
 
   TMResonatorPalette = array[0..0] of Word;
-  TMResonatorPalettes = array of TMResonatorPalette;
   TGAISet = array[0..0] of WideString;
-  TMResonatorAnimationPaths = array of TGAISet;
 
 var
-  MResonatorPalettes: array of TMResonatorPalette; // @addr $81B1DC
-  MResonatorAnimationPaths: array of TGAISet; // @addr $81B1E0
+  MResonatorPalettes: array of TMResonatorPalette; // @addr $81B18C
+  MResonatorAnimationPaths: array of TGAISet; // @addr $81B190
 
 type
-  TPSWeapon09MResonator = class;
   TPSWeapon09BranchGI = class;
-
+  TPSWeapon09MResonator = class;
   TPSWeapon09MResonator = class(TPSWeaponGI) // @size $160
   public
     Unknown130: Integer; // @offset $130  Explicitly zeroed by the constructor.
@@ -44,16 +41,15 @@ type
     AnimationVelocity: TPointF; // @offset $150
     Unknown158: Byte; // @offset $158
     AnimationPath: WideString; // @offset $15C
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F4EAC
-    destructor Destroy; override; // @addr $4F4F70
-    procedure Invalidate; override; // @addr $4F4FB4 @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4F4FB8
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F4FE4
-    procedure UpdateHitTestBounds; override; // @addr $4F5020
-    procedure ClearParticles; // @addr $4F5044
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4F5070
-    procedure Draw(ClipRect: TRect); override; // @addr $4F54B4
+    procedure UpdateHitTestBounds; override; // @addr $4E56B0
+    procedure SetPosition(Position: TPoint); override; // @addr $4E5648
+    procedure Invalidate; override; // @addr $4E5644 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4E5B44
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4E5674
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4E5700
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4E553C
+    destructor Destroy; override; // @addr $4E5600
+    procedure ClearParticles; // @addr $4E56D4
   end;
 
   TPSWeapon09BranchGI = class(TPSWeaponGI) // @size $148
@@ -65,30 +61,35 @@ type
     OriginalLength: Single; // @offset $140
     Unknown144: Byte; // @offset $144
     ParticleColor: Word; // @offset $146
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F4650
-    destructor Destroy; override; // @addr $4F46B8
-    procedure Invalidate; override; // @addr $4F46E4 @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $4F46E8
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F4714
-    procedure UpdateHitTestBounds; override; // @addr $4F4750
-    procedure ClearParticles; // @addr $4F4774
-    procedure GrowParticles; // @addr $4F47A0
-    function AddParticle: PMResonatorParticle; // @addr $4F47C4
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4F47FC
-    procedure Draw(ClipRect: TRect); override; // @addr $4F4C58
+    procedure UpdateHitTestBounds; override; // @addr $4E4DE0
+    procedure SetPosition(Position: TPoint); override; // @addr $4E4D78
+    procedure Invalidate; override; // @addr $4E4D74 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4E52E8
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4E4DA4
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4E4E8C
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4E4CE0
+    destructor Destroy; override; // @addr $4E4D48
+    procedure ClearParticles; // @addr $4E4E04
+    procedure GrowParticles; // @addr $4E4E30
+    function AddParticle: PMResonatorParticle; // @addr $4E4E54
   end;
 
-procedure LoadMResonatorPalettes; // @addr $4F5708
+procedure LoadMResonatorPalettes; // @addr $4E5D98
+
+{$IFDEF DECOMP_METADATA}
+type
+  TMResonatorPalettes = array of TMResonatorPalette;
+  TMResonatorAnimationPaths = array of TGAISet;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $806854
-// @unit-finalization $4F59E0
+// @unit-finalization $4E6070
 
-uses SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Classes, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $4F4650 TPSWeapon09BranchGI_Create }
+{ @routine $4E4CE0 TPSWeapon09BranchGI_Create }
 constructor TPSWeapon09BranchGI.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -97,39 +98,39 @@ begin
   Unknown144 := 20;
   ParticleColor := MResonatorPalettes[APaletteIndex][0];
 end;
-{ @end $4F4650 }
+{ @end $4E4CE0 }
 
-{ @routine $4F46B8 TPSWeapon09BranchGI_Destroy }
+{ @routine $4E4D48 TPSWeapon09BranchGI_Destroy }
 destructor TPSWeapon09BranchGI.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4F46B8 }
+{ @end $4E4D48 }
 
-{ @routine $4F46E4 TPSWeapon09BranchGI_Invalidate }
+{ @routine $4E4D74 TPSWeapon09BranchGI_Invalidate }
 procedure TPSWeapon09BranchGI.Invalidate;
 begin
 end;
-{ @end $4F46E4 }
+{ @end $4E4D74 }
 
-{ @routine $4F46E8 TPSWeapon09BranchGI_SetPosition }
+{ @routine $4E4D78 TPSWeapon09BranchGI_SetPosition }
 procedure TPSWeapon09BranchGI.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
     inherited SetPosition(Position);
 end;
-{ @end $4F46E8 }
+{ @end $4E4D78 }
 
-{ @routine $4F4714 TPSWeapon09BranchGI_SetTargetPoint }
+{ @routine $4E4DA4 TPSWeapon09BranchGI_SetTargetPoint }
 procedure TPSWeapon09BranchGI.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
     TargetPoint := Point;
 end;
-{ @end $4F4714 }
+{ @end $4E4DA4 }
 
-{ @routine $4F4750 TPSWeapon09BranchGI_UpdateHitTestBounds }
+{ @routine $4E4DE0 TPSWeapon09BranchGI_UpdateHitTestBounds }
 procedure TPSWeapon09BranchGI.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := 0;
@@ -137,9 +138,9 @@ begin
   HitTestBounds.Right := GameScreenWidth;
   HitTestBounds.Bottom := GameScreenHeight;
 end;
-{ @end $4F4750 }
+{ @end $4E4DE0 }
 
-{ @routine $4F4774 TPSWeapon09BranchGI_ClearParticles }
+{ @routine $4E4E04 TPSWeapon09BranchGI_ClearParticles }
 procedure TPSWeapon09BranchGI.ClearParticles;
 begin
   if Particles <> nil then
@@ -150,26 +151,26 @@ begin
   ParticleCount := 0;
   ParticleCapacity := 0;
 end;
-{ @end $4F4774 }
+{ @end $4E4E04 }
 
-{ @routine $4F47A0 TPSWeapon09BranchGI_GrowParticles }
+{ @routine $4E4E30 TPSWeapon09BranchGI_GrowParticles }
 procedure TPSWeapon09BranchGI.GrowParticles;
 begin
   Inc(ParticleCapacity, 100);
   Particles := ReAllocREC(Particles, ParticleCapacity * SizeOf(TMResonatorParticle));
 end;
-{ @end $4F47A0 }
+{ @end $4E4E30 }
 
-{ @routine $4F47C4 TPSWeapon09BranchGI_AddParticle }
+{ @routine $4E4E54 TPSWeapon09BranchGI_AddParticle }
 function TPSWeapon09BranchGI.AddParticle: PMResonatorParticle;
 begin
   if ParticleCount >= ParticleCapacity then GrowParticles;
   Result := AddPointerOffset(Particles, ParticleCount * SizeOf(TMResonatorParticle));
   Inc(ParticleCount);
 end;
-{ @end $4F47C4 }
+{ @end $4E4E54 }
 
-{ @routine $4F47FC TPSWeapon09BranchGI_Advance }
+{ @routine $4E4E8C TPSWeapon09BranchGI_Advance }
 procedure TPSWeapon09BranchGI.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Particle: PMResonatorParticle;
@@ -290,9 +291,9 @@ begin
     end;
   Dec(RemainingTicks);
 end;
-{ @end $4F47FC }
+{ @end $4E4E8C }
 
-{ @routine $4F4C58 TPSWeapon09BranchGI_Draw }
+{ @routine $4E52E8 TPSWeapon09BranchGI_Draw }
 procedure TPSWeapon09BranchGI.Draw(ClipRect: TRect);
 var
   X, Y: Integer;
@@ -344,9 +345,9 @@ begin
     end;
   end;
 end;
-{ @end $4F4C58 }
+{ @end $4E52E8 }
 
-{ @routine $4F4EAC TPSWeapon09MResonator_Create }
+{ @routine $4E553C TPSWeapon09MResonator_Create }
 constructor TPSWeapon09MResonator.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -358,9 +359,9 @@ begin
   Unknown158 := 20;
   AnimationPath := MResonatorAnimationPaths[APaletteIndex][0];
 end;
-{ @end $4F4EAC }
+{ @end $4E553C }
 
-{ @routine $4F4F70 TPSWeapon09MResonator_Destroy }
+{ @routine $4E5600 TPSWeapon09MResonator_Destroy }
 destructor TPSWeapon09MResonator.Destroy;
 begin
   if Animation <> nil then
@@ -371,31 +372,31 @@ begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4F4F70 }
+{ @end $4E5600 }
 
-{ @routine $4F4FB4 TPSWeapon09MResonator_Invalidate }
+{ @routine $4E5644 TPSWeapon09MResonator_Invalidate }
 procedure TPSWeapon09MResonator.Invalidate;
 begin
 end;
-{ @end $4F4FB4 }
+{ @end $4E5644 }
 
-{ @routine $4F4FB8 TPSWeapon09MResonator_SetPosition }
+{ @routine $4E5648 TPSWeapon09MResonator_SetPosition }
 procedure TPSWeapon09MResonator.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
     inherited SetPosition(Position);
 end;
-{ @end $4F4FB8 }
+{ @end $4E5648 }
 
-{ @routine $4F4FE4 TPSWeapon09MResonator_SetTargetPoint }
+{ @routine $4E5674 TPSWeapon09MResonator_SetTargetPoint }
 procedure TPSWeapon09MResonator.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
     TargetPoint := Point;
 end;
-{ @end $4F4FE4 }
+{ @end $4E5674 }
 
-{ @routine $4F5020 TPSWeapon09MResonator_UpdateHitTestBounds }
+{ @routine $4E56B0 TPSWeapon09MResonator_UpdateHitTestBounds }
 procedure TPSWeapon09MResonator.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := 0;
@@ -403,9 +404,9 @@ begin
   HitTestBounds.Right := GameScreenWidth;
   HitTestBounds.Bottom := GameScreenHeight;
 end;
-{ @end $4F5020 }
+{ @end $4E56B0 }
 
-{ @routine $4F5044 TPSWeapon09MResonator_ClearParticles }
+{ @routine $4E56D4 TPSWeapon09MResonator_ClearParticles }
 procedure TPSWeapon09MResonator.ClearParticles;
 begin
   if Particles <> nil then
@@ -416,9 +417,9 @@ begin
   ParticleCount := 0;
   ParticleCapacity := 0;
 end;
-{ @end $4F5044 }
+{ @end $4E56D4 }
 
-{ @routine $4F5070 TPSWeapon09MResonator_Advance }
+{ @routine $4E5700 TPSWeapon09MResonator_Advance }
 procedure TPSWeapon09MResonator.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Particle: PMResonatorParticle;
@@ -492,9 +493,9 @@ begin
     Animation := nil;
   end;
 end;
-{ @end $4F5070 }
+{ @end $4E5700 }
 
-{ @routine $4F54B4 TPSWeapon09MResonator_Draw }
+{ @routine $4E5B44 TPSWeapon09MResonator_Draw }
 procedure TPSWeapon09MResonator.Draw(ClipRect: TRect);
 var
   X, Y: Integer;
@@ -546,9 +547,9 @@ begin
     end;
   end;
 end;
-{ @end $4F54B4 }
+{ @end $4E5B44 }
 
-{ @routine $4F5708 LoadMResonatorPalettes }
+{ @routine $4E5D98 LoadMResonatorPalettes }
 procedure LoadMResonatorPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -580,6 +581,6 @@ begin
       MResonatorAnimationPaths[Index][0] := PaletteBlock.GetParam('GAI');
   end;
 end;
-{ @end $4F5708 }
+{ @end $4E5D98 }
 
 end.

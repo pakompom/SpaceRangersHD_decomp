@@ -57,95 +57,88 @@ var
 type
   TObjectList = class(TList) // @size 0x10
   public
-    destructor Destroy; override; // @addr 0x00801FAC
-    procedure FreeItems; // @addr 0x00801FD8 @note "Inherited Clear/Delete do not free objects."
+    destructor Destroy; override; // @addr 0x00802404
+    procedure FreeItems; // @addr 0x00802430 @note "Inherited Clear/Delete do not free objects."
   end;
-
-// Integer ranges include both endpoints and accept either endpoint order.
-// Seeded helpers read the supplied seed; Next helpers advance it, except in chaotic mode.
-function RandomIntRange(BoundA, BoundB: Integer): Integer; // @addr 0x00802014 @note "Accepts either endpoint order."
-function SeededRandomIntRange(BoundA, BoundB: Integer; Seed: Cardinal): Integer; // @addr 0x0080203C @note "Chaotic mode ignores Seed."
-function RandomUnitFloat: Single; // @addr 0x008020A4 @note "One of 1000 discrete values from 0.001 through 1.0 inclusive."
-function SeededRandomUnitFloat(Seed: Cardinal): Single; // @addr 0x008020D4 @note "Chaotic mode ignores Seed."
-function RandomFloatRange(BoundA, BoundB: Double): Double; // @addr 0x00802108 @note "Endpoints are quantized as Trunc(bound*1000+1)/1000; results have 0.001 resolution."
-function SeededRandomFloatRange(Seed: Cardinal; BoundA, BoundB: Double): Double; // @addr 0x00802160 @note "Uses RandomFloatRange's endpoint quantization; chaotic mode ignores Seed."
-function StepRandomSeed(Seed: Cardinal): Cardinal; // @addr 0x008021BC
-function AdvanceRandomSeed(var Seed: Cardinal): Cardinal; // @addr 0x008021C8
-function NextRandomIntRange(BoundA, BoundB: Integer; var Seed: Cardinal): Integer; // @addr 0x00802210 @note "Chaotic mode leaves Seed unchanged."
-function NextRandomFloatRange(BoundA, BoundB: Double; var Seed: Cardinal): Double; // @addr 0x008022A0 @ida "double __userpurge $name@<st0>(unsigned int *Seed@<eax>, double BoundA@<^8>, double BoundB@<^0>);" @note "Uses RandomFloatRange's endpoint quantization; chaotic mode leaves Seed unchanged."
-function NextRandomUnitFloat(var Seed: Cardinal): Double; // @addr 0x0080236C @note "Normally in [0,1). Chaotic mode leaves Seed unchanged and instead yields 0.001..1.001."
-function RemapClamped(Value, InMin, InMax, OutMin, OutMax: Double): Double; // @addr 0x00803544
-
-function RoundAndTruncateToTens(Value: Double): Integer; // @addr 0x00802448 @note "Round(Value), then signed integer division by ten and multiplication by ten."
-
-function PointDistanceSquared(PointA, PointB: TPointF): Single; // @addr 0x0080343C
-function PolarToPoint(Polar: TPolarPoint): TPointF; // @addr 0x00802530 @note "Copies the 16-byte input; X = sin(angle)*radius, Y = -cos(angle)*radius."
-function PointDistance(PointA, PointB: TPointF): Double; // @addr 0x0080348C
-function RadiansToHeadingDegrees(Angle: Double): Double; // @addr 0x00802610 @note "Adds 360 only once for negative angles; does not fully normalize arbitrary inputs."
-function HeadingDegreesToRadians(Angle: Double): Double; // @addr 0x0080265C @note "Subtracts 360 only once for angles above 180; does not fully normalize arbitrary inputs."
-function PointBearingDegrees(PointA, PointB: TPointF): Double; // @addr 0x008026A8 @note "Bearing from A to B: zero points upward and angles increase clockwise in screen coordinates."
-function HeadingDifferenceDegrees(FromHeading, ToHeading: Double): Double; // @addr 0x008026FC @note "Signed shortest turn from FromHeading to ToHeading; requires headings normalized to [0,360)."
-function WrapHeadingDegrees(Angle: Single): Single; // @addr 0x0080276C @note "Repeatedly adds or subtracts 360 to reach [0,360); requires a finite value small enough for Single-precision steps to change it."
-
-// Original unit ownership of this formatting family (aMyFunction/MessageText) is unresolved.
-// ColorTag is a complete opening tag; empty disables coloring. Replacements are
-// case-sensitive and append </color> even when the replacement text is empty.
-procedure ReplaceTextToken(var Text: WideString; Token, Replacement, ColorTag: WideString); // @addr 0x008035BC
-function ReplaceColoredToken(Text, Token, Replacement, ColorTag: WideString): WideString; // @addr 0x00803680
-function FormatText1(Text, ColorTag, Token, Replacement: WideString): WideString; // @addr 0x0080373C
-// Multiple replacements run in order, including matches in text inserted earlier.
-function FormatText2(Text, ColorTag, Token1, Replacement1, Token2, Replacement2: WideString): WideString; // @addr 0x008037F8
-function FormatText3(Text, ColorTag, Token1, Replacement1, Token2, Replacement2, Token3, Replacement3: WideString): WideString; // @addr 0x008038FC
-function WrapTextInColor(Text, ColorTag: WideString): WideString; // @addr 0x00803A3C @note "Returns Text unchanged when either argument is empty."
-
-function RayIntersectsOriginCircle(StartPoint, ThroughPoint: TPointF; out Intersection: TPointF; Radius: Single): Boolean; // @addr 0x00803030 @note "Normalizes the ray direction, rejects tangencies, and returns whether the selected intersection is ahead of StartPoint. No segment-length bound."
-
-function DecrementWrappedValue(Value, Minimum, Maximum: Integer): Integer; // @addr $803CE0 Returns a decremented value, wrapping below Minimum to Maximum. Value is passed by value.
-function IncrementWrapped(var Value: Integer; Minimum, Maximum: Integer): Integer; // @addr 0x00803CCC @note "Increments Value, or resets it to Minimum when Value + 1 exceeds Maximum; returns the updated value."
-
-function FractionalQuotient(Numerator, Denominator: Integer): Double; // @addr $8023F8
-function RoundAndTruncateToFives(Value: Double): Integer; // @addr $80242C
-function RoundAndTruncateToHundreds(Value: Double): Integer; // @addr $802468
-function PointFromRadiusAngle(Radius, Angle: Single): TPointF; // @addr $802484 @ida "void __userpurge $name(TPointF *Result@<eax>, float Radius@<^4>, float Angle@<^0>);" @note "Angle is in radians, measured from the positive X axis."
-function OffsetPointByRadiusAngle(Origin: TPointF; Radius, Angle: Single): TPointF; // @addr $8024A4 @ida "void __userpurge $name(TPointF *Origin@<eax>, TPointF *Result@<edx>, float Radius@<^4>, float Angle@<^0>);"
-function RotateAndTranslatePoint(Point, Translation: TPointF; Angle: Single): TPointF; // @addr $8024DC @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *Translation@<edx>, TPointF *Result@<ecx>, float Angle@<^0>);"
-function IntegerPointToPolar(Point: TPoint): TPolarRadiansPoint; // @addr $802568 @note "Angle is ArcTan2(X,Y), measured from positive Y; squared radius uses signed 32-bit integer arithmetic."
-function HeadingDegreesToByte(Angle: Double): Byte; // @addr $8025C8
-function ByteToHeadingDegrees(Angle: Byte): Double; // @addr $8025EC
-function WrapSignedHeadingDegrees(Angle: Single): Single; // @addr $8027C4 @note "Normalizes finite angles to [-180,180)."
-function HeadingWithinArc(ArcStart, Heading, ArcEnd: Single): Boolean; // @addr $802820
-function PushPointOutsideCircleBand(Point: TPointF; Radius, Margin: Single): TPointF; // @addr $802928 @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *Result@<edx>, float Radius@<^4>, float Margin@<^0>);" @note "Within Margin of Radius, scales Point to Radius+Margin; otherwise returns Point."
-function RotatePointQuarterTurn(Center, Point: TPointF): TPointF; // @addr $8029A4
-function IntersectLines(A1, A2, B1, B2: TPointF; out Intersection: TPointF): Boolean; // @addr $8029DC
-function SegmentIntersectsRectEdges(StartPoint, EndPoint, TopLeft, BottomRight: TPointF; out Intersection: TPointF): Boolean; // @addr $802ABC @note "Tests top, bottom, left, then right; returns the first edge hit, not the nearest. Corners must be ordered."
-function SegmentIntersectsCircle(StartPoint, EndPoint, Center: TPointF; Radius: Single): Boolean; // @addr $802D6C @note "Accepts a start inside the circle; rejects tangencies."
-function SegmentCrossesOriginCircle(StartPoint, EndPoint: TPointF; Radius: Single): Boolean; // @addr $802F40 @note "Requires both endpoints outside and segment length at least the start's distance from the origin."
-function CalculateTangentArcOffset(StartPoint, EndPoint: TPointF; Heading, Angle: Double): Double; // @addr $8031A0 @note "Returns sin(Angle) times the radius of the circle through the endpoints tangent to Heading at StartPoint; angles are degrees."
-procedure CircleTangentPoints(Point: TPointF; Radius: Single; out LeftPoint, RightPoint: TPointF); // @addr $8032D4 @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *LeftPoint@<edx>, TPointF *RightPoint@<ecx>, float Radius@<^0>);"
-function PointBehindHeading(Origin: TPointF; Heading, Distance: Double; Seed: Cardinal): TPointF; // @addr $8033AC @ida "void __userpurge $name(TPointF *Origin@<eax>, unsigned int Seed@<edx>, TPointF *Result@<ecx>, double Heading@<^8>, double Distance@<^0>);" @note "Seed selects a heading offset in [90,269] degrees without advancing."
-function IntegerPointDistancePlusOne(PointA, PointB: TPoint): Integer; // @addr $8034E8
-function MakeFloatPoint(X, Y: Integer): TPointF; // @addr $8035A4
-function NormalizeTextHighlightColors(Text: WideString): WideString; // @addr $803AE4
 
 const
   PolarDegreesToRadians: Single = 0.01745329238474369049; // @addr $8130B4
+// Integer ranges include both endpoints and accept either endpoint order.
+// Seeded helpers read the supplied seed; Next helpers advance it, except in chaotic mode.
+function RandomIntRange(BoundA: Integer; BoundB: Integer): Integer; // @addr 0x0080246C @note "Accepts either endpoint order."
+function SeededRandomIntRange(BoundA: Integer; BoundB: Integer; Seed: Cardinal): Integer; // @addr 0x00802494 @note "Chaotic mode ignores Seed."
+function RandomUnitFloat: Single; // @addr 0x008024FC @note "One of 1000 discrete values from 0.001 through 1.0 inclusive."
+function SeededRandomUnitFloat(Seed: Cardinal): Single; // @addr 0x0080252C @note "Chaotic mode ignores Seed."
+function RandomFloatRange(BoundA: Double; BoundB: Double): Double; // @addr 0x00802560 @note "Endpoints are quantized as Trunc(bound*1000+1)/1000; results have 0.001 resolution."
+function SeededRandomFloatRange(Seed: Cardinal; BoundA: Double; BoundB: Double): Double; // @addr 0x008025B8 @note "Uses RandomFloatRange's endpoint quantization; chaotic mode ignores Seed."
+function StepRandomSeed(Seed: Cardinal): Cardinal; // @addr 0x00802614
+function AdvanceRandomSeed(var Seed: Cardinal): Cardinal; // @addr 0x00802620
+function NextRandomIntRange(BoundA: Integer; BoundB: Integer; var Seed: Cardinal): Integer; // @addr 0x00802668 @note "Chaotic mode leaves Seed unchanged."
+function NextRandomFloatRange(BoundA: Double; BoundB: Double; var Seed: Cardinal): Double; // @addr 0x008026F8 @ida "double __userpurge $name@<st0>(unsigned int *Seed@<eax>, double BoundA@<^8>, double BoundB@<^0>);" @note "Uses RandomFloatRange's endpoint quantization; chaotic mode leaves Seed unchanged."
+function NextRandomUnitFloat(var Seed: Cardinal): Double; // @addr 0x008027C4 @note "Normally in [0,1). Chaotic mode leaves Seed unchanged and instead yields 0.001..1.001."
+function FractionalQuotient(Numerator: Integer; Denominator: Integer): Double; // @addr $802850
+function RoundAndTruncateToFives(Value: Double): Integer; // @addr $802884
+function RoundAndTruncateToTens(Value: Double): Integer; // @addr 0x008028A0 @note "Round(Value), then signed integer division by ten and multiplication by ten."
+function RoundAndTruncateToHundreds(Value: Double): Integer; // @addr $8028C0
+function PointFromRadiusAngle(Radius: Single; Angle: Single): TPointF; // @addr $8028DC @ida "void __userpurge $name(TPointF *Result@<eax>, float Radius@<^4>, float Angle@<^0>);" @note "Angle is in radians, measured from the positive X axis."
+function OffsetPointByRadiusAngle(Origin: TPointF; Radius: Single; Angle: Single): TPointF; // @addr $8028FC @ida "void __userpurge $name(TPointF *Origin@<eax>, TPointF *Result@<edx>, float Radius@<^4>, float Angle@<^0>);"
+function RotateAndTranslatePoint(Point: TPointF; Translation: TPointF; Angle: Single): TPointF; // @addr $802934 @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *Translation@<edx>, TPointF *Result@<ecx>, float Angle@<^0>);"
+function PolarToPoint(Polar: TPolarPoint): TPointF; // @addr 0x00802988 @note "Copies the 16-byte input; X = sin(angle)*radius, Y = -cos(angle)*radius."
+function IntegerPointToPolar(Point: TPoint): TPolarRadiansPoint; // @addr $8029C0 @note "Angle is ArcTan2(X,Y), measured from positive Y; squared radius uses signed 32-bit integer arithmetic."
+function HeadingDegreesToByte(Angle: Double): Byte; // @addr $802A20
+function ByteToHeadingDegrees(Angle: Byte): Double; // @addr $802A44
+function RadiansToHeadingDegrees(Angle: Double): Double; // @addr 0x00802A68 @note "Adds 360 only once for negative angles; does not fully normalize arbitrary inputs."
+function HeadingDegreesToRadians(Angle: Double): Double; // @addr 0x00802AB4 @note "Subtracts 360 only once for angles above 180; does not fully normalize arbitrary inputs."
+function PointBearingDegrees(PointA: TPointF; PointB: TPointF): Double; // @addr 0x00802B00 @note "Bearing from A to B: zero points upward and angles increase clockwise in screen coordinates."
+function HeadingDifferenceDegrees(FromHeading: Double; ToHeading: Double): Double; // @addr 0x00802B54 @note "Signed shortest turn from FromHeading to ToHeading; requires headings normalized to [0,360)."
+function WrapHeadingDegrees(Angle: Single): Single; // @addr 0x00802BC4 @note "Repeatedly adds or subtracts 360 to reach [0,360); requires a finite value small enough for Single-precision steps to change it."
+function WrapSignedHeadingDegrees(Angle: Single): Single; // @addr $802C1C @note "Normalizes finite angles to [-180,180)."
+function HeadingWithinArc(ArcStart: Single; Heading: Single; ArcEnd: Single): Boolean; // @addr $802C78
+function PushPointOutsideCircleBand(Point: TPointF; Radius: Single; Margin: Single): TPointF; // @addr $802D80 @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *Result@<edx>, float Radius@<^4>, float Margin@<^0>);" @note "Within Margin of Radius, scales Point to Radius+Margin; otherwise returns Point."
+function RotatePointQuarterTurn(Center: TPointF; Point: TPointF): TPointF; // @addr $802DFC
+function IntersectLines(A1: TPointF; A2: TPointF; B1: TPointF; B2: TPointF; out Intersection: TPointF): Boolean; // @addr $802E34
+function SegmentIntersectsRectEdges(StartPoint: TPointF; EndPoint: TPointF; TopLeft: TPointF; BottomRight: TPointF; out Intersection: TPointF): Boolean; // @addr $802F14 @note "Tests top, bottom, left, then right; returns the first edge hit, not the nearest. Corners must be ordered."
+function SegmentIntersectsCircle(StartPoint: TPointF; EndPoint: TPointF; Center: TPointF; Radius: Single): Boolean; // @addr $8031C4 @note "Accepts a start inside the circle; rejects tangencies."
+function SegmentCrossesOriginCircle(StartPoint: TPointF; EndPoint: TPointF; Radius: Single): Boolean; // @addr $803398 @note "Requires both endpoints outside and segment length at least the start's distance from the origin."
+function RayIntersectsOriginCircle(StartPoint: TPointF; ThroughPoint: TPointF; out Intersection: TPointF; Radius: Single): Boolean; // @addr 0x00803488 @note "Normalizes the ray direction, rejects tangencies, and returns whether the selected intersection is ahead of StartPoint. No segment-length bound."
+function CalculateTangentArcOffset(StartPoint: TPointF; EndPoint: TPointF; Heading: Double; Angle: Double): Double; // @addr $8035F8 @note "Returns sin(Angle) times the radius of the circle through the endpoints tangent to Heading at StartPoint; angles are degrees."
+procedure CircleTangentPoints(Point: TPointF; Radius: Single; out LeftPoint: TPointF; out RightPoint: TPointF); // @addr $80372C @ida "void __userpurge $name(TPointF *Point@<eax>, TPointF *LeftPoint@<edx>, TPointF *RightPoint@<ecx>, float Radius@<^0>);"
+function PointBehindHeading(Origin: TPointF; Heading: Double; Distance: Double; Seed: Cardinal): TPointF; // @addr $803804 @ida "void __userpurge $name(TPointF *Origin@<eax>, unsigned int Seed@<edx>, TPointF *Result@<ecx>, double Heading@<^8>, double Distance@<^0>);" @note "Seed selects a heading offset in [90,269] degrees without advancing."
+function PointDistanceSquared(PointA: TPointF; PointB: TPointF): Single; // @addr 0x00803894
+function PointDistance(PointA: TPointF; PointB: TPointF): Double; // @addr 0x008038E4
+function IntegerPointDistancePlusOne(PointA: TPoint; PointB: TPoint): Integer; // @addr $803940
+function RemapClamped(Value: Double; InMin: Double; InMax: Double; OutMin: Double; OutMax: Double): Double; // @addr 0x0080399C
+function MakeFloatPoint(X: Integer; Y: Integer): TPointF; // @addr $8039FC
+// Original unit ownership of this formatting family (aMyFunction/MessageText) is unresolved.
+// ColorTag is a complete opening tag; empty disables coloring. Replacements are
+// case-sensitive and append </color> even when the replacement text is empty.
+procedure ReplaceTextToken(var Text: WideString; Token: WideString; Replacement: WideString; ColorTag: WideString); // @addr 0x00803A14
+function ReplaceColoredToken(Text: WideString; Token: WideString; Replacement: WideString; ColorTag: WideString): WideString; // @addr 0x00803AD8
+function FormatText1(Text: WideString; ColorTag: WideString; Token: WideString; Replacement: WideString): WideString; // @addr 0x00803B94
+// Multiple replacements run in order, including matches in text inserted earlier.
+function FormatText2(Text: WideString; ColorTag: WideString; Token1: WideString; Replacement1: WideString; Token2: WideString; Replacement2: WideString): WideString; // @addr 0x00803C50
+function FormatText3(Text: WideString; ColorTag: WideString; Token1: WideString; Replacement1: WideString; Token2: WideString; Replacement2: WideString; Token3: WideString; Replacement3: WideString): WideString; // @addr 0x00803D54
+function WrapTextInColor(Text: WideString; ColorTag: WideString): WideString; // @addr 0x00803E94 @note "Returns Text unchanged when either argument is empty."
+function NormalizeTextHighlightColors(Text: WideString): WideString; // @addr $803F3C
+function IncrementWrapped(var Value: Integer; Minimum: Integer; Maximum: Integer): Integer; // @addr 0x00804124 @note "Increments Value, or resets it to Minimum when Value + 1 exceeds Maximum; returns the updated value."
+function DecrementWrappedValue(Value: Integer; Minimum: Integer; Maximum: Integer): Integer; // @addr $804138 Returns a decremented value, wrapping below Minimum to Maximum. Value is passed by value.
 
 implementation
 
 // @unit-initialization $8079F4
-// @unit-finalization $803CF0
+// @unit-finalization $804148
 
 uses EC_Str, aGalaxy, Math;
 
-{ @routine $801FAC TObjectList_Destroy }
+{ @routine $802404 TObjectList_Destroy }
 destructor TObjectList.Destroy;
 begin
   FreeItems;
   inherited Destroy;
 end;
-{ @end $801FAC }
+{ @end $802404 }
 
-{ @routine $801FD8 TObjectList_FreeItems }
+{ @routine $802430 TObjectList_FreeItems }
 procedure TObjectList.FreeItems;
 var
   i: Integer;
@@ -160,17 +153,17 @@ begin
   end;
   Clear;
 end;
-{ @end $801FD8 }
+{ @end $802430 }
 
-{ @routine $802014 RandomIntRange }
+{ @routine $80246C RandomIntRange }
 function RandomIntRange(BoundA, BoundB: Integer): Integer;
 begin
   if BoundA <= BoundB then Result := Random(BoundB - BoundA + 1) + BoundA
   else Result := Random(BoundA - BoundB + 1) + BoundB;
 end;
-{ @end $802014 }
+{ @end $80246C }
 
-{ @routine $80203C SeededRandomIntRange }
+{ @routine $802494 SeededRandomIntRange }
 function SeededRandomIntRange(BoundA, BoundB: Integer; Seed: Cardinal): Integer;
 begin
   if (Galaxy <> nil) and Galaxy.IsChaoticRandomEnabled then
@@ -181,42 +174,42 @@ begin
   else if BoundA < BoundB then Result := Seed mod Cardinal(BoundB - BoundA + 1) + BoundA
   else Result := Seed mod Cardinal(BoundA - BoundB + 1) + BoundB;
 end;
-{ @end $80203C }
+{ @end $802494 }
 
-{ @routine $8020A4 RandomUnitFloat }
+{ @routine $8024FC RandomUnitFloat }
 function RandomUnitFloat: Single;
 begin
   Result := RandomIntRange(1, RandomFloatResolution) / RandomFloatResolution;
 end;
-{ @end $8020A4 }
+{ @end $8024FC }
 
-{ @routine $8020D4 SeededRandomUnitFloat }
+{ @routine $80252C SeededRandomUnitFloat }
 function SeededRandomUnitFloat(Seed: Cardinal): Single;
 begin
   Result := SeededRandomIntRange(1, RandomFloatResolution, Seed) / RandomFloatResolution;
 end;
-{ @end $8020D4 }
+{ @end $80252C }
 
-{ @routine $802108 RandomFloatRange }
+{ @routine $802560 RandomFloatRange }
 function RandomFloatRange(BoundA, BoundB: Double): Double;
 begin
   Result := RandomIntRange(Trunc(BoundA * RandomFloatResolution + 1), Trunc(BoundB * RandomFloatResolution + 1)) / RandomFloatResolution;
 end;
-{ @end $802108 }
+{ @end $802560 }
 
-{ @routine $802160 SeededRandomFloatRange }
+{ @routine $8025B8 SeededRandomFloatRange }
 function SeededRandomFloatRange(Seed: Cardinal; BoundA, BoundB: Double): Double;
 begin
   Result := SeededRandomIntRange(Trunc(BoundA * RandomFloatResolution + 1), Trunc(BoundB * RandomFloatResolution + 1), Seed) / RandomFloatResolution;
 end;
-{ @end $802160 }
+{ @end $8025B8 }
 
-{ @routine $8021BC StepRandomSeed }
+{ @routine $802614 StepRandomSeed }
 function StepRandomSeed(Seed: Cardinal): Cardinal;
 begin
   Result := Seed * 7981 + 567;
 end;
-{ @end $8021BC }
+{ @end $802614 }
 
 procedure AdvanceIntegerRandomSeed(var Seed: Cardinal); inline;
 var OldSeed: Cardinal;
@@ -226,15 +219,15 @@ begin
   if Seed = OldSeed then Seed := Seed * 7281 + 517 + Seed div 7181;
 end;
 
-{ @routine $8021C8 AdvanceRandomSeed }
+{ @routine $802620 AdvanceRandomSeed }
 function AdvanceRandomSeed(var Seed: Cardinal): Cardinal;
 begin
   AdvanceIntegerRandomSeed(Seed);
   Result := Seed;
 end;
-{ @end $8021C8 }
+{ @end $802620 }
 
-{ @routine $802210 NextRandomIntRange }
+{ @routine $802668 NextRandomIntRange }
 function NextRandomIntRange(BoundA, BoundB: Integer; var Seed: Cardinal): Integer;
 begin
   if (Galaxy <> nil) and Galaxy.IsChaoticRandomEnabled then
@@ -246,9 +239,9 @@ begin
     else Result := Seed mod Cardinal(BoundA - BoundB + 1) + BoundB;
   end;
 end;
-{ @end $802210 }
+{ @end $802668 }
 
-{ @routine $8022A0 NextRandomFloatRange }
+{ @routine $8026F8 NextRandomFloatRange }
 function NextRandomFloatRange(BoundA, BoundB: Double; var Seed: Cardinal): Double;
 var OldSeed: Cardinal;
 begin
@@ -262,9 +255,9 @@ begin
     Result := SeededRandomIntRange(Trunc(BoundA * RandomFloatResolution + 1), Trunc(BoundB * RandomFloatResolution + 1), Seed) / RandomFloatResolution;
   end;
 end;
-{ @end $8022A0 }
+{ @end $8026F8 }
 
-{ @routine $80236C NextRandomUnitFloat }
+{ @routine $8027C4 NextRandomUnitFloat }
 function NextRandomUnitFloat(var Seed: Cardinal): Double;
 var OldSeed: Cardinal;
 begin
@@ -278,37 +271,37 @@ begin
     Result := Frac(Seed / 10011001);
   end;
 end;
-{ @end $80236C }
+{ @end $8027C4 }
 
-{ @routine $8023F8 FractionalQuotient }
+{ @routine $802850 FractionalQuotient }
 function FractionalQuotient(Numerator, Denominator: Integer): Double;
 begin
   Result := Frac(Numerator / Denominator);
 end;
-{ @end $8023F8 }
+{ @end $802850 }
 
-{ @routine $80242C RoundAndTruncateToFives }
+{ @routine $802884 RoundAndTruncateToFives }
 function RoundAndTruncateToFives(Value: Double): Integer;
 begin
   Result := (Round(Value) div 5) * 5;
 end;
-{ @end $80242C }
+{ @end $802884 }
 
-{ @routine $802448 RoundAndTruncateToTens }
+{ @routine $8028A0 RoundAndTruncateToTens }
 function RoundAndTruncateToTens(Value: Double): Integer;
 begin
   Result := (Round(Value) div 10) * 10;
 end;
-{ @end $802448 }
+{ @end $8028A0 }
 
-{ @routine $802468 RoundAndTruncateToHundreds }
+{ @routine $8028C0 RoundAndTruncateToHundreds }
 function RoundAndTruncateToHundreds(Value: Double): Integer;
 begin
   Result := (Round(Value) div 100) * 100;
 end;
-{ @end $802468 }
+{ @end $8028C0 }
 
-{ @routine $802484 PointFromRadiusAngle }
+{ @routine $8028DC PointFromRadiusAngle }
 function PointFromRadiusAngle(Radius, Angle: Single): TPointF;
 begin
   asm
@@ -322,9 +315,9 @@ begin
   fstp [eax].TPointF.Y
   end;
 end;
-{ @end $802484 }
+{ @end $8028DC }
 
-{ @routine $8024A4 OffsetPointByRadiusAngle }
+{ @routine $8028FC OffsetPointByRadiusAngle }
 function OffsetPointByRadiusAngle(Origin: TPointF; Radius, Angle: Single): TPointF;
 begin
   asm
@@ -342,9 +335,9 @@ begin
   fstp [eax].TPointF.Y
   end;
 end;
-{ @end $8024A4 }
+{ @end $8028FC }
 
-{ @routine $8024DC RotateAndTranslatePoint }
+{ @routine $802934 RotateAndTranslatePoint }
 function RotateAndTranslatePoint(Point, Translation: TPointF; Angle: Single): TPointF;
 begin
   asm
@@ -371,9 +364,9 @@ begin
   fstp [eax].TPointF.Y
   end;
 end;
-{ @end $8024DC }
+{ @end $802934 }
 
-{ @routine $802530 PolarToPoint }
+{ @routine $802988 PolarToPoint }
 function PolarToPoint(Polar: TPolarPoint): TPointF;
 begin
   asm
@@ -390,54 +383,54 @@ begin
   fstp [eax].TPointF.X
   end;
 end;
-{ @end $802530 }
+{ @end $802988 }
 
-{ @routine $802568 IntegerPointToPolar }
+{ @routine $8029C0 IntegerPointToPolar }
 function IntegerPointToPolar(Point: TPoint): TPolarRadiansPoint;
 begin
   Result.Radius := Sqrt(Point.X * Point.X + Point.Y * Point.Y);
   Result.AngleRadians := ArcTan2(Point.X, Point.Y);
 end;
-{ @end $802568 }
+{ @end $8029C0 }
 
-{ @routine $8025C8 HeadingDegreesToByte }
+{ @routine $802A20 HeadingDegreesToByte }
 function HeadingDegreesToByte(Angle: Double): Byte;
 begin
   Result := Round(Angle * 256 / 360);
 end;
-{ @end $8025C8 }
+{ @end $802A20 }
 
-{ @routine $8025EC ByteToHeadingDegrees }
+{ @routine $802A44 ByteToHeadingDegrees }
 function ByteToHeadingDegrees(Angle: Byte): Double;
 begin
   Result := Angle * (360 / 256);
 end;
-{ @end $8025EC }
+{ @end $802A44 }
 
-{ @routine $802610 RadiansToHeadingDegrees }
+{ @routine $802A68 RadiansToHeadingDegrees }
 function RadiansToHeadingDegrees(Angle: Double): Double;
 begin
   Result := Angle * (180 / GamePi);
   if Result < 0 then Result := 360 + Result;
 end;
-{ @end $802610 }
+{ @end $802A68 }
 
-{ @routine $80265C HeadingDegreesToRadians }
+{ @routine $802AB4 HeadingDegreesToRadians }
 function HeadingDegreesToRadians(Angle: Double): Double;
 begin
   if Angle > 180 then Angle := Angle - 360;
   Result := Angle * (GamePi / 180);
 end;
-{ @end $80265C }
+{ @end $802AB4 }
 
-{ @routine $8026A8 PointBearingDegrees }
+{ @routine $802B00 PointBearingDegrees }
 function PointBearingDegrees(PointA, PointB: TPointF): Double;
 begin
   Result := RadiansToHeadingDegrees(ArcTan2(PointB.X - PointA.X, -(PointB.Y - PointA.Y)));
 end;
-{ @end $8026A8 }
+{ @end $802B00 }
 
-{ @routine $8026FC HeadingDifferenceDegrees }
+{ @routine $802B54 HeadingDifferenceDegrees }
 function HeadingDifferenceDegrees(FromHeading, ToHeading: Double): Double;
 begin
   Result := ToHeading - FromHeading;
@@ -447,27 +440,27 @@ begin
   end
   else if Result < -180 then Result := 360 + Result;
 end;
-{ @end $8026FC }
+{ @end $802B54 }
 
-{ @routine $80276C WrapHeadingDegrees }
+{ @routine $802BC4 WrapHeadingDegrees }
 function WrapHeadingDegrees(Angle: Single): Single;
 begin
   while Angle >= 360 do Angle := Angle - 360;
   while Angle < 0 do Angle := 360 + Angle;
   Result := Angle;
 end;
-{ @end $80276C }
+{ @end $802BC4 }
 
-{ @routine $8027C4 WrapSignedHeadingDegrees }
+{ @routine $802C1C WrapSignedHeadingDegrees }
 function WrapSignedHeadingDegrees(Angle: Single): Single;
 begin
   while Angle >= 180 do Angle := Angle - 360;
   while Angle < -180 do Angle := 360 + Angle;
   Result := Angle;
 end;
-{ @end $8027C4 }
+{ @end $802C1C }
 
-{ @routine $802820 HeadingWithinArc }
+{ @routine $802C78 HeadingWithinArc }
 function HeadingWithinArc(ArcStart, Heading, ArcEnd: Single): Boolean;
 var A, B: Single;
 begin
@@ -487,9 +480,9 @@ begin
   end;
   Result := True;
 end;
-{ @end $802820 }
+{ @end $802C78 }
 
-{ @routine $802928 PushPointOutsideCircleBand }
+{ @routine $802D80 PushPointOutsideCircleBand }
 function PushPointOutsideCircleBand(Point: TPointF; Radius, Margin: Single): TPointF;
 var Distance: Single;
 begin
@@ -501,17 +494,17 @@ begin
   end
   else Result := Point;
 end;
-{ @end $802928 }
+{ @end $802D80 }
 
-{ @routine $8029A4 RotatePointQuarterTurn }
+{ @routine $802DFC RotatePointQuarterTurn }
 function RotatePointQuarterTurn(Center, Point: TPointF): TPointF;
 begin
   Result.X := Center.X - (Point.Y - Center.Y);
   Result.Y := Point.X - Center.X + Center.Y;
 end;
-{ @end $8029A4 }
+{ @end $802DFC }
 
-{ @routine $8029DC IntersectLines }
+{ @routine $802E34 IntersectLines }
 function IntersectLines(A1, A2, B1, B2: TPointF; out Intersection: TPointF): Boolean;
 var AX, AY, BX, BY, Divisor: Double;
 begin
@@ -530,9 +523,9 @@ begin
   else Intersection.Y := (Intersection.X - B1.X) * BY / BX + B1.Y;
   Result := True;
 end;
-{ @end $8029DC }
+{ @end $802E34 }
 
-{ @routine $802ABC SegmentIntersectsRectEdges }
+{ @routine $802F14 SegmentIntersectsRectEdges }
 function SegmentIntersectsRectEdges(StartPoint, EndPoint, TopLeft, BottomRight: TPointF; out Intersection: TPointF): Boolean;
 var A, B: TPointF;
 begin
@@ -586,9 +579,9 @@ begin
     end;
   Result := False;
 end;
-{ @end $802ABC }
+{ @end $802F14 }
 
-{ @routine $802D6C SegmentIntersectsCircle }
+{ @routine $8031C4 SegmentIntersectsCircle }
 function SegmentIntersectsCircle(StartPoint, EndPoint, Center: TPointF; Radius: Single): Boolean;
 var DX, DY, T1, T2, CX, CY, Projection, Discriminant, CenterDistanceSquared, SegmentLength: Single;
 begin
@@ -632,9 +625,9 @@ begin
   SegmentLength := Sqrt(Sqr(StartPoint.X - EndPoint.X) + Sqr(StartPoint.Y - EndPoint.Y));
   Result := ((T1 >= 0) and (T1 <= SegmentLength)) or ((T2 >= 0) and (T2 <= SegmentLength));
 end;
-{ @end $802D6C }
+{ @end $8031C4 }
 
-{ @routine $802F40 SegmentCrossesOriginCircle }
+{ @routine $803398 SegmentCrossesOriginCircle }
 function SegmentCrossesOriginCircle(StartPoint, EndPoint: TPointF; Radius: Single): Boolean;
 var Delta: TPointF;
   StartDistanceSquared, Projection, LengthSquared, RadiusSquared: Single;
@@ -652,9 +645,9 @@ begin
   if Projection < 0 then Result := False
   else Result := StartDistanceSquared - Projection * Projection < Radius * Radius;
 end;
-{ @end $802F40 }
+{ @end $803398 }
 
-{ @routine $803030 RayIntersectsOriginCircle }
+{ @routine $803488 RayIntersectsOriginCircle }
 function RayIntersectsOriginCircle(StartPoint, ThroughPoint: TPointF; out Intersection: TPointF; Radius: Single): Boolean;
 var DX, DY, T1, T2, CX, CY, Projection, Discriminant, CenterDistanceSquared: Single;
 begin
@@ -689,9 +682,9 @@ begin
   Intersection.Y := DY * T1 + StartPoint.Y;
   Result := T1 > 0.001;
 end;
-{ @end $803030 }
+{ @end $803488 }
 
-{ @routine $8031A0 CalculateTangentArcOffset }
+{ @routine $8035F8 CalculateTangentArcOffset }
 function CalculateTangentArcOffset(StartPoint, EndPoint: TPointF; Heading, Angle: Double): Double;
 var
   Center, Normal, Midpoint: TPointF;
@@ -712,9 +705,9 @@ begin
   CentralAngle := 180 - (90 - Angle) * 2;
   Result := Sin(HeadingDegreesToRadians(CentralAngle / 2)) * Radius;
 end;
-{ @end $8031A0 }
+{ @end $8035F8 }
 
-{ @routine $8032D4 CircleTangentPoints }
+{ @routine $80372C CircleTangentPoints }
 procedure CircleTangentPoints(Point: TPointF; Radius: Single; out LeftPoint, RightPoint: TPointF);
 var Angle, Spread, Distance: Single;
 begin
@@ -726,18 +719,18 @@ begin
   RightPoint.X := Sin(Angle - Spread) * Radius;
   RightPoint.Y := -Cos(Angle - Spread) * Radius;
 end;
-{ @end $8032D4 }
+{ @end $80372C }
 
-{ @routine $8033AC PointBehindHeading }
+{ @routine $803804 PointBehindHeading }
 function PointBehindHeading(Origin: TPointF; Heading, Distance: Double; Seed: Cardinal): TPointF;
 begin
   Heading := HeadingDegreesToRadians(WrapHeadingDegrees(Heading + 180 + (Integer(Seed mod 180) - 90)));
   Result.X := Sin(Heading) * Distance + Origin.X;
   Result.Y := Origin.Y - Cos(Heading) * Distance;
 end;
-{ @end $8033AC }
+{ @end $803804 }
 
-{ @routine $80343C PointDistanceSquared }
+{ @routine $803894 PointDistanceSquared }
 function PointDistanceSquared(PointA, PointB: TPointF): Single;
 var X, Y: Single;
 begin
@@ -745,9 +738,9 @@ begin
   Y := PointA.Y - PointB.Y;
   Result := X * X + Y * Y;
 end;
-{ @end $80343C }
+{ @end $803894 }
 
-{ @routine $80348C PointDistance }
+{ @routine $8038E4 PointDistance }
 function PointDistance(PointA, PointB: TPointF): Double;
 var X, Y: Single;
 begin
@@ -755,9 +748,9 @@ begin
   Y := PointA.Y - PointB.Y;
   Result := Sqrt(X * X + Y * Y);
 end;
-{ @end $80348C }
+{ @end $8038E4 }
 
-{ @routine $8034E8 IntegerPointDistancePlusOne }
+{ @routine $803940 IntegerPointDistancePlusOne }
 function IntegerPointDistancePlusOne(PointA, PointB: TPoint): Integer;
 var X, Y: Integer;
 begin
@@ -765,9 +758,9 @@ begin
   Y := PointA.Y - PointB.Y;
   Result := Trunc(Sqrt(X * X + Y * Y) + 1);
 end;
-{ @end $8034E8 }
+{ @end $803940 }
 
-{ @routine $803544 RemapClamped }
+{ @routine $80399C RemapClamped }
 function RemapClamped(Value: Double; InMin: Double; InMax: Double; OutMin: Double; OutMax: Double): Double;
 begin
   if not (Value > InMin) then
@@ -782,41 +775,41 @@ begin
   end;
   Result := (Value - InMin) / (InMax - InMin) * (OutMax - OutMin) + OutMin;
 end;
-{ @end $803544 }
+{ @end $80399C }
 
-{ @routine $8035A4 MakeFloatPoint }
+{ @routine $8039FC MakeFloatPoint }
 function MakeFloatPoint(X, Y: Integer): TPointF;
 begin
   Result.X := X;
   Result.Y := Y;
 end;
-{ @end $8035A4 }
+{ @end $8039FC }
 
-{ @routine $8035BC ReplaceTextToken }
+{ @routine $803A14 ReplaceTextToken }
 procedure ReplaceTextToken(var Text: WideString; Token, Replacement, ColorTag: WideString);
 begin
   if ColorTag <> '' then Replacement := ColorTag + Replacement + EndColorTag;
   Text := ReplaceAllWideString(Text, Token, Replacement);
 end;
-{ @end $8035BC }
+{ @end $803A14 }
 
-{ @routine $803680 ReplaceColoredToken }
+{ @routine $803AD8 ReplaceColoredToken }
 function ReplaceColoredToken(Text, Token, Replacement, ColorTag: WideString): WideString;
 begin
   if ColorTag <> '' then Replacement := ColorTag + Replacement + EndColorTag;
   Result := ReplaceAllWideString(Text, Token, Replacement);
 end;
-{ @end $803680 }
+{ @end $803AD8 }
 
-{ @routine $80373C FormatText1 }
+{ @routine $803B94 FormatText1 }
 function FormatText1(Text, ColorTag, Token, Replacement: WideString): WideString;
 begin
   if ColorTag <> '' then Replacement := ColorTag + Replacement + EndColorTag;
   Result := ReplaceAllWideString(Text, Token, Replacement);
 end;
-{ @end $80373C }
+{ @end $803B94 }
 
-{ @routine $8037F8 FormatText2 }
+{ @routine $803C50 FormatText2 }
 function FormatText2(Text, ColorTag, Token1, Replacement1, Token2, Replacement2: WideString): WideString;
 begin
   if ColorTag <> '' then
@@ -826,9 +819,9 @@ begin
   end;
   Result := ReplaceAllWideString(ReplaceAllWideString(Text, Token1, Replacement1), Token2, Replacement2);
 end;
-{ @end $8037F8 }
+{ @end $803C50 }
 
-{ @routine $8038FC FormatText3 }
+{ @routine $803D54 FormatText3 }
 function FormatText3(Text, ColorTag, Token1, Replacement1, Token2, Replacement2, Token3, Replacement3: WideString): WideString;
 begin
   if ColorTag <> '' then
@@ -839,17 +832,17 @@ begin
   end;
   Result := ReplaceAllWideString(ReplaceAllWideString(ReplaceAllWideString(Text, Token1, Replacement1), Token2, Replacement2), Token3, Replacement3);
 end;
-{ @end $8038FC }
+{ @end $803D54 }
 
-{ @routine $803A3C WrapTextInColor }
+{ @routine $803E94 WrapTextInColor }
 function WrapTextInColor(Text, ColorTag: WideString): WideString;
 begin
   if (ColorTag <> '') and (Text <> '') then Result := ColorTag + Text + EndColorTag
   else Result := Text;
 end;
-{ @end $803A3C }
+{ @end $803E94 }
 
-{ @routine $803AE4 NormalizeTextHighlightColors }
+{ @routine $803F3C NormalizeTextHighlightColors }
 function NormalizeTextHighlightColors(Text: WideString): WideString;
 begin
   Result := FormatText1(Text, '', MicroModuleHighPriorityColorTag, TextHighlightColorTag);
@@ -859,24 +852,24 @@ begin
   Result := FormatText1(Result, '', '<color=39,172,177>', TextHighlightColorTag);
   Result := FormatText1(Result, '', InfoHullSeriesColorTag, TextHighlightColorTag);
 end;
-{ @end $803AE4 }
+{ @end $803F3C }
 
-{ @routine $803CCC IncrementWrapped }
+{ @routine $804124 IncrementWrapped }
 function IncrementWrapped(var Value: Integer; Minimum, Maximum: Integer): Integer;
 begin
   if Value + 1 > Maximum then Value := Minimum
   else Inc(Value);
   Result := Value;
 end;
-{ @end $803CCC }
+{ @end $804124 }
 
-{ @routine $803CE0 DecrementWrappedValue }
+{ @routine $804138 DecrementWrappedValue }
 function DecrementWrappedValue(Value, Minimum, Maximum: Integer): Integer;
 begin
   if Value - 1 < Minimum then Value := Maximum
   else Dec(Value);
   Result := Value;
 end;
-{ @end $803CE0 }
+{ @end $804138 }
 
 end.

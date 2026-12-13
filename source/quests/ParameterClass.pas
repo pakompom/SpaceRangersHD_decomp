@@ -26,27 +26,27 @@ type
     ViewStringCapacity: Integer; // @offset 0x34
     InitialRange: TCPDiapazone; // @offset 0x38
 
-    constructor Create(Index: Integer); // @addr 0x004DB900
-    destructor Destroy; override; // @addr 0x004DB9A8
-    procedure Reset(Index: Integer); // @addr 0x004DBA40
-    procedure EnsureViewStringCapacity(RequiredCapacity, ParameterIndex: Integer); // @addr 0x004DBC44 @note "ParameterIndex labels new entries; ViewStringCount is unchanged."
-    function GetNonCriticalMinimum: Integer; // @addr 0x004DBDBC
-    function GetNonCriticalMaximum: Integer; // @addr 0x004DBDD8
-    procedure SetValue(NewValue: Integer); // @addr 0x004DBDF4 @note "Clamps ordinary parameters to their bounds; money is only clamped at zero."
-    procedure LoadFromReader(Reader: TBufEC); // @addr 0x004DBE28 @note "Parameter format used by quest versions 1111111125 and later."
-    procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x004DC334 @note "Quest versions 1111111111..1111111112."
-    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x004DC238 @note "Quest versions 1111111113..1111111117."
-    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x004DC134 @note "Quest version 1111111118."
-    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x004DC018 @note "Quest versions 1111111119..1111111120."
-    procedure LoadLegacyV4FromReader(Reader: TBufEC); // @addr 0x004DBF28 @note "Quest versions 1111111121..1111111124."
-    function GetValueText(Value: Integer): WideString; // @addr 0x004DBD50
+    constructor Create(Index: Integer); // @addr 0x004CBF90
+    destructor Destroy; override; // @addr 0x004CC038
+    procedure Reset(Index: Integer); // @addr 0x004CC0D0
+    procedure EnsureViewStringCapacity(RequiredCapacity: Integer; ParameterIndex: Integer); // @addr 0x004CC2D4 @note "ParameterIndex labels new entries; ViewStringCount is unchanged."
+    function GetValueText(Value: Integer): WideString; // @addr 0x004CC3E0
+    function GetNonCriticalMinimum: Integer; // @addr 0x004CC44C
+    function GetNonCriticalMaximum: Integer; // @addr 0x004CC468
+    procedure SetValue(NewValue: Integer); // @addr 0x004CC484 @note "Clamps ordinary parameters to their bounds; money is only clamped at zero."
+    procedure LoadFromReader(Reader: TBufEC); // @addr 0x004CC4B8 @note "Parameter format used by quest versions 1111111125 and later."
+    procedure LoadLegacyV4FromReader(Reader: TBufEC); // @addr 0x004CC5B8 @note "Quest versions 1111111121..1111111124."
+    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x004CC6A8 @note "Quest versions 1111111119..1111111120."
+    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x004CC7C4 @note "Quest version 1111111118."
+    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x004CC8C8 @note "Quest versions 1111111113..1111111117."
+    procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x004CC9C4 @note "Quest versions 1111111111..1111111112."
   end;
 
 implementation
 
 uses EC_Str, ValueListClass, MessageText;
 
-{ @routine $4DB900 TParameter_Create }
+{ @routine $4CBF90 TParameter_Create }
 constructor TParameter.Create(Index: Integer);
 begin
   inherited Create;
@@ -60,9 +60,9 @@ begin
   InitialRange := TCPDiapazone.Create;
   Reset(Index);
 end;
-{ @end $4DB900 }
+{ @end $4CBF90 }
 
-{ @routine $4DB9A8 TParameter_Destroy }
+{ @routine $4CC038 TParameter_Destroy }
 destructor TParameter.Destroy;
 var
   i: Integer;
@@ -83,9 +83,9 @@ begin
   InitialRange := nil;
   inherited Destroy;
 end;
-{ @end $4DB9A8 }
+{ @end $4CC038 }
 
-{ @routine $4DBA40 TParameter_Reset }
+{ @routine $4CC0D0 TParameter_Reset }
 procedure TParameter.Reset(Index: Integer);
 begin
   IsMoney := False;
@@ -109,9 +109,9 @@ begin
   CriticalEventOverride := nil;
   CriticalEvent.Text.Text := QuestMessages.GetTextOrKey('ParameterDefaultCriticalMessage') + ' ' + IntToWideString(Index);
 end;
-{ @end $4DBA40 }
+{ @end $4CC0D0 }
 
-{ @routine $4DBC44 TParameter_EnsureViewStringCapacity }
+{ @routine $4CC2D4 TParameter_EnsureViewStringCapacity }
 procedure TParameter.EnsureViewStringCapacity(RequiredCapacity: Integer; ParameterIndex: Integer);
 begin
   while RequiredCapacity > ViewStringCapacity do
@@ -122,9 +122,9 @@ begin
       QuestMessages.GetTextOrKey('ParameterDefaultName') + ' ' + IntToWideString(ParameterIndex) + ': <>');
   end;
 end;
-{ @end $4DBC44 }
+{ @end $4CC2D4 }
 
-{ @routine $4DBD50 TParameter_GetValueText }
+{ @routine $4CC3E0 TParameter_GetValueText }
 function TParameter.GetValueText(Value: Integer): WideString;
 var
   i: Integer;
@@ -138,25 +138,25 @@ begin
   if ViewStrings[ViewStringCount].MaxValue < Value then Result := ViewStrings[ViewStringCount].Text.Text
   else Result := ViewStrings[1].Text.Text;
 end;
-{ @end $4DBD50 }
+{ @end $4CC3E0 }
 
-{ @routine $4DBDBC TParameter_GetNonCriticalMinimum }
+{ @routine $4CC44C TParameter_GetNonCriticalMinimum }
 function TParameter.GetNonCriticalMinimum: Integer;
 begin
   Result := MinValue;
   if (CriticalOutcome <> quest_outcome_none) and (CriticalOutcome <> quest_outcome_success) and CriticalAtMinimum then Inc(Result);
 end;
-{ @end $4DBDBC }
+{ @end $4CC44C }
 
-{ @routine $4DBDD8 TParameter_GetNonCriticalMaximum }
+{ @routine $4CC468 TParameter_GetNonCriticalMaximum }
 function TParameter.GetNonCriticalMaximum: Integer;
 begin
   Result := MaxValue;
   if (CriticalOutcome <> quest_outcome_none) and (CriticalOutcome <> quest_outcome_success) and not CriticalAtMinimum then Dec(Result);
 end;
-{ @end $4DBDD8 }
+{ @end $4CC468 }
 
-{ @routine $4DBDF4 TParameter_SetValue }
+{ @routine $4CC484 TParameter_SetValue }
 procedure TParameter.SetValue(NewValue: Integer);
 begin
   if IsMoney then
@@ -168,9 +168,9 @@ begin
   else if NewValue < MinValue then Value := MinValue
   else Value := NewValue;
 end;
-{ @end $4DBDF4 }
+{ @end $4CC484 }
 
-{ @routine $4DBE28 TParameter_LoadFromReader }
+{ @routine $4CC4B8 TParameter_LoadFromReader }
 procedure TParameter.LoadFromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -200,9 +200,9 @@ begin
   CriticalEvent.Music.LoadTextLinesFromReader(Reader);
   InitialRange.LoadFromReader(Reader);
 end;
-{ @end $4DBE28 }
+{ @end $4CC4B8 }
 
-{ @routine $4DBF28 TParameter_LoadLegacyV4FromReader }
+{ @routine $4CC5B8 TParameter_LoadLegacyV4FromReader }
 procedure TParameter.LoadLegacyV4FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -231,9 +231,9 @@ begin
   CriticalEvent.Text.LoadTextLinesFromReader(Reader);
   InitialRange.LoadFromReader(Reader);
 end;
-{ @end $4DBF28 }
+{ @end $4CC5B8 }
 
-{ @routine $4DC018 TParameter_LoadLegacyV3FromReader }
+{ @routine $4CC6A8 TParameter_LoadLegacyV3FromReader }
 procedure TParameter.LoadLegacyV3FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -267,9 +267,9 @@ begin
   Values.Clear;
   Values.Free;
 end;
-{ @end $4DC018 }
+{ @end $4CC6A8 }
 
-{ @routine $4DC134 TParameter_LoadLegacyV2FromReader }
+{ @routine $4CC7C4 TParameter_LoadLegacyV2FromReader }
 procedure TParameter.LoadLegacyV2FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -299,9 +299,9 @@ begin
   InitialRange.Clear;
   InitialRange.AddRange(Value, Value);
 end;
-{ @end $4DC134 }
+{ @end $4CC7C4 }
 
-{ @routine $4DC238 TParameter_LoadLegacyV1FromReader }
+{ @routine $4CC8C8 TParameter_LoadLegacyV1FromReader }
 procedure TParameter.LoadLegacyV1FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -331,9 +331,9 @@ begin
   InitialRange.Clear;
   InitialRange.AddRange(Value, Value);
 end;
-{ @end $4DC238 }
+{ @end $4CC8C8 }
 
-{ @routine $4DC334 TParameter_LoadLegacyV0FromReader }
+{ @routine $4CC9C4 TParameter_LoadLegacyV0FromReader }
 procedure TParameter.LoadLegacyV0FromReader(Reader: TBufEC);
 begin
   MinValue := Reader.GetInt32;
@@ -357,6 +357,6 @@ begin
   InitialRange.Clear;
   InitialRange.AddRange(Value, Value);
 end;
-{ @end $4DC334 }
+{ @end $4CC9C4 }
 
 end.

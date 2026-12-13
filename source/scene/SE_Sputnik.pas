@@ -33,25 +33,25 @@ type
     OrbitTimer: TCallbackTimerIdGI; // @offset 0xAC
     RotationTimer: TCallbackTimerIdGI; // @offset 0xB0
 
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr 0x00695618 @note "Does nothing when satellite graphics are disabled."
-    procedure DetachFromSpace; override; // @addr 0x006956F8
-    procedure SetOrbitCenter(Center: TPointF); override; // @addr 0x00695760 @slot 0x18
-    function GetOrbitCenter: TPointF; override; // @addr 0x00695784 @slot 0x1C
-    function BuildStateBuffer: TBufEC; override; // @addr 0x00695790 @slot 0x38 @note "Returns a new buffer owned by the caller; excludes OrbitAngle."
-    procedure LoadStateBuffer(Buffer: TBufEC); override; // @addr 0x0069580C @slot 0x3C @note "Rewinds Buffer to zero and rebuilds the orbit transform and display position."
-    procedure RebuildOrbitTransform; // @addr 0x00695898
-    procedure UpdateOrbitDisplay; // @addr 0x00695940 @note "Requires a nonzero depth range when attached; updates position, apparent radius and drawing depth."
-    procedure AdvanceOrbitTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00695BE8
-    procedure AdvanceRotationTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00695C10
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x00695C2C
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x00695C9C
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x00695CA4
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr 0x00685E10 @note "Does nothing when satellite graphics are disabled."
+    procedure DetachFromSpace; override; // @addr 0x00685EF0
+    procedure SetOrbitCenter(Center: TPointF); override; // @addr 0x00685F58 @slot 0x18
+    function GetOrbitCenter: TPointF; override; // @addr 0x00685F7C @slot 0x1C
+    function BuildStateBuffer: TBufEC; override; // @addr 0x00685F88 @slot 0x38 @note "Returns a new buffer owned by the caller; excludes OrbitAngle."
+    procedure LoadStateBuffer(Buffer: TBufEC); override; // @addr 0x00686004 @slot 0x3C @note "Rewinds Buffer to zero and rebuilds the orbit transform and display position."
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x00686424
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x00686494
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x0068649C
+    procedure RebuildOrbitTransform; // @addr 0x00686090
+    procedure UpdateOrbitDisplay; // @addr 0x00686138 @note "Requires a nonzero depth range when attached; updates position, apparent radius and drawing depth."
+    procedure AdvanceOrbitTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x006863E0
+    procedure AdvanceRotationTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00686408
   end;
 
 implementation
 
 uses Math, GlobalsV, Globals, GR_Main, aMyFunction, Types;
-{ @routine $695618 TSputnikSE_AttachToSpace }
+{ @routine $685E10 TSputnikSE_AttachToSpace }
 procedure TSputnikSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if not SputnikShow then Exit;
@@ -66,9 +66,9 @@ begin
   OrbitTimer := Space.Screen.ScheduleCallbackTimer(OrbitTimerInterval, OrbitTimerInterval, AdvanceOrbitTimer);
   RotationTimer := Space.Screen.ScheduleCallbackTimer(RotationTimerInterval, RotationTimerInterval, AdvanceRotationTimer);
 end;
-{ @end $695618 }
+{ @end $685E10 }
 
-{ @routine $6956F8 TSputnikSE_DetachFromSpace }
+{ @routine $685EF0 TSputnikSE_DetachFromSpace }
 procedure TSputnikSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -86,24 +86,24 @@ begin
   PlanetControl := nil;
   inherited DetachFromSpace;
 end;
-{ @end $6956F8 }
+{ @end $685EF0 }
 
-{ @routine $695760 TSputnikSE_SetOrbitCenter }
+{ @routine $685F58 TSputnikSE_SetOrbitCenter }
 procedure TSputnikSE.SetOrbitCenter(Center: TPointF);
 begin
   OrbitCenter := Center;
   UpdateOrbitDisplay;
 end;
-{ @end $695760 }
+{ @end $685F58 }
 
-{ @routine $695784 TSputnikSE_GetOrbitCenter }
+{ @routine $685F7C TSputnikSE_GetOrbitCenter }
 function TSputnikSE.GetOrbitCenter: TPointF;
 begin
   Result := OrbitCenter;
 end;
-{ @end $695784 }
+{ @end $685F7C }
 
-{ @routine $695790 TSputnikSE_BuildStateBuffer }
+{ @routine $685F88 TSputnikSE_BuildStateBuffer }
 function TSputnikSE.BuildStateBuffer: TBufEC;
 var
   Buffer: TBufEC;
@@ -121,9 +121,9 @@ begin
   Buffer.AddIntegerValue(SurfaceMapStep);
   Result := Buffer;
 end;
-{ @end $695790 }
+{ @end $685F88 }
 
-{ @routine $69580C TSputnikSE_LoadStateBuffer }
+{ @routine $686004 TSputnikSE_LoadStateBuffer }
 procedure TSputnikSE.LoadStateBuffer(Buffer: TBufEC);
 begin
   Buffer.SetPosition(0);
@@ -140,9 +140,9 @@ begin
   RebuildOrbitTransform;
   UpdateOrbitDisplay;
 end;
-{ @end $69580C }
+{ @end $686004 }
 
-{ @routine $695898 TSputnikSE_RebuildOrbitTransform }
+{ @routine $686090 TSputnikSE_RebuildOrbitTransform }
 procedure TSputnikSE.RebuildOrbitTransform;
 var
   Angle: Single;
@@ -156,9 +156,9 @@ begin
   MaxOrbitDepth := Abs(-InclinationSin * OrbitRadius);
   MinOrbitDepth := -MaxOrbitDepth;
 end;
-{ @end $695898 }
+{ @end $686090 }
 
-{ @routine $695940 TSputnikSE_UpdateOrbitDisplay }
+{ @routine $686138 TSputnikSE_UpdateOrbitDisplay }
 procedure TSputnikSE.UpdateOrbitDisplay;
 var
   X, Y, Z, Angle, OrbitX, OrbitY: Single;
@@ -187,40 +187,40 @@ begin
   if Z < 0 then PlanetControl.SetDepth(DepthOrder + PlanetDepth + 1)
   else PlanetControl.SetDepth(PlanetDepth - DepthOrder - 1);
 end;
-{ @end $695940 }
+{ @end $686138 }
 
-{ @routine $695BE8 TSputnikSE_AdvanceOrbitTimer }
+{ @routine $6863E0 TSputnikSE_AdvanceOrbitTimer }
 procedure TSputnikSE.AdvanceOrbitTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   OrbitAngle := WrapHeadingDegrees(OrbitAngle + OrbitAngleStep);
   UpdateOrbitDisplay;
 end;
-{ @end $695BE8 }
+{ @end $6863E0 }
 
-{ @routine $695C10 TSputnikSE_AdvanceRotationTimer }
+{ @routine $686408 TSputnikSE_AdvanceRotationTimer }
 procedure TSputnikSE.AdvanceRotationTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   SurfaceMapOffset := SurfaceMapOffset + SurfaceMapStep;
   PlanetControl.SetSurfaceMapOffset(SurfaceMapOffset);
 end;
-{ @end $695C10 }
+{ @end $686408 }
 
-{ @routine $695C2C TSputnikSE_LoadTemplate }
+{ @routine $686424 TSputnikSE_LoadTemplate }
 procedure TSputnikSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
   ImagePath := Block.GetParam('Image');
 end;
-{ @end $695C2C }
+{ @end $686424 }
 
-{ @routine $695C9C TSputnikSE_ApplyConfig }
+{ @routine $686494 TSputnikSE_ApplyConfig }
 procedure TSputnikSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
 end;
-{ @end $695C9C }
+{ @end $686494 }
 
-{ @routine $695CA4 TSputnikSE_QueueImageLoad }
+{ @routine $68649C TSputnikSE_QueueImageLoad }
 procedure TSputnikSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 var
   Template: TSputnikTempl;
@@ -233,6 +233,6 @@ begin
     Free;
   end;
 end;
-{ @end $695CA4 }
+{ @end $68649C }
 
 end.

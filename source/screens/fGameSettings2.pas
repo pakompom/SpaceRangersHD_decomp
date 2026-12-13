@@ -34,74 +34,70 @@ type
     BuildExtendedGroup: Integer; // @offset 0x158
     CurrentExtendedOption: WideString; // @offset 0x15C
     ExtendedGroupButtonTops: array[0..2] of Integer; // @offset 0x160
-
-    procedure InitializeLayout; override; // @addr 0x005C03FC
-    procedure OnOpen; override; // @addr 0x005C1900
-    procedure OnClose; override; // @addr 0x005C6258
-    procedure SelectMusic; override; // @addr 0x005CA4D0
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005CCBF0
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005CC454
-    procedure AddIronWillChoice(Value, X, Y: Integer; Caption, Help: WideString; Selected, Disabled: Boolean); // @addr 0x005C62D4
-    procedure IronWillMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005C6694
-    procedure IronWillMouseEnter(Sender: TObjectGI); // @addr 0x005C6868
-    procedure IronWillMouseLeave(Sender: TObjectGI); // @addr 0x005C699C
-    procedure GeneratePlayerName; // @addr 0x005C6AD0
-    procedure PlayerNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005C6C4C
-    procedure ToggleLevelPanel(Sender: TObjectGI); // @addr 0x005C6C9C
-    procedure AnimateLevelPanel(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005C6D5C
-    procedure RaceClicked(Sender: TObjectGI); // @addr 0x005C6FC4
-    procedure CharacterPresetClicked(Sender: TObjectGI); // @addr 0x005C7198
-    procedure PreviousPortraitClicked(Sender: TObjectGI); // @addr 0x005C7580
-    procedure NextPortraitClicked(Sender: TObjectGI); // @addr 0x005C758C
-    procedure StartingSkillClicked(Sender: TObjectGI); // @addr 0x005C76C4
-    procedure StartingItemClicked(Sender: TObjectGI); // @addr 0x005C7874
-    procedure DifficultyComponentClicked(Sender: TObjectGI); // @addr 0x005C7DB8
-    procedure DifficultyPresetClicked(Sender: TObjectGI); // @addr 0x005C80A4
-    procedure CustomDifficultyClicked(Sender: TObjectGI); // @addr 0x005C86CC
-    procedure ApplyClicked(Sender: TObjectGI); // @addr 0x005C87B8
-    procedure CancelClicked(Sender: TObjectGI); // @addr 0x005C9D64
-    procedure PlayerNameChanged(Sender: TObjectGI); // @addr 0x005C9EB4
-    procedure HelpMouseEnter(Sender: TObjectGI); // @addr 0x005CA4C0
-    procedure HelpMouseLeave(Sender: TObjectGI); // @addr 0x005CA4C8
-    procedure ExtendedSettingsPressed(Sender: TObjectGI); // @addr 0x005CA4F4
-    procedure ToggleExtendedSettings(Sender: TObjectGI); // @addr 0x005CA4F8
-    procedure ResetExtendedSettingsClicked(Sender: TObjectGI); // @addr 0x005CA5BC
-    procedure ExtendedGroupClicked(Sender: TObjectGI); // @addr 0x005CACE4
-    procedure RefreshPortrait; // @addr 0x005C72C8
-    procedure RefreshStartingSkills; // @addr 0x005C7598
-    procedure RefreshStartingItems; // @addr 0x005C773C
-    procedure RefreshDifficulty; // @addr 0x005C78EC
-    procedure StartNewGameGeneration; // @addr 0x005C8718
-    procedure RefreshExtendedGroup; // @addr 0x005CADB8
-    procedure IncreaseAllDifficulties; // @addr 0x005CC508
-    procedure DecreaseAllDifficulties; // @addr 0x005CC588
-    procedure RefreshDifficultyHelp; // @addr 0x005CC600
-    procedure CustomDifficultyMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005C86E8
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x005C9DBC
-    function ValidatePlayerName(ProposedName: WideString): Boolean; // @addr 0x005CA0B0 @note "Also removes <>{} from the edit control and adjusts its caret; rejects empty names and unsupported glyphs."
-    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr 0x005CA2E4
-    function AddExtendedOptionLabel(OptionName, Caption: WideString; UnusedFlag: Boolean): TLabelGI; // @addr 0x005CAF04
-    procedure AddExtendedOptionChoice(Value: Integer; Caption: WideString; Selected, Disabled: Boolean); // @addr 0x005CB138
-    procedure AddExtendedOptionSlider(ValueLabel: TLabelGI; Minimum, Maximum, Position, UnusedStep: Integer; Callback: TNewGameSliderEvent); // @addr 0x005CB680 @note "Invokes Callback immediately with the new slider."
-    procedure ExtendedChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005CB52C
-    function GetExtendedOptionValue(OptionName: WideString): Integer; // @addr 0x005CBCD8 @note "Searches only the active extended group; raises when no value is found."
-    procedure SetExtendedOptionValue(OptionName: WideString; Value: Integer); // @addr 0x005CBE2C @note "Searches only the active extended group; missing options are ignored."
-    procedure FormatExtendedInteger(Sender: TCountBarGI); // @addr 0x005CBF14
-    procedure FormatExtendedAutoPercent(Sender: TCountBarGI); // @addr 0x005CC000
-    procedure FormatExtendedDifficultyPercent(Sender: TCountBarGI); // @addr 0x005CC248
-    procedure FormatExtendedPercent(Sender: TCountBarGI); // @addr 0x005CC35C
+    procedure OnOpen; override; // @addr 0x005B1FA8
+    procedure OnClose; override; // @addr 0x005B6900
+    procedure SelectMusic; override; // @addr 0x005BAB78
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005BCAFC
+    procedure InitializeLayout; override; // @addr 0x005B0AA4
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005BD298
+    procedure AddIronWillChoice(Value: Integer; X: Integer; Y: Integer; Caption: WideString; Help: WideString; Selected: Boolean; Disabled: Boolean); // @addr 0x005B697C
+    procedure IronWillMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005B6D3C
+    procedure IronWillMouseEnter(Sender: TObjectGI); // @addr 0x005B6F10
+    procedure IronWillMouseLeave(Sender: TObjectGI); // @addr 0x005B7044
+    procedure GeneratePlayerName; // @addr 0x005B7178
+    procedure PlayerNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005B72F4
+    procedure ToggleLevelPanel(Sender: TObjectGI); // @addr 0x005B7344
+    procedure AnimateLevelPanel(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005B7404
+    procedure RaceClicked(Sender: TObjectGI); // @addr 0x005B766C
+    procedure CharacterPresetClicked(Sender: TObjectGI); // @addr 0x005B7840
+    procedure RefreshPortrait; // @addr 0x005B7970
+    procedure PreviousPortraitClicked(Sender: TObjectGI); // @addr 0x005B7C28
+    procedure NextPortraitClicked(Sender: TObjectGI); // @addr 0x005B7C34
+    procedure RefreshStartingSkills; // @addr 0x005B7C40
+    procedure StartingSkillClicked(Sender: TObjectGI); // @addr 0x005B7D6C
+    procedure RefreshStartingItems; // @addr 0x005B7DE4
+    procedure StartingItemClicked(Sender: TObjectGI); // @addr 0x005B7F1C
+    procedure RefreshDifficulty; // @addr 0x005B7F94
+    procedure DifficultyComponentClicked(Sender: TObjectGI); // @addr 0x005B8460
+    procedure DifficultyPresetClicked(Sender: TObjectGI); // @addr 0x005B874C
+    procedure CustomDifficultyClicked(Sender: TObjectGI); // @addr 0x005B8D74
+    procedure CustomDifficultyMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005B8D90
+    procedure StartNewGameGeneration; // @addr 0x005B8DC0
+    procedure ApplyClicked(Sender: TObjectGI); // @addr 0x005B8E60
+    procedure CancelClicked(Sender: TObjectGI); // @addr 0x005BA40C
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x005BA464
+    procedure PlayerNameChanged(Sender: TObjectGI); // @addr 0x005BA55C
+    function ValidatePlayerName(ProposedName: WideString): Boolean; // @addr 0x005BA758 @note "Also removes <>{} from the edit control and adjusts its caret; rejects empty names and unsupported glyphs."
+    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr 0x005BA98C
+    procedure HelpMouseEnter(Sender: TObjectGI); // @addr 0x005BAB68
+    procedure HelpMouseLeave(Sender: TObjectGI); // @addr 0x005BAB70
+    procedure ExtendedSettingsPressed(Sender: TObjectGI); // @addr 0x005BAB9C
+    procedure ToggleExtendedSettings(Sender: TObjectGI); // @addr 0x005BABA0
+    procedure ResetExtendedSettingsClicked(Sender: TObjectGI); // @addr 0x005BAC64
+    procedure ExtendedGroupClicked(Sender: TObjectGI); // @addr 0x005BB38C
+    procedure RefreshExtendedGroup; // @addr 0x005BB460
+    function AddExtendedOptionLabel(OptionName: WideString; Caption: WideString; UnusedFlag: Boolean): TLabelGI; // @addr 0x005BB5AC
+    procedure AddExtendedOptionChoice(Value: Integer; Caption: WideString; Selected: Boolean; Disabled: Boolean); // @addr 0x005BB7E0
+    procedure ExtendedChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005BBBD4
+    procedure AddExtendedOptionSlider(ValueLabel: TLabelGI; Minimum: Integer; Maximum: Integer; Position: Integer; UnusedStep: Integer; Callback: TNewGameSliderEvent); // @addr 0x005BBD28 @note "Invokes Callback immediately with the new slider."
+    function GetExtendedOptionValue(OptionName: WideString): Integer; // @addr 0x005BC380 @note "Searches only the active extended group; raises when no value is found."
+    procedure SetExtendedOptionValue(OptionName: WideString; Value: Integer); // @addr 0x005BC4D4 @note "Searches only the active extended group; missing options are ignored."
+    procedure FormatExtendedInteger(Sender: TCountBarGI); // @addr 0x005BC5BC
+    procedure FormatExtendedAutoPercent(Sender: TCountBarGI); // @addr 0x005BC6A8
+    procedure FormatExtendedDifficultyPercent(Sender: TCountBarGI); // @addr 0x005BC8F0
+    procedure FormatExtendedPercent(Sender: TCountBarGI); // @addr 0x005BCA04
+    procedure IncreaseAllDifficulties; // @addr 0x005BCBB0
+    procedure DecreaseAllDifficulties; // @addr 0x005BCC30
+    procedure RefreshDifficultyHelp; // @addr 0x005BCCA8
   end;
 
 implementation
 
-uses fGameSettings, Classes, Windows, SysUtils, Math, EC_Str, EC_Struct, GI_GraphButton,
-  GI_Edit, GI_PanelScrollBar, GI_Main, GR_Main, Globals, GlobalsV, aConst,
-  aMyFunction, fFilmFile, GI_gai, GR_DX, aGalaxy, aPlayer, aPlanet, aRanger,
-  aShip, aItem, aKling, aRuins, fIntroduction, ThreadCalc, aScript;
+uses fGameSettings, Classes, Windows, SysUtils, Math, EC_Str, EC_Struct, GI_GraphButton, GI_Edit, GI_PanelScrollBar, GI_Main, GR_Main, Globals, GlobalsV, aConst, aMyFunction, fFilmFile, GI_GAI, GR_DX, aGalaxy, aPlayer, aPlanet, aRanger, aShip, aItem, aKling, aRuins, fIntroduction, ThreadCalc, aScript;
 
 
 
-{ @routine $5C03FC TfGameSettings2_InitializeLayout }
+{ @routine $5B0AA4 TfGameSettings2_InitializeLayout }
 procedure TfGameSettings2.InitializeLayout;
 var I, J: Integer; Text: WideString; Race: TOwnerId; Unused: Integer; // Unused local; original type is unknown.
 begin
@@ -333,9 +329,9 @@ begin
     ExtendedGroupButtonTops[2] := LocalPosition.Y;
   end;
 end;
-{ @end $5C03FC }
+{ @end $5B0AA4 }
 
-{ @routine $5C1900 TfGameSettings2_OnOpen }
+{ @routine $5B1FA8 TfGameSettings2_OnOpen }
 procedure TfGameSettings2.OnOpen;
 var
   I, X, Y, Value: Integer;
@@ -345,8 +341,8 @@ var
   Position: Integer;
   Enabled: Boolean;
 
-  // @nested $5C184C GetNewGameCustomRule
-  function GetNewGameCustomRule(Path: WideString): WideString; // @addr 0x005C184C @calls "0x005C221E,0x005C2291,0x005C2304,0x005C2377,0x005C23EA,0x005C245F,0x005C24D4,0x005C2546,0x005C25DC,0x005C2672,0x005C2708,0x005C27F1,0x005C2866,0x005C28DB,0x005C2950,0x005C29C5,0x005C2A3A,0x005C2ADA,0x005C2B70,0x005C2C06,0x005C2C9C,0x005C2D32,0x005C2DC8,0x005C2E3D,0x005C2EB2,0x005C2F48,0x005C2FBD,0x005C3032,0x005C30A7,0x005C311C,0x005C31B2,0x005C3248,0x005C32BD,0x005C3353,0x005C33E9,0x005C347F,0x005C3515,0x005C35AB" @note "Nested in OnOpen; static link unused. Returns an empty string for an absent CustomRules block or key."
+  // @nested $5B1EF4 GetNewGameCustomRule
+  function GetNewGameCustomRule(Path: WideString): WideString; // @addr 0x005B1EF4 @calls "0x005B28C6,0x005B2939,0x005B29AC,0x005B2A1F,0x005B2A92,0x005B2B07,0x005B2B7C,0x005B2BEE,0x005B2C84,0x005B2D1A,0x005B2DB0,0x005B2E99,0x005B2F0E,0x005B2F83,0x005B2FF8,0x005B306D,0x005B30E2,0x005B3182,0x005B3218,0x005B32AE,0x005B3344,0x005B33DA,0x005B3470,0x005B34E5,0x005B355A,0x005B35F0,0x005B3665,0x005B36DA,0x005B374F,0x005B37C4,0x005B385A,0x005B38F0,0x005B3965,0x005B39FB,0x005B3A91,0x005B3B27,0x005B3BBD,0x005B3C53" @note "Nested in OnOpen; static link unused. Returns an empty string for an absent CustomRules block or key."
   begin
     Result := '';
     if NewGameSettingsConfig.CountBlocks('CustomRules') <> 0 then
@@ -670,9 +666,9 @@ begin
   ActiveExtendedGroup := 0;
   RefreshExtendedGroup;
 end;
-{ @end $5C1900 }
+{ @end $5B1FA8 }
 
-{ @routine $5C6258 TfGameSettings2_OnClose }
+{ @routine $5B6900 TfGameSettings2_OnClose }
 procedure TfGameSettings2.OnClose;
 begin
   if LevelPanelTimer <> 0 then
@@ -686,9 +682,9 @@ begin
   IronWillLabel := nil;
   with GetByName('PanelSet') as TPanelScrollBarGI do FreeOwnedChildren;
 end;
-{ @end $5C6258 }
+{ @end $5B6900 }
 
-{ @routine $5C62D4 TfGameSettings2_AddIronWillChoice }
+{ @routine $5B697C TfGameSettings2_AddIronWillChoice }
 procedure TfGameSettings2.AddIronWillChoice(Value, X, Y: Integer; Caption, Help: WideString; Selected, Disabled: Boolean);
 var Width: Integer; Owner: TObjectGI;
 begin
@@ -737,9 +733,9 @@ begin
     UserValue := Integer(IronWillImage);
   end;
 end;
-{ @end $5C62D4 }
+{ @end $5B697C }
 
-{ @routine $5C6694 TfGameSettings2_IronWillMouseDown }
+{ @routine $5B6D3C TfGameSettings2_IronWillMouseDown }
 procedure TfGameSettings2.IronWillMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if Sender is TLabelGI then Sender := TObjectGI(Sender.UserValue);
@@ -756,27 +752,27 @@ begin
   end;
   if (Point.X <> -1000) or (Point.Y <> -1000) then SoundManager.PlaySound('Sound.ButtonClick');
 end;
-{ @end $5C6694 }
+{ @end $5B6D3C }
 
-{ @routine $5C6868 TfGameSettings2_IronWillMouseEnter }
+{ @routine $5B6F10 TfGameSettings2_IronWillMouseEnter }
 procedure TfGameSettings2.IronWillMouseEnter(Sender: TObjectGI);
 begin
   if not (Sender is TImageGI) then Sender := TObjectGI(Sender.UserValue);
   if (Sender as TImageGI).GetImagePath = 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN' then
     (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA';
 end;
-{ @end $5C6868 }
+{ @end $5B6F10 }
 
-{ @routine $5C699C TfGameSettings2_IronWillMouseLeave }
+{ @routine $5B7044 TfGameSettings2_IronWillMouseLeave }
 procedure TfGameSettings2.IronWillMouseLeave(Sender: TObjectGI);
 begin
   if not (Sender is TImageGI) then Sender := TObjectGI(Sender.UserValue);
   if (Sender as TImageGI).GetImagePath = 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA' then
     (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN';
 end;
-{ @end $5C699C }
+{ @end $5B7044 }
 
-{ @routine $5C6AD0 TfGameSettings2_GeneratePlayerName }
+{ @routine $5B7178 TfGameSettings2_GeneratePlayerName }
 procedure TfGameSettings2.GeneratePlayerName;
 var BlockName, Name: WideString; Index: Integer;
 begin
@@ -788,16 +784,16 @@ begin
     (GetByName('Ok') as TGraphButtonGI).SetDisabled(not ValidatePlayerName((GetByName('PlayerName') as TEditGI).Text));
   until Length(Name) <= 13;
 end;
-{ @end $5C6AD0 }
+{ @end $5B7178 }
 
-{ @routine $5C6C4C TfGameSettings2_PlayerNameMouseDown }
+{ @routine $5B72F4 TfGameSettings2_PlayerNameMouseDown }
 procedure TfGameSettings2.PlayerNameMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   SetFocusedControl(GetByName('PlayerName'));
 end;
-{ @end $5C6C4C }
+{ @end $5B72F4 }
 
-{ @routine $5C6C9C TfGameSettings2_ToggleLevelPanel }
+{ @routine $5B7344 TfGameSettings2_ToggleLevelPanel }
 procedure TfGameSettings2.ToggleLevelPanel(Sender: TObjectGI);
 begin
   if LevelPanelTimer = 0 then LevelPanelTimer := ScheduleCallbackTimer(10,10,AnimateLevelPanel);
@@ -807,9 +803,9 @@ begin
   RefreshStartingItems;
   BreakUiMessage;
 end;
-{ @end $5C6C9C }
+{ @end $5B7344 }
 
-{ @routine $5C6D5C TfGameSettings2_AnimateLevelPanel }
+{ @routine $5B7404 TfGameSettings2_AnimateLevelPanel }
 procedure TfGameSettings2.AnimateLevelPanel(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Level, I: Integer;
 begin
@@ -857,9 +853,9 @@ begin
         end;
   PostMouseMoveMessage;
 end;
-{ @end $5C6D5C }
+{ @end $5B7404 }
 
-{ @routine $5C6FC4 TfGameSettings2_RaceClicked }
+{ @routine $5B766C TfGameSettings2_RaceClicked }
 procedure TfGameSettings2.RaceClicked(Sender: TObjectGI);
 begin
   PlayerRace := TOwnerId(Sender.UserValue);
@@ -875,9 +871,9 @@ begin
   with GetByName('PlayerName') as TEditGI do SetCaretPosition(Length(Text));
   PlayerNameChanged(nil);
 end;
-{ @end $5C6FC4 }
+{ @end $5B766C }
 
-{ @routine $5C7198 TfGameSettings2_CharacterPresetClicked }
+{ @routine $5B7840 TfGameSettings2_CharacterPresetClicked }
 procedure TfGameSettings2.CharacterPresetClicked(Sender: TObjectGI);
 begin
   CharacterPreset := ExtractDigitsToIntW(Sender.ControlName);
@@ -888,9 +884,9 @@ begin
   (GetByName('Char5') as TGraphButtonGI).SetDown(CharacterPreset = 5);
   PlayerNameChanged(nil);
 end;
-{ @end $5C7198 }
+{ @end $5B7840 }
 
-{ @routine $5C72C8 TfGameSettings2_RefreshPortrait }
+{ @routine $5B7970 TfGameSettings2_RefreshPortrait }
 procedure TfGameSettings2.RefreshPortrait;
 begin
   if CaptainPortraitIndex < 0 then CaptainPortraitIndex := LastPortraitByRace[PlayerRace]
@@ -922,25 +918,25 @@ begin
     else SetActive(False);
   end;
 end;
-{ @end $5C72C8 }
+{ @end $5B7970 }
 
-{ @routine $5C7580 TfGameSettings2_PreviousPortraitClicked }
+{ @routine $5B7C28 TfGameSettings2_PreviousPortraitClicked }
 procedure TfGameSettings2.PreviousPortraitClicked(Sender: TObjectGI);
 begin
   Dec(CaptainPortraitIndex);
   RefreshPortrait;
 end;
-{ @end $5C7580 }
+{ @end $5B7C28 }
 
-{ @routine $5C758C TfGameSettings2_NextPortraitClicked }
+{ @routine $5B7C34 TfGameSettings2_NextPortraitClicked }
 procedure TfGameSettings2.NextPortraitClicked(Sender: TObjectGI);
 begin
   Inc(CaptainPortraitIndex);
   RefreshPortrait;
 end;
-{ @end $5C758C }
+{ @end $5B7C34 }
 
-{ @routine $5C7598 TfGameSettings2_RefreshStartingSkills }
+{ @routine $5B7C40 TfGameSettings2_RefreshStartingSkills }
 procedure TfGameSettings2.RefreshStartingSkills;
 var Skill: TPilotSkill; Number, Slot: Integer; Selected: Boolean;
 begin
@@ -959,9 +955,9 @@ begin
     Inc(Number);
   end;
 end;
-{ @end $5C7598 }
+{ @end $5B7C40 }
 
-{ @routine $5C76C4 TfGameSettings2_StartingSkillClicked }
+{ @routine $5B7D6C TfGameSettings2_StartingSkillClicked }
 procedure TfGameSettings2.StartingSkillClicked(Sender: TObjectGI);
 var Slot: Integer; Skill: TPilotSkill;
 begin
@@ -978,9 +974,9 @@ begin
     RefreshStartingSkills;
   end;
 end;
-{ @end $5C76C4 }
+{ @end $5B7D6C }
 
-{ @routine $5C773C TfGameSettings2_RefreshStartingItems }
+{ @routine $5B7DE4 TfGameSettings2_RefreshStartingItems }
 procedure TfGameSettings2.RefreshStartingItems;
 var Item, Slot: Integer; Selected: Boolean;
 begin
@@ -998,9 +994,9 @@ begin
     (GetByName(AnsiString('Item') + IntToStr(Item)) as TGraphButtonGI).SetDown(Selected);
   end;
 end;
-{ @end $5C773C }
+{ @end $5B7DE4 }
 
-{ @routine $5C7874 TfGameSettings2_StartingItemClicked }
+{ @routine $5B7F1C TfGameSettings2_StartingItemClicked }
 procedure TfGameSettings2.StartingItemClicked(Sender: TObjectGI);
 var Slot, Item: Integer;
 begin
@@ -1017,9 +1013,9 @@ begin
     RefreshStartingItems;
   end;
 end;
-{ @end $5C7874 }
+{ @end $5B7F1C }
 
-{ @routine $5C78EC TfGameSettings2_RefreshDifficulty }
+{ @routine $5B7F94 TfGameSettings2_RefreshDifficulty }
 procedure TfGameSettings2.RefreshDifficulty;
 var I, Level, Custom, Average: Integer; Color: WideString;
 begin
@@ -1050,9 +1046,9 @@ begin
   else Color := '<color=255,' + IntToWideString(Round(RemapClamped(Average, 200, 500, 166, 0))) + ',0>';
   (GetByName('LevelProc') as TLabelGI).Text := WrapTextInColor(IntToStr(Average) + '%', Color);
 end;
-{ @end $5C78EC }
+{ @end $5B7F94 }
 
-{ @routine $5C7DB8 TfGameSettings2_DifficultyComponentClicked }
+{ @routine $5B8460 TfGameSettings2_DifficultyComponentClicked }
 procedure TfGameSettings2.DifficultyComponentClicked(Sender: TObjectGI);
 var I, Component: Integer; Saved: TGalaxyDifficultyLevels; Value: Byte; Custom: Boolean;
 begin
@@ -1088,9 +1084,9 @@ begin
   if not Custom then DifficultyPreset := Value;
   RefreshDifficulty;
 end;
-{ @end $5C7DB8 }
+{ @end $5B8460 }
 
-{ @routine $5C80A4 TfGameSettings2_DifficultyPresetClicked }
+{ @routine $5B874C TfGameSettings2_DifficultyPresetClicked }
 procedure TfGameSettings2.DifficultyPresetClicked(Sender: TObjectGI);
 var I, First, J: Integer; CaptionLabel: TLabelGI;
 begin
@@ -1148,25 +1144,25 @@ begin
   end;
   RefreshDifficulty;
 end;
-{ @end $5C80A4 }
+{ @end $5B874C }
 
-{ @routine $5C86CC TfGameSettings2_CustomDifficultyClicked }
+{ @routine $5B8D74 TfGameSettings2_CustomDifficultyClicked }
 procedure TfGameSettings2.CustomDifficultyClicked(Sender: TObjectGI);
 begin
   RefreshDifficulty;
   ToggleLevelPanel(Sender);
 end;
-{ @end $5C86CC }
+{ @end $5B8D74 }
 
-{ @routine $5C86E8 TfGameSettings2_CustomDifficultyMouseUp }
+{ @routine $5B8D90 TfGameSettings2_CustomDifficultyMouseUp }
 procedure TfGameSettings2.CustomDifficultyMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   RefreshDifficulty;
   ToggleLevelPanel(Sender);
 end;
-{ @end $5C86E8 }
+{ @end $5B8D90 }
 
-{ @routine $5C8718 TfGameSettings2_StartNewGameGeneration }
+{ @routine $5B8DC0 TfGameSettings2_StartNewGameGeneration }
 procedure TfGameSettings2.StartNewGameGeneration;
 var I: Integer;
 begin
@@ -1181,9 +1177,9 @@ begin
   for I := 0 to 1 do NewGameGenerationThread.StartingSkills[I] := StartingSkills[I];
   NewGameGenerationThread.Start;
 end;
-{ @end $5C8718 }
+{ @end $5B8DC0 }
 
-{ @routine $5C87B8 TfGameSettings2_ApplyClicked }
+{ @routine $5B8E60 TfGameSettings2_ApplyClicked }
 procedure TfGameSettings2.ApplyClicked(Sender: TObjectGI);
 var I: Integer; FileName: WideString;
 begin
@@ -1273,9 +1269,9 @@ begin
   RequestedScreenId := screen_introduction;
   RequestClose(1);
 end;
-{ @end $5C87B8 }
+{ @end $5B8E60 }
 
-{ @routine $5C9D64 TfGameSettings2_CancelClicked }
+{ @routine $5BA40C TfGameSettings2_CancelClicked }
 procedure TfGameSettings2.CancelClicked(Sender: TObjectGI);
 begin
   if GetByName('PanelExtended').Active then ToggleExtendedSettings(nil)
@@ -1285,9 +1281,9 @@ begin
     RequestClose(1);
   end;
 end;
-{ @end $5C9D64 }
+{ @end $5BA40C }
 
-{ @routine $5C9DBC TfGameSettings2_MainPanelKeyDown }
+{ @routine $5BA464 TfGameSettings2_MainPanelKeyDown }
 procedure TfGameSettings2.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if IsVirtualKeyDown(VK_CONTROL) and IsVirtualKeyDown(VK_SHIFT) and IsVirtualKeyDown(VK_RIGHT) then IncreaseAllDifficulties;
@@ -1304,9 +1300,9 @@ begin
     CancelClicked(nil);
   end;
 end;
-{ @end $5C9DBC }
+{ @end $5BA464 }
 
-{ @routine $5C9EB4 TfGameSettings2_PlayerNameChanged }
+{ @routine $5BA55C TfGameSettings2_PlayerNameChanged }
 procedure TfGameSettings2.PlayerNameChanged(Sender: TObjectGI);
 var Text: WideString;
 begin
@@ -1316,9 +1312,9 @@ begin
   ReplaceTextToken(Text, '<Name>', TrimWideString((GetByName('PlayerName') as TEditGI).Text), TextHighlightColorTag);
   (GetByName('Info') as TLabelGI).Text := Text;
 end;
-{ @end $5C9EB4 }
+{ @end $5BA55C }
 
-{ @routine $5CA0B0 TfGameSettings2_ValidatePlayerName }
+{ @routine $5BA758 TfGameSettings2_ValidatePlayerName }
 function TfGameSettings2.ValidatePlayerName(ProposedName: WideString): Boolean;
 var I: Integer; HelpLabel: TLabelGI;
 begin
@@ -1350,9 +1346,9 @@ begin
   if Result and not PlayerNameValid then HelpLabel.SetActive(False);
   PlayerNameValid := Result;
 end;
-{ @end $5CA0B0 }
+{ @end $5BA758 }
 
-{ @routine $5CA2E4 TfGameSettings2_ShowControlHelp }
+{ @routine $5BA98C TfGameSettings2_ShowControlHelp }
 procedure TfGameSettings2.ShowControlHelp(Sender: TObjectGI; Show: Boolean);
 var HelpLabel: TLabelGI;
 begin
@@ -1372,37 +1368,37 @@ begin
     else HelpLabel.SetText(Sender.HelpText);
   end;
 end;
-{ @end $5CA2E4 }
+{ @end $5BA98C }
 
-{ @routine $5CA4C0 TfGameSettings2_HelpMouseEnter }
+{ @routine $5BAB68 TfGameSettings2_HelpMouseEnter }
 procedure TfGameSettings2.HelpMouseEnter(Sender: TObjectGI);
 begin
   ShowControlHelp(Sender,True);
 end;
-{ @end $5CA4C0 }
+{ @end $5BAB68 }
 
-{ @routine $5CA4C8 TfGameSettings2_HelpMouseLeave }
+{ @routine $5BAB70 TfGameSettings2_HelpMouseLeave }
 procedure TfGameSettings2.HelpMouseLeave(Sender: TObjectGI);
 begin
   ShowControlHelp(Sender,False);
 end;
-{ @end $5CA4C8 }
+{ @end $5BAB70 }
 
-{ @routine $5CA4D0 TfGameSettings2_SelectMusic }
+{ @routine $5BAB78 TfGameSettings2_SelectMusic }
 procedure TfGameSettings2.SelectMusic;
 begin
   MusicManager.PlayCategory('Base');
 end;
-{ @end $5CA4D0 }
+{ @end $5BAB78 }
 
-{ @routine $5CA4F4 TfGameSettings2_ExtendedSettingsPressed }
+{ @routine $5BAB9C TfGameSettings2_ExtendedSettingsPressed }
 procedure TfGameSettings2.ExtendedSettingsPressed(Sender: TObjectGI);
 begin
 
 end;
-{ @end $5CA4F4 }
+{ @end $5BAB9C }
 
-{ @routine $5CA4F8 TfGameSettings2_ToggleExtendedSettings }
+{ @routine $5BABA0 TfGameSettings2_ToggleExtendedSettings }
 procedure TfGameSettings2.ToggleExtendedSettings(Sender: TObjectGI);
 begin
   with GetByName('PanelExtended') do SetActive(False);
@@ -1410,9 +1406,9 @@ begin
   with GetByName('PanelLevels') do SetActive(True);
   with GetByName('PanelSkills') do SetActive(True);
 end;
-{ @end $5CA4F8 }
+{ @end $5BABA0 }
 
-{ @routine $5CA5BC TfGameSettings2_ResetExtendedSettingsClicked }
+{ @routine $5BAC64 TfGameSettings2_ResetExtendedSettingsClicked }
 procedure TfGameSettings2.ResetExtendedSettingsClicked(Sender: TObjectGI);
 var OldGroup: Integer;
 begin
@@ -1460,9 +1456,9 @@ begin
   SetExtendedOptionValue('MissileBonuses', 1);
   ActiveExtendedGroup := OldGroup;
 end;
-{ @end $5CA5BC }
+{ @end $5BAC64 }
 
-{ @routine $5CACE4 TfGameSettings2_ExtendedGroupClicked }
+{ @routine $5BB38C TfGameSettings2_ExtendedGroupClicked }
 procedure TfGameSettings2.ExtendedGroupClicked(Sender: TObjectGI);
 var Group: Integer;
 begin
@@ -1476,9 +1472,9 @@ begin
     RefreshExtendedGroup;
   end;
 end;
-{ @end $5CACE4 }
+{ @end $5BB38C }
 
-{ @routine $5CADB8 TfGameSettings2_RefreshExtendedGroup }
+{ @routine $5BB460 TfGameSettings2_RefreshExtendedGroup }
 procedure TfGameSettings2.RefreshExtendedGroup;
 var I: Integer;
 begin
@@ -1494,9 +1490,9 @@ begin
     SetVerticalScrollbarEnabled(ExtendedGroupNextY[ActiveExtendedGroup] > ClientSize.Y);
   end;
 end;
-{ @end $5CADB8 }
+{ @end $5BB460 }
 
-{ @routine $5CAF04 TfGameSettings2_AddExtendedOptionLabel }
+{ @routine $5BB5AC TfGameSettings2_AddExtendedOptionLabel }
 function TfGameSettings2.AddExtendedOptionLabel(OptionName, Caption: WideString; UnusedFlag: Boolean): TLabelGI;
 begin
   CurrentExtendedOption := OptionName;
@@ -1523,9 +1519,9 @@ begin
   Result.SetSize(Classes.Point(Result.ClientSize.X, Result.ClientSize.Y + 1));
   Inc(ExtendedGroupNextY[BuildExtendedGroup], 2);
 end;
-{ @end $5CAF04 }
+{ @end $5BB5AC }
 
-{ @routine $5CB138 TfGameSettings2_AddExtendedOptionChoice }
+{ @routine $5BB7E0 TfGameSettings2_AddExtendedOptionChoice }
 procedure TfGameSettings2.AddExtendedOptionChoice(Value: Integer; Caption: WideString; Selected, Disabled: Boolean);
 var ChoiceImage: TImageGI; CaptionLabel: TLabelGI; Indent: Integer;
 begin
@@ -1567,9 +1563,9 @@ begin
   ExtendedGroupNextY[BuildExtendedGroup] := ExtendedGroupNextY[BuildExtendedGroup] + CaptionLabel.ClientSize.Y + GiScalePixels(5);
   CaptionLabel.UserValue := Integer(ChoiceImage);
 end;
-{ @end $5CB138 }
+{ @end $5BB7E0 }
 
-{ @routine $5CB52C TfGameSettings2_ExtendedChoiceMouseDown }
+{ @routine $5BBBD4 TfGameSettings2_ExtendedChoiceMouseDown }
 procedure TfGameSettings2.ExtendedChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Control: TObjectGI;
 begin
@@ -1586,9 +1582,9 @@ begin
   end;
   if (Point.X <> -1000) or (Point.Y <> -1000) then SoundManager.PlaySound('Sound.ButtonClick');
 end;
-{ @end $5CB52C }
+{ @end $5BBBD4 }
 
-{ @routine $5CB680 TfGameSettings2_AddExtendedOptionSlider }
+{ @routine $5BBD28 TfGameSettings2_AddExtendedOptionSlider }
 procedure TfGameSettings2.AddExtendedOptionSlider(ValueLabel: TLabelGI; Minimum, Maximum, Position, UnusedStep: Integer; Callback: TNewGameSliderEvent);
 var Slider: TCountBarGI;
 begin
@@ -1630,9 +1626,9 @@ begin
   ExtendedGroupNextY[BuildExtendedGroup] := ExtendedGroupNextY[BuildExtendedGroup] + Slider.ClientSize.Y + GiScalePixels(6);
   Callback(Slider);
 end;
-{ @end $5CB680 }
+{ @end $5BBD28 }
 
-{ @routine $5CBCD8 TfGameSettings2_GetExtendedOptionValue }
+{ @routine $5BC380 TfGameSettings2_GetExtendedOptionValue }
 function TfGameSettings2.GetExtendedOptionValue(OptionName: WideString): Integer;
 var Control: TObjectGI;
 begin
@@ -1660,9 +1656,9 @@ begin
   end;
   RaiseWideMessage('UnitGet Type=' + OptionName);
 end;
-{ @end $5CBCD8 }
+{ @end $5BC380 }
 
-{ @routine $5CBE2C TfGameSettings2_SetExtendedOptionValue }
+{ @routine $5BC4D4 TfGameSettings2_SetExtendedOptionValue }
 procedure TfGameSettings2.SetExtendedOptionValue(OptionName: WideString; Value: Integer);
 var Control: TObjectGI;
 begin
@@ -1685,18 +1681,18 @@ begin
     Control := Control.NextSibling;
   end;
 end;
-{ @end $5CBE2C }
+{ @end $5BC4D4 }
 
-{ @routine $5CBF14 TfGameSettings2_FormatExtendedInteger }
+{ @routine $5BC5BC TfGameSettings2_FormatExtendedInteger }
 procedure TfGameSettings2.FormatExtendedInteger(Sender: TCountBarGI);
 begin
   if Sender.UserIndex <> 0 then
     with TLabelGI(Sender.UserIndex) do
       SetText(HelpText + TextHighlightColorTag + ' ' + IntToStr(Sender.Position) + EndColorTag);
 end;
-{ @end $5CBF14 }
+{ @end $5BC5BC }
 
-{ @routine $5CC000 TfGameSettings2_FormatExtendedAutoPercent }
+{ @routine $5BC6A8 TfGameSettings2_FormatExtendedAutoPercent }
 procedure TfGameSettings2.FormatExtendedAutoPercent(Sender: TCountBarGI);
 var Value: Integer;
 begin
@@ -1712,9 +1708,9 @@ begin
         SetText(HelpText + OrangeColorTag + ' ' + IntToStr(50 + Round((Value - 1) * 6.25)) + '%' + EndColorTag);
     end;
 end;
-{ @end $5CC000 }
+{ @end $5BC6A8 }
 
-{ @routine $5CC248 TfGameSettings2_FormatExtendedDifficultyPercent }
+{ @routine $5BC8F0 TfGameSettings2_FormatExtendedDifficultyPercent }
 procedure TfGameSettings2.FormatExtendedDifficultyPercent(Sender: TCountBarGI);
 var Value: Integer;
 begin
@@ -1725,9 +1721,9 @@ begin
       SetText(HelpText + TextHighlightColorTag + ' ' + IntToStr(50 + Round(Value * 6.25)) + '%' + EndColorTag);
     end;
 end;
-{ @end $5CC248 }
+{ @end $5BC8F0 }
 
-{ @routine $5CC35C TfGameSettings2_FormatExtendedPercent }
+{ @routine $5BCA04 TfGameSettings2_FormatExtendedPercent }
 procedure TfGameSettings2.FormatExtendedPercent(Sender: TCountBarGI);
 var Value: Integer;
 begin
@@ -1738,9 +1734,9 @@ begin
       SetText(HelpText + TextHighlightColorTag + ' ' + IntToStr(Value) + '%' + EndColorTag);
     end;
 end;
-{ @end $5CC35C }
+{ @end $5BCA04 }
 
-{ @routine $5CC454 TfGameSettings2_ProcessMouseWheel }
+{ @routine $5BCAFC TfGameSettings2_ProcessMouseWheel }
 procedure TfGameSettings2.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if GetByName('PanelExtended').Active then
@@ -1758,9 +1754,9 @@ begin
       end;
     end;
 end;
-{ @end $5CC454 }
+{ @end $5BCAFC }
 
-{ @routine $5CC508 TfGameSettings2_IncreaseAllDifficulties }
+{ @routine $5BCBB0 TfGameSettings2_IncreaseAllDifficulties }
 procedure TfGameSettings2.IncreaseAllDifficulties;
 var I: Integer; Button: TObjectGI;
 begin
@@ -1771,9 +1767,9 @@ begin
   RefreshDifficultyHelp;
   RefreshDifficulty;
 end;
-{ @end $5CC508 }
+{ @end $5BCBB0 }
 
-{ @routine $5CC588 TfGameSettings2_DecreaseAllDifficulties }
+{ @routine $5BCC30 TfGameSettings2_DecreaseAllDifficulties }
 procedure TfGameSettings2.DecreaseAllDifficulties;
 var I: Integer; Button: TObjectGI;
 begin
@@ -1784,9 +1780,9 @@ begin
   RefreshDifficultyHelp;
   RefreshDifficulty;
 end;
-{ @end $5CC588 }
+{ @end $5BCC30 }
 
-{ @routine $5CC600 TfGameSettings2_RefreshDifficultyHelp }
+{ @routine $5BCCA8 TfGameSettings2_RefreshDifficultyHelp }
 procedure TfGameSettings2.RefreshDifficultyHelp;
 var I, J, First: Integer; CaptionLabel: TLabelGI;
 begin
@@ -1841,13 +1837,13 @@ begin
     end;
   end;
 end;
-{ @end $5CC600 }
+{ @end $5BCCA8 }
 
-{ @routine $5CCBF0 TfGameSettings2_ExecuteUiCode }
+{ @routine $5BD298 TfGameSettings2_ExecuteUiCode }
 procedure TfGameSettings2.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   ExecuteGameplayUiCode(Block,Key);
 end;
-{ @end $5CCBF0 }
+{ @end $5BD298 }
 
 end.

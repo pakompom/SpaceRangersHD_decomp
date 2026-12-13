@@ -1,20 +1,22 @@
 [project]
+toolchain = "pasmatch"
 binary = "game/Rangers.exe"
 source = "source"
 cache = ".local"
 database = ".local/Rangers.i64"
 
 [target]
-build = "2026-10-06"
-sha256 = "e43a4b15503c705eebe2d8ce5778c2a2fb090db515a3fd86d319e5c5aa692ebf"
-size = 4533760
+build = "2026-11-28"
+sha256 = "041e2e4eef742d75e7eb42b48757e6e537c630200976223b59151d88f3e81215"
+size = 4534784
 
 [compiler]
-natural_alignment = true
-method_pointer_alignment = 8
+# Preserve alignment of set types imported from the shared unit's DCU.
+precompiled_units = ["aGalaxyStruct"]
+# DCC32 materializes the equipment damage-mask default from the retained DCU.
+cached_units = ["aItem"]
 library_sources = []
 library = ".local/toolchains/lib"
 executable = ".local/toolchains/bin/DCC32.EXE"
 wine = "wine"
-# Source-parsed shared sets; rebuilding prevents DCU-dependent alignment changes.
-flags = ["-B", "-$O+", "-$R-", "-$Q-", "-$B-", "--codepage:65001,1251"]
+flags = ["-$O+", "-$R-", "-$Q-", "-$B-", "--codepage:65001,1251"]

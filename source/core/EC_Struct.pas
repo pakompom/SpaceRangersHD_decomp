@@ -5,11 +5,11 @@ interface
 uses Types;
 
 type
+  PPointF = ^TPointF;
   TPointF = record // @size 0x08
     X: Single; // @offset 0x00
     Y: Single; // @offset 0x04
   end;
-  PPointF = ^TPointF;
 
   TVector3D = record // @size 0x18
     X: Double; // @offset 0x00
@@ -23,22 +23,21 @@ type
     destructor Destroy; override; // @addr 0x0045EE14
   end;
 
-function MakeVector3D(X, Y, Z: Double): TVector3D; // @addr 0x0045EBAC @ida "void __userpurge $name(TVector3D *Result@<eax>, double X@<^16>, double Y@<^8>, double Z@<^0>);"
-function MakePointF(X, Y: Single): TPointF; // @addr 0x0045EB98 @ida "void __userpurge $name(TPointF *Result@<eax>, float X@<^4>, float Y@<^0>);"
+var
+  StartupCleanupObject: TObject; // @addr $819E04 @note "Freed on both startup shutdown paths; concrete class unresolved."
+function SquaredDistanceToPoint(const Point: TPoint; X: Integer; Y: Integer): Integer; inline;
+function MakePointF(X: Single; Y: Single): TPointF; // @addr 0x0045EB98 @ida "void __userpurge $name(TPointF *Result@<eax>, float X@<^4>, float Y@<^0>);"
+function MakeVector3D(X: Double; Y: Double; Z: Double): TVector3D; // @addr 0x0045EBAC @ida "void __userpurge $name(TVector3D *Result@<eax>, double X@<^16>, double Y@<^8>, double Z@<^0>);"
 function TruncatePointF(Point: TPointF): TPoint; // @addr 0x0045EBD8 @note "Truncates each coordinate toward zero."
 function RoundPointF(Point: TPointF): TPoint; // @addr $45EC04
 function PointToPointF(Point: TPoint): TPointF; // @addr 0x0045EC30
 function HalfPoint(Point: TPoint): TPoint; // @addr 0x0045EC50 @note "Integer division rounds toward zero."
-function AddPoints(Left, Right: TPoint): TPoint; // @addr 0x0045EC7C
-function SubtractPoints(Left, Right: TPoint): TPoint; // @addr 0x0045ECAC
+function AddPoints(Left: TPoint; Right: TPoint): TPoint; // @addr 0x0045EC7C
+function SubtractPoints(Left: TPoint; Right: TPoint): TPoint; // @addr 0x0045ECAC
 function HalfPointF(Point: TPointF): TPointF; // @addr $45ECDC
-function AddPointsF(Left, Right: TPointF): TPointF; // @addr $45ED0C
-function SubtractPointsF(Left, Right: TPointF): TPointF; // @addr $45ED3C
-function SquaredDistanceToPoint(const Point: TPoint; X, Y: Integer): Integer; inline;
-function IntersectRects(out Intersection: TRect; const First, Second: TRect): Boolean; // @addr 0x0045ED6C @ida "bool __usercall $name@<al>(TRect *Intersection@<eax>, const TRect *First@<edx>, const TRect *Second@<ecx>);" @note "Returns false without writing Intersection when the rectangles do not overlap."
-
-var
-  StartupCleanupObject: TObject; // @addr $819E04 @note "Freed on both startup shutdown paths; concrete class unresolved."
+function AddPointsF(Left: TPointF; Right: TPointF): TPointF; // @addr $45ED0C
+function SubtractPointsF(Left: TPointF; Right: TPointF): TPointF; // @addr $45ED3C
+function IntersectRects(out Intersection: TRect; const First: TRect; const Second: TRect): Boolean; // @addr 0x0045ED6C @ida "bool __usercall $name@<al>(TRect *Intersection@<eax>, const TRect *First@<edx>, const TRect *Second@<ecx>);" @note "Returns false without writing Intersection when the rectangles do not overlap."
 
 implementation
 

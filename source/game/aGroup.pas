@@ -15,7 +15,6 @@ type
     WaitMode: TGroupWaitMode; // @offset $10
     WaitUntilTurn: Integer; // @offset $14
   end;
-  TGroupRoute = array of TGroupRouteOrder;
 
   TGroup = class(TObjectEx) // @size 0x20
   public
@@ -26,27 +25,32 @@ type
     Route: array of TGroupRouteOrder; // @offset $14 Owned route; references in each order are borrowed.
     TargetStar: TStar; // @offset 0x18  Destination of the liberation attack.
     AssemblyStar: TStar; // @offset 0x1C  Nearby Coalition staging system.
-    function GetShipGreeting(Ship: Pointer): WideString; // @addr $4FDB1C @ida "void __usercall $name(TGroup *Self@<eax>, TShip *Ship@<edx>, unsigned __int16 **Result@<ecx>);"
-    procedure Save(Buffer: TBufEC); // @addr $4FCFD4
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr $4FD300 Rebinds ship and route target IDs after Load.
-    function AreShipsAssembled: Boolean; // @addr $4FDA48 Requires a nonempty member list; same route index, no land/jump order, and within 300 units.
-    procedure AdvanceRouteForShips; // @addr $4FDACC Advances members in reverse order, detaching completed members.
-    function FindCentralMemberStar: TStar; // @addr $4FDD60 Chooses a member's current star minimizing summed rounded distances to all galaxy planets.
-    procedure AddShip(Ship: TShip); // @addr 0x004FD494 @note "Appends Ship, assigns LiberationGroup and resets its order index."
-    function SelectLiberationTarget: Boolean; // @addr 0x004FD568 @note "Chooses TargetStar and a Coalition AssemblyStar within 28 parsecs. Failure disbands and frees Self."
-    function BuildLiberationOrders: Boolean; // @addr 0x004FD63C @note "Builds staging, landing and attack orders and publishes news. May disband and free Self when no suitable staging planet exists."
-    constructor Create; // @addr 0x004FCEE0
-    destructor Destroy; override; // @addr 0x004FCF9C
-    procedure Load(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x004FD178 @note "Ships initially contains serialized IDs, pending reference resolution. Does not clear existing entries."
-    procedure NextDay; // @addr 0x004FD4B8 @note "May remove and free Self when empty or older than 150 days."
-    procedure Disband; // @addr 0x004FD514 @note "Detaches member ships, removes Self from Galaxy.LiberationGroups, and frees Self."
+    constructor Create; // @addr 0x004ED570
+    destructor Destroy; override; // @addr 0x004ED62C
+    procedure Save(Buffer: TBufEC); // @addr $4ED664
+    procedure Load(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x004ED808 @note "Ships initially contains serialized IDs, pending reference resolution. Does not clear existing entries."
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr $4ED990 Rebinds ship and route target IDs after Load.
+    procedure AddShip(Ship: TShip); // @addr 0x004EDB24 @note "Appends Ship, assigns LiberationGroup and resets its order index."
+    procedure NextDay; // @addr 0x004EDB48 @note "May remove and free Self when empty or older than 150 days."
+    procedure Disband; // @addr 0x004EDBA4 @note "Detaches member ships, removes Self from Galaxy.LiberationGroups, and frees Self."
+    function SelectLiberationTarget: Boolean; // @addr 0x004EDBF8 @note "Chooses TargetStar and a Coalition AssemblyStar within 28 parsecs. Failure disbands and frees Self."
+    function BuildLiberationOrders: Boolean; // @addr 0x004EDCCC @note "Builds staging, landing and attack orders and publishes news. May disband and free Self when no suitable staging planet exists."
+    function AreShipsAssembled: Boolean; // @addr $4EE0D8 Requires a nonempty member list; same route index, no land/jump order, and within 300 units.
+    procedure AdvanceRouteForShips; // @addr $4EE15C Advances members in reverse order, detaching completed members.
+    function GetShipGreeting(Ship: Pointer): WideString; // @addr $4EE1AC @ida "void __usercall $name(TGroup *Self@<eax>, TShip *Ship@<edx>, unsigned __int16 **Result@<ecx>);"
+    function FindCentralMemberStar: TStar; // @addr $4EE3F0 Chooses a member's current star minimizing summed rounded distances to all galaxy planets.
   end;
+
+{$IFDEF DECOMP_METADATA}
+type
+  TGroupRoute = array of TGroupRouteOrder;
+{$ENDIF}
 
 implementation
 
-uses SysUtils, Math, aPlanet, aMyFunction, Globals, GlobalsV, aGalaxyStruct;
+uses aConst, SysUtils, Math, aPlanet, aMyFunction, Globals, GlobalsV, aGalaxyStruct;
 
-{ @routine $4FCEE0 TGroup_Create }
+{ @routine $4ED570 TGroup_Create }
 constructor TGroup.Create;
 begin
   inherited Create;
@@ -61,17 +65,17 @@ begin
   TargetStar := nil;
   AssemblyStar := nil;
 end;
-{ @end $4FCEE0 }
+{ @end $4ED570 }
 
-{ @routine $4FCF9C TGroup_Destroy }
+{ @routine $4ED62C TGroup_Destroy }
 destructor TGroup.Destroy;
 begin
   if Ships <> nil then begin Ships.Free; Ships := nil; end;
   inherited Destroy;
 end;
-{ @end $4FCF9C }
+{ @end $4ED62C }
 
-{ @routine $4FCFD4 TGroup_Save }
+{ @routine $4ED664 TGroup_Save }
 procedure TGroup.Save(Buffer: TBufEC);
 var I, Count: Integer; Ship: TShip; Order: TGroupRouteOrder;
 begin
@@ -99,9 +103,9 @@ begin
     Buffer.AddIntegerValue(Order.WaitUntilTurn);
   end;
 end;
-{ @end $4FCFD4 }
+{ @end $4ED664 }
 
-{ @routine $4FD178 TGroup_Load }
+{ @routine $4ED808 TGroup_Load }
 procedure TGroup.Load(Buffer: TBufEC; Galaxy: TGalaxy);
 var I, Count, OldestTurn: Integer;
 begin
@@ -126,9 +130,9 @@ begin
     Route[I].WaitUntilTurn := Buffer.GetInt32;
   end;
 end;
-{ @end $4FD178 }
+{ @end $4ED808 }
 
-{ @routine $4FD300 TGroup_ResolveLoadedReferences }
+{ @routine $4ED990 TGroup_ResolveLoadedReferences }
 procedure TGroup.ResolveLoadedReferences(Galaxy: TGalaxy);
 var I: Integer; Ship: TShip;
 begin
@@ -147,18 +151,18 @@ begin
     else Route[I].Target := nil;
     end;
 end;
-{ @end $4FD300 }
+{ @end $4ED990 }
 
-{ @routine $4FD494 TGroup_AddShip }
+{ @routine $4EDB24 TGroup_AddShip }
 procedure TGroup.AddShip(Ship: TShip);
 begin
   Ships.Add(Ship);
   Ship.LiberationGroup := Self;
   Ship.LiberationGroupRouteIndex := 0;
 end;
-{ @end $4FD494 }
+{ @end $4EDB24 }
 
-{ @routine $4FD4B8 TGroup_NextDay }
+{ @routine $4EDB48 TGroup_NextDay }
 procedure TGroup.NextDay;
 begin
   if Ships.Count = 0 then begin
@@ -166,9 +170,9 @@ begin
     Free;
   end else if Galaxy.CurrentTurn > CreatedTurn + 150 then Disband;
 end;
-{ @end $4FD4B8 }
+{ @end $4EDB48 }
 
-{ @routine $4FD514 TGroup_Disband }
+{ @routine $4EDBA4 TGroup_Disband }
 procedure TGroup.Disband;
 var I: Integer; Ship: TShip;
 begin
@@ -176,9 +180,9 @@ begin
   Galaxy.LiberationGroups.Delete(Galaxy.LiberationGroups.IndexOf(Self));
   Free;
 end;
-{ @end $4FD514 }
+{ @end $4EDBA4 }
 
-{ @routine $4FD568 TGroup_SelectLiberationTarget }
+{ @routine $4EDBF8 TGroup_SelectLiberationTarget }
 function TGroup.SelectLiberationTarget: Boolean;
 var Attempts: Integer;
 begin
@@ -203,9 +207,9 @@ begin
     Disband;
   end else Result := True;
 end;
-{ @end $4FD568 }
+{ @end $4EDBF8 }
 
-{ @routine $4FD63C TGroup_BuildLiberationOrders }
+{ @routine $4EDCCC TGroup_BuildLiberationOrders }
 function TGroup.BuildLiberationOrders: Boolean;
 var Planet: TPlanet; Text: WideString;
 begin
@@ -224,7 +228,7 @@ begin
     WaitUntilTurn := Galaxy.CurrentTurn + NextRandomIntRange(45, 55, RandomState);
   end;
   with Route[3] do begin Kind := order_jump; Target := TargetStar; WaitMode := wait_for_arrival; WaitUntilTurn := 0; end;
-  if TargetStar.Status.CustomFaction <> '' then Text := PickLocalizedTextVariant('GalaxyNews.Group.WarriorLiberator.Create' + TargetStar.Status.CustomFaction, RandomState * (Galaxy.CurrentTurn mod 71))
+  if TargetStar.Status.HostileFaction <> '' then Text := PickLocalizedTextVariant('GalaxyNews.Group.WarriorLiberator.Create' + TargetStar.Status.HostileFaction, RandomState * (Galaxy.CurrentTurn mod 71))
   else if TargetStar.ControlFaction = faction_pirates then Text := PickLocalizedTextVariant('GalaxyNews.Group.WarriorLiberator.CreatePirates', RandomState * (Galaxy.CurrentTurn mod 71))
   else Text := PickLocalizedTextVariant('GalaxyNews.Group.WarriorLiberator.Create', RandomState * (Galaxy.CurrentTurn mod 71));
   ReplaceTextToken(Text, '<StarNormal>', AssemblyStar.Name, TextHighlightColorTag);
@@ -234,9 +238,9 @@ begin
   ReplaceTextToken(Text, '<Date>', Galaxy.FormatTurnDate(Route[2].WaitUntilTurn), TextHighlightColorTag);
   Galaxy.AddPlanetNews(news_liberation_group_created, Text);
 end;
-{ @end $4FD63C }
+{ @end $4EDCCC }
 
-{ @routine $4FDA48 TGroup_AreShipsAssembled }
+{ @routine $4EE0D8 TGroup_AreShipsAssembled }
 function TGroup.AreShipsAssembled: Boolean;
 var I, RouteIndex: Integer; Ship: TShip;
 begin
@@ -249,9 +253,9 @@ begin
   end;
   Result := True;
 end;
-{ @end $4FDA48 }
+{ @end $4EE0D8 }
 
-{ @routine $4FDACC TGroup_AdvanceRouteForShips }
+{ @routine $4EE15C TGroup_AdvanceRouteForShips }
 procedure TGroup.AdvanceRouteForShips;
 var I: Integer; Ship: TShip;
 begin
@@ -262,9 +266,9 @@ begin
     else Ship.ProcessLiberationGroupRoute;
   end;
 end;
-{ @end $4FDACC }
+{ @end $4EE15C }
 
-{ @routine $4FDB1C TGroup_GetShipGreeting }
+{ @routine $4EE1AC TGroup_GetShipGreeting }
 function TGroup.GetShipGreeting(Ship: Pointer): WideString;
 var Star: TStar;
 begin
@@ -276,9 +280,9 @@ begin
     else Result := FormatText2(PickLocalizedTextVariant('ShipGreetings.Group.WarriorLiberatorAfter', NextRandomIntRange(100, 1000, RandomState)), TextHighlightColorTag, '<StarEnemy>', Star.Name, '<Date>', Galaxy.FormatTurnDate(Route[2].WaitUntilTurn));
   end;
 end;
-{ @end $4FDB1C }
+{ @end $4EE1AC }
 
-{ @routine $4FDD60 TGroup_FindCentralMemberStar }
+{ @routine $4EE3F0 TGroup_FindCentralMemberStar }
 function TGroup.FindCentralMemberStar: TStar;
 var I, J, Distance, BestDistance: Integer; Ship: TShip; Planet: TPlanet;
 begin
@@ -294,6 +298,6 @@ begin
     if BestDistance > Distance then begin Result := Ship.CurrentStar; BestDistance := Distance; end;
   end;
 end;
-{ @end $4FDD60 }
+{ @end $4EE3F0 }
 
 end.

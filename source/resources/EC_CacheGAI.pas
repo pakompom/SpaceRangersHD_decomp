@@ -10,9 +10,9 @@ type
 
   TCGaiControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x004876AC
-    function CreateData: TCacheDataEC; override; // @addr 0x00487718
-    function AcquireData: TCacheDataEC; override; // @addr 0x00487748
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x00477D3C
+    function CreateData: TCacheDataEC; override; // @addr 0x00477DA8
+    function AcquireData: TCacheDataEC; override; // @addr 0x00477DD8
   end;
 
   TCGaiEC = class(TCacheDataEC) // @size 0x3C
@@ -24,29 +24,29 @@ type
     SkipPalettedColorCacheBuild: Boolean; // @offset 0x30
     FrameSurfaceCache: TTextureGR; // @offset 0x34
     CachedFrameOrigins: array of TPoint; // @offset 0x38
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x004783C0 @note "NoConvertPF disables palette conversion. Only the minimum header size is validated; frame and sequence offsets are trusted."
     // CachedFrameOrigins has Header.FrameCount entries.
 
-    constructor Create; // @addr 0x00487750
-    destructor Destroy; override; // @addr 0x0048779C
-    function GetFrameCount: Integer; // @addr 0x00487804
-    function HasPlaybackFlags: Boolean; // @addr 0x0048780C
-    function GetBoundsRect: TRect; // @addr 0x00487818
-    function GetCanvasSize: TPoint; // @addr 0x0048782C
-    function GetOrCreateFrameSurface(FrameIndex: Integer): IDirect3DTexture9; // @addr 0x00487848
-    function GetFrameOrigin(FrameIndex: Integer): TPoint; // @addr 0x004879AC @note "Requires a valid index and a prior GetOrCreateFrameSurface call."
-    function LoadFrameGi(FrameIndex: Integer): TgiGR; // @addr 0x004879C0 @note "Returns borrowed, reused DecodedFrameGi storage, or nil."
-    function IsFrameCompressed(FrameIndex: Integer): Boolean; // @addr 0x00487AC0 @note "Does not validate FrameIndex."
-    function GetSequenceCount: Integer; // @addr 0x00487B10 @note "Returns zero when no sequence table exists. Other sequence accessors require a valid table and indexes."
-    function GetSequenceFrameCount(SequenceIndex: Integer): Integer; // @addr 0x00487B24
-    procedure FillSequenceFrameIndexTable(SequenceIndex: Integer; DestTable: Pointer; EntryStride: Integer); // @addr 0x00487B64
-    procedure FillSequenceFrameDelayTable(SequenceIndex: Integer; DestTable: Pointer; EntryStride: Integer); // @addr 0x00487BF8
-    function GetSequenceFrameIndex(SequenceIndex, FrameInSequence: Integer): Integer; // @addr 0x00487C8C
-    function GetSequenceFrameDelay(SequenceIndex, FrameInSequence: Integer): Integer; // @addr 0x00487CDC
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x00487D30 @note "NoConvertPF disables palette conversion. Only the minimum header size is validated; frame and sequence offsets are trusted."
-    procedure ApplyAB2BackgroundFixup(SourceBuffer: TBufEC; const ResourceKey: WideString); // @addr 0x00487F78 @note "Only affects the single-frame Bm.FormAB2.2bg resource; replaces SourceBuffer with RGB565 GI data."
+    constructor Create; // @addr 0x00477DE0
+    destructor Destroy; override; // @addr 0x00477E2C
+    function GetFrameCount: Integer; // @addr 0x00477E94
+    function HasPlaybackFlags: Boolean; // @addr 0x00477E9C
+    function GetBoundsRect: TRect; // @addr 0x00477EA8
+    function GetCanvasSize: TPoint; // @addr 0x00477EBC
+    function GetOrCreateFrameSurface(FrameIndex: Integer): IDirect3DTexture9; // @addr 0x00477ED8
+    function GetFrameOrigin(FrameIndex: Integer): TPoint; // @addr 0x0047803C @note "Requires a valid index and a prior GetOrCreateFrameSurface call."
+    function LoadFrameGi(FrameIndex: Integer): TgiGR; // @addr 0x00478050 @note "Returns borrowed, reused DecodedFrameGi storage, or nil."
+    function IsFrameCompressed(FrameIndex: Integer): Boolean; // @addr 0x00478150 @note "Does not validate FrameIndex."
+    function GetSequenceCount: Integer; // @addr 0x004781A0 @note "Returns zero when no sequence table exists. Other sequence accessors require a valid table and indexes."
+    function GetSequenceFrameCount(SequenceIndex: Integer): Integer; // @addr 0x004781B4
+    procedure FillSequenceFrameIndexTable(SequenceIndex: Integer; DestTable: Pointer; EntryStride: Integer); // @addr 0x004781F4
+    procedure FillSequenceFrameDelayTable(SequenceIndex: Integer; DestTable: Pointer; EntryStride: Integer); // @addr 0x00478288
+    function GetSequenceFrameIndex(SequenceIndex: Integer; FrameInSequence: Integer): Integer; // @addr 0x0047831C
+    function GetSequenceFrameDelay(SequenceIndex: Integer; FrameInSequence: Integer): Integer; // @addr 0x0047836C
+    procedure ApplyAB2BackgroundFixup(SourceBuffer: TBufEC; const ResourceKey: WideString); // @addr 0x00478608 @note "Only affects the single-frame Bm.FormAB2.2bg resource; replaces SourceBuffer with RGB565 GI data."
   end;
 
-function AcquireCachedGai(Control: TCacheControlEC): TCGaiEC; // @addr 0x00487728
+function AcquireCachedGai(Control: TCacheControlEC): TCGaiEC; // @addr 0x00477DB8
 
 implementation
 
@@ -63,7 +63,7 @@ begin
     Index * SizeOf(TGaiSequenceDirectoryEntry) + SizeOf(TGaiSequenceTableHeader) + SizeOf(Integer)));
 end;
 
-{ @routine $4876AC TCGaiControlEC_QueueLoadIfMissing }
+{ @routine $477D3C TCGaiControlEC_QueueLoadIfMissing }
 procedure TCGaiControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var Control: TCGaiControlEC;
 begin
@@ -76,39 +76,39 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $4876AC }
+{ @end $477D3C }
 
-{ @routine $487718 TCGaiControlEC_CreateData }
+{ @routine $477DA8 TCGaiControlEC_CreateData }
 function TCGaiControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCGaiEC.Create;
 end;
-{ @end $487718 }
+{ @end $477DA8 }
 
-{ @routine $487728 AcquireCachedGai }
+{ @routine $477DB8 AcquireCachedGai }
 function AcquireCachedGai(Control: TCacheControlEC): TCGaiEC;
 begin
   Result := Control.AcquireDataFromConfig(TCGaiEC) as TCGaiEC;
 end;
-{ @end $487728 }
+{ @end $477DB8 }
 
-{ @routine $487748 TCGaiControlEC_AcquireData }
+{ @routine $477DD8 TCGaiControlEC_AcquireData }
 function TCGaiControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireCachedGai(Self);
 end;
-{ @end $487748 }
+{ @end $477DD8 }
 
-{ @routine $487750 TCGaiEC_Create }
+{ @routine $477DE0 TCGaiEC_Create }
 constructor TCGaiEC.Create;
 begin
   inherited Create;
   DecodedFrameGi := TgiGR.Create;
   FrameSurfaceCache := nil;
 end;
-{ @end $487750 }
+{ @end $477DE0 }
 
-{ @routine $48779C TCGaiEC_Destroy }
+{ @routine $477E2C TCGaiEC_Destroy }
 destructor TCGaiEC.Destroy;
 begin
   if RawGaiData <> nil then
@@ -123,37 +123,37 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $48779C }
+{ @end $477E2C }
 
-{ @routine $487804 TCGaiEC_GetFrameCount }
+{ @routine $477E94 TCGaiEC_GetFrameCount }
 function TCGaiEC.GetFrameCount: Integer;
 begin
   Result := Header.FrameCount;
 end;
-{ @end $487804 }
+{ @end $477E94 }
 
-{ @routine $48780C TCGaiEC_HasPlaybackFlags }
+{ @routine $477E9C TCGaiEC_HasPlaybackFlags }
 function TCGaiEC.HasPlaybackFlags: Boolean;
 begin
   Result := Header.Flags <> 0;
 end;
-{ @end $48780C }
+{ @end $477E9C }
 
-{ @routine $487818 TCGaiEC_GetBoundsRect }
+{ @routine $477EA8 TCGaiEC_GetBoundsRect }
 function TCGaiEC.GetBoundsRect: TRect;
 begin
   Result := Header.Bounds;
 end;
-{ @end $487818 }
+{ @end $477EA8 }
 
-{ @routine $48782C TCGaiEC_GetCanvasSize }
+{ @routine $477EBC TCGaiEC_GetCanvasSize }
 function TCGaiEC.GetCanvasSize: TPoint;
 begin
   Result := SubtractPoints(Header.Bounds.BottomRight, Header.Bounds.TopLeft);
 end;
-{ @end $48782C }
+{ @end $477EBC }
 
-{ @routine $487848 TCGaiEC_GetOrCreateFrameSurface }
+{ @routine $477ED8 TCGaiEC_GetOrCreateFrameSurface }
 function TCGaiEC.GetOrCreateFrameSurface(FrameIndex: Integer): IDirect3DTexture9;
 var Texture: IDirect3DTexture9; Locked: TD3DLockedRect; FrameSize, Origin: TPoint; Frame: TgiGR;
 begin
@@ -190,16 +190,16 @@ begin
   end;
   Result := Texture;
 end;
-{ @end $487848 }
+{ @end $477ED8 }
 
-{ @routine $4879AC TCGaiEC_GetFrameOrigin }
+{ @routine $47803C TCGaiEC_GetFrameOrigin }
 function TCGaiEC.GetFrameOrigin(FrameIndex: Integer): TPoint;
 begin
   Result := CachedFrameOrigins[FrameIndex];
 end;
-{ @end $4879AC }
+{ @end $47803C }
 
-{ @routine $4879C0 TCGaiEC_LoadFrameGi }
+{ @routine $478050 TCGaiEC_LoadFrameGi }
 function TCGaiEC.LoadFrameGi(FrameIndex: Integer): TgiGR;
 var Offset: Integer;
 begin
@@ -223,9 +223,9 @@ begin
       FrameIndex * SizeOf(TGaiFrameEntry) + SizeOf(TGaiHeader) + GaiFrameDataSizeOffset)));
   if not DecodedFrameGi.IsEmpty then Result := DecodedFrameGi;
 end;
-{ @end $4879C0 }
+{ @end $478050 }
 
-{ @routine $487AC0 TCGaiEC_IsFrameCompressed }
+{ @routine $478150 TCGaiEC_IsFrameCompressed }
 function TCGaiEC.IsFrameCompressed(FrameIndex: Integer): Boolean;
 var Offset: Integer;
 begin
@@ -233,24 +233,24 @@ begin
   if Offset = 0 then Result := False
   else Result := ReadWordEC(AddPointerOffset(RawGaiData, Offset)) = $4C5A;
 end;
-{ @end $487AC0 }
+{ @end $478150 }
 
-{ @routine $487B10 TCGaiEC_GetSequenceCount }
+{ @routine $4781A0 TCGaiEC_GetSequenceCount }
 function TCGaiEC.GetSequenceCount: Integer;
 begin
   if SequenceTableData = nil then Result := 0
   else Result := ReadDWordEC(@SequenceTableData.SequenceCount);
 end;
-{ @end $487B10 }
+{ @end $4781A0 }
 
-{ @routine $487B24 TCGaiEC_GetSequenceFrameCount }
+{ @routine $4781B4 TCGaiEC_GetSequenceFrameCount }
 function TCGaiEC.GetSequenceFrameCount(SequenceIndex: Integer): Integer;
 begin
   Result := ReadDWordEC(AddPointerOffset(SequenceTableData, ReadGaiSequenceOffset(SequenceTableData, SequenceIndex)));
 end;
-{ @end $487B24 }
+{ @end $4781B4 }
 
-{ @routine $487B64 TCGaiEC_FillSequenceFrameIndexTable }
+{ @routine $4781F4 TCGaiEC_FillSequenceFrameIndexTable }
 procedure TCGaiEC.FillSequenceFrameIndexTable(SequenceIndex: Integer; DestTable: Pointer; EntryStride: Integer);
 var Source: Pointer; Index, Count: Integer;
 begin
@@ -264,9 +264,9 @@ begin
     Source := AddPointerOffset(Source, SizeOf(TGaiSequenceFrameEntry));
   end;
 end;
-{ @end $487B64 }
+{ @end $4781F4 }
 
-{ @routine $487BF8 TCGaiEC_FillSequenceFrameDelayTable }
+{ @routine $478288 TCGaiEC_FillSequenceFrameDelayTable }
 procedure TCGaiEC.FillSequenceFrameDelayTable(SequenceIndex: Integer; DestTable: Pointer; EntryStride: Integer);
 var Source: Pointer; Index, Count: Integer;
 begin
@@ -280,9 +280,9 @@ begin
     Source := AddPointerOffset(Source, SizeOf(TGaiSequenceFrameEntry));
   end;
 end;
-{ @end $487BF8 }
+{ @end $478288 }
 
-{ @routine $487C8C TCGaiEC_GetSequenceFrameIndex }
+{ @routine $47831C TCGaiEC_GetSequenceFrameIndex }
 function TCGaiEC.GetSequenceFrameIndex(SequenceIndex, FrameInSequence: Integer): Integer;
 begin
   // SourceFrameIndex is the first field after the block's FrameCount.
@@ -290,18 +290,18 @@ begin
     ReadGaiSequenceOffset(SequenceTableData, SequenceIndex) +
     (FrameInSequence * SizeOf(TGaiSequenceFrameEntry) + SizeOf(TGaiSequenceDataBlock))));
 end;
-{ @end $487C8C }
+{ @end $47831C }
 
-{ @routine $487CDC TCGaiEC_GetSequenceFrameDelay }
+{ @routine $47836C TCGaiEC_GetSequenceFrameDelay }
 function TCGaiEC.GetSequenceFrameDelay(SequenceIndex, FrameInSequence: Integer): Integer;
 begin
   Result := ReadDWordEC(AddPointerOffset(SequenceTableData,
     ReadGaiSequenceOffset(SequenceTableData, SequenceIndex) +
     (FrameInSequence * SizeOf(TGaiSequenceFrameEntry) + SizeOf(TGaiSequenceDataBlock) + GaiSequenceFrameDelayOffset)));
 end;
-{ @end $487CDC }
+{ @end $47836C }
 
-{ @routine $487D30 TCGaiEC_LoadFromConfigBuffer }
+{ @routine $4783C0 TCGaiEC_LoadFromConfigBuffer }
 procedure TCGaiEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 var FrameIndex: Integer; Frame: TgiGR;
 begin
@@ -329,20 +329,20 @@ begin
     end;
   SetLength(CachedFrameOrigins, Header.FrameCount);
 end;
-{ @end $487D30 }
+{ @end $4783C0 }
 
-{ @routine $487F78 TCGaiEC_ApplyAB2BackgroundFixup }
+{ @routine $478608 TCGaiEC_ApplyAB2BackgroundFixup }
 procedure TCGaiEC.ApplyAB2BackgroundFixup(SourceBuffer: TBufEC; const ResourceKey: WideString);
 var Image: TgiGR; GraphBuf: TGraphBufGR; ByteCount, Offset: Integer; OldHeader: TGaiHeader;
 
-  // @nested $487EC4 LogGaiRescaleStart
-  procedure LogGaiRescaleStart; // @addr $487EC4 @calls "0x00487F9E"
+  // @nested $478554 LogGaiRescaleStart
+  procedure LogGaiRescaleStart; // @addr $478554 @calls "0x0047862E"
   begin
     AppendLogTextThreadSafe('Rescaling ' + ResourceKey + '... ');
   end;
 
-  // @nested $487F60 LogGaiRescaleDone
-  procedure LogGaiRescaleDone; // @addr $487F60 @calls "0x0048813C"
+  // @nested $4785F0 LogGaiRescaleDone
+  procedure LogGaiRescaleDone; // @addr $4785F0 @calls "0x004787CC"
   begin
     AppendLogLineThreadSafe('ok');
   end;
@@ -379,6 +379,6 @@ begin
     LogGaiRescaleDone;
   end;
 end;
-{ @end $487F78 }
+{ @end $478608 }
 
 end.

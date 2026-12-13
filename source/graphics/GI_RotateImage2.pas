@@ -14,23 +14,22 @@ type
     Angle: Byte; // @offset 0x12D
     Alpha: Byte; // @offset 0x12E
     ImageDirty: Boolean; // @offset 0x12F
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004BA390
-    destructor Destroy; override; // @addr 0x004BA44C
-    procedure Clear; override; // @addr 0x004BA4AC @note "Preserves cache keys and the allocated image buffer."
-    procedure SetAngle(Value: Byte); // @addr 0x004BA4D0 @note "A full turn has 256 steps."
-    procedure SetAlpha(Value: Byte); // @addr 0x004BA4F4
-    procedure SetImage(Path: WideString; ImageSize, Pivot: TPoint); // @addr 0x004BA518 @note "Appends ?RGBA to Path; replaces size and origin with a centered square enclosing all rotations."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004BA8A8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004BA8D4
-    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x004BA90C
-    procedure Draw(ClipRect: TRect); override; // @addr 0x004BAAC8
+    procedure Clear; override; // @addr 0x004AAB3C @note "Preserves cache keys and the allocated image buffer."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004AAF38
+    procedure Draw(ClipRect: TRect); override; // @addr 0x004AB158
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004AAF64
+    constructor Create(Owner: TObjectGI); // @addr 0x004AAA20
+    destructor Destroy; override; // @addr 0x004AAADC
+    procedure SetAngle(Value: Byte); // @addr 0x004AAB60 @note "A full turn has 256 steps."
+    procedure SetAlpha(Value: Byte); // @addr 0x004AAB84
+    procedure SetImage(Path: WideString; ImageSize: TPoint; Pivot: TPoint); // @addr 0x004AABA8 @note "Appends ?RGBA to Path; replaces size and origin with a centered square enclosing all rotations."
+    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x004AAF9C
   end;
 
 implementation
 
 uses EC_Struct, Classes, SysUtils, Math, EC_Cache, EC_Mem, GR_Main, GI_Main;
-{ @routine $4BA390 TRotateImage2GI_Create }
+{ @routine $4AAA20 TRotateImage2GI_Create }
 constructor TRotateImage2GI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -45,9 +44,9 @@ begin
   Alpha := 255;
   ImageDirty := True;
 end;
-{ @end $4BA390 }
+{ @end $4AAA20 }
 
-{ @routine $4BA44C TRotateImage2GI_Destroy }
+{ @routine $4AAADC TRotateImage2GI_Destroy }
 destructor TRotateImage2GI.Destroy;
 begin
   ImageCache.Free;
@@ -58,9 +57,9 @@ begin
   RotatedImage := nil;
   inherited Destroy;
 end;
-{ @end $4BA44C }
+{ @end $4AAADC }
 
-{ @routine $4BA4AC TRotateImage2GI_Clear }
+{ @routine $4AAB3C TRotateImage2GI_Clear }
 procedure TRotateImage2GI.Clear;
 begin
   ImageDirty := True;
@@ -69,9 +68,9 @@ begin
   Alpha := 255;
   inherited Clear;
 end;
-{ @end $4BA4AC }
+{ @end $4AAB3C }
 
-{ @routine $4BA4D0 TRotateImage2GI_SetAngle }
+{ @routine $4AAB60 TRotateImage2GI_SetAngle }
 procedure TRotateImage2GI.SetAngle(Value: Byte);
 begin
   if Value = Angle then Exit;
@@ -79,9 +78,9 @@ begin
   ImageDirty := True;
   Invalidate;
 end;
-{ @end $4BA4D0 }
+{ @end $4AAB60 }
 
-{ @routine $4BA4F4 TRotateImage2GI_SetAlpha }
+{ @routine $4AAB84 TRotateImage2GI_SetAlpha }
 procedure TRotateImage2GI.SetAlpha(Value: Byte);
 begin
   if Value = Alpha then Exit;
@@ -89,9 +88,9 @@ begin
   ImageDirty := True;
   Invalidate;
 end;
-{ @end $4BA4F4 }
+{ @end $4AAB84 }
 
-{ @routine $4BA518 TRotateImage2GI_SetImage }
+{ @routine $4AABA8 TRotateImage2GI_SetImage }
 procedure TRotateImage2GI.SetImage(Path: WideString; ImageSize, Pivot: TPoint);
 var
   Image: TCBitmapEC;
@@ -117,17 +116,17 @@ begin
   end;
   Invalidate;
 end;
-{ @end $4BA518 }
+{ @end $4AABA8 }
 
-{ @routine $4BA8A8 TRotateImage2GI_LoadFromConfigPath }
+{ @routine $4AAF38 TRotateImage2GI_LoadFromConfigPath }
 procedure TRotateImage2GI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadImageProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4BA8A8 }
+{ @end $4AAF38 }
 
-{ @routine $4BA8D4 TRotateImage2GI_LoadFromBlock }
+{ @routine $4AAF64 TRotateImage2GI_LoadFromBlock }
 procedure TRotateImage2GI.LoadFromBlock(Block: TBlockParEC);
 begin
   RenderedAngle := 255;
@@ -137,9 +136,9 @@ begin
   LoadImageProperties(Block);
   ImageDirty := True;
 end;
-{ @end $4BA8D4 }
+{ @end $4AAF64 }
 
-{ @routine $4BA90C TRotateImage2GI_LoadImageProperties }
+{ @routine $4AAF9C TRotateImage2GI_LoadImageProperties }
 procedure TRotateImage2GI.LoadImageProperties(Block: TBlockParEC);
 begin
   if (Block.CountParams('Image') > 0) and (Block.CountParams('Size') > 0) and (Block.CountParams('Sme') > 0) then
@@ -147,9 +146,9 @@ begin
   if Block.CountParams('Angle') > 0 then SetAngle(StrToInt(Block.GetParam('Angle')));
   if Block.CountParams('Trans') > 0 then SetAlpha(StrToInt(Block.GetParam('Trans')));
 end;
-{ @end $4BA90C }
+{ @end $4AAF9C }
 
-{ @routine $4BAAC8 TRotateImage2GI_Draw }
+{ @routine $4AB158 TRotateImage2GI_Draw }
 procedure TRotateImage2GI.Draw(ClipRect: TRect);
 var
   Image: TCBitmapEC;
@@ -180,6 +179,6 @@ begin
   DrawAlphaGraphBuffer16Clipped(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes,
     HitTestBounds.Left, HitTestBounds.Top, RotatedImage, ClipRect);
 end;
-{ @end $4BAAC8 }
+{ @end $4AB158 }
 
 end.

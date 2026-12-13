@@ -1,6 +1,6 @@
 {
-  "input_sha256": "e43a4b15503c705eebe2d8ce5778c2a2fb090db515a3fd86d319e5c5aa692ebf",
-  "method": "Half-open VA intervals for verified non-code exclusions in the 6 October 2026 executable. Exclusion bytes and their GUID or relocated constant-table uses were checked against this target. Residual subsystem ranges are omitted: the older August inferred intervals have not been transferred, so otherwise unresolved code remains unclassified.",
+  "input_sha256": "041e2e4eef742d75e7eb42b48757e6e537c630200976223b59151d88f3e81215",
+  "method": "Half-open VA intervals for verified non-code exclusions in the 28 November 2026 executable. Exclusion bytes and their GUID or relocated constant-table uses were checked against this target. Residual subsystem ranges are omitted: the older August inferred intervals have not been transferred, so otherwise unresolved code remains unclassified.",
   "not_code": [
     {
       "low": "0x41EA08",
@@ -9,29 +9,95 @@
       "reason": "16-byte interface GUID passed in EDX at 0x41E9AF to QueryInterface wrapper 0x40F78C. The real function prologue follows at 0x41EA18."
     },
     {
-      "low": "0x408c88",
-      "high": "0x408c90",
+      "low": "0x408C88",
+      "high": "0x408C90",
       "bytes": "c2ff0000f4778100",
       "reason": "Data entry within the repeated 8-byte constant table beginning at 0x408C60: 16-bit code/padding followed by the HIGHLOW-relocated 0x8177F4 data pointer. RET/RETF decoding is accidental."
     },
     {
-      "low": "0x408c90",
-      "high": "0x408c98",
+      "low": "0x408C90",
+      "high": "0x408C98",
       "bytes": "c3ff0000f4778100",
       "reason": "Data entry within the repeated 8-byte constant table beginning at 0x408C60: 16-bit code/padding followed by the HIGHLOW-relocated 0x8177F4 data pointer. RET/RETF decoding is accidental."
     },
     {
-      "low": "0x408cc8",
-      "high": "0x408cd0",
+      "low": "0x408CC8",
+      "high": "0x408CD0",
       "bytes": "caff0000f4778100",
       "reason": "Data entry within the repeated 8-byte constant table beginning at 0x408C60: 16-bit code/padding followed by the HIGHLOW-relocated 0x8177F4 data pointer. RET/RETF decoding is accidental."
     },
     {
-      "low": "0x408cd0",
-      "high": "0x408cd8",
+      "low": "0x408CD0",
+      "high": "0x408CD8",
       "bytes": "cbff0000f4778100",
       "reason": "Data entry within the repeated 8-byte constant table beginning at 0x408C60: 16-bit code/padding followed by the HIGHLOW-relocated 0x8177F4 data pointer. RET/RETF decoding is accidental."
     }
   ],
-  "ranges": []
+  "ranges": [],
+  "code_regions": [
+    {
+      "ranges": [
+        [
+          8042222,
+          8042244
+        ],
+        [
+          8042369,
+          8042391
+        ]
+      ],
+      "reason": "Two exception-construction and System.@RaiseExcept sequences follow unconditional error exits in TExpressionEC.Compile. The class/literal loads and direct runtime calls identify skipped instructions, not an inline table.",
+      "routine": 8039040
+    },
+    {
+      "ranges": [
+        [
+          4677501,
+          4677571
+        ]
+      ],
+      "reason": "PrepareFrameDraw branches directly to its register-restore epilogue before a complete linked-segment background-capture loop. The skipped interval consists of field accesses, calls and a backward conditional branch.",
+      "routine": 4677224
+    },
+    {
+      "ranges": [
+        [
+          8126877,
+          8127956
+        ]
+      ],
+      "reason": "CheckPlatformModules installs its managed-local exception frame and branches over module/process checking instructions to the matching frame cleanup. The skipped interval retains named string/API calls and local branches.",
+      "routine": 8126840
+    },
+    {
+      "ranges": [
+        [
+          8237154,
+          8240617
+        ]
+      ],
+      "reason": "ComputeIntegrityChecksum initializes its result and jumps to the result-load epilogue. The intervening interval is the disabled checksum walk, with calls to its nested accumulators and bounded instruction-level branches.",
+      "routine": 8237132
+    },
+    {
+      "ranges": [
+        [
+          8241531,
+          8243481
+        ]
+      ],
+      "reason": "AppendIntegritySnapshot installs its managed-local exception frame and branches over the serializer to frame cleanup. The skipped interval contains the recovered buffer/CRC/encryption calls and ordinary instruction branches.",
+      "routine": 8241468
+    },
+    {
+      "ranges": [
+        [
+          8406344,
+          8406687
+        ]
+      ],
+      "reason": "HandleApplicationDeactivated clears RuntimeActive and jumps to its frame epilogue. The intervening wait/snapshot path consists of event/API calls and conditional instruction branches.",
+      "routine": 8406312
+    }
+  ]
 }

@@ -29,72 +29,68 @@ type
     CreateMarkerImagePath: WideString; // @offset 0x13C
     CreateMarkerActiveImagePath: WideString; // @offset 0x140
     CreateMarkerMode: Boolean; // @offset $144
-
-    destructor Destroy; override; // @addr 0x006746E4
-    procedure OnOpen; override; // @addr 0x00674BB8
-    procedure OnClose; override; // @addr 0x006775CC
-    procedure ProcessCallbackTimers; override; // @addr 0x0067D3F4
-    procedure SelectMusic; override; // @addr 0x0067D0BC
-    procedure InitializeLayout; override; // @addr 0x00674720
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x0067D634
-    function GalaxyPointToMapPoint(Point: TPointF): TPoint; // @addr 0x00677A18
-    function GalaxyDistanceToMapDistance(Distance: Double): Integer; // @addr 0x00677A94 @note "Uses the horizontal projection scale."
-    procedure ConfigureReadOnlyMap; // @addr 0x006784E4
-    procedure ConfigureJumpSelection; // @addr 0x006785B4
-    procedure ShowStarInfo(Star: TStar); // @addr 0x006793AC @note "Nil hides the panel; cancels StarInfoHideTimer."
-    procedure HideStarInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00678BF0
-    procedure UpdateJumpAnimations(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0067CDDC
-    function CanShowExtendedRadarInfo(Star: TStar): Boolean; // @addr 0x006778CC @note "Requires an active Prolonger effect as well as radar coverage."
-    function GetRadarSummaryRadius: Integer; // @addr 0x00677974 @note "Measured in radar-summary units of 150 range units."
-    function CanRevealBossPresence(Ship: TShip): Boolean; // @addr 0x0067B5B4 @note "Requires boss-specific scanner technology; does not test general visibility."
-
-    procedure CloseClicked(Sender: TObjectGI); // @addr $6776E0
-    procedure JumpClicked(Sender: TObjectGI); // @addr $678BF8
-    procedure JumpMouseEnter(Sender: TObjectGI); // @addr $6791CC
-    procedure JumpMouseLeave(Sender: TObjectGI); // @addr $679374
-    procedure CreateMarkerClicked(Sender: TObjectGI); // @addr $67D540
-    procedure UndoMarkerClicked(Sender: TObjectGI); // @addr $67D5F4
-    procedure ClearMarkersClicked(Sender: TObjectGI); // @addr $67D614
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $6776FC
-    procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6777B0
-    procedure MapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $678758
-    procedure MapLeftButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $678780
-    procedure MapRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $678A24
-    procedure MapButtonUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $678B54
-    procedure MapDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $678BAC
-    procedure RebuildJumpPath; // @addr $677AC4
-    procedure ClearJumpPath; // @addr $678470
-    procedure ClearReadOnlyMapCallbacks; // @addr $678590
-    procedure ClearJumpSelectionCallbacks; // @addr $678700
-    function MapPointToGalaxyPoint(Point: TPoint): TPointF; // @addr $677998
-    function BuildStarShipSummary(Star: TStar; var LineCount: Integer): WideString; // @addr $67BC54
-
-    constructor Create; // @addr 0x00674694
+    procedure OnOpen; override; // @addr 0x006653A4
+    procedure OnClose; override; // @addr 0x00667DC4
+    procedure ProcessCallbackTimers; override; // @addr 0x0066DBEC
+    procedure SelectMusic; override; // @addr 0x0066D8B4
+    procedure InitializeLayout; override; // @addr 0x00664F0C
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x0066DE2C
+    constructor Create; // @addr 0x00664E80
+    destructor Destroy; override; // @addr 0x00664ED0
+    procedure CloseClicked(Sender: TObjectGI); // @addr $667ED8
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $667EF4
+    procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $667FA8
+    function CanShowExtendedRadarInfo(Star: TStar): Boolean; // @addr 0x006680C4 @note "Requires an active Prolonger effect as well as radar coverage."
+    function GetRadarSummaryRadius: Integer; // @addr 0x0066816C @note "Measured in radar-summary units of 150 range units."
+    function MapPointToGalaxyPoint(Point: TPoint): TPointF; // @addr $668190
+    function GalaxyPointToMapPoint(Point: TPointF): TPoint; // @addr 0x00668210
+    function GalaxyDistanceToMapDistance(Distance: Double): Integer; // @addr 0x0066828C @note "Uses the horizontal projection scale."
+    procedure RebuildJumpPath; // @addr $6682BC
+    procedure ClearJumpPath; // @addr $668C68
+    procedure ConfigureReadOnlyMap; // @addr 0x00668CDC
+    procedure ClearReadOnlyMapCallbacks; // @addr $668D88
+    procedure ConfigureJumpSelection; // @addr 0x00668DAC
+    procedure ClearJumpSelectionCallbacks; // @addr $668EF8
+    procedure MapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $668F50
+    procedure MapLeftButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $668F78
+    procedure MapRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $66921C
+    procedure MapButtonUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $66934C
+    procedure MapDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6693A4
+    procedure HideStarInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x006693E8
+    procedure JumpClicked(Sender: TObjectGI); // @addr $6693F0
+    procedure JumpMouseEnter(Sender: TObjectGI); // @addr $6699C4
+    procedure JumpMouseLeave(Sender: TObjectGI); // @addr $669B6C
+    procedure ShowStarInfo(Star: TStar); // @addr 0x00669BA4 @note "Nil hides the panel; cancels StarInfoHideTimer."
+    function CanRevealBossPresence(Ship: TShip): Boolean; // @addr 0x0066BDAC @note "Requires boss-specific scanner technology; does not test general visibility."
+    function BuildStarShipSummary(Star: TStar; var LineCount: Integer): WideString; // @addr $66C44C
+    procedure UpdateJumpAnimations(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0066D5D4
+    procedure CreateMarkerClicked(Sender: TObjectGI); // @addr $66DD38
+    procedure UndoMarkerClicked(Sender: TObjectGI); // @addr $66DDEC
+    procedure ClearMarkersClicked(Sender: TObjectGI); // @addr $66DE0C
   end;
 
-procedure CaptureGalaxyPreview(ParentLoop: TMessageLoopGI); // @addr $67D4F4
-function RunGalaxyMap(ParentLoop: TMessageLoopGI): Boolean; // @addr $67D420
-
 const
-  GalaxyMapFriendlyShipOrder: array[1..7] of Byte = (0, 1, 10, 2, 3, 4, 5); // @addr $80F7D0
+  GalaxyMapFriendlyShipOrder: array[1..7] of Byte = (0, 1, 10, 2, 3, 4, 5); // @addr $80F7A0
+function RunGalaxyMap(ParentLoop: TMessageLoopGI): Boolean; // @addr $66DC18
+procedure CaptureGalaxyPreview(ParentLoop: TMessageLoopGI); // @addr $66DCEC
 
 implementation
 
-uses EC_CacheBitmap, Globals, GR_Main, GR_GraphBuf, Windows, SysUtils, Math, aPlayer, aItem, aMyFunction, aGalaxyStruct, aKling, aConst, EC_Str, GR_Music, GI_Main, GlobalsV, aPlanet, fStarMap, aGalaxyEvent, SE_Hole, GI_MessageBox, aScript, aRanger, aTransport, aPirate, aWarrior, aTranclucator, aVector, GI_Circle, EC_Mem, GI_Window, SE_Star, SE_Planet, SE_Ruins, SE_Ship2, aRuins;
+uses GI_GI, ThreadCalc, aCalc, EC_CacheBitmap, Globals, GR_Main, GR_GraphBuf, Windows, SysUtils, Math, aPlayer, aItem, aMyFunction, aGalaxyStruct, aKling, aConst, EC_Str, GR_Music, GI_Main, GlobalsV, aPlanet, fStarMap, aGalaxyEvent, SE_Hole, GI_MessageBox, aScript, aRanger, aTransport, aPirate, aWarrior, aTranclucator, aVector, GI_Circle, EC_Mem, GI_Window, SE_Star, SE_Planet, SE_Ruins, SE_Ship2, aRuins;
 
 const
   GalaxySummaryWhiteColorTag = '<color=255,255,254>';
 
-{ @routine $674694 TfGalaxy2_Create }
+{ @routine $664E80 TfGalaxy2_Create }
 constructor TfGalaxy2.Create;
 begin
   inherited Create;
   RouteStars := TList.Create;
   ViewMode := 0;
 end;
-{ @end $674694 }
+{ @end $664E80 }
 
-{ @routine $6746E4 TfGalaxy2_Destroy }
+{ @routine $664ED0 TfGalaxy2_Destroy }
 destructor TfGalaxy2.Destroy;
 begin
   if RouteStars <> nil then
@@ -104,9 +100,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $6746E4 }
+{ @end $664ED0 }
 
-{ @routine $674720 TfGalaxy2_InitializeLayout }
+{ @routine $664F0C TfGalaxy2_InitializeLayout }
 procedure TfGalaxy2.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -146,9 +142,9 @@ begin
   (GetByName('ButUndo') as TGraphButtonGI).UpCallback := UndoMarkerClicked;
   (GetByName('ButDel') as TGraphButtonGI).UpCallback := ClearMarkersClicked;
 end;
-{ @end $674720 }
+{ @end $664F0C }
 
-{ @routine $674BB8 TfGalaxy2_OnOpen }
+{ @routine $6653A4 TfGalaxy2_OnOpen }
 procedure TfGalaxy2.OnOpen;
 var
   I, J, K: Integer;
@@ -365,7 +361,7 @@ begin
       if Planet.OwnerId <> owner_uninhabited then Break;
     end;
     Text := Star.Name;
-    if Star.Status.CustomFaction <> '' then ColoredName := WrapTextInColor(Text, LookupNamedColorTag(Star.Status.CustomFaction))
+    if Star.CustomFaction <> '' then ColoredName := WrapTextInColor(Text, LookupStarFactionColorTag(Star.CustomFaction, Star.ControlFaction))
     else
     begin
       ColoredName := '';
@@ -596,9 +592,9 @@ begin
   Galaxy.PrimeIntegrityChecksum(1111);
   MainPanel.RebuildMessageButtons(False);
 end;
-{ @end $674BB8 }
+{ @end $6653A4 }
 
-{ @routine $6775CC TfGalaxy2_OnClose }
+{ @routine $667DC4 TfGalaxy2_OnClose }
 procedure TfGalaxy2.OnClose;
 begin
   inherited OnClose;
@@ -625,17 +621,17 @@ begin
   AuxRenderBuffer.Clear;
   ViewMode := 0;
 end;
-{ @end $6775CC }
+{ @end $667DC4 }
 
-{ @routine $6776E0 TfGalaxy2_CloseClicked }
+{ @routine $667ED8 TfGalaxy2_CloseClicked }
 procedure TfGalaxy2.CloseClicked(Sender: TObjectGI);
 begin
   RequestedScreenId := GalaxyReturnScreenId;
   RequestClose(1);
 end;
-{ @end $6776E0 }
+{ @end $667ED8 }
 
-{ @routine $6776FC TfGalaxy2_MainPanelKeyDown }
+{ @routine $667EF4 TfGalaxy2_MainPanelKeyDown }
 procedure TfGalaxy2.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) then Exit;
@@ -648,9 +644,9 @@ begin
   else if Key = VK_F11 then
     if not MainPanel.RemoveDismissibleMessages('GOODS') then MainPanel.RemoveDismissibleMessages('');
 end;
-{ @end $6776FC }
+{ @end $667EF4 }
 
-{ @routine $6777B0 TfGalaxy2_MainPanelMouseUp }
+{ @routine $667FA8 TfGalaxy2_MainPanelMouseUp }
 procedure TfGalaxy2.MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if ClickAutoCloseForm then
@@ -660,9 +656,9 @@ begin
       not JumpButton.ContainsPoint(Point) and
       not GetByName('PM_PanelMsg').ContainsPoint(Point) then CloseClicked(nil);
 end;
-{ @end $6777B0 }
+{ @end $667FA8 }
 
-{ @routine $6778CC TfGalaxy2_CanShowExtendedRadarInfo }
+{ @routine $6680C4 TfGalaxy2_CanShowExtendedRadarInfo }
 function TfGalaxy2.CanShowExtendedRadarInfo(Star: TStar): Boolean;
 var First, Second: TPointF;
 begin
@@ -675,39 +671,39 @@ begin
     Result := True;
   end;
 end;
-{ @end $6778CC }
+{ @end $6680C4 }
 
-{ @routine $677974 TfGalaxy2_GetRadarSummaryRadius }
+{ @routine $66816C TfGalaxy2_GetRadarSummaryRadius }
 function TfGalaxy2.GetRadarSummaryRadius: Integer;
 begin
   Result := Round(GetPlayer.GetRadarRange / 150);
 end;
-{ @end $677974 }
+{ @end $66816C }
 
-{ @routine $677998 TfGalaxy2_MapPointToGalaxyPoint }
+{ @routine $668190 TfGalaxy2_MapPointToGalaxyPoint }
 function TfGalaxy2.MapPointToGalaxyPoint(Point: TPoint): TPointF;
 begin
   Result.X := (Point.X - MapPixelBounds.Left) / (MapPixelBounds.Right - MapPixelBounds.Left + 1) * GalaxyExtent.X + GalaxyOrigin.X;
   Result.Y := (Point.Y - MapPixelBounds.Top) / (MapPixelBounds.Bottom - MapPixelBounds.Top + 1) * GalaxyExtent.Y + GalaxyOrigin.Y;
 end;
-{ @end $677998 }
+{ @end $668190 }
 
-{ @routine $677A18 TfGalaxy2_GalaxyPointToMapPoint }
+{ @routine $668210 TfGalaxy2_GalaxyPointToMapPoint }
 function TfGalaxy2.GalaxyPointToMapPoint(Point: TPointF): TPoint;
 begin
   Result.X := Round((Point.X - GalaxyOrigin.X) / GalaxyExtent.X * (MapPixelBounds.Right - MapPixelBounds.Left + 1)) + MapPixelBounds.Left;
   Result.Y := Round((Point.Y - GalaxyOrigin.Y) / GalaxyExtent.Y * (MapPixelBounds.Bottom - MapPixelBounds.Top + 1)) + MapPixelBounds.Top;
 end;
-{ @end $677A18 }
+{ @end $668210 }
 
-{ @routine $677A94 TfGalaxy2_GalaxyDistanceToMapDistance }
+{ @routine $66828C TfGalaxy2_GalaxyDistanceToMapDistance }
 function TfGalaxy2.GalaxyDistanceToMapDistance(Distance: Double): Integer;
 begin
   Result := Round(Distance / GalaxyExtent.X * (MapPixelBounds.Right - MapPixelBounds.Left + 1));
 end;
-{ @end $677A94 }
+{ @end $66828C }
 
-{ @routine $677AC4 TfGalaxy2_RebuildJumpPath }
+{ @routine $6682BC TfGalaxy2_RebuildJumpPath }
 procedure TfGalaxy2.RebuildJumpPath;
 var
   I, TotalDistance, JumpDistance: Integer;
@@ -861,9 +857,9 @@ begin
     if Reachable then SetTextColor(CurrentPixelFormat.PackRgbBytes(255, 255, 255))
     else SetTextColor(CurrentPixelFormat.PackRgbBytes(255, 0, 0));
 end;
-{ @end $677AC4 }
+{ @end $6682BC }
 
-{ @routine $678470 TfGalaxy2_ClearJumpPath }
+{ @routine $668C68 TfGalaxy2_ClearJumpPath }
 procedure TfGalaxy2.ClearJumpPath;
 var Control, Current: TObjectGI;
 begin
@@ -880,9 +876,9 @@ begin
   end;
   GetByName('PathDesPos').SetActive(False);
 end;
-{ @end $678470 }
+{ @end $668C68 }
 
-{ @routine $6784E4 TfGalaxy2_ConfigureReadOnlyMap }
+{ @routine $668CDC TfGalaxy2_ConfigureReadOnlyMap }
 procedure TfGalaxy2.ConfigureReadOnlyMap;
 begin
   with JumpButton do
@@ -900,17 +896,17 @@ begin
   SelectedJumpStar := GetPlayer.CurrentStar;
   RebuildJumpPath;
 end;
-{ @end $6784E4 }
+{ @end $668CDC }
 
-{ @routine $678590 TfGalaxy2_ClearReadOnlyMapCallbacks }
+{ @routine $668D88 TfGalaxy2_ClearReadOnlyMapCallbacks }
 procedure TfGalaxy2.ClearReadOnlyMapCallbacks;
 begin
   MapPanel.LeftButtonDownCallback := nil;
   MapPanel.MouseMoveCallback := nil;
 end;
-{ @end $678590 }
+{ @end $668D88 }
 
-{ @routine $6785B4 TfGalaxy2_ConfigureJumpSelection }
+{ @routine $668DAC TfGalaxy2_ConfigureJumpSelection }
 procedure TfGalaxy2.ConfigureJumpSelection;
 begin
   MapPanel.LeftButtonDownCallback := MapLeftButtonDown;
@@ -931,9 +927,9 @@ begin
   RebuildJumpPath;
   JumpButton.SetDisabled((SelectedJumpStar = nil) or (SelectedJumpStar = GetPlayer.CurrentStar) or (ViewMode = 1) or GetPlayer.NoJump);
 end;
-{ @end $6785B4 }
+{ @end $668DAC }
 
-{ @routine $678700 TfGalaxy2_ClearJumpSelectionCallbacks }
+{ @routine $668EF8 TfGalaxy2_ClearJumpSelectionCallbacks }
 procedure TfGalaxy2.ClearJumpSelectionCallbacks;
 begin
   ClearJumpPath;
@@ -942,16 +938,16 @@ begin
   MapPanel.MouseMoveCallback := nil;
   MapPanel.LeftButtonDoubleClickCallback := nil;
 end;
-{ @end $678700 }
+{ @end $668EF8 }
 
-{ @routine $678758 TfGalaxy2_MapMouseMove }
+{ @routine $668F50 TfGalaxy2_MapMouseMove }
 procedure TfGalaxy2.MapMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if Sender.IsOccludedAtPoint(Point) then Exit;
 end;
-{ @end $678758 }
+{ @end $668F50 }
 
-{ @routine $678780 TfGalaxy2_MapLeftButtonDown }
+{ @routine $668F78 TfGalaxy2_MapLeftButtonDown }
 procedure TfGalaxy2.MapLeftButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Selected, Star: TStar;
@@ -1002,9 +998,9 @@ begin
     JumpButton.SetDisabled((SelectedJumpStar = nil) or (SelectedJumpStar = GetPlayer.CurrentStar) or (ViewMode = 1) or GetPlayer.NoJump);
   end;
 end;
-{ @end $678780 }
+{ @end $668F78 }
 
-{ @routine $678A24 TfGalaxy2_MapRightButtonDown }
+{ @routine $66921C TfGalaxy2_MapRightButtonDown }
 procedure TfGalaxy2.MapRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Selected, Star: TStar;
@@ -1031,9 +1027,9 @@ begin
   if BestDistance >= (GalaxySizeY * 0.1) * (GalaxySizeY * 0.1) then Selected := nil;
   ShowStarInfo(Selected);
 end;
-{ @end $678A24 }
+{ @end $66921C }
 
-{ @routine $678B54 TfGalaxy2_MapButtonUp }
+{ @routine $66934C TfGalaxy2_MapButtonUp }
 procedure TfGalaxy2.MapButtonUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if StarInfoHideTimer <> 0 then
@@ -1043,24 +1039,24 @@ begin
   end;
   StarInfoHideTimer := ScheduleCallbackTimer(50, 50, HideStarInfo);
 end;
-{ @end $678B54 }
+{ @end $66934C }
 
-{ @routine $678BAC TfGalaxy2_MapDoubleClick }
+{ @routine $6693A4 TfGalaxy2_MapDoubleClick }
 procedure TfGalaxy2.MapDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if ViewMode in [0, 2, 3] then
     if not GetPlayer.NoJump then JumpClicked(nil);
 end;
-{ @end $678BAC }
+{ @end $6693A4 }
 
-{ @routine $678BF0 TfGalaxy2_HideStarInfo }
+{ @routine $6693E8 TfGalaxy2_HideStarInfo }
 procedure TfGalaxy2.HideStarInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   ShowStarInfo(nil);
 end;
-{ @end $678BF0 }
+{ @end $6693E8 }
 
-{ @routine $678BF8 TfGalaxy2_JumpClicked }
+{ @routine $6693F0 TfGalaxy2_JumpClicked }
 procedure TfGalaxy2.JumpClicked(Sender: TObjectGI);
 var
   First, Second: TPointF;
@@ -1128,9 +1124,9 @@ begin
   RequestedScreenId := screen_star_map;
   RequestClose(1);
 end;
-{ @end $678BF8 }
+{ @end $6693F0 }
 
-{ @routine $6791CC TfGalaxy2_JumpMouseEnter }
+{ @routine $6699C4 TfGalaxy2_JumpMouseEnter }
 procedure TfGalaxy2.JumpMouseEnter(Sender: TObjectGI);
 var First, Second: TPointF;
 begin
@@ -1148,18 +1144,18 @@ begin
   else if JumpHintAnimationState = 4 then JumpHintAnimationState := 3
   else if JumpHintAnimationState = 5 then JumpHintAnimationState := 2;
 end;
-{ @end $6791CC }
+{ @end $6699C4 }
 
-{ @routine $679374 TfGalaxy2_JumpMouseLeave }
+{ @routine $669B6C TfGalaxy2_JumpMouseLeave }
 procedure TfGalaxy2.JumpMouseLeave(Sender: TObjectGI);
 begin
   if JumpHintAnimationState = 1 then JumpHintAnimationState := 0
   else if JumpHintAnimationState = 2 then JumpHintAnimationState := 5
   else if JumpHintAnimationState = 3 then JumpHintAnimationState := 4;
 end;
-{ @end $679374 }
+{ @end $669B6C }
 
-{ @routine $6793AC TfGalaxy2_ShowStarInfo }
+{ @routine $669BA4 TfGalaxy2_ShowStarInfo }
 procedure TfGalaxy2.ShowStarInfo(Star: TStar);
 var
   InfoPanel: TWindowGI;
@@ -1401,7 +1397,7 @@ begin
     if TObject(Objects[I]) is TPlanet then
     begin
       Planet := Objects[I];
-      if (Planet.OwnerId in [owner_maloc..owner_gaal, owner_pirate]) and not Planet.IsMainPiratePlanet and (Planet.CurrentStar.Status.CustomFaction = '') then
+      if (Planet.OwnerId in [owner_maloc..owner_gaal, owner_pirate]) and not Planet.IsMainPiratePlanet and (Planet.CurrentStar.Status.HostileFaction = '') then
       begin
         IconX := NameWidth + 5 + RowHeight + 5 + 1;
         with TImageGI.Create(Owner) do
@@ -1500,9 +1496,9 @@ begin
       (Integer(GameScreenHeight) - GiScalePixels(100) >= InfoPanel.LocalPosition.Y + InfoPanel.ClientSize.Y) then Break;
   end;
 end;
-{ @end $6793AC }
+{ @end $669BA4 }
 
-{ @routine $67B5B4 TfGalaxy2_CanRevealBossPresence }
+{ @routine $66BDAC TfGalaxy2_CanRevealBossPresence }
 function TfGalaxy2.CanRevealBossPresence(Ship: TShip): Boolean;
 var TechLevel: Integer;
 begin
@@ -1515,9 +1511,9 @@ begin
   if (KellerShip = Ship) and (TechLevel < 5) then begin Result := False; Exit; end;
   if (TerronShip = Ship) and (TechLevel < 3) then begin Result := False; Exit; end;
 end;
-{ @end $67B5B4 }
+{ @end $66BDAC }
 
-{ @routine $67BC54 TfGalaxy2_BuildStarShipSummary }
+{ @routine $66C44C TfGalaxy2_BuildStarShipSummary }
 function TfGalaxy2.BuildStarShipSummary(Star: TStar; var LineCount: Integer): WideString;
 var
   Ship: TShip;
@@ -1542,8 +1538,8 @@ var
   ColorTag: WideString;
   HasSeparator: Boolean;
 
-  // @nested $67B634 AccumulateShip
-  procedure AccumulateShip; cdecl; // @addr $67B634 @ida "void __cdecl $name(void *ParentFrame);"
+  // @nested $66BE2C AccumulateShip
+  procedure AccumulateShip; cdecl; // @addr $66BE2C @ida "void __cdecl $name(void *ParentFrame);"
   var Faction: WideString;
   begin
     if Ship.InHyperspace then Exit;
@@ -1645,8 +1641,8 @@ var
       end;
   end;
 
-  // @nested $67BB40 SeriesColor
-  function SeriesColor: WideString; // @addr $67BB40
+  // @nested $66C338 SeriesColor
+  function SeriesColor: WideString; // @addr $66C338
   begin
     Result := '';
     case Series of
@@ -1656,8 +1652,8 @@ var
     end;
   end;
 
-  // @nested $67BC00 AppendLine
-  procedure AppendLine; cdecl; // @addr $67BC00 @ida "void __cdecl $name(void *ParentFrame);"
+  // @nested $66C3F8 AppendLine
+  procedure AppendLine; cdecl; // @addr $66C3F8 @ida "void __cdecl $name(void *ParentFrame);"
   begin
     if LineActive then
     begin
@@ -1676,7 +1672,7 @@ begin
   PirateStations := 0;
   ScriptedCoalition := 0;
   ScriptedPirates := 0;
-  StarFaction := Star.Status.CustomFaction;
+  StarFaction := Star.Status.HostileFaction;
   OtherFaction := '';
   Summary := '';
   for Series := series_blazer to series_terron do
@@ -1829,9 +1825,9 @@ begin
   AppendLine;
   Result := Summary;
 end;
-{ @end $67BC54 }
+{ @end $66C44C }
 
-{ @routine $67CDDC TfGalaxy2_UpdateJumpAnimations }
+{ @routine $66D5D4 TfGalaxy2_UpdateJumpAnimations }
 procedure TfGalaxy2.UpdateJumpAnimations(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   First, Second: TPointF;
@@ -1911,9 +1907,9 @@ begin
     Break;
   end;
 end;
-{ @end $67CDDC }
+{ @end $66D5D4 }
 
-{ @routine $67D0BC TfGalaxy2_SelectMusic }
+{ @routine $66D8B4 TfGalaxy2_SelectMusic }
 procedure TfGalaxy2.SelectMusic;
 begin
   if GetPlayer = nil then MusicManager.PlayCategory('Base')
@@ -1953,17 +1949,17 @@ begin
     else MusicManager.RequestFadeOut;
   end;
 end;
-{ @end $67D0BC }
+{ @end $66D8B4 }
 
-{ @routine $67D3F4 TfGalaxy2_ProcessCallbackTimers }
+{ @routine $66DBEC TfGalaxy2_ProcessCallbackTimers }
 procedure TfGalaxy2.ProcessCallbackTimers;
 begin
   inherited ProcessCallbackTimers;
   if (ParentLoop <> nil) and (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(2);
 end;
-{ @end $67D3F4 }
+{ @end $66DBEC }
 
-{ @routine $67D420 RunGalaxyMap }
+{ @routine $66DC18 RunGalaxyMap }
 function RunGalaxyMap(ParentLoop: TMessageLoopGI): Boolean;
 var
   State: TCursorStateGI;
@@ -1983,9 +1979,9 @@ begin
   ParentLoop.RootUiObject.OnModalResume;
   PostMouseMoveMessage;
 end;
-{ @end $67D420 }
+{ @end $66DC18 }
 
-{ @routine $67D4F4 CaptureGalaxyPreview }
+{ @routine $66DCEC CaptureGalaxyPreview }
 procedure CaptureGalaxyPreview(ParentLoop: TMessageLoopGI);
 begin
   GalaxyScreen.ParentLoop := nil;
@@ -1997,9 +1993,9 @@ begin
   ParentLoop.InvalidateViewport;
   ParentLoop.Present;
 end;
-{ @end $67D4F4 }
+{ @end $66DCEC }
 
-{ @routine $67D540 TfGalaxy2_CreateMarkerClicked }
+{ @routine $66DD38 TfGalaxy2_CreateMarkerClicked }
 procedure TfGalaxy2.CreateMarkerClicked(Sender: TObjectGI);
 begin
   CreateMarkerMode := not CreateMarkerMode;
@@ -2014,9 +2010,9 @@ begin
     CreateMarkerButton.SetImageNormalActivePath(CreateMarkerActiveImagePath);
   end;
 end;
-{ @end $67D540 }
+{ @end $66DD38 }
 
-{ @routine $67D5F4 TfGalaxy2_UndoMarkerClicked }
+{ @routine $66DDEC TfGalaxy2_UndoMarkerClicked }
 procedure TfGalaxy2.UndoMarkerClicked(Sender: TObjectGI);
 begin
   if RouteStars.Count > 0 then
@@ -2025,9 +2021,9 @@ begin
     RebuildJumpPath;
   end;
 end;
-{ @end $67D5F4 }
+{ @end $66DDEC }
 
-{ @routine $67D614 TfGalaxy2_ClearMarkersClicked }
+{ @routine $66DE0C TfGalaxy2_ClearMarkersClicked }
 procedure TfGalaxy2.ClearMarkersClicked(Sender: TObjectGI);
 begin
   if RouteStars.Count > 0 then
@@ -2036,9 +2032,9 @@ begin
     RebuildJumpPath;
   end;
 end;
-{ @end $67D614 }
+{ @end $66DE0C }
 
-{ @routine $67D634 TfGalaxy2_ExecuteUiCode }
+{ @routine $66DE2C TfGalaxy2_ExecuteUiCode }
 procedure TfGalaxy2.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not ExitScreenLoop and (TurnCalculationPhase in [turn_idle, turn_galaxy_finished, turn_player_star_finished, turn_player_star_prepared]) then
@@ -2048,6 +2044,6 @@ begin
     Galaxy.PrimeIntegrityChecksum(20005);
   end;
 end;
-{ @end $67D634 }
+{ @end $66DE2C }
 
 end.

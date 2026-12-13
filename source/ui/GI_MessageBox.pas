@@ -5,7 +5,7 @@ interface
 uses GI_MessageLoop;
 
 const
-  // Native OnOpen ($4D74B8) reads the button, icon and text-alignment bits.
+  // Native OnOpen ($4C7B48) reads the button, icon and text-alignment bits.
   messagebox_ok = $01;
   messagebox_cancel = $02;
   messagebox_info = $04; // Documented IconInfo marker; Info is the fallback, with no explicit bit test.
@@ -25,21 +25,20 @@ type
     UnusedOption: Integer; // @offset $D8 // Stored by ShowMessageBoxGI; no recovered reader.
     OffsetX: Integer; // @offset $DC
     OffsetY: Integer; // @offset $E0
-    procedure OnOpen; override; // @addr $4D74B8
-    procedure AcceptClick(Sender: TObjectGI); // @addr $4D81DC
-    procedure CancelClick(Sender: TObjectGI); // @addr $4D81F4
-    procedure DialogKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $4D820C
-    procedure ProcessCallbackTimers; override; // @addr $4D8260
+    procedure OnOpen; override; // @addr $4C7B48
+    procedure ProcessCallbackTimers; override; // @addr $4C88F0
+    procedure AcceptClick(Sender: TObjectGI); // @addr $4C886C
+    procedure CancelClick(Sender: TObjectGI); // @addr $4C8884
+    procedure DialogKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $4C889C
   end;
 
-function ShowMessageBoxGI(Parent: TMessageLoopGI; const Text: WideString; Options: Cardinal; UnusedOption: Integer = 0; OffsetX: Integer = 0; OffsetY: Integer = 0): Cardinal; // @addr $4D8288
+function ShowMessageBoxGI(Parent: TMessageLoopGI; const Text: WideString; Options: Cardinal; UnusedOption: Integer = 0; OffsetX: Integer = 0; OffsetY: Integer = 0): Cardinal; // @addr $4C8918
 
 implementation
 
-uses aMyFunction, Classes, EC_Str, GI_GraphButton, GI_Image, GI_Label, GI_Main, GI_Window,
-  Globals, GR_Main, Types, Windows;
+uses GlobalsV, aMyFunction, Classes, EC_Str, GI_GraphButton, GI_Image, GI_Label, GI_Main, GI_Window, Globals, GR_Main, Types, Windows;
 
-{ @routine $4D74B8 TMessageBoxGI_OnOpen }
+{ @routine $4C7B48 TMessageBoxGI_OnOpen }
 procedure TMessageBoxGI.OnOpen;
 var
   Window: TWindowGI;
@@ -170,23 +169,23 @@ begin
   Light.Pos := Classes.Point(WindowSize.X div 2 - Light.ClientSize.X div 2, 0);
   TextSize := TextLabel.MeasureContentSize(nil);
 end;
-{ @end $4D74B8 }
+{ @end $4C7B48 }
 
-{ @routine $4D81DC TMessageBoxGI_AcceptClick }
+{ @routine $4C886C TMessageBoxGI_AcceptClick }
 procedure TMessageBoxGI.AcceptClick(Sender: TObjectGI);
 begin
   if ExitCode = 0 then RequestClose(messagebox_result_ok) else RequestClose(ExitCode);
 end;
-{ @end $4D81DC }
+{ @end $4C886C }
 
-{ @routine $4D81F4 TMessageBoxGI_CancelClick }
+{ @routine $4C8884 TMessageBoxGI_CancelClick }
 procedure TMessageBoxGI.CancelClick(Sender: TObjectGI);
 begin
   if ExitCode = 0 then RequestClose(messagebox_result_cancel) else RequestClose(ExitCode);
 end;
-{ @end $4D81F4 }
+{ @end $4C8884 }
 
-{ @routine $4D820C TMessageBoxGI_DialogKeyDown }
+{ @routine $4C889C TMessageBoxGI_DialogKeyDown }
 procedure TMessageBoxGI.DialogKeyDown(Sender: TObjectGI; VirtualKey: Cardinal);
 begin
   if (Options and messagebox_cancel = messagebox_cancel) and ((VirtualKey = VK_ESCAPE) or (VirtualKey = Ord('N')) or ((VirtualKey = VK_RETURN) and (Options and messagebox_ok <> messagebox_ok))) then
@@ -194,17 +193,17 @@ begin
   else if (Options and messagebox_ok = messagebox_ok) and ((VirtualKey = VK_RETURN) or (VirtualKey = Ord('Y'))) then
     AcceptClick(Sender);
 end;
-{ @end $4D820C }
+{ @end $4C889C }
 
-{ @routine $4D8260 TMessageBoxGI_ProcessCallbackTimers }
+{ @routine $4C88F0 TMessageBoxGI_ProcessCallbackTimers }
 procedure TMessageBoxGI.ProcessCallbackTimers;
 begin
   inherited ProcessCallbackTimers;
   if (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(255);
 end;
-{ @end $4D8260 }
+{ @end $4C88F0 }
 
-{ @routine $4D8288 ShowMessageBoxGI }
+{ @routine $4C8918 ShowMessageBoxGI }
 function ShowMessageBoxGI(Parent: TMessageLoopGI; const Text: WideString; Options: Cardinal; UnusedOption, OffsetX, OffsetY: Integer): Cardinal;
 var
   Dialog: TMessageBoxGI;
@@ -235,6 +234,6 @@ begin
   Parent.RootUiObject.OnModalResume;
   if Result = 254 then BreakUiMessage;
 end;
-{ @end $4D8288 }
+{ @end $4C8918 }
 
 end.

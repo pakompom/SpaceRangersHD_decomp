@@ -16,25 +16,25 @@ type
     AnimationTimer: TCallbackTimerIdGI; // @offset $68
     ManualAnimation: Boolean; // @offset $6C
     EndPosition: TPointF; // @offset $70 Rebuilt endpoint after the final segment.
-    destructor Destroy; override; // @addr $7810C4
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $7810FC
-    procedure DetachFromSpace; override; // @addr $781120
-    procedure SetPosition(APosition: TPointF); override; // @addr $781140
-    procedure RebuildSegments; // @addr $781170
-    procedure ClearSegments; // @addr $7813D0
-    procedure UpdateSegmentImages; // @addr $781424
-    procedure StartAnimationTimer; // @addr $7814F4
-    procedure StopAnimationTimer; // @addr $781528
-    procedure AdvanceAnimationTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $781548
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $781574
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $781690
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $781780
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $77199C
+    procedure DetachFromSpace; override; // @addr $7719C0
+    procedure SetPosition(APosition: TPointF); override; // @addr $7719E0
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $771E14
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr $771F30
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr $772020
+    destructor Destroy; override; // @addr $771964
+    procedure RebuildSegments; // @addr $771A10
+    procedure ClearSegments; // @addr $771C70
+    procedure UpdateSegmentImages; // @addr $771CC4
+    procedure StartAnimationTimer; // @addr $771D94
+    procedure StopAnimationTimer; // @addr $771DC8
+    procedure AdvanceAnimationTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $771DE8
   end;
 
 implementation
 
 uses Math, GI_Main, aMyFunction;
-{ @routine $7810C4 TLaserSE_Destroy }
+{ @routine $771964 TLaserSE_Destroy }
 destructor TLaserSE.Destroy;
 begin
   if FrameImages <> nil then
@@ -44,9 +44,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $7810C4 }
+{ @end $771964 }
 
-{ @routine $7810FC TLaserSE_AttachToSpace }
+{ @routine $77199C TLaserSE_AttachToSpace }
 procedure TLaserSE.AttachToSpace(ASpace: TSpaceSE);
 begin
   if not IsAttachedToSpace then
@@ -55,9 +55,9 @@ begin
     RebuildSegments;
   end;
 end;
-{ @end $7810FC }
+{ @end $77199C }
 
-{ @routine $781120 TLaserSE_DetachFromSpace }
+{ @routine $7719C0 TLaserSE_DetachFromSpace }
 procedure TLaserSE.DetachFromSpace;
 begin
   if IsAttachedToSpace then
@@ -66,17 +66,17 @@ begin
     inherited DetachFromSpace;
   end;
 end;
-{ @end $781120 }
+{ @end $7719C0 }
 
-{ @routine $781140 TLaserSE_SetPosition }
+{ @routine $7719E0 TLaserSE_SetPosition }
 procedure TLaserSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
   if IsAttachedToSpace then RebuildSegments;
 end;
-{ @end $781140 }
+{ @end $7719E0 }
 
-{ @routine $781170 TLaserSE_RebuildSegments }
+{ @routine $771A10 TLaserSE_RebuildSegments }
 procedure TLaserSE.RebuildSegments;
 var
   Segment: TRotateImage2GI;
@@ -112,9 +112,9 @@ begin
   UpdateSegmentImages;
   StartAnimationTimer;
 end;
-{ @end $781170 }
+{ @end $771A10 }
 
-{ @routine $7813D0 TLaserSE_ClearSegments }
+{ @routine $771C70 TLaserSE_ClearSegments }
 procedure TLaserSE.ClearSegments;
 var
   Index: Integer;
@@ -133,9 +133,9 @@ begin
     { The native routine leaves the freed list pointer unchanged. }
   end;
 end;
-{ @end $7813D0 }
+{ @end $771C70 }
 
-{ @routine $781424 TLaserSE_UpdateSegmentImages }
+{ @routine $771CC4 TLaserSE_UpdateSegmentImages }
 procedure TLaserSE.UpdateSegmentImages;
 var
   Index: Integer;
@@ -148,18 +148,18 @@ begin
       Segment.SetImage(FrameImages.Strings[FrameIndex], Classes.Point(SegmentSize, SegmentSize), Classes.Point(SegmentSize div 2, SegmentSize div 2));
     end;
 end;
-{ @end $781424 }
+{ @end $771CC4 }
 
-{ @routine $7814F4 TLaserSE_StartAnimationTimer }
+{ @routine $771D94 TLaserSE_StartAnimationTimer }
 procedure TLaserSE.StartAnimationTimer;
 begin
   StopAnimationTimer;
   if not ManualAnimation then
     AnimationTimer := Space.Screen.ScheduleCallbackTimer(FrameInterval, FrameInterval, AdvanceAnimationTimer);
 end;
-{ @end $7814F4 }
+{ @end $771D94 }
 
-{ @routine $781528 TLaserSE_StopAnimationTimer }
+{ @routine $771DC8 TLaserSE_StopAnimationTimer }
 procedure TLaserSE.StopAnimationTimer;
 begin
   if AnimationTimer <> 0 then
@@ -168,9 +168,9 @@ begin
     AnimationTimer := 0;
   end;
 end;
-{ @end $781528 }
+{ @end $771DC8 }
 
-{ @routine $781548 TLaserSE_AdvanceAnimationTimer }
+{ @routine $771DE8 TLaserSE_AdvanceAnimationTimer }
 procedure TLaserSE.AdvanceAnimationTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   Inc(FrameIndex);
@@ -181,9 +181,9 @@ begin
     UpdateSegmentImages;
   end;
 end;
-{ @end $781548 }
+{ @end $771DE8 }
 
-{ @routine $781574 TLaserSE_LoadTemplate }
+{ @routine $771E14 TLaserSE_LoadTemplate }
 procedure TLaserSE.LoadTemplate(Block: TBlockParEC);
 var
   Index: Integer;
@@ -204,18 +204,18 @@ begin
   end;
   SegmentSize := ExtractDigitsToIntW(Block.GetParam('RadiusUnit'));
 end;
-{ @end $781574 }
+{ @end $771E14 }
 
-{ @routine $781690 TLaserSE_ApplyConfig }
+{ @routine $771F30 TLaserSE_ApplyConfig }
 procedure TLaserSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
   if Block.CountParams('PosDes') > 0 then TargetPosition := PointToPointF(GetPointGI(Block.GetParam('PosDes')));
   if Block.CountParams('ManualAnim') > 0 then ManualAnimation := ParseEnabledNameGI(Block.GetParam('ManualAnim'));
 end;
-{ @end $781690 }
+{ @end $771F30 }
 
-{ @routine $781780 TLaserSE_QueueImageLoad }
+{ @routine $772020 TLaserSE_QueueImageLoad }
 procedure TLaserSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 var
   Index, Count: Integer;
@@ -230,6 +230,6 @@ begin
   end;
   Segment.Free;
 end;
-{ @end $781780 }
+{ @end $772020 }
 
 end.

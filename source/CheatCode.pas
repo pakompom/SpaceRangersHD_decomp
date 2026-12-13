@@ -5,114 +5,111 @@ interface
 uses ab_Global, Classes;
 
 type
-  TCheatCallback = procedure;
   PCheatEntry = ^TCheatEntry;
+  TCheatCallback = procedure;
   TCheatEntry = record // @size 8
     Text: WideString; // @offset 0
     Callback: TCheatCallback; // @offset 4
   end;
   TCheatList = class(TList) // @size $10
   public
-    destructor Destroy; override; // @addr $684970
-    function AddEntry(Entry: PCheatEntry): Integer; // @addr $684968
-    function AddCheat(Text: WideString; Callback: TCheatCallback): Integer; // @addr $6849D0
-    function GetEntry(Index: Integer): PCheatEntry; // @addr $6849BC
+    function AddEntry(Entry: PCheatEntry): Integer; // @addr $675160
+    destructor Destroy; override; // @addr $675168
+    function GetEntry(Index: Integer): PCheatEntry; // @addr $6751B4
+    function AddCheat(Text: WideString; Callback: TCheatCallback): Integer; // @addr $6751C8
   end;
 
 var
-  CheatCandidateIndex: Integer = 0; // @addr $80F7F8
-  CheatPrefixLength: Integer = 0; // @addr $80F7FC
-  CheatPrefixSum: Integer = 0; // @addr $80F800
-
-function IsCheatMessageBoxOpen: Boolean; // @addr $689318
-procedure HandleDebugKey(Key: Word); // @addr $68939C @note "Ctrl+Shift key callback installed by Rangers. Ignores input during message boxes, disabled cheats and active calculation phases."
-
-procedure AddCheatPoints(Points: Integer); // @addr $684A44
-procedure ReportCheat(Points: Integer; const Name: WideString); // @addr $684A7C
-procedure CheatRepair; // @addr $684D78
-procedure CheatKlissanmax; // @addr $684ED8
-procedure CheatPiratemax; // @addr $684FFC
-procedure CheatWarriormax; // @addr $685164
-procedure CheatKlissancall; // @addr $6852F4
-procedure CheatPiratecall; // @addr $685500
-procedure CheatRangerpoints; // @addr $6856E8
-procedure CheatNextrank; // @addr $6857C4
-procedure CheatCoolweapon; // @addr $6858D0
-procedure CheatLowcostweapon; // @addr $685A48
-procedure CheatBomb; // @addr $685BDC
-procedure CheatRobotforce; // @addr $685D18
-procedure CheatArtefact; // @addr $685E88
-procedure CheatMoney; // @addr $685F94
-procedure CheatDrop; // @addr $686100
-procedure CheatPacking; // @addr $6862B8
-procedure CheatKlissanitem; // @addr $686468
-procedure CheatWeaponstrength; // @addr $68665C
-procedure CheatTenbomb; // @addr $68693C
-procedure CheatRangersdream; // @addr $686AF0
-procedure CheatRndbase; // @addr $686CF0
-procedure CheatMapsector; // @addr $686E50
-procedure CheatHugemoney; // @addr $686F6C
-procedure CheatPelengsurprise; // @addr $6870F0
-procedure CheatSuperhull; // @addr $687240
-procedure CheatBoom; // @addr $6873C0
-procedure CheatHaterangers; // @addr $687524
-procedure CheatPirates; // @addr $687650
-procedure CheatGun; // @addr $6877A4
-procedure CheatVertix; // @addr $687938
-procedure CheatDevice; // @addr $6879F0
-procedure CheatArts; // @addr $687AC8
-procedure CheatModule; // @addr $687C90
-procedure CheatSkill; // @addr $687D60
-procedure CheatProgram; // @addr $687E94
-procedure CheatIllness; // @addr $687F38
-procedure CheatStimulant; // @addr $688008
-procedure CheatIdeal; // @addr $6880E0
-procedure CheatShowmap; // @addr $6881BC
-procedure CheatMedal; // @addr $688294
-procedure SetCheatDominatorLevel(Level: Integer); // @addr $688400
-procedure CheatHorror; // @addr $68852C
-procedure CheatNightmare; // @addr $688538
-procedure CheatHell; // @addr $688544
-procedure CheatTechnic; // @addr $688550
-procedure CheatAmmo; // @addr $68860C
-procedure CheatGod; // @addr $6886BC
-procedure CheatHole; // @addr $6887CC
-procedure CheatWin; // @addr $688C70
-procedure CheatHweapon; // @addr $688CE4
-procedure CheatUltrascan; // @addr $688E68
-procedure CheatTentm; // @addr $688F2C
-procedure CheatEncharge; // @addr $688FD8
-procedure CheatExpa; // @addr $6890A8
-procedure CheatMadeinchina; // @addr $689128
-procedure CheatZawarudo; // @addr $6891EC
-procedure ShowCheatFeedback(Text: WideString); // @addr $6892A4
-procedure CheatMakedump; // @addr $6894A4
-procedure CheatFitness; // @addr $6895B8
-procedure CheatExtraone; // @addr $6898E8
-procedure CheatSudo; // @addr $689A9C
-procedure CheatEvents; // @addr $689DC8
-procedure CheatSeed; // @addr $68A058
-procedure CheatInfos; // @addr $68A178
+  CheatCandidateIndex: Integer = 0; // @addr $80F7C8
+  CheatPrefixLength: Integer = 0; // @addr $80F7CC
+  CheatPrefixSum: Integer = 0; // @addr $80F7D0
+procedure AddCheatPoints(Points: Integer); // @addr $67523C
+procedure ReportCheat(Points: Integer; const Name: WideString); // @addr $675274
+procedure CheatRepair; // @addr $675570
+procedure CheatKlissanmax; // @addr $6756D0
+procedure CheatPiratemax; // @addr $6757F4
+procedure CheatWarriormax; // @addr $67595C
+procedure CheatKlissancall; // @addr $675AEC
+procedure CheatPiratecall; // @addr $675CF8
+procedure CheatRangerpoints; // @addr $675EE0
+procedure CheatNextrank; // @addr $675FBC
+procedure CheatCoolweapon; // @addr $6760C8
+procedure CheatLowcostweapon; // @addr $676240
+procedure CheatBomb; // @addr $6763D4
+procedure CheatRobotforce; // @addr $676510
+procedure CheatArtefact; // @addr $676680
+procedure CheatMoney; // @addr $67678C
+procedure CheatDrop; // @addr $6768F8
+procedure CheatPacking; // @addr $676AB0
+procedure CheatKlissanitem; // @addr $676C60
+procedure CheatWeaponstrength; // @addr $676E54
+procedure CheatTenbomb; // @addr $677134
+procedure CheatRangersdream; // @addr $6772E8
+procedure CheatRndbase; // @addr $6774E8
+procedure CheatMapsector; // @addr $677648
+procedure CheatHugemoney; // @addr $677764
+procedure CheatPelengsurprise; // @addr $6778E8
+procedure CheatSuperhull; // @addr $677A38
+procedure CheatBoom; // @addr $677BB8
+procedure CheatHaterangers; // @addr $677D1C
+procedure CheatPirates; // @addr $677E48
+procedure CheatGun; // @addr $677F9C
+procedure CheatVertix; // @addr $678130
+procedure CheatDevice; // @addr $6781E8
+procedure CheatArts; // @addr $6782C0
+procedure CheatModule; // @addr $678488
+procedure CheatSkill; // @addr $678558
+procedure CheatProgram; // @addr $67868C
+procedure CheatIllness; // @addr $678730
+procedure CheatStimulant; // @addr $678800
+procedure CheatIdeal; // @addr $6788D8
+procedure CheatShowmap; // @addr $6789B4
+procedure CheatMedal; // @addr $678A8C
+procedure SetCheatDominatorLevel(Level: Integer); // @addr $678BF8
+procedure CheatHorror; // @addr $678D24
+procedure CheatNightmare; // @addr $678D30
+procedure CheatHell; // @addr $678D3C
+procedure CheatTechnic; // @addr $678D48
+procedure CheatAmmo; // @addr $678E04
+procedure CheatGod; // @addr $678EB4
+procedure CheatHole; // @addr $678FC4
+procedure CheatWin; // @addr $679468
+procedure CheatHweapon; // @addr $6794DC
+procedure CheatUltrascan; // @addr $679660
+procedure CheatTentm; // @addr $679724
+procedure CheatEncharge; // @addr $6797D0
+procedure CheatExpa; // @addr $6798A0
+procedure CheatMadeinchina; // @addr $679920
+procedure CheatZawarudo; // @addr $6799E4
+procedure ShowCheatFeedback(Text: WideString); // @addr $679A9C
+function IsCheatMessageBoxOpen: Boolean; // @addr $679B10
+procedure HandleDebugKey(Key: Word); // @addr $679B94 @note "Ctrl+Shift key callback installed by Rangers. Ignores input during message boxes, disabled cheats and active calculation phases."
+procedure CheatMakedump; // @addr $679C9C
+procedure CheatFitness; // @addr $679DB0
+procedure CheatExtraone; // @addr $67A0E0
+procedure CheatSudo; // @addr $67A294
+procedure CheatEvents; // @addr $67A5C0
+procedure CheatSeed; // @addr $67A850
+procedure CheatInfos; // @addr $67A970
 
 implementation
 
 // @unit-initialization $806920
-// @unit-finalization $68A43C
+// @unit-finalization $67AC34
 
-uses aKling, GI_MessageLoop, GI_MessageBox, aGalaxy, ThreadCalc, aPlayer, aShip,
-  aItem, aConst, aMyFunction, fStarMap, Globals, GlobalsV, aPlanet, aGalaxyEvent, SysUtils, GR_Main, fShip2, fRating2, EC_Mem, Math, ab_Ship, ab_Hit, ab_Object, fPanelMain, aGalaxyStruct, fEquipmentShop, fScore, fAbout, fHangar, fScaner, fGoodsShop2, fPlanet, fPlanetNO, fInfo, aRanger, aTranclucator, aRuins, aNormalShip, SE_Space, SE_Process, EC_Struct, fRuinsTalk, EC_BlockPar, fListBox, fTextBox, SE_Hole, aScript, fGameSettings2, GI_GraphButton, fGalaxy2, fSaveManager, EC_Str;
+uses aCalc, aKling, GI_MessageLoop, GI_MessageBox, aGalaxy, ThreadCalc, aPlayer, aShip, aItem, aConst, aMyFunction, fStarMap, Globals, GlobalsV, aPlanet, aGalaxyEvent, SysUtils, GR_Main, fShip2, fRating2, EC_Mem, Math, ab_Ship, ab_Hit, ab_Object, fPanelMain, aGalaxyStruct, fEquipmentShop, fScore, fAbout, fHangar, fScaner, fGoodsShop2, fPlanet, fPlanetNO, fInfo, aRanger, aTranclucator, aRuins, aNormalShip, SE_Space, SE_Process, EC_Struct, fRuinsTalk, EC_BlockPar, fListBox, fTextBox, SE_Hole, aScript, fGameSettings2, GI_GraphButton, fGalaxy2, fSaveManager, EC_Str;
 
 var
-  CheatEntries: TCheatList; // @addr $81B8E8
+  CheatEntries: TCheatList; // @addr $81B898
 
-{ @routine $684968 TCheatList_AddEntry }
+{ @routine $675160 TCheatList_AddEntry }
 function TCheatList.AddEntry(Entry: PCheatEntry): Integer;
 begin
   Result := inherited Add(Entry);
 end;
-{ @end $684968 }
+{ @end $675160 }
 
-{ @routine $684970 TCheatList_Destroy }
+{ @routine $675168 TCheatList_Destroy }
 destructor TCheatList.Destroy;
 var
   Index: Integer;
@@ -120,16 +117,16 @@ begin
   for Index := 0 to Count - 1 do Dispose(GetEntry(Index));
   inherited;
 end;
-{ @end $684970 }
+{ @end $675168 }
 
-{ @routine $6849BC TCheatList_GetEntry }
+{ @routine $6751B4 TCheatList_GetEntry }
 function TCheatList.GetEntry(Index: Integer): PCheatEntry;
 begin
   Result := PCheatEntry(inherited Items[Index]);
 end;
-{ @end $6849BC }
+{ @end $6751B4 }
 
-{ @routine $6849D0 TCheatList_AddCheat }
+{ @routine $6751C8 TCheatList_AddCheat }
 function TCheatList.AddCheat(Text: WideString; Callback: TCheatCallback): Integer;
 var
   Entry: PCheatEntry;
@@ -139,9 +136,9 @@ begin
   Entry.Callback := Callback;
   Result := AddEntry(Entry);
 end;
-{ @end $6849D0 }
+{ @end $6751C8 }
 
-{ @routine $684A44 AddCheatPoints }
+{ @routine $67523C AddCheatPoints }
 procedure AddCheatPoints(Points: Integer);
 var
   PreviousPoints: Integer;
@@ -150,9 +147,9 @@ begin
   Galaxy.SetCheatPoints(PreviousPoints + Points);
   if (PreviousPoints = 0) and (Points > 0) then Galaxy.AppendIntegritySnapshot;
 end;
-{ @end $684A44 }
+{ @end $67523C }
 
-{ @routine $684A7C ReportCheat }
+{ @routine $675274 ReportCheat }
 procedure ReportCheat(Points: Integer; const Name: WideString);
 var
   Text: WideString;
@@ -187,9 +184,9 @@ begin
     ShipScreen.CloseClicked(nil);
   end;
 end;
-{ @end $684A7C }
+{ @end $675274 }
 
-{ @routine $684D78 CheatRepair }
+{ @routine $675570 CheatRepair }
 procedure CheatRepair;
 var
   I: Integer;
@@ -209,9 +206,9 @@ begin
   end;
   ReportCheat(40, DecodeTextW('ROEMPOAYIURU')); // 'REPAIR'
 end;
-{ @end $684D78 }
+{ @end $675570 }
 
-{ @routine $684ED8 CheatKlissanmax }
+{ @routine $6756D0 CheatKlissanmax }
 procedure CheatKlissanmax;
 var
   PlanetIndex, StarIndex: Integer;
@@ -222,7 +219,7 @@ begin
   for StarIndex := 0 to Galaxy.Stars.Count - 1 do
   begin
     Star := Galaxy.Stars[StarIndex];
-    if not ((Star.ControlFaction = faction_dominators) and (Star.Status.CustomFaction = '')) then Continue;
+    if not ((Star.ControlFaction = faction_dominators) and (Star.Status.HostileFaction = '')) then Continue;
     PlanetIndex := -1;
     while True do
     begin
@@ -240,9 +237,9 @@ begin
   end;
   ReportCheat(20, DecodeTextW('KULTIZSOSOASNOMEANXI')); // 'KLISSANMAX'
 end;
-{ @end $684ED8 }
+{ @end $6756D0 }
 
-{ @routine $684FFC CheatPiratemax }
+{ @routine $6757F4 CheatPiratemax }
 procedure CheatPiratemax;
 var
   PlanetIndex, StarIndex: Integer;
@@ -255,7 +252,7 @@ begin
   for StarIndex := 0 to Galaxy.Stars.Count - 1 do
   begin
     Star := Galaxy.Stars[StarIndex];
-    if not ((Star.ControlFaction = faction_pirates) and (Star.Status.CustomFaction = '')) then Continue;
+    if not ((Star.ControlFaction = faction_pirates) and (Star.Status.HostileFaction = '')) then Continue;
     PlanetIndex := -1;
     while True do
     begin
@@ -279,9 +276,9 @@ begin
   end;
   ReportCheat(20, DecodeTextW('PVISREAXTMETMOARX9')); // 'PIRATEMAX'
 end;
-{ @end $684FFC }
+{ @end $6757F4 }
 
-{ @routine $685164 CheatWarriormax }
+{ @routine $67595C CheatWarriormax }
 procedure CheatWarriormax;
 var
   PlanetIndex, StarIndex: Integer;
@@ -294,7 +291,7 @@ begin
   for StarIndex := 0 to Galaxy.Stars.Count - 1 do
   begin
     Star := Galaxy.Stars[StarIndex];
-    if (Star.ControlFaction <> faction_coalition) or (Star.Status.CustomFaction <> '') then Continue;
+    if (Star.ControlFaction <> faction_coalition) or (Star.Status.HostileFaction <> '') then Continue;
     for PlanetIndex := 0 to Star.Planets.Count - 1 do
     begin
       Planet := Star.Planets[PlanetIndex];
@@ -308,9 +305,9 @@ begin
   end;
   ReportCheat(20, DecodeTextW('WIAGRARUILOIRAMOARX9')); // 'WARRIORMAX'
 end;
-{ @end $685164 }
+{ @end $67595C }
 
-{ @routine $6852F4 CheatKlissancall }
+{ @routine $675AEC CheatKlissancall }
 procedure CheatKlissancall;
 var
   DistanceIndex, ShipIndex, Sent, Eligible: Integer;
@@ -322,7 +319,7 @@ begin
   for DistanceIndex := 1 to Galaxy.Stars.Count - 1 do
   begin
     Star := GetPlayer.CurrentStar.StarDistances[DistanceIndex].Star as TStar;
-    if not ((Star.ControlFaction = faction_dominators) and (Star.Battle = 0) and Galaxy.HasUnresolvedDominatorSeries([series_blazer, series_keller, series_terron]) and (Star.Status.CustomFaction = '')) then Continue;
+    if not ((Star.ControlFaction = faction_dominators) and (Star.Battle = 0) and Galaxy.HasUnresolvedDominatorSeries([series_blazer, series_keller, series_terron]) and (Star.Status.HostileFaction = '')) then Continue;
     Eligible := 0;
     for ShipIndex := 0 to Star.Ships.Count - 1 do
     begin
@@ -346,9 +343,9 @@ begin
   end;
   ReportCheat(20, DecodeTextW('KOLEINSOSUAINOCRABLELS')); // 'KLISSANCALL'
 end;
-{ @end $6852F4 }
+{ @end $675AEC }
 
-{ @routine $685500 CheatPiratecall }
+{ @routine $675CF8 CheatPiratecall }
 procedure CheatPiratecall;
 var
   DistanceIndex, ShipIndex, Sent, Eligible: Integer;
@@ -360,7 +357,7 @@ begin
   for DistanceIndex := 1 to Galaxy.Stars.Count - 1 do
   begin
     Star := GetPlayer.CurrentStar.StarDistances[DistanceIndex].Star as TStar;
-    if not ((Star.ControlFaction = faction_pirates) and (Star.Battle = 0) and (Star.Status.CustomFaction = '')) then Continue;
+    if not ((Star.ControlFaction = faction_pirates) and (Star.Battle = 0) and (Star.Status.HostileFaction = '')) then Continue;
     Eligible := 0;
     for ShipIndex := 0 to Star.Ships.Count - 1 do
     begin
@@ -384,9 +381,9 @@ begin
   end;
   ReportCheat(20, DecodeTextW('PAIORNAMTZEXCOASLOL')); // 'PIRATECALL'
 end;
-{ @end $685500 }
+{ @end $675CF8 }
 
-{ @routine $6856E8 CheatRangerpoints }
+{ @routine $675EE0 CheatRangerpoints }
 procedure CheatRangerpoints;
 begin
   if Galaxy = nil then Exit;
@@ -398,9 +395,9 @@ begin
   GetPlayer.GainExperience(1000, experience_unscaled);
   ReportCheat(150, DecodeTextW('RIALNOGDEPROPRONIHNITIS')); // 'RANGERPOINTS'
 end;
-{ @end $6856E8 }
+{ @end $675EE0 }
 
-{ @routine $6857C4 CheatNextrank }
+{ @routine $675FBC CheatNextrank }
 procedure CheatNextrank;
 begin
   ReportCheat(90, DecodeTextW('NIETXATARNARNAK')); // 'NEXTRANK'
@@ -416,9 +413,9 @@ begin
     RuinsTalkScreen.RestartTextPresentation;
   end;
 end;
-{ @end $6857C4 }
+{ @end $675FBC }
 
-{ @routine $6858D0 CheatCoolweapon }
+{ @routine $6760C8 CheatCoolweapon }
 procedure CheatCoolweapon;
 var
   Item: TEquipment;
@@ -439,9 +436,9 @@ begin
   end;
   ReportCheat(100, DecodeTextW('CRONOBLAWSENAIPROSN')); // 'COOLWEAPON'
 end;
-{ @end $6858D0 }
+{ @end $6760C8 }
 
-{ @routine $685A48 CheatLowcostweapon }
+{ @routine $676240 CheatLowcostweapon }
 procedure CheatLowcostweapon;
 var
   Item: TWeapon;
@@ -463,9 +460,9 @@ begin
   end;
   ReportCheat(20, DecodeTextW('LLOYWACSONSETIWIEFAIPROLNO')); // 'LOWCOSTWEAPON'
 end;
-{ @end $685A48 }
+{ @end $676240 }
 
-{ @routine $685BDC CheatBomb }
+{ @routine $6763D4 CheatBomb }
 procedure CheatBomb;
 var
   Item: TArtefact;
@@ -482,9 +479,9 @@ begin
   StarMapScreen.MainPanel.RefreshMoneyAndCargo;
   ReportCheat(60, DecodeTextW('BRODMEB')); // 'BOMB'
 end;
-{ @end $685BDC }
+{ @end $6763D4 }
 
-{ @routine $685D18 CheatRobotforce }
+{ @routine $676510 CheatRobotforce }
 procedure CheatRobotforce;
 begin
   if (Galaxy = nil) or (GetPlayer = nil) or GetPlayer.InHyperspace then Exit;
@@ -498,9 +495,9 @@ begin
   GetPlayer.RefreshDerivedStats(True);
   ReportCheat(60, DecodeTextW('RFOCBIOLTQFNOCROCRE')); // 'ROBOTFORCE'
 end;
-{ @end $685D18 }
+{ @end $676510 }
 
-{ @routine $685E88 CheatArtefact }
+{ @routine $676680 CheatArtefact }
 procedure CheatArtefact;
 var
   Item: TItem;
@@ -512,9 +509,9 @@ begin
   GetPlayer.RefreshDerivedStats(True);
   ReportCheat(40, DecodeTextW('ASRATIENFOARCAT')); // 'ARTEFACT'
 end;
-{ @end $685E88 }
+{ @end $676680 }
 
-{ @routine $685F94 CheatMoney }
+{ @routine $67678C CheatMoney }
 procedure CheatMoney;
 begin
   if (Galaxy = nil) or (GetPlayer = nil) then Exit;
@@ -533,9 +530,9 @@ begin
   else if CurrentScreenId = screen_equipment_shop then EquipmentShopScreen.MainPanel.RefreshMoneyAndCargo;
   ReportCheat(40, DecodeTextW('MEOLNIERYE'));
 end;
-{ @end $685F94 }
+{ @end $67678C }
 
-{ @routine $686100 CheatDrop }
+{ @routine $6768F8 CheatDrop }
 procedure CheatDrop;
 var
   Ship, Nearest: TShip;
@@ -572,9 +569,9 @@ begin
   Ship.RefreshDerivedStats(True);
   ReportCheat(60, DecodeTextW('DIRIOSPA')); // 'DROP'
 end;
-{ @end $686100 }
+{ @end $6768F8 }
 
-{ @routine $6862B8 CheatPacking }
+{ @routine $676AB0 CheatPacking }
 procedure CheatPacking;
 var
   Item: TItem;
@@ -598,9 +595,9 @@ begin
   StarMapScreen.MainPanel.RefreshMoneyAndCargo;
   ReportCheat(300, DecodeTextW('PRANCIKCIINEG')); // 'PACKING'
 end;
-{ @end $6862B8 }
+{ @end $676AB0 }
 
-{ @routine $686468 CheatKlissanitem }
+{ @routine $676C60 CheatKlissanitem }
 procedure CheatKlissanitem;
 var
   Item: TWeapon;
@@ -627,9 +624,9 @@ begin
   else if CurrentScreenId = screen_info then InfoScreen.MainPanel.RefreshMoneyAndCargo;
   ReportCheat(160, DecodeTextW('KALKINSOSUANNIINTHEMM')); // 'KLISSANITEM'
 end;
-{ @end $686468 }
+{ @end $676C60 }
 
-{ @routine $68665C CheatWeaponstrength }
+{ @routine $676E54 CheatWeaponstrength }
 procedure CheatWeaponstrength;
 var
   I, J, K: Integer;
@@ -671,9 +668,9 @@ begin
   else if CurrentScreenId = screen_info then InfoScreen.MainPanel.RefreshMoneyAndCargo;
   ReportCheat(200, DecodeTextW('WRENARPBOSNASOTERLEINAGATOHE')); // 'WEAPONSTRENGTH'
 end;
-{ @end $68665C }
+{ @end $676E54 }
 
-{ @routine $68693C CheatTenbomb }
+{ @routine $677134 CheatTenbomb }
 procedure CheatTenbomb;
 var
   Item: TArtefact;
@@ -696,9 +693,9 @@ begin
   end;
   ReportCheat(140, DecodeTextW('TIECN0BEOAMOB')); // 'TENBOMB'
 end;
-{ @end $68693C }
+{ @end $677134 }
 
-{ @routine $686AF0 CheatRangersdream }
+{ @routine $6772E8 CheatRangersdream }
 procedure CheatRangersdream;
 var
   Item: TProtoplasm;
@@ -727,9 +724,9 @@ begin
   end;
   ReportCheat(140, DecodeTextW('RIALNEGREFRESIDUREEKALMA')); // 'RANGERSDREAM'
 end;
-{ @end $686AF0 }
+{ @end $6772E8 }
 
-{ @routine $686CF0 CheatRndbase }
+{ @routine $6774E8 CheatRndbase }
 procedure CheatRndbase;
 var
   Station: TRuins;
@@ -765,9 +762,9 @@ begin
     end;
   ReportCheat(30, DecodeTextW('RONNDOBNASSAEY')); // 'RNDBASE'
 end;
-{ @end $686CF0 }
+{ @end $6774E8 }
 
-{ @routine $686E50 CheatMapsector }
+{ @routine $677648 CheatMapsector }
 procedure CheatMapsector;
 var
   I: Integer;
@@ -794,9 +791,9 @@ begin
     end;
   end;
 end;
-{ @end $686E50 }
+{ @end $677648 }
 
-{ @routine $686F6C CheatHugemoney }
+{ @routine $677764 CheatHugemoney }
 procedure CheatHugemoney;
 begin
   if (Galaxy = nil) or (GetPlayer = nil) then Exit;
@@ -815,9 +812,9 @@ begin
   else if CurrentScreenId = screen_equipment_shop then EquipmentShopScreen.MainPanel.RefreshMoneyAndCargo;
   ReportCheat(300, DecodeTextW('HAUNGLESMIOMNEELYS'));
 end;
-{ @end $686F6C }
+{ @end $677764 }
 
-{ @routine $6870F0 CheatPelengsurprise }
+{ @routine $6778E8 CheatPelengsurprise }
 procedure CheatPelengsurprise;
 var
   Item: TItem;
@@ -834,9 +831,9 @@ begin
   GetPlayer.ChangePlanetRelations(nil, relation_change_subtract, 50, [owner_maloc, owner_human, owner_feyan, owner_gaal]);
   ReportCheat(100, DecodeTextW('PLEVLIESNOGASRUEROPTROINSAEN')); // 'PELENGSURPRISE'
 end;
-{ @end $6870F0 }
+{ @end $6778E8 }
 
-{ @routine $687240 CheatSuperhull }
+{ @routine $677A38 CheatSuperhull }
 procedure CheatSuperhull;
 begin
   if (Galaxy = nil) or
@@ -848,9 +845,9 @@ begin
   StarMapScreen.MainPanel.RefreshMoneyAndCargo;
   ReportCheat(250, DecodeTextW('SRUNPRESROHLUALELS')); // 'SUPERHULL'
 end;
-{ @end $687240 }
+{ @end $677A38 }
 
-{ @routine $6873C0 CheatBoom }
+{ @routine $677BB8 CheatBoom }
 procedure CheatBoom;
 var
   I: Integer;
@@ -874,9 +871,9 @@ begin
     end;
   ReportCheat(30, DecodeTextW('BLOSOMM')); // 'BOOM'
 end;
-{ @end $6873C0 }
+{ @end $677BB8 }
 
-{ @routine $687524 CheatHaterangers }
+{ @routine $677D1C CheatHaterangers }
 procedure CheatHaterangers;
 const
   ShipTypes = [hull_pirate..hull_diplomat];
@@ -894,9 +891,9 @@ begin
     (Ship as TRanger).ChangeShipRelations(nil, relation_change_subtract, 80, ShipTypes, Owners);
   end;
 end;
-{ @end $687524 }
+{ @end $677D1C }
 
-{ @routine $687650 CheatPirates }
+{ @routine $677E48 CheatPirates }
 procedure CheatPirates;
 var
   I, Attempts: Integer;
@@ -909,7 +906,7 @@ begin
   begin
     Star := Galaxy.Stars[I];
     if not (Star.ControlFaction in [faction_coalition, faction_pirates]) then Continue;
-    if Star.Status.CustomFaction <> '' then Continue;
+    if Star.Status.HostileFaction <> '' then Continue;
     for Attempts := 1 to 6 do
     begin
       Planet := Star.Planets[RandomIntRange(0, Star.Planets.Count - 1)];
@@ -922,9 +919,9 @@ begin
   end;
   ReportCheat(100, DecodeTextW('PRIVRVATTIERS')); // 'PIRATES'
 end;
-{ @end $687650 }
+{ @end $677E48 }
 
-{ @routine $6877A4 CheatGun }
+{ @routine $677F9C CheatGun }
 procedure CheatGun;
 var
   Kind: TItemType;
@@ -946,9 +943,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('GOUMNO')); // 'GUN'
 end;
-{ @end $6877A4 }
+{ @end $677F9C }
 
-{ @routine $687938 CheatVertix }
+{ @routine $678130 CheatVertix }
 procedure CheatVertix;
 var
   Owner: TOwnerId;
@@ -962,9 +959,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('VREVRETOIYX')); // 'VERTIX'
 end;
-{ @end $687938 }
+{ @end $678130 }
 
-{ @routine $6879F0 CheatDevice }
+{ @routine $6781E8 CheatDevice }
 procedure CheatDevice;
 var
   Kind: TItemType;
@@ -975,9 +972,9 @@ begin
       Round(GetAverageItemSize(Kind) * EquipmentSizeFactors[5]), 8, GetPlayer.OwnerId));
   ReportCheat(10, DecodeTextW('DREAVNIYCHER')); // 'DEVICE'
 end;
-{ @end $6879F0 }
+{ @end $6781E8 }
 
-{ @routine $687AC8 CheatArts }
+{ @routine $6782C0 CheatArts }
 procedure CheatArts;
 var
   I: Integer;
@@ -1009,9 +1006,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('ANROTOS')); // 'ARTS'
 end;
-{ @end $687AC8 }
+{ @end $6782C0 }
 
-{ @routine $687C90 CheatModule }
+{ @routine $678488 CheatModule }
 procedure CheatModule;
 var
   I: Integer;
@@ -1027,9 +1024,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('MAOZDEUNLHE')); // 'MODULE'
 end;
-{ @end $687C90 }
+{ @end $678488 }
 
-{ @routine $687D60 CheatSkill }
+{ @routine $678558 CheatSkill }
 procedure CheatSkill;
 var
   Skill: TPilotSkill;
@@ -1046,9 +1043,9 @@ begin
   if GetInnermostScreenLoop = ScannerScreen then ScannerScreen.CloseClicked(nil)
   else if GetInnermostScreenLoop = ShipScreen then ShipScreen.CloseClicked(nil);
 end;
-{ @end $687D60 }
+{ @end $678558 }
 
-{ @routine $687E94 CheatProgram }
+{ @routine $67868C CheatProgram }
 procedure CheatProgram;
 var
   I: TProgramIndex;
@@ -1058,9 +1055,9 @@ begin
   for I := Low(ProgramNames) to High(ProgramNames) do GetPlayer.ProgramCounts[I] := 100;
   ReportCheat(10, DecodeTextW('PARZONG3ROALMS')); // 'PROGRAM'
 end;
-{ @end $687E94 }
+{ @end $67868C }
 
-{ @routine $687F38 CheatIllness }
+{ @routine $678730 CheatIllness }
 procedure CheatIllness;
 var
   I: TCaptainHealthEffect;
@@ -1076,9 +1073,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('IALALENOERSASH'));
 end;
-{ @end $687F38 }
+{ @end $678730 }
 
-{ @routine $688008 CheatStimulant }
+{ @routine $678800 CheatStimulant }
 procedure CheatStimulant;
 var
   I: TCaptainHealthEffect;
@@ -1094,9 +1091,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('SATAISMAUILOAONOTS'));
 end;
-{ @end $688008 }
+{ @end $678800 }
 
-{ @routine $6880E0 CheatIdeal }
+{ @routine $6788D8 CheatIdeal }
 procedure CheatIdeal;
 var
   I: Integer;
@@ -1110,9 +1107,9 @@ begin
         Break;
       end;
 end;
-{ @end $6880E0 }
+{ @end $6788D8 }
 
-{ @routine $6881BC CheatShowmap }
+{ @routine $6789B4 CheatShowmap }
 procedure CheatShowmap;
 var
   I: Integer;
@@ -1127,9 +1124,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('SIHSONWEMEANPA'));
 end;
-{ @end $6881BC }
+{ @end $6789B4 }
 
-{ @routine $688294 CheatMedal }
+{ @routine $678A8C CheatMedal }
 procedure CheatMedal;
 var
   I, J, LastAward: Integer;
@@ -1155,9 +1152,9 @@ begin
     if not Found then GetPlayer.AddAward(I);
   end;
 end;
-{ @end $688294 }
+{ @end $678A8C }
 
-{ @routine $688400 SetCheatDominatorLevel }
+{ @routine $678BF8 SetCheatDominatorLevel }
 procedure SetCheatDominatorLevel(Level: Integer);
 var
   Name: WideString;
@@ -1173,30 +1170,30 @@ begin
   ReportCheat(10, Name);
   StarMapScreen.RefreshScoreModsLabel;
 end;
-{ @end $688400 }
+{ @end $678BF8 }
 
-{ @routine $68852C CheatHorror }
+{ @routine $678D24 CheatHorror }
 procedure CheatHorror;
 begin
   SetCheatDominatorLevel(1);
 end;
-{ @end $68852C }
+{ @end $678D24 }
 
-{ @routine $688538 CheatNightmare }
+{ @routine $678D30 CheatNightmare }
 procedure CheatNightmare;
 begin
   SetCheatDominatorLevel(2);
 end;
-{ @end $688538 }
+{ @end $678D30 }
 
-{ @routine $688544 CheatHell }
+{ @routine $678D3C CheatHell }
 procedure CheatHell;
 begin
   SetCheatDominatorLevel(3);
 end;
-{ @end $688544 }
+{ @end $678D3C }
 
-{ @routine $688550 CheatTechnic }
+{ @routine $678D48 CheatTechnic }
 procedure CheatTechnic;
 begin
   if (Galaxy = nil) or (GetPlayer = nil) then Exit;
@@ -1205,9 +1202,9 @@ begin
   ReportCheat(10, DecodeTextW('TOESCAHENOINC')); // 'TECHNIC'
   StarMapScreen.RefreshScoreModsLabel;
 end;
-{ @end $688550 }
+{ @end $678D48 }
 
-{ @routine $68860C CheatAmmo }
+{ @routine $678E04 CheatAmmo }
 procedure CheatAmmo;
 begin
   if (Galaxy = nil) or (GetPlayer = nil) then Exit;
@@ -1216,9 +1213,9 @@ begin
   ReportCheat(10, DecodeTextW('ACMEMEO')); // 'AMMO'
   StarMapScreen.RefreshScoreModsLabel;
 end;
-{ @end $68860C }
+{ @end $678E04 }
 
-{ @routine $6886BC CheatGod }
+{ @routine $678EB4 CheatGod }
 procedure CheatGod;
 begin
   if (Galaxy <> nil) then
@@ -1230,9 +1227,9 @@ begin
     StarMapScreen.RefreshScoreModsLabel;
   end;
 end;
-{ @end $6886BC }
+{ @end $678EB4 }
 
-{ @routine $6887CC CheatHole }
+{ @routine $678FC4 CheatHole }
 procedure CheatHole;
 var
   Items: TList;
@@ -1243,8 +1240,8 @@ var
   Parent: TMessageLoopGI;
   Block: TBlockParEC;
   Event: TGalaxyEvent;
-  // @nested $688764 CheatHoleAddName
-  procedure CheatHoleAddName(Text: WideString); // @addr $688764 @calls "0x006888B5,0x006888C3" @note "Nested in CheatHole; appends an owned PWideString to the list at ParentFrame-4. Caller removes the static link."
+  // @nested $678F5C CheatHoleAddName
+  procedure CheatHoleAddName(Text: WideString); // @addr $678F5C @calls "0x006790AD,0x006790BB" @note "Nested in CheatHole; appends an owned PWideString to the list at ParentFrame-4. Caller removes the static link."
   var Cell: PWideString;
   begin
     New(Cell);
@@ -1298,9 +1295,9 @@ begin
   RequestedScreenId := CurrentScreenId;
   Parent.RequestClose(1);
 end;
-{ @end $6887CC }
+{ @end $678FC4 }
 
-{ @routine $688C70 CheatWin }
+{ @routine $679468 CheatWin }
 procedure CheatWin;
 begin
   if (Galaxy = nil) or (GetPlayer = nil) or (CurrentScreenId = screen_arcade_battle) then Exit;
@@ -1310,9 +1307,9 @@ begin
   RequestedScreenId := screen_about;
   (RegisteredScreens[CurrentScreenId] as TMessageLoopGI).RequestClose(1);
 end;
-{ @end $688C70 }
+{ @end $679468 }
 
-{ @routine $688CE4 CheatHweapon }
+{ @routine $6794DC CheatHweapon }
 procedure CheatHweapon;
 var
   I: Integer;
@@ -1342,9 +1339,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('HOWIETANPEOLN')); // 'HWEAPON'
 end;
-{ @end $688CE4 }
+{ @end $6794DC }
 
-{ @routine $688E68 CheatUltrascan }
+{ @routine $679660 CheatUltrascan }
 procedure CheatUltrascan;
 begin
   if (Galaxy = nil) or (GetPlayer = nil) then Exit;
@@ -1353,9 +1350,9 @@ begin
   ReportCheat(10, DecodeTextW('USLATOREAMSACRAWN')); // 'ULTRASCAN'
   StarMapScreen.RefreshScoreModsLabel;
 end;
-{ @end $688E68 }
+{ @end $679660 }
 
-{ @routine $688F2C CheatTentm }
+{ @routine $679724 CheatTentm }
 procedure CheatTentm;
 var
   I: Integer;
@@ -1370,9 +1367,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('TREANTTIME')); // 'TENTM'
 end;
-{ @end $688F2C }
+{ @end $679724 }
 
-{ @routine $688FD8 CheatEncharge }
+{ @routine $6797D0 CheatEncharge }
 procedure CheatEncharge;
 var
   I: Integer;
@@ -1388,9 +1385,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('ECNDCAHAALRIGEE')); // 'ENCHARGE'
 end;
-{ @end $688FD8 }
+{ @end $6797D0 }
 
-{ @routine $6890A8 CheatExpa }
+{ @routine $6798A0 CheatExpa }
 procedure CheatExpa;
 begin
   if GetPlayer <> nil then
@@ -1399,9 +1396,9 @@ begin
     ReportCheat(10, DecodeTextW('ELXIPOAN')); // 'EXPA'
   end;
 end;
-{ @end $6890A8 }
+{ @end $6798A0 }
 
-{ @routine $689128 CheatMadeinchina }
+{ @routine $679920 CheatMadeinchina }
 procedure CheatMadeinchina;
 var
   I: Integer;
@@ -1416,9 +1413,9 @@ begin
   end;
   ReportCheat(10, DecodeTextW('MRALDIETISNOCIHSIMNIA')); // 'MADEINCHINA'
 end;
-{ @end $689128 }
+{ @end $679920 }
 
-{ @routine $6891EC CheatZawarudo }
+{ @routine $6799E4 CheatZawarudo }
 procedure CheatZawarudo;
 begin
   if GetPlayer = nil then Exit;
@@ -1427,17 +1424,17 @@ begin
   ReportCheat(10, DecodeTextW('ZIANWRASRIUNDAOL')); // 'ZAWARUDO'
   StarMapScreen.RefreshScoreModsLabel;
 end;
-{ @end $6891EC }
+{ @end $6799E4 }
 
-{ @routine $6892A4 ShowCheatFeedback }
+{ @routine $679A9C ShowCheatFeedback }
 procedure ShowCheatFeedback(Text: WideString);
 begin
   if Galaxy = nil then ShowMessageBoxGI(nil, Text, messagebox_ok)
   else AddOrUpdatePlayerBubble(message_galaxy_news, Galaxy.CurrentTurn, Text, '');
 end;
-{ @end $6892A4 }
+{ @end $679A9C }
 
-{ @routine $689318 IsCheatMessageBoxOpen }
+{ @routine $679B10 IsCheatMessageBoxOpen }
 function IsCheatMessageBoxOpen: Boolean;
 var
   Instance: TObject;
@@ -1454,13 +1451,13 @@ begin
     end;
   end;
 end;
-{ @end $689318 }
+{ @end $679B10 }
 
-{ @routine $68939C HandleDebugKey }
+{ @routine $679B94 HandleDebugKey }
 procedure HandleDebugKey(Key: Word);
 
-  // @nested $689360 SumCheatPrefix
-  function SumCheatPrefix(Index, Count: Integer): Integer; // @addr $689360 @calls "0x00689446"
+  // @nested $679B58 SumCheatPrefix
+  function SumCheatPrefix(Index, Count: Integer): Integer; // @addr $679B58 @calls "0x00679C3E"
   var Position: Integer;
   begin
     Result := 0;
@@ -1496,9 +1493,9 @@ begin
   CheatPrefixLength := 0;
   CheatPrefixSum := 0;
 end;
-{ @end $68939C }
+{ @end $679B94 }
 
-{ @routine $6894A4 CheatMakedump }
+{ @routine $679C9C CheatMakedump }
 procedure CheatMakedump;
 begin
   if (GetPlayer = nil) or Galaxy.IronWill or GetPlayer.InHyperspace or (Galaxy.FinalizationNameEncoded <> '')
@@ -1515,9 +1512,9 @@ begin
   RequestedScreenId := screen_save_manager;
   TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
 end;
-{ @end $6894A4 }
+{ @end $679C9C }
 
-{ @routine $6895B8 CheatFitness }
+{ @routine $679DB0 CheatFitness }
 procedure CheatFitness;
 var
   Block: TBlockParEC;
@@ -1561,9 +1558,9 @@ begin
   Block.Free;
   ReportCheat(0, DecodeTextW('FLITTONLEISES')); // 'FITNESS'
 end;
-{ @end $6895B8 }
+{ @end $679DB0 }
 
-{ @routine $6898E8 CheatExtraone }
+{ @routine $67A0E0 CheatExtraone }
 procedure CheatExtraone;
 var
   I, Count: Integer;
@@ -1603,9 +1600,9 @@ begin
   GetPlayer.RefreshDerivedStats(True);
   ReportCheat(10, DecodeTextW('EIXATIRIANORNAEL')); // 'EXTRAONE'
 end;
-{ @end $6898E8 }
+{ @end $67A0E0 }
 
-{ @routine $689A9C CheatSudo }
+{ @routine $67A294 CheatSudo }
 procedure CheatSudo;
 var
   Value, ScriptName: WideString;
@@ -1652,9 +1649,9 @@ begin
   end;
   if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum(889);
 end;
-{ @end $689A9C }
+{ @end $67A294 }
 
-{ @routine $689DC8 CheatEvents }
+{ @routine $67A5C0 CheatEvents }
 procedure CheatEvents;
 var
   Event: TGalaxyEvent;
@@ -1685,9 +1682,9 @@ begin
   end;
   AppendLogLineThreadSafe('----------------------------------------');
 end;
-{ @end $689DC8 }
+{ @end $67A5C0 }
 
-{ @routine $68A058 CheatSeed }
+{ @routine $67A850 CheatSeed }
 procedure CheatSeed;
 var
   Value: WideString;
@@ -1704,9 +1701,9 @@ begin
       if ShowTextInputDialog(NewGameScreen, 'SEED', Value, 30, 0, 0) = 1 then NewGameSeedText := Value;
     end;
 end;
-{ @end $68A058 }
+{ @end $67A850 }
 
-{ @routine $68A178 CheatInfos }
+{ @routine $67A970 CheatInfos }
 procedure CheatInfos;
 var
   Star: TStar;
@@ -1745,7 +1742,7 @@ begin
   end;
   AppendLogLineThreadSafe('----------------------------------------');
 end;
-{ @end $68A178 }
+{ @end $67A970 }
 
 initialization
   CheatEntries := TCheatList.Create;

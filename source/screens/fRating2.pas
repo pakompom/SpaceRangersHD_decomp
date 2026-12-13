@@ -5,6 +5,7 @@ interface
 uses GI_MessageLoop, GI_PanelScrollBar, GI_Window, Types, aRanger, fPanelMain;
 
 type
+  {$Z4}
   TRangerRatingSortColumn = (rating_sort_name=1, rating_sort_experience=2, rating_sort_race=3,
     rating_sort_rank=4, rating_sort_personality=5); // @size 0x4
 
@@ -13,7 +14,6 @@ type
     Top: Integer; // @offset 0x04
     Height: Integer; // @offset 0x08
   end;
-  TRangerRatingRows = array of TRangerRatingRow;
 
   TfRating2 = class(TMessageLoopGIWithMainPanel) // @size 0x108
   public
@@ -27,68 +27,69 @@ type
     SelectedRowRect: TRect; // @offset 0xF0
     BackgroundClickStarted: Boolean; // @offset 0x100
     HoveredAwardId: Integer; // @offset 0x104  -1 means no award hint.
-
-    constructor Create; // @addr 0x005D1C08
-    destructor Destroy; override; // @addr 0x005D1C40
-    procedure OnOpen; override; // @addr 0x005D1EA4 @slot 0x1C
-    procedure OnClose; override; // @addr 0x005D21B4 @slot 0x20
-    procedure ProcessCallbackTimers; override; // @addr 0x005D8058 @slot 0x24
-    procedure SelectMusic; override; // @addr 0x005D7D20 @slot 0x28
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005D24D0 @slot 0x2C
-    procedure InitializeLayout; override; // @addr 0x005D1C68 @slot 0x30
-    procedure CloseClicked(Sender: TObjectGI); // @addr 0x005D2200
-    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x005D220C
-    procedure BackgroundMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005D237C
-    procedure BackgroundMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005D2424
-    procedure AwardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005D2528
-    procedure AwardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005D25D8
-    procedure HintMouseLeave(Sender: TObjectGI); // @addr 0x005D26B0
-    procedure ShowPartnershipHint(Sender: TObjectGI); // @addr 0x005D2A54
-    procedure ShowCareerHint(Sender: TObjectGI); // @addr 0x005D3828
-    procedure ShowAwardHint(Ranger: TRanger; AwardId: Integer); // @addr 0x005D3E74
-    procedure HideHint; // @addr 0x005D4230
-    function FindRowByRangerId(RangerId: Cardinal): Integer; // @addr 0x005D4248 @note "Returns -1 if the ranger is absent."
-    procedure SortHeaderMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005D4280
-    procedure FeaturedRangerClicked(Sender: TObjectGI); // @addr 0x005D430C
-    procedure RowMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005D433C
-    procedure SelectRow(Index: Integer); // @addr 0x005D43D0 @note "Accepts -1; other indices must be valid. Rebuilds the old and new rows because selection changes row height."
-    procedure ClearRows; // @addr 0x005D449C
-    procedure RebuildTable; // @addr 0x005D452C @note "Excludes ExcludedFromRating rangers; preserves selection by ID when SelectedIndex is -1."
-    procedure RebuildRow(Index: Integer); // @addr 0x005D4CF0
-    procedure CreateRow(Index: Integer); // @addr 0x005D548C
-    procedure RowMouseEnter(Sender: TObjectGI); // @addr 0x005D7248
-    procedure RowMouseLeave(Sender: TObjectGI); // @addr 0x005D736C
-    procedure RefreshFeaturedRangers; // @addr 0x005D7490
-    procedure ShowDominatorKillsHint(Sender: TObjectGI); // @addr 0x005D81B4 @note "Only displays a hint for the player."
+    procedure OnOpen; override; // @addr 0x005C254C @slot 0x1C
+    procedure OnClose; override; // @addr 0x005C285C @slot 0x20
+    procedure ProcessCallbackTimers; override; // @addr 0x005C8700 @slot 0x24
+    procedure SelectMusic; override; // @addr 0x005C83C8 @slot 0x28
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005C2B78 @slot 0x2C
+    procedure InitializeLayout; override; // @addr 0x005C2310 @slot 0x30
+    constructor Create; // @addr 0x005C22B0
+    destructor Destroy; override; // @addr 0x005C22E8
+    procedure CloseClicked(Sender: TObjectGI); // @addr 0x005C28A8
+    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x005C28B4
+    procedure BackgroundMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005C2A24
+    procedure BackgroundMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005C2ACC
+    procedure AwardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005C2BD0
+    procedure AwardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005C2C80
+    procedure HintMouseLeave(Sender: TObjectGI); // @addr 0x005C2D58
+    procedure ShowPartnershipHint(Sender: TObjectGI); // @addr 0x005C30FC
+    procedure ShowCareerHint(Sender: TObjectGI); // @addr 0x005C3ED0
+    procedure ShowAwardHint(Ranger: TRanger; AwardId: Integer); // @addr 0x005C451C
+    procedure HideHint; // @addr 0x005C48D8
+    function FindRowByRangerId(RangerId: Cardinal): Integer; // @addr 0x005C48F0 @note "Returns -1 if the ranger is absent."
+    procedure SortHeaderMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005C4928
+    procedure FeaturedRangerClicked(Sender: TObjectGI); // @addr 0x005C49B4
+    procedure RowMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x005C49E4
+    procedure SelectRow(Index: Integer); // @addr 0x005C4A78 @note "Accepts -1; other indices must be valid. Rebuilds the old and new rows because selection changes row height."
+    procedure ClearRows; // @addr 0x005C4B44
+    procedure RebuildTable; // @addr 0x005C4BD4 @note "Excludes ExcludedFromRating rangers; preserves selection by ID when SelectedIndex is -1."
+    procedure RebuildRow(Index: Integer); // @addr 0x005C5398
+    procedure CreateRow(Index: Integer); // @addr 0x005C5B34
+    procedure RowMouseEnter(Sender: TObjectGI); // @addr 0x005C78F0
+    procedure RowMouseLeave(Sender: TObjectGI); // @addr 0x005C7A14
+    procedure RefreshFeaturedRangers; // @addr 0x005C7B38
+    procedure ShowDominatorKillsHint(Sender: TObjectGI); // @addr 0x005C885C @note "Only displays a hint for the player."
   end;
 
-function ShowRangerRating(Parent: TMessageLoopGI): Boolean; // @addr 0x005D8084 @note "Runs the registered rating screen modally; true for normal close."
-
 const
-  CareerHintColumns: array[1..3] of Integer = (10,75,105); // @addr $80F55C @indexrefs "0x005D37EC"
-  DominatorHintColumns: array[1..3] of Integer = (10,75,95); // @addr $80F568
+  CareerHintColumns: array[1..3] of Integer = (10,75,105); // @addr $80F52C @indexrefs "0x005C3E94"
+  DominatorHintColumns: array[1..3] of Integer = (10,75,95); // @addr $80F538
+function ShowRangerRating(Parent: TMessageLoopGI): Boolean; // @addr 0x005C872C @note "Runs the registered rating screen modally; true for normal close."
+
+{$IFDEF DECOMP_METADATA}
+type
+  TRangerRatingRows = array of TRangerRatingRow;
+{$ENDIF}
 
 implementation
 
-uses aGalaxyStruct, GI_Panel, GR_GraphBuf, aPirate, GI_GAI, GI_Label, fShip2, aMyFunction, Math, Windows, SysUtils, Classes, EC_Str, EC_Struct, GI_GI, GI_Image,
-  GI_GraphBuf, GI_GraphButton, GI_Main, GR_Main, GR_Music, Globals, GlobalsV,
-  aConst, aGalaxy, aPlanet, aPlayer, aShip, aItem, fRewards, fStarMap;
+uses aGalaxyStruct, GI_Panel, GR_GraphBuf, aPirate, GI_GAI, GI_Label, fShip2, aMyFunction, Math, Windows, SysUtils, Classes, EC_Str, EC_Struct, GI_GI, GI_Image, GI_GraphBuf, GI_GraphButton, GI_Main, GR_Main, GR_Music, Globals, GlobalsV, aConst, aGalaxy, aPlanet, aPlayer, aShip, aItem, fRewards, fStarMap;
 
-{ @routine $5D1C08 TfRating2_Create }
+{ @routine $5C22B0 TfRating2_Create }
 constructor TfRating2.Create;
 begin
   inherited Create;
 end;
-{ @end $5D1C08 }
+{ @end $5C22B0 }
 
-{ @routine $5D1C40 TfRating2_Destroy }
+{ @routine $5C22E8 TfRating2_Destroy }
 destructor TfRating2.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $5D1C40 }
+{ @end $5C22E8 }
 
-{ @routine $5D1C68 TfRating2_InitializeLayout }
+{ @routine $5C2310 TfRating2_InitializeLayout }
 procedure TfRating2.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -110,9 +111,9 @@ begin
   TablePanel.VerticalScrollBar.SetPageSize(TablePanel.ClientSize.Y);
   TablePanel.VerticalScrollBar.SetLargeChange(TablePanel.ClientSize.Y);
 end;
-{ @end $5D1C68 }
+{ @end $5C2310 }
 
-{ @routine $5D1EA4 TfRating2_OnOpen }
+{ @routine $5C254C TfRating2_OnOpen }
 procedure TfRating2.OnOpen;
 begin
   inherited OnOpen;
@@ -156,9 +157,9 @@ begin
   Galaxy.PrimeIntegrityChecksum(1113);
   MainPanel.RebuildMessageButtons(False);
 end;
-{ @end $5D1EA4 }
+{ @end $5C254C }
 
-{ @routine $5D21B4 TfRating2_OnClose }
+{ @routine $5C285C TfRating2_OnClose }
 procedure TfRating2.OnClose;
 begin
   inherited OnClose;
@@ -167,16 +168,16 @@ begin
   ClearRows;
   MainPanel.OnClose;
 end;
-{ @end $5D21B4 }
+{ @end $5C285C }
 
-{ @routine $5D2200 TfRating2_CloseClicked }
+{ @routine $5C28A8 TfRating2_CloseClicked }
 procedure TfRating2.CloseClicked(Sender: TObjectGI);
 begin
   RequestClose(1);
 end;
-{ @end $5D2200 }
+{ @end $5C28A8 }
 
-{ @routine $5D220C TfRating2_KeyDown }
+{ @routine $5C28B4 TfRating2_KeyDown }
 procedure TfRating2.KeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) then Exit;
@@ -197,9 +198,9 @@ begin
   else if Key = VK_F11 then
     if not MainPanel.RemoveDismissibleMessages('GOODS') then MainPanel.RemoveDismissibleMessages('');
 end;
-{ @end $5D220C }
+{ @end $5C28B4 }
 
-{ @routine $5D237C TfRating2_BackgroundMouseDown }
+{ @routine $5C2A24 TfRating2_BackgroundMouseDown }
 procedure TfRating2.BackgroundMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if ClickAutoCloseForm then
@@ -209,26 +210,26 @@ begin
       not GetByName('PM_PanelMsg').ContainsPoint(Point) then BackgroundClickStarted := True;
   end;
 end;
-{ @end $5D237C }
+{ @end $5C2A24 }
 
-{ @routine $5D2424 TfRating2_BackgroundMouseUp }
+{ @routine $5C2ACC TfRating2_BackgroundMouseUp }
 procedure TfRating2.BackgroundMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if ClickAutoCloseForm then
     if not (GetByName('ImagePanel') as TImageGI).ContainsPoint(Point) and
       not GetByName('PM_PanelMsg').ContainsPoint(Point) and BackgroundClickStarted then CloseClicked(nil);
 end;
-{ @end $5D2424 }
+{ @end $5C2ACC }
 
-{ @routine $5D24D0 TfRating2_ProcessMouseWheel }
+{ @routine $5C2B78 TfRating2_ProcessMouseWheel }
 procedure TfRating2.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if Delta = WHEEL_DELTA then TablePanel.VerticalScrollBar.SetPosition(TablePanel.VerticalScrollBar.Position - TablePanel.VerticalScrollBar.SmallChange)
   else if Delta = -WHEEL_DELTA then TablePanel.VerticalScrollBar.SetPosition(TablePanel.VerticalScrollBar.Position + TablePanel.VerticalScrollBar.SmallChange);
 end;
-{ @end $5D24D0 }
+{ @end $5C2B78 }
 
-{ @routine $5D2528 TfRating2_AwardsMouseDown }
+{ @routine $5C2BD0 TfRating2_AwardsMouseDown }
 procedure TfRating2.AwardsMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if not AwardDialogsEnabled then Exit;
@@ -245,9 +246,9 @@ begin
     else Galaxy.PrimeIntegrityChecksum(336);
   end;
 end;
-{ @end $5D2528 }
+{ @end $5C2BD0 }
 
-{ @routine $5D25D8 TfRating2_AwardsMouseMove }
+{ @routine $5C2C80 TfRating2_AwardsMouseMove }
 procedure TfRating2.AwardsMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Size, Step: Integer; Ranger: TRanger; Index: Integer; AwardId: Byte;
 begin
@@ -263,22 +264,22 @@ begin
     ShowAwardHint(Ranger,AwardId);
   end;
 end;
-{ @end $5D25D8 }
+{ @end $5C2C80 }
 
-{ @routine $5D26B0 TfRating2_HintMouseLeave }
+{ @routine $5C2D58 TfRating2_HintMouseLeave }
 procedure TfRating2.HintMouseLeave(Sender: TObjectGI);
 begin
   HideHint;
 end;
-{ @end $5D26B0 }
+{ @end $5C2D58 }
 
-{ @routine $5D2A54 TfRating2_ShowPartnershipHint }
+{ @routine $5C30FC TfRating2_ShowPartnershipHint }
 procedure TfRating2.ShowPartnershipHint(Sender: TObjectGI);
 var Cursor: TPoint; I: Integer; CaptionText, PartnerInfo, Names: WideString;
   Ally: TRanger; Pirate: TPirate;
 
-  // @nested $5D26B8 FormatRangerWingmenHint
-  function FormatRangerWingmenHint(Ranger: TRanger): WideString; // @addr 0x005D26B8 @calls "0x005D3112,0x005D323D" @note "Nested in TfRating2.ShowPartnershipHint; caller supplies its parent frame."
+  // @nested $5C2D60 FormatRangerWingmenHint
+  function FormatRangerWingmenHint(Ranger: TRanger): WideString; // @addr 0x005C2D60 @calls "0x005C37BA,0x005C38E5" @note "Nested in TfRating2.ShowPartnershipHint; caller supplies its parent frame."
   var I: Integer; Names: WideString; Ally: TRanger;
   begin
     if Ranger.CountWingmen = 1 then
@@ -385,13 +386,13 @@ begin
   Cursor := GetCursorPoint;
   RewardWindow.SetPosition(Classes.Point(Cursor.X + 100,Max(0,Cursor.Y - RewardWindow.ClientSize.Y - 20)));
 end;
-{ @end $5D2A54 }
+{ @end $5C30FC }
 
-{ @routine $5D3828 TfRating2_ShowCareerHint }
+{ @routine $5C3ED0 TfRating2_ShowCareerHint }
 procedure TfRating2.ShowCareerHint(Sender: TObjectGI);
 var Career: TRangerCareer; Cursor: TPoint; CaptionText: WideString; Ranger: TRanger;
-  // @nested $5D37D0 FormatCareerHintColumn
-  function FormatCareerHintColumn(Column: Integer): WideString; // @addr 0x005D37D0 @calls "0x005D39CA,0x005D3A16,0x005D3A4D,0x005D3A62" @note "Nested in TfRating2.ShowCareerHint; caller supplies its parent frame."
+  // @nested $5C3E78 FormatCareerHintColumn
+  function FormatCareerHintColumn(Column: Integer): WideString; // @addr 0x005C3E78 @calls "0x005C4072,0x005C40BE,0x005C40F5,0x005C410A" @note "Nested in TfRating2.ShowCareerHint; caller supplies its parent frame."
   begin
     Result := IntToStr(CareerHintColumns[Column] + 40);
   end;
@@ -431,9 +432,9 @@ begin
   Cursor := GetCursorPoint;
   RewardWindow.SetPosition(Classes.Point(Cursor.X + 100,Max(0,Cursor.Y - RewardWindow.ClientSize.Y - 20)));
 end;
-{ @end $5D3828 }
+{ @end $5C3ED0 }
 
-{ @routine $5D3E74 TfRating2_ShowAwardHint }
+{ @routine $5C451C TfRating2_ShowAwardHint }
 procedure TfRating2.ShowAwardHint(Ranger: TRanger; AwardId: Integer);
 var Cursor: TPoint; Path: WideString;
 begin
@@ -461,17 +462,17 @@ begin
   with GetByName('RewardName') as TLabelGI do
     SetSize(Classes.Point(Self.RewardWindow.ClientSize.X - LocalPosition.X - Self.RewardWindow.WorkSubRect.Right,ClientSize.Y));
 end;
-{ @end $5D3E74 }
+{ @end $5C451C }
 
-{ @routine $5D4230 TfRating2_HideHint }
+{ @routine $5C48D8 TfRating2_HideHint }
 procedure TfRating2.HideHint;
 begin
   HoveredAwardId := -1;
   RewardWindow.SetActive(False);
 end;
-{ @end $5D4230 }
+{ @end $5C48D8 }
 
-{ @routine $5D4248 TfRating2_FindRowByRangerId }
+{ @routine $5C48F0 TfRating2_FindRowByRangerId }
 function TfRating2.FindRowByRangerId(RangerId: Cardinal): Integer;
 var I: Integer;
 begin
@@ -483,9 +484,9 @@ begin
     end;
   Result := -1;
 end;
-{ @end $5D4248 }
+{ @end $5C48F0 }
 
-{ @routine $5D4280 TfRating2_SortHeaderMouseUp }
+{ @routine $5C4928 TfRating2_SortHeaderMouseUp }
 procedure TfRating2.SortHeaderMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Column: TRangerRatingSortColumn;
 begin
@@ -503,18 +504,18 @@ begin
   end;
   RebuildTable;
 end;
-{ @end $5D4280 }
+{ @end $5C4928 }
 
-{ @routine $5D430C TfRating2_FeaturedRangerClicked }
+{ @routine $5C49B4 TfRating2_FeaturedRangerClicked }
 procedure TfRating2.FeaturedRangerClicked(Sender: TObjectGI);
 begin
   SelectRow(-1);
   SelectRow(FindRowByRangerId(Sender.UserValue));
   PostMouseMoveMessage;
 end;
-{ @end $5D430C }
+{ @end $5C49B4 }
 
-{ @routine $5D433C TfRating2_RowMouseDown }
+{ @routine $5C49E4 TfRating2_RowMouseDown }
 procedure TfRating2.RowMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if not Sender.IsOccludedAtPoint(GetCursorPoint) then
@@ -528,9 +529,9 @@ begin
     BreakUiMessage;
   end;
 end;
-{ @end $5D433C }
+{ @end $5C49E4 }
 
-{ @routine $5D43D0 TfRating2_SelectRow }
+{ @routine $5C4A78 TfRating2_SelectRow }
 procedure TfRating2.SelectRow(Index: Integer);
 var Previous: Integer;
 begin
@@ -548,9 +549,9 @@ begin
   HideHint;
   Galaxy.PrimeIntegrityChecksum(1116);
 end;
-{ @end $5D43D0 }
+{ @end $5C4A78 }
 
-{ @routine $5D449C TfRating2_ClearRows }
+{ @routine $5C4B44 TfRating2_ClearRows }
 procedure TfRating2.ClearRows;
 begin
   TablePanel.FreeOwnedChildren;
@@ -559,9 +560,9 @@ begin
   SelectedRowRect := Classes.Rect(0,0,1,1);
   TablePanel.VerticalScrollBar.SetSmallChange(TablePanel.VerticalScrollBar.LargeChange);
 end;
-{ @end $5D449C }
+{ @end $5C4B44 }
 
-{ @routine $5D452C TfRating2_RebuildTable }
+{ @routine $5C4BD4 TfRating2_RebuildTable }
 procedure TfRating2.RebuildTable;
 // Compare the signed ordinal values used by the native sort.
 var I, J, Top: Integer; List: TList; A, B: TRanger;
@@ -655,9 +656,9 @@ begin
   TablePanel.VerticalScrollBar.SetPosition(J);
   TablePanel.ScrollRectIntoView(SelectedRowRect);
 end;
-{ @end $5D452C }
+{ @end $5C4BD4 }
 
-{ @routine $5D4CF0 TfRating2_RebuildRow }
+{ @routine $5C5398 TfRating2_RebuildRow }
 procedure TfRating2.RebuildRow(Index: Integer);
 var Child, Previous: TObjectGI; I, Delta: Integer;
 begin
@@ -683,15 +684,15 @@ begin
   TablePanel.VerticalScrollBar.SetPosition(I - 1);
   TablePanel.VerticalScrollBar.SetPosition(I);
 end;
-{ @end $5D4CF0 }
+{ @end $5C5398 }
 
-{ @routine $5D548C TfRating2_CreateRow }
+{ @routine $5C5B34 TfRating2_CreateRow }
 procedure TfRating2.CreateRow(Index: Integer);
 var Ranger: TRanger; Panel, BarPanel: TPanelGI; Image: TImageGI;
   Caption: TLabelGI; Ratio: Single; ExtraKills: Integer; Animation: TgaiGI;
 
-  // @nested $5D4DF0 GetRatingRankImagePath
-  function GetRatingRankImagePath(Rank: TShipRank): WideString; // @addr 0x005D4DF0 @calls "0x005D69C0" @note "Nested in TfRating2.CreateRow; caller supplies its parent frame."
+  // @nested $5C5498 GetRatingRankImagePath
+  function GetRatingRankImagePath(Rank: TShipRank): WideString; // @addr 0x005C5498 @calls "0x005C7068" @note "Nested in TfRating2.CreateRow; caller supplies its parent frame."
   begin
     if Rank = 0 then Result := 'GI,Bm.FormRating2.' + GiResourceSuffix + 'Rank1'
     else if Rank = 1 then Result := 'GI,Bm.FormRating2.' + GiResourceSuffix + 'Rank2'
@@ -704,8 +705,8 @@ var Ranger: TRanger; Panel, BarPanel: TPanelGI; Image: TImageGI;
     else RaiseWideMessage('error');
   end;
 
-  // @nested $5D5040 CreateRatingRowAwardStrip
-  procedure CreateRatingRowAwardStrip; // @addr 0x005D5040 @calls "0x005D6730" @ida "void __cdecl $name(void *ParentFrame);" @stackpop 0 @note "Nested in TfRating2.CreateRow; requires its parent frame."
+  // @nested $5C56E8 CreateRatingRowAwardStrip
+  procedure CreateRatingRowAwardStrip; // @addr 0x005C56E8 @calls "0x005C6DD8" @ida "void __cdecl $name(void *ParentFrame);" @stackpop 0 @note "Nested in TfRating2.CreateRow; requires its parent frame."
   var I, J: Integer; Buffer: TGraphBufGI; Icon: TGraphBufGR; Award: Byte;
     Path: WideString; Size, Step, Count: Integer;
   begin
@@ -1037,25 +1038,25 @@ begin
   if SelectedIndex = Index then
     SelectedRowRect := Classes.Rect(0,Rows[Index].Top,1,Rows[Index].Top + Rows[Index].Height);
 end;
-{ @end $5D548C }
+{ @end $5C5B34 }
 
-{ @routine $5D7248 TfRating2_RowMouseEnter }
+{ @routine $5C78F0 TfRating2_RowMouseEnter }
 procedure TfRating2.RowMouseEnter(Sender: TObjectGI);
 begin
   (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormRating2.' + GiResourceSuffix + 'Select' + OwnerInfo[RaceToOwner(Rows[Sender.UserState].Ranger.PilotRace)].InternalName;
   SoundManager.PlaySound('Sound.ButtonEnter');
 end;
-{ @end $5D7248 }
+{ @end $5C78F0 }
 
-{ @routine $5D736C TfRating2_RowMouseLeave }
+{ @routine $5C7A14 TfRating2_RowMouseLeave }
 procedure TfRating2.RowMouseLeave(Sender: TObjectGI);
 begin
   (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormRating2.' + GiResourceSuffix + 'Normal' + OwnerInfo[RaceToOwner(Rows[Sender.UserState].Ranger.PilotRace)].InternalName;
   SoundManager.PlaySound('Sound.ButtonLeave');
 end;
-{ @end $5D736C }
+{ @end $5C7A14 }
 
-{ @routine $5D7490 TfRating2_RefreshFeaturedRangers }
+{ @routine $5C7B38 TfRating2_RefreshFeaturedRangers }
 procedure TfRating2.RefreshFeaturedRangers;
 var Ship: TShip;
 begin
@@ -1195,9 +1196,9 @@ begin
     end;
   end;
 end;
-{ @end $5D7490 }
+{ @end $5C7B38 }
 
-{ @routine $5D7D20 TfRating2_SelectMusic }
+{ @routine $5C83C8 TfRating2_SelectMusic }
 procedure TfRating2.SelectMusic;
 begin
   if GetPlayer = nil then MusicManager.PlayCategory('Base')
@@ -1237,17 +1238,17 @@ begin
     else MusicManager.RequestFadeOut;
   end;
 end;
-{ @end $5D7D20 }
+{ @end $5C83C8 }
 
-{ @routine $5D8058 TfRating2_ProcessCallbackTimers }
+{ @routine $5C8700 TfRating2_ProcessCallbackTimers }
 procedure TfRating2.ProcessCallbackTimers;
 begin
   inherited ProcessCallbackTimers;
   if (ParentLoop <> nil) and (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(2);
 end;
-{ @end $5D8058 }
+{ @end $5C8700 }
 
-{ @routine $5D8084 ShowRangerRating }
+{ @routine $5C872C ShowRangerRating }
 function ShowRangerRating(Parent: TMessageLoopGI): Boolean;
 var State: TCursorStateGI;
 begin
@@ -1267,13 +1268,13 @@ begin
   Parent.Present;
   PostMouseMoveMessage;
 end;
-{ @end $5D8084 }
+{ @end $5C872C }
 
-{ @routine $5D81B4 TfRating2_ShowDominatorKillsHint }
+{ @routine $5C885C TfRating2_ShowDominatorKillsHint }
 procedure TfRating2.ShowDominatorKillsHint(Sender: TObjectGI);
 var DisplayIndex: TDominatorDisplayIndex; Cursor: TPoint; CaptionText: WideString; Ranger: TRanger;
-  // @nested $5D815C FormatDominatorKillsHintColumn
-  function FormatDominatorKillsHintColumn(Column: Integer): WideString; // @addr 0x005D815C @calls "0x005D836E,0x005D83C3,0x005D8411,0x005D8426" @note "Nested in TfRating2.ShowDominatorKillsHint; caller supplies its parent frame."
+  // @nested $5C8804 FormatDominatorKillsHintColumn
+  function FormatDominatorKillsHintColumn(Column: Integer): WideString; // @addr 0x005C8804 @calls "0x005C8A16,0x005C8A6B,0x005C8AB9,0x005C8ACE" @note "Nested in TfRating2.ShowDominatorKillsHint; caller supplies its parent frame."
   begin
     Result := IntToStr(DominatorHintColumns[Column] + 40);
   end;
@@ -1320,6 +1321,6 @@ begin
   Cursor := GetCursorPoint;
   RewardWindow.SetPosition(Classes.Point(Cursor.X + 100,Max(0,Cursor.Y - RewardWindow.ClientSize.Y - 20)));
 end;
-{ @end $5D81B4 }
+{ @end $5C885C }
 
 end.

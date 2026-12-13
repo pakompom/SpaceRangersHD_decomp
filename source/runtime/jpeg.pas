@@ -17,7 +17,7 @@ type
     Grayscale: Boolean; // @offset 0x14
 
     destructor Destroy; override;
-    procedure FreeHandle; virtual; // @addr 0x0046EDA4 @slot 0x00 @note "Empty; the stream is released by Destroy."
+    procedure FreeHandle; virtual; // @addr 0x0045F434 @slot 0x00 @note "Empty; the stream is released by Destroy."
   end;
 
   TJPEGImage = class(TGraphic) // @size 0x48
@@ -42,7 +42,7 @@ type
     destructor Destroy; override;
     procedure AssignTo(Dest: TPersistent); virtual; // @slot 0x00
     procedure Assign(Source: TPersistent); virtual; // @slot 0x08 @note "JPEG sources share compressed data; bitmap sources copy pixels into a fresh image."
-    procedure Changed(Sender: TObject); override; // @addr 0x0046F2E8 @slot 0x10
+    procedure Changed(Sender: TObject); override; // @addr 0x0045F978 @slot 0x10
     procedure Draw(Canvas: TCanvas; Rect: TRect); virtual; // @slot 0x14
     function Equals(Graphic: TGraphic): Boolean; override; // @slot 0x18
     function GetEmpty: Boolean; virtual; // @slot 0x1C
@@ -50,20 +50,20 @@ type
     function GetPalette: Cardinal; virtual; // @slot 0x24 @note "May allocate and retain a halftone palette."
     function GetWidth: Integer; virtual; // @slot 0x2C
     procedure ReadData(Stream: TStream); virtual; // @slot 0x30 @note "Reads a signed 32-bit byte count followed by that many JPEG bytes."
-    procedure SetHeight(Value: Integer); virtual; // @addr 0x0046FF78 @slot 0x34 @note "Always raises an invalid-operation error."
+    procedure SetHeight(Value: Integer); virtual; // @addr 0x00460608 @slot 0x34 @note "Always raises an invalid-operation error."
     procedure SetPalette(Value: Cardinal); virtual; // @slot 0x38 @note "Takes ownership of Value and deletes the previous temporary palette."
-    procedure SetWidth(Value: Integer); virtual; // @addr 0x00470018 @slot 0x40 @note "Always raises an invalid-operation error."
+    procedure SetWidth(Value: Integer); virtual; // @addr 0x004606A8 @slot 0x40 @note "Always raises an invalid-operation error."
     procedure WriteData(Stream: TStream); virtual; // @slot 0x44 @note "Writes a 32-bit length and existing compressed bytes; does not compress a pending bitmap."
     procedure LoadFromStream(Stream: TStream); virtual; // @slot 0x54 @note "Consumes the remaining stream bytes; the remaining length is truncated to 32 bits."
     procedure SaveToStream(Stream: TStream); virtual; // @slot 0x58 @note "Ensures compressed data exists and writes it without a length prefix."
 
     procedure NewImage; // @note "Releases shared compressed data and creates a new empty image; Bitmap is retained."
     procedure NewBitmap;
-    procedure FreeBitmap; // @addr 0x0046F6D4
+    procedure FreeBitmap; // @addr 0x0045FD64
     function GetBitmap: TBitmap; // @note "Lazily decodes the JPEG; returns a borrowed bitmap owned by Self."
     procedure CalcOutputDimensions;
     procedure Compress; // @note "Replaces compressed data using Bitmap and the current encoding options."
-    procedure EnsureJpegData; // @addr 0x0046FD1C
+    procedure EnsureJpegData; // @addr 0x004603AC
     procedure ReadJpegData(ByteCount: Integer; Stream: TStream); // @note "Replaces image data and validates the JPEG header before marking the graphic changed."
   public
     procedure LoadFromClipboardFormat; // @nameonly
@@ -71,10 +71,10 @@ type
   end;
 
 // C library bridges use the stream's virtual byte-oriented Read/Write methods.
-function JpegAllocate(ByteCount: Integer): Pointer; cdecl; // @addr 0x0046EBD8
-procedure JpegFree(Block: Pointer); cdecl; // @addr 0x0046EBE8
+function JpegAllocate(ByteCount: Integer): Pointer; cdecl; // @addr 0x0045F268
+procedure JpegFree(Block: Pointer); cdecl; // @addr 0x0045F278
 procedure JpegFill(Buffer: Pointer; Value: Byte; ByteCount: Integer); cdecl;
-procedure JpegMove(Dest, Source: Pointer; ByteCount: Integer); cdecl; // @addr 0x0046EC0C
+procedure JpegMove(Dest, Source: Pointer; ByteCount: Integer); cdecl; // @addr 0x0045F29C
 function JpegStreamRead(Buffer: Pointer; ElementSize, ElementCount: Integer; Stream: TStream): Integer; cdecl; // @note "Returns bytes read, not the number of complete elements."
 function JpegStreamWrite(Buffer: Pointer; ElementSize, ElementCount: Integer; Stream: TStream): Integer; cdecl; // @note "Returns bytes written, not the number of complete elements."
 

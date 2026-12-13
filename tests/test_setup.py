@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-spec = importlib.util.spec_from_file_location("decomp_setup", Path(__file__).resolve().parents[1] / "toolchain/setup.py")
+spec = importlib.util.spec_from_file_location("decomp_setup", Path(__file__).resolve().parents[1] / "setup/setup.py")
 setup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(setup)
 

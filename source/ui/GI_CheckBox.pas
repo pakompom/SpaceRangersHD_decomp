@@ -11,23 +11,22 @@ type
     UncheckedImage: TTransImageGI; // @offset 0x124
     Checked: Boolean; // @offset 0x128
     ChangedCallback: TObjectNotifyEventGI; // @offset $130
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004A840C
-    destructor Destroy; override; // @addr 0x004A84C4
-    procedure Clear; override; // @addr 0x004A8500 @note "Does not refresh child activation or call inherited Clear."
-    procedure SetConfigPath(const Path: WideString); override; // @addr 0x004A8508
-    procedure SetSize(Size: TPoint); override; // @addr 0x004A8528
-    procedure RefreshStateImages; // @addr 0x004A85D8
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $4A8750
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004A87D4
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004A88A0
+    procedure Clear; override; // @addr 0x00498B90 @note "Does not refresh child activation or call inherited Clear."
+    procedure SetSize(Size: TPoint); override; // @addr 0x00498BB8
+    procedure SetConfigPath(const Path: WideString); override; // @addr 0x00498B98
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00498E64
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $498DE0
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00498F30
+    constructor Create(Owner: TObjectGI); // @addr 0x00498A9C
+    destructor Destroy; override; // @addr 0x00498B54
+    procedure RefreshStateImages; // @addr 0x00498C68
   end;
 
 implementation
 
-uses Classes, EC_Str, GI_Main;
+uses GR_Main, Classes, EC_Str, GI_Main;
 
-{ @routine $4A840C TCheckBoxGI_Create }
+{ @routine $498A9C TCheckBoxGI_Create }
 constructor TCheckBoxGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -41,43 +40,43 @@ begin
   UncheckedImage.IsActive := True;
   Checked := False;
 end;
-{ @end $4A840C }
+{ @end $498A9C }
 
-{ @routine $4A84C4 TCheckBoxGI_Destroy }
+{ @routine $498B54 TCheckBoxGI_Destroy }
 destructor TCheckBoxGI.Destroy;
 begin
   CheckedImage.Free;
   UncheckedImage.Free;
   inherited Destroy;
 end;
-{ @end $4A84C4 }
+{ @end $498B54 }
 
-{ @routine $4A8500 TCheckBoxGI_Clear }
+{ @routine $498B90 TCheckBoxGI_Clear }
 procedure TCheckBoxGI.Clear;
 begin
   Checked := False;
 end;
-{ @end $4A8500 }
+{ @end $498B90 }
 
-{ @routine $4A8508 TCheckBoxGI_SetConfigPath }
+{ @routine $498B98 TCheckBoxGI_SetConfigPath }
 procedure TCheckBoxGI.SetConfigPath(const Path: WideString);
 begin
   inherited SetConfigPath(Path);
   RefreshStateImages;
   Invalidate;
 end;
-{ @end $4A8508 }
+{ @end $498B98 }
 
-{ @routine $4A8528 TCheckBoxGI_SetSize }
+{ @routine $498BB8 TCheckBoxGI_SetSize }
 procedure TCheckBoxGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
   CheckedImage.Pos := Classes.Point(Size.X div 2 - CheckedImage.ClientSize.X div 2, Size.Y div 2 - CheckedImage.ClientSize.Y div 2);
   UncheckedImage.Pos := Classes.Point(Size.X div 2 - UncheckedImage.ClientSize.X div 2, Size.Y div 2 - UncheckedImage.ClientSize.Y div 2);
 end;
-{ @end $4A8528 }
+{ @end $498BB8 }
 
-{ @routine $4A85D8 TCheckBoxGI_RefreshStateImages }
+{ @routine $498C68 TCheckBoxGI_RefreshStateImages }
 procedure TCheckBoxGI.RefreshStateImages;
 begin
   CheckedImage.SetImagePath(ConfigPath + '.IChecked');
@@ -87,9 +86,9 @@ begin
   CheckedImage.Pos := Classes.Point(ClientSize.X div 2 - CheckedImage.ClientSize.X div 2, ClientSize.Y div 2 - CheckedImage.ClientSize.Y div 2);
   UncheckedImage.Pos := Classes.Point(ClientSize.X div 2 - UncheckedImage.ClientSize.X div 2, ClientSize.Y div 2 - UncheckedImage.ClientSize.Y div 2);
 end;
-{ @end $4A85D8 }
+{ @end $498C68 }
 
-{ @routine $4A8750 TCheckBoxGI_ProcessLeftButtonDown }
+{ @routine $498DE0 TCheckBoxGI_ProcessLeftButtonDown }
 procedure TCheckBoxGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonDown(KeyState, Point);
@@ -107,9 +106,9 @@ begin
   end;
   if Assigned(ChangedCallback) then ChangedCallback(Self);
 end;
-{ @end $4A8750 }
+{ @end $498DE0 }
 
-{ @routine $4A87D4 TCheckBoxGI_LoadFromConfigPath }
+{ @routine $498E64 TCheckBoxGI_LoadFromConfigPath }
 procedure TCheckBoxGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC;
 begin
@@ -119,9 +118,9 @@ begin
     if TrimWideString(Block.GetParam('Checked')) = 'True' then Checked := True
     else Checked := False;
 end;
-{ @end $4A87D4 }
+{ @end $498E64 }
 
-{ @routine $4A88A0 TCheckBoxGI_LoadFromBlock }
+{ @routine $498F30 TCheckBoxGI_LoadFromBlock }
 procedure TCheckBoxGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -130,6 +129,6 @@ begin
     else Checked := False;
   RefreshStateImages;
 end;
-{ @end $4A88A0 }
+{ @end $498F30 }
 
 end.

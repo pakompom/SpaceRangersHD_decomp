@@ -10,25 +10,24 @@ type
     ImageCache: TCBitmapControlEC; // @offset 0x120
     RotationCache: TCRotateBufControlEC; // @offset 0x124
     Angle: Byte; // @offset 0x128
-
-    constructor Create(Owner: TObjectGI); // @addr 0x004BAE18
-    destructor Destroy; override; // @addr 0x004BAE9C
-    procedure Clear; override; // @addr 0x004BAEE8 @note "Preserves both cache keys."
-    procedure SetAngle(Value: Byte); // @addr 0x004BAEF8 @note "A full turn has 256 steps."
-    procedure UpdateHitTestBounds; override; // @addr 0x004BAF40 @note "Leaves bounds unchanged when the rotation cache key is empty."
-    function GetLocalBounds: TRect; override; // @addr 0x004BAFD0 @note "Leaves Result unwritten when the rotation cache key is empty."
-    procedure SetImage(Path: WideString; ImageSize: TPoint); // @addr 0x004BB058 @note "Uses the current Origin as the rotation pivot."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004BB1E0
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004BB310
-    procedure Draw(ClipRect: TRect); override; // @addr 0x004BB420
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x004BB580
+    procedure Clear; override; // @addr 0x004AB578 @note "Preserves both cache keys."
+    procedure UpdateHitTestBounds; override; // @addr 0x004AB5D0 @note "Leaves bounds unchanged when the rotation cache key is empty."
+    function GetLocalBounds: TRect; override; // @addr 0x004AB660 @note "Leaves Result unwritten when the rotation cache key is empty."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x004ABC10
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004AB870
+    procedure Draw(ClipRect: TRect); override; // @addr 0x004ABAB0
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004AB9A0
+    constructor Create(Owner: TObjectGI); // @addr 0x004AB4A8
+    destructor Destroy; override; // @addr 0x004AB52C
+    procedure SetAngle(Value: Byte); // @addr 0x004AB588 @note "A full turn has 256 steps."
+    procedure SetImage(Path: WideString; ImageSize: TPoint); // @addr 0x004AB6E8 @note "Uses the current Origin as the rotation pivot."
   end;
 
 implementation
 
 uses SysUtils, GR_Main, GI_Main, GlobalsV;
 
-{ @routine $4BAE18 TRotateImageGI_Create }
+{ @routine $4AB4A8 TRotateImageGI_Create }
 constructor TRotateImageGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -37,9 +36,9 @@ begin
   RotationCache := TCRotateBufControlEC.Create;
   GlobalCache.ResetControl(RotationCache);
 end;
-{ @end $4BAE18 }
+{ @end $4AB4A8 }
 
-{ @routine $4BAE9C TRotateImageGI_Destroy }
+{ @routine $4AB52C TRotateImageGI_Destroy }
 destructor TRotateImageGI.Destroy;
 begin
   ImageCache.Free;
@@ -48,17 +47,17 @@ begin
   RotationCache := nil;
   inherited Destroy;
 end;
-{ @end $4BAE9C }
+{ @end $4AB52C }
 
-{ @routine $4BAEE8 TRotateImageGI_Clear }
+{ @routine $4AB578 TRotateImageGI_Clear }
 procedure TRotateImageGI.Clear;
 begin
   Angle := 0;
   inherited Clear;
 end;
-{ @end $4BAEE8 }
+{ @end $4AB578 }
 
-{ @routine $4BAEF8 TRotateImageGI_SetAngle }
+{ @routine $4AB588 TRotateImageGI_SetAngle }
 procedure TRotateImageGI.SetAngle(Value: Byte);
 begin
   if Value = Angle then Exit;
@@ -72,9 +71,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4BAEF8 }
+{ @end $4AB588 }
 
-{ @routine $4BAF40 TRotateImageGI_UpdateHitTestBounds }
+{ @routine $4AB5D0 TRotateImageGI_UpdateHitTestBounds }
 procedure TRotateImageGI.UpdateHitTestBounds;
 var Rotation: TCRotateBufEC;
 begin
@@ -88,9 +87,9 @@ begin
     RotationCache.Release;
   end;
 end;
-{ @end $4BAF40 }
+{ @end $4AB5D0 }
 
-{ @routine $4BAFD0 TRotateImageGI_GetLocalBounds }
+{ @routine $4AB660 TRotateImageGI_GetLocalBounds }
 function TRotateImageGI.GetLocalBounds: TRect;
 var Rotation: TCRotateBufEC;
 begin
@@ -104,9 +103,9 @@ begin
     RotationCache.Release;
   end;
 end;
-{ @end $4BAFD0 }
+{ @end $4AB660 }
 
-{ @routine $4BB058 TRotateImageGI_SetImage }
+{ @routine $4AB6E8 TRotateImageGI_SetImage }
 procedure TRotateImageGI.SetImage(Path: WideString; ImageSize: TPoint);
 var Bitmap: TCBitmapEC;
 begin
@@ -120,9 +119,9 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $4BB058 }
+{ @end $4AB6E8 }
 
-{ @routine $4BB1E0 TRotateImageGI_LoadFromConfigPath }
+{ @routine $4AB870 TRotateImageGI_LoadFromConfigPath }
 procedure TRotateImageGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC;
 begin
@@ -132,9 +131,9 @@ begin
     SetImage(Block.GetParam('Image'), GetPointGI(Block.GetParam('Size')));
   if Block.CountParams('Angle') > 0 then Angle := StrToInt(Block.GetParam('Angle'));
 end;
-{ @end $4BB1E0 }
+{ @end $4AB870 }
 
-{ @routine $4BB310 TRotateImageGI_LoadFromBlock }
+{ @routine $4AB9A0 TRotateImageGI_LoadFromBlock }
 procedure TRotateImageGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -143,9 +142,9 @@ begin
   SetImage(Block.GetParam('Image'), GetPointGI(Block.GetParam('Size')));
   if Block.CountParams('Angle') > 0 then Angle := StrToInt(Block.GetParam('Angle'));
 end;
-{ @end $4BB310 }
+{ @end $4AB9A0 }
 
-{ @routine $4BB420 TRotateImageGI_Draw }
+{ @routine $4ABAB0 TRotateImageGI_Draw }
 procedure TRotateImageGI.Draw(ClipRect: TRect);
 var Bitmap: TCBitmapEC; Rotation: TCRotateBufEC; Rect: TRect;
 begin
@@ -169,14 +168,14 @@ begin
     if Rotation <> nil then RotationCache.Release;
   end;
 end;
-{ @end $4BB420 }
+{ @end $4ABAB0 }
 
-{ @routine $4BB580 TRotateImageGI_QueueImageLoad }
+{ @routine $4ABC10 TRotateImageGI_QueueImageLoad }
 procedure TRotateImageGI.QueueImageLoad(PendingLoads: TList);
 begin
   ImageCache.QueueLoadIfMissing(PendingLoads);
   RotationCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $4BB580 }
+{ @end $4ABC10 }
 
 end.

@@ -15,18 +15,18 @@ type
     ExpireTick: Integer; // @offset $D8
     TurnDelta: Single; // @offset $DC
     TrailImages: TList; // @offset $E0
-    constructor Create; // @addr $552B88
-    destructor Destroy; override; // @addr $552C08
-    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $552C88
-    procedure Advance; override; // @addr $552E14
-    procedure UpdateVisuals; override; // @addr $552F68
+    procedure Advance; override; // @addr $5434A4
+    procedure UpdateVisuals; override; // @addr $5435F8
+    constructor Create; // @addr $543218
+    destructor Destroy; override; // @addr $543298
+    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $543318
   end;
 
 implementation
 
-uses GlobalsV;
+uses aMyFunction, GlobalsV;
 
-{ @routine $552B88 TabW05_Create }
+{ @routine $543218 TabW05_Create }
 constructor TabW05.Create;
 begin
   inherited Create;
@@ -37,9 +37,9 @@ begin
   Collidable := False;
   TrailImages := TList.Create;
 end;
-{ @end $552B88 }
+{ @end $543218 }
 
-{ @routine $552C08 TabW05_Destroy }
+{ @routine $543298 TabW05_Destroy }
 destructor TabW05.Destroy;
 var
   Index: Integer;
@@ -57,9 +57,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $552C08 }
+{ @end $543298 }
 
-{ @routine $552C88 TabW05_Launch }
+{ @routine $543318 TabW05_Launch }
 procedure TabW05.Launch(Owner: TabObject; Amount: Integer; Offset: Single);
 var
   Heading, HeadingDelta: Double;
@@ -82,9 +82,9 @@ begin
   Image := ab_WorldImage_Create(MakeVector3D(0, 0, 0), 'GAI,Bm.AB.w05_f', 'GAI,Bm.AB.w05_s', False);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $552C88 }
+{ @end $543318 }
 
-{ @routine $552E14 TabW05_Advance }
+{ @routine $5434A4 TabW05_Advance }
 procedure TabW05.Advance;
 var
   Collision: TabObject;
@@ -108,9 +108,9 @@ begin
   end
   else if Exploding then DeletionPending := Image.Finished;
 end;
-{ @end $552E14 }
+{ @end $5434A4 }
 
-{ @routine $552F68 TabW05_UpdateVisuals }
+{ @routine $5435F8 TabW05_UpdateVisuals }
 procedure TabW05.UpdateVisuals;
 var
   Entry: PabWorldImage;
@@ -166,7 +166,7 @@ begin
     LastTrailPosition := GetWorldPosition;
   end;
 end;
-{ @end $552F68 }
+{ @end $5435F8 }
 
 
 end.

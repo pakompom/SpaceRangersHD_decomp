@@ -5,6 +5,7 @@ interface
 uses EC_BlockPar, EC_CacheGAI, EC_Struct, GI_MessageLoop, SE_Process, Types;
 
 type
+  PTailSegmentGI = ^TTailSegmentGI;
   TTailSegmentGI = record // @size 0x20
     Active: Boolean; // @offset 0x00
     FrameIndex: Integer; // @offset 0x04
@@ -12,7 +13,6 @@ type
     Velocity: TPointF; // @offset 0x10
     PixelPosition: TPoint; // @offset 0x18
   end;
-  PTailSegmentGI = ^TTailSegmentGI;
 
   TTailGI = class(TObjectGI) // @size 0x160
   public
@@ -29,35 +29,35 @@ type
     EmitTimer: TCallbackTimerIdGI; // @offset 0x154
     EmitIntervalMs: Integer; // @offset 0x158
     Emitting: Boolean; // @offset 0x15C
+    procedure SetActive(Enabled: Boolean); override; // @addr 0x004D973C @note "Deactivation cancels timers. Drawing restarts them when Emitting is true."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004D9924
+    procedure Invalidate; override; // @addr 0x004D98A0
+    procedure Draw(ClipRect: TRect); override; // @addr 0x004D9974
+    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr 0x004D9BB4 @note "Ignores ClipRect; uses the message loop's update rectangles."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004D9950
+    procedure UpdateAutoGeometry; override; // @addr 0x004D9970 @note "Empty; does not call inherited UpdateAutoGeometry."
     // Segments is a Delphi dynamic array, with inactive slots included in SegmentCapacity.
     // SegmentVelocity is displacement per 20 ms movement callback.
 
-    constructor Create(Owner: TObjectGI); // @addr 0x004E8B9C
-    destructor Destroy; override; // @addr 0x004E8C18
-    procedure ClearSegments; // @addr 0x004E8CAC @note "Preserves timers and emission state."
-    procedure SetImagePath(const ImagePath: WideString); // @addr 0x004E8CD4 @note "Requires at least one GAI sequence. Existing segments are kept."
-    function GetImagePath: WideString; // @addr 0x004E8E34
-    function AllocateSegment: PTailSegmentGI; // @addr 0x004E8E50 @note "Reuses the last inactive slot or grows by 16. Growth can invalidate earlier pointers; only Active is initialized."
-    procedure AdvanceSegmentFrames(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004E8EDC
-    procedure MoveSegments(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004E8F2C
-    procedure EmitSegment(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004E8F88 @note "Suppresses emission within squared distance 0.001 of the last live segment."
-    procedure OffsetSegments(Delta: TPointF); // @addr 0x004E9044
-    procedure SetActive(Enabled: Boolean); override; // @addr 0x004E90AC @note "Deactivation cancels timers. Drawing restarts them when Emitting is true."
-    procedure SetEmitting(Enabled: Boolean); // @addr 0x004E9118 @note "Disabling emission leaves existing segments animating."
-    procedure Invalidate; override; // @addr 0x004E9210
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004E9294
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004E92C0
-    procedure LoadTailProperties(Block: TBlockParEC); // @addr 0x004E92DC @note "Empty in the native binary."
-    procedure UpdateAutoGeometry; override; // @addr 0x004E92E0 @note "Empty; does not call inherited UpdateAutoGeometry."
-    procedure Draw(ClipRect: TRect); override; // @addr 0x004E92E4
-    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr 0x004E9524 @note "Ignores ClipRect; uses the message loop's update rectangles."
+    constructor Create(Owner: TObjectGI); // @addr 0x004D922C
+    destructor Destroy; override; // @addr 0x004D92A8
+    procedure ClearSegments; // @addr 0x004D933C @note "Preserves timers and emission state."
+    procedure SetImagePath(const ImagePath: WideString); // @addr 0x004D9364 @note "Requires at least one GAI sequence. Existing segments are kept."
+    function GetImagePath: WideString; // @addr 0x004D94C4
+    function AllocateSegment: PTailSegmentGI; // @addr 0x004D94E0 @note "Reuses the last inactive slot or grows by 16. Growth can invalidate earlier pointers; only Active is initialized."
+    procedure AdvanceSegmentFrames(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004D956C
+    procedure MoveSegments(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004D95BC
+    procedure EmitSegment(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x004D9618 @note "Suppresses emission within squared distance 0.001 of the last live segment."
+    procedure OffsetSegments(Delta: TPointF); // @addr 0x004D96D4
+    procedure SetEmitting(Enabled: Boolean); // @addr 0x004D97A8 @note "Disabling emission leaves existing segments animating."
+    procedure LoadTailProperties(Block: TBlockParEC); // @addr 0x004D996C @note "Empty in the native binary."
   end;
 
 implementation
 
-uses Math, aMyFunction, GR_Main, EC_Cache, GR_Gi, GR_DX, GR_Rect, Direct3D9;
+uses GlobalsV, Math, aMyFunction, GR_Main, EC_Cache, GR_gi, GR_DX, GR_Rect, Direct3D9;
 
-{ @routine $4E8B9C TTailGI_Create }
+{ @routine $4D922C TTailGI_Create }
 constructor TTailGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -67,9 +67,9 @@ begin
   Emitting := True;
   LastSegmentIndex := -1;
 end;
-{ @end $4E8B9C }
+{ @end $4D922C }
 
-{ @routine $4E8C18 TTailGI_Destroy }
+{ @routine $4D92A8 TTailGI_Destroy }
 destructor TTailGI.Destroy;
 begin
   if FrameTimer <> 0 then
@@ -92,18 +92,18 @@ begin
   ImageCache := nil;
   inherited Destroy;
 end;
-{ @end $4E8C18 }
+{ @end $4D92A8 }
 
-{ @routine $4E8CAC TTailGI_ClearSegments }
+{ @routine $4D933C TTailGI_ClearSegments }
 procedure TTailGI.ClearSegments;
 begin
   LastSegmentIndex := -1;
   SegmentCapacity := 0;
   Segments := nil;
 end;
-{ @end $4E8CAC }
+{ @end $4D933C }
 
-{ @routine $4E8CD4 TTailGI_SetImagePath }
+{ @routine $4D9364 TTailGI_SetImagePath }
 procedure TTailGI.SetImagePath(const ImagePath: WideString);
 var Data: TCGaiEC;
 begin
@@ -123,16 +123,16 @@ begin
     end;
   end;
 end;
-{ @end $4E8CD4 }
+{ @end $4D9364 }
 
-{ @routine $4E8E34 TTailGI_GetImagePath }
+{ @routine $4D94C4 TTailGI_GetImagePath }
 function TTailGI.GetImagePath: WideString;
 begin
   Result := ImageCache.CacheKey;
 end;
-{ @end $4E8E34 }
+{ @end $4D94C4 }
 
-{ @routine $4E8E50 TTailGI_AllocateSegment }
+{ @routine $4D94E0 TTailGI_AllocateSegment }
 function TTailGI.AllocateSegment: PTailSegmentGI;
 var I: Integer;
 begin
@@ -152,9 +152,9 @@ begin
   end;
   Result.Active := True;
 end;
-{ @end $4E8E50 }
+{ @end $4D94E0 }
 
-{ @routine $4E8EDC TTailGI_AdvanceSegmentFrames }
+{ @routine $4D956C TTailGI_AdvanceSegmentFrames }
 procedure TTailGI.AdvanceSegmentFrames(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Segment: PTailSegmentGI; I: Integer;
 begin
@@ -170,9 +170,9 @@ begin
     end;
   end;
 end;
-{ @end $4E8EDC }
+{ @end $4D956C }
 
-{ @routine $4E8F2C TTailGI_MoveSegments }
+{ @routine $4D95BC TTailGI_MoveSegments }
 procedure TTailGI.MoveSegments(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Segment: PTailSegmentGI; I: Integer;
 begin
@@ -188,9 +188,9 @@ begin
     end;
   end;
 end;
-{ @end $4E8F2C }
+{ @end $4D95BC }
 
-{ @routine $4E8F88 TTailGI_EmitSegment }
+{ @routine $4D9618 TTailGI_EmitSegment }
 procedure TTailGI.EmitSegment(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Segment: PTailSegmentGI; Position: TPointF;
 begin
@@ -205,9 +205,9 @@ begin
   Segment.PixelPosition.X := Round(Segment.Position.X);
   Segment.PixelPosition.Y := Round(Segment.Position.Y);
 end;
-{ @end $4E8F88 }
+{ @end $4D9618 }
 
-{ @routine $4E9044 TTailGI_OffsetSegments }
+{ @routine $4D96D4 TTailGI_OffsetSegments }
 procedure TTailGI.OffsetSegments(Delta: TPointF);
 var Segment: PTailSegmentGI; I: Integer;
 begin
@@ -223,9 +223,9 @@ begin
     end;
   end;
 end;
-{ @end $4E9044 }
+{ @end $4D96D4 }
 
-{ @routine $4E90AC TTailGI_SetActive }
+{ @routine $4D973C TTailGI_SetActive }
 procedure TTailGI.SetActive(Enabled: Boolean);
 begin
   if Active <> Enabled then
@@ -251,9 +251,9 @@ begin
     end;
   end;
 end;
-{ @end $4E90AC }
+{ @end $4D973C }
 
-{ @routine $4E9118 TTailGI_SetEmitting }
+{ @routine $4D97A8 TTailGI_SetEmitting }
 procedure TTailGI.SetEmitting(Enabled: Boolean);
 begin
   if Emitting <> Enabled then
@@ -290,9 +290,9 @@ begin
     end;
   end;
 end;
-{ @end $4E9118 }
+{ @end $4D97A8 }
 
-{ @routine $4E9210 TTailGI_Invalidate }
+{ @routine $4D98A0 TTailGI_Invalidate }
 procedure TTailGI.Invalidate;
 var Segment: PTailSegmentGI; I: Integer; Bounds: TRect;
 begin
@@ -309,37 +309,37 @@ begin
     end;
   end;
 end;
-{ @end $4E9210 }
+{ @end $4D98A0 }
 
-{ @routine $4E9294 TTailGI_LoadFromConfigPath }
+{ @routine $4D9924 TTailGI_LoadFromConfigPath }
 procedure TTailGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadTailProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4E9294 }
+{ @end $4D9924 }
 
-{ @routine $4E92C0 TTailGI_LoadFromBlock }
+{ @routine $4D9950 TTailGI_LoadFromBlock }
 procedure TTailGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadTailProperties(Block);
 end;
-{ @end $4E92C0 }
+{ @end $4D9950 }
 
-{ @routine $4E92DC TTailGI_LoadTailProperties }
+{ @routine $4D996C TTailGI_LoadTailProperties }
 procedure TTailGI.LoadTailProperties(Block: TBlockParEC);
 begin
 end;
-{ @end $4E92DC }
+{ @end $4D996C }
 
-{ @routine $4E92E0 TTailGI_UpdateAutoGeometry }
+{ @routine $4D9970 TTailGI_UpdateAutoGeometry }
 procedure TTailGI.UpdateAutoGeometry;
 begin
 end;
-{ @end $4E92E0 }
+{ @end $4D9970 }
 
-{ @routine $4E92E4 TTailGI_Draw }
+{ @routine $4D9974 TTailGI_Draw }
 procedure TTailGI.Draw(ClipRect: TRect);
 var
   Data: TCGaiEC;
@@ -387,9 +387,9 @@ begin
     if Data <> nil then ImageCache.Release;
   end;
 end;
-{ @end $4E92E4 }
+{ @end $4D9974 }
 
-{ @routine $4E9524 TTailGI_DrawUpdateRects }
+{ @routine $4D9BB4 TTailGI_DrawUpdateRects }
 procedure TTailGI.DrawUpdateRects(ClipRect: TRect);
 var
   Data: TCGaiEC;
@@ -441,6 +441,6 @@ begin
     if Data <> nil then ImageCache.Release;
   end;
 end;
-{ @end $4E9524 }
+{ @end $4D9BB4 }
 
 end.

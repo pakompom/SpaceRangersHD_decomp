@@ -1,7 +1,7 @@
 """Prepare DCC32 with recovered layout and build date.
 
 Usage: python3 prepare_ordered_compiler.py input.exe output.exe
-This modifies linker behavior; it is not the stock compiler. See docs/development.md#inputs-and-reproduction.
+This modifies linker behavior; it is not the stock compiler. See docs/development.md#source-and-compiler.
 """
 
 from pathlib import Path
@@ -15,8 +15,8 @@ import os
 import pefile
 
 # Original PE UTC timestamp and its local DOS representation in resource headers.
-PE_TIMESTAMP = 1791310743
-DOS_TIMESTAMP = 0x5D46AA61
+PE_TIMESTAMP = 1795847316
+DOS_TIMESTAMP = 0x5D7C4B92
 
 
 def align(value, alignment):

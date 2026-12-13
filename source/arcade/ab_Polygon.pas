@@ -5,56 +5,56 @@ interface
 uses EC_Buf, EC_Struct, ab_StopLine;
 
 type
+  PabPolygon = ^TabPolygon;
+  PabPolygonGroup = ^TabOptGroup;
+  PabPolygonCell = ^TabOptUnit;
   TabPolygonVertex = record // @size $08
     Point: PabStopPoint; // @offset $00
     Color: PCardinal; // @offset $04
   end;
-  PabPolygon = ^TabPolygon;
   TabPolygon = record // @size $34
     Prev: PabPolygon; // @offset $00
     Next: PabPolygon; // @offset $04
     Vertices: array[0..2] of TabPolygonVertex; // @offset $08
+    Gap20: array[0..15] of Byte; { @offset 32 }
     MapValue30: Integer; // @offset $30  Serialized value; meaning not yet established.
   end;
-  PabPolygonGroup = ^TabOptGroup;
   TabOptGroup = record // @size $68
     Polygons: array of PabPolygon; // @offset $00
     Corners: array[0..3] of TVector3D; // @offset $08
   end;
-  PabPolygonCell = ^TabOptUnit;
   TabOptUnit = record // @size $08
     Points: array of PabStopPoint; // @offset $00
     Groups: array of PabPolygonGroup; // @offset $04
   end;
 
-procedure ab_Polygon_Clear; // @addr $5E79F4
-function ab_Polygon_Count: Integer; // @addr $5E7A24
-procedure ab_Polygon_ClearVisibility; // @addr $5E7A3C
-procedure ab_Polygon_LoadVisibility(Buffer: TBufEC); // @addr $5E7AF4
-procedure ab_Polygon_SelectVisibilityCell; // @addr $5E7E58
-procedure ab_Polygon_ProjectVisiblePoints; // @addr $5E7EF0
-procedure ab_Polygon_QueueUpdateRects; // @addr $5E7F7C
-procedure ab_Polygon_Draw; // @addr $5E820C
-procedure ab_Polygon_Load(Buffer: TBufEC); // @addr $5E8350
-
 var
-  FirstPolygon: PabPolygon = nil; // @addr $80F648
-  LastPolygon: PabPolygon = nil; // @addr $80F64C
-  PolygonStorage: PabPolygon; // @addr $81B818
-  PolygonGroups: array of TabOptGroup; // @addr $81B81C
-  PolygonCells: array of TabOptUnit; // @addr $81B820
-  LongitudeCellCount: Integer; // @addr $81B824
-  PolarCellCount: Integer; // @addr $81B828
-  CurrentPolygonCell: PabPolygonCell; // @addr $81B82C
+  FirstPolygon: PabPolygon = nil; // @addr $80F618
+  LastPolygon: PabPolygon = nil; // @addr $80F61C
+  PolygonStorage: PabPolygon; // @addr $81B7C8
+  PolygonGroups: array of TabOptGroup; // @addr $81B7CC
+  PolygonCells: array of TabOptUnit; // @addr $81B7D0
+  LongitudeCellCount: Integer; // @addr $81B7D4
+  PolarCellCount: Integer; // @addr $81B7D8
+  CurrentPolygonCell: PabPolygonCell; // @addr $81B7DC
+procedure ab_Polygon_Clear; // @addr $5D809C
+function ab_Polygon_Count: Integer; // @addr $5D80CC
+procedure ab_Polygon_ClearVisibility; // @addr $5D80E4
+procedure ab_Polygon_LoadVisibility(Buffer: TBufEC); // @addr $5D819C
+procedure ab_Polygon_SelectVisibilityCell; // @addr $5D8500
+procedure ab_Polygon_ProjectVisiblePoints; // @addr $5D8598
+procedure ab_Polygon_QueueUpdateRects; // @addr $5D8624
+procedure ab_Polygon_Draw; // @addr $5D88B4
+procedure ab_Polygon_Load(Buffer: TBufEC); // @addr $5D89F8
 
 implementation
 
 // @unit-initialization $8068FC
-// @unit-finalization $5E8404
+// @unit-finalization $5D8AAC
 
 uses Classes, EC_Mem, GI_Tail, ab_Global, GR_Main, GR_DX, Globals, GlobalsV;
 
-{ @routine $5E79F4 ab_Polygon_Clear }
+{ @routine $5D809C ab_Polygon_Clear }
 procedure ab_Polygon_Clear;
 begin
   ab_Polygon_ClearVisibility;
@@ -66,9 +66,9 @@ begin
   FirstPolygon := nil;
   LastPolygon := nil;
 end;
-{ @end $5E79F4 }
+{ @end $5D809C }
 
-{ @routine $5E7A24 ab_Polygon_Count }
+{ @routine $5D80CC ab_Polygon_Count }
 function ab_Polygon_Count: Integer;
 var
   Polygon: PabPolygon;
@@ -81,9 +81,9 @@ begin
     Polygon := Polygon.Next;
   end;
 end;
-{ @end $5E7A24 }
+{ @end $5D80CC }
 
-{ @routine $5E7A3C ab_Polygon_ClearVisibility }
+{ @routine $5D80E4 ab_Polygon_ClearVisibility }
 procedure ab_Polygon_ClearVisibility;
 var
   Index: Integer;
@@ -98,9 +98,9 @@ begin
   PolygonCells := nil;
   CurrentPolygonCell := nil;
 end;
-{ @end $5E7A3C }
+{ @end $5D80E4 }
 
-{ @routine $5E7AF4 ab_Polygon_LoadVisibility }
+{ @routine $5D819C ab_Polygon_LoadVisibility }
 procedure ab_Polygon_LoadVisibility(Buffer: TBufEC);
 var
   Index, ItemIndex, Count: Integer;
@@ -189,9 +189,9 @@ begin
   Polygons := nil;
   CurrentPolygonCell := nil;
 end;
-{ @end $5E7AF4 }
+{ @end $5D819C }
 
-{ @routine $5E7E58 ab_Polygon_SelectVisibilityCell }
+{ @routine $5D8500 ab_Polygon_SelectVisibilityCell }
 procedure ab_Polygon_SelectVisibilityCell;
 var
   LongitudeIndex, PolarIndex: Integer;
@@ -202,9 +202,9 @@ begin
   if PolarIndex >= PolarCellCount then RaiseWideMessage('ab_OptCur');
   CurrentPolygonCell := @PolygonCells[LongitudeIndex * PolarCellCount + PolarIndex];
 end;
-{ @end $5E7E58 }
+{ @end $5D8500 }
 
-{ @routine $5E7EF0 ab_Polygon_ProjectVisiblePoints }
+{ @routine $5D8598 ab_Polygon_ProjectVisiblePoints }
 procedure ab_Polygon_ProjectVisiblePoints;
 var
   Index, Count: Integer;
@@ -223,9 +223,9 @@ begin
     Point.ScreenY := ArcadeBattleScreen.WorldCenterY + Round(Projected.Y);
   end;
 end;
-{ @end $5E7EF0 }
+{ @end $5D8598 }
 
-{ @routine $5E7F7C ab_Polygon_QueueUpdateRects }
+{ @routine $5D8624 ab_Polygon_QueueUpdateRects }
 procedure ab_Polygon_QueueUpdateRects;
 var
   Index, Count: Integer;
@@ -265,9 +265,9 @@ begin
     ArcadeBattleScreen.QueueUpdateRect(Classes.Rect(CenterX + Round(MinX), CenterY + Round(MinY), CenterX + Round(MaxX) + 1, CenterY + Round(MaxY) + 1));
   end;
 end;
-{ @end $5E7F7C }
+{ @end $5D8624 }
 
-{ @routine $5E820C ab_Polygon_Draw }
+{ @routine $5D88B4 ab_Polygon_Draw }
 procedure ab_Polygon_Draw;
 var
   GroupIndex, GroupCount, PolygonIndex, PolygonCount: Integer;
@@ -296,9 +296,9 @@ begin
     end;
   end;
 end;
-{ @end $5E820C }
+{ @end $5D88B4 }
 
-{ @routine $5E8350 ab_Polygon_Load }
+{ @routine $5D89F8 ab_Polygon_Load }
 procedure ab_Polygon_Load(Buffer: TBufEC);
 var
   Index, Count, Vertex: Integer;
@@ -325,6 +325,6 @@ begin
     Inc(Polygon);
   end;
 end;
-{ @end $5E8350 }
+{ @end $5D89F8 }
 
 end.

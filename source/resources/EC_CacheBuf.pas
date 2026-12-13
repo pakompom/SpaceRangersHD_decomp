@@ -10,27 +10,26 @@ type
 
   TCBufControlEC = class(TCacheControlEC) // @size 0x18
   public
-    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x004E6FF4
-    function CreateData: TCacheDataEC; override; // @addr 0x004E7060
-    function AcquireData: TCacheDataEC; override; // @addr 0x004E709C
+    procedure QueueLoadIfMissing(PendingLoads: TList); override; // @addr 0x004D7684
+    function CreateData: TCacheDataEC; override; // @addr 0x004D76F0
+    function AcquireData: TCacheDataEC; override; // @addr 0x004D772C
   end;
 
   TCBufEC = class(TCacheDataEC) // @size 0x24
   public
     Buffer: TBufEC; // @offset 0x20
-
-    constructor Create; // @addr 0x004E70A4
-    destructor Destroy; override; // @addr 0x004E70DC
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x004E7114 @note "Ignores LoadOption; ResidentBytes is not updated."
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); override; // @addr 0x004D77A4 @note "Ignores LoadOption; ResidentBytes is not updated."
+    constructor Create; // @addr 0x004D7734
+    destructor Destroy; override; // @addr 0x004D776C
   end;
 
-function AcquireOrCreateBuffer(Control: TCacheControlEC): TCBufEC; // @addr 0x004E7070 @note "Rewinds the shared buffer."
+function AcquireOrCreateBuffer(Control: TCacheControlEC): TCBufEC; // @addr 0x004D7700 @note "Rewinds the shared buffer."
 
 implementation
 
 uses GR_Main;
 
-{ @routine $4E6FF4 TCBufControlEC_QueueLoadIfMissing }
+{ @routine $4D7684 TCBufControlEC_QueueLoadIfMissing }
 procedure TCBufControlEC.QueueLoadIfMissing(PendingLoads: TList);
 var
   Control: TCBufControlEC;
@@ -44,38 +43,38 @@ begin
   Control.SetCacheKey(CacheKey);
   PendingLoads.Add(Control);
 end;
-{ @end $4E6FF4 }
+{ @end $4D7684 }
 
-{ @routine $4E7060 TCBufControlEC_CreateData }
+{ @routine $4D76F0 TCBufControlEC_CreateData }
 function TCBufControlEC.CreateData: TCacheDataEC;
 begin
   Result := TCBufEC.Create;
 end;
-{ @end $4E7060 }
+{ @end $4D76F0 }
 
-{ @routine $4E7070 AcquireOrCreateBuffer }
+{ @routine $4D7700 AcquireOrCreateBuffer }
 function AcquireOrCreateBuffer(Control: TCacheControlEC): TCBufEC;
 begin
   Result := Control.AcquireDataFromConfig(TCBufEC) as TCBufEC;
   Result.Buffer.SetPosition(0);
 end;
-{ @end $4E7070 }
+{ @end $4D7700 }
 
-{ @routine $4E709C TCBufControlEC_AcquireData }
+{ @routine $4D772C TCBufControlEC_AcquireData }
 function TCBufControlEC.AcquireData: TCacheDataEC;
 begin
   Result := AcquireOrCreateBuffer(Self);
 end;
-{ @end $4E709C }
+{ @end $4D772C }
 
-{ @routine $4E70A4 TCBufEC_Create }
+{ @routine $4D7734 TCBufEC_Create }
 constructor TCBufEC.Create;
 begin
   inherited Create;
 end;
-{ @end $4E70A4 }
+{ @end $4D7734 }
 
-{ @routine $4E70DC TCBufEC_Destroy }
+{ @routine $4D776C TCBufEC_Destroy }
 destructor TCBufEC.Destroy;
 begin
   if Buffer <> nil then
@@ -85,14 +84,14 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4E70DC }
+{ @end $4D776C }
 
-{ @routine $4E7114 TCBufEC_LoadFromConfigBuffer }
+{ @routine $4D77A4 TCBufEC_LoadFromConfigBuffer }
 procedure TCBufEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 begin
   Buffer := TBufEC.Create;
   Buffer.AddBytes(SourceBuffer.Data, SourceBuffer.DataSize);
 end;
-{ @end $4E7114 }
+{ @end $4D77A4 }
 
 end.

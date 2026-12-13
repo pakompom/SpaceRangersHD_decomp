@@ -49,37 +49,37 @@ type
     Parameters: TList; // @offset 0x78
     LastEventSource: WideString; // @offset 0x7C // Diagnostic location/path label; Reset preserves it.
 
-    constructor Create; // @addr 0x004E4018
-    destructor Destroy; override; // @addr 0x004E4158
-    procedure Reset; // @addr 0x004E4268 @note "Retains PlayerInterface and the owned text/event containers."
-    function GetLocationCount: Integer; // @addr 0x004E4690
-    function GetPathCount: Integer; // @addr 0x004E4698
-    function GetLocation(Index: Integer): TLocation; // @addr 0x004E46A0 @note "Index is one-based."
-    function GetPath(Index: Integer): TPath; // @addr 0x004E46B4 @note "Index is one-based."
-    function GetParameterCount: Integer; // @addr 0x004E46C8
-    function GetParameter(Index: Integer): TParameter; // @addr 0x004E46D0 @note "Index is one-based; the list includes an extra trailing parameter."
-    function FindLocationIndex(LocationId: Integer): Integer; // @addr 0x004E52C4 @note "Returns the last matching one-based index; displays a message and returns zero when absent."
-    function FindPathIndex(PathId: Integer): Integer; // @addr 0x004E53D8 @note "Returns the last matching one-based index; displays a message and returns zero when absent."
-    procedure LoadFromReader(Reader: TBufEC; HeaderOnly: Boolean); // @addr 0x004E46E4 @note "HeaderOnly still loads parameters and quest text."
-    procedure BuildLegacySequences; // @addr 0x004E55EC @note "Used before quest version 1111111126."
-    procedure InferLegacyVisitLimits; // @addr 0x004E56C0 @note "Skips success and death locations; ordinary failure locations still participate."
-    procedure FreeLegacySequences; // @addr 0x004E5688
-    procedure ResetEventIndices; // @addr 0x004E5294
-    procedure Start(Money: Integer; PreserveExternalParameters: Boolean); // @addr 0x004E614C @note "External names begin with ext_; negative Money uses the initial range. Requires PlayerInterface."
-    procedure EnterLocation(LocationId: Integer); // @addr 0x004E6334
-    procedure FollowPath(PathId: Integer); // @addr 0x004E6AE8
-    function ExpandText(Text: WideString; Colorize: Boolean): WideString; // @addr 0x004E57A4 @note "Supports {formula}, [pN], [dN], and [dN:formula], including parameter-name aliases. Recursive display expansion has no cycle guard."
-    procedure ShowEvent(Event: TEvent); // @addr 0x004E6C08
-    procedure ShowParameters; // @addr 0x004E6DC0
-    function CheckCriticalParameters: Boolean; // @addr 0x004E5F74 @note "Outcome precedence: death, failure, success."
-    procedure ShowOutcome; // @addr 0x004E6D44
+    constructor Create; // @addr 0x004D46A8
+    destructor Destroy; override; // @addr 0x004D47E8
+    procedure Reset; // @addr 0x004D48F8 @note "Retains PlayerInterface and the owned text/event containers."
+    function GetLocationCount: Integer; // @addr 0x004D4D20
+    function GetPathCount: Integer; // @addr 0x004D4D28
+    function GetLocation(Index: Integer): TLocation; // @addr 0x004D4D30 @note "Index is one-based."
+    function GetPath(Index: Integer): TPath; // @addr 0x004D4D44 @note "Index is one-based."
+    function GetParameterCount: Integer; // @addr 0x004D4D58
+    function GetParameter(Index: Integer): TParameter; // @addr 0x004D4D60 @note "Index is one-based; the list includes an extra trailing parameter."
+    procedure LoadFromReader(Reader: TBufEC; HeaderOnly: Boolean); // @addr 0x004D4D74 @note "HeaderOnly still loads parameters and quest text."
+    procedure ResetEventIndices; // @addr 0x004D5924
+    function FindLocationIndex(LocationId: Integer): Integer; // @addr 0x004D5954 @note "Returns the last matching one-based index; displays a message and returns zero when absent."
+    function FindPathIndex(PathId: Integer): Integer; // @addr 0x004D5A68 @note "Returns the last matching one-based index; displays a message and returns zero when absent."
+    procedure BuildLegacySequences; // @addr 0x004D5C7C @note "Used before quest version 1111111126."
+    procedure FreeLegacySequences; // @addr 0x004D5D18
+    procedure InferLegacyVisitLimits; // @addr 0x004D5D50 @note "Skips success and death locations; ordinary failure locations still participate."
+    function ExpandText(Text: WideString; Colorize: Boolean): WideString; // @addr 0x004D5E34 @note "Supports {formula}, [pN], [dN], and [dN:formula], including parameter-name aliases. Recursive display expansion has no cycle guard."
+    function CheckCriticalParameters: Boolean; // @addr 0x004D6604 @note "Outcome precedence: death, failure, success."
+    procedure Start(Money: Integer; PreserveExternalParameters: Boolean); // @addr 0x004D67DC @note "External names begin with ext_; negative Money uses the initial range. Requires PlayerInterface."
+    procedure EnterLocation(LocationId: Integer); // @addr 0x004D69C4
+    procedure FollowPath(PathId: Integer); // @addr 0x004D7178
+    procedure ShowEvent(Event: TEvent); // @addr 0x004D7298
+    procedure ShowOutcome; // @addr 0x004D73D4
+    procedure ShowParameters; // @addr 0x004D7450
   end;
 
 implementation
 
 uses CPDiapClass, CalcParseClass, Dialogs, EC_Str, MessageText, SequenceClass;
 
-{ @routine $4E4018 TTextQuest_Create }
+{ @routine $4D46A8 TTextQuest_Create }
 constructor TTextQuest.Create;
 begin
   PlayerInterface := nil;
@@ -105,9 +105,9 @@ begin
   Reset;
   Parameters.Add(TParameter.Create(1));
 end;
-{ @end $4E4018 }
+{ @end $4D46A8 }
 
-{ @routine $4E4158 TTextQuest_Destroy }
+{ @routine $4D47E8 TTextQuest_Destroy }
 destructor TTextQuest.Destroy;
 begin
   Reset;
@@ -174,9 +174,9 @@ begin
   Parameters := nil;
   inherited Destroy;
 end;
-{ @end $4E4158 }
+{ @end $4D47E8 }
 
-{ @routine $4E4268 TTextQuest_Reset }
+{ @routine $4D48F8 TTextQuest_Reset }
 procedure TTextQuest.Reset;
 var
   i: Integer;
@@ -216,51 +216,51 @@ begin
   Outcome := quest_outcome_none;
   DisplayedEvent := nil;
 end;
-{ @end $4E4268 }
+{ @end $4D48F8 }
 
-{ @routine $4E4690 TTextQuest_GetLocationCount }
+{ @routine $4D4D20 TTextQuest_GetLocationCount }
 function TTextQuest.GetLocationCount: Integer;
 begin
   Result := Locations.Count;
 end;
-{ @end $4E4690 }
+{ @end $4D4D20 }
 
-{ @routine $4E4698 TTextQuest_GetPathCount }
+{ @routine $4D4D28 TTextQuest_GetPathCount }
 function TTextQuest.GetPathCount: Integer;
 begin
   Result := Paths.Count;
 end;
-{ @end $4E4698 }
+{ @end $4D4D28 }
 
-{ @routine $4E46A0 TTextQuest_GetLocation }
+{ @routine $4D4D30 TTextQuest_GetLocation }
 function TTextQuest.GetLocation(Index: Integer): TLocation;
 begin
   Result := Locations[Index - 1];
 end;
-{ @end $4E46A0 }
+{ @end $4D4D30 }
 
-{ @routine $4E46B4 TTextQuest_GetPath }
+{ @routine $4D4D44 TTextQuest_GetPath }
 function TTextQuest.GetPath(Index: Integer): TPath;
 begin
   Result := Paths[Index - 1];
 end;
-{ @end $4E46B4 }
+{ @end $4D4D44 }
 
-{ @routine $4E46C8 TTextQuest_GetParameterCount }
+{ @routine $4D4D58 TTextQuest_GetParameterCount }
 function TTextQuest.GetParameterCount: Integer;
 begin
   Result := Parameters.Count;
 end;
-{ @end $4E46C8 }
+{ @end $4D4D58 }
 
-{ @routine $4E46D0 TTextQuest_GetParameter }
+{ @routine $4D4D60 TTextQuest_GetParameter }
 function TTextQuest.GetParameter(Index: Integer): TParameter;
 begin
   Result := Parameters[Index - 1];
 end;
-{ @end $4E46D0 }
+{ @end $4D4D60 }
 
-{ @routine $4E46E4 TTextQuest_LoadFromReader }
+{ @routine $4D4D74 TTextQuest_LoadFromReader }
 procedure TTextQuest.LoadFromReader(Reader: TBufEC; HeaderOnly: Boolean);
 var
   i, ParameterCount, LocationCount, PathCount: Integer;
@@ -449,9 +449,9 @@ begin
     FreeLegacySequences;
   end;
 end;
-{ @end $4E46E4 }
+{ @end $4D4D74 }
 
-{ @routine $4E5294 TTextQuest_ResetEventIndices }
+{ @routine $4D5924 TTextQuest_ResetEventIndices }
 procedure TTextQuest.ResetEventIndices;
 var
   i: Integer;
@@ -459,9 +459,9 @@ begin
   for i := 1 to GetLocationCount do
     GetLocation(i).NextEventIndex := 1;
 end;
-{ @end $4E5294 }
+{ @end $4D5924 }
 
-{ @routine $4E52C4 TTextQuest_FindLocationIndex }
+{ @routine $4D5954 TTextQuest_FindLocationIndex }
 function TTextQuest.FindLocationIndex(LocationId: Integer): Integer;
 var
   i: Integer;
@@ -471,9 +471,9 @@ begin
     if GetLocation(i).Id = LocationId then Result := i;
   if Result = 0 then Dialogs.ShowMessage(AnsiString('Cannot find Location with Location Number ' + IntToWideString(LocationId)));
 end;
-{ @end $4E52C4 }
+{ @end $4D5954 }
 
-{ @routine $4E53D8 TTextQuest_FindPathIndex }
+{ @routine $4D5A68 TTextQuest_FindPathIndex }
 function TTextQuest.FindPathIndex(PathId: Integer): Integer;
 var
   i: Integer;
@@ -483,9 +483,9 @@ begin
     if GetPath(i).Id = PathId then Result := i;
   if Result = 0 then Dialogs.ShowMessage('Cannot find Path by Path Number - error');
 end;
-{ @end $4E53D8 }
+{ @end $4D5A68 }
 
-{ @routine $4E55EC TTextQuest_BuildLegacySequences }
+{ @routine $4D5C7C TTextQuest_BuildLegacySequences }
 procedure TTextQuest.BuildLegacySequences;
 var
   Sequence: TSequence;
@@ -493,8 +493,8 @@ var
   Location: TLocation;
   IncomingPath, OutgoingPath: TPath;
 
-  // @nested $4E5454 CountLegacySequenceConnections
-  procedure CountLegacySequenceConnections(Location: TLocation; // @addr 0x004E5454 @calls "0x004E5543,0x004E55BB,0x004E5628" @ida "void __userpurge $name(TLocation *Location@<eax>, int *IncomingCount@<edx>, int *OutgoingCount@<ecx>, TPath **OutgoingPath@<^0>, TPath **IncomingPath@<^4>, void *ParentFrame@<^8>);" @stackpop 0x8 @note "Returns zero counts for start, success, failure, or already grouped locations. Callee pops 8 bytes; caller pops ParentFrame."
+  // @nested $4D5AE4 CountLegacySequenceConnections
+  procedure CountLegacySequenceConnections(Location: TLocation; // @addr 0x004D5AE4 @calls "0x004D5BD3,0x004D5C4B,0x004D5CB8" @ida "void __userpurge $name(TLocation *Location@<eax>, int *IncomingCount@<edx>, int *OutgoingCount@<ecx>, TPath **OutgoingPath@<^0>, TPath **IncomingPath@<^4>, void *ParentFrame@<^8>);" @stackpop 0x8 @note "Returns zero counts for start, success, failure, or already grouped locations. Callee pops 8 bytes; caller pops ParentFrame."
     var IncomingCount, OutgoingCount: Integer; var IncomingPath, OutgoingPath: TPath);
   var
     i: Integer;
@@ -525,8 +525,8 @@ var
     end;
   end;
 
-  // @nested $4E54FC PrependLegacySequencePaths
-  procedure PrependLegacySequencePaths(Path: TPath); // @addr 0x004E54FC
+  // @nested $4D5B8C PrependLegacySequencePaths
+  procedure PrependLegacySequencePaths(Path: TPath); // @addr 0x004D5B8C
   var
     IncomingCount, OutgoingCount: Integer;
     Location: TLocation;
@@ -542,8 +542,8 @@ var
     end;
   end;
 
-  // @nested $4E5574 AppendLegacySequencePaths
-  procedure AppendLegacySequencePaths(Path: TPath); // @addr 0x004E5574
+  // @nested $4D5C04 AppendLegacySequencePaths
+  procedure AppendLegacySequencePaths(Path: TPath); // @addr 0x004D5C04
   var
     IncomingCount, OutgoingCount: Integer;
     Location: TLocation;
@@ -572,9 +572,9 @@ begin
     Sequence.RecomputeTraversalLimit;
   end;
 end;
-{ @end $4E55EC }
+{ @end $4D5C7C }
 
-{ @routine $4E5688 TTextQuest_FreeLegacySequences }
+{ @routine $4D5D18 TTextQuest_FreeLegacySequences }
 procedure TTextQuest.FreeLegacySequences;
 var
   i: Integer;
@@ -586,9 +586,9 @@ begin
     if Location.Sequence <> nil then Location.Sequence.Free;
   end;
 end;
-{ @end $4E5688 }
+{ @end $4D5D18 }
 
-{ @routine $4E56C0 TTextQuest_InferLegacyVisitLimits }
+{ @routine $4D5D50 TTextQuest_InferLegacyVisitLimits }
 procedure TTextQuest.InferLegacyVisitLimits;
 var
   i, j, Limit: Integer;
@@ -626,9 +626,9 @@ begin
       end;
   end;
 end;
-{ @end $4E56C0 }
+{ @end $4D5D50 }
 
-{ @routine $4E57A4 TTextQuest_ExpandText }
+{ @routine $4D5E34 TTextQuest_ExpandText }
 function TTextQuest.ExpandText(Text: WideString; Colorize: Boolean): WideString;
 var
   i, Position, ContentStart, ContentLength, Depth, Count: Integer;
@@ -741,9 +741,9 @@ begin
   Calc.Free;
   Result := Text;
 end;
-{ @end $4E57A4 }
+{ @end $4D5E34 }
 
-{ @routine $4E5F74 TTextQuest_CheckCriticalParameters }
+{ @routine $4D6604 TTextQuest_CheckCriticalParameters }
 function TTextQuest.CheckCriticalParameters: Boolean;
 var
   i, Selected: Integer;
@@ -777,9 +777,9 @@ begin
     if TrimWideString(Event.Music.Text) <> '' then OutcomeEvent.Music.Text := Event.Music.Text;
   end;
 end;
-{ @end $4E5F74 }
+{ @end $4D6604 }
 
-{ @routine $4E614C TTextQuest_Start }
+{ @routine $4D67DC TTextQuest_Start }
 procedure TTextQuest.Start(Money: Integer; PreserveExternalParameters: Boolean);
 var
   i, StartId: Integer;
@@ -817,9 +817,9 @@ begin
   for i := 1 to GetPathCount do GetPath(i).TraversalCount := 0;
   EnterLocation(StartId);
 end;
-{ @end $4E614C }
+{ @end $4D67DC }
 
-{ @routine $4E6334 TTextQuest_EnterLocation }
+{ @routine $4D69C4 TTextQuest_EnterLocation }
 procedure TTextQuest.EnterLocation(LocationId: Integer);
 var
   Location, Target: TLocation;
@@ -1018,9 +1018,9 @@ begin
   Pending.Free;
   TextShown := False;
 end;
-{ @end $4E6334 }
+{ @end $4D69C4 }
 
-{ @routine $4E6AE8 TTextQuest_FollowPath }
+{ @routine $4D7178 TTextQuest_FollowPath }
 procedure TTextQuest.FollowPath(PathId: Integer);
 var
   Path: TPath;
@@ -1048,9 +1048,9 @@ begin
   end
   else EnterLocation(Path.ToLocationId);
 end;
-{ @end $4E6AE8 }
+{ @end $4D7178 }
 
-{ @routine $4E6C08 TTextQuest_ShowEvent }
+{ @routine $4D7298 TTextQuest_ShowEvent }
 procedure TTextQuest.ShowEvent(Event: TEvent);
 var
   Text: WideString;
@@ -1068,9 +1068,9 @@ begin
   if TrimWideString(Event.Music.Text) <> '' then PlayerInterface.PlayMusic(TrimWideString(Event.Music.Text));
   if TrimWideString(Event.Sound.Text) <> '' then PlayerInterface.PlaySound(TrimWideString(Event.Sound.Text));
 end;
-{ @end $4E6C08 }
+{ @end $4D7298 }
 
-{ @routine $4E6D44 TTextQuest_ShowOutcome }
+{ @routine $4D73D4 TTextQuest_ShowOutcome }
 procedure TTextQuest.ShowOutcome;
 begin
   if PlayerInterface = nil then Exit;
@@ -1082,9 +1082,9 @@ begin
     quest_outcome_death: PlayerInterface.AddDeathAction;
   end;
 end;
-{ @end $4E6D44 }
+{ @end $4D73D4 }
 
-{ @routine $4E6DC0 TTextQuest_ShowParameters }
+{ @routine $4D7450 TTextQuest_ShowParameters }
 procedure TTextQuest.ShowParameters;
 var
   ValueText, Text: WideString;
@@ -1103,6 +1103,6 @@ begin
   Text := ExpandText(Text, True);
   PlayerInterface.ShowParameters(Text);
 end;
-{ @end $4E6DC0 }
+{ @end $4D7450 }
 
 end.

@@ -47,76 +47,73 @@ type
     TotalScore: Integer; // @offset 0x74
     Exported: Boolean; // @offset 0x78  Session-only; not serialized.
 
-    constructor Create; // @addr 0x0068A5F0
-    destructor Destroy; override; // @addr 0x0068A634
-    procedure CapturePlayer(Victory: Boolean); // @addr 0x0068A664 @note "Also checks end-game achievements and submits eligible victories through the Steam score callback."
-    procedure RecalculateDifficultyPercent; // @addr 0x0068AB7C
-    procedure RecalculateTotalScore; // @addr 0x0068ABB0 @note "Defeats score zero. Victories use experience, difficulty, elapsed years and ending-resolution penalties; Disqualified does not suppress the local score."
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x0068ACE8 @note "Writes entry marker 205. PortraitFaceId and quest numbers are truncated to bytes; separate civilian/military/ranger kill counts are not saved."
-    procedure LoadFromBuffer(Buffer: TBufEC; FileVersion: Integer); // @addr 0x0068AF80 @note "Recalculates TotalScore. An unexpected entry marker resets the registered score screen to defaults."
-    procedure ExportToFile(FileName: WideString); // @addr 0x0068B2F4 @note "Writes readable statistics and a protected payload; overwrites the destination."
+    constructor Create; // @addr 0x0067ADE8
+    destructor Destroy; override; // @addr 0x0067AE2C
+    procedure CapturePlayer(Victory: Boolean); // @addr 0x0067AE5C @note "Also checks end-game achievements and submits eligible victories through the Steam score callback."
+    procedure RecalculateDifficultyPercent; // @addr 0x0067B374
+    procedure RecalculateTotalScore; // @addr 0x0067B3A8 @note "Defeats score zero. Victories use experience, difficulty, elapsed years and ending-resolution penalties; Disqualified does not suppress the local score."
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x0067B4E0 @note "Writes entry marker 205. PortraitFaceId and quest numbers are truncated to bytes; separate civilian/military/ranger kill counts are not saved."
+    procedure LoadFromBuffer(Buffer: TBufEC; FileVersion: Integer); // @addr 0x0067B778 @note "Recalculates TotalScore. An unexpected entry marker resets the registered score screen to defaults."
+    procedure ExportToFile(FileName: WideString); // @addr 0x0067BAEC @note "Writes readable statistics and a protected payload; overwrites the destination."
   end;
 
   TfScore = class(TMessageLoopGI) // @size 0xD8
   public
     Entries: TList; // @offset 0xD0  Owned TfScoreUnit objects; table capacity is 11.
     SelectedIndex: Integer; // @offset 0xD4
-
-    constructor Create; // @addr 0x0068D16C
-    destructor Destroy; override; // @addr 0x0068D1B4
-    procedure InitializeLayout; override; // @addr 0x0068D1EC @slot 0x30
-    procedure OnOpen; override; // @addr 0x0068D440 @slot 0x1C @note "Releases the active galaxy and memory save snapshot."
-    procedure OnClose; override; // @addr 0x0068E1CC @slot 0x20
-    procedure SelectMusic; override; // @addr 0x006917F8 @slot 0x28
-    procedure SortAndTrimEntries; // @addr 0x0068BBFC @note "Keeps 11 entries. Equal-score comparison only favors an earlier finish when candidate difficulty is at least the incumbent's; this is not a lexicographic comparison."
-    procedure InitializeDefaultEntry(Index: Integer; var Entry: TfScoreUnit); // @addr 0x0068BCD8 @note "Index must be 0..10; Entry must already be allocated."
-    procedure CreateDefaultTable; // @addr 0x0068C924
-    procedure RecordPlayerResult(Victory: Boolean); // @addr 0x0068C970 @note "Reloads the table. Matches an existing run by score and generation seed; otherwise replaces the last entry, sorts by score alone, and tracks its selection. Saves immediately."
-    procedure RemoveSelectedEntryAndRefill; // @addr 0x0068CB54 @note "Also removes every entry with an empty ScoreTags buffer; surviving entries are mixed with defaults and trimmed to 11. Does not save."
-    procedure ClearEntries; // @addr 0x0068CC18
-    procedure LoadTableFromDisk; // @addr 0x0068CC54 @note "Appends to Entries; the caller must clear it first. Reads file version 2 and verifies its checksum."
-    procedure ReloadTable; // @addr 0x0068CEBC @note "Clears Entries, loads score.dat when present, otherwise creates defaults."
-    procedure SaveTableToDisk; // @addr 0x0068CF60 @note "Replaces the table with defaults if its count is not 11."
-    procedure EntryMouseEnter(Sender: TObjectGI); // @addr 0x0068E244
-    procedure EntryMouseLeave(Sender: TObjectGI); // @addr 0x0068E3DC
-    procedure DeleteEntryClicked(Sender: TObjectGI); // @addr 0x0068E574
-    procedure ClearTableClicked(Sender: TObjectGI); // @addr 0x0068E6E8
-    procedure CloseClicked(Sender: TObjectGI); // @addr 0x0068E808
-    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x0068E830
-    procedure RefreshDetails; // @addr 0x0068E8E0
-    procedure EntryMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00691404
-    procedure ExportEntryClicked(Sender: TObjectGI); // @addr 0x00691480 @note "Exports ToServerNN.txt and also submits an eligible score through the Steam callback when available."
-    procedure QuestHelpMouseEnter(Sender: TObjectGI); // @addr 0x00691784
-    procedure QuestHelpMouseLeave(Sender: TObjectGI); // @addr 0x0069178C
-    procedure ShowControlHelp(Sender: TObjectGI; Visible: Boolean); // @addr 0x00691794
+    procedure OnOpen; override; // @addr 0x0067DC38 @slot 0x1C @note "Releases the active galaxy and memory save snapshot."
+    procedure OnClose; override; // @addr 0x0067E9C4 @slot 0x20
+    procedure SelectMusic; override; // @addr 0x00681FF0 @slot 0x28
+    procedure InitializeLayout; override; // @addr 0x0067D9E4 @slot 0x30
+    procedure SortAndTrimEntries; // @addr 0x0067C3F4 @note "Keeps 11 entries. Equal-score comparison only favors an earlier finish when candidate difficulty is at least the incumbent's; this is not a lexicographic comparison."
+    procedure InitializeDefaultEntry(Index: Integer; var Entry: TfScoreUnit); // @addr 0x0067C4D0 @note "Index must be 0..10; Entry must already be allocated."
+    procedure CreateDefaultTable; // @addr 0x0067D11C
+    procedure RecordPlayerResult(Victory: Boolean); // @addr 0x0067D168 @note "Reloads the table. Matches an existing run by score and generation seed; otherwise replaces the last entry, sorts by score alone, and tracks its selection. Saves immediately."
+    procedure RemoveSelectedEntryAndRefill; // @addr 0x0067D34C @note "Also removes every entry with an empty ScoreTags buffer; surviving entries are mixed with defaults and trimmed to 11. Does not save."
+    procedure ClearEntries; // @addr 0x0067D410
+    procedure LoadTableFromDisk; // @addr 0x0067D44C @note "Appends to Entries; the caller must clear it first. Reads file version 2 and verifies its checksum."
+    procedure ReloadTable; // @addr 0x0067D6B4 @note "Clears Entries, loads score.dat when present, otherwise creates defaults."
+    procedure SaveTableToDisk; // @addr 0x0067D758 @note "Replaces the table with defaults if its count is not 11."
+    constructor Create; // @addr 0x0067D964
+    destructor Destroy; override; // @addr 0x0067D9AC
+    procedure EntryMouseEnter(Sender: TObjectGI); // @addr 0x0067EA3C
+    procedure EntryMouseLeave(Sender: TObjectGI); // @addr 0x0067EBD4
+    procedure DeleteEntryClicked(Sender: TObjectGI); // @addr 0x0067ED6C
+    procedure ClearTableClicked(Sender: TObjectGI); // @addr 0x0067EEE0
+    procedure CloseClicked(Sender: TObjectGI); // @addr 0x0067F000
+    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x0067F028
+    procedure RefreshDetails; // @addr 0x0067F0D8
+    procedure EntryMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00681BFC
+    procedure ExportEntryClicked(Sender: TObjectGI); // @addr 0x00681C78 @note "Exports ToServerNN.txt and also submits an eligible score through the Steam callback when available."
+    procedure QuestHelpMouseEnter(Sender: TObjectGI); // @addr 0x00681F7C
+    procedure QuestHelpMouseLeave(Sender: TObjectGI); // @addr 0x00681F84
+    procedure ShowControlHelp(Sender: TObjectGI; Visible: Boolean); // @addr 0x00681F8C
   end;
 
 implementation
 
-uses aKling, SysUtils, Windows, Math, EC_File, EC_Str, GR_Main, GlobalsV, Globals,
-  aGalaxy, SimpleSteamApi, aConst, aMyFunction, aRanger, aShip, Achievements,
-  GI_GraphButton, GI_Image, GI_Label, GI_Panel, GI_MessageBox, aSaveLoad, GI_GAI, ExceptionInfo;
+uses GI_Main, aKling, SysUtils, Windows, Math, EC_File, EC_Str, GR_Main, GlobalsV, Globals, aGalaxy, SimpleSteamApi, aConst, aMyFunction, aRanger, aShip, Achievements, GI_GraphButton, GI_Image, GI_Label, GI_Panel, GI_MessageBox, aSaveLoad, GI_GAI, ExceptionInfo;
 
 const
   ScoreValueColorTag = '<color=255,222,0>';
 
-{ @routine $68A5F0 TfScoreUnit_Create }
+{ @routine $67ADE8 TfScoreUnit_Create }
 constructor TfScoreUnit.Create;
 begin
   inherited Create;
   ScoreTags := TBufEC.Create;
 end;
-{ @end $68A5F0 }
+{ @end $67ADE8 }
 
-{ @routine $68A634 TfScoreUnit_Destroy }
+{ @routine $67AE2C TfScoreUnit_Destroy }
 destructor TfScoreUnit.Destroy;
 begin
   ScoreTags.Free;
   inherited Destroy;
 end;
-{ @end $68A634 }
+{ @end $67AE2C }
 
-{ @routine $68A664 TfScoreUnit_CapturePlayer }
+{ @routine $67AE5C TfScoreUnit_CapturePlayer }
 procedure TfScoreUnit.CapturePlayer(Victory: Boolean);
 type
   TScoreKillCounters = array[0..6] of Integer;
@@ -213,9 +210,9 @@ begin
     if SteamInitialized and SteamLeaderboardFound then SteamUploadScore(TotalScore);
   end;
 end;
-{ @end $68A664 }
+{ @end $67AE5C }
 
-{ @routine $68AB7C TfScoreUnit_RecalculateDifficultyPercent }
+{ @routine $67B374 TfScoreUnit_RecalculateDifficultyPercent }
 procedure TfScoreUnit.RecalculateDifficultyPercent;
 var I: Byte;
 begin
@@ -223,9 +220,9 @@ begin
   for I := 0 to 7 do DifficultyPercent := DifficultyPercent + 50 * DifficultyLevels[I] + 50;
   DifficultyPercent := DifficultyPercent div 8;
 end;
-{ @end $68AB7C }
+{ @end $67B374 }
 
-{ @routine $68ABB0 TfScoreUnit_RecalculateTotalScore }
+{ @routine $67B3A8 TfScoreUnit_RecalculateTotalScore }
 procedure TfScoreUnit.RecalculateTotalScore;
 var
   Experience, Difficulty: Extended;
@@ -248,9 +245,9 @@ begin
   end
   else TotalScore := 0;
 end;
-{ @end $68ABB0 }
+{ @end $67B3A8 }
 
-{ @routine $68ACE8 TfScoreUnit_SaveToBuffer }
+{ @routine $67B4E0 TfScoreUnit_SaveToBuffer }
 procedure TfScoreUnit.SaveToBuffer(Buffer: TBufEC);
 var
   Skill: TPilotSkill;
@@ -306,9 +303,9 @@ begin
     Buffer.AddIntegerValue(PlanetBattleHistory[I].DateTurn);
   end;
 end;
-{ @end $68ACE8 }
+{ @end $67B4E0 }
 
-{ @routine $68AF80 TfScoreUnit_LoadFromBuffer }
+{ @routine $67B778 TfScoreUnit_LoadFromBuffer }
 procedure TfScoreUnit.LoadFromBuffer(Buffer: TBufEC; FileVersion: Integer);
 var
   Skill: TPilotSkill;
@@ -386,9 +383,9 @@ begin
     RecalculateTotalScore;
   end;
 end;
-{ @end $68AF80 }
+{ @end $67B778 }
 
-{ @routine $68B2F4 TfScoreUnit_ExportToFile }
+{ @routine $67BAEC TfScoreUnit_ExportToFile }
 procedure TfScoreUnit.ExportToFile(FileName: WideString);
 var
   Text: WideString;
@@ -451,16 +448,16 @@ begin
   Buffer.Free;
   Encoded.Free;
 end;
-{ @end $68B2F4 }
+{ @end $67BAEC }
 
-{ @routine $68BBFC TfScore_SortAndTrimEntries }
+{ @routine $67C3F4 TfScore_SortAndTrimEntries }
 procedure TfScore.SortAndTrimEntries;
 var
   Candidate, Current: TfScoreUnit;
   Last: TObject;
   I, Count, J: Integer;
-  // @nested $68BB90 ShouldSwapScoreEntries
-  function ShouldSwapScoreEntries: Boolean; // @addr 0x0068BB90 @ida "bool __cdecl $name(void *ParentFrame);" @note "Nested in TfScore.SortAndTrimEntries; requires its parent frame."
+  // @nested $67C388 ShouldSwapScoreEntries
+  function ShouldSwapScoreEntries: Boolean; // @addr 0x0067C388 @ida "bool __cdecl $name(void *ParentFrame);" @note "Nested in TfScore.SortAndTrimEntries; requires its parent frame."
   begin
     if Candidate.TotalScore < Current.TotalScore then begin Result := False; Exit; end;
     if Candidate.TotalScore > Current.TotalScore then begin Result := True; Exit; end;
@@ -491,9 +488,9 @@ begin
     Entries.Delete(Entries.Count - 1);
   end;
 end;
-{ @end $68BBFC }
+{ @end $67C3F4 }
 
-{ @routine $68BCD8 TfScore_InitializeDefaultEntry }
+{ @routine $67C4D0 TfScore_InitializeDefaultEntry }
 procedure TfScore.InitializeDefaultEntry(Index: Integer; var Entry: TfScoreUnit);
 var
   Count, I: Integer;
@@ -914,9 +911,9 @@ begin
     end;
   Entry.RecalculateTotalScore;
 end;
-{ @end $68BCD8 }
+{ @end $67C4D0 }
 
-{ @routine $68C924 TfScore_CreateDefaultTable }
+{ @routine $67D11C TfScore_CreateDefaultTable }
 procedure TfScore.CreateDefaultTable;
 var Entry: TfScoreUnit; I: Integer;
 begin
@@ -929,9 +926,9 @@ begin
   end;
   SortAndTrimEntries;
 end;
-{ @end $68C924 }
+{ @end $67D11C }
 
-{ @routine $68C970 TfScore_RecordPlayerResult }
+{ @routine $67D168 TfScore_RecordPlayerResult }
 procedure TfScore.RecordPlayerResult(Victory: Boolean);
 var
   I, J, Count: Integer;
@@ -974,9 +971,9 @@ begin
     end;
   SaveTableToDisk;
 end;
-{ @end $68C970 }
+{ @end $67D168 }
 
-{ @routine $68CB54 TfScore_RemoveSelectedEntryAndRefill }
+{ @routine $67D34C TfScore_RemoveSelectedEntryAndRefill }
 procedure TfScore.RemoveSelectedEntryAndRefill;
 var I: Integer; Entry: TfScoreUnit;
 begin
@@ -1000,9 +997,9 @@ begin
   end;
   SortAndTrimEntries;
 end;
-{ @end $68CB54 }
+{ @end $67D34C }
 
-{ @routine $68CC18 TfScore_ClearEntries }
+{ @routine $67D410 TfScore_ClearEntries }
 procedure TfScore.ClearEntries;
 var I: Integer; Entry: TObject;
 begin
@@ -1013,9 +1010,9 @@ begin
   end;
   Entries.Clear;
 end;
-{ @end $68CC18 }
+{ @end $67D410 }
 
-{ @routine $68CC54 TfScore_LoadTableFromDisk }
+{ @routine $67D44C TfScore_LoadTableFromDisk }
 procedure TfScore.LoadTableFromDisk;
 var
   Buffer: TBufEC;
@@ -1065,9 +1062,9 @@ begin
     Buffer.Free;
   end;
 end;
-{ @end $68CC54 }
+{ @end $67D44C }
 
-{ @routine $68CEBC TfScore_ReloadTable }
+{ @routine $67D6B4 TfScore_ReloadTable }
 procedure TfScore.ReloadTable;
 begin
   ClearEntries;
@@ -1078,9 +1075,9 @@ begin
     SortAndTrimEntries;
   end;
 end;
-{ @end $68CEBC }
+{ @end $67D6B4 }
 
-{ @routine $68CF60 TfScore_SaveTableToDisk }
+{ @routine $67D758 TfScore_SaveTableToDisk }
 procedure TfScore.SaveTableToDisk;
 var
   Buffer: TBufEC;
@@ -1131,26 +1128,26 @@ begin
   FileObject.Free;
   Buffer.Free;
 end;
-{ @end $68CF60 }
+{ @end $67D758 }
 
-{ @routine $68D16C TfScore_Create }
+{ @routine $67D964 TfScore_Create }
 constructor TfScore.Create;
 begin
   inherited Create;
   Entries := TList.Create;
 end;
-{ @end $68D16C }
+{ @end $67D964 }
 
-{ @routine $68D1B4 TfScore_Destroy }
+{ @routine $67D9AC TfScore_Destroy }
 destructor TfScore.Destroy;
 begin
   ClearEntries;
   Entries.Free;
   inherited Destroy;
 end;
-{ @end $68D1B4 }
+{ @end $67D9AC }
 
-{ @routine $68D1EC TfScore_InitializeLayout }
+{ @routine $67D9E4 TfScore_InitializeLayout }
 procedure TfScore.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -1172,9 +1169,9 @@ begin
   GetByName('MainPanel').KeyDownCallback := KeyDown;
   SelectedIndex := 0;
 end;
-{ @end $68D1EC }
+{ @end $67D9E4 }
 
-{ @routine $68D440 TfScore_OnOpen }
+{ @routine $67DC38 TfScore_OnOpen }
 procedure TfScore.OnOpen;
 var
   I: Integer;
@@ -1330,17 +1327,17 @@ begin
   ReloadTable;
   RefreshDetails;
 end;
-{ @end $68D440 }
+{ @end $67DC38 }
 
-{ @routine $68E1CC TfScore_OnClose }
+{ @routine $67E9C4 TfScore_OnClose }
 procedure TfScore.OnClose;
 begin
   with GetByName('PanelSlot') as TPanelGI do FreeOwnedChildren;
   with GetByName('PanelToServer') as TPanelGI do FreeOwnedChildren;
 end;
-{ @end $68E1CC }
+{ @end $67E9C4 }
 
-{ @routine $68E244 TfScore_EntryMouseEnter }
+{ @routine $67EA3C TfScore_EntryMouseEnter }
 procedure TfScore.EntryMouseEnter(Sender: TObjectGI);
 begin
   if Sender.UserValue <> SelectedIndex then
@@ -1351,9 +1348,9 @@ begin
         OwnerInfo[RaceToOwner(TfScoreUnit(Entries[Sender.UserValue]).PilotRace)].InternalName + 'A');
   end;
 end;
-{ @end $68E244 }
+{ @end $67EA3C }
 
-{ @routine $68E3DC TfScore_EntryMouseLeave }
+{ @routine $67EBD4 TfScore_EntryMouseLeave }
 procedure TfScore.EntryMouseLeave(Sender: TObjectGI);
 begin
   if Sender.UserValue <> SelectedIndex then
@@ -1364,9 +1361,9 @@ begin
         OwnerInfo[RaceToOwner(TfScoreUnit(Entries[Sender.UserValue]).PilotRace)].InternalName + 'N');
   end;
 end;
-{ @end $68E3DC }
+{ @end $67EBD4 }
 
-{ @routine $68E574 TfScore_DeleteEntryClicked }
+{ @routine $67ED6C TfScore_DeleteEntryClicked }
 procedure TfScore.DeleteEntryClicked(Sender: TObjectGI);
 var Text: WideString; Entry: TfScoreUnit;
 begin
@@ -1382,9 +1379,9 @@ begin
     RefreshDetails;
   end;
 end;
-{ @end $68E574 }
+{ @end $67ED6C }
 
-{ @routine $68E6E8 TfScore_ClearTableClicked }
+{ @routine $67EEE0 TfScore_ClearTableClicked }
 procedure TfScore.ClearTableClicked(Sender: TObjectGI);
 begin
   if ShowMessageBoxGI(Self, LanguageDataConfig.GetParamByPathOrMarker('FormScore.QueryClear'), messagebox_ok or messagebox_cancel or messagebox_question) <> messagebox_result_ok then
@@ -1398,9 +1395,9 @@ begin
     RefreshDetails;
   end;
 end;
-{ @end $68E6E8 }
+{ @end $67EEE0 }
 
-{ @routine $68E808 TfScore_CloseClicked }
+{ @routine $67F000 TfScore_CloseClicked }
 procedure TfScore.CloseClicked(Sender: TObjectGI);
 begin
   ScreenLoadMode := 4;
@@ -1408,9 +1405,9 @@ begin
   RequestedScreenId := screen_asset_loading;
   RequestClose(1);
 end;
-{ @end $68E808 }
+{ @end $67F000 }
 
-{ @routine $68E830 TfScore_KeyDown }
+{ @routine $67F028 TfScore_KeyDown }
 procedure TfScore.KeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if (Key = VK_ESCAPE) or (Key = VK_RETURN) then CloseClicked(nil)
@@ -1436,9 +1433,9 @@ begin
     RefreshDetails;
   end;
 end;
-{ @end $68E830 }
+{ @end $67F028 }
 
-{ @routine $68E8E0 TfScore_RefreshDetails }
+{ @routine $67F0D8 TfScore_RefreshDetails }
 procedure TfScore.RefreshDetails;
 var
   I, X: Integer;
@@ -1662,9 +1659,9 @@ begin
   else (GetByName('ITotal') as TLabelGI).Text := LocalizedColorText('FormScore.TotalLoss');
   (GetByName('INote') as TLabelGI).Text := LocalizedColorText('FormScore.Note');
 end;
-{ @end $68E8E0 }
+{ @end $67F0D8 }
 
-{ @routine $691404 TfScore_EntryMouseDown }
+{ @routine $681BFC TfScore_EntryMouseDown }
 procedure TfScore.EntryMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if not Sender.IsOccludedAtPoint(Point) then
@@ -1674,9 +1671,9 @@ begin
     RefreshDetails;
   end;
 end;
-{ @end $691404 }
+{ @end $681BFC }
 
-{ @routine $691480 TfScore_ExportEntryClicked }
+{ @routine $681C78 TfScore_ExportEntryClicked }
 procedure TfScore.ExportEntryClicked(Sender: TObjectGI);
 var
   Entry: TfScoreUnit;
@@ -1697,23 +1694,23 @@ begin
   ShowMessageBoxGI(Self, Text, messagebox_ok or messagebox_info or messagebox_align_left);
   RefreshDetails;
 end;
-{ @end $691480 }
+{ @end $681C78 }
 
-{ @routine $691784 TfScore_QuestHelpMouseEnter }
+{ @routine $681F7C TfScore_QuestHelpMouseEnter }
 procedure TfScore.QuestHelpMouseEnter(Sender: TObjectGI);
 begin
   ShowControlHelp(Sender, True);
 end;
-{ @end $691784 }
+{ @end $681F7C }
 
-{ @routine $69178C TfScore_QuestHelpMouseLeave }
+{ @routine $681F84 TfScore_QuestHelpMouseLeave }
 procedure TfScore.QuestHelpMouseLeave(Sender: TObjectGI);
 begin
   ShowControlHelp(Sender, False);
 end;
-{ @end $69178C }
+{ @end $681F84 }
 
-{ @routine $691794 TfScore_ShowControlHelp }
+{ @routine $681F8C TfScore_ShowControlHelp }
 procedure TfScore.ShowControlHelp(Sender: TObjectGI; Visible: Boolean);
 begin
   with GetByName('LabelHelp') as TLabelGI do
@@ -1723,13 +1720,13 @@ begin
     Text := Sender.HelpText;
   end;
 end;
-{ @end $691794 }
+{ @end $681F8C }
 
-{ @routine $6917F8 TfScore_SelectMusic }
+{ @routine $681FF0 TfScore_SelectMusic }
 procedure TfScore.SelectMusic;
 begin
   MusicManager.PlayCategory('Base');
 end;
-{ @end $6917F8 }
+{ @end $681FF0 }
 
 end.

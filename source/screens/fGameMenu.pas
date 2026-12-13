@@ -7,32 +7,27 @@ uses EC_BlockPar, GI_MessageLoop, Types;
 type
   TfGameMenu = class(TMessageLoopGI) // @size 0xD0
   public
-
-
-    procedure ResumeClicked(Sender: TObjectGI); // @addr $532F78
-    procedure SaveClicked(Sender: TObjectGI); // @addr $532F94
-    procedure LoadClicked(Sender: TObjectGI); // @addr $533074
-    procedure SettingsClicked(Sender: TObjectGI); // @addr $5330A4
-    procedure HelpClicked(Sender: TObjectGI); // @addr $5330CC
-    procedure ExitClicked(Sender: TObjectGI); // @addr $533190
-    procedure AchievementsClicked(Sender: TObjectGI); // @addr $5332B0
-    procedure BackgroundMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5332D8
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5334FC
-
-    procedure OnOpen; override; // @addr 0x00532EF8
-    procedure OnClose; override; // @addr 0x00532F60
-    procedure SelectMusic; override; // @addr 0x005335DC
-    procedure InitializeLayout; override; // @addr 0x00532BC0
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x0053359C
+    procedure OnOpen; override; // @addr 0x00523588
+    procedure OnClose; override; // @addr 0x005235F0
+    procedure SelectMusic; override; // @addr 0x00523C6C
+    procedure InitializeLayout; override; // @addr 0x00523250
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x00523C2C
+    procedure ResumeClicked(Sender: TObjectGI); // @addr $523608
+    procedure SaveClicked(Sender: TObjectGI); // @addr $523624
+    procedure LoadClicked(Sender: TObjectGI); // @addr $523704
+    procedure SettingsClicked(Sender: TObjectGI); // @addr $523734
+    procedure HelpClicked(Sender: TObjectGI); // @addr $52375C
+    procedure ExitClicked(Sender: TObjectGI); // @addr $523820
+    procedure AchievementsClicked(Sender: TObjectGI); // @addr $523940
+    procedure BackgroundMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $523968
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $523B8C
   end;
 
 implementation
 
-uses aGalaxyStruct, Classes, Windows, ShellAPI, GR_Main, GR_Music, Globals, GlobalsV,
-  GI_Main, GI_GraphBuf, GI_GraphButton, GI_Image, aConst, aMyFunction,
-  aPlayer, aGalaxy, fLoad, fSaveManager, fStarMap;
+uses EC_Cache, GI_MessageBox, GR_DX, aSaveLoad, aScript, aGalaxyStruct, Classes, Windows, ShellAPI, GR_Main, GR_Music, Globals, GlobalsV, GI_Main, GI_GraphBuf, GI_GraphButton, GI_Image, aConst, aMyFunction, aPlayer, aGalaxy, fLoad, fSaveManager, fStarMap;
 
-{ @routine $532BC0 TfGameMenu_InitializeLayout }
+{ @routine $523250 TfGameMenu_InitializeLayout }
 procedure TfGameMenu.InitializeLayout;
 begin
   inherited;
@@ -56,33 +51,33 @@ begin
   with GetByName('Close') as TGraphButtonGI do UpCallback := ResumeClicked;
   with GetByName('Achievements') as TGraphButtonGI do UpCallback := AchievementsClicked;
 end;
-{ @end $532BC0 }
+{ @end $523250 }
 
-{ @routine $532EF8 TfGameMenu_OnOpen }
+{ @routine $523588 TfGameMenu_OnOpen }
 procedure TfGameMenu.OnOpen;
 begin
   if AuxRenderBuffer.GetPixels = nil then CaptureScreenBackground(True,0);
   (GetByName('BGBuf') as TGraphBufGI).BindExternalGraphBuf(AuxRenderBuffer);
   ContentPanel.KeyDownCallback := MainPanelKeyDown;
 end;
-{ @end $532EF8 }
+{ @end $523588 }
 
-{ @routine $532F60 TfGameMenu_OnClose }
+{ @routine $5235F0 TfGameMenu_OnClose }
 procedure TfGameMenu.OnClose;
 begin
   if AuxRenderBuffer <> nil then AuxRenderBuffer.Clear;
 end;
-{ @end $532F60 }
+{ @end $5235F0 }
 
-{ @routine $532F78 TfGameMenu_ResumeClicked }
+{ @routine $523608 TfGameMenu_ResumeClicked }
 procedure TfGameMenu.ResumeClicked(Sender: TObjectGI);
 begin
   RequestedScreenId := GameMenuReturnScreenId;
   RequestClose(1);
 end;
-{ @end $532F78 }
+{ @end $523608 }
 
-{ @routine $532F94 TfGameMenu_SaveClicked }
+{ @routine $523624 TfGameMenu_SaveClicked }
 procedure TfGameMenu.SaveClicked(Sender: TObjectGI);
 begin
   if Galaxy.IronWill then ShowMessageBoxGI(Self,LocalizedColorText('FormGameSet2.IronWillText'),messagebox_cancel or messagebox_info)
@@ -94,9 +89,9 @@ begin
     RequestClose(1);
   end;
 end;
-{ @end $532F94 }
+{ @end $523624 }
 
-{ @routine $533074 TfGameMenu_LoadClicked }
+{ @routine $523704 TfGameMenu_LoadClicked }
 procedure TfGameMenu.LoadClicked(Sender: TObjectGI);
 begin
   SaveManagerReturnScreenId := GameMenuReturnScreenId;
@@ -104,26 +99,26 @@ begin
   RequestedScreenId := screen_save_manager;
   RequestClose(1);
 end;
-{ @end $533074 }
+{ @end $523704 }
 
-{ @routine $5330A4 TfGameMenu_SettingsClicked }
+{ @routine $523734 TfGameMenu_SettingsClicked }
 procedure TfGameMenu.SettingsClicked(Sender: TObjectGI);
 begin
   SettingsReturnScreenId := GameMenuReturnScreenId;
   RequestedScreenId := screen_settings;
   RequestClose(1);
 end;
-{ @end $5330A4 }
+{ @end $523734 }
 
-{ @routine $5330CC TfGameMenu_HelpClicked }
+{ @routine $52375C TfGameMenu_HelpClicked }
 procedure TfGameMenu.HelpClicked(Sender: TObjectGI);
 begin
   ShowWindow(MainWindowHandle,SW_MINIMIZE);
   ShellExecuteA(0,'open',PAnsiChar(AnsiString(LocalizedText('FormGameMenu.HelpFile'))),'','',SW_SHOWNORMAL);
 end;
-{ @end $5330CC }
+{ @end $52375C }
 
-{ @routine $533190 TfGameMenu_ExitClicked }
+{ @routine $523820 TfGameMenu_ExitClicked }
 procedure TfGameMenu.ExitClicked(Sender: TObjectGI);
 begin
   if ShowMessageBoxGI(Self,LanguageDataConfig.GetParamByPathOrMarker('FormGameMenu.QExit'),messagebox_ok or messagebox_cancel or messagebox_question) <> messagebox_result_ok then Exit;
@@ -140,18 +135,18 @@ begin
   RequestedScreenId := screen_asset_loading;
   RequestClose(1);
 end;
-{ @end $533190 }
+{ @end $523820 }
 
-{ @routine $5332B0 TfGameMenu_AchievementsClicked }
+{ @routine $523940 TfGameMenu_AchievementsClicked }
 procedure TfGameMenu.AchievementsClicked(Sender: TObjectGI);
 begin
   AchievementsReturnScreenId := GameMenuReturnScreenId;
   RequestedScreenId := screen_achievements;
   RequestClose(1);
 end;
-{ @end $5332B0 }
+{ @end $523940 }
 
-{ @routine $5332D8 TfGameMenu_BackgroundMouseUp }
+{ @routine $523968 TfGameMenu_BackgroundMouseUp }
 procedure TfGameMenu.BackgroundMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if not (GetByName('ImageBG') as TImageGI).HitTestPixel(Point) then
@@ -165,9 +160,9 @@ begin
                   if not (GetByName('Achievements') as TGraphButtonGI).ContainsPoint(Point) then
                     ResumeClicked(nil);
 end;
-{ @end $5332D8 }
+{ @end $523968 }
 
-{ @routine $5334FC TfGameMenu_MainPanelKeyDown }
+{ @routine $523B8C TfGameMenu_MainPanelKeyDown }
 procedure TfGameMenu.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) then Exit;
@@ -178,9 +173,9 @@ begin
   else if Key = Ord('E') then ExitClicked(nil)
   else if Key = Ord('H') then HelpClicked(nil);
 end;
-{ @end $5334FC }
+{ @end $523B8C }
 
-{ @routine $53359C TfGameMenu_ExecuteUiCode }
+{ @routine $523C2C TfGameMenu_ExecuteUiCode }
 procedure TfGameMenu.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not ExitScreenLoop then
@@ -190,9 +185,9 @@ begin
     Galaxy.PrimeIntegrityChecksum(20013);
   end;
 end;
-{ @end $53359C }
+{ @end $523C2C }
 
-{ @routine $5335DC TfGameMenu_SelectMusic }
+{ @routine $523C6C TfGameMenu_SelectMusic }
 procedure TfGameMenu.SelectMusic;
 begin
   if GetPlayer = nil then MusicManager.PlayCategory('Base')
@@ -238,6 +233,6 @@ begin
     else MusicManager.RequestFadeOut;
   end;
 end;
-{ @end $5335DC }
+{ @end $523C6C }
 
 end.

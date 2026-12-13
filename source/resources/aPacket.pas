@@ -2,15 +2,15 @@ unit aPacket;
 
 interface
 
-function InitializePackageCollection: Boolean; // @addr $4829D4 @note "Creates the loose-file package and returns true regardless of OpenAllPackages' result."
-function LoadConfiguredPackages: Boolean; // @addr $482A44 @note "Appends packages in language-mod, language, mod, then base order; existing entries are retained."
-procedure FinalizePackageCollection; // @addr $482D04 @note "Requires an initialized package collection."
+function InitializePackageCollection: Boolean; // @addr $473064 @note "Creates the loose-file package and returns true regardless of OpenAllPackages' result."
+function LoadConfiguredPackages: Boolean; // @addr $4730D4 @note "Appends packages in language-mod, language, mod, then base order; existing entries are retained."
+procedure FinalizePackageCollection; // @addr $473394 @note "Requires an initialized package collection."
 
 implementation
 
 uses Classes, SyncObjs, EC_HsFile, EC_BlockPar, GR_Main;
 
-{ @routine $4829D4 InitializePackageCollection }
+{ @routine $473064 InitializePackageCollection }
 function InitializePackageCollection: Boolean;
 var Pack: TPackFileEC;
 begin
@@ -24,9 +24,9 @@ begin
   PackageCollection.AddPackToFront(Pack);
   PackageCollection.OpenAllPackages;
 end;
-{ @end $4829D4 }
+{ @end $473064 }
 
-{ @routine $482A44 LoadConfiguredPackages }
+{ @routine $4730D4 LoadConfiguredPackages }
 function LoadConfiguredPackages: Boolean;
 var Pack: TPackFileEC; Block: TBlockParEC; ParamIndex, ModIndex: Integer;
 begin
@@ -69,9 +69,9 @@ begin
   end;
   Result := PackageCollection.OpenAllPackages;
 end;
-{ @end $482A44 }
+{ @end $4730D4 }
 
-{ @routine $482D04 FinalizePackageCollection }
+{ @routine $473394 FinalizePackageCollection }
 procedure FinalizePackageCollection;
 begin
   PackageCollection.CloseAllPackages;
@@ -84,6 +84,6 @@ begin
     PackageFileLock := nil;
   end;
 end;
-{ @end $482D04 }
+{ @end $473394 }
 
 end.

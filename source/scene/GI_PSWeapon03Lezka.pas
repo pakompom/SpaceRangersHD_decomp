@@ -19,11 +19,10 @@ type
     State: Byte; // @offset $20
   end;
   TLezkaPalette = array[0..8] of Single;
-  TLezkaPalettes = array of TLezkaPalette;
 
 var
-  LezkaPrimaryPalettes: array of TLezkaPalette; // @addr $81B408
-  LezkaSecondaryPalettes: array of TLezkaPalette; // @addr $81B40C
+  LezkaPrimaryPalettes: array of TLezkaPalette; // @addr $81B3B8
+  LezkaSecondaryPalettes: array of TLezkaPalette; // @addr $81B3BC
 
 type
   TPSWeapon03Lezka = class(TPSWeaponGI) // @size $164
@@ -35,33 +34,37 @@ type
     LengthScale: Double; // @offset $150
     OriginalLength: Double; // @offset $158
     PaletteIndex: Integer; // @offset $160
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4F96F4
-    destructor Destroy; override; // @addr $4F9784
-    procedure SetPosition(Position: TPoint); override; // @addr $4F97B0
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $4F97E8
-    procedure SetActive(Enabled: Boolean); override; // @addr $4F9828
-    procedure UpdateProjectionBounds; // @addr $4F9834
-    procedure UpdateHitTestBounds; override; // @addr $4F9BB4
-    function GetLocalBounds: TRect; override; // @addr $4F9BE8
-    function AddParticle: PLezkaParticle; // @addr $4F9C18
-    procedure ClearParticles; // @addr $4F9C58
-    procedure Invalidate; override; // @addr $4F9D40 @note "Native empty override."
-    procedure InvalidateRect(Rect: TRect); override; // @addr $4F9C8C
-    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4F9D44
-    procedure Draw(ClipRect: TRect); override; // @addr $4FA1CC
+    procedure UpdateHitTestBounds; override; // @addr $4EA244
+    procedure SetPosition(Position: TPoint); override; // @addr $4E9E40
+    function GetLocalBounds: TRect; override; // @addr $4EA278
+    procedure SetActive(Enabled: Boolean); override; // @addr $4E9EB8
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4EA31C
+    procedure Invalidate; override; // @addr $4EA3D0 @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4EA85C
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4E9E78
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4EA3D4
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4E9D84
+    destructor Destroy; override; // @addr $4E9E14
+    procedure UpdateProjectionBounds; // @addr $4E9EC4
+    function AddParticle: PLezkaParticle; // @addr $4EA2A8
+    procedure ClearParticles; // @addr $4EA2E8
   end;
 
-procedure LoadLezkaPalettes; // @addr $4FA3D8
+procedure LoadLezkaPalettes; // @addr $4EAA68
+
+{$IFDEF DECOMP_METADATA}
+type
+  TLezkaPalettes = array of TLezkaPalette;
+{$ENDIF}
 
 implementation
 
 // @unit-initialization $80687C
-// @unit-finalization $4FA704
+// @unit-finalization $4EAD94
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $4F96F4 TPSWeapon03Lezka_Create }
+{ @routine $4E9D84 TPSWeapon03Lezka_Create }
 constructor TPSWeapon03Lezka.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -73,17 +76,17 @@ begin
   UpdateProjectionBounds;
   PaletteIndex := APaletteIndex;
 end;
-{ @end $4F96F4 }
+{ @end $4E9D84 }
 
-{ @routine $4F9784 TPSWeapon03Lezka_Destroy }
+{ @routine $4E9E14 TPSWeapon03Lezka_Destroy }
 destructor TPSWeapon03Lezka.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $4F9784 }
+{ @end $4E9E14 }
 
-{ @routine $4F97B0 TPSWeapon03Lezka_SetPosition }
+{ @routine $4E9E40 TPSWeapon03Lezka_SetPosition }
 procedure TPSWeapon03Lezka.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
@@ -92,9 +95,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4F97B0 }
+{ @end $4E9E40 }
 
-{ @routine $4F97E8 TPSWeapon03Lezka_SetTargetPoint }
+{ @routine $4E9E78 TPSWeapon03Lezka_SetTargetPoint }
 procedure TPSWeapon03Lezka.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
@@ -103,16 +106,16 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $4F97E8 }
+{ @end $4E9E78 }
 
-{ @routine $4F9828 TPSWeapon03Lezka_SetActive }
+{ @routine $4E9EB8 TPSWeapon03Lezka_SetActive }
 procedure TPSWeapon03Lezka.SetActive(Enabled: Boolean);
 begin
   if Active <> Enabled then inherited SetActive(Enabled);
 end;
-{ @end $4F9828 }
+{ @end $4E9EB8 }
 
-{ @routine $4F9834 TPSWeapon03Lezka_UpdateProjectionBounds }
+{ @routine $4E9EC4 TPSWeapon03Lezka_UpdateProjectionBounds }
 procedure TPSWeapon03Lezka.UpdateProjectionBounds;
 var
   Angle, Sine, Cosine, Distance, A, B, C, D: Single;
@@ -138,9 +141,9 @@ begin
   ProjectionBounds.Top := Floor(Math.Min(Math.Min(Math.Min(A, B), C), D));
   ProjectionBounds.Bottom := Ceil(Math.Max(Math.Max(Math.Max(A, B), C), D));
 end;
-{ @end $4F9834 }
+{ @end $4E9EC4 }
 
-{ @routine $4F9BB4 TPSWeapon03Lezka_UpdateHitTestBounds }
+{ @routine $4EA244 TPSWeapon03Lezka_UpdateHitTestBounds }
 procedure TPSWeapon03Lezka.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := ProjectionBounds.Left + AbsolutePosition.X;
@@ -148,9 +151,9 @@ begin
   HitTestBounds.Right := ProjectionBounds.Right + AbsolutePosition.X;
   HitTestBounds.Bottom := ProjectionBounds.Bottom + AbsolutePosition.Y;
 end;
-{ @end $4F9BB4 }
+{ @end $4EA244 }
 
-{ @routine $4F9BE8 TPSWeapon03Lezka_GetLocalBounds }
+{ @routine $4EA278 TPSWeapon03Lezka_GetLocalBounds }
 function TPSWeapon03Lezka.GetLocalBounds: TRect;
 begin
   Result.Left := ProjectionBounds.Left + LocalPosition.X;
@@ -158,9 +161,9 @@ begin
   Result.Right := ProjectionBounds.Right + LocalPosition.X;
   Result.Bottom := ProjectionBounds.Bottom + LocalPosition.Y;
 end;
-{ @end $4F9BE8 }
+{ @end $4EA278 }
 
-{ @routine $4F9C18 TPSWeapon03Lezka_AddParticle }
+{ @routine $4EA2A8 TPSWeapon03Lezka_AddParticle }
 function TPSWeapon03Lezka.AddParticle: PLezkaParticle;
 var
   Particle: PLezkaParticle;
@@ -173,9 +176,9 @@ begin
   if FirstParticle = nil then FirstParticle := Particle;
   Result := Particle;
 end;
-{ @end $4F9C18 }
+{ @end $4EA2A8 }
 
-{ @routine $4F9C58 TPSWeapon03Lezka_ClearParticles }
+{ @routine $4EA2E8 TPSWeapon03Lezka_ClearParticles }
 procedure TPSWeapon03Lezka.ClearParticles;
 var
   Particle, Current: PLezkaParticle;
@@ -190,9 +193,9 @@ begin
   FirstParticle := nil;
   LastParticle := nil;
 end;
-{ @end $4F9C58 }
+{ @end $4EA2E8 }
 
-{ @routine $4F9C8C TPSWeapon03Lezka_InvalidateRect }
+{ @routine $4EA31C TPSWeapon03Lezka_InvalidateRect }
 procedure TPSWeapon03Lezka.InvalidateRect(Rect: TRect);
 var
   Target: TPoint;
@@ -207,15 +210,15 @@ begin
   if IntersectRects(Intersection, Rect, GameScreenRect) then
     MessageLoop.QueueUpdateRect(Intersection);
 end;
-{ @end $4F9C8C }
+{ @end $4EA31C }
 
-{ @routine $4F9D40 TPSWeapon03Lezka_Invalidate }
+{ @routine $4EA3D0 TPSWeapon03Lezka_Invalidate }
 procedure TPSWeapon03Lezka.Invalidate;
 begin
 end;
-{ @end $4F9D40 }
+{ @end $4EA3D0 }
 
-{ @routine $4F9D44 TPSWeapon03Lezka_Advance }
+{ @routine $4EA3D4 TPSWeapon03Lezka_Advance }
 procedure TPSWeapon03Lezka.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Y: Integer;
@@ -301,9 +304,9 @@ begin
   end;
   Dec(RemainingTicks);
 end;
-{ @end $4F9D44 }
+{ @end $4EA3D4 }
 
-{ @routine $4FA1CC TPSWeapon03Lezka_Draw }
+{ @routine $4EA85C TPSWeapon03Lezka_Draw }
 procedure TPSWeapon03Lezka.Draw(ClipRect: TRect);
 var
   Angle, Sine, Cosine, PX, PY: Single;
@@ -347,9 +350,9 @@ begin
     end;
   end;
 end;
-{ @end $4FA1CC }
+{ @end $4EA85C }
 
-{ @routine $4FA3D8 LoadLezkaPalettes }
+{ @routine $4EAA68 LoadLezkaPalettes }
 procedure LoadLezkaPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -386,6 +389,6 @@ begin
     end;
   end;
 end;
-{ @end $4FA3D8 }
+{ @end $4EAA68 }
 
 end.

@@ -11,22 +11,21 @@ type
     // Delphi dynamic array; entries 1..Count are used.
     Values: array of Integer; // @offset 0x08
     Count: Integer; // @offset 0x0C
-
-    constructor Create; // @addr 0x004DA914
-    destructor Destroy; override; // @addr 0x004DA950
-    procedure Clear; // @addr 0x004DA9E0
-    procedure LoadFromReader(Reader: TBufEC); // @addr 0x004DA984
-    function NormalizeSemicolonText(Text: WideString): WideString; // @addr 0x004DA634 @note "The initial character filter is overwritten; unrelated characters survive. Does not modify Self."
-    procedure LoadFromSemicolonText(Text: WideString); // @addr 0x004DAA08
-    function AcceptsValue(Value: Integer): Boolean; // @addr 0x004DAB58 @note "An empty list accepts every value, regardless of AcceptListed."
-    function AcceptsMultiple(Value: Integer): Boolean; // @addr 0x004DAB88 @note "Zero divisors are unchecked."
+    function NormalizeSemicolonText(Text: WideString): WideString; // @addr 0x004CACC4 @note "The initial character filter is overwritten; unrelated characters survive. Does not modify Self."
+    constructor Create; // @addr 0x004CAFA4
+    destructor Destroy; override; // @addr 0x004CAFE0
+    procedure LoadFromReader(Reader: TBufEC); // @addr 0x004CB014
+    procedure Clear; // @addr 0x004CB070
+    procedure LoadFromSemicolonText(Text: WideString); // @addr 0x004CB098
+    function AcceptsValue(Value: Integer): Boolean; // @addr 0x004CB1E8 @note "An empty list accepts every value, regardless of AcceptListed."
+    function AcceptsMultiple(Value: Integer): Boolean; // @addr 0x004CB218 @note "Zero divisors are unchecked."
   end;
 
 implementation
 
 uses EC_Str;
 
-{ @routine $4DA634 TValuesList_NormalizeSemicolonText }
+{ @routine $4CACC4 TValuesList_NormalizeSemicolonText }
 function TValuesList.NormalizeSemicolonText(Text: WideString): WideString;
 var
   i: Integer;
@@ -54,25 +53,25 @@ begin
   Result := ReplaceAllWideString(Result, '(', '');
   Result := ReplaceAllWideString(Result, ')', '');
 end;
-{ @end $4DA634 }
+{ @end $4CACC4 }
 
-{ @routine $4DA914 TValuesList_Create }
+{ @routine $4CAFA4 TValuesList_Create }
 constructor TValuesList.Create;
 begin
   inherited Create;
   Clear;
 end;
-{ @end $4DA914 }
+{ @end $4CAFA4 }
 
-{ @routine $4DA950 TValuesList_Destroy }
+{ @routine $4CAFE0 TValuesList_Destroy }
 destructor TValuesList.Destroy;
 begin
   Values := nil;
   inherited Destroy;
 end;
-{ @end $4DA950 }
+{ @end $4CAFE0 }
 
-{ @routine $4DA984 TValuesList_LoadFromReader }
+{ @routine $4CB014 TValuesList_LoadFromReader }
 procedure TValuesList.LoadFromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -82,18 +81,18 @@ begin
   SetLength(Values, Count + 2);
   for i := 1 to Count do Values[i] := Reader.GetInt32;
 end;
-{ @end $4DA984 }
+{ @end $4CB014 }
 
-{ @routine $4DA9E0 TValuesList_Clear }
+{ @routine $4CB070 TValuesList_Clear }
 procedure TValuesList.Clear;
 begin
   SetLength(Values, 1);
   Count := 0;
   AcceptListed := True;
 end;
-{ @end $4DA9E0 }
+{ @end $4CB070 }
 
-{ @routine $4DAA08 TValuesList_LoadFromSemicolonText }
+{ @routine $4CB098 TValuesList_LoadFromSemicolonText }
 procedure TValuesList.LoadFromSemicolonText(Text: WideString);
 var
   i: Integer;
@@ -126,9 +125,9 @@ begin
     Inc(i);
   end;
 end;
-{ @end $4DAA08 }
+{ @end $4CB098 }
 
-{ @routine $4DAB58 TValuesList_AcceptsValue }
+{ @routine $4CB1E8 TValuesList_AcceptsValue }
 function TValuesList.AcceptsValue(Value: Integer): Boolean;
 var
   i: Integer;
@@ -140,9 +139,9 @@ begin
     if Values[i] = Value then Exit;
   Result := not Result;
 end;
-{ @end $4DAB58 }
+{ @end $4CB1E8 }
 
-{ @routine $4DAB88 TValuesList_AcceptsMultiple }
+{ @routine $4CB218 TValuesList_AcceptsMultiple }
 function TValuesList.AcceptsMultiple(Value: Integer): Boolean;
 var
   i: Integer;
@@ -154,6 +153,6 @@ begin
     if Value mod Values[i] = 0 then Exit;
   Result := not Result;
 end;
-{ @end $4DAB88 }
+{ @end $4CB218 }
 
 end.

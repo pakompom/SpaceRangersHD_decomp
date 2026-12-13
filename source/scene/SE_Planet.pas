@@ -6,12 +6,11 @@ uses Classes, EC_BlockPar, EC_Struct, GI_AlphaImage, GI_GAI, GI_Image, GI_Messag
 
 type
   PPlanetMapOrbitPoint = ^TPlanetMapOrbitPoint;
+  PPlanetCollisionCircle = ^TPlanetCollisionCircle;
   TPlanetMapOrbitPoint = record // @size 0x0C
     Position: TPoint; // @offset 0x00
     PixelOffset: Integer; // @offset 0x08  Byte offset in the minimap's 16-bit pixel buffer.
   end;
-
-  PPlanetCollisionCircle = ^TPlanetCollisionCircle;
   TPlanetCollisionCircle = record // @size 0x18
     Next: PPlanetCollisionCircle; // @offset 0x00
     Prev: PPlanetCollisionCircle; // @offset 0x04
@@ -76,63 +75,61 @@ type
     RuinsMinimapControl: TImageGI; // @offset 0x12C
     RuinsAnimationFrame: Integer; // @offset 0x130
     IsRuins: Boolean; // @offset 0x134  GraphKey starts with Ruins.
-
-    constructor Create; // @addr 0x00691920
-    constructor CreateFromGraph(const AGraphKey: WideString; UnusedPosition: TPoint); // @addr 0x00691958
-    procedure CopyTo(Destination: TObjectSE); override; // @addr 0x006919D4 @slot 0x00 @note "Destination must be a TPlanetSE. Copies configuration, not attached controls/timers."
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr 0x00691B84
-    procedure DetachFromSpace; override; // @addr 0x006927E4
-    procedure RebuildRings; // @addr 0x0069299C
-    procedure RebuildSurfaceAnimation; // @addr 0x00692EC0
-    procedure StartRandomSurfaceAnimation; // @addr 0x00693038 @note "Requires an allocated image control and a mask with positive total animation weight."
-    procedure SetMinimapOwner(Owner: Byte); // @addr 0x00693224
-    procedure SetPosition(APosition: TPointF); override; // @addr 0x0069337C
-    procedure SetSurfaceMapOffset(Value: Integer); // @addr 0x0069358C
-    procedure SetCloud1MapOffset(Value: Integer); // @addr 0x006935B8
-    procedure SetCloud2MapOffset(Value: Integer); // @addr 0x006935E8
-    procedure SetCloud3MapOffset(Value: Integer); // @addr 0x00693618
-    procedure SetLightAngle(Value: Byte); // @addr 0x00693648
-    procedure SetRotationTimerInterval(Value: Cardinal); // @addr 0x00693674
-    procedure SetSurfaceMapStep(Value: Integer); // @addr 0x00693B4C
-    procedure SetRingKind(Kind: Byte); // @addr 0x00693B50 @note "Does nothing for ruins; rebuilds rings when attached to space."
-    procedure SetSurfaceAnimationMask(Mask: Integer); // @addr 0x00693B78 @note "Does nothing for ruins; rebuilds the animation when attached to space."
-    procedure UpdateLightAngleFromStar; // @addr 0x00693BA0
-    procedure SurfaceAnimationFinished(Sender: TObjectGI); // @addr 0x00693C40
-    procedure AdvanceRotationTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr 0x00693D68
-    procedure AdvanceCloudTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr 0x00693D80 @note "UserData selects cloud 1..3."
-    function HitTestCursor: Boolean; override; // @addr 0x00693E24
-    procedure DrawMap; override; // @addr 0x00693E94
-    procedure RenderToBuffer(Screen: TMessageLoopGI; Buffer: TGraphBufGR; SmallPreview: Boolean); // @addr 0x00694908 @note "SmallPreview affects detached normal planets only. Attached planets reuse their current surface renderer; ruins use their static image."
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x00694BEC
-    procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x00695158
-    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x00695340
+    procedure CopyTo(Destination: TObjectSE); override; // @addr 0x006821CC @slot 0x00 @note "Destination must be a TPlanetSE. Copies configuration, not attached controls/timers."
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr 0x0068237C
+    procedure DetachFromSpace; override; // @addr 0x00682FDC
+    procedure SetPosition(APosition: TPointF); override; // @addr 0x00683B74
+    function HitTestCursor: Boolean; override; // @addr 0x0068461C
+    procedure DrawMap; override; // @addr 0x0068468C
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr 0x006853E4
+    procedure ApplyConfig(Block: TBlockParEC); override; // @addr 0x00685950
+    procedure QueueImageLoad(PendingLoads: TList; Owner: TObjectGI); override; // @addr 0x00685B38
+    constructor Create; // @addr 0x00682118
+    constructor CreateFromGraph(const AGraphKey: WideString; UnusedPosition: TPoint); // @addr 0x00682150
+    procedure RebuildRings; // @addr 0x00683194
+    procedure RebuildSurfaceAnimation; // @addr 0x006836B8
+    procedure StartRandomSurfaceAnimation; // @addr 0x00683830 @note "Requires an allocated image control and a mask with positive total animation weight."
+    procedure SetMinimapOwner(Owner: Byte); // @addr 0x00683A1C
+    procedure SetSurfaceMapOffset(Value: Integer); // @addr 0x00683D84
+    procedure SetCloud1MapOffset(Value: Integer); // @addr 0x00683DB0
+    procedure SetCloud2MapOffset(Value: Integer); // @addr 0x00683DE0
+    procedure SetCloud3MapOffset(Value: Integer); // @addr 0x00683E10
+    procedure SetLightAngle(Value: Byte); // @addr 0x00683E40
+    procedure SetRotationTimerInterval(Value: Cardinal); // @addr 0x00683E6C
+    procedure SetSurfaceMapStep(Value: Integer); // @addr 0x00684344
+    procedure SetRingKind(Kind: Byte); // @addr 0x00684348 @note "Does nothing for ruins; rebuilds rings when attached to space."
+    procedure SetSurfaceAnimationMask(Mask: Integer); // @addr 0x00684370 @note "Does nothing for ruins; rebuilds the animation when attached to space."
+    procedure UpdateLightAngleFromStar; // @addr 0x00684398
+    procedure SurfaceAnimationFinished(Sender: TObjectGI); // @addr 0x00684438
+    procedure AdvanceRotationTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr 0x00684560
+    procedure AdvanceCloudTimer(Timer: PSpaceTimerSE; UserData: Integer); // @addr 0x00684578 @note "UserData selects cloud 1..3."
+    procedure RenderToBuffer(Screen: TMessageLoopGI; Buffer: TGraphBufGR; SmallPreview: Boolean); // @addr 0x00685100 @note "SmallPreview affects detached normal planets only. Attached planets reuse their current surface renderer; ruins use their static image."
   end;
 
-function AllocatePlanetCollisionCircle: PPlanetCollisionCircle; // @addr 0x006954F4 @note "Links a new entry at the head; only links are initialized."
-procedure FreePlanetCollisionCircle(Entry: PPlanetCollisionCircle); // @addr 0x0069551C
-
 var
-  FirstPlanetCollisionCircle: PPlanetCollisionCircle = nil; // @addr 0x0080F804
+  FirstPlanetCollisionCircle: PPlanetCollisionCircle = nil; // @addr 0x0080F7D4
+function AllocatePlanetCollisionCircle: PPlanetCollisionCircle; // @addr 0x00685CEC @note "Links a new entry at the head; only links are initialized."
+procedure FreePlanetCollisionCircle(Entry: PPlanetCollisionCircle); // @addr 0x00685D14
 
 implementation
 
-uses SysUtils, Math, EC_Str, SE_Star, GlobalsV, Globals, GR_Main, GI_Main, aConst, aMyFunction, EC_Mem, EC_Cache, EC_CacheBitmap, Windows, SE_Process;
-{ @routine $691920 TPlanetSE_Create }
+uses GI_GI, aGalaxyStruct, SysUtils, Math, EC_Str, SE_Star, GlobalsV, Globals, GR_Main, GI_Main, aConst, aMyFunction, EC_Mem, EC_Cache, EC_CacheBitmap, Windows, SE_Process;
+{ @routine $682118 TPlanetSE_Create }
 constructor TPlanetSE.Create;
 begin
   inherited CreateEmpty;
 end;
-{ @end $691920 }
+{ @end $682118 }
 
-{ @routine $691958 TPlanetSE_CreateFromGraph }
+{ @routine $682150 TPlanetSE_CreateFromGraph }
 constructor TPlanetSE.CreateFromGraph(const AGraphKey: WideString; UnusedPosition: TPoint);
 begin
   IsRuins := FindTextOffsetW(AGraphKey, 'Ruins') = 0;
   inherited Create(AGraphKey, UnusedPosition);
 end;
-{ @end $691958 }
+{ @end $682150 }
 
-{ @routine $6919D4 TPlanetSE_CopyTo }
+{ @routine $6821CC TPlanetSE_CopyTo }
 procedure TPlanetSE.CopyTo(Destination: TObjectSE);
 begin
   inherited CopyTo(Destination);
@@ -172,9 +169,9 @@ begin
     RuinsAnimationFrame := Self.RuinsAnimationFrame;
   end;
 end;
-{ @end $6919D4 }
+{ @end $6821CC }
 
-{ @routine $691B84 TPlanetSE_AttachToSpace }
+{ @routine $68237C TPlanetSE_AttachToSpace }
 procedure TPlanetSE.AttachToSpace(ASpace: TSpaceSE);
 var
   Template: TPlanetTempl;
@@ -325,9 +322,9 @@ begin
     Size := Classes.Point((Radius + 5) * 2, (Radius + 5) * 2);
   end;
 end;
-{ @end $691B84 }
+{ @end $68237C }
 
-{ @routine $6927E4 TPlanetSE_DetachFromSpace }
+{ @routine $682FDC TPlanetSE_DetachFromSpace }
 procedure TPlanetSE.DetachFromSpace;
 begin
   if not IsAttachedToSpace then Exit;
@@ -410,9 +407,9 @@ begin
   end;
   inherited DetachFromSpace;
 end;
-{ @end $6927E4 }
+{ @end $682FDC }
 
-{ @routine $69299C TPlanetSE_RebuildRings }
+{ @routine $683194 TPlanetSE_RebuildRings }
 procedure TPlanetSE.RebuildRings;
 var
   Path: WideString;
@@ -471,9 +468,9 @@ begin
     RingControl2.Sme := SubtractPoints(SubtractPoints(Center, SecondBounds.TopLeft), Offset);
   end;
 end;
-{ @end $69299C }
+{ @end $683194 }
 
-{ @routine $692EC0 TPlanetSE_RebuildSurfaceAnimation }
+{ @routine $6836B8 TPlanetSE_RebuildSurfaceAnimation }
 procedure TPlanetSE.RebuildSurfaceAnimation;
 var
   Scale: Single;
@@ -502,9 +499,9 @@ begin
     StartRandomSurfaceAnimation;
   end;
 end;
-{ @end $692EC0 }
+{ @end $6836B8 }
 
-{ @routine $693038 TPlanetSE_StartRandomSurfaceAnimation }
+{ @routine $683830 TPlanetSE_StartRandomSurfaceAnimation }
 procedure TPlanetSE.StartRandomSurfaceAnimation;
 var
   Index, Attempts, TotalWeight, Choice: Integer;
@@ -543,9 +540,9 @@ begin
   if SurfaceImageControl.GaiImageControl <> nil then SurfaceImageControl.GaiImageControl.CycleCompleteCallback := SurfaceAnimationFinished;
   SurfaceImageControl.RestartPlayback;
 end;
-{ @end $693038 }
+{ @end $683830 }
 
-{ @routine $693224 TPlanetSE_SetMinimapOwner }
+{ @routine $683A1C TPlanetSE_SetMinimapOwner }
 procedure TPlanetSE.SetMinimapOwner(Owner: Byte);
 var
   Index: Integer;
@@ -566,9 +563,9 @@ begin
     MinimapControl.ObjectSize := MinimapControl.GetContentSize;
   end;
 end;
-{ @end $693224 }
+{ @end $683A1C }
 
-{ @routine $69337C TPlanetSE_SetPosition }
+{ @routine $683B74 TPlanetSE_SetPosition }
 procedure TPlanetSE.SetPosition(APosition: TPointF);
 begin
   inherited SetPosition(APosition);
@@ -602,50 +599,50 @@ begin
     end;
   end;
 end;
-{ @end $69337C }
+{ @end $683B74 }
 
-{ @routine $69358C TPlanetSE_SetSurfaceMapOffset }
+{ @routine $683D84 TPlanetSE_SetSurfaceMapOffset }
 procedure TPlanetSE.SetSurfaceMapOffset(Value: Integer);
 begin
   SurfaceMapOffset := Value;
   if (not IsRuins) and IsAttachedToSpace then PlanetControl.SetSurfaceMapOffset(SurfaceMapOffset);
 end;
-{ @end $69358C }
+{ @end $683D84 }
 
-{ @routine $6935B8 TPlanetSE_SetCloud1MapOffset }
+{ @routine $683DB0 TPlanetSE_SetCloud1MapOffset }
 procedure TPlanetSE.SetCloud1MapOffset(Value: Integer);
 begin
   Cloud1MapOffset := Value;
   if (not IsRuins) and IsAttachedToSpace then PlanetControl.SetCloud1MapOffset(Cloud1MapOffset);
 end;
-{ @end $6935B8 }
+{ @end $683DB0 }
 
-{ @routine $6935E8 TPlanetSE_SetCloud2MapOffset }
+{ @routine $683DE0 TPlanetSE_SetCloud2MapOffset }
 procedure TPlanetSE.SetCloud2MapOffset(Value: Integer);
 begin
   Cloud2MapOffset := Value;
   if (not IsRuins) and IsAttachedToSpace then PlanetControl.SetCloud2MapOffset(Cloud2MapOffset);
 end;
-{ @end $6935E8 }
+{ @end $683DE0 }
 
-{ @routine $693618 TPlanetSE_SetCloud3MapOffset }
+{ @routine $683E10 TPlanetSE_SetCloud3MapOffset }
 procedure TPlanetSE.SetCloud3MapOffset(Value: Integer);
 begin
   Cloud3MapOffset := Value;
   if (not IsRuins) and IsAttachedToSpace then PlanetControl.SetCloud3MapOffset(Cloud3MapOffset);
 end;
-{ @end $693618 }
+{ @end $683E10 }
 
-{ @routine $693648 TPlanetSE_SetLightAngle }
+{ @routine $683E40 TPlanetSE_SetLightAngle }
 procedure TPlanetSE.SetLightAngle(Value: Byte);
 begin
   if IsRuins then Exit;
   LightAngle := Value;
   if IsAttachedToSpace then PlanetControl.SetLightAngle(LightAngle);
 end;
-{ @end $693648 }
+{ @end $683E40 }
 
-{ @routine $693674 TPlanetSE_SetRotationTimerInterval }
+{ @routine $683E6C TPlanetSE_SetRotationTimerInterval }
 procedure TPlanetSE.SetRotationTimerInterval(Value: Cardinal);
 var
   Interval: Integer;
@@ -722,34 +719,34 @@ begin
     end;
   end;
 end;
-{ @end $693674 }
+{ @end $683E6C }
 
-{ @routine $693B4C TPlanetSE_SetSurfaceMapStep }
+{ @routine $684344 TPlanetSE_SetSurfaceMapStep }
 procedure TPlanetSE.SetSurfaceMapStep(Value: Integer);
 begin
   SurfaceMapStep := Value;
 end;
-{ @end $693B4C }
+{ @end $684344 }
 
-{ @routine $693B50 TPlanetSE_SetRingKind }
+{ @routine $684348 TPlanetSE_SetRingKind }
 procedure TPlanetSE.SetRingKind(Kind: Byte);
 begin
   if IsRuins then Exit;
   RingKind := Kind;
   if IsAttachedToSpace then RebuildRings;
 end;
-{ @end $693B50 }
+{ @end $684348 }
 
-{ @routine $693B78 TPlanetSE_SetSurfaceAnimationMask }
+{ @routine $684370 TPlanetSE_SetSurfaceAnimationMask }
 procedure TPlanetSE.SetSurfaceAnimationMask(Mask: Integer);
 begin
   if IsRuins then Exit;
   SurfaceAnimationMask := Mask;
   if IsAttachedToSpace then RebuildSurfaceAnimation;
 end;
-{ @end $693B78 }
+{ @end $684370 }
 
-{ @routine $693BA0 TPlanetSE_UpdateLightAngleFromStar }
+{ @routine $684398 TPlanetSE_UpdateLightAngleFromStar }
 procedure TPlanetSE.UpdateLightAngleFromStar;
 var
   Obj: TObjectSE;
@@ -768,9 +765,9 @@ begin
     end;
   end;
 end;
-{ @end $693BA0 }
+{ @end $684398 }
 
-{ @routine $693C40 TPlanetSE_SurfaceAnimationFinished }
+{ @routine $684438 TPlanetSE_SurfaceAnimationFinished }
 procedure TPlanetSE.SurfaceAnimationFinished(Sender: TObjectGI);
 begin
   if IsRuins then Exit;
@@ -788,16 +785,16 @@ begin
   if SurfaceImageControl.GaiImageControl <> nil then SurfaceImageControl.GaiImageControl.CycleCompleteCallback := SurfaceAnimationFinished;
   SurfaceImageControl.RestartPlayback;
 end;
-{ @end $693C40 }
+{ @end $684438 }
 
-{ @routine $693D68 TPlanetSE_AdvanceRotationTimer }
+{ @routine $684560 TPlanetSE_AdvanceRotationTimer }
 procedure TPlanetSE.AdvanceRotationTimer(Timer: PSpaceTimerSE; UserData: Integer);
 begin
   if not IsRuins then SetSurfaceMapOffset(SurfaceMapOffset + SurfaceMapStep);
 end;
-{ @end $693D68 }
+{ @end $684560 }
 
-{ @routine $693D80 TPlanetSE_AdvanceCloudTimer }
+{ @routine $684578 TPlanetSE_AdvanceCloudTimer }
 procedure TPlanetSE.AdvanceCloudTimer(Timer: PSpaceTimerSE; UserData: Integer);
 begin
   if IsRuins then Exit;
@@ -814,9 +811,9 @@ begin
     else if UserData = 3 then SetCloud3MapOffset(Cloud3MapOffset - Cloud3MapStep);
   end;
 end;
-{ @end $693D80 }
+{ @end $684578 }
 
-{ @routine $693E24 TPlanetSE_HitTestCursor }
+{ @routine $68461C TPlanetSE_HitTestCursor }
 function TPlanetSE.HitTestCursor: Boolean;
 begin
   if not IsAttachedToSpace then
@@ -834,9 +831,9 @@ begin
   end
   else Result := PlanetControl.HitTestCursor;
 end;
-{ @end $693E24 }
+{ @end $68461C }
 
-{ @routine $693E94 TPlanetSE_DrawMap }
+{ @routine $68468C TPlanetSE_DrawMap }
 procedure TPlanetSE.DrawMap;
 var
   Capacity, Index, X, Y, CenterX, CenterY: Integer;
@@ -1076,9 +1073,9 @@ begin
     end;
   end;
 end;
-{ @end $693E94 }
+{ @end $68468C }
 
-{ @routine $694908 TPlanetSE_RenderToBuffer }
+{ @routine $685100 TPlanetSE_RenderToBuffer }
 procedure TPlanetSE.RenderToBuffer(Screen: TMessageLoopGI; Buffer: TGraphBufGR; SmallPreview: Boolean);
 var
   Template: TPlanetTempl;
@@ -1129,9 +1126,9 @@ begin
     Control.Free;
   end;
 end;
-{ @end $694908 }
+{ @end $685100 }
 
-{ @routine $694BEC TPlanetSE_LoadTemplate }
+{ @routine $6853E4 TPlanetSE_LoadTemplate }
 procedure TPlanetSE.LoadTemplate(Block: TBlockParEC);
 var
   Text: WideString;
@@ -1188,9 +1185,9 @@ begin
     if Block.CountParams('Quest') > 0 then QuestEnabled := ParseEnabledNameGI(Block.GetParam('Quest'));
   end;
 end;
-{ @end $694BEC }
+{ @end $6853E4 }
 
-{ @routine $695158 TPlanetSE_ApplyConfig }
+{ @routine $685950 TPlanetSE_ApplyConfig }
 procedure TPlanetSE.ApplyConfig(Block: TBlockParEC);
 begin
   inherited ApplyConfig(Block);
@@ -1200,9 +1197,9 @@ begin
   if Block.CountParams('SpeedRotate') > 0 then SetRotationTimerInterval(StrToInt(Block.GetParam('SpeedRotate')));
   if Block.CountParams('StepRotate') > 0 then SetSurfaceMapStep(StrToInt(Block.GetParam('StepRotate')));
 end;
-{ @end $695158 }
+{ @end $685950 }
 
-{ @routine $695340 TPlanetSE_QueueImageLoad }
+{ @routine $685B38 TPlanetSE_QueueImageLoad }
 procedure TPlanetSE.QueueImageLoad(PendingLoads: TList; Owner: TObjectGI);
 var
   Template: TPlanetTempl;
@@ -1255,9 +1252,9 @@ begin
     end;
   end;
 end;
-{ @end $695340 }
+{ @end $685B38 }
 
-{ @routine $6954F4 AllocatePlanetCollisionCircle }
+{ @routine $685CEC AllocatePlanetCollisionCircle }
 function AllocatePlanetCollisionCircle: PPlanetCollisionCircle;
 var
   Entry: PPlanetCollisionCircle;
@@ -1269,9 +1266,9 @@ begin
   FirstPlanetCollisionCircle := Entry;
   Result := Entry;
 end;
-{ @end $6954F4 }
+{ @end $685CEC }
 
-{ @routine $69551C FreePlanetCollisionCircle }
+{ @routine $685D14 FreePlanetCollisionCircle }
 procedure FreePlanetCollisionCircle(Entry: PPlanetCollisionCircle);
 begin
   if Entry.Next <> nil then Entry.Next.Prev := Entry.Prev;
@@ -1279,6 +1276,6 @@ begin
   if Entry = FirstPlanetCollisionCircle then FirstPlanetCollisionCircle := Entry.Next;
   Dispose(Entry);
 end;
-{ @end $69551C }
+{ @end $685D14 }
 
 end.

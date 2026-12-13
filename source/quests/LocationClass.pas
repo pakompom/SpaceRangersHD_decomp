@@ -26,28 +26,28 @@ type
     VisitCount: Integer; // @offset 0x38
     Sequence: TSequence; // @offset 0x3C
 
-    constructor Create; // @addr 0x004E188C
-    destructor Destroy; override; // @addr 0x004E191C
-    procedure Reset; // @addr 0x004E1990 @note "Retains the first event; frees parameter changes and Sequence."
-    function GetParameterChangeCount: Integer; // @addr 0x004E1A68
-    function GetParameterChange(Index: Integer): TParameterDelta; // @addr 0x004E1A70 @note "Index is one-based."
-    procedure AddParameterChange(Change: TParameterDelta); // @addr 0x004E1A84
-    function FindParameterChange(ParameterIndex: Integer): TParameterDelta; // @addr 0x004E1B58
-    procedure PruneParameterChanges(Parameters: TList); // @addr 0x004E1AEC @note "Removed entries are not freed."
-    procedure ApplyParameterChanges(var Parameters: TList); // @addr 0x004E1A90 @note "Evaluates every expression before applying any change."
-    procedure AddEvent; // @addr 0x004E1B98
-    procedure RemoveLastEvent; // @addr 0x004E1D70 @note "Retains at least one event."
-    function SelectEvent(var Parameters: TList): TEvent; // @addr 0x004E29DC @note "Expression selection falls back to random choice."
-    procedure LoadFromReader(Reader: TBufEC); // @addr 0x004E1DA8 @note "Location format used by quest versions 1111111126 and later."
-    procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x004E28EC @note "Quest versions 1111111111..1111111114."
-    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x004E27FC @note "Quest version 1111111115."
-    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x004E26C4 @note "Quest version 1111111116."
-    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x004E258C @note "Quest versions 1111111117..1111111118."
-    procedure LoadLegacyV4FromReader(Reader: TBufEC); // @addr 0x004E2448 @note "Quest versions 1111111119..1111111120."
-    procedure LoadLegacyV5FromReader(Reader: TBufEC); // @addr 0x004E22FC @note "Quest versions 1111111121..1111111122."
-    procedure LoadLegacyV6FromReader(Reader: TBufEC); // @addr 0x004E21B0 @note "Quest version 1111111123."
-    procedure LoadLegacyV7FromReader(Reader: TBufEC); // @addr 0x004E2064 @note "Quest version 1111111124."
-    procedure LoadLegacyV8FromReader(Reader: TBufEC); // @addr 0x004E1F08 @note "Quest version 1111111125; repeated parameter indices overwrite earlier changes."
+    constructor Create; // @addr 0x004D1F1C
+    destructor Destroy; override; // @addr 0x004D1FAC
+    procedure Reset; // @addr 0x004D2020 @note "Retains the first event; frees parameter changes and Sequence."
+    function GetParameterChangeCount: Integer; // @addr 0x004D20F8
+    function GetParameterChange(Index: Integer): TParameterDelta; // @addr 0x004D2100 @note "Index is one-based."
+    procedure AddParameterChange(Change: TParameterDelta); // @addr 0x004D2114
+    procedure ApplyParameterChanges(var Parameters: TList); // @addr 0x004D2120 @note "Evaluates every expression before applying any change."
+    procedure PruneParameterChanges(Parameters: TList); // @addr 0x004D217C @note "Removed entries are not freed."
+    function FindParameterChange(ParameterIndex: Integer): TParameterDelta; // @addr 0x004D21E8
+    procedure AddEvent; // @addr 0x004D2228
+    procedure RemoveLastEvent; // @addr 0x004D2400 @note "Retains at least one event."
+    procedure LoadFromReader(Reader: TBufEC); // @addr 0x004D2438 @note "Location format used by quest versions 1111111126 and later."
+    procedure LoadLegacyV8FromReader(Reader: TBufEC); // @addr 0x004D2598 @note "Quest version 1111111125; repeated parameter indices overwrite earlier changes."
+    procedure LoadLegacyV7FromReader(Reader: TBufEC); // @addr 0x004D26F4 @note "Quest version 1111111124."
+    procedure LoadLegacyV6FromReader(Reader: TBufEC); // @addr 0x004D2840 @note "Quest version 1111111123."
+    procedure LoadLegacyV5FromReader(Reader: TBufEC); // @addr 0x004D298C @note "Quest versions 1111111121..1111111122."
+    procedure LoadLegacyV4FromReader(Reader: TBufEC); // @addr 0x004D2AD8 @note "Quest versions 1111111119..1111111120."
+    procedure LoadLegacyV3FromReader(Reader: TBufEC); // @addr 0x004D2C1C @note "Quest versions 1111111117..1111111118."
+    procedure LoadLegacyV2FromReader(Reader: TBufEC); // @addr 0x004D2D54 @note "Quest version 1111111116."
+    procedure LoadLegacyV1FromReader(Reader: TBufEC); // @addr 0x004D2E8C @note "Quest version 1111111115."
+    procedure LoadLegacyV0FromReader(Reader: TBufEC); // @addr 0x004D2F7C @note "Quest versions 1111111111..1111111114."
+    function SelectEvent(var Parameters: TList): TEvent; // @addr 0x004D306C @note "Expression selection falls back to random choice."
   end;
 
 implementation
@@ -60,7 +60,7 @@ type
   TQuestLocationKind = (location_normal = 0, location_start = 1, location_empty = 2,
     location_success = 3, location_failure = 4, location_death = 5); // @size 0x01 Serialized location tag.
 
-{ @routine $4E188C TLocation_Create }
+{ @routine $4D1F1C TLocation_Create }
 constructor TLocation.Create;
 begin
   inherited Create;
@@ -72,9 +72,9 @@ begin
   ParameterChanges := TList.Create;
   Reset;
 end;
-{ @end $4E188C }
+{ @end $4D1F1C }
 
-{ @routine $4E191C TLocation_Destroy }
+{ @routine $4D1FAC TLocation_Destroy }
 destructor TLocation.Destroy;
 var
   i: Integer;
@@ -93,9 +93,9 @@ begin
   ParameterChanges := nil;
   inherited Destroy;
 end;
-{ @end $4E191C }
+{ @end $4D1FAC }
 
-{ @routine $4E1990 TLocation_Reset }
+{ @routine $4D2020 TLocation_Reset }
 procedure TLocation.Reset;
 var
   i: Integer;
@@ -123,30 +123,30 @@ begin
   IsDeath := False;
   IsEmpty := False;
 end;
-{ @end $4E1990 }
+{ @end $4D2020 }
 
-{ @routine $4E1A68 TLocation_GetParameterChangeCount }
+{ @routine $4D20F8 TLocation_GetParameterChangeCount }
 function TLocation.GetParameterChangeCount: Integer;
 begin
   Result := ParameterChanges.Count;
 end;
-{ @end $4E1A68 }
+{ @end $4D20F8 }
 
-{ @routine $4E1A70 TLocation_GetParameterChange }
+{ @routine $4D2100 TLocation_GetParameterChange }
 function TLocation.GetParameterChange(Index: Integer): TParameterDelta;
 begin
   Result := ParameterChanges[Index - 1];
 end;
-{ @end $4E1A70 }
+{ @end $4D2100 }
 
-{ @routine $4E1A84 TLocation_AddParameterChange }
+{ @routine $4D2114 TLocation_AddParameterChange }
 procedure TLocation.AddParameterChange(Change: TParameterDelta);
 begin
   ParameterChanges.Add(Change);
 end;
-{ @end $4E1A84 }
+{ @end $4D2114 }
 
-{ @routine $4E1A90 TLocation_ApplyParameterChanges }
+{ @routine $4D2120 TLocation_ApplyParameterChanges }
 procedure TLocation.ApplyParameterChanges(var Parameters: TList);
 var
   i: Integer;
@@ -156,9 +156,9 @@ begin
   for i := 1 to GetParameterChangeCount do
     GetParameterChange(i).ApplyChange(Parameters);
 end;
-{ @end $4E1A90 }
+{ @end $4D2120 }
 
-{ @routine $4E1AEC TLocation_PruneParameterChanges }
+{ @routine $4D217C TLocation_PruneParameterChanges }
 procedure TLocation.PruneParameterChanges(Parameters: TList);
 var
   i: Integer;
@@ -174,9 +174,9 @@ begin
     ParameterChanges.Delete(i - 1);
   end;
 end;
-{ @end $4E1AEC }
+{ @end $4D217C }
 
-{ @routine $4E1B58 TLocation_FindParameterChange }
+{ @routine $4D21E8 TLocation_FindParameterChange }
 function TLocation.FindParameterChange(ParameterIndex: Integer): TParameterDelta;
 var
   i: Integer;
@@ -189,9 +189,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $4E1B58 }
+{ @end $4D21E8 }
 
-{ @routine $4E1B98 TLocation_AddEvent }
+{ @routine $4D2228 TLocation_AddEvent }
 procedure TLocation.AddEvent;
 var
   Text: WideString;
@@ -230,9 +230,9 @@ begin
     end;
   if not Different then Events[EventCount].Music.Text := Text;
 end;
-{ @end $4E1B98 }
+{ @end $4D2228 }
 
-{ @routine $4E1D70 TLocation_RemoveLastEvent }
+{ @routine $4D2400 TLocation_RemoveLastEvent }
 procedure TLocation.RemoveLastEvent;
 begin
   if EventCount < 2 then Exit;
@@ -240,9 +240,9 @@ begin
   Dec(EventCount);
   SetLength(Events, EventCount + 1);
 end;
-{ @end $4E1D70 }
+{ @end $4D2400 }
 
-{ @routine $4E1DA8 TLocation_LoadFromReader }
+{ @routine $4D2438 TLocation_LoadFromReader }
 procedure TLocation.LoadFromReader(Reader: TBufEC);
 var
   i, ParameterIndex, Count: Integer;
@@ -287,9 +287,9 @@ begin
   UseEventExpression := Reader.GetBoolean;
   EventExpression.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E1DA8 }
+{ @end $4D2438 }
 
-{ @routine $4E1F08 TLocation_LoadLegacyV8FromReader }
+{ @routine $4D2598 TLocation_LoadLegacyV8FromReader }
 procedure TLocation.LoadLegacyV8FromReader(Reader: TBufEC);
 var
   i, ParameterIndex, Count: Integer;
@@ -334,9 +334,9 @@ begin
   UseEventExpression := Reader.GetBoolean;
   EventExpression.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E1F08 }
+{ @end $4D2598 }
 
-{ @routine $4E2064 TLocation_LoadLegacyV7FromReader }
+{ @routine $4D26F4 TLocation_LoadLegacyV7FromReader }
 procedure TLocation.LoadLegacyV7FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -375,9 +375,9 @@ begin
   DiscardedText.Free;
   EventExpression.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E2064 }
+{ @end $4D26F4 }
 
-{ @routine $4E21B0 TLocation_LoadLegacyV6FromReader }
+{ @routine $4D2840 TLocation_LoadLegacyV6FromReader }
 procedure TLocation.LoadLegacyV6FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -416,9 +416,9 @@ begin
   DiscardedText.Free;
   EventExpression.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E21B0 }
+{ @end $4D2840 }
 
-{ @routine $4E22FC TLocation_LoadLegacyV5FromReader }
+{ @routine $4D298C TLocation_LoadLegacyV5FromReader }
 procedure TLocation.LoadLegacyV5FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -457,9 +457,9 @@ begin
   DiscardedText.Free;
   EventExpression.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E22FC }
+{ @end $4D298C }
 
-{ @routine $4E2448 TLocation_LoadLegacyV4FromReader }
+{ @routine $4D2AD8 TLocation_LoadLegacyV4FromReader }
 procedure TLocation.LoadLegacyV4FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -497,9 +497,9 @@ begin
   DiscardedText.LoadTextLinesFromReader(Reader);
   DiscardedText.Free;
 end;
-{ @end $4E2448 }
+{ @end $4D2AD8 }
 
-{ @routine $4E258C TLocation_LoadLegacyV3FromReader }
+{ @routine $4D2C1C TLocation_LoadLegacyV3FromReader }
 procedure TLocation.LoadLegacyV3FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -536,9 +536,9 @@ begin
   DiscardedText.LoadTextLinesFromReader(Reader);
   DiscardedText.Free;
 end;
-{ @end $4E258C }
+{ @end $4D2C1C }
 
-{ @routine $4E26C4 TLocation_LoadLegacyV2FromReader }
+{ @routine $4D2D54 TLocation_LoadLegacyV2FromReader }
 procedure TLocation.LoadLegacyV2FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -575,9 +575,9 @@ begin
   DiscardedText.LoadTextLinesFromReader(Reader);
   DiscardedText.Free;
 end;
-{ @end $4E26C4 }
+{ @end $4D2D54 }
 
-{ @routine $4E27FC TLocation_LoadLegacyV1FromReader }
+{ @routine $4D2E8C TLocation_LoadLegacyV1FromReader }
 procedure TLocation.LoadLegacyV1FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -605,9 +605,9 @@ begin
   Events[1].ClearTextFields;
   Events[1].Text.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E27FC }
+{ @end $4D2E8C }
 
-{ @routine $4E28EC TLocation_LoadLegacyV0FromReader }
+{ @routine $4D2F7C TLocation_LoadLegacyV0FromReader }
 procedure TLocation.LoadLegacyV0FromReader(Reader: TBufEC);
 var
   i: Integer;
@@ -635,9 +635,9 @@ begin
   Events[1].ClearTextFields;
   Events[1].Text.LoadTextLinesFromReader(Reader);
 end;
-{ @end $4E28EC }
+{ @end $4D2F7C }
 
-{ @routine $4E29DC TLocation_SelectEvent }
+{ @routine $4D306C TLocation_SelectEvent }
 function TLocation.SelectEvent(var Parameters: TList): TEvent;
 var
   i, j, Attempts: Integer;
@@ -714,6 +714,6 @@ begin
     end;
   end;
 end;
-{ @end $4E29DC }
+{ @end $4D306C }
 
 end.
