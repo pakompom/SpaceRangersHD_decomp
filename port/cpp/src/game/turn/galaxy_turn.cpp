@@ -42,7 +42,7 @@ bool liberation_cadence(const GalaxyTurnState& state) noexcept {
          (coalition < 5 && state.groups.empty()) || coalition == 1;
 }
 
-TurnAdvanceResult advance_galaxy_turn(GalaxyTurnState& state) {
+TurnAdvanceResult prepare_galaxy_turn(GalaxyTurnState& state) {
   TurnAdvanceResult result;
 
   add_stage(result, 1, "war_balance");
@@ -86,6 +86,12 @@ TurnAdvanceResult advance_galaxy_turn(GalaxyTurnState& state) {
 
   add_stage(result, 16, "wingmen_pending");
 
+  return result;
+}
+
+TurnAdvanceResult advance_galaxy_turn(GalaxyTurnState& state) {
+  TurnAdvanceResult result;
+
   add_stage(result, 7, "current_turn");
   ++state.current_turn;
 
@@ -119,6 +125,18 @@ TurnAdvanceResult advance_galaxy_turn(GalaxyTurnState& state) {
       simulation::refresh_tech_level(state.tech_planets, state.special_simulation);
 
   return result;
+}
+
+void merge_turn_results(TurnAdvanceResult& target,
+                         const TurnAdvanceResult& source) {
+  target.journal.insert(target.journal.end(), source.journal.begin(),
+                        source.journal.end());
+  target.groups_removed += source.groups_removed;
+  target.groups_disbanded += source.groups_disbanded;
+  target.wingmen_penalized += source.wingmen_penalized;
+  target.events_pruned += source.events_pruned;
+  target.liberation_cadence_triggered =
+      target.liberation_cadence_triggered || source.liberation_cadence_triggered;
 }
 
 } // namespace srhd::game::turn

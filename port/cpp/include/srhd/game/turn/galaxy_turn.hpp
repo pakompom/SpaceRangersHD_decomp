@@ -60,6 +60,21 @@ struct TurnAdvanceResult {
 
 bool liberation_cadence(const GalaxyTurnState& state) noexcept;
 
+// Phase 1 of the turn cycle: the war balance, the liberation cadence, the
+// group upkeep and the wingman list.  The turn counter does not move here,
+// so the scripts of phase 2 still see the number of the day they close
+// (aGalaxy.pas:2316-2346).
+TurnAdvanceResult prepare_galaxy_turn(GalaxyTurnState& state);
+
+// Phase 3 of the turn cycle: the counter grows and the post phases run - the
+// counters, the wingman penalty, the event prune and the tech refresh
+// (aGalaxy.pas:2348-2400).  Phase 2 (the scripts of the galaxy) runs
+// between the two, so the caller drives the three phases in order.
 TurnAdvanceResult advance_galaxy_turn(GalaxyTurnState& state);
+
+// Appends the journal and the counters of `source` to `target`, so the
+// caller of the two phases hands out one result.
+void merge_turn_results(TurnAdvanceResult& target,
+                         const TurnAdvanceResult& source);
 
 } // namespace srhd::game::turn

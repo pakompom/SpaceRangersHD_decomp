@@ -32,6 +32,7 @@ public:
   void add_u16(std::uint16_t value);
   void add_i32(std::int32_t value);
   void add_u32(std::uint32_t value);
+  void add_i64(std::int64_t value);
   void add_f32(float value);
   void add_f64(double value);
   void add_bool(bool value);
@@ -54,6 +55,7 @@ public:
   std::uint16_t get_u16();
   std::int32_t get_i32();
   std::uint32_t get_u32();
+  std::int64_t get_i64();
   float get_f32();
   double get_f64();
   bool get_bool();

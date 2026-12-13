@@ -825,6 +825,56 @@ ScriptObject read_object(ByteBuffer& in) {
   return object;
 }
 
+// Rebuilds the back-references the collections carry: `id` is the 1-based index
+// inside its collection and `handle` is the index into the object table plus
+// one.  The blob stores neither for stars, planets, ships, holes and
+// constellations - it stores the object table itself, and RegisterObject handed
+// the handles out in creation order - so a load restores them from the table
+// instead of leaving every record at 0.
+void rebuild_object_references(ScriptFunState& state) {
+  for (std::size_t index = 0; index < state.objects.size(); ++index) {
+    const ScriptObject& object = state.objects[index];
+    const auto handle = static_cast<std::uint32_t>(index) + 1;
+    switch (object.kind) {
+    case ScriptObjectKind::kStar:
+      if (object.id >= 1 && object.id <= state.stars.size()) {
+        state.stars[object.id - 1].id = object.id;
+        state.stars[object.id - 1].handle = handle;
+      }
+      break;
+    case ScriptObjectKind::kPlanet:
+      if (object.id >= 1 && object.id <= state.planets.size()) {
+        state.planets[object.id - 1].id = object.id;
+        state.planets[object.id - 1].handle = handle;
+      }
+      break;
+    case ScriptObjectKind::kShip:
+      if (object.id >= 1 && object.id <= state.ships.size()) {
+        state.ships[object.id - 1].id = object.id;
+        state.ships[object.id - 1].handle = handle;
+      }
+      break;
+    case ScriptObjectKind::kHole:
+      if (object.id >= 1 && object.id <= state.holes.size()) {
+        state.holes[object.id - 1].id = object.id;
+        state.holes[object.id - 1].handle = handle;
+      }
+      break;
+    case ScriptObjectKind::kConstellation:
+      if (object.id >= 1 && object.id <= state.constellations.size()) {
+        state.constellations[object.id - 1].id = object.id;
+        state.constellations[object.id - 1].handle = handle;
+      }
+      break;
+    case ScriptObjectKind::kNone:
+    case ScriptObjectKind::kItem:
+    case ScriptObjectKind::kPhysicalItem:
+      // Script items and physical items serialize their own id and handle.
+      break;
+    }
+  }
+}
+
 } // namespace
 
 std::vector<std::uint8_t> save_script_fun_state(const ScriptFunState& state) {
@@ -1281,5 +1331,8 @@ void load_script_fun_state(ScriptFunState& state,
     line = read_u16str(in);
   }
   state.player_ship = in.get_u32();
+  // The collections are read before the object table would be needed again;
+  // the back-references they carry are restored from the table now.
+  rebuild_object_references(state);
 }
 } // namespace srhd::game::script_fun

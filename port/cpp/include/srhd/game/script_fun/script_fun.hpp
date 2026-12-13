@@ -14,6 +14,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -929,7 +930,16 @@ struct StorageEntry {
 // the registry returned by make_script_fun_builtins().
 class ScriptFunState {
  public:
+  // The turn the scripts see.  The runtime owns the canonical counter
+  // (GalaxyState::current_turn) and mirrors it here before every turn; a
+  // script that writes the turn (CurTurn(x)) goes through turn_writer, so
+  // there is no second clock next to the canonical one.  A standalone state
+  // without an owner keeps the counter itself, the way the script layer did
+  // before the runtime took the clock.
   std::int32_t turn = 0;
+  // The owner of the clock.  It receives the turn a script writes and keeps
+  // the canonical counter; it is empty for a standalone script state.
+  std::function<void(std::int32_t)> turn_writer;
   // D8b: TScript.CurrentShip - the ship the running script works with.  The
   // Player() binding answers it, so a script sees its own ship and not the
   // global player (source/script/aScript.pas:2126,2134).
@@ -1295,8 +1305,15 @@ class ScriptFunState {
   // D53: advances every ship's order one turn through srhd_game_travel (move,
   // takeoff, land, follow); jump/hole/teleport stay put until the engine model.
   void advance_ship_orders();
+  // The world step of a turn over the script galaxy: advance the ship orders
+  // and rotate the planet orbits.  The turn counters are not touched - the
+  // runtime owns the clock - so the world step can run between the script
+  // phase and the increment without counting the day twice.
+  void advance_world_step();
   // D-T1: one turn tick over the script galaxy: bump the turn counters, advance
-  // ship orders and rotate the planet orbits.
+  // ship orders and rotate the planet orbits.  The counters only move for a
+  // state without a clock owner; a state owned by the runtime leaves the
+  // counter to its owner.
   void advance_turn();
   // C8a: fills a planet's equipment shop (hull/fuel/engine/radar/scanner) from
   // the Items.* sizing table and the planet's invention levels, seeded by its

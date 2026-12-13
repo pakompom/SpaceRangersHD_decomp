@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "srhd/game/simulation/turn_core.hpp"
+#include "srhd/resources/byte_buffer.hpp"
 
 namespace srhd::game::turn_extra {
 
@@ -277,5 +278,13 @@ struct RemainingTurnState {
 };
 
 RemainingTurnResult apply_remaining_turn_steps(RemainingTurnState& state);
+
+// The versioned blob of the remaining-turn state.  The runtime save carries
+// the state, so a save/load round trip keeps the turn the runtime is on.
+inline constexpr std::uint32_t kRemainingSaveVersion = 1;
+
+void write_remaining_state(const RemainingTurnState& state,
+                           srhd::resources::ByteBuffer& out);
+RemainingTurnState read_remaining_state(srhd::resources::ByteBuffer& reader);
 
 } // namespace srhd::game::turn_extra

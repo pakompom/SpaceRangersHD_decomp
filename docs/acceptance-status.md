@@ -1,8 +1,130 @@
 # Приёмка: текущее состояние
 
-Дата: 2026-12-10. Документ сводит доказательства по всем рубежам плана и явно
+Дата: 2026-12-13. Документ сводит доказательства по всем рубежам плана и явно
 перечисляет открытые пункты. Логи предыдущего Vita3K-прогона принимаются как
 валидные входные данные для дальнейших тестов.
+
+## Играбельный вертикальный срез (2026-12-13)
+
+Новый бинарь `srhd_vita_game` (title `SRHD00002`, отдельный VPK) проходит
+полный маршрут на Vita3K; `verify_vita_game_run.py` → `PASS`.
+
+Маршрут по маркерам `ux0:data/srhd/srhd-game.log`:
+
+```
+new game screen → route: new game → new game seed 123456 name <default> →
+new game hash 0:2405276774 turn 1 → route: star map →
+star map: selected 51 jump target 51 from star 7 → star map -> star scene →
+route: move → move order 1 to 307,280 → route: jump →
+jump order target 51 refused 0 distance 11 reach 45 days 2 →
+route: turn → turn 1 -> 2 scripts 1 →
+ship star 7 hyperspace 1 days left 2 fuel 139 order 3 →
+route: turn → turn 2 -> 3 scripts 1 →
+ship star 7 hyperspace 1 days left 1 fuel 139 order 3 →
+route: turn → turn 3 -> 4 scripts 1 →
+ship star 51 hyperspace 0 days left 0 fuel 139 order 0 →
+jump arrival origin 7 target 51 landed 1 turns 3 → route: battle →
+battle start 1 demo arena 1 map queued → battle tick 600 hostiles 1 →
+battle closed won 1 reward 1 → route: reward → save bytes 15102 written 1 →
+save hash 0:963588481 turn 4 → route: load → load hash match 1 →
+load hash 0:963588481 turn 4 → route: done → exited cleanly after 2400 frames
+```
+
+Хеши `save` и `load` совпадают, то есть состояние переживает round-trip.
+
+Прыжок в маршруте принят и идёт через travel-мост: топливо списано на
+отправлении (`fuel 139` при дальности 11 и баке 150), корабль два хода в
+гиперпространстве и оказывается в звезде 51 только на третьем ходу. Победа
+даёт награду (`reward 1`).
+
+### Что требует verifier
+
+`verify_vita_game_run.py` проверяет именно то, что обещано в плане, и не
+принимает отказ как доказательство:
+
+- цель прыжка задана, приказ принят (`refused 0`), дальность положительна и не
+  превышает `reach`, ходов не меньше двух;
+- после прыжка корабль в гиперпространстве и дни отсчитываются;
+- корабль прибывает в целевую звезду, отличную от исходной, не меньше чем за
+  два хода (мгновенный телепорт не проходит);
+- каждый ход даёт ровно +1 и запускает скрипты;
+- бой выигран и награда доставлена (`reward != 0`);
+- `save`/`load` дают одинаковый хеш.
+
+Негативные проверки verifier-а (все шесть отклоняются): отказ прыжка, награда
+`kNone`, прибытие за один ход, корабль не прибыл, нет гиперпространства,
+разные хеши save/load.
+
+Состав среза:
+
+| Этап | Что сделано | Проверка |
+|---|---|---|
+| 1. Канонические часы | `prepare_galaxy_turn`/`advance_galaxy_turn`/`merge_turn_results`; `CurTurn` пишет в `GalaxyState::current_turn`; `run_turn()` идёт по порядку `aGalaxy.pas:2316-2400` | `galaxy_turn_tests`, `script_engine_tests`, `galaxy_runtime_tests` |
+| 2. Bootstrap | `GameSession::new_game`: генерация, `player_star_id` 0-based, детерминированный корабль, одна очередь боя | `session_tests` |
+| 3. Front-end | `AsciiKeyboard` (модель/геометрия/логика Vitagram, рендер CPU BGRA) + 4 view | `session_view_tests` |
+| 4. Сцена/ход | `order_move`, многоходовый `order_jump` через travel-мост, `end_turn` по `ThreadCalc.pas:83-171` | `session_tests` |
+| 5. Бой | `arcade_bridge`: корабли из staged-списка, награда в корабль, очередь по `StartAB` | `session_tests` |
+| 6. Сохранение | `slice_save`: magic `SRHS`, версия 1, CRC32, атомарная запись, отказ чужому формату | `slice_save_tests` |
+| 7. Vita-бинарь | `srhd_vita_game` + `srhd_vita_game.vpk` | Vita3K, `verify_vita_game_run.py` `PASS` |
+| 8. Приёмка | 86/86 host-тестов в Release и ASan/UBSan | `ctest` |
+
+### Награда за выигранный бой
+
+Первый вариант среза вызывал `SimpleRewardFactory` с `danger` по умолчанию
+(60), и награда не выдавалась примерно в 60% побед: для seed 123456 бой
+заканчивался `battle closed won 1 reward 0`. Оригинал выдаёт предмет
+безусловно, когда врагов не осталось (`ab_ShipAI.pas:299-302`, первая ветка
+условия); ветки с порогами 50 и 60 действуют только пока враги живы.
+`World::update_phase()` переходит в `kVictory` только при
+`hostiles_alive(0) == 0`, поэтому выигранный бой всегда попадает в
+безусловную ветку.
+
+Срез теперь передаёт `danger = 100` (фабрика отклоняет бросок, когда он
+превышает порог, то есть 100 означает «всегда»). Сама фабрика не менялась:
+её поведение фиксировано прогоном `srhd_vita_slice`
+(`arcade reward: class 1 size 2 level 3 cost 1500`).
+
+Найденные и исправленные дефекты (не из нового кода):
+
+1. `script_state_save.cpp` не восстанавливал `id`/`handle` звёзд, планет,
+   кораблей, дыр и созвездий: после загрузки все хэндлы были 0, `ship.star`
+   указывал в пустоту, и восстановленная игра готовила не ту звезду. Добавлена
+   `rebuild_object_references()`.
+2. Сериализатор `RemainingTurnState` рассинхронизировался на optional-полях
+   (читатель пропускал байты, которые писатель всегда пишет).
+
+### Регрессия хеша `srhd_vita_slice` и её исправление
+
+Первый вариант среза расширил `GalaxyRuntime::state_hash()` полями `remaining`
+и `ui`. `verify_vita_run.py` жёстко фиксирует строку
+
+```
+script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_1078777306 roundtrip 1
+```
+
+и расширенный хеш давал `0_4061191074`, то есть ломал принятый прогон
+`srhd_vita_slice`. То же касалось зеркалирования хода в состояние скриптов из
+`SetTurn`/`load()`: `ScriptFunState::current_turn` сериализуется, поэтому
+зеркало меняло хеш.
+
+Исправление:
+
+- `GalaxyRuntime::state_hash()` сохраняет прежнее покрытие (галактика, ход,
+  звёзды, области скриптов) и своё значение — принятый прогон не меняется;
+- добавлен `GalaxyRuntime::full_state_hash()` с покрытием `remaining` и `ui`;
+  `GameSession::state_hash()` и `slice_save` используют его;
+- `SetTurn` и `load()` пишут только канонический счётчик; зеркало обновляет
+  `run_turn()`, где ход скриптов действительно используется.
+
+Регрессия теперь ловится на host: `script_host_tests` воспроизводит сценарий
+строки `script:` и проверяет `1078777306`. Контрольный запуск с
+расширенным `state_hash()` падает с
+`slice hash low half is the pinned 1078777306 (got 3534951410, …)`.
+
+Оба бинаря проверены на Vita3K после исправления:
+
+- `verify_vita_run.py` → `PASS` (600 кадров, p50/p95 16 665/16 742 мкс);
+- `verify_vita_game_run.py` → `PASS` (`save_hash == load_hash == 306949632`).
 
 ## Сводка по рубежам
 
@@ -268,10 +390,15 @@ Frame p50/p95 — 16 665/16 896 мкс. Наблюдаемый пик heap пр�
    с DLL не выполнена.
 4. **Играбельность** — `TGalaxy.NextDay`/`TStar.NextDay` портированы частично
    (D8); восстановление состояния между запусками проверено на синтетике (D9).
-   Рендер сцен, скрипты/ассеты и симуляция `matrixgame.dll` не портированы.
-   Пакет D остаётся data-only контрактами, не игровым процессом.
+   Вертикальный срез 2026-12-13 покрывает маршрут New Game → карта → сцена →
+   приказ → ход → бой → награда → save/load на эмуляторе, но рендер сцен,
+   скрипты/ассеты и симуляция `matrixgame.dll` не портированы. Пакет D остаётся
+   data-only контрактами, не игровым процессом.
 5. **Поставка** — финальный VPK и инструкция готовы, но коммит всех изменений
    не создавался; требуется решение пользователя.
+6. **Срез на железе** — `srhd_vita_game` проверен только в Vita3K; физическая
+   Vita не запускалась. Бой идёт в демо-арене, потому что установленных данных
+   `ABMap` в репозитории нет; HUD честно пишет `DEMO ARENA`.
 
 ## Следующие действия
 

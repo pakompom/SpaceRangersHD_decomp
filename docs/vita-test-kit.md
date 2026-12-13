@@ -1,8 +1,62 @@
 # Комплект для теста вертикального среза на PS Vita
 
-Дата: 2026-12-10. Комплект состоит из VPK приложения и ZIP с **шестью**
+Дата: 2026-12-13. Комплект состоит из VPK приложения и ZIP с **шестью**
 лицензионными ресурсами из локальной GOG-установки. Игровые данные не включаются
 ни в VPK, ни в Git.
+
+Документ описывает два бинаря:
+
+- `srhd_vita_slice` (title `SRHD00001`) — read-only срез ресурсов, проверяется
+  `verify_vita_run.py`;
+- `srhd_vita_game` (title `SRHD00002`) — играбельный вертикальный срез,
+  проверяется `verify_vita_game_run.py`.
+
+## Играбельный срез `srhd_vita_game`
+
+VPK содержит `sce_sys/param.sfo`, `eboot.bin` и те же четыре шейдера
+`shaders/srhd_{sprite_v,texture_f,clear_v,clear_f}.gxp`. Игровых данных внутри
+нет: срез работает на детерминированной генерации галактики и на демо-арене
+аркады, поэтому установленные GOG-файлы ему не нужны.
+
+Сборка:
+
+```sh
+export VITASDK=/usr/local/vitasdk
+export PSP2CGC=/home/ing156/projects/maxPayne2VitaPC/local/sony-sdk/bin/psp2cgc
+cmake -S port/cpp -B /tmp/srhd-vita-build \
+  -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
+  -DCMAKE_BUILD_TYPE=Release -DPSP2CGC="$PSP2CGC"
+cmake --build /tmp/srhd-vita-build -j4
+```
+
+Установка и запуск в Vita3K:
+
+```sh
+V=/home/ing156/projects/maxPayne2VitaPC/local/vita-tools/vita3k-wsl
+export XDG_CONFIG_HOME="$V/profile/config" XDG_CACHE_HOME="$V/profile/cache"
+export XDG_DATA_HOME="$V/profile/data" XDG_STATE_HOME="$V/profile/state"
+export SDL_VIDEODRIVER=x11 DISPLAY=:0
+cd "$V/appimage-4377/squashfs-root"
+./AppRun /tmp/srhd-vita-build/srhd_vita_game.vpk          # установка
+./AppRun --frontend sdl -B OpenGL -l 2 -r SRHD00002       # запуск
+```
+
+Проверка:
+
+```sh
+python3 port/cpp/tools/verify_vita_game_run.py \
+  --data-root "$V/profile/data/Vita3K/Vita3K/ux0/data/srhd"
+```
+
+Бинарь сам проходит маршрут `New Game → карта → сцена → Move → Jump →
+End Turn → бой → награда → Save → Load → тот же state_hash` и пишет маркеры
+в `ux0:data/srhd/srhd-game.log`; после маршрута остаётся в кадровом цикле, и
+маршрут можно пройти руками с пада и тачскрина. Выход — по `START`.
+
+Ограничение кадров для приёмочного прогона — файл
+`ux0:data/srhd/srhd-game-frames.txt` (число кадров) или переменная
+`SRHD_GAME_FRAMES`; Vita3K переменные окружения не пробрасывает, поэтому
+используйте файл.
 
 ## Артефакты
 

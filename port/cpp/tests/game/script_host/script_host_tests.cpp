@@ -177,6 +177,56 @@ void test_save_restore_preserves_script_changes() {
               "save/load preserves script random state");
 }
 
+// The hash line of the existing srhd_vita_slice harness.  verify_vita_run.py
+// pins it as
+//   script: turn 33 war 5 -2 7 seed 123456 stars 2 hash 0_1078777306 roundtrip 1
+// so a change to GalaxyRuntime::state_hash() that moves the value breaks an
+// accepted Vita3K run.  The guard below reproduces that scenario on the host
+// and fails before such a change reaches the slice.
+void test_slice_script_line_hash_is_pinned() {
+  GalaxyRuntime runtime;
+  runtime.galaxy.generation_seed = 12345;
+  runtime.galaxy.random_state = 6789;
+  runtime.galaxy.current_turn = 10;
+  runtime.galaxy.star_count = 2;
+  runtime.galaxy.war_delta_win = {1, 2, 3};
+  runtime.sync_from_galaxy();
+
+  ScriptHost host(runtime);
+  host.run(R"code(
+      function AdvanceTurns(limit) {
+        int total = 0;
+        for (int i = 0; i < limit; i = i + 1) {
+          total = total + GetTurn() + 1;
+        }
+        result = total;
+      }
+      SetTurn(AdvanceTurns(3));
+      SetWarDelta(0, 5);
+      SetWarDelta(1, -2);
+      SetWarDelta(2, 7);
+      SetRandomState(123456);
+  )code");
+
+  const std::uint64_t hash_before = runtime.state_hash();
+  const auto saved = runtime.save();
+  runtime.load(saved);
+  const std::uint64_t hash_after = runtime.state_hash();
+
+  check_equal(runtime.galaxy.current_turn, 33, "slice script turn is 33");
+  check_equal(runtime.galaxy.war_delta_win[0], 5, "slice war delta 0");
+  check_equal(runtime.galaxy.war_delta_win[1], -2, "slice war delta 1");
+  check_equal(runtime.galaxy.war_delta_win[2], 7, "slice war delta 2");
+  check_equal(runtime.galaxy.random_state, 123456, "slice random state");
+  check_equal(runtime.galaxy.star_count, 2, "slice star count");
+  // The value the slice log pins: 0_1078777306, i.e. the high half is zero.
+  check_equal(static_cast<long long>(hash_before >> 32), 0,
+              "slice hash high half is 0");
+  check_equal(static_cast<long long>(hash_before & 0xffffffffu), 1078777306LL,
+              "slice hash low half is the pinned 1078777306");
+  check(hash_before == hash_after, "slice round trip keeps the hash");
+}
+
 } // namespace
 
 int main() {
@@ -186,6 +236,7 @@ int main() {
   test_registry_extra_is_merged();
   test_invalid_arguments();
   test_save_restore_preserves_script_changes();
+  test_slice_script_line_hash_is_pinned();
 
   if (failures != 0) {
     std::fprintf(stderr, "script_host_tests: %d failure(s)\n", failures);

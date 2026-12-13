@@ -10,6 +10,22 @@
 | `psp2cgc` | Локальный экземпляр Sony PS Vita SDK 3.570 (`local/sony-sdk/host_tools/bin/psp2cgc.exe`, SHA-256 `dae6c92bb97b2b8adfa26a3f85589e80eacf4ba88d2d6189bff4eaa6c87a4e27`) | SDK 3.570 / compiler banner 3.5.0 build 13276 | Проприетарный инструмент Sony | Сборка `.gxp` из Cg-исходников | Не коммитить и не распространять; требуется wine и отдельная установка на каждой машине; `.gxp` не закоммичены |
 | VitaSDK | `/usr/local/vitasdk`, newlib/vita-headers/vita-toolchain (сборка 2026-08-25), gcc 15.2.0 | версии фиксируются в `version_info.txt` | Смешанные лицензии SDK (BSD-3 для toolchain cmake) | Toolchain, GXM/zlib headers и stub-библиотеки, VPK | Не включать SDK в репозиторий |
 | zlib | VitaSDK `lib/libz.a`, `zlib.h` | 1.3.2 | zlib | Чтение `ZL02` в `.pkg` reader и `.sav`/`.gai` | Системная библиотека SDK |
+| `Vitagram` (клавиатура) | https://github.com/ing156/VitaPlane.git, `/home/ing156/projects/vitagram` | `907566e3f86a7bef63f466a6531ca7462927af5a` (v0.40.05, 2026-11-23) | MIT (`LICENSE`, SHA-256 `bbcf143adf4f5eec3fcbdbb645492e5270920fe72cea9cedb617d8f407c281dd`) | Модель, геометрия и логика клавиш `AsciiKeyboard` в `port/cpp/src/game/session/ascii_keyboard.cpp` | Перенесены только модель/геометрия/обработка клавиш; рендер написан заново под CPU BGRA и шрифт 5x7 порта. Emoji, i18n, split-жесты, темы, системная IME и vita2d **не** переносятся; исходные файлы Vitagram в репозиторий не копируются |
+
+### V3: клавиатура из Vitagram
+
+- Источник: `/home/ing156/projects/vitagram`, `src/custom_keyboard.{h,cpp}` и
+  `src/keyboard_layout.{h,cpp}` на commit `907566e3f86a7bef63f466a6531ca7462927af5a`.
+- Перенесено: раскладка `qwertyuiop / asdfghjkl / zxcvbnm` с shift и delete по
+  краям нижнего ряда, ряд цифр, нижний ряд с пробелом и клавишами правки;
+  геометрия (`keys_top` 262, высота клавиши 64, зазор 8, боковые клавиши 82,
+  максимальная ширина 88, центрирование рядов); поведение (shift снимается
+  после одного символа, фокус сохраняет горизонтальную позицию при смене ряда,
+  ok/cancel закрывают клавиатуру).
+- Написано заново: отрисовка в CPU BGRA-кадр 960×544, навигация по паду и
+  тачскрину, ограничение длины, поле seed только из цифр.
+- Не перенесено: emoji-клавиши, i18n, split-жесты, темы, системная IME, любые
+  зависимости vita2d. ASCII-раскладка — по границам плана среза.
 
 ### A6: регистрация `okgf`
 

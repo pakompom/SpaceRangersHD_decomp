@@ -44,12 +44,19 @@ GalaxyTurnState base_state() {
   return state;
 }
 
+// The whole cycle the runtime drives: the preparation, then the increment.
+TurnAdvanceResult run_turn(GalaxyTurnState& state) {
+  TurnAdvanceResult result = prepare_galaxy_turn(state);
+  merge_turn_results(result, advance_galaxy_turn(state));
+  return result;
+}
+
 void test_war_balance_quirk() {
   GalaxyTurnState hit = base_state();
   hit.pirate_win_type = -4;
   hit.random_state = seed_for_roll(3);
   const std::uint32_t seed = hit.random_state;
-  const TurnAdvanceResult result = advance_galaxy_turn(hit);
+  const TurnAdvanceResult result = run_turn(hit);
   check(hit.war_delta_win[2] == -1, "pirate delta decremented on roll 3");
   check(hit.war_delta_win[0] == 0, "coalition delta untouched by pirate win");
   std::uint32_t expected_seed = seed;
@@ -59,13 +66,13 @@ void test_war_balance_quirk() {
   GalaxyTurnState miss = base_state();
   miss.pirate_win_type = -4;
   miss.random_state = seed_for_roll(4);
-  advance_galaxy_turn(miss);
+  run_turn(miss);
   check(miss.war_delta_win[2] == 0, "pirate delta unchanged on roll 4");
 
   GalaxyTurnState quirk = base_state();
   quirk.pirate_win_type = 3;
   quirk.random_state = seed_for_roll(3);
-  advance_galaxy_turn(quirk);
+  run_turn(quirk);
   check(quirk.war_delta_win[2] == 0, "bitwise-not quirk blocks pirate win");
 
   GalaxyTurnState coalition = base_state();
@@ -78,7 +85,7 @@ void test_war_balance_quirk() {
     coalition.stars.push_back({Faction::kCoalition, ""});
   }
   coalition.random_state = seed_for_roll(3);
-  advance_galaxy_turn(coalition);
+  run_turn(coalition);
   check(coalition.war_delta_win[2] == 1 && coalition.war_delta_win[0] == -1,
         "coalition win moves both deltas");
   (void)result;
@@ -88,20 +95,20 @@ void test_group_disband() {
   GalaxyTurnState kept = base_state();
   kept.current_turn = 200;
   kept.groups.push_back({50, 1});
-  const TurnAdvanceResult kept_result = advance_galaxy_turn(kept);
+  const TurnAdvanceResult kept_result = run_turn(kept);
   check(kept.groups.size() == 1 && kept_result.groups_disbanded == 0,
         "group retained at created+150");
 
   GalaxyTurnState disbanded = base_state();
   disbanded.current_turn = 201;
   disbanded.groups.push_back({50, 1});
-  const TurnAdvanceResult disbanded_result = advance_galaxy_turn(disbanded);
+  const TurnAdvanceResult disbanded_result = run_turn(disbanded);
   check(disbanded.groups.empty() && disbanded_result.groups_disbanded == 1,
         "group disbanded at created+151");
 
   GalaxyTurnState empty = base_state();
   empty.groups.push_back({50, 0});
-  const TurnAdvanceResult empty_result = advance_galaxy_turn(empty);
+  const TurnAdvanceResult empty_result = run_turn(empty);
   check(empty.groups.empty() && empty_result.groups_removed == 1 &&
             empty_result.groups_disbanded == 0,
         "empty group removed");
@@ -112,7 +119,7 @@ void test_event_prune() {
   state.current_turn = 4000;
   state.galaxy_events.push_back({4001 - 1826});
   state.galaxy_events.push_back({4001 - 1825});
-  const TurnAdvanceResult result = advance_galaxy_turn(state);
+  const TurnAdvanceResult result = run_turn(state);
   check(state.current_turn == 4001, "current turn incremented");
   check(result.events_pruned == 1, "one expired event pruned");
   check(state.galaxy_events.size() == 1 &&
@@ -122,7 +129,7 @@ void test_event_prune() {
   GalaxyTurnState boundary = base_state();
   boundary.current_turn = 4000;
   boundary.galaxy_events.push_back({4001 - 1826});
-  advance_galaxy_turn(boundary);
+  run_turn(boundary);
   check(boundary.galaxy_events.empty(), "single 1826-turn event removed");
 }
 
@@ -131,12 +138,12 @@ void test_tech_refresh() {
   for (int i = 0; i < 5; ++i) {
     state.tech_planets.push_back({7, true, false});
   }
-  advance_galaxy_turn(state);
+  run_turn(state);
   check(state.tech_level == 7, "five level-7 planets give tech 7");
 
   GalaxyTurnState special = base_state();
   special.special_simulation = true;
-  advance_galaxy_turn(special);
+  run_turn(special);
   check(special.tech_level == 8, "special simulation gives tech 8");
 }
 
@@ -148,7 +155,7 @@ void test_wingman_penalty_and_counters() {
   state.leader_skills.push_back({1, 1});
   state.reserved_message_counter = 10;
   state.turns_since_last_ship_message = 20;
-  const TurnAdvanceResult result = advance_galaxy_turn(state);
+  const TurnAdvanceResult result = run_turn(state);
   check(state.pending_wingmen.empty(), "pending wingmen list cleared");
   check(result.wingmen_penalized == 3, "all excess wingmen penalized");
   check(state.reserved_message_counter == 11 &&
@@ -173,8 +180,8 @@ void test_determinism() {
     first.tech_planets.push_back({7, true, false});
     second.tech_planets.push_back({7, true, false});
   }
-  const TurnAdvanceResult first_result = advance_galaxy_turn(first);
-  const TurnAdvanceResult second_result = advance_galaxy_turn(second);
+  const TurnAdvanceResult first_result = run_turn(first);
+  const TurnAdvanceResult second_result = run_turn(second);
 
   check(first_result.journal.size() == second_result.journal.size(),
         "journal length deterministic");

@@ -635,6 +635,42 @@ UI U18 (действие на карте) —
 Для каждой нужны: описание поведения оригинала, тестовые сценарии без game
 assets, сравнение с GOG/PC reference и явный список известных расхождений.
 
+## Пакет V — играбельный вертикальный срез (2026-12-13)
+
+Пакет собран в одном проходе по плану
+`.kilo/plans/1797081283179-playable-vertical-slice.md`; состояние и маркеры
+Vita3K — в [`docs/acceptance-status.md`](acceptance-status.md).
+
+| Этап | Файлы | Проверка |
+|---|---|---|
+| V1. Канонические часы и фазы хода | `game/turn/galaxy_turn.{hpp,cpp}`, `game/runtime/galaxy_runtime.{hpp,cpp}`, `game/script_fun/script_fun.{hpp,cpp}`, `game/turn_extra/turn_extra.{hpp,cpp}` | `galaxy_turn_tests`, `galaxy_runtime_tests`, `script_engine_tests` |
+| V2. Bootstrap новой игры | `game/session/game_session.{hpp,cpp}` | `session_tests` |
+| V3. Front-end и ASCII-клавиатура | `game/session/ascii_keyboard.{hpp,cpp}`, `game/session/views.{hpp,cpp}` | `session_view_tests` |
+| V4. Сцена звезды, приказы, конец хода | `game/session/game_session.{hpp,cpp}` | `session_tests` |
+| V5. Аркадный бой по кнопке | `game/session/arcade_bridge.{hpp,cpp}` | `session_tests` |
+| V6. Формат сохранения среза | `game/session/slice_save.{hpp,cpp}` | `slice_save_tests` |
+| V7. Тонкий Vita-бинарь | `tools/srhd_vita_game.cpp`, `tools/verify_vita_game_run.py`, `CMakeLists.txt` | Vita3K, verifier `PASS` |
+
+Правила, которые пакет V добавляет к общим критериям:
+
+- `GalaxyState::current_turn` — единственные часы. `ScriptFunState::turn` и
+  `current_turn` — зеркало; запись из скрипта (`CurTurn(x)`) идёт через
+  `turn_writer` в канонический счётчик. Зеркало обновляется в `run_turn()`,
+  а не в `SetTurn`/`load()`: `current_turn` сериализуется, поэтому зеркалирование
+  в этих путях меняет `state_hash()`.
+- `GalaxyRuntime::state_hash()` — значение, зафиксированное принятым прогоном
+  `srhd_vita_slice` (`hash 0_1078777306`). Расширять его нельзя; для полного
+  покрытия есть `full_state_hash()`, который использует срез. `script_host_tests`
+  держит это значение под контролем.
+- Любое поле-обратная ссылка (`id`/`handle`) в `ScriptFunState` либо
+  сериализуется, либо восстанавливается при загрузке. Молчаливая потеря
+  хэндла меняет поведение игры после save/load.
+- `srhd_vita_slice` и `verify_vita_run.py` не меняются: у нового бинаря свои
+  target, VPK, маркеры и verifier.
+- `vita_create_vpk` накапливает флаги в `VITA_PACK_VPK_FLAGS` и
+  `VITA_MKSFOEX_FLAGS` и в вызывающей области, и в кэше, поэтому второй пакет
+  в том же `CMakeLists.txt` должен чистить обе области до и после вызова.
+
 ## Общие критерии приёмки
 
 - Тесты не используют реальные GOG-файлы как committed fixtures.

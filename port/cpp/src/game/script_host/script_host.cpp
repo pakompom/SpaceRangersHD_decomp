@@ -69,6 +69,10 @@ int require_war_index(const BuiltinArgumentList& arguments,
 void set_turn(runtime::GalaxyRuntime& runtime, std::int32_t turn) {
   runtime.galaxy.current_turn = turn;
   runtime.turn_state.current_turn = turn;
+  // The host script writes the canonical counter only.  The script state is
+  // brought up to date by GalaxyRuntime::run_turn(), which is where the turn
+  // of the scripts is meaningful; a host that only pokes the counter leaves
+  // the serialized script state exactly as the existing slice harness pins it.
 }
 
 void set_war_delta(runtime::GalaxyRuntime& runtime, int index,

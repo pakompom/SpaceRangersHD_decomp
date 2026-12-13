@@ -200,6 +200,98 @@ void test_runtime_runs_the_scripts() {
               "the script state knows the turn");
 }
 
+// The scripts close the day they run on: the turn code sees the number of the
+// day before the increment (aGalaxy.pas:2316-2348), and a script that writes
+// the turn moves the canonical counter of the galaxy.
+void test_scripts_see_the_turn_before_the_increment() {
+  GalaxyRuntime runtime;
+  runtime.galaxy.current_turn = 7;
+  ScriptDefinition definition;
+  definition.version = 6;
+  ScriptVariable seen;
+  seen.name = u"seen";
+  seen.kind = ScriptVariableKind::kInt;
+  seen.int_value = -1;
+  definition.local_variables.push_back(seen);
+  definition.turn_code = u"seen = CurTurn();\n";
+  const std::size_t index =
+      runtime.scripts.start_script(std::move(definition), u"Clock.scr");
+  runtime.scripts.scripts()[index].ships.push_back(1);
+
+  runtime.run_turn();
+  check_equal(runtime.scripts.scripts()[index].locals.at("seen").as_int(), 7,
+              "the turn code saw the turn before the increment");
+  check_equal(runtime.galaxy.current_turn, 8,
+              "the counter grew by one after the scripts");
+  check_equal(runtime.scripts.state().turn, 8,
+              "the script state follows the canonical counter");
+
+  // The second day sees the number of the second day.
+  runtime.run_turn();
+  check_equal(runtime.scripts.scripts()[index].locals.at("seen").as_int(), 8,
+              "the next turn code saw the grown counter");
+  check_equal(runtime.galaxy.current_turn, 9,
+              "the counter grew again by one");
+}
+
+// A script that writes the turn writes the clock of the galaxy: there is no
+// second counter next to GalaxyState::current_turn.
+void test_script_writes_the_canonical_turn() {
+  GalaxyRuntime runtime;
+  runtime.galaxy.current_turn = 3;
+  ScriptDefinition definition;
+  definition.version = 6;
+  ScriptVariable seen;
+  seen.name = u"seen";
+  seen.kind = ScriptVariableKind::kInt;
+  seen.int_value = -1;
+  definition.local_variables.push_back(seen);
+  definition.turn_code = u"CurTurn(100);\nseen = CurTurn();\n";
+  const std::size_t index =
+      runtime.scripts.start_script(std::move(definition), u"Write.scr");
+  runtime.scripts.scripts()[index].ships.push_back(1);
+
+  runtime.run_turn();
+  check_equal(runtime.scripts.scripts()[index].locals.at("seen").as_int(), 100,
+              "the script reads the turn it wrote");
+  check_equal(runtime.galaxy.current_turn, 101,
+              "the written turn moved the canonical counter");
+  check_equal(runtime.turn_state.current_turn, 101,
+              "the turn state follows the canonical counter");
+  check_equal(runtime.scripts.state().turn, 101,
+              "the script state follows the canonical counter");
+}
+
+// The world step of the script galaxy does not count the day on its own when
+// the runtime owns the clock.
+void test_owned_state_does_not_count_the_day() {
+  GalaxyRuntime runtime;
+  runtime.galaxy.current_turn = 4;
+  runtime.sync_script_clock();
+  const std::uint32_t star = runtime.scripts.state().AddStar(u"Dest", 10, 0);
+  (void)star;
+  const std::uint32_t ship_handle = runtime.scripts.state().AddShip(u"Mover");
+  ScriptFunState& state = runtime.scripts.state();
+  srhd::game::script_fun::ShipInfo* ship = state.ShipFor(ship_handle);
+  ship->speed = 1;
+  ship->order = srhd::game::script_fun::k_order_move;
+  ship->order_destination_x = 10.0f;
+  ship->order_destination_y = 0.0f;
+
+  state.advance_turn();
+  check_equal(ship->x, 1, "the world step still moves the ordered ship");
+  check_equal(state.turn, 4,
+              "an owned state leaves the counter to its owner");
+
+  ScriptFunState standalone;
+  standalone.AddShip(u"Solo");
+  standalone.advance_turn();
+  check_equal(standalone.turn, 1,
+              "a standalone state still counts the day itself");
+  check_equal(standalone.current_turn, 1,
+              "a standalone state mirrors the counter into CurrentTurn");
+}
+
 void test_mission_turn_code_runs() {
   const auto fixture = std::filesystem::path(__FILE__).parent_path() /
                        "../script/scr/fixtures/MS_Begin.scr";
@@ -417,6 +509,9 @@ int main() {
   test_shared_scope_is_common();
   test_find_script();
   test_runtime_runs_the_scripts();
+  test_scripts_see_the_turn_before_the_increment();
+  test_script_writes_the_canonical_turn();
+  test_owned_state_does_not_count_the_day();
   test_mission_turn_code_runs();
   test_engine_save_load();
   test_engine_load_rejects_garbage();

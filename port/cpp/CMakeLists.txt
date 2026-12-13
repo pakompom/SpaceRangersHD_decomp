@@ -204,7 +204,7 @@ add_library(srhd_game_turn_extra STATIC
 )
 target_include_directories(srhd_game_turn_extra PUBLIC include)
 target_compile_features(srhd_game_turn_extra PUBLIC cxx_std_17)
-target_link_libraries(srhd_game_turn_extra PUBLIC srhd_game_simulation srhd_core)
+target_link_libraries(srhd_game_turn_extra PUBLIC srhd_game_simulation srhd_core srhd_game srhd_resources)
 target_compile_options(srhd_game_turn_extra PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(srhd_game_script_scr STATIC
@@ -361,6 +361,21 @@ target_compile_features(srhd_game_script_engine PUBLIC cxx_std_17)
 target_link_libraries(srhd_game_script_engine PUBLIC
   srhd_game_script_scr srhd_game_script_fun srhd_script)
 target_compile_options(srhd_game_script_engine PRIVATE -Wall -Wextra -Wpedantic)
+
+add_library(srhd_game_session STATIC
+  src/game/session/arcade_bridge.cpp
+  src/game/session/ascii_keyboard.cpp
+  src/game/session/game_session.cpp
+  src/game/session/slice_save.cpp
+  src/game/session/views.cpp
+)
+target_include_directories(srhd_game_session PUBLIC include)
+target_compile_features(srhd_game_session PUBLIC cxx_std_17)
+target_link_libraries(srhd_game_session PUBLIC
+  srhd_game_runtime srhd_game_arcade srhd_game_arcade_reward
+  srhd_game_script_fun srhd_game_travel srhd_game_generation srhd_ui_text
+  srhd_game_save_manager)
+target_compile_options(srhd_game_session PRIVATE -Wall -Wextra -Wpedantic)
 
 if(NOT VITA)
   add_executable(srhd_pkg_inspect tools/pkg_inspect.cpp)
@@ -757,6 +772,21 @@ if(BUILD_TESTING AND NOT VITA)
   target_compile_options(turn_extra_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME turn_extra_tests COMMAND turn_extra_tests)
 
+  add_executable(session_tests tests/game/session/session_tests.cpp)
+  target_link_libraries(session_tests PRIVATE srhd_game_session)
+  target_compile_options(session_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME session_tests COMMAND session_tests)
+
+  add_executable(session_view_tests tests/game/session/session_view_tests.cpp)
+  target_link_libraries(session_view_tests PRIVATE srhd_game_session)
+  target_compile_options(session_view_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME session_view_tests COMMAND session_view_tests)
+
+  add_executable(slice_save_tests tests/game/session/slice_save_tests.cpp)
+  target_link_libraries(slice_save_tests PRIVATE srhd_game_session)
+  target_compile_options(slice_save_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME slice_save_tests COMMAND slice_save_tests)
+
   add_executable(script_tests tests/script/script_tests.cpp)
   target_link_libraries(script_tests PRIVATE srhd_script)
   target_compile_options(script_tests PRIVATE -Wall -Wextra -Wpedantic)
@@ -872,4 +902,48 @@ if(VITA)
     NAME "Space Rangers GXM Slice"
     ${SRHD_VPK_FILES}
   )
+
+  # The playable vertical slice: its own binary and its own VPK, so the
+  # existing srhd_vita_slice target and its package stay exactly as they are.
+  add_executable(srhd_vita_game
+    tools/srhd_vita_game.cpp
+    src/render/gxm_renderer.cpp
+  )
+  target_include_directories(srhd_vita_game PRIVATE include)
+  target_compile_features(srhd_vita_game PRIVATE cxx_std_17)
+  target_compile_options(srhd_vita_game PRIVATE -Wall -Wextra -Wpedantic -fexceptions)
+  target_link_options(srhd_vita_game PRIVATE -Wl,-z,max-page-size=0x10000)
+  target_link_libraries(srhd_vita_game PRIVATE
+    srhd_game_session
+    srhd_ui_text
+    SceGxm_stub
+    SceDisplay_stub
+    SceCtrl_stub
+    SceTouch_stub
+    SceIofilemgr_stub
+    ScePower_stub
+    m
+  )
+  add_dependencies(srhd_vita_game srhd_shaders)
+
+  vita_create_self(srhd_vita_game.self srhd_vita_game UNSAFE)
+  # vita_create_vpk appends its flags to VITA_PACK_VPK_FLAGS and
+  # VITA_MKSFOEX_FLAGS in the calling scope as well as in the cache, so the
+  # flags of the slice package above would leak into this one and hand
+  # vita-pack-vpk every shader twice.  Both scopes are cleared before and after
+  # this package; the slice package is built before this block and is not
+  # affected.
+  foreach(flag_variable VITA_PACK_VPK_FLAGS VITA_MKSFOEX_FLAGS)
+    unset(${flag_variable})
+    unset(${flag_variable} CACHE)
+  endforeach()
+  vita_create_vpk(srhd_vita_game.vpk SRHD00002 srhd_vita_game.self
+    VERSION "01.00"
+    NAME "Space Rangers Playable Slice"
+    ${SRHD_VPK_FILES}
+  )
+  foreach(flag_variable VITA_PACK_VPK_FLAGS VITA_MKSFOEX_FLAGS)
+    unset(${flag_variable})
+    unset(${flag_variable} CACHE)
+  endforeach()
 endif()

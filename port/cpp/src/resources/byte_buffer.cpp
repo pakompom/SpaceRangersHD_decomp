@@ -154,6 +154,12 @@ void ByteBuffer::add_i32(std::int32_t value) {
   add_u32(static_cast<std::uint32_t>(value));
 }
 
+void ByteBuffer::add_i64(std::int64_t value) {
+  const auto bits = static_cast<std::uint64_t>(value);
+  add_u32(static_cast<std::uint32_t>(bits));
+  add_u32(static_cast<std::uint32_t>(bits >> 32));
+}
+
 void ByteBuffer::add_f32(float value) {
   std::uint32_t bits = 0;
   static_assert(sizeof(bits) == sizeof(value));
@@ -266,6 +272,14 @@ std::uint32_t ByteBuffer::get_u32() {
 
 std::int32_t ByteBuffer::get_i32() {
   return static_cast<std::int32_t>(get_u32());
+}
+
+std::int64_t ByteBuffer::get_i64() {
+  const auto low = get_u32();
+  const auto high = get_u32();
+  return static_cast<std::int64_t>(
+      static_cast<std::uint64_t>(low) |
+      (static_cast<std::uint64_t>(high) << 32));
 }
 
 float ByteBuffer::get_f32() {

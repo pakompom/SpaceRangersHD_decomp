@@ -3250,10 +3250,7 @@ bool ScriptFunState::buy_one_offer(ShipInfo& ship, PlanetInfo& planet,
   return true;
 }
 
-void ScriptFunState::advance_turn() {
-  ++turn;
-  ++current_turn;
-  economy.current_turn = current_turn;
+void ScriptFunState::advance_world_step() {
   advance_ship_orders();
   for (PlanetInfo& planet : planets) {
     if (planet.orbital_velocity == 0.0) {
@@ -3266,6 +3263,18 @@ void ScriptFunState::advance_turn() {
     }
     planet.orbit_angle_degrees = angle;
   }
+}
+
+void ScriptFunState::advance_turn() {
+  // The runtime owns the clock: it sets the turn before the script phase and
+  // after the increment, so the counter must not move here.  A standalone
+  // state has no owner and keeps counting on its own.
+  if (!turn_writer) {
+    ++turn;
+    ++current_turn;
+    economy.current_turn = current_turn;
+  }
+  advance_world_step();
 }
 
 ScriptItemInfo* ScriptFunState::ItemFor(std::uint32_t handle) {
@@ -3960,10 +3969,19 @@ srhd::script::BuiltinRegistry make_script_fun_builtins(ScriptFunState& state) {
         index >= 0 && state.TipState(static_cast<std::size_t>(index)) ? 1 : 0);
   });
 
+  // SF_CurTurn (aScriptFun.pas:1516): the answer is the turn of the galaxy,
+  // and a script that writes it moves the turn of the galaxy.  The runtime
+  // owns the counter, so the write goes to its owner instead of a second
+  // clock next to it.
   registry.add("CurTurn", [&state](BuiltinArgumentList& av) {
     av[0] = Value::from_int(state.turn);
     if (argument_count(av) >= 1) {
-      state.turn = arg_int(av[1]);
+      const int turn = arg_int(av[1]);
+      if (state.turn_writer) {
+        state.turn_writer(turn);
+      } else {
+        state.turn = turn;
+      }
     }
   });
 

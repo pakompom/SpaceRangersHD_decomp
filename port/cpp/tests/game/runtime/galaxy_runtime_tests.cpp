@@ -42,6 +42,15 @@ srhd::game::runtime::GalaxyRuntime make_runtime() {
   runtime.turn_state.groups.push_back({0, 3});
   runtime.turn_state.turns_between_liberation_groups = 30;
   runtime.turn_state.difficulty_factor = 1.0;
+
+  // The remaining-turn state and the interface state travel with the save.
+  runtime.remaining.ranger_quotas = {1, 2, 3, 4, 5};
+  runtime.remaining.goods_market[0].average_price = 4242;
+  runtime.remaining.planet_news.push_back({17});
+  runtime.remaining.dispatch_input.stations.push_back({});
+  runtime.ui.player_star_day_prepared = true;
+  runtime.ui.map_center_x = 111;
+  runtime.ui.shown_player_tips = 9;
   return runtime;
 }
 
@@ -66,6 +75,20 @@ int main() {
     restored.load(bytes);
     check(restored.state_hash() == saved_runtime.state_hash(),
           "save/restore changed state");
+    check(restored.remaining.ranger_quotas ==
+              saved_runtime.remaining.ranger_quotas,
+          "the remaining quotas were not restored");
+    check(restored.remaining.goods_market[0].average_price == 4242,
+          "the remaining goods market was not restored");
+    check(restored.remaining.planet_news.size() == 1 &&
+              restored.remaining.planet_news[0].turn == 17,
+          "the remaining planet news was not restored");
+    check(restored.remaining.dispatch_input.stations.size() == 1,
+          "the remaining dispatch input was not restored");
+    check(restored.ui.player_star_day_prepared,
+          "player_star_day_prepared was not restored");
+    check(restored.ui.map_center_x == 111 && restored.ui.shown_player_tips == 9,
+          "the interface state was not restored");
 
     for (int turn = 0; turn < 3; ++turn) {
       restored.run_turn();

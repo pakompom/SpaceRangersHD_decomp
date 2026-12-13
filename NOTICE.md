@@ -36,6 +36,15 @@ licensed here.
 Sony's `psp2cgc.exe` is a proprietary tool used externally for shader builds and
 is not distributed with this project.
 
+The on-screen keyboard model, geometry and key handling in
+`port/cpp/src/game/session/ascii_keyboard.cpp` follow the custom keyboard of
+Vitagram (https://github.com/ing156/VitaPlane.git, commit
+`907566e3f86a7bef63f466a6531ca7462927af5a`), Copyright (c) 2026 VitaGram starter
+contributors, MIT license. Only the model, the layout geometry and the key
+handling were carried over; the rendering was written for this project's CPU
+BGRA frame and no Vitagram source file, emoji, i18n, theme or system IME code is
+included.
+
 Delphi, its runtime libraries, and the downloaded tools remain subject to their
 respective owners' terms. Download locations identify reproducible inputs and
 are not an assertion that those inputs are freely licensed. Compiler binaries,

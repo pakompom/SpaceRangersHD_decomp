@@ -114,7 +114,9 @@ void read_star(srhd::core::ByteReader& reader, turn::StarTurnState& star) {
 std::vector<std::uint8_t> runtime_tail(
     const turn::GalaxyTurnState& state,
     const std::vector<turn::StarTurnState>& stars,
-    const std::vector<std::uint8_t>& script_bytes) {
+    const std::vector<std::uint8_t>& script_bytes,
+    const turn_extra::RemainingTurnState& remaining,
+    const save_state::UiState& ui) {
   srhd::resources::ByteBuffer tail;
   append_scalars(tail, state);
   tail.add_u32(static_cast<std::uint32_t>(state.groups.size()));
@@ -130,6 +132,16 @@ std::vector<std::uint8_t> runtime_tail(
   tail.add_u32(static_cast<std::uint32_t>(script_bytes.size()));
   if (!script_bytes.empty()) {
     tail.add_bytes(script_bytes.data(), script_bytes.size());
+  }
+  // The remaining-turn state and the interface state of the game travel with
+  // the tail too, so a save/load round trip keeps the turn the runtime is on
+  // and the flag of the prepared player star.
+  srhd::resources::ByteBuffer extra;
+  turn_extra::write_remaining_state(remaining, extra);
+  save_state::write_ui_state(ui, extra);
+  tail.add_u32(static_cast<std::uint32_t>(extra.size()));
+  if (!extra.empty()) {
+    tail.add_bytes(extra.data(), extra.size());
   }
   return tail.bytes();
 }
@@ -170,21 +182,19 @@ void GalaxyRuntime::sync_to_galaxy() {
 
 turn::TurnAdvanceResult GalaxyRuntime::run_turn() {
   sync_from_galaxy();
-  auto result = turn::advance_galaxy_turn(turn_state);
-  sync_to_galaxy();
-  for (std::size_t index = 0; index < stars.size(); ++index) {
-    const bool is_player_star = index == galaxy.player_star_id;
-    turn::prepare_star_next_day(stars[index], is_player_star);
-  }
+  // The order of the original TGalaxy.NextDay (aGalaxy.pas:2316-2400): the
+  // preparation phases run first, the scripts of the galaxy see the number of
+  // the day they close, and only then does the counter grow.
+  auto result = turn::prepare_galaxy_turn(turn_state);
 
   // D8b: the scripts of the galaxy run their turn code once per day, before
   // the turn counter grows (source/game/aGalaxy.pas:2316).
-  scripts.state().turn = galaxy.current_turn;
+  sync_script_clock();
+  scripts.run_turn_codes();
   // D10b: the custom-rules chaotic flag the seeded script helpers honor
   // (TGalaxy.IsChaoticRandomEnabled, aGalaxy.pas:9829).
   scripts.state().chaotic_random =
       galaxy.custom_rules.enabled && galaxy.custom_rules.chaotic_random;
-  scripts.run_turn_codes();
   // D10b: the daily equipment cache rebuild of the player ship
   // (aGalaxy.pas:2344).  The port keeps no cached equipment table, so the
   // rebuild only applies the unequip pass.
@@ -192,6 +202,19 @@ turn::TurnAdvanceResult GalaxyRuntime::run_turn() {
     if (auto* ship = scripts.state().ShipFor(scripts.state().player_ship)) {
       scripts.state().rebuild_equipment_cache(*ship);
     }
+  }
+  // A script that wrote the turn moved the canonical counter; the state of
+  // the scripts follows it again before the increment.
+  sync_script_clock();
+  const auto post = turn::advance_galaxy_turn(turn_state);
+  turn::merge_turn_results(result, post);
+  sync_to_galaxy();
+  // The counter grew; the scripts see the new number from now on.
+  sync_script_clock();
+
+  for (std::size_t index = 0; index < stars.size(); ++index) {
+    const bool is_player_star = index == galaxy.player_star_id;
+    turn::prepare_star_next_day(stars[index], is_player_star);
   }
 
   remaining.current_turn = galaxy.current_turn;
@@ -216,6 +239,23 @@ turn::TurnAdvanceResult GalaxyRuntime::run_turn() {
   return result;
 }
 
+void GalaxyRuntime::sync_script_clock() {
+  // One source of truth: the canonical counter of the galaxy is mirrored into
+  // the script state, and a script that writes the turn writes it back there.
+  scripts.state().turn = galaxy.current_turn;
+  scripts.state().current_turn = galaxy.current_turn;
+  scripts.state().economy.current_turn = galaxy.current_turn;
+  scripts.state().turn_writer = [this](std::int32_t turn) {
+    galaxy.current_turn = turn;
+    turn_state.current_turn = turn;
+    // The mirror follows the owner right away, so a script that reads the
+    // turn after writing it sees what it wrote.
+    scripts.state().turn = turn;
+    scripts.state().current_turn = turn;
+    scripts.state().economy.current_turn = turn;
+  };
+}
+
 std::vector<std::uint8_t> GalaxyRuntime::save() const {
   const auto galaxy_bytes = galaxy::write_galaxy(galaxy);
   save_state::GameStateBlock block;
@@ -231,7 +271,8 @@ std::vector<std::uint8_t> GalaxyRuntime::save() const {
   document.envelope.xor_seed = 12345;
   document.film_block =
       encode_film_block({FilmEntry{kRuntimeFilmTurn,
-                                   runtime_tail(turn_state, stars, scripts.save())}});
+                                   runtime_tail(turn_state, stars, scripts.save(),
+                                                remaining, ui)}});
   return serialize_save(document);
 }
 
@@ -282,16 +323,35 @@ void GalaxyRuntime::load(const std::vector<std::uint8_t>& bytes) {
     }
     pending.scripts.load(script_bytes);
   }
+  // The remaining-turn state and the interface state ride in the same tail;
+  // a save from before the block loads with the defaults of a fresh state.
+  if (tail.remaining() >= 4) {
+    const auto extra_size = tail.read_u32();
+    if (extra_size > tail.remaining()) {
+      throw SaveFormatError("truncated remaining turn state in runtime save");
+    }
+    std::vector<std::uint8_t> extra_bytes(extra_size);
+    if (extra_size != 0) {
+      tail.read_bytes(extra_bytes.data(), extra_bytes.size());
+    }
+    srhd::resources::ByteBuffer extra(extra_bytes.data(), extra_bytes.size());
+    pending.remaining = turn_extra::read_remaining_state(extra);
+    pending.ui = save_state::read_ui_state(extra);
+  }
   pending.sync_from_galaxy();
   // Commit only after every parser and allocation has succeeded.
   static_assert(std::is_nothrow_move_assignable_v<decltype(galaxy)>);
   static_assert(std::is_nothrow_move_assignable_v<decltype(turn_state)>);
   static_assert(std::is_nothrow_move_assignable_v<decltype(stars)>);
   static_assert(std::is_nothrow_move_assignable_v<decltype(scripts)>);
+  static_assert(std::is_nothrow_move_assignable_v<decltype(remaining)>);
+  static_assert(std::is_nothrow_move_assignable_v<decltype(ui)>);
   galaxy = std::move(pending.galaxy);
   turn_state = std::move(pending.turn_state);
   stars = std::move(pending.stars);
   scripts = std::move(pending.scripts);
+  remaining = std::move(pending.remaining);
+  ui = std::move(pending.ui);
 }
 
 std::uint64_t GalaxyRuntime::state_hash() const {
@@ -309,6 +369,27 @@ std::uint64_t GalaxyRuntime::state_hash() const {
   if (!script_bytes.empty()) {
     buffer.add_bytes(script_bytes.data(), script_bytes.size());
   }
+  return srhd::core::crc32_compute(buffer.data(), buffer.size());
+}
+
+std::uint64_t GalaxyRuntime::full_state_hash() const {
+  srhd::resources::ByteBuffer buffer;
+  const auto galaxy_bytes = galaxy::write_galaxy(galaxy);
+  buffer.add_buffer(galaxy_bytes);
+  append_scalars(buffer, turn_state);
+  buffer.add_u32(static_cast<std::uint32_t>(stars.size()));
+  for (const auto& star : stars) {
+    append_star(buffer, star);
+  }
+  const auto script_bytes = scripts.save();
+  buffer.add_u32(static_cast<std::uint32_t>(script_bytes.size()));
+  if (!script_bytes.empty()) {
+    buffer.add_bytes(script_bytes.data(), script_bytes.size());
+  }
+  // The remaining-turn state and the interface state belong to the hash too, so
+  // a save/load round trip of the slice can be proven.
+  turn_extra::write_remaining_state(remaining, buffer);
+  save_state::write_ui_state(ui, buffer);
   return srhd::core::crc32_compute(buffer.data(), buffer.size());
 }
 

@@ -1,6 +1,7 @@
 #include "srhd/game/turn_extra/turn_extra.hpp"
 
 #include "srhd/core/rng.hpp"
+#include "srhd/game/save_load.hpp"
 #include "srhd/game/simulation/detail/random.hpp"
 
 #include <algorithm>
@@ -8,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <utility>
 
 namespace srhd::game::turn_extra {
@@ -493,6 +495,424 @@ RemainingTurnResult apply_remaining_turn_steps(RemainingTurnState& state) {
 
   record(26, "check_memory_usage", false);
   return result;
+}
+
+namespace {
+
+// The helpers of the blob.  The layout is private to the module and carries a
+// version word, so a save written by another version is rejected instead of
+// being read into a state that does not mean anything.
+[[noreturn]] void corrupt(const char* message) {
+  throw srhd::game::SaveFormatError(message);
+}
+
+template <typename T, std::size_t N>
+void write_array(srhd::resources::ByteBuffer& out, const std::array<T, N>& values) {
+  for (const T& value : values) {
+    out.add_i32(static_cast<std::int32_t>(value));
+  }
+}
+
+template <typename T, std::size_t N>
+std::array<T, N> read_array(srhd::resources::ByteBuffer& reader) {
+  std::array<T, N> values{};
+  for (std::size_t index = 0; index < N; ++index) {
+    values[index] = static_cast<T>(reader.get_i32());
+  }
+  return values;
+}
+
+void write_ship_type_counts(srhd::resources::ByteBuffer& out,
+                             const ShipTypeCounts& counts) {
+  write_array(out, counts);
+}
+
+ShipTypeCounts read_ship_type_counts(srhd::resources::ByteBuffer& reader) {
+  return read_array<int, k_ship_type_count>(reader);
+}
+
+void write_goods_market(srhd::resources::ByteBuffer& out, const GoodsMarket& market) {
+  for (const GoodsInfo& entry : market) {
+    out.add_i32(entry.min_price);
+    out.add_i32(entry.average_price);
+    out.add_i32(entry.max_price);
+    out.add_i32(entry.base_stock);
+  }
+}
+
+GoodsMarket read_goods_market(srhd::resources::ByteBuffer& reader) {
+  GoodsMarket market{};
+  for (GoodsInfo& entry : market) {
+    entry.min_price = reader.get_i32();
+    entry.average_price = reader.get_i32();
+    entry.max_price = reader.get_i32();
+    entry.base_stock = reader.get_i32();
+  }
+  return market;
+}
+
+} // namespace
+
+void write_remaining_state(const RemainingTurnState& state,
+                           srhd::resources::ByteBuffer& out) {
+  out.add_u32(kRemainingSaveVersion);
+  out.add_i32(state.current_turn);
+  out.add_u32(state.generation_seed);
+  out.add_u32(state.random_state);
+  out.add_byte(state.tech_level);
+  out.add_i32(state.coalition_defeated_turn);
+  out.add_bool(state.special_simulation);
+
+  out.add_u32(static_cast<std::uint32_t>(state.constellations.size()));
+  for (const ConstellationSnapshot& constellation : state.constellations) {
+    out.add_bool(constellation.visible);
+    write_ship_type_counts(out, constellation.ship_type_counts);
+    out.add_u32(static_cast<std::uint32_t>(constellation.stars.size()));
+    for (const ShipTypeCounts& star : constellation.stars) {
+      write_ship_type_counts(out, star);
+    }
+  }
+
+  write_goods_market(out, state.goods_base);
+  out.add_i32(state.goods_config.inflation_start_turn);
+  out.add_i32(state.goods_config.inflation_end_turn);
+  out.add_f64(state.goods_config.inflation_min);
+  out.add_f64(state.goods_config.inflation_max);
+  out.add_f64(state.goods_config.stock_min);
+  out.add_f64(state.goods_config.stock_max);
+  out.add_f64(state.goods_config.market_price_band_squeeze);
+
+  write_array(out, state.ranger_quota_input.counts);
+  write_array(out, state.ranger_quota_input.recruits);
+  out.add_i32(state.ranger_quota_input.coalition_aggression);
+
+  out.add_i32(state.dispatch_input.current_turn);
+  out.add_u32(state.dispatch_input.generation_seed);
+  out.add_i32(state.dispatch_input.stars_in_battle);
+  out.add_bool(state.dispatch_input.military_base_in_transit);
+  out.add_byte(state.dispatch_input.tech_level);
+  out.add_i32(state.dispatch_input.total_military_bases);
+  write_array(out, state.dispatch_input.ranger_spawn_quotas);
+  out.add_u32(static_cast<std::uint32_t>(state.dispatch_input.stations.size()));
+  for (const DispatchStation& station : state.dispatch_input.stations) {
+    out.add_i32(station.star_index);
+    out.add_bool(station.has_military_base);
+    out.add_bool(station.dominator_presence);
+    out.add_bool(station.in_transit_or_script_controlled);
+    out.add_u32(station.star_generation_seed);
+    out.add_f64(station.position.x);
+    out.add_f64(station.position.y);
+  }
+  out.add_u32(static_cast<std::uint32_t>(state.dispatch_input.targets.size()));
+  for (const DispatchTarget& target : state.dispatch_input.targets) {
+    out.add_i32(target.star_index);
+    out.add_bool(target.constellation_visible);
+    out.add_bool(target.constellation_id_20);
+    out.add_i32(target.constellation_military_bases);
+    out.add_i32(static_cast<std::int32_t>(target.control_faction));
+    out.add_i32(target.ship_count);
+    out.add_i32(target.kling_count);
+    out.add_bool(target.military_base_assigned);
+    out.add_bool(target.liberation_group_targeting);
+    out.add_u32(target.star_generation_seed);
+    out.add_f64(target.position.x);
+    out.add_f64(target.position.y);
+  }
+  out.add_bool(state.dispatch_input.research_planet.coalition_owned);
+  out.add_i32(state.dispatch_input.research_planet.race_id);
+  out.add_u32(state.dispatch_input.research_planet.generation_seed);
+  out.add_i32(state.dispatch_input.config.minimum_turn);
+  out.add_i32(state.dispatch_input.config.turn_multiple);
+  out.add_f64(state.dispatch_input.config.initial_roll_threshold);
+  out.add_f64(state.dispatch_input.config.station_roll_threshold);
+  out.add_f64(state.dispatch_input.config.target_roll_threshold);
+  out.add_i32(state.dispatch_input.config.minimum_military_bases);
+  out.add_i32(state.dispatch_input.config.minimum_kling_count);
+  out.add_i32(state.dispatch_input.config.tech_distance_at_level_two);
+  out.add_i32(state.dispatch_input.config.tech_distance_at_level_seven);
+  out.add_i32(state.dispatch_input.config.minimum_warriors);
+  out.add_i32(state.dispatch_input.config.maximum_warriors);
+  out.add_i32(state.dispatch_input.config.minimum_flight_turns);
+  out.add_i32(state.dispatch_input.config.maximum_flight_turns);
+
+  out.add_i32(state.wealth_input.coalition_defeated_turn);
+  out.add_bool(state.wealth_input.special_simulation_mode);
+  out.add_u32(static_cast<std::uint32_t>(state.wealth_input.rangers.size()));
+  for (const WealthRanger& ranger : state.wealth_input.rangers) {
+    out.add_bool(ranger.excluded);
+    out.add_i64(ranger.calculated_wealth);
+    out.add_i64(ranger.wealth);
+  }
+  out.add_u32(static_cast<std::uint32_t>(state.wealth_input.pirate_ships.size()));
+  for (const WealthShip& ship : state.wealth_input.pirate_ships) {
+    out.add_i64(ship.wealth);
+  }
+
+  out.add_i32(state.strength_input.coalition_defeated_turn);
+  out.add_u32(static_cast<std::uint32_t>(state.strength_input.rangers.size()));
+  for (const StrengthRanger& ranger : state.strength_input.rangers) {
+    out.add_bool(ranger.excluded);
+    out.add_f64(ranger.strength);
+  }
+  out.add_u32(static_cast<std::uint32_t>(state.strength_input.pirate_ships.size()));
+  for (const StrengthShip& ship : state.strength_input.pirate_ships) {
+    out.add_f64(ship.strength);
+  }
+
+  out.add_u32(static_cast<std::uint32_t>(state.rating_rangers.size()));
+  for (const RatingRanger& ranger : state.rating_rangers) {
+    out.add_i32(ranger.total_experience);
+  }
+
+  out.add_u32(static_cast<std::uint32_t>(state.planet_news.size()));
+  for (const PlanetNewsEntry& entry : state.planet_news) {
+    out.add_i32(entry.turn);
+  }
+
+  write_ship_type_counts(out, state.ship_type_counts);
+  out.add_u32(static_cast<std::uint32_t>(state.constellation_ship_type_counts.size()));
+  for (const ShipTypeCounts& counts : state.constellation_ship_type_counts) {
+    write_ship_type_counts(out, counts);
+  }
+
+  write_goods_market(out, state.goods_market);
+  write_array(out, state.ranger_quotas);
+
+  out.add_bool(state.station_replenish_type.has_value());
+  out.add_i32(state.station_replenish_type.value_or(0));
+
+  out.add_bool(state.dispatch.dispatched);
+  out.add_bool(state.dispatch.station_index.has_value());
+  out.add_i32(static_cast<std::int32_t>(
+      state.dispatch.station_index.value_or(0)));
+  out.add_bool(state.dispatch.target_index.has_value());
+  out.add_i32(static_cast<std::int32_t>(
+      state.dispatch.target_index.value_or(0)));
+  out.add_i32(state.dispatch.warrior_count);
+  out.add_i32(state.dispatch.flagship_count);
+  out.add_i32(state.dispatch.arrival_turn);
+
+  out.add_i64(state.wealth_stats.average_capital);
+  out.add_i64(state.wealth_stats.max_wealth);
+  out.add_bool(state.wealth_stats.wealthiest_ranger.has_value());
+  out.add_i32(static_cast<std::int32_t>(
+      state.wealth_stats.wealthiest_ranger.value_or(0)));
+  out.add_bool(state.wealth_stats.count_zero);
+
+  out.add_f64(state.strength_stats.best_strength);
+  out.add_bool(state.strength_stats.strongest_ranger.has_value());
+  out.add_i32(static_cast<std::int32_t>(
+      state.strength_stats.strongest_ranger.value_or(0)));
+
+  out.add_u32(static_cast<std::uint32_t>(state.ranger_rating_places.size()));
+  for (const int place : state.ranger_rating_places) {
+    out.add_i32(place);
+  }
+
+  out.add_u32(static_cast<std::uint32_t>(state.news_prune.keep.size()));
+  for (const bool keep : state.news_prune.keep) {
+    out.add_bool(keep);
+  }
+  out.add_u32(static_cast<std::uint32_t>(state.news_prune.removed));
+}
+
+RemainingTurnState read_remaining_state(srhd::resources::ByteBuffer& reader) {
+  if (reader.get_u32() != kRemainingSaveVersion) {
+    corrupt("remaining turn state: unknown save version");
+  }
+  RemainingTurnState state;
+  state.current_turn = reader.get_i32();
+  state.generation_seed = reader.get_u32();
+  state.random_state = reader.get_u32();
+  state.tech_level = reader.get_byte();
+  state.coalition_defeated_turn = reader.get_i32();
+  state.special_simulation = reader.get_bool();
+
+  const auto constellation_count = reader.get_u32();
+  state.constellations.resize(constellation_count);
+  for (ConstellationSnapshot& constellation : state.constellations) {
+    constellation.visible = reader.get_bool();
+    constellation.ship_type_counts = read_ship_type_counts(reader);
+    const auto star_count = reader.get_u32();
+    constellation.stars.resize(star_count);
+    for (ShipTypeCounts& star : constellation.stars) {
+      star = read_ship_type_counts(reader);
+    }
+  }
+
+  state.goods_base = read_goods_market(reader);
+  state.goods_config.inflation_start_turn = reader.get_i32();
+  state.goods_config.inflation_end_turn = reader.get_i32();
+  state.goods_config.inflation_min = reader.get_f64();
+  state.goods_config.inflation_max = reader.get_f64();
+  state.goods_config.stock_min = reader.get_f64();
+  state.goods_config.stock_max = reader.get_f64();
+  state.goods_config.market_price_band_squeeze = reader.get_f64();
+
+  state.ranger_quota_input.counts =
+      read_array<int, k_race_count>(reader);
+  state.ranger_quota_input.recruits =
+      read_array<int, k_race_count>(reader);
+  state.ranger_quota_input.coalition_aggression = reader.get_i32();
+
+  state.dispatch_input.current_turn = reader.get_i32();
+  state.dispatch_input.generation_seed = reader.get_u32();
+  state.dispatch_input.stars_in_battle = reader.get_i32();
+  state.dispatch_input.military_base_in_transit = reader.get_bool();
+  state.dispatch_input.tech_level = reader.get_byte();
+  state.dispatch_input.total_military_bases = reader.get_i32();
+  state.dispatch_input.ranger_spawn_quotas =
+      read_array<int, k_race_count>(reader);
+  const auto station_count = reader.get_u32();
+  state.dispatch_input.stations.resize(station_count);
+  for (DispatchStation& station : state.dispatch_input.stations) {
+    station.star_index = reader.get_i32();
+    station.has_military_base = reader.get_bool();
+    station.dominator_presence = reader.get_bool();
+    station.in_transit_or_script_controlled = reader.get_bool();
+    station.star_generation_seed = reader.get_u32();
+    station.position.x = reader.get_f64();
+    station.position.y = reader.get_f64();
+  }
+  const auto target_count = reader.get_u32();
+  state.dispatch_input.targets.resize(target_count);
+  for (DispatchTarget& target : state.dispatch_input.targets) {
+    target.star_index = reader.get_i32();
+    target.constellation_visible = reader.get_bool();
+    target.constellation_id_20 = reader.get_bool();
+    target.constellation_military_bases = reader.get_i32();
+    target.control_faction =
+        static_cast<simulation::Faction>(reader.get_i32());
+    target.ship_count = reader.get_i32();
+    target.kling_count = reader.get_i32();
+    target.military_base_assigned = reader.get_bool();
+    target.liberation_group_targeting = reader.get_bool();
+    target.star_generation_seed = reader.get_u32();
+    target.position.x = reader.get_f64();
+    target.position.y = reader.get_f64();
+  }
+  state.dispatch_input.research_planet.coalition_owned = reader.get_bool();
+  state.dispatch_input.research_planet.race_id = reader.get_i32();
+  state.dispatch_input.research_planet.generation_seed = reader.get_u32();
+  state.dispatch_input.config.minimum_turn = reader.get_i32();
+  state.dispatch_input.config.turn_multiple = reader.get_i32();
+  state.dispatch_input.config.initial_roll_threshold = reader.get_f64();
+  state.dispatch_input.config.station_roll_threshold = reader.get_f64();
+  state.dispatch_input.config.target_roll_threshold = reader.get_f64();
+  state.dispatch_input.config.minimum_military_bases = reader.get_i32();
+  state.dispatch_input.config.minimum_kling_count = reader.get_i32();
+  state.dispatch_input.config.tech_distance_at_level_two = reader.get_i32();
+  state.dispatch_input.config.tech_distance_at_level_seven = reader.get_i32();
+  state.dispatch_input.config.minimum_warriors = reader.get_i32();
+  state.dispatch_input.config.maximum_warriors = reader.get_i32();
+  state.dispatch_input.config.minimum_flight_turns = reader.get_i32();
+  state.dispatch_input.config.maximum_flight_turns = reader.get_i32();
+
+  state.wealth_input.coalition_defeated_turn = reader.get_i32();
+  state.wealth_input.special_simulation_mode = reader.get_bool();
+  const auto wealth_ranger_count = reader.get_u32();
+  state.wealth_input.rangers.resize(wealth_ranger_count);
+  for (WealthRanger& ranger : state.wealth_input.rangers) {
+    ranger.excluded = reader.get_bool();
+    ranger.calculated_wealth = reader.get_i64();
+    ranger.wealth = reader.get_i64();
+  }
+  const auto wealth_ship_count = reader.get_u32();
+  state.wealth_input.pirate_ships.resize(wealth_ship_count);
+  for (WealthShip& ship : state.wealth_input.pirate_ships) {
+    ship.wealth = reader.get_i64();
+  }
+
+  state.strength_input.coalition_defeated_turn = reader.get_i32();
+  const auto strength_ranger_count = reader.get_u32();
+  state.strength_input.rangers.resize(strength_ranger_count);
+  for (StrengthRanger& ranger : state.strength_input.rangers) {
+    ranger.excluded = reader.get_bool();
+    ranger.strength = reader.get_f64();
+  }
+  const auto strength_ship_count = reader.get_u32();
+  state.strength_input.pirate_ships.resize(strength_ship_count);
+  for (StrengthShip& ship : state.strength_input.pirate_ships) {
+    ship.strength = reader.get_f64();
+  }
+
+  const auto rating_count = reader.get_u32();
+  state.rating_rangers.resize(rating_count);
+  for (RatingRanger& ranger : state.rating_rangers) {
+    ranger.total_experience = reader.get_i32();
+  }
+
+  const auto news_count = reader.get_u32();
+  state.planet_news.resize(news_count);
+  for (PlanetNewsEntry& entry : state.planet_news) {
+    entry.turn = reader.get_i32();
+  }
+
+  state.ship_type_counts = read_ship_type_counts(reader);
+  const auto constellation_counts_size = reader.get_u32();
+  state.constellation_ship_type_counts.resize(constellation_counts_size);
+  for (ShipTypeCounts& counts : state.constellation_ship_type_counts) {
+    counts = read_ship_type_counts(reader);
+  }
+
+  state.goods_market = read_goods_market(reader);
+  state.ranger_quotas = read_array<int, k_race_count>(reader);
+
+  // The optional fields always carry their payload, so the reader consumes it
+  // in both cases and the stream stays in step with the writer.
+  const bool has_replenish = reader.get_bool();
+  const int replenish = reader.get_i32();
+  state.station_replenish_type =
+      has_replenish ? std::optional<int>(replenish) : std::nullopt;
+
+  state.dispatch.dispatched = reader.get_bool();
+  const bool has_station = reader.get_bool();
+  const int station = reader.get_i32();
+  state.dispatch.station_index =
+      has_station ? std::optional<std::size_t>(
+                        static_cast<std::size_t>(station))
+                  : std::nullopt;
+  const bool has_target = reader.get_bool();
+  const int target = reader.get_i32();
+  state.dispatch.target_index =
+      has_target ? std::optional<std::size_t>(
+                       static_cast<std::size_t>(target))
+                 : std::nullopt;
+  state.dispatch.warrior_count = reader.get_i32();
+  state.dispatch.flagship_count = reader.get_i32();
+  state.dispatch.arrival_turn = reader.get_i32();
+
+  state.wealth_stats.average_capital = reader.get_i64();
+  state.wealth_stats.max_wealth = reader.get_i64();
+  const bool has_wealthiest = reader.get_bool();
+  const int wealthiest = reader.get_i32();
+  state.wealth_stats.wealthiest_ranger =
+      has_wealthiest ? std::optional<std::size_t>(
+                           static_cast<std::size_t>(wealthiest))
+                     : std::nullopt;
+  state.wealth_stats.count_zero = reader.get_bool();
+
+  state.strength_stats.best_strength = reader.get_f64();
+  const bool has_strongest = reader.get_bool();
+  const int strongest = reader.get_i32();
+  state.strength_stats.strongest_ranger =
+      has_strongest ? std::optional<std::size_t>(
+                          static_cast<std::size_t>(strongest))
+                    : std::nullopt;
+
+  const auto places_count = reader.get_u32();
+  state.ranger_rating_places.resize(places_count);
+  for (int& place : state.ranger_rating_places) {
+    place = reader.get_i32();
+  }
+
+  const auto keep_count = reader.get_u32();
+  state.news_prune.keep.resize(keep_count);
+  for (std::size_t index = 0; index < keep_count; ++index) {
+    state.news_prune.keep[index] = reader.get_bool();
+  }
+  state.news_prune.removed = reader.get_u32();
+  return state;
 }
 
 } // namespace srhd::game::turn_extra
